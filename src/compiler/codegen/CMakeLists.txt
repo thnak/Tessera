@@ -1030,16 +1030,20 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_range_controlled_dir ${CMAKE_CURRENT_BINARY_DIR}/library_range_controlled)
                 add_custom_command(
                     OUTPUT ${_tessera_range_controlled_dir}/Range.g.hpp
+                           ${_tessera_range_controlled_dir}/Slider.g.hpp
                            ${_tessera_range_controlled_dir}/Host.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_range_controlled_dir}
                     COMMAND library_range_controlled_emit ${_tessera_range_controlled_dir}
                             ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
+                            ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx
                     DEPENDS library_range_controlled_emit
                             ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
+                            ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx
                     VERBATIM)
                 add_executable(library_range_controlled_tests
                     ${PROJECT_SOURCE_DIR}/tests/unit/library_range_controlled_tests.cpp
                     ${_tessera_range_controlled_dir}/Range.g.hpp
+                    ${_tessera_range_controlled_dir}/Slider.g.hpp
                     ${_tessera_range_controlled_dir}/Host.g.hpp)
                 target_include_directories(library_range_controlled_tests PRIVATE
                     ${_tessera_range_controlled_dir}
