@@ -81,7 +81,7 @@ public:
 
     // Formats with `locale` (a normalized tag; only its language selects plural rules). A missing
     // argument or a plural over a non-number is an error value, never an exception; the caller
-    // decides what to show (the catalog shows the raw pattern, section 8.1).
+    // decides what to show (the catalog shows the visible id, section 8.1).
     [[nodiscard]] std::expected<std::string, MessageError>
     format(std::string_view locale, std::span<const MessageArgument> arguments) const;
 

@@ -43,7 +43,7 @@ CLDR `many` of es/fr/pt (millions) is not implemented.
   re-parses.
 - `MessageCatalog::format(id, locale, args)` uses the same fallback chain as `text`, with plural rules
   of the *requested* locale. A missing id returns the visible key; a format error (missing argument,
-  plural over a string) returns the raw pattern and bumps `MessageDiagnostics::format_errors`.
+  plural over a string) returns the visible id (the same contract as a missing key) and bumps `MessageDiagnostics::format_errors`.
   `text()` is unchanged.
 - `LocaleService::format(id, args)` formats in the current locale; the result is a function of
   `epoch()`.

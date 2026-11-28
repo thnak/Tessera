@@ -96,6 +96,12 @@ void plural_forms() {
                   {{"n", std::int64_t{21}}}) == "1",
            "ru one");
     expect(render("{n, plural, other {x}}", "en", {{"n", -1.0}}) == "x", "negative numbers work");
+    expect(render("{n, plural, one {a} few {b} other {c}}", "pl", {{"n", std::int64_t{3}}}) == "b",
+           "few under pl");
+    expect(render("{n, plural, one {a} few {b} other {c}}", "en", {{"n", std::int64_t{3}}}) == "c",
+           "the same count is other under en");
+    expect(render("{n, plural, zero {z} other {o}}", "ar", {{"n", std::int64_t{0}}}) == "z",
+           "zero category under ar");
 }
 
 void ordinals_and_select() {
@@ -131,6 +137,9 @@ void apostrophes_and_hash() {
            "# outside a plural is literal");
     expect(render("{n, plural, other {'#' is #}}", "en", {{"n", std::int64_t{3}}}) == "# is 3",
            "a quoted # in a plural is literal");
+    expect(render("{n, plural, other {{g, select, other {# for {g}}}}}", "en",
+                  {{"n", std::int64_t{7}}, {"g", std::string_view("us")}}) == "7 for us",
+           "pound through a nested select");
 }
 
 void parse_errors() {
@@ -235,8 +244,9 @@ void catalog_and_service() {
     expect(catalog->format("orders.count", "ar", two) == "2 orders",
            "a locale without a bundle falls back to the default pattern");
     expect(catalog->format("nope", "en", two) == "nope", "a missing id is the visible key");
-    expect(catalog->format("greet", "en", two) == "Hello, {name}!",
-           "a format error shows the raw pattern");
+    expect(catalog->format("greet", "en", two) == "greet", "a format error shows the visible id");
+    expect(catalog->format("orders.count", "de_AT", two) == "2 Bestellungen",
+           "the language step of the chain feeds the formatter");
     expect(catalog->diagnostics().format_errors == 1, "the format error is counted");
     expect(catalog->text("orders.count", "en") == kOrders, "text() still returns the raw pattern");
 

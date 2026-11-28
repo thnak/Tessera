@@ -178,8 +178,9 @@ std::string MessageCatalog::format(std::string_view id, std::string_view resolve
     // request served by the English default still counts the way German does.
     auto formatted = entry->parsed.format(resolved_locale, arguments);
     if (!formatted) {
+        // Same contract as a missing key: the visible id, never a half-formatted string.
         ++format_errors_;
-        return entry->text;
+        return std::string(id);
     }
     return std::move(*formatted);
 }

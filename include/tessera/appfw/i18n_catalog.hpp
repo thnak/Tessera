@@ -83,7 +83,7 @@ struct MessageDiagnostics {
     std::uint64_t misses = 0;
     std::uint64_t default_fallbacks = 0;
     std::uint64_t visible_keys = 0;
-    // Formats that failed at run time (missing argument, plural over a string); the raw pattern
+    // Formats that failed at run time (missing argument, plural over a string); the visible id
     // was shown instead.
     std::uint64_t format_errors = 0;
 };
@@ -113,7 +113,8 @@ public:
 
     // The message for `id` formatted with `arguments` for `resolved_locale`, through the same
     // fallback chain as `text`. Never fails: a missing id yields the visible key and a format
-    // error yields the raw pattern, each counted in the diagnostics (section 8.1, "never crash").
+    // error also yields the visible id, each counted in the diagnostics (section 8.1, "never
+    // crash").
     [[nodiscard]] std::string format(std::string_view id, std::string_view resolved_locale,
                                      std::span<const MessageArgument> arguments) const;
 
