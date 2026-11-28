@@ -187,6 +187,52 @@ void test_the_evaluator_reaches_the_sink() {
           "the preview sees push with the evaluated path");
 }
 
+void expect_code(std::string_view what, const std::string& text, std::string_view code);
+
+void test_use_location_lowers_to_router_observables() {
+    Lowered lowered(app("import { useLocation as useLoc } from \"react-router\";",
+                        "  const { pathname, search: query } = useLoc();\n",
+                        "<Text>{pathname + query}</Text>"));
+    check(lowered.nav != nullptr, "the component lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->services.size() == 1 &&
+              lowered.nav->services[0].registry_id == "tessera.router",
+          "the built-in router service is required, with no ui/services.json");
+    check(lowered.nav->observables.size() == 2, "one observable read per destructured name");
+    bool names_ok = false;
+    for (const ir::Observable& observable : lowered.nav->observables) {
+        names_ok = names_ok || (observable.member == "search" && observable.type == "string");
+    }
+    check(names_ok, "a renamed member is read from its own observable");
+}
+
+void test_use_location_with_navigate() {
+    Lowered lowered(app(std::string(kImport) +
+                            std::string("\nimport { useLocation } from \"react-router-dom\";"),
+                        std::string(kBody) + "  const { pathname } = useLocation();\n",
+                        "<View onClick={() => navigate(\"/a\")}><Text>{pathname}</Text></View>"));
+    check(lowered.nav != nullptr && lowered.nav->observables.size() == 1,
+          "useLocation and useNavigate coexist in one component");
+}
+
+void test_rejected_location_forms() {
+    const std::string import = "import { useLocation } from \"react-router-dom\";";
+    expect_code("the whole location object",
+                app(import, "  const location = useLocation();\n", "<View />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("state", app(import, "  const { state } = useLocation();\n", "<View />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an argument", app(import, "  const { pathname } = useLocation(1);\n", "<View />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a custom hook",
+                import + "\nfunction useP() {\n  const { pathname } = useLocation();\n  return { "
+                         "pathname };\n}\n"
+                         "export function Nav() { return <View />; }\n",
+                "TESSERA_SHIM_FORM");
+}
+
 void expect_code(std::string_view what, const std::string& text, std::string_view code) {
     const ShimFile file(text);
     check(file.first_code() == code,
@@ -294,6 +340,9 @@ int main() {
     test_an_aliased_hook_and_the_react_router_specifier();
     test_navigate_in_an_effect();
     test_the_evaluator_reaches_the_sink();
+    test_use_location_lowers_to_router_observables();
+    test_use_location_with_navigate();
+    test_rejected_location_forms();
     test_rejected_router_forms();
     test_link_and_navlink_lower_to_an_anchor();
     test_rejected_link_forms();

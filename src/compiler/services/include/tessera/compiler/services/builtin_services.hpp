@@ -23,6 +23,10 @@ namespace tessera::compiler::services {
         router.methods.push_back({"push", {{"path", "string"}}, "void"});
         router.methods.push_back({"replace", {{"path", "string"}}, "void"});
         router.methods.push_back({"back", {}, "void"});
+        // `useLocation()` of the shim: scalar observables, fed from the controller's route.
+        router.observables.push_back({"pathname", "string"});
+        router.observables.push_back({"search", "string"});
+        router.observables.push_back({"hash", "string"});
         return router;
     }();
     return service;
