@@ -31,7 +31,9 @@ export {
   dragSash,
   minFractionsOf,
   resetSplit,
+  sashCollapseTarget,
   type CollapsedEdge,
+  type SashCollapse,
 } from "./sash";
 export { migrateLayout, migrations, type Migration } from "./migrate";
 export {

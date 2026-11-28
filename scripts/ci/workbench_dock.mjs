@@ -408,6 +408,19 @@ const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
     const restored = await model(page);
     check('dragging the collapsed edge back restores the group at its previous size', !restored.collapsed.includes('g-project') && JSON.stringify(restored.root.sizes) === JSON.stringify(defaults) && ((await box(page, '[data-panel=project]'))?.w ?? 0) > 100, JSON.stringify(restored.collapsed));
   }
+  // Collapse by key (issue #991): Shift+Home on the first sash collapses the group before it, with focus handed to
+  // the neighbour, and the view command restores it.
+  const keySash = page.locator('[role=separator]').first();
+  if ((await keySash.count()) > 0 && !(await model(page)).collapsed.includes('g-project')) {
+    await keySash.focus();
+    await page.keyboard.press('Shift+Home');
+    await page.waitForTimeout(400);
+    check('Shift+Home on the first sash collapses the group before it (model operation, layout JSON)', (await model(page)).collapsed.includes('g-project'));
+    check('  focus moved to a tab of the neighbour that remains', (await page.evaluate(() => document.activeElement?.getAttribute('role'))) === 'tab');
+    await via(page, 'wb.commands.toggleSideBar()');
+    await page.waitForTimeout(400);
+    check('  the side-bar command restores it', !(await model(page)).collapsed.includes('g-project'));
+  }
   await via(page, "wb.commands.togglePanelArea()");
   await page.waitForTimeout(300);
   await via(page, "wb.commands.togglePanelArea()");
