@@ -14,7 +14,7 @@
   font-size: 12.5px;
 }
 .theme[hidden] { display: none; }
-.theme-head { display: flex; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
+.theme-head { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 8px; border-bottom: 1px solid var(--border); }
 .theme-file { flex: 1 1 auto; min-width: 0; }
 .theme-status { margin: 0; padding: 4px 8px; color: var(--text-dim); }
 .theme-scroll { overflow: auto; min-height: 0; }
@@ -24,7 +24,9 @@
 .theme-cell { display: inline-flex; align-items: center; gap: 4px; }
 .theme-swatch { width: 14px; height: 14px; border: 1px solid var(--border); flex: none; }
 .theme-input { width: 9em; font-family: var(--mono, monospace); font-size: 12px; }
-.theme-input:focus-visible, .theme-file:focus-visible, .theme-undo:focus-visible { outline: 2px solid var(--focus-ring); }
+.theme-seed { display: inline-flex; gap: 4px; }
+.theme-seed-input { width: 12em; }
+.theme-input:focus-visible, .theme-file:focus-visible, .theme-undo:focus-visible, .theme-generate:focus-visible { outline: 2px solid var(--focus-ring); }
 .theme-none { color: var(--text-dim); }
 .theme-h { margin: 8px 8px 2px; font-size: 12px; color: var(--text); }
 .theme-pairs { margin: 0; padding: 0; list-style: none; }

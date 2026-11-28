@@ -11,6 +11,8 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { checkVariant } from "../theme-contrast.js";
+import { regenerate } from "../theme-seed.js";
+import { generateTheme } from "./lib/theme-generator";
 import { formatOf, isColorValue, readTokens, setToken } from "../theme-tokens.js";
 import { applyEditorEdit } from "./editor/editor-target";
 import type { Workspace } from "./page-workspace";
@@ -42,6 +44,10 @@ export interface ThemeHandle {
   canUndo: boolean;
   set(variantId: string, name: string, value: string): void;
   undo(): void;
+  /** Whether the token file is a JSON theme asset the seed action can regenerate (a stylesheet is not). */
+  canSeed: boolean;
+  /** Replaces the token file with the generator's token set for `color` (#1017); the outcome lands in `notice`. */
+  seed(color: string): Promise<void>;
 }
 
 export interface ThemeDeps {
@@ -56,6 +62,8 @@ interface Change {
   variantId: string;
   name: string;
   previous: string;
+  /** Set for a whole-file regeneration: the text to put back (the token fields are unused). */
+  fileText?: string;
 }
 
 export function useTheme(deps: ThemeDeps): ThemeHandle {
@@ -115,6 +123,24 @@ export function useTheme(deps: ThemeDeps): ThemeHandle {
     return { problem: "", variants, rows };
   }, [text, format]);
 
+  /** Replaces the changed middle of `before` with `after`: one editor transaction when it shows the file, else the buffer. */
+  const replaceText = useCallback((target: string, before: string, after: string): void => {
+    let start = 0;
+    while (start < before.length && before[start] === after[start]) {
+      start += 1;
+    }
+    let endBefore = before.length;
+    let endAfter = after.length;
+    while (endBefore > start && endAfter > start && before[endBefore - 1] === after[endAfter - 1]) {
+      endBefore -= 1;
+      endAfter -= 1;
+    }
+    if (!applyEditorEdit(target, { from: start, to: endBefore, insert: after.slice(start, endAfter) })) {
+      depsRef.current.workspace.writeBuffer(target, after);
+      depsRef.current.onWritten([target]);
+    }
+  }, []);
+
   /** Replaces one value span: through the editor when it shows the file (so Ctrl+Z works), else the buffer. */
   const write = useCallback((target: string, variantId: string, name: string, value: string): { ok: boolean; message: string; previous: string } => {
     const { workspace: space } = depsRef.current;
@@ -127,22 +153,9 @@ export function useTheme(deps: ThemeDeps): ThemeHandle {
     if (result.text === before) {
       return { ok: true, message: "", previous: result.previous as string };
     }
-    let start = 0;
-    while (start < before.length && before[start] === result.text[start]) {
-      start += 1;
-    }
-    let endBefore = before.length;
-    let endAfter = result.text.length;
-    while (endBefore > start && endAfter > start && before[endBefore - 1] === result.text[endAfter - 1]) {
-      endBefore -= 1;
-      endAfter -= 1;
-    }
-    if (!applyEditorEdit(target, { from: start, to: endBefore, insert: result.text.slice(start, endAfter) })) {
-      space.writeBuffer(target, result.text);
-      depsRef.current.onWritten([target]);
-    }
+    replaceText(target, before, result.text);
     return { ok: true, message: "", previous: result.previous as string };
-  }, []);
+  }, [replaceText]);
 
   const set = useCallback(
     (variantId: string, name: string, value: string): void => {
@@ -167,10 +180,36 @@ export function useTheme(deps: ThemeDeps): ThemeHandle {
     if (last === undefined) {
       return;
     }
+    if (last.fileText !== undefined) {
+      replaceText(last.path, depsRef.current.workspace.textOf(last.path), last.fileText);
+      setStack(stack.slice(0, -1));
+      setNotice("Regenerated tokens in " + last.path + " put back.");
+      return;
+    }
     const outcome = write(last.path, last.variantId, last.name, last.previous);
     setStack(stack.slice(0, -1));
     setNotice(outcome.ok ? last.name + " in " + last.variantId + " restored to " + last.previous + "." : outcome.message);
-  }, [stack, write]);
+  }, [stack, write, replaceText]);
+
+  const seed = useCallback(
+    async (color: string): Promise<void> => {
+      if (path === "" || format !== "json") {
+        return;
+      }
+      const before = depsRef.current.workspace.textOf(path);
+      const result = await regenerate(generateTheme, color, before);
+      if (!result.ok) {
+        setNotice(result.message);
+        return;
+      }
+      // The file may have changed while the module loaded: regenerate over what is there now.
+      const current = depsRef.current.workspace.textOf(path);
+      replaceText(path, current, result.text);
+      setStack((previous) => [...previous, { path, variantId: "", name: "", previous: "", fileText: current }]);
+      setNotice("Regenerated " + result.prefix + "-light, -dark and -high-contrast from " + color.trim() + ". Undo restores the file.");
+    },
+    [path, format, replaceText],
+  );
 
   return {
     files: candidates,
@@ -183,5 +222,7 @@ export function useTheme(deps: ThemeDeps): ThemeHandle {
     canUndo: stack.length > 0,
     set,
     undo,
+    canSeed: format === "json",
+    seed,
   };
 }
