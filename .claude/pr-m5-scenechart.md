@@ -1,6 +1,6 @@
 ## Chart surface scene hookup (#1086)
 
-Refs #1086. Builds on the ChartSurface commit of #1082 (d07b449c, branch farm-31); merge after it.
+Refs #1086. Follow-up #1097 tracks frame-pipeline hosting.
 
 - `PaintSink::draw_texture(TextureDraw)`: optional hook (default no-op) for a caller-owned RHI texture quad. `Batched2DSink` maps it to `push_texture`; `ClippedPaintSink` replays it per damage region; the LCD and text-shadow wrapper sinks forward it; the paint cache recorder forwards without recording (the texture is borrowed and changes). `TextureDraw` lives in `texture_draw.hpp`, because `paint_sink.hpp` and `paint_cache.hpp` sit at the 500-line limit.
 - `chart_surface_scene.hpp` (header-only): `paint_chart_surface` (quads stretched over a node box), `ChartAccessibilityBinding` (role img, aria-label, value text as aria-description, owning the strings because node metadata is borrowed; the existing tree builder emits it unchanged) and `restore_chart_surfaces` (device-loss recreation after `recover()`). `node.hpp` and `PaintKind` are untouched.
