@@ -1713,6 +1713,15 @@ target_link_libraries(box_shadow_interpolation_tests PRIVATE tessera_animation)
 
 add_test(NAME box_shadow_interpolation COMMAND box_shadow_interpolation_tests)
 
+# `transform` interpolation (issue #1068): function-by-function blending, `none` as identity and the
+# discrete fallback for shapes that need matrix decomposition.
+add_executable(transform_interpolation_tests
+    transform_interpolation_tests.cpp)
+
+target_link_libraries(transform_interpolation_tests PRIVATE tessera_animation)
+
+add_test(NAME transform_interpolation COMMAND transform_interpolation_tests)
+
 # `text-shadow` interpolation (issue #616): the same layer walk without spread/inset, and the
 # emitted value stays parseable by the paint pass.
 add_executable(text_shadow_interpolation_tests

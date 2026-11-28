@@ -394,6 +394,15 @@ if (TESSERA_BUILD_TESTS)
             "display_${_theme}|--page display --theme instrument-${_theme_id} --width 640 --height 440")
     endforeach ()
     list(APPEND _gallery_cases "display_rtl|--page display --rtl --width 640 --height 440")
+    # The looping Spinner and Skeleton at fixed times on the manual clock (issue #1068): 200 ms is a
+    # quarter turn of the ring (800 ms linear), 600 ms the middle of the pulse (1200 ms alternate);
+    # 0 ms is display_light itself. The dark theme at the quarter turn.
+    foreach (_ms 200 600)
+        list(APPEND _gallery_cases
+            "display_light_${_ms}ms|--page display --width 640 --height 440 --advance-ms ${_ms}")
+    endforeach ()
+    list(APPEND _gallery_cases
+        "display_dark_200ms|--page display --theme instrument-dark --width 640 --height 440 --advance-ms 200")
     list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 440")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)

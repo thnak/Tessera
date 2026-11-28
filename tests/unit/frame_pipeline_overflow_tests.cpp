@@ -142,13 +142,14 @@ bool scissor_is(const Scissor& scissor, std::int32_t x, std::int32_t y, std::uin
 KeyframeBlock slide_block() {
     KeyframeBlock block;
     block.name = "slide";
-    // A transform list is not numerically interpolated by the keyframe sampler (only numbers and
-    // colors are), so the sampled value steps at the halfway point: tick 1 carries translateX(0),
-    // tick 2 translateX(40). The paint pass is what makes the motion smooth between them.
+    // Transform lists of different shapes are not interpolated by the keyframe sampler (matching
+    // lists are, see transform_interpolation.hpp), so this pair steps at the halfway point: tick 1
+    // carries translateX(0), tick 2 translate(40px, 0). The paint pass is what makes the motion
+    // smooth between them.
     block.steps.push_back(
         KeyframeStep{0.0, {Declaration{"transform", "translateX(0px)", false, 0}}});
     block.steps.push_back(
-        KeyframeStep{100.0, {Declaration{"transform", "translateX(40px)", false, 0}}});
+        KeyframeStep{100.0, {Declaration{"transform", "translate(40px, 0px)", false, 0}}});
     return block;
 }
 

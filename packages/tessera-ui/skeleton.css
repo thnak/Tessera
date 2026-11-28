@@ -1,12 +1,13 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Skeleton look (issue #240, ADR-047 item 5): a muted block. It does not pulse yet: a @keyframes
-   rule in the shared library sheet shifts the form_plan_mid transition golden (#1068), so
-   the motion waits for that fix. Theme tokens only. */
+/* The Skeleton look (issue #240, ADR-047 item 5): a muted block that pulses (a @keyframes rule on the
+   shared library sheet, #1068); a user who asks for reduced motion gets the static block. Theme
+   tokens only. */
 
 .tsk {
   background-color: var(--surface-sunken);
   border-radius: var(--radius-md);
+  animation: tsk-pulse 1200ms ease-in-out infinite alternate;
 }
 
 .tsk-text {
@@ -23,4 +24,19 @@
   width: 40px;
   height: 40px;
   border-radius: 20px;
+}
+
+@keyframes tsk-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsk {
+    animation: none;
+  }
 }
