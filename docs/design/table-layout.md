@@ -86,8 +86,14 @@ always fills its slot over its own `width`/`height`.
 between the cells and the table edge. In the collapse model there is none.
 
 **Vertical alignment.** A `table-cell` is a column box; `vertical-align: middle`/`bottom` maps to its
-`justify-content` (centre, end), `top` and `baseline` to start. The user-agent sheet sets `middle` on
-the groups and rows and cells inherit it, as in Chrome. Baseline alignment of cells is not modelled.
+`justify-content` (centre, end), and `top` to start. The user-agent sheet sets `middle` on
+the groups and rows and cells inherit it, as in Chrome.
+
+**Baseline alignment** (CSS 2.1 17.5.3). A single-row cell with `vertical-align: baseline` reports the
+baseline of its first text leaf (`GridItemLayout::baseline`, measured by the layouter). The baseline
+cells of a row share the lowest of those baselines: each moves its content down by the gap to it
+(the cell box keeps its slot) and the row grows by the largest shift. A cell with no text, or one
+that spans rows, stays top-aligned.
 
 ## 4. Collapsed borders
 
@@ -116,8 +122,9 @@ parent is shrink-to-fit through the user-agent sheet's inline marker (`align-sel
 
 ## 6. Accessibility
 
-The aliases inject `role="table"`, `"row"`, `"cell"` and `"columnheader"` (`thead`, `tbody`, `tfoot`,
-`caption`, `colgroup`, `col` carry none). `Role` gains `Table`, `Row`, `Cell` and `ColumnHeader`:
+The aliases inject `role="table"`, `"row"`, `"cell"`, `"columnheader"` and, on `thead`/`tbody`/`tfoot`,
+`"rowgroup"` (`caption`, `colgroup`, `col` carry none). `Role` gains `Table`, `Row`, `Cell`,
+`ColumnHeader`, `RowHeader` and `RowGroup`:
 
 | Role | AT-SPI | UIA | Android class |
 |---|---|---|---|
@@ -125,16 +132,20 @@ The aliases inject `role="table"`, `"row"`, `"cell"` and `"columnheader"` (`thea
 | `row` | filler | Group | `TableRow` |
 | `cell` | table cell | DataItem | `TextView` |
 | `columnheader` | table column header | HeaderItem | `TextView` |
+| `rowheader` | table row header | HeaderItem | `TextView` |
+| `rowgroup` | filler | Group | `TableRow` |
 
 The snapshot lists the nodes in tree order with their laid-out rectangles, and `aria-colspan`/
-`aria-rowspan` stay on the node as attributes. Row headers (`scope`), `rowgroup` and the table
-interfaces (row and column counts and indices) are not modelled yet.
+`aria-rowspan` stay on the node as attributes. A row header is written `role="rowheader"` (the
+`scope` attribute itself is still rejected); the AT-SPI role numbers are those of `atspi-constants.h`.
+The table interfaces (row and column counts and indices) are not modelled yet.
 
 ## 7. Tests
 
 | Test | Covers |
 |---|---|
 | `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
+| `table_gap` | baseline alignment of cells (#1049) |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
 | `a11y_table`, `a11y_atspi_mapping`, `a11y_uia_mapping` | roles in the snapshot and the platform maps |
 | gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption) |
