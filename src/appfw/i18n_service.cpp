@@ -65,4 +65,9 @@ std::string_view LocaleService::text(std::string_view id) const {
     return catalog_.text(id, current_.tag);
 }
 
+std::string LocaleService::format(std::string_view id,
+                                  std::span<const MessageArgument> arguments) const {
+    return catalog_.format(id, current_.tag, arguments);
+}
+
 } // namespace tessera::appfw
