@@ -47,12 +47,8 @@ public:
 
     void run() {
         check_imports();
-<<<<<<< HEAD
-        shim::rewrite_i18n(module_, sink_, i18n_);
-        shim::rewrite_location(module_, sink_, location_local_);
-=======
         shim::rewrite_i18n(module_, sink_, i18n_, catalog_);
->>>>>>> worktree-agent-ad966eda2fe2700b3
+        shim::rewrite_location(module_, sink_, location_local_);
         if (!create_local_.empty()) {
             shim::extract_stores(module_, create_local_, sink_);
             shim::rewrite_store_hooks(module_, sink_);
