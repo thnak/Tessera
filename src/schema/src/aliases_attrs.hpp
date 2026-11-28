@@ -164,6 +164,14 @@ inline constexpr AliasAttr kCellAttrs[] = {
      "a static integer; 0 spans the group"},
 };
 
+// `th scope` (issue #1049): `row` makes the cell a row header (`role="rowheader"`), `col` keeps the
+// column header the tag injects, and the group values and `auto` are accepted and dropped (the
+// accessibility tree has no group scope). Any other value is rejected.
+inline constexpr AliasValue kScopeValues[] = {
+    {"col", "", false, ""},      {"row", "rowheader", false, ""}, {"colgroup", "", false, ""},
+    {"rowgroup", "", false, ""}, {"auto", "", false, ""},
+};
+
 inline constexpr AliasAttr kHeaderCellAttrs[] = {
     {"colSpan", AliasAttrKind::Rename, "aria-colspan", "", {}, "a static integer"},
     {"rowSpan",
@@ -172,12 +180,9 @@ inline constexpr AliasAttr kHeaderCellAttrs[] = {
      "",
      {},
      "a static integer; 0 spans the group"},
-    {"scope",
-     AliasAttrKind::Reject,
-     "",
-     "row headers are not modelled; `th` is a column header",
-     {},
-     ""},
+    {"scope", AliasAttrKind::ValueMap, "",
+     "write scope=\"row\", \"col\", \"rowgroup\" or \"colgroup\"", rows(kScopeValues),
+     "must be a string literal; `row` is `role=\"rowheader\"`"},
 };
 
 inline constexpr AliasAttr kColumnAttrs[] = {

@@ -5,7 +5,8 @@
 // written without a `tbody`); the separate model with `border-spacing`; a fixed layout with `col`
 // widths; vertical alignment inside a tall row, and baseline alignment (issue #1049); a bordered table
 // whose caption sits outside the border; and stray `table-*` boxes in a block, which get an anonymous
-// table (#1066). The host paints it with lavapipe only; the page holds no layout logic
+// table (#1066); a row border and `border-style: hidden` in the collapsed resolution, and
+// `th scope="row"` (#1073, #1049). The host paints it with lavapipe only; the page holds no layout logic
 // (docs/design/table-layout.md).
 
 export function TablesPage() {
@@ -94,6 +95,16 @@ export function TablesPage() {
           <tr>
             <td><span>Boxed</span></td>
             <td><span>table</span></td>
+          </tr>
+        </table>
+        <table className="t-data t-rules">
+          <tr className="t-hot">
+            <th scope="row"><span>Row border</span></th>
+            <td><span>3px red</span></td>
+          </tr>
+          <tr>
+            <th scope="row"><span>Hidden</span></th>
+            <td className="t-gone"><span>no left border</span></td>
           </tr>
         </table>
         <div className="t-stray">

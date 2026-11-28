@@ -247,7 +247,7 @@ constexpr AliasRow kAliases[] = {
     carrier("td", AliasStatus::Mapped, rows(kInjectRoleCell), rows(kCellAttrs),
             "`display: table-cell`; `colSpan` and `rowSpan` become `aria-colspan` and `aria-rowspan`"),
     carrier("th", AliasStatus::Mapped, rows(kInjectRoleColumnHeader), rows(kHeaderCellAttrs),
-            "as `td`, bold and centred by the user-agent sheet; `scope` is rejected"),
+            "as `td`, bold and centred by the user-agent sheet; `scope=\"row\"` is a row header"),
     carrier("caption", AliasStatus::Mapped, {}, {},
             "`display: table-caption`; `caption-side` puts it above or below the grid"),
     carrier("colgroup", AliasStatus::Mapped, {}, rows(kColumnAttrs),

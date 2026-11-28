@@ -72,7 +72,7 @@ against it.
 | `thead`, `tbody`, `tfoot` | `View` | `role="rowgroup"` | mapped | `display: table-header-group`, `table-row-group`, `table-footer-group`; the first `thead` shows above and the first `tfoot` below every body |
 | `tr` | `View` | `role="row"` | mapped | `display: table-row` |
 | `td` | `View` | `role="cell"` | mapped | `display: table-cell`, 1px padding; `colSpan` and `rowSpan` become `aria-colspan` and `aria-rowspan` (section 3.9). Write text in a `span`, as for `li` |
-| `th` | `View` | `role="columnheader"` | mapped | As `td`, bold and centred; `scope` is `HTML_ATTR`; write `role="rowheader"` for a row header |
+| `th` | `View` | `role="columnheader"` | mapped | As `td`, bold and centred; `scope="row"` is a row header (`role="rowheader"`), `col`/`colgroup`/`rowgroup`/`auto` are accepted, any other value is `HTML_ATTR` |
 | `caption` | `View` | - | mapped | `display: table-caption`; `caption-side` puts it above or below the grid |
 | `colgroup`, `col` | `View` | - | mapped | `display: table-column-group` / `table-column`; take no space; `span` becomes `aria-colspan`; a `width` sizes the column |
 | `progress`, `meter`, `details`, `summary` | `View` (carrier for the typings) | - | mapped | Lower onto the library `ProgressBar`, `Meter` and `Details` (section 3.8); `summary` only as a child of `details` |

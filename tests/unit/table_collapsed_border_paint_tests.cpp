@@ -93,8 +93,8 @@ struct Scene {
     CpuCanvas canvas{kWidth, kHeight};
     PaintStats stats;
 
-    Scene(const char* collapse, const char* table_color = "#000000",
-          const char* b_style = "solid") {
+    Scene(const char* collapse, const char* table_color = "#000000", const char* b_style = "solid",
+          const char* row_border = nullptr, bool only_left_hidden = false) {
         table.set_bounds({2.0f, 2.0f, 42.0f, 22.0f});
         auto row = std::make_unique<Node>(2);
         row->set_bounds({0.0f, 0.0f, 42.0f, 22.0f});
@@ -106,9 +106,17 @@ struct Scene {
         row->add_child(std::move(b));
         table.add_child(std::move(row));
         styles.set(1, bordered("table", collapse, "1px", table_color));
-        styles.set(2, styled({{"display", "table-row"}}));
+        ComputedStyle row_style = styled({{"display", "table-row"}});
+        if (row_border != nullptr) {
+            row_style = bordered("table-row", collapse, "3px", row_border);
+        }
+        styles.set(2, std::move(row_style));
         styles.set(3, bordered("table-cell", collapse, "4px", "#ff0000"));
-        styles.set(4, bordered("table-cell", collapse, "2px", "#0000ff", b_style));
+        ComputedStyle b_computed = bordered("table-cell", collapse, "2px", "#0000ff", b_style);
+        if (only_left_hidden) {
+            b_computed.set("border-left-style", "hidden");
+        }
+        styles.set(4, std::move(b_computed));
         clear_tree(table);
         canvas.clear({1.0f, 1.0f, 1.0f, 1.0f});
         CpuPaintSink sink(canvas);
@@ -154,8 +162,34 @@ bool painted_once() {
                   "resolved lines are not painted twice");
 }
 
+// `border-style: hidden` on one side suppresses the whole boundary, whatever the other side draws.
+bool hidden_suppresses_boundary() {
+    const Scene hidden("collapse", "#000000", "hidden");
+    const Scene shown("collapse");
+    // Hiding one side only (the shape `.cell { border-left-style: hidden }` gives) works the same.
+    const Scene left_only("collapse", "#000000", "solid", nullptr, true);
+    return expect(left_only.is(23, 12, 255, 255, 255), "one hidden side removes the boundary") &&
+           expect(shown.is(23, 12, 255, 0, 0), "control: A's right border shows") &&
+           expect(hidden.is(23, 12, 255, 255, 255),
+                  "a hidden facing border removes the boundary") &&
+           expect(hidden.is(21, 12, 255, 255, 255), "including the part B does not reach") &&
+           expect(hidden.is(10, 3, 255, 0, 0), "borders away from the boundary stay");
+}
+
+// A row border takes part in the resolution: wider than the cell below it, it wins.
+bool row_border_resolves() {
+    const Scene plain("collapse");
+    const Scene with_row("collapse", "#000000", "solid", "#00ff00");
+    return expect(plain.is(35, 22, 0, 0, 255), "control: B's 2px bottom border shows") &&
+           expect(with_row.is(35, 22, 0, 255, 0), "a 3px row border beats B's 2px cell border") &&
+           expect(with_row.is(10, 22, 255, 0, 0), "a 4px cell border still beats the row");
+}
+
 } // namespace
 
 int main() {
-    return wider_border_wins() && table_edge_and_style() && painted_once() ? 0 : 1;
+    return wider_border_wins() && table_edge_and_style() && painted_once() &&
+                   hidden_suppresses_boundary() && row_border_resolves()
+               ? 0
+               : 1;
 }

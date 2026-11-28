@@ -425,7 +425,30 @@ void test_list_numbering_attributes() {
     check(!lower(*dynamic).has_value(), "a dynamic start is rejected");
 }
 
+// `th scope` (issue #1049): `row` is a row header, `col` keeps the column header, others fail.
+void test_header_scope() {
+    const auto fixture = parse(component(
+        "", "<table><tr><th scope=\"row\">a</th><th scope=\"col\">b</th><th>c</th></tr></table>",
+        "props: P"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "th scope lowers: " + describe_errors(*fixture, result));
+    if (result) {
+        const ir::Node& row = result->component.root.children.at(0);
+        check(row.children.size() == 3 &&
+                  expr_text(row.children[0].props.at("role").get()) == literal("rowheader") &&
+                  expr_text(row.children[1].props.at("role").get()) == literal("columnheader") &&
+                  expr_text(row.children[2].props.at("role").get()) == literal("columnheader"),
+              "scope=row is a row header; col and none stay column headers");
+    }
+    const auto bad =
+        parse(component("", "<table><tr><th scope=\"diagonal\">a</th></tr></table>", "props: P"));
+    const auto bad_result = lower(*bad);
+    check(!bad_result.has_value() && first_code(bad_result) == "TESSERA_JSX_SUBSET_HTML_ATTR",
+          "an unknown scope value is rejected");
+}
+
 int main() {
+    test_header_scope();
     test_list_numbering_attributes();
     test_group_a_spans();
     test_explicit_decoration_wins();
