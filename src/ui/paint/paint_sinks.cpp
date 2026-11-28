@@ -291,6 +291,18 @@ void Batched2DSink::draw_image(const ImageDraw& draw) {
     ++image_stats_.draws;
 }
 
+void Batched2DSink::draw_texture(const TextureDraw& draw) {
+    if (draw.texture == nullptr || draw.rect.width <= 0.0f || draw.rect.height <= 0.0f) {
+        return;
+    }
+    rhi::Color tint = draw.tint;
+    tint.a = std::clamp(tint.a, 0.0f, 1.0f);
+    if (tint.a <= 0.0f) {
+        return;
+    }
+    renderer_->push_texture(draw.rect, *draw.texture, draw.uv, tint);
+}
+
 bool Batched2DSink::supports_layers() const {
     return renderer_->layers_supported();
 }

@@ -28,10 +28,33 @@ namespace tessera::compiler::services {
     return service;
 }
 
+// `tessera::appfw::LocaleService` (include/tessera/appfw/i18n_service.hpp), the service the
+// `react-i18next`/`i18next` shim lowers `useTranslation`, `t` and `changeLanguage` to
+// (docs/specs/store-i18n-shims-v1.md section 4). `epoch_changed` is the locale epoch: a `t()` read
+// depends on it, so a locale change repaints the text once. The member names are snake_case because
+// they are the C++ names; the shim pass writes them, authors never do.
+[[nodiscard]] inline const ManifestService& builtin_locale_service() {
+    static const ManifestService service = [] {
+        ManifestService locale;
+        locale.id = "tessera.locale";
+        locale.name = "LocaleService";
+        locale.cpp_type = "tessera::appfw::LocaleService";
+        locale.header = "tessera/appfw/i18n_service.hpp";
+        locale.methods.push_back({"change_language", {{"tag", "string"}}, "void"});
+        locale.observables.push_back({"epoch_changed", "int"});
+        return locale;
+    }();
+    return service;
+}
+
 // The built-in service named `name`, or null.
 [[nodiscard]] inline const ManifestService* find_builtin_service(std::string_view name) noexcept {
     const ManifestService& router = builtin_router_service();
-    return name == router.name ? &router : nullptr;
+    if (name == router.name) {
+        return &router;
+    }
+    const ManifestService& locale = builtin_locale_service();
+    return name == locale.name ? &locale : nullptr;
 }
 
 } // namespace tessera::compiler::services

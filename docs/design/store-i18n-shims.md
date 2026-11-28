@@ -59,9 +59,14 @@ The shim maps names to those and does not run i18next:
   `createInstance`, namespaces) is outside the table: the catalog is a build input and the app root
   configures the service in C++.
 
-This also needs two things Tessera does not have: an IR expression that reads a catalog message (the
-IR has no text-from-catalog kind) and the ICU MessageFormat slice of #195 (i18n-v1 section 2 is
-designed, not built). So `useTranslation`, `t` and `changeLanguage` are **pending** (#1046).
+The lowering needed two things Tessera did not have, and #1046 added both: the ICU MessageFormat slice of
+#195 (`i18n_message_format.hpp`) and an IR expression that reads a catalog message (`message`,
+[`ir-v1-expr.md`](../specs/ir-v1-expr.md) section 4; both landed in farm 31). The reactivity is not new machinery: the shim pass
+binds the built-in `LocaleService` and a `useObservable` read of its `epoch_changed` observable, and the
+`message` read depends on that observable (the read collector adds its bit), so the existing observable
+bit and `schedule_update()` repaint every `t` of the component once per locale change. `useTranslation`, `t` and
+`changeLanguage` are **supported**; what is not covered is listed in the spec
+([`store-i18n-shims-v1.md`](../specs/store-i18n-shims-v1.md) section 4.2).
 
 ## Store service (#1045, front-end half)
 
@@ -98,9 +103,8 @@ one that declares it (the import must resolve to the store declaration).
 
 The coverage tables, the typed packages (`packages/zustand`, `packages/react-i18next`,
 `packages/i18next`), the import checks (`TESSERA_SHIM_PENDING` and `TESSERA_SHIM_UNSUPPORTED` with the
-form to use now), the port-check rows (class B), and the tests of each rejected form. The lowering of
-the covered APIs is #1045 and #1046; neither needs a new engine, but both need the observable read and,
-for i18n, the catalog-read IR expression and the MessageFormat slice.
+form to use now), the port-check rows (class B), and the tests of each rejected form. The i18n lowering
+landed with #1046 (section above); the store lowering is #1045 and needs the observable read.
 
 ## Open
 

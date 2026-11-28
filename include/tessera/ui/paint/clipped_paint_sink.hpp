@@ -147,6 +147,10 @@ public:
         replay([this, &draw] { target_->draw_image(draw); }, device_bounds(draw.rect));
     }
 
+    void draw_texture(const TextureDraw& draw) override {
+        replay([this, &draw] { target_->draw_texture(draw); }, device_bounds(draw.rect));
+    }
+
     // A glass backdrop is replayed once per intersecting damage region under that region's clip,
     // like the other segment-like draws: the blurred result is recomputed for the painted regions
     // only, and pixels outside every region are not repainted.

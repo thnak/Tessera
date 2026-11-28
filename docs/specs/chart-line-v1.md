@@ -150,14 +150,39 @@ developer's C++ appends to. Design choices:
   (`latest 0.75, range 0.25 to 0.75, 2 samples`, or `no data`); it allocates, so it feeds the
   accessibility tree, not the frame.
 
+### Scene hookup (issue #1086)
+
+`chart_surface_scene.hpp` (header-only, no new library edge) is the owner-side glue:
+
+- **Paint.** `paint_chart_surface(surface, box, sink, opacity)` stretches `quads()` over the node's
+  absolute box and emits one `PaintSink::draw_texture(TextureDraw)` per quad. `draw_texture` is a
+  new optional sink hook (default no-op): `Batched2DSink` maps it to `push_texture`,
+  `ClippedPaintSink` replays it per damage region, the wrapper sinks forward it, and the paint
+  cache recorder forwards it without recording (the texture is caller-owned and changes under a
+  cache). No `PaintKind` was added, so `node.hpp`, damage and hit testing are untouched; the owner
+  that holds the surface calls it from its own paint step.
+- **Accessibility.** `ChartAccessibilityBinding::sync(node, surface)` sets `role="img"`, `aria-label`
+  and the generated value text as `aria-description` (the builder exposes no value for an image),
+  so the existing tree builder emits the chart with no change. Node metadata is borrowed, so the
+  binding owns the strings the pairs point at and must outlive the node's use of them. Re-syncing
+  replaces the pairs.
+- **Device loss.** `restore_chart_surfaces(device, surfaces)` runs after `Device::recover()` (or on a
+  replacement device); it does nothing while the device is not `Ready`, else recreates every
+  surface's texture so the next `update()` is a full upload.
+
+Verified by `chart_surface_scene` (draw_texture quads, box stretch, damage clipping, tree role /
+name / description, device-loss restore) and, on Vulkan, `chart_line_golden` (a surface painted
+through `Batched2DSink` equals the CPU line region of the bit-exact `panel_scrolled` composite
+within 3 levels).
+
 Verified by `chart_surface` (null device, column rasterizer): narrow band after one append, no
 upload when idle, invalidate, device-loss recreation, failure retry, accessibility text and
 construction validation.
 
 ## 8. Non-goals and open items
 
-- TSX components, style hooks, the scene paint path that draws `ChartSurface::quads()` and the
-  accessibility-tree hookup: follow-ups of #1082 (#1086, #1087; the surface itself is section 9, see
+- TSX components and style hooks: follow-up of #1082 (#1087). The scene paint path and the
+  accessibility-tree hookup landed in #1086 (the surface itself is section 9, see
   [`chart-components-v1.md`](chart-components-v1.md) section 5).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
 - Area and Pie/Donut: next steps of the order in chart-node-v1 section 11 (Bar is built).

@@ -2679,6 +2679,11 @@ class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfac
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceAccessibility
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceUpdate
 
+header include/tessera/ui/chart/chart_surface_scene.hpp
+class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
+function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
+function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::restore_chart_surfaces
+
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
@@ -3047,6 +3052,10 @@ header include/tessera/ui/paint/text_layout_cache.hpp
 class include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCache
 struct include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCacheConfig
 struct include/tessera/ui/paint/text_layout_cache.hpp tessera::ui::paint::TextLayoutCacheStats
+
+header include/tessera/ui/paint/texture_draw.hpp
+class include/tessera/ui/paint/texture_draw.hpp tessera::rendering::rhi::Texture
+struct include/tessera/ui/paint/texture_draw.hpp tessera::ui::paint::TextureDraw
 
 header include/tessera/ui/paint/vector_raster.hpp
 struct include/tessera/ui/paint/vector_raster.hpp tessera::ui::paint::ContentRasterRequest

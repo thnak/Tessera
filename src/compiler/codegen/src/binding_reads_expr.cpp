@@ -5,6 +5,7 @@
 
 #include "binding_reads.hpp"
 #include "binding_reads_collector.hpp"
+#include "codegen_internal.hpp"
 
 #include <algorithm>
 #include <iterator>
@@ -274,6 +275,15 @@ std::vector<std::string> declared_cells(const ir::Component& component,
     return cells;
 }
 
+void ReadCollector::add_locale_epoch() {
+    const std::string epoch = locale_epoch_observable(component_);
+    if (epoch.empty()) {
+        all_ = true;
+        return;
+    }
+    cells_.push_back(epoch);
+}
+
 void ReadCollector::add_ref_id(const std::string& id) {
     const std::string base = id.substr(0, id.find('.'));
     if (std::find(locals_.begin(), locals_.end(), base) != locals_.end()) {
@@ -375,8 +385,13 @@ void ReadCollector::add(const ir::Expr* expr) {
         }
         return;
     case ir::ExprKind::Message:
-    // Issue #1046: a message reads its argument values; the locale epoch is a dependency of the
-    // expression kind, not a cell.
+        // Issue #1046: a message reads its argument values and the locale epoch, which is the
+        // component's `epoch_changed` observable of the locale service (the shim binds it).
+        add_locale_epoch();
+        for (const ir::RecordField& field : expr->fields) {
+            add(field.value.get());
+        }
+        return;
     case ir::ExprKind::Record:
         for (const ir::RecordField& field : expr->fields) {
             add(field.value.get());

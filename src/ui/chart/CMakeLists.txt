@@ -19,6 +19,9 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi)
 
 if (TESSERA_BUILD_TESTS)
+    # This directory is added before the top-level enable_testing(); without it none of the chart
+    # tests below were registered with ctest.
+    enable_testing()
     # Decimation, the Line column-ring cache, the Sparkline and the allocation budget (#184). The
     # allocation file replaces the global operator new/delete, so it shares one executable with the
     # logic tests only through tessera_allow_allocator_override.
@@ -37,6 +40,14 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(chart_surface_tests PRIVATE tessera_chart tessera_rhi_null)
     add_test(NAME chart_surface COMMAND chart_surface_tests)
 
+    # Scene hookup (#1086): draw_texture quads, accessibility-tree mapping, device-loss restore.
+    add_executable(chart_surface_scene_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_surface_scene_tests.cpp)
+    target_include_directories(chart_surface_scene_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_surface_scene_tests PRIVATE
+        tessera_chart tessera_rhi_null tessera_accessibility tessera_scene)
+    add_test(NAME chart_surface_scene COMMAND chart_surface_scene_tests)
+
     # Sparkline and Line pixels through ThorVG: band exactness, determinism, goldens and the
     # band-uploaded texture on Vulkan (lavapipe). Skips cleanly when ThorVG is compiled out.
     add_executable(chart_line_golden_tests
@@ -47,7 +58,7 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(chart_line_golden_tests PRIVATE
         tessera_chart tessera_gpu tessera_golden tessera_stb)
     if (TARGET tessera_rhi_vulkan)
-        target_link_libraries(chart_line_golden_tests PRIVATE tessera_rhi_vulkan)
+        target_link_libraries(chart_line_golden_tests PRIVATE tessera_rhi_vulkan tessera_paint)
         target_compile_definitions(chart_line_golden_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
     endif()
     add_test(NAME chart_line_golden COMMAND chart_line_golden_tests)

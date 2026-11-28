@@ -7,8 +7,8 @@
 // the wl_display*/wl_surface* pair the Vulkan KHR_wayland_surface path presents through, and close.
 //
 // Deliberately NOT in this slice (each is its own follow-up item):
-//  - input: pointer, keyboard, touch and the cursor shape live in window_wayland_seat.cpp. No
-//    zwp_text_input_v3 / IME (no Composition) and no pointer constraints yet.
+//  - input: pointer, keyboard, touch and the cursor shape live in window_wayland_seat.cpp. IME is
+//    window_wayland_text_input.cpp; no pointer constraints yet.
 //  - fractional scale: no wp_fractional_scale_v1 / wp_viewporter. display_refresh_hz() stays
 //    kUnknownRefreshHz and dpi_scale stays 1.0 (documented "unknown"/integer-scale answers).
 //  - server-side decorations (xdg-decoration) and popups (xdg_popup): the window is a plain
@@ -20,9 +20,8 @@
 //    (VK_KHR_wayland_surface), so show()/hide() only track logical visibility; hide() unmaps with
 //    a null-buffer attach. No placeholder buffer is allocated.
 //
-// Two translation units share the work: window_wayland_shell.cpp owns the xdg-shell role stack and
-// its configure sequence, window_wayland_dispatch.cpp owns the bounded libwayland read loop, and
-// this file owns the hal::Window shape (metrics, normalized events, visibility, close).
+// window_wayland_shell.cpp owns the xdg-shell role stack, window_wayland_dispatch.cpp the bounded
+// libwayland read loop; this file owns the hal::Window shape (metrics, events, visibility, close).
 
 #include "appearance_portal.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
@@ -96,9 +95,8 @@ public:
     [[nodiscard]] WakeSource* wake_source() const noexcept override {
         return nullptr;
     }
-    // Seat input normalizes into the queue (window_wayland_seat.cpp).
     void set_input_queue(ui::InputQueue* queue) override {
-        shell_.seat().set_queue(queue);
+        shell_.set_input_queue(queue);
     }
     void show() override;
     void hide() override;
@@ -110,6 +108,9 @@ public:
     }
     [[nodiscard]] bool supports_cursor() const noexcept override {
         return shell_.seat().supports_cursor();
+    }
+    void set_text_input_rect(const TextInputRect& rect) override {
+        shell_.text_input().set_cursor_rect(rect.x, rect.y, rect.width, rect.height);
     }
 
 private:

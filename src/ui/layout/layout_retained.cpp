@@ -31,12 +31,14 @@ namespace tessera::ui::layout::detail {
 namespace {
 
 using detail::apply_block_auto_margin_fill;
-using detail::apply_block_child_style;
+using detail::apply_parent_fill_style;
 using detail::apply_root_min_height;
 using detail::apply_style;
 using detail::is_keyword;
 using detail::order_value;
 using detail::paint_padding_px;
+using detail::parent_fill_of;
+using detail::ParentFill;
 using detail::root_auto_margin_offset;
 using detail::with_element_font_size;
 
@@ -166,19 +168,16 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
 // the retained tree equal to the from-scratch one: `apply_style` only writes the longhands the
 // style *has*, so a longhand the author just removed would otherwise keep its old Yoga value.
 void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
-                      bool block_parent) {
+                      ParentFill parent_fill) {
     YGNodeCopyStyle(retained.node, state.pristine);
     apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
-    if (block_parent) {
-        apply_block_child_style(retained.node,
-                                input.style); // `margin: 0 auto` fill, no shrink (issue #611)
-    }
+    apply_parent_fill_style(retained.node, input.style, parent_fill);
     retained.style_digest = style::layout_digest(input.style);
     retained.fit_valid = false; // text style, padding and `display` all feed the text-fit fact
-    retained.block_parent = block_parent;
+    retained.parent_fill = parent_fill;
     retained.grid = is_grid_container(input.style);
     retained.display_none = is_keyword(input.style.find("display"), "none");
-    retained.block = is_keyword(input.style.find("display"), "block");
+    retained.child_fill = parent_fill_of(retained.node, input.style);
     retained.rtl = is_keyword(input.style.find("direction"), "rtl");
     retained.sizes_to_content = is_keyword(input.style.find("field-sizing"), "content");
     retained.order = order_value(input.style);
@@ -190,7 +189,7 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     ++state.style_applications;
 }
 
-RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, bool block_parent,
+RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
                         RetainedNode* hint = nullptr);
 
 // The container half of `sync_node`: sync every child, order them by CSS `order`, and reconcile.
@@ -200,7 +199,7 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
     for (const LayoutInput& child : input.children) {
         RetainedNode* const hint =
             index < retained.source.size() ? retained.source[index] : nullptr;
-        RetainedNode* const synced = sync_node(state, child, retained.block, hint);
+        RetainedNode* const synced = sync_node(state, child, retained.child_fill, hint);
         if (state.restart) {
             return;
         }
@@ -228,7 +227,7 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
     reconcile_children(state, retained);
 }
 
-RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, bool block_parent,
+RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
                         RetainedNode* hint) {
     if (state.restart) {
         return nullptr;
@@ -251,10 +250,10 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, bool
         // The caller vouches (`LayoutInput::subtree_signature`) that nothing under this input
         // differs, in any field layout reads, from what this subtree was last synced from. The
         // style digest, text, wrap flag, child count and order are all inside that signature, so
-        // the walk would find nothing to do. `block_parent` comes from the parent, not the subtree.
+        // the walk would find nothing to do. `parent_fill` comes from the parent, not the subtree.
         if (state.may_skip && input.subtree_signature != 0 &&
             retained->subtree_signature == input.subtree_signature &&
-            retained->block_parent == block_parent) {
+            retained->parent_fill == parent_fill) {
             retained->visited = state.pass;
             ++state.skipped_subtrees;
             return retained;
@@ -270,8 +269,8 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, bool
     retained->visited = state.pass;
 
     if (retained->style_digest != style::layout_digest(input.style) ||
-        retained->block_parent != block_parent) {
-        apply_node_style(state, *retained, input, block_parent);
+        retained->parent_fill != parent_fill) {
+        apply_node_style(state, *retained, input, parent_fill);
     }
 
     bool text_changed = false;
@@ -398,7 +397,7 @@ LayoutResult RetainedTree::layout(const LayoutInput& root, const LayoutViewport&
         ++state.rebuilds;
     }
 
-    RetainedNode* retained_root = sync_node(state, root, false);
+    RetainedNode* retained_root = sync_node(state, root, ParentFill::None);
     if (state.restart || retained_root == nullptr) {
         reset(state);
         ++state.rebuilds;

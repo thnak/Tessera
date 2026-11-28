@@ -136,6 +136,41 @@ ir::ExprPtr lower_string_method(LoweringState& state, const jsx::Expr& call,
     return ir::make_call(method, std::move(args));
 }
 
+// `tesseraMessage("key", epoch[, { name: value }])`: the form the i18n shim pass writes for a
+// `t()` call (store-i18n-shims-v1.md section 4). The shim already checked the key and the value
+// object, so this only builds the IR `message` (ir-v1-expr.md section 4.6); the epoch operand is
+// the `obs::` ref the read depends on (not stored in the IR).
+ir::ExprPtr lower_message(LoweringState& state, const jsx::Expr& call) {
+    const bool shaped = (call.operands.size() == 3 || call.operands.size() == 4) &&
+                        call.operands[1] && call.operands[1]->kind == jsx::ExprKind::String &&
+                        call.operands[2] && call.operands[2]->kind == jsx::ExprKind::Identifier &&
+                        (call.operands.size() == 3 ||
+                         (call.operands[3] && call.operands[3]->kind == jsx::ExprKind::Object &&
+                          !call.operands[3]->spread_base));
+    if (!shaped) {
+        fail(state, kMalformed, "a message needs a literal key, a locale epoch and a value object",
+             call.span);
+        return nullptr;
+    }
+    // The epoch identifier is the shim's proof that the component reads the locale epoch (the rules
+    // saw it as a use of the observable); the IR `message` carries the dependency by kind.
+    std::vector<ir::RecordField> arguments;
+    if (call.operands.size() == 4) {
+        for (const jsx::ObjectProperty& property : call.operands[3]->properties) {
+            if (!property.value) {
+                fail(state, kMalformed, "a message value is missing", call.span);
+                return nullptr;
+            }
+            ir::ExprPtr value = lower_expr(state, *property.value);
+            if (!value) {
+                return nullptr;
+            }
+            arguments.push_back(ir::RecordField{property.key, std::move(value)});
+        }
+    }
+    return ir::make_message(call.operands[1]->text, std::move(arguments));
+}
+
 } // namespace
 
 ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
@@ -174,6 +209,9 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
              "(ir-v1.md section 4.2)",
              callee.span);
         return nullptr;
+    }
+    if (callee.text == "tesseraMessage") {
+        return lower_message(state, expr);
     }
     if (!is_pure_function(callee.text)) {
         fail(state, kUnsupported,

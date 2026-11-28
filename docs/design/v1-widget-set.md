@@ -167,11 +167,12 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
 - Not composed on `Field`: its required `onValidate` payload prop cannot be supplied outside a `Form`
   (#1064), so the same label, helper and error structure is restated in the component.
 - Engine (the one change): the generated editor of a `TextArea` is now told it is multi-line
-  (`set_multiline(true)`), so Enter inserts a line break. Found and filed, not fixed
-  ([#1090](https://github.com/thnak/Tessera/issues/1090)): `readOnly` and `placeholder` are not wired,
-  and a controlled field has one free event slot (six go to the text runtime, one to `TextChange`), so
-  `onFocus`, `onBlur` and `onSubmit` are not forwarded and the focus ring is `:focus-visible` on the
-  input.
+  (`set_multiline(true)`), so Enter inserts a line break. Found and filed
+  ([#1090](https://github.com/thnak/Tessera/issues/1090)): the generated editor now applies `readOnly`
+  (see [text-editing-v1.md](../specs/text-editing-v1.md) section 12.1), but `placeholder` is still not
+  painted, and a controlled field has one free event slot (six go to the text runtime, one to
+  `TextChange`), so `onFocus`, `onBlur` and `onSubmit` are still not forwarded by the library
+  components and the focus ring is `:focus-visible` on the input.
 - `List` is a named `list`, `ListItem` a `listitem` with a visual `selected` highlight (an accent edge
   and a raised surface). It is not a control and has no roving focus or virtualization: those wait for
   ScrollView ([#214](https://github.com/thnak/Tessera/issues/214)) and the listbox model of Select.

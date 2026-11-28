@@ -228,27 +228,56 @@ void test_the_coverage_table_diagnostics() {
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("a covered name whose lowering is pending",
                 with("import { useParams } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
-    expect_code("Link", with("import { Link } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
+    expect_code("Outlet", with("import { Outlet } from \"react-router-dom\";"),
+                "TESSERA_SHIM_PENDING");
     expect_code("zustand create is covered", with("import { create } from \"zustand\";"), "");
     expect_code("zustand createStore", with("import { createStore } from \"zustand\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("zustand middleware", with("import { persist } from \"zustand\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
-    expect_code("useTranslation", with("import { useTranslation } from \"react-i18next\";"),
-                "TESSERA_SHIM_PENDING");
     expect_code("Trans", with("import { Trans } from \"react-i18next\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("i18next init", with("import { init } from \"i18next\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
-    expect_code("i18next t", with("import { t } from \"i18next\";"), "TESSERA_SHIM_PENDING");
 
     // The message names the supported form, never just "not supported".
     const ShimFile wrapper(with("import { BrowserRouter } from \"react-router-dom\";"));
     check(wrapper.first_suggestion().find("NavController") != std::string::npos,
           "the hint names the replacement: " + wrapper.first_suggestion());
-    const ShimFile link(with("import { Link } from \"react-router-dom\";"));
-    check(link.first_suggestion().find("navigate(") != std::string::npos,
-          "a pending name's hint names the form to use meanwhile");
+    const ShimFile pending(with("import { useParams } from \"react-router-dom\";"));
+    check(!pending.first_suggestion().empty(), "a pending name's hint names a form");
+}
+
+constexpr std::string_view kLinkImport =
+    "import { Link, NavLink as Nav } from \"react-router-dom\";";
+
+void test_link_and_navlink_lower_to_an_anchor() {
+    const auto lower = [](std::string_view root) { return Lowered(app(kLinkImport, "", root)); };
+    for (std::string_view root : {"<Link to=\"/settings\">Settings</Link>",
+                                  "<Nav to={\"/settings\"} className=\"nav\">Settings</Nav>"}) {
+        const Lowered lowered = lower(root);
+        check(lowered.nav != nullptr, "the link lowers");
+        if (lowered.nav == nullptr) {
+            continue;
+        }
+        const auto& props = lowered.nav->root.props;
+        const auto href = props.find("aria-href");
+        check(href != props.end() && props.find("tabIndex") != props.end(),
+              "the anchor carries aria-href and is a Tab stop");
+        check(lowered.nav->services.empty(), "a link needs no service requirement");
+    }
+}
+
+void test_rejected_link_forms() {
+    const auto link = [](std::string_view element) { return app(kLinkImport, "", element); };
+    expect_code("a computed to", link("<Link to={id}>x</Link>"), "TESSERA_SHIM_FORM");
+    expect_code("a template to", link("<Link to={`/o/${id}`}>x</Link>"), "TESSERA_SHIM_FORM");
+    expect_code("no to", link("<Link>x</Link>"), "TESSERA_SHIM_FORM");
+    expect_code("replace", link("<Link to=\"/a\" replace>x</Link>"), "TESSERA_SHIM_FORM");
+    expect_code("state", link("<Link to=\"/a\" state={id}>x</Link>"), "TESSERA_SHIM_FORM");
+    expect_code("NavLink end", link("<Nav to=\"/a\" end>x</Nav>"), "TESSERA_SHIM_FORM");
+    expect_code("NavLink function className",
+                link("<Nav to=\"/a\" className={(s) => \"a\"}>x</Nav>"), "TESSERA_SHIM_FORM");
 }
 
 void test_a_file_without_a_shim_is_untouched() {
@@ -266,6 +295,8 @@ int main() {
     test_navigate_in_an_effect();
     test_the_evaluator_reaches_the_sink();
     test_rejected_router_forms();
+    test_link_and_navlink_lower_to_an_anchor();
+    test_rejected_link_forms();
     test_the_coverage_table_diagnostics();
     test_a_file_without_a_shim_is_untouched();
     return finish("shim_router");

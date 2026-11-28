@@ -1,7 +1,7 @@
 # ICU MessageFormat and the catalog-message IR read
 
-Status: slice 1 (the engine) and slice 2 (the IR expression) built; the `t()` lowering is #1046's
-remaining part. Normative inputs: [`i18n-v1.md`](../specs/i18n-v1.md) section 2 (ICU MessageFormat) and
+Status: slice 1 (the engine) and slice 2 (the IR expression) built; the `t()` lowering (#1046) and its
+codegen are built. Normative inputs: [`i18n-v1.md`](../specs/i18n-v1.md) section 2 (ICU MessageFormat) and
 section 8.1 (malformed message is a build error; missing plural category falls to `other`; never
 crash), [`store-i18n-shims-v1.md`](../specs/store-i18n-shims-v1.md) section 4. Issues #195 and #1046.
 
@@ -61,9 +61,7 @@ stays 1 (a module without it is byte-identical).
   collector treats it as the union of its arguments; the locale-epoch dependency is carried by the
   expression kind itself (a render that contains a `message` re-evaluates on `LocaleService::changed()`).
 - Evaluator: the pure IR evaluator has no catalog and rejects it (`TESSERA_IR_EVAL_UNSUPPORTED`).
-- Codegen: not yet. It needs the generated base to reach the `LocaleService` (a services-manifest
-  binding), so codegen reports `TESSERA_CODEGEN_UNSUPPORTED` with that reason rather than emitting
-  code that cannot compile. This is the first step of the `t()` follow-up.
+- Codegen: `emit_message.cpp` emits `LocaleService::message(<cached service pointer>, id, {{name, value}...})`, one full-expression so the argument views outlive the call. The component must bind `LocaleService` and read its `epoch_changed` observable (the i18n shim writes both); the read collector adds that observable's bit to every binding that contains a `message`, so a locale change repaints it once. Without the binding codegen reports `TESSERA_CODEGEN_UNSUPPORTED`.
 
 ## 6. Alternatives rejected
 

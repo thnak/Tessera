@@ -97,7 +97,7 @@ Rules:
   never inferred: an unannotated parameter on a component reference, a parameter type that differs from
   the prop's, or an argument whose type is not the prop's (an `int` widens into a `float`, nothing
   narrows) is `TESSERA_IR_UNSUPPORTED`/`TESSERA_IR_EVAL_TYPE`. `string` and records other than the
-  payload records are not scalar payloads in V1 (the value would need a lifetime rule).
+  payload records are not scalar payloads in V1 (the value would need a lifetime rule). Proposed, not enabled ([#1091](https://github.com/thnak/Tessera/issues/1091)): `callback<string>` as `std::function<void(std::string_view)>`, the view valid only for the call (as `TextChangeEvent.value` is); it needs an owner decision because it adds a payload kind to IR, lowering and codegen.
 - `key` is required for dynamic lists and stable across reorder.
 - Spread props are allowed only when statically analyzable.
 - Unknown props are compile errors for intrinsics; custom components validate their prop types.

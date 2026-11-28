@@ -103,6 +103,16 @@ struct ExprEmission {
 [[nodiscard]] ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                                      const LocalBindings& locals = {});
 
+// The id (`obs::<name>`) of the component's locale-epoch observable (the `epoch_changed` member of
+// `tessera::appfw::LocaleService`, bound by the i18n shim), or empty. A catalog message depends on
+// it. Defined in emit_message.cpp.
+[[nodiscard]] std::string locale_epoch_observable(const ir::Component& component);
+
+// Emits an IR `message` (docs/design/message-format.md section 5) as one full-expression over the
+// cached `LocaleService` pointer. Defined in emit_message.cpp.
+[[nodiscard]] ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
+                                        const LocalBindings& locals);
+
 // Emits an initializer expression: a state/prop/animated initial value position, where an IR array
 // literal becomes a braced C++ list (`std::vector<std::string> items_ = {"a", "b"};`). Everywhere
 // else `emit_expr` rejects an array literal loudly.

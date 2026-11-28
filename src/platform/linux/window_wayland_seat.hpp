@@ -15,7 +15,7 @@
 // wl_touch contacts normalize like the X11 XI2 touch path (x11::TouchTracker: stable pointer ids,
 // PointerKind::Touch, first contact primary). The pointer shape goes through WaylandCursor.
 //
-// Not here (follow-ups): zwp_text_input_v3 IME, pointer constraints.
+// Not here (follow-ups): pointer constraints. IME is window_wayland_text_input.hpp.
 
 #pragma once
 
@@ -84,6 +84,11 @@ public:
     // When the next key repeat is due on the steady clock; +infinity when no key repeats.
     [[nodiscard]] double repeat_deadline() const noexcept {
         return repeater_.next_deadline();
+    }
+
+    // The bound wl_seat (null before bind), for protocols that hang off it such as text input.
+    [[nodiscard]] wl_seat* handle() const noexcept {
+        return seat_;
     }
 
     // Releases the devices and the seat. Safe twice.

@@ -400,9 +400,22 @@ dropped capability cancel live contacts), and the pointer shape is `wp_cursor_sh
 (`window_wayland_cursor.cpp`; the shape is re-sent with each `wl_pointer.enter` serial,
 `Hidden` is a null-surface `wl_pointer.set_cursor`; no `wl_shm`, so a compositor without the
 global reports `supports_cursor() == false`). Both are covered by the fake compositor
-(`window_wayland_touch_cursor_tests.cpp`); text-input-v3/IME, pointer constraints and relative
-motion (#1081 follow-ups), `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up
-items. The Wayland backend is optional at build time (`pkg-config` `wayland-client` +
+(`window_wayland_touch_cursor_tests.cpp`).
+
+IME is `zwp_text_input_v3` (`window_wayland_text_input.cpp`, #1088), built only when
+`wayland-protocols` ships the XML. The input is enabled on the compositor's `enter` (the HAL has
+no "text field focused" call) and disabled on `leave`; `set_text_input_rect` becomes
+`set_cursor_rectangle`, replayed on every enable because enable resets the compositor-side state.
+Each `done` batch maps through the same pre-edit state machine as XIM
+(`x11_ime_composition.hpp`): `CompositionStart`/`Update`/`End` with a byte caret, committed text
+as `EditText` (split on character boundaries when longer than one payload) before the
+`CompositionEnd`, and a focus loss closes an uncommitted pre-edit without committing it. A stale
+`done` serial is still applied (dropping it would lose typed text). `delete_surrounding_text` is
+dropped because no surrounding text is ever sent (follow-up: a surrounding-text seam and a
+normalized delete event). The fake compositor covers all of this; real IBus/fcitx5 behaviour is a
+manual check.
+
+Pointer constraints and relative motion (#1089), `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up items. The Wayland backend is optional at build time (`pkg-config` `wayland-client` +
 `wayland-protocols` + `wayland-scanner`) and selected per session: `WAYLAND_DISPLAY` picks Wayland,
 `DISPLAY` alone keeps X11 exactly as before.
 
@@ -491,7 +504,7 @@ See [`window-resize.md`](window-resize.md) for the state machine and
   `Window::close()`. The presentation half is `VK_KHR_wayland_surface`: the swapchain builds
   `VkWaylandSurfaceCreateInfoKHR` from `native_handle()` (`wl_display*` + `wl_surface*`) and
   presents through the same bounded acquire/present path as X11. Deliberately not in this slice:
-  xkbcommon text, key repeat, touch, cursor shape, text-input-v3/IME, fractional scale,
+  xkbcommon text, key repeat, touch, cursor shape, fractional scale,
   decorations, popups and a Wayland full-screen
   request (`supports_fullscreen()` stays false; a compositor-initiated fullscreen is still reported
   through the metrics). Tests: `window_wayland` (window only, skips without a compositor) and

@@ -20,6 +20,10 @@ namespace {
 // "suspended" state appears, which is why the state parser also accepts it only when advertised.
 constexpr std::uint32_t kXdgShellVersion = 6;
 
+// The registry name of zwp_text_input_manager_v3, spelled out so this file needs no generated
+// header (the protocol XML is optional; window_wayland_text_input.cpp owns the binding).
+constexpr std::string_view kTextInputManagerName = "zwp_text_input_manager_v3";
+
 } // namespace
 
 // The wl_registry/wl_compositor listeners have no state of their own beyond the shell object, so
@@ -110,6 +114,12 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
     }
     if (std::string_view(interface) == wl_seat_interface.name) {
         seat_.bind(registry, name, version);
+        text_input_.attach_seat(seat_.handle());
+        return;
+    }
+    if (std::string_view(interface) == kTextInputManagerName) {
+        text_input_.bind_manager(registry, name, version);
+        text_input_.attach_seat(seat_.handle());
         return;
     }
     if (std::string_view(interface) == "wp_cursor_shape_manager_v1") {
@@ -253,6 +263,7 @@ void WaylandShell::destroy() noexcept {
         wl_surface_destroy(surface_);
         surface_ = nullptr;
     }
+    text_input_.destroy();
     seat_.destroy();
     outputs_.destroy();
     if (compositor_ != nullptr) {

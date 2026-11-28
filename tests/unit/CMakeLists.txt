@@ -998,12 +998,14 @@ if (TESSERA_WAYLAND_FOUND)
     if (PkgConfig_FOUND)
         pkg_check_modules(TESSERA_WAYLAND_SERVER QUIET wayland-server)
     endif()
-    if (TESSERA_WAYLAND_SERVER_FOUND)
+    # The fake compositor also serves zwp_text_input_v3 (issue #1088), whose interface the window
+    # library compiles from wayland-protocols; an older package without the XML skips these tests.
+    if (TESSERA_WAYLAND_SERVER_FOUND AND EXISTS "${TESSERA_TEXT_INPUT_XML}")
         # window_wayland_displays covers the monitor list from the same fake compositor (issue #506).
         # window_wayland_input covers wl_seat pointer/keyboard normalization (issue #155 follow-up).
         # window_wayland_touch_cursor covers wl_touch and wp_cursor_shape_v1 (issue #1081).
         foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays
-                 window_wayland_input window_wayland_touch_cursor)
+                 window_wayland_input window_wayland_touch_cursor window_wayland_text_input)
             add_executable(${wl_test}_tests ${wl_test}_tests.cpp)
 
             target_include_directories(${wl_test}_tests PRIVATE
@@ -3846,6 +3848,16 @@ add_executable(shim_store_tests
 target_link_libraries(shim_store_tests PRIVATE tessera_lowering tessera_ir_eval)
 
 add_test(NAME shim_store COMMAND shim_store_tests)
+
+# The `react-i18next`/`i18next` shim lowering (store-i18n-shims-v1.md sections 4 and 5, issue #1046):
+# `useTranslation`, `t` and `changeLanguage` to the built-in locale service and the IR `message`.
+add_executable(shim_i18n_tests
+    shim_i18n_tests.cpp)
+
+target_link_libraries(shim_i18n_tests PRIVATE
+    tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
+
+add_test(NAME shim_i18n COMMAND shim_i18n_tests)
 
 # `useObservable(svc.member)` from TSX (ADR-050 open question 6, docs/design/observable-render-read.md):
 # the rules, the lowering, the IR validation, the evaluator and the shape of the generated base.

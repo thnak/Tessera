@@ -87,6 +87,9 @@ public:
     [[nodiscard]] const rendering::rhi::Texture* texture() const noexcept {
         return texture_.get();
     }
+    [[nodiscard]] rendering::rhi::Texture* texture() noexcept {
+        return texture_.get();
+    }
     [[nodiscard]] ChartRasterQuads quads() const noexcept;
     [[nodiscard]] std::uint32_t width() const noexcept;
     [[nodiscard]] std::uint32_t height() const noexcept;
