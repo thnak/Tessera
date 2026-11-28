@@ -24,6 +24,7 @@ add_library(tessera_codegen STATIC
     # separate TUs (issue #327: the file was 578 lines, over the 500 hard limit).
     src/emit_expr.cpp
     src/emit_expr_actions.cpp
+    src/emit_message.cpp
     src/emit_expr_names.cpp
     # ADR-066 item 3: whether a component needs the list/string helpers (issue #653).
     src/emit_list_ops.cpp
@@ -929,6 +930,33 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_observable_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_observable_tsx_runtime
                     COMMAND codegen_observable_tsx_runtime_tests)
+
+                # #1046, `t()` from TSX: a component that reads three messages through the
+                # `react-i18next` shim is compiled through the real front end into `Greeter.g.hpp`,
+                # then driven against a real `LocaleService` whose language the test switches.
+                add_executable(codegen_i18n_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_i18n_tsx_emit.cpp)
+                target_link_libraries(codegen_i18n_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_i18n_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_i18n_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_i18n_tsx_dir}/Greeter.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_i18n_tsx_dir}
+                    COMMAND codegen_i18n_tsx_emit ${_tessera_i18n_tsx_dir}
+                    DEPENDS codegen_i18n_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_i18n_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_i18n_tsx_runtime_tests.cpp
+                    ${_tessera_i18n_tsx_dir}/Greeter.g.hpp)
+                target_include_directories(codegen_i18n_tsx_runtime_tests PRIVATE
+                    ${_tessera_i18n_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/i18n_tsx)
+                target_link_libraries(codegen_i18n_tsx_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core tessera_appfw_i18n)
+                target_compile_features(codegen_i18n_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_i18n_tsx_runtime
+                    COMMAND codegen_i18n_tsx_runtime_tests)
 
                 # #656, pending UI from TSX: `useResource`, `Suspense`, `useTransition` and
                 # `useDeferredValue` compiled through the real front end into `Feed.g.hpp`, then
