@@ -144,6 +144,40 @@ void size_contained_block_child_fills_its_parent() {
     expect(box_is(result, 52, 0, 10, 40, 10), "an authored width on a container still wins");
 }
 
+void size_contained_flex_column_child_fills_unless_shrink_to_fit() {
+    // Issue #1028: a stretched flex item takes the column's width; a row, a non-stretch
+    // `align-items` and a non-auto `align-self` keep the shrink-to-fit zero.
+    const LayoutEngine engine;
+    const auto column = [](std::uint64_t id, const char* align_items, LayoutInput child) {
+        return node(id,
+                    style({{"display", "flex"},
+                           {"flex-direction", "column"},
+                           {"align-items", align_items},
+                           {"width", "300px"}}),
+                    {std::move(child)});
+    };
+    const auto box = [](std::uint64_t id) {
+        return node(id, style({{"container-type", "inline-size"}, {"height", "10px"}}), {});
+    };
+    const LayoutViewport viewport{300.0f, 100.0f};
+    expect(box_is(engine.layout(column(60, "stretch", box(61)), viewport), 61, 0, 0, 300, 10),
+           "a contained item in a stretching flex column fills it");
+    expect(box_is(engine.layout(column(62, "flex-start", box(63)), viewport), 63, 0, 0, 0, 10),
+           "align-items: flex-start keeps the contained item shrink-to-fit");
+    const LayoutInput row = node(64, style({{"display", "flex"}, {"width", "300px"}}), {box(65)});
+    expect(box_is(engine.layout(row, viewport), 65, 0, 0, 0, 10),
+           "a contained item in a flex row stays shrink-to-fit");
+    const LayoutInput self =
+        node(66, style({{"display", "flex"}, {"flex-direction", "column"}, {"width", "300px"}}),
+             {node(67,
+                   style({{"container-type", "inline-size"},
+                          {"align-self", "center"},
+                          {"height", "10px"}}),
+                   {})});
+    expect(box_is(engine.layout(self, viewport), 67, 150, 0, 0, 10),
+           "a non-auto align-self keeps the contained item shrink-to-fit");
+}
+
 void control_stretches_in_a_flex_column_and_shrinks_in_a_block() {
     // The user-agent sheet's control marker: a flex item stretches, an inline-block in a block
     // parent takes its own width.
@@ -168,6 +202,7 @@ int main() {
     grid_row_is_as_tall_as_its_items_at_their_column_width();
     size_contained_grid_item_fills_its_area();
     size_contained_block_child_fills_its_parent();
+    size_contained_flex_column_child_fills_unless_shrink_to_fit();
     control_stretches_in_a_flex_column_and_shrinks_in_a_block();
     if (failures == 0) {
         std::cout << "layout_intrinsic: ok\n";
