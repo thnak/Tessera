@@ -163,6 +163,10 @@ std::string first_error(const codegen::CodegenResult& result) {
     return result.error().empty() ? std::string("<empty>") : result.error().front();
 }
 
+bool contains_text(const std::string& haystack, std::string_view needle) {
+    return haystack.find(needle) != std::string::npos;
+}
+
 std::string file_text(const std::vector<codegen::GeneratedFile>& files, std::string_view path) {
     for (const codegen::GeneratedFile& file : files) {
         if (file.path == path) {
@@ -300,6 +304,29 @@ void test_determinism() {
              "two runs are byte-identical");
 }
 
+// #1103: a dynamic className on a component reference is a prop of the callee, not a metadata
+// binding on a host node (a reference has none); the generated build used to dereference a null
+// `meta_<n>_class_node_`.
+void test_dynamic_class_name_on_component_reference() {
+    ir::IrModule module = make_composition_module();
+    module.components[0].props.push_back({"className", "string", nullptr, false});
+    module.components[1].props.push_back({"cls", "string", nullptr, false});
+    module.components[1].root.children[0].props.emplace("className", ir::make_ref("prop::cls"));
+    const auto result = generate(module);
+    check(result.has_value(), "a dynamic className on a component reference generates");
+    if (!result) {
+        std::cerr << "  " << first_error(result) << "\n";
+    }
+    if (!result) {
+        return;
+    }
+    const std::string page = file_text(*result, "CardPage.g.hpp");
+    check(!page.empty(), "the page header is generated");
+    check(!contains_text(page, "class_node_"),
+          "no metadata node pointer is emitted for the component reference");
+    check(contains_text(page, "prop_className_"), "the className is forwarded as a callee prop");
+}
+
 void test_deferred_forms_are_rejected() {
     {
         ir::IrModule module = make_composition_module();
@@ -354,6 +381,7 @@ int main(int argc, char** argv) {
     test_goldens(false);
     test_determinism();
     test_deferred_forms_are_rejected();
+    test_dynamic_class_name_on_component_reference();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;
