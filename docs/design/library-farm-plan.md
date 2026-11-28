@@ -134,7 +134,11 @@ What exists (`include/tessera/ui/chart/`, all tested):
 - `chart_node.hpp` — retained series geometry plus the damage a rebuild implies (#183)
 - `chart_geometry.hpp` — per-segment device-space boxes, rebuild only what an append moved
 - `chart_render.hpp` — retained emission plus the immediate-mode escape hook
-- tests: `chart_series_ring`, `chart_node`, `chart_node_damage`, `chart_node_equivalence`
+- `chart_decimate.hpp`, `line_chart.hpp`, `sparkline.hpp` — the path-drawn Sparkline and streaming Line
+  rasters: min/max decimation, a column-ring raster cache, band uploads
+  ([`chart-line-v1.md`](../specs/chart-line-v1.md))
+- tests: `chart_series_ring`, `chart_node`, `chart_node_damage`, `chart_node_equivalence`,
+  `chart_line`, `chart_line_golden`
 
 What does not exist: **no chart component in `packages/tessera-ui/`, no axis, no grid lines, no
 legend, no tooltip or crosshair, and no sample.** `samples/` has no chart page and the parity

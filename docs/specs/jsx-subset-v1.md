@@ -573,8 +573,7 @@ export function Button({ onPress, children }: ButtonProps) {
   `TESSERA_IR_UNSUPPORTED` naming both records. A prop that is not a callback (or whose type is
   unknown) is `TESSERA_IR_UNSUPPORTED`; a name that is not a prop, setter or handler stays
   `TESSERA_IR_UNRESOLVED`.
-- On a component reference (`<Inner onPress={onPress} />`) only a `() => void` prop is handed on: the
-  child's payload record is not known to the lowering yet.
+- On a component reference (`<Inner onPress={onPress} />`) a `() => void` prop or a scalar `(v: int) => void` prop is handed on; a scalar arrow on a reference needs its parameter annotated (`(v: int) => ...`, component-model-v1 section 3).
 - A callback prop may also be called as a statement of an inline handler (section 9.2), after or
   between setter calls: `() => { setPressed(false); onPress(); }`,
   `(e) => { setValue(e.value); onChange(e); }`. A `() => void` prop is called with no argument. A

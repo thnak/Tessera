@@ -29,10 +29,14 @@ namespace tessera::compiler::codegen::internal {
 // `e.width`, `e.contentHeight`, ...: the fields of a SizeChangeEvent parameter, spelled the way the
 // C++ record names them, so an expression like `e.width >= 600` has a C++ form. `e.x`/`e.y` of a
 // PointerEvent or ClickEvent are read the same way (issue #532).
-namespace {
 LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     LocalBindings locals;
     for (const ir::Param& param : params) {
+        if ((param.type == "int" || param.type == "float" || param.type == "bool") &&
+            !param.name.empty()) {
+            locals.push_back({param.name, param.name, param.type}); // a scalar callback payload
+            continue;
+        }
         if (param.type == "KeyEvent" && !param.name.empty()) {
             locals.push_back({param.name + ".key", param.name, "KeyName"});
             continue;
@@ -54,6 +58,8 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     }
     return locals;
 }
+
+namespace {
 // The declared record a state cell's type is exactly (`Form`, not `list<Form>`), or null. A
 // wrapper-typed cell keeps one bit: a dotted ref cannot index it.
 const ir::RecordType* find_record_type_for_action(std::string_view ir_type,

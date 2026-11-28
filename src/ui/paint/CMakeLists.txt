@@ -6,6 +6,7 @@ add_library(tessera_paint STATIC
     paint_cache.cpp
     paint_cache_recorder.cpp
     paint_node_parts.cpp
+    paint_table_borders.cpp
     paint_canvas.cpp
     paint_filter.cpp
     layer_promotion.cpp
@@ -162,6 +163,20 @@ if (TESSERA_BUILD_TESTS)
         tessera_image
         tessera_asset_image)
     add_test(NAME paint_glass COMMAND paint_glass_tests)
+
+    # Collapsed table borders (issue #1066): the table paints the resolved lines after its cells.
+    add_executable(table_collapsed_border_paint_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/table_collapsed_border_paint_tests.cpp)
+    target_include_directories(table_collapsed_border_paint_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tools/poc/batched2d)
+    target_link_libraries(table_collapsed_border_paint_tests PRIVATE
+        tessera_paint
+        tessera_software
+        tessera_path
+        tessera_asset_svg
+        tessera_image
+        tessera_asset_image)
+    add_test(NAME table_collapsed_border_paint COMMAND table_collapsed_border_paint_tests)
 
     # Glass damage, idle and diagnostics (glass-v1 sections 7 and 9): 3 sigma dependency region,
     # static glass screen presenting zero frames, non-glass damage unchanged, glass counters.

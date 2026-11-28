@@ -51,9 +51,10 @@ constexpr LibraryAttr kRangeAttrs[] = {
     {"step", "step", "number", ""},
     {"aria-label", "label", "string", ""},
     TESSERA_INPUT_COMMON_REJECTS,
+    {"disabled", "disabled", "boolean", ""},
     {"onChange", "", "",
-     "the library `Range` keeps its value; a controlled range is tracked in #1051"},
-    {"disabled", "", "", "the library `Range` has no disabled state yet (#1051)"},
+     "the library `Range` takes `onChange(value: int)` as a component prop; the html alias for a "
+     "controlled range is tracked in #1072"},
 };
 
 constexpr LibraryAttr kProgressAttrs[] = {

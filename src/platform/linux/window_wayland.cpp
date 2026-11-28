@@ -7,10 +7,9 @@
 // the wl_display*/wl_surface* pair the Vulkan KHR_wayland_surface path presents through, and close.
 //
 // Deliberately NOT in this slice (each is its own follow-up item):
-//  - input: no wl_seat is bound, so set_input_queue() keeps the no-op default. The follow-up slice
-//    owns wl_seat + wl_pointer/wl_keyboard/wl_touch normalization, pointer capture and the motion
-//    coalescing rules in docs/design/input.md.
-//  - text input: no zwp_text_input_v3 / IME, so no Text/Composition events.
+//  - input beyond pointer and keyboard keys: wl_seat pointer/keyboard are normalized by
+//    window_wayland_seat.cpp; wl_touch, key repeat, cursor shape and xkbcommon text/layout are
+//    follow-ups. No zwp_text_input_v3 / IME, so no Text/Composition events.
 //  - fractional scale / wl_output: no wl_output is bound and no wp_fractional_scale_v1 /
 //    wp_viewporter is used. display_refresh_hz() stays kUnknownRefreshHz and dpi_scale stays 1.0;
 //    both are documented "unknown"/integer-scale answers, not guesses. Per-window scale-aware
@@ -103,9 +102,11 @@ public:
         // The connection holds it; window.hpp exposes the pointer so a host can read it back.
         return nullptr;
     }
-    // Input is a separate follow-up slice (see the file header): no wl_seat is bound, so the base
-    // no-op is the honest implementation rather than a half-translated queue.
-    void set_input_queue(ui::InputQueue* /*queue*/) override {}
+    // Pointer and keyboard normalize into the queue from the bound wl_seat
+    // (window_wayland_seat.cpp).
+    void set_input_queue(ui::InputQueue* queue) override {
+        shell_.seat().set_queue(queue);
+    }
     void show() override;
     void hide() override;
     void request_redraw() override;
@@ -372,7 +373,7 @@ void WaylandWindow::pump() {
 
 bool WaylandWindow::has_pending_events() const {
     return events_.count() > 0 || (close_requested_ && !close_delivered_) || redraw_pending_ ||
-           (appearance_ != nullptr && appearance_->change_pending());
+           shell_.seat().pending() || (appearance_ != nullptr && appearance_->change_pending());
 }
 
 std::size_t WaylandWindow::poll_events(std::span<WindowEvent> events) {

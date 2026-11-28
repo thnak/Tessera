@@ -130,10 +130,9 @@ false; only destruction, move assignment or a new ring replaces it.
 
 ## 8. Open questions
 
-1. **Variable-rate series and decimation.** The ring stores whatever rate the app appends. If a
-   producer outruns the chart's pixel width (1M points on 800 px), who downsamples: the app before
-   append, the chart node before paint, or a decimating writer? This spec deliberately stores raw
-   samples and leaves decimation to #183/#184; it does not define a stride or a resolution policy.
+1. **Variable-rate series and decimation. Decided:** the ring stores raw samples and the chart
+   decimates before paint, to min/max per pixel column (at most two points per column), in
+   [`chart-line-v1.md`](chart-line-v1.md) section 2. A decimating writer is not needed.
 2. **Capacity source.** This slice makes capacity caller-supplied. A default per chart type and a
    `buffer-config-v1.md` tunable are not decided.
 3. **Payload extension.** Multi-value samples (OHLC/candlestick), per-sample labels or colors, and

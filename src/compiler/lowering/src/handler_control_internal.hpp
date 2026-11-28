@@ -24,7 +24,8 @@ namespace tessera::compiler::lowering::internal {
                                                         const jsx::Expr& callee);
 [[nodiscard]] std::optional<ir::Action> lower_callback_call(HookState& state, const jsx::Expr& call,
                                                             const jsx::Expr& callee,
-                                                            const jsx::Expr& arrow);
+                                                            const jsx::Expr& arrow,
+                                                            ComponentNames& names);
 // ADR-066 item 4: `dispatch({ type: "x" })`. The one argument is an object literal whose `type` is
 // a string literal, because that is the dispatch table's key; anything else is refused rather than
 // guessed at.

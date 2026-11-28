@@ -80,6 +80,6 @@ The facts this builds on:
 
 ## Follow-up
 
-- Per-edge border conflict resolution (style and colour priority) and table-owned collapsed borders
-  painted once; a caption outside the table border; the anonymous table wrapper for stray
-  `table-*` boxes; `rowheader`/`scope` and `rowgroup` roles. Tracked in #1049.
+- Done in #1066: per-edge border conflict resolution and table-owned collapsed borders painted
+  once; the caption outside the table border; the anonymous table wrapper for stray `table-*`
+  boxes. Remaining: `th scope` and the AT-SPI/UIA table interfaces, tracked in #1049.

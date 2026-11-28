@@ -140,6 +140,14 @@ std::optional<std::string> payload_signature(const std::vector<ir::Param>& param
     if (params.empty()) {
         return std::string("const tessera::ui::Event& event");
     }
+    if (params.front().type == "int" || params.front().type == "float" ||
+        params.front().type == "bool") {
+        // A scalar callback handler (#1069): the caller's lambda passes the value itself.
+        if (!params.front().name.empty()) {
+            param_name = params.front().name;
+        }
+        return params.front().type + " " + param_name;
+    }
     const PayloadRecord* payload = find_payload(params.front().type);
     if (payload == nullptr) {
         return std::nullopt;

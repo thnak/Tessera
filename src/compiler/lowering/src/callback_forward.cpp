@@ -15,7 +15,7 @@ namespace tessera::compiler::lowering::internal {
 
 ForwardedCallback forward_callback_prop(NodeState& state, std::string_view name,
                                         std::string_view event_name, std::string_view payload,
-                                        jsx::Span span) {
+                                        jsx::Span span, bool component_target) {
     ForwardedCallback result;
     const rules::Symbol* symbol = state.context.analysis.find(name);
     if (symbol == nullptr || symbol->kind != rules::SymbolKind::Prop) {
@@ -41,6 +41,29 @@ ForwardedCallback forward_callback_prop(NodeState& state, std::string_view name,
         return result;
     }
     const bool payload_free = prop->type == "callback";
+    const std::string_view scalar = ir::scalar_callback_payload(prop->type);
+    if (!scalar.empty()) {
+        // A scalar callback (#1069) hands its value on to a component reference's callback prop;
+        // no intrinsic event delivers a bare scalar.
+        if (!component_target) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "callback prop `" + std::string(name) + "` takes a `" + std::string(scalar) +
+                          "` but `" + std::string(event_name) + "` delivers a payload record",
+                      span);
+            return result;
+        }
+        std::vector<ir::Param> scalar_params{ir::Param{"v", std::string(scalar)}};
+        ir::Action call;
+        call.kind = ir::ActionKind::CallProp;
+        call.target = "prop::" + prop->name;
+        call.value = ir::make_ref("v");
+        std::vector<ir::Action> call_actions;
+        call_actions.push_back(std::move(call));
+        result.handler_id = state.hooks.add_handler(
+            std::move(scalar_params), std::move(call_actions),
+            to_source_span(state.context.source_map, span, state.context.file));
+        return result;
+    }
     if (!payload_free && (prop->type == "children" || prop->type.rfind("optional<", 0) == 0 ||
                           schema::find_type_record(prop->type) == nullptr)) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",

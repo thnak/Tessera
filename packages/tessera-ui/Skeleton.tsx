@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 // `Skeleton`, the loading placeholder of the Instrument library (issue #240, stage 1, ADR-047).
-// `shape` is `text` (default, one line), `rect` (a block) or `circle` (an avatar). It is static
-// for now (the pulse waits for the keyframes fix, #1068, see `skeleton.css`). Parts: `tsk` and `tsk-<shape>` from
+// `shape` is `text` (default, one line), `rect` (a block) or `circle` (an avatar). It pulses (`tsk-pulse` in
+// `skeleton.css`, #1068) and stops under `prefers-reduced-motion`. Parts: `tsk` and `tsk-<shape>` from
 // `skeleton.css`.
 //
 // Accessibility: hidden from the accessibility tree. The region that loads names the state (an

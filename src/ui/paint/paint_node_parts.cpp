@@ -6,6 +6,7 @@
 #include "paint_gradient.hpp"
 #include "paint_node_parts.hpp"
 #include "paint_shadow.hpp"
+#include "paint_table_borders.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -50,8 +51,12 @@ void paint_box_and_border(const Node& node, const style::ComputedStyle& style,
                           bool reduce_effects, BackgroundLayerCache* const layer_cache) {
     paint_background(style, rect, opacity, current, sink, stats);
     paint_gradient(node, style, rect, opacity, sink, stats, layer_cache);
-    if (const std::optional<RingBorder> ring =
-            rounded_ring(style, rect, opacity, current, device_scale)) {
+    // A collapsed table and its cells give their borders to the table's resolved lines, which
+    // `paint_collapsed_table_borders` paints after the cells.
+    if (collapses_borders(style)) {
+        // nothing here
+    } else if (const std::optional<RingBorder> ring =
+                   rounded_ring(style, rect, opacity, current, device_scale)) {
         sink.fill_rounded_ring(rect, ring->color, ring->radius, ring->width);
         ++stats.borders;
     } else {

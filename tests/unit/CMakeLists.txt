@@ -1000,7 +1000,9 @@ if (TESSERA_WAYLAND_FOUND)
     endif()
     if (TESSERA_WAYLAND_SERVER_FOUND)
         # window_wayland_displays covers the monitor list from the same fake compositor (issue #506).
-        foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays)
+        # window_wayland_input covers wl_seat pointer/keyboard normalization (issue #155 follow-up).
+        foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays
+                 window_wayland_input)
             add_executable(${wl_test}_tests ${wl_test}_tests.cpp)
 
             target_include_directories(${wl_test}_tests PRIVATE
@@ -1019,6 +1021,18 @@ if (TESSERA_WAYLAND_FOUND)
     set_tests_properties(window_wayland PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 endif()
+
+# The pure Wayland seat rules (evdev codes, xkb mask, axis units) include no Wayland header.
+add_executable(wayland_input_translation_tests
+    wayland_input_translation_tests.cpp
+    ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_input_translation.cpp)
+
+target_link_libraries(wayland_input_translation_tests PRIVATE tessera_input)
+
+target_include_directories(wayland_input_translation_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/platform/linux)
+
+add_test(NAME wayland_input_translation COMMAND wayland_input_translation_tests)
 
 # The pure X11 keysym/button/modifier mapping has no Xlib dependency, so it runs on every platform.
 add_executable(x11_input_translation_tests
@@ -1712,6 +1726,15 @@ add_executable(box_shadow_interpolation_tests
 target_link_libraries(box_shadow_interpolation_tests PRIVATE tessera_animation)
 
 add_test(NAME box_shadow_interpolation COMMAND box_shadow_interpolation_tests)
+
+# `transform` interpolation (issue #1068): function-by-function blending, `none` as identity and the
+# discrete fallback for shapes that need matrix decomposition.
+add_executable(transform_interpolation_tests
+    transform_interpolation_tests.cpp)
+
+target_link_libraries(transform_interpolation_tests PRIVATE tessera_animation)
+
+add_test(NAME transform_interpolation COMMAND transform_interpolation_tests)
 
 # `text-shadow` interpolation (issue #616): the same layer walk without spread/inset, and the
 # emitted value stays parseable by the paint pass.
@@ -3393,6 +3416,14 @@ target_link_libraries(ir_eval_record_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_record COMMAND ir_eval_record_tests)
 
+# #1069: a scalar callback call hands its evaluated argument to the payload sink.
+add_executable(ir_eval_prop_payload_tests
+    ir_eval_prop_payload_tests.cpp)
+
+target_link_libraries(ir_eval_prop_payload_tests PRIVATE tessera_ir_eval)
+
+add_test(NAME ir_eval_prop_payload COMMAND ir_eval_prop_payload_tests)
+
 # ADR-067 spike #661: the pending-UI model on its own (Suspense fallback/restore/keep-on-refresh,
 # the transition mark's isPending, the stale-epoch drop). Header-only, so it links nothing.
 add_executable(pending_model_tests
@@ -3542,6 +3573,12 @@ target_link_libraries(lowering_callback_forward_tests PRIVATE tessera_lowering t
 target_compile_definitions(lowering_callback_forward_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME lowering_callback_forward COMMAND lowering_callback_forward_tests)
+
+# Issue #1069: a callback prop that carries one scalar (`(value: int) => void`).
+add_executable(lowering_scalar_callback_tests
+    lowering_scalar_callback_tests.cpp)
+target_link_libraries(lowering_scalar_callback_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_scalar_callback COMMAND lowering_scalar_callback_tests)
 
 # Issue #291: an imported component shadows an intrinsic element of the same name.
 add_executable(lowering_import_shadow_tests

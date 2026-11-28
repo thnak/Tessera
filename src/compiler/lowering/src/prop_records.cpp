@@ -157,6 +157,9 @@ std::optional<std::string> lower_prop_type(const jsx::TypeNode& type,
             type.children[1] && is_void_name(*type.children[1])) {
             const std::optional<std::string> payload =
                 lower_prop_type(*type.children[0], anonymous);
+            if (payload && (*payload == "int" || *payload == "float" || *payload == "bool")) {
+                return "callback<" + *payload + ">"; // a scalar payload (#1069)
+            }
             if (!payload || *payload == "children" || *payload == "callback" ||
                 payload->rfind("optional<", 0) == 0) {
                 return std::nullopt;

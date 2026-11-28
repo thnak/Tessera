@@ -1,0 +1,140 @@
+# Sparkline and Line chart v1
+
+**Status:** implemented (issue #184 follow-up; the chart-track step after the drawing model decided in
+[`chart-node-v1.md`](chart-node-v1.md) section 11). **Scope:** the two path-drawn chart components
+that sit on [`ChartSeriesRing`](chart-series-v1.md): decimation, the retained raster cache, how a
+chart reaches a texture, and the memory and allocation budgets. Axes, grid, legend, crosshair, Area,
+Bar and Pie/Donut are later steps of the same track.
+
+This document is normative for decimation, the cache's invalidation and equivalence rules, and the
+budgets. The pixels themselves (antialiasing, joins) are the path seam's, not specified here.
+
+## 1. Where it fits
+
+```text
+ChartSeriesRing --decimate--> DecimatedPoint[] --build_polyline--> PathShape
+   --PathRasterizer--> RGBA8 raster (retained) --write_region--> rhi::Texture --quads--> screen
+```
+
+The retained box chart node of [`chart-node-v1.md`](chart-node-v1.md) stays the damage and equivalence
+model for dashboards drawn from boxes. These two components follow its section 11 consequences:
+decimate before emission (consequence 2) and raster once, not per frame (consequence 3). They are
+in `include/tessera/ui/chart/` (`chart_decimate.hpp`, `chart_raster.hpp`, `line_chart.hpp`,
+`sparkline.hpp`, `chart_raster_upload.hpp`) with sources in `src/ui/chart/` (library
+`tessera_chart`, which needs only `tessera_path`).
+
+They are C++ components (a raster plus the quads to draw it), not a TSX element: the
+`packages/tessera-ui` wrappers and their style hooks are separate work (section 8).
+
+## 2. Decimation (closes chart-series-v1 section 8, question 1)
+
+The ring stores raw samples at any rate; the chart reduces them **before** it builds a path.
+
+- The x axis is split into **pixel columns**: `column(t) = floor((t - origin) * pixels_per_second)`,
+  absolute from the chart's origin (`ChartColumnMap`).
+- Per column the lowest and the highest finite value survive, emitted in time order; a column with
+  one sample emits one point, a column with none emits none, a column with two samples emits both.
+  Ties keep the earliest sample. Non-finite values are skipped.
+- The output is therefore **at most two points per pixel column**, the bound of chart-node-v1
+  section 11. A 10,000-point series over 400 columns hands the rasterizer at most 800 points.
+- Spikes survive (the global minimum and maximum are always emitted); the newest sample is *not*
+  forced into the output, so the line may end at the extreme of the newest column rather than at the
+  newest value. That keeps decimation a function of one column and nothing else.
+- A column's points depend only on the samples inside that column. Appending a sample can change the
+  newest column and no older one; this is what makes a band update exact (section 3).
+- `sample_range_for_columns` finds the samples for a column range by binary search over the ring
+  and widens the range by the whole neighbouring column on each side, so the segments entering and
+  leaving the range are the ones a full draw has.
+
+Decimation is allocation-free and `noexcept`; the caller supplies the output (`decimated_capacity`).
+
+## 3. Line chart: the column-ring raster cache
+
+`LineChartRaster` keeps an RGBA8 image `width x height` of the visible window and updates it from
+the ring with `update(ring)`.
+
+- The window shows absolute columns `[left, left + width)`, where `left = max(0, newest_column -
+  width + 1)`: it fills left to right, then follows the newest sample.
+- Column `c` lives in physical column `c mod width`. **Scrolling moves no pixels**: the newest columns
+  overwrite the oldest. The owner draws two quads (`make_chart_raster_quads`, split at `wrap()`).
+- `update` re-rasterizes only the columns an append changed: from the previous newest column minus
+  the stroke reach (half the width, widened by the miter limit for miter joins, plus two pixels) up
+  to the new newest column. The report (`ChartRasterUpdate`) lists up to two physical column bands
+  (two when the band crosses the wrap), and `upload_chart_raster` writes exactly those with
+  `Texture::write_region`.
+- Bands are rasterized in chunks of at most 64 columns into a scratch image that carries 4 columns of
+  margin per side; only the inner columns are copied. A rasterizer's antialiasing differs on the
+  first and last column of its target, so a kept column must never be one. With the margin a band is
+  **byte-identical** to the same columns of a full draw.
+- **Equivalence rule:** after any sequence of appends, the incrementally updated raster equals a
+  raster drawn from scratch from the same ring. Tested with a fake rasterizer everywhere and with
+  ThorVG on every sampled append across fill, scroll and wrap.
+- A full redraw (every column) happens only on: the first draw, `invalidate()`, a changed y domain
+  (`set_value_range`), an emptied or restarted ring (`newest` older than drawn, or the ring's oldest
+  sample newer than the last drawn newest), a window jump of a full width or more, a rasterizer
+  failure (`ChartRasterUpdate::failed`, retried by the next update), and **truncation**: the ring
+  dropped samples that are still visible (its oldest sample's column is inside the window and its
+  oldest timestamp changed). Truncation is a configuration error, not a mode: size the ring for
+  `width / pixels_per_second` seconds of samples. It is counted in `Stats::truncation_rasters`.
+- The y domain is **pinned** (`value_min < value_max`, values outside clamp to the edges). An
+  auto-fit y domain would move every vertex when an extreme leaves the window, so it cannot be
+  incremental; use the Sparkline or pin a range.
+- An unchanged ring (same oldest and newest timestamp) costs two comparisons and no raster.
+
+## 4. Sparkline
+
+`SparklineRaster` draws a whole ring in a small plot: x domain `[oldest, newest]` stretched across
+the padded width (decimated per pixel column of that stretch), y domain auto-fit with padding, a
+round-joined stroke and an optional filled dot (four cubic quarter arcs, the arc model of
+chart-node-v1 section 11) on the newest sample. One sample draws the dot alone, centred. A flat
+series is drawn at the middle of the plot.
+
+Because the y domain is auto-fit, a change redraws fully; an unchanged ring (size, oldest and newest
+timestamp) does nothing. A sparkline plot is small (at most `2 * width` points) so the full redraw
+is the cheap choice; chart-node-v1 measures 0.69 ms for 100 points.
+
+## 5. Texture and draw
+
+The raster is straight-alpha RGBA8 for a UNORM texture (the path texture cache's golden rule). The
+owner creates a `width x height` RGBA8 texture, calls `upload_chart_raster` with each update, and
+draws `quads()` with `push_texture`: one quad until the window scrolls, two after. The Sparkline is a
+single quad and a full upload on change. Device loss handling is the owner's: `invalidate()` then
+upload the whole image.
+
+## 6. Budgets
+
+| Budget | Value | Where enforced |
+| --- | --- | --- |
+| Raster size | at most 8192 x 4096 px and 16 MiB of RGBA8 | constructors throw `std::invalid_argument` |
+| Line chart heap | `budget_bytes(config)`: pixels + one 72-column scratch + decimation buffer + path | `chart_line` test pins it to the constructor's allocation |
+| Sparkline heap | its pixels + decimation buffer + path | `chart_line` test |
+| Steady-state allocation in chart code | **zero** after construction (append, update, decimate, polyline build, quads) | `chart_line` allocation test, replaced global `operator new` |
+| Points per rasterizer call | at most `2 * (columns + 2)` | decimation bound |
+
+A 1920 x 400 streaming line chart costs about 3.2 MiB (the pixels dominate). The allocation test
+uses a no-op rasterizer, so it measures this code only. **The path seam's rasterizer allocates per
+call** (ThorVG builds a canvas); that cost is the seam's budget, bounded here by making each call
+cover at most 72 columns and the cached texture a fixed size, and it is not asserted.
+
+## 7. Verification
+
+- `chart_line` (unit): decimation bound, extremes, ordering, sparse columns and non-finite values;
+  quads; validation and budgets; incremental equals full across fill, scroll and wrap; band width
+  (one appended sample redraws a handful of columns); invalidation, y-domain change and truncation;
+  sparkline behaviour; `write_region` plumbing on the null device; the allocation proofs.
+- `chart_line_golden` (ThorVG; skips cleanly without it): ThorVG incremental equals full on every
+  sampled append, two runs byte-identical, bit-exact goldens `panel_fill` and `panel_scrolled` in
+  `tests/golden/baseline/chart_line/` (generated on the lavapipe/CPU reference host), and with
+  Vulkan (lavapipe in CI) a texture updated only through bands drawn as two quads matches the CPU
+  composite within 3 levels.
+
+## 8. Non-goals and open items
+
+- TSX components, style hooks and accessibility exposure for Sparkline and Line: component library
+  work on top of these rasters.
+- Axes, ticks, grid, legend, crosshair: the shared parts of the chart track.
+- Area, Bar, Pie/Donut: next steps of the order in chart-node-v1 section 11.
+- Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
+  dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
+- Forcing the newest sample into the decimated output (section 2) if a component needs a
+  last-value-exact line end.

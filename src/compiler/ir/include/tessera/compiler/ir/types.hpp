@@ -43,4 +43,18 @@ std::span<const std::string_view> predeclared_record_names();
 // True when `name` is one of `predeclared_record_names()`.
 bool is_predeclared_record(std::string_view name);
 
+// A callback prop that carries one scalar (#1069, component-model-v1.md section 3) has the IR type
+// `callback<int>`, `callback<float>` or `callback<bool>`. Returns the payload type, or an empty
+// view for any other type.
+inline std::string_view scalar_callback_payload(std::string_view type) {
+    for (const std::string_view payload :
+         {std::string_view("int"), std::string_view("float"), std::string_view("bool")}) {
+        if (type.size() == payload.size() + 10 && type.substr(0, 9) == "callback<" &&
+            type.substr(9, payload.size()) == payload && type.back() == '>') {
+            return payload;
+        }
+    }
+    return {};
+}
+
 } // namespace tessera::compiler::ir

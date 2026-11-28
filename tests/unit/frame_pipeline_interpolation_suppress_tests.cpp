@@ -50,15 +50,16 @@ void clear_tree(Node& node) {
     }
 }
 
-// The keyframe sampler steps a transform list at the halfway point: translateX(0) first, then
-// translateX(40), and it holds 40 for the rest of the animation.
+// Two transform lists of different shapes cannot interpolate (transform_interpolation.hpp), so the
+// keyframe sampler steps at the halfway point: translateX(0) first, then translate(40px, 0), and it
+// holds 40 for the rest of the animation.
 KeyframeBlock slide_block() {
     KeyframeBlock block;
     block.name = "slide";
     block.steps.push_back(
         KeyframeStep{0.0, {Declaration{"transform", "translateX(0px)", false, 0}}});
     block.steps.push_back(
-        KeyframeStep{100.0, {Declaration{"transform", "translateX(40px)", false, 0}}});
+        KeyframeStep{100.0, {Declaration{"transform", "translate(40px, 0px)", false, 0}}});
     return block;
 }
 

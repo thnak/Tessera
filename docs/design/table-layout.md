@@ -21,7 +21,8 @@ View[display: table]          measured leaf in Yoga, like a grid
     TableEngine  ->  GridItemLayouter (flex engine) lays out each cell subtree
 ```
 
-`is_grid_container` is true for a table, so the cold tree and the retained tree both treat it as a
+The `table` node is also CSS's *table wrapper box*: its Yoga box spans the captions, and the box
+reported for the node is the table box between them (section 5). `is_grid_container` is true for a table, so the cold tree and the retained tree both treat it as a
 measured leaf with an owned subtree input, and the signature of the whole subtree decides reuse. The
 engine lives in `src/ui/layout/table_*.cpp`: `table_model.cpp` (structure), `table_columns.cpp` (column
 widths), `table_layout.cpp` (rows, positions, boxes).
@@ -104,21 +105,46 @@ the table's own border the same way. The overlap per boundary is taken from the 
 cells on each side, which is exact for the usual uniform border. Table width and height subtract the
 overlaps; spans see the same gap.
 
-What this does not do: resolve a conflict by border style or colour priority, or paint one border
-per grid line. Where two facing borders differ in colour or style the later-painted cell wins.
+**Painting.** A collapsed table and its cells do not paint their own borders
+(`collapses_borders`, `src/ui/paint/paint_table_borders.cpp`). After its children the table gathers
+the four edge strips of itself and of every cell (from the scene: bounds, borders, `display`), resolves
+conflicts as CSS 2.1 17.6.2.1 does, and paints the survivors: the wider border wins, then the style
+(double, solid, dashed, dotted, ridge, outset, groove, inset), then a cell over the table, then the
+earlier cell. A strip another one covers entirely is not painted, and the rest are painted weakest
+first, so a partial overlap shows the winner. The table is never recorded in the per-node paint cache
+(its lines come after its children, like a mask) and the retained draw list holds them as ops.
+
+What this does not do: `border-style: hidden` suppressing a whole boundary, row, row-group and column
+borders (only the cells' and the table's own are resolved), and the corner join of unequal widths
+(a corner belongs to whichever strip is painted last).
 
 ## 5. Captions, boxes and direction
 
-A caption is laid out at the table's width and stacked above or below the grid. The table is one Yoga
-leaf, so a caption sits inside the table's own border and padding (a difference from CSS only for a
-table with an author-set border or padding and a caption).
+**Wrapper box.** A caption is a child of the table wrapper box, outside the table box's border and
+padding (CSS 17.4). The table is one Yoga leaf whose box is the wrapper: its margins, width and place in
+the parent's flow are the table's, its border and padding sit around the grid, and the captions sit
+above and below the bordered part. The engine lays a caption at the border-box width, at
+`-padding-top - border-top` above the content origin (top) or after the bottom inset (bottom); the
+table node's `LayoutBox` is then shrunk by the caption heights (`shrink_to_table_box`, in the cold and
+the retained box walk), so the node's bounds are the bordered table while its caption children lie
+outside them. A percentage padding is read as zero for the caption width only. A definite `height`
+on the table spans the captions.
+
+**Anonymous table wrapper** (CSS 17.2.1). In a block container (`display: block`, `flow-root`,
+`inline-block`, `list-item`) each run of consecutive `table-*` children is wrapped in an anonymous
+`table`. The wrapper is layout-only: `wrap_stray_table_parts` copies the `LayoutInput` tree with the
+wrappers inserted (ids carry bit 63 on top of the first wrapped child's id, so the retained tree
+keeps one node per wrapper) before `LayoutEngine::layout` and `layout_subtree` hand it to the
+retained, cold and scheduled paths, and `drop_anonymous_boxes` removes the wrapper's box from the
+result, so there is one box per scene node in tree order. The copy is made only when the tree has a
+stray part. A flex or grid container blockifies its items instead and does not wrap.
 
 The engine emits one box per node id: captions and cells with their subtrees, a box for each row and
 row group, and zero boxes for `col`, `colgroup` and hidden subtrees. `direction: rtl` mirrors the
 columns.
 
-A `table-*` display outside a table is a block box (no anonymous table wrapper). A table in a block
-parent is shrink-to-fit through the user-agent sheet's inline marker (`align-self: -tessera-inline`).
+A table in a block parent is shrink-to-fit through the user-agent sheet's inline marker
+(`align-self: -tessera-inline`); the anonymous wrapper carries the same marker.
 
 ## 6. Accessibility
 
@@ -144,25 +170,17 @@ The table interfaces (row and column counts and indices) are not modelled yet.
 
 | Test | Covers |
 |---|---|
-| `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
+| `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
 | `table_gap` | baseline alignment of cells (#1049) |
+| `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
 | `a11y_table`, `a11y_atspi_mapping`, `a11y_uia_mapping` | roles in the snapshot and the platform maps |
-| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption, baseline alignment) |
+| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption, baseline alignment, a bordered table with its caption outside, stray cells in an anonymous table) |
 
 ## 8. Not done
 
-Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049.
-What is left is tracked in #1049 (collapsed borders, `scope`, table interfaces) and #1066 (the wrapper
-box: caption and anonymous table):
-
-- **Per-edge collapsed-border resolution.** It needs one painter after every cell background: a cell
-  that hides its losing side is covered by the next cell's background, so resolving per cell cannot
-  work. The table has to paint the resolved grid lines itself, from the segments the engine's model
-  already knows; that needs a way to hand them from layout to the table node's paint.
-- **Caption outside the table border**, which needs a wrapper box (a second node) because the table is
-  one Yoga leaf whose border and background belong to the whole box.
-- **The anonymous table wrapper** for stray `table-*` boxes, which has the same wrapper-box need and
-  touches the cold, retained and scheduled layout paths.
-- `th scope` (still rejected; `role="rowheader"` works) and the AT-SPI/UIA table interfaces (row and
-  column counts, indices, spans).
+Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
+wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
+with #1066. Tracked in #1049: `th scope` (still rejected; `role="rowheader"` works) and the AT-SPI/UIA
+table interfaces. Tracked in #1073: `border-style: hidden` and row/group/column borders in the collapse
+resolution, a table `height` that excludes the captions, and a percentage padding in the caption width.

@@ -13,6 +13,7 @@
 #include <iostream>
 #include <map>
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -268,6 +269,53 @@ bool damage_clipping_keeps_the_real_transform() {
            ok;
 }
 
+class FixedView final : public tessera::ui::paint::PaintView {
+public:
+    FixedView(NodeId node, Mat3 matrix)
+        : node_(node),
+          matrix_(matrix) {}
+    [[nodiscard]] std::optional<Mat3> local_transform(NodeId node) const override {
+        return node == node_ ? std::optional<Mat3>(matrix_) : std::nullopt;
+    }
+    void overlay_style(NodeId, ComputedStyle&) const override {}
+
+private:
+    NodeId node_;
+    Mat3 matrix_;
+};
+
+// An animated transform under an ancestor that is not itself transformed or overridden (the
+// Spinner in a row, issue #1068): the view's matrix composes with the node's real world position,
+// not with the identity, so the node stays inside its ancestors instead of jumping to the origin.
+bool view_override_keeps_the_ancestor_offset() {
+    Node root(1);
+    root.set_bounds({0, 0, 400, 400});
+    Node& row = root.add_child(std::make_unique<Node>(2));
+    row.set_bounds({30, 70, 200, 40});
+    Node& box = row.add_child(std::make_unique<Node>(3));
+    box.set_bounds({10, 5, 20, 20});
+    StubStyles styles;
+    styles.set(3, background("#ff0000"));
+
+    const FixedView view(3, Mat3::rotation(1.5707964f));
+    tessera::ui::paint::PaintContext context;
+    context.view = &view;
+    RecordingSink sink(true);
+    paint_scene(root, styles, sink, context);
+
+    bool ok =
+        expect(sink.events.size() == 3 && sink.events[0].kind == "push", "the node opens a frame");
+    if (sink.events.size() == 3) {
+        // The box origin (0, 0) lands at the ancestors' offset plus the box position: (40, 75).
+        float x = 0;
+        float y = 0;
+        sink.events[0].matrix.transform_point(0, 0, x, y);
+        ok = expect(near(x, 40) && near(y, 75), "the overridden node keeps its world position") &&
+             ok;
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -275,6 +323,7 @@ int main() {
     ok = rotated_node_paints_in_its_local_frame() && ok;
     ok = nested_transforms_compose_and_children_stay_local() && ok;
     ok = nested_transform_pushes_the_relative_matrix() && ok;
+    ok = view_override_keeps_the_ancestor_offset() && ok;
     ok = clips_map_through_the_frame() && ok;
     ok = damage_clipping_keeps_the_real_transform() && ok;
     if (!ok) {
