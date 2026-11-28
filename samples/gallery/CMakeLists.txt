@@ -54,7 +54,8 @@ endforeach ()
 # /gallery under the same names).
 set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css
     textfield.css list.css)
-set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx)
+set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
 # The Settings starter template lives in samples/settings (issues #240, #527) and builds only on the
 # library components above; the gallery runs it as `--page settings`.
@@ -99,6 +100,7 @@ set(_gallery_outputs
     ${_gallery_gen}/Meter.g.hpp ${_gallery_gen}/Meter.hpp ${_gallery_gen}/Meter.cpp
     ${_gallery_gen}/Details.g.hpp ${_gallery_gen}/Details.hpp ${_gallery_gen}/Details.cpp
     ${_gallery_gen}/Progress.g.hpp ${_gallery_gen}/Progress.hpp ${_gallery_gen}/Progress.cpp
+    ${_gallery_gen}/Slider.g.hpp ${_gallery_gen}/Slider.hpp ${_gallery_gen}/Slider.cpp
     ${_gallery_gen}/TablesPage.g.hpp ${_gallery_gen}/TablesPage.hpp ${_gallery_gen}/TablesPage.cpp
     ${_gallery_gen}/WidgetsPage.g.hpp ${_gallery_gen}/WidgetsPage.hpp ${_gallery_gen}/WidgetsPage.cpp
     ${_gallery_gen}/InputsPage.g.hpp ${_gallery_gen}/InputsPage.hpp ${_gallery_gen}/InputsPage.cpp
@@ -170,6 +172,7 @@ add_custom_command(
             ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/Range.tsx
             ${_gallery_gen}/src/ProgressBar.tsx ${_gallery_gen}/src/Meter.tsx
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
+            ${_gallery_gen}/src/primitives/Slider.tsx
             ${_gallery_gen}/src/WidgetsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
             ${_gallery_widget_srcs}
             ${_gallery_gen}/src/SettingsPage.tsx
@@ -502,7 +505,7 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "tags_${_theme}|--page tags --theme instrument-${_theme_id} --width 640 --height 440")
+            "tags_${_theme}|--page tags --theme instrument-${_theme_id} --width 640 --height 520")
     endforeach ()
     # The display page (issue #240): Badge, Divider, Card, Avatar, Skeleton and Spinner, per theme,
     # plus the right-to-left mirror on the light theme.
@@ -536,7 +539,7 @@ if (TESSERA_BUILD_TESTS)
             "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 440")
     endforeach ()
     list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 440")
-    list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 440")
+    list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 520")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)
             list(APPEND _gallery_cases
