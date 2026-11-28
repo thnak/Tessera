@@ -29,7 +29,8 @@ namespace ids = tessera::compiler::ids;
 
 // Parse, run the shim pass (through the hook-expansion entry the driver calls), analyse.
 struct ShimFile {
-    explicit ShimFile(std::string text, const std::set<std::string>* catalog = nullptr)
+    explicit ShimFile(std::string text, const std::set<std::string>* catalog = nullptr,
+                      std::set<std::string>* used = nullptr)
         : source(std::move(text)),
           parsed(jsx::parse_module(source)),
           map(source),
@@ -37,6 +38,7 @@ struct ShimFile {
         if (parsed.root != nullptr) {
             jsx::FrontEndOptions options;
             options.catalog_keys = catalog;
+            options.used_catalog_keys = used;
             metrics = jsx::expand_custom_hooks(*parsed.root, map, options, sink);
             analyzed = rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr,
                                              &metrics.call_sites);
@@ -251,6 +253,82 @@ void test_keys_are_checked_against_the_catalog() {
     check(aliased.first_code() == "TESSERA_SHIM_FORM", "an aliased t is checked too");
 }
 
+// #1106: `t` in a handler or an effect is one service-side read with no epoch operand.
+void test_t_in_a_handler_and_an_effect() {
+    const std::string setter = "  const [note, setNote] = useState<string>(\"\");\n";
+    Lowered lowered(app(kImports, setter + "  const { t } = useTranslation();\n",
+                        "<View onClick={() => setNote(t(\"greeting\", { name: who }))}>"
+                        "<Text>{note}</Text></View>"));
+    check(lowered.greeter != nullptr, "a handler that sets state from t() lowers");
+    if (lowered.greeter == nullptr) {
+        return;
+    }
+    check(lowered.greeter->services.size() == 1 &&
+              lowered.greeter->services[0].type == "tessera::appfw::LocaleService",
+          "the handler read binds the locale service");
+    check(lowered.greeter->observables.empty(),
+          "an action read has no epoch observable: " +
+              std::to_string(lowered.greeter->observables.size()));
+    check(contains(describe(*lowered.result), "\"kind\": \"message\"") ||
+              contains(describe(*lowered.result), "\"kind\":\"message\""),
+          "the action carries an IR message");
+    check(ir::validate(lowered.module()).empty(), "the module validates");
+
+    Lowered both(app(kImports, setter + std::string(kHook),
+                     "<View onClick={() => setNote(t(\"title\"))}><Text>{t(\"title\")}</Text>"
+                     "<Text>{note}</Text></View>"));
+    check(both.greeter != nullptr && both.greeter->observables.size() == 1,
+          "a render read and a handler read share one service and one epoch observable");
+    Lowered effect(app(kImports,
+                       setter + std::string(kHook) +
+                           "  // Note: bind::sync\n"
+                           "  useEffect(() => { setNote(t(\"title\")); }, [t]);\n",
+                       "<Text>{note}</Text>"));
+    check(effect.greeter != nullptr, "t() in an effect body lowers; t leaves the dependencies");
+    const std::set<std::string> catalog{"title"};
+    const ShimFile checked(
+        app(kImports, setter + std::string(kHook), "<View onClick={() => setNote(t(\"nope\"))} />"),
+        &catalog);
+    check(checked.first_code() == "TESSERA_SHIM_FORM",
+          "the catalog check covers a handler read too");
+}
+
+// #1107: `i18n.language` is a string observable of the service.
+void test_i18n_language_reads_the_language_observable() {
+    Lowered lowered(app(kImports, "  const { t, i18n } = useTranslation();\n",
+                        "<View><Text>{i18n.language}</Text><Text>{t(\"title\")}</Text></View>"));
+    check(lowered.greeter != nullptr, "i18n.language lowers");
+    if (lowered.greeter == nullptr) {
+        return;
+    }
+    bool found = false;
+    for (const ir::Observable& observable : lowered.greeter->observables) {
+        found = found || (observable.member == "language_changed" && observable.type == "string" &&
+                          observable.id == "obs::i18nLocaleLanguage");
+    }
+    check(found, "the component reads the language_changed string observable");
+    Lowered alone(
+        app(kImports, "  const { i18n } = useTranslation();\n", "<Text>{i18n.language}</Text>"));
+    check(alone.greeter != nullptr && alone.greeter->observables.size() == 1,
+          "language alone reads one observable and no epoch");
+    check(ir::validate(lowered.module()).empty(), "the module validates");
+}
+
+// #1105: the used keys are collected for the unused-key report.
+void test_used_keys_are_collected() {
+    const std::set<std::string> catalog{"greeting", "title", "unused.key"};
+    std::set<std::string> used;
+    const ShimFile file(
+        app(kImports, kHook,
+            "<View onClick={() => changeLanguage(\"de\")}>"
+            "<Text>{t(\"greeting\", { name: who })}</Text><Text>{t(\"title\")}</Text>"
+            "</View>"),
+        &catalog, &used);
+    check(file.first_code().empty(), "compiles: " + file.first_code());
+    check(used == std::set<std::string>({"greeting", "title"}),
+          "the keys read are collected, an unread one is not");
+}
+
 void test_the_lowered_module_validates() {
     Lowered lowered(app(kImports, kHook, "<Text>{t(\"greeting\", { name: who })}</Text>"));
     if (lowered.greeter != nullptr) {
@@ -306,8 +384,8 @@ void test_rejected_i18n_forms() {
                     "export function Other() {\n  const { t } = useTranslation();\n  const f = t;\n"
                     "  return <View />;\n}\n",
                 "TESSERA_SHIM_FORM");
-    expect_code("t inside a handler",
-                app(kImports, kHook, "<View onClick={() => changeLanguage(t(\"k\"))} />"),
+    expect_code("a bad key inside a handler",
+                app(kImports, kHook, "<View onClick={() => changeLanguage(t(who))} />"),
                 "TESSERA_SHIM_FORM");
     expect_code("changeLanguage while rendering",
                 app(kImports, kHook, "<Text>{changeLanguage(\"de\")}</Text>"), "TESSERA_SHIM_FORM");
@@ -317,10 +395,10 @@ void test_rejected_i18n_forms() {
     expect_code("a namespace argument to useTranslation",
                 app(kImports, "  const { t } = useTranslation(\"common\");\n", "<View />"),
                 "TESSERA_SHIM_FORM");
-    expect_code(
-        "i18n.language",
-        app(kImports, "  const { t, i18n } = useTranslation();\n", "<Text>{i18n.language}</Text>"),
-        "TESSERA_SHIM_FORM");
+    expect_code("an unknown member of i18n",
+                app(kImports, "  const { t, i18n } = useTranslation();\n",
+                    "<Text>{i18n.resolvedLanguage}</Text>"),
+                "TESSERA_SHIM_FORM");
     expect_code(
         "i18n passed as a value",
         app(kImports, "  const { i18n } = useTranslation();\n", "<View onClick={() => i18n} />"),
@@ -366,6 +444,9 @@ int main() {
     test_change_language_in_an_effect();
     test_the_i18n_object_changes_the_language();
     test_keys_are_checked_against_the_catalog();
+    test_t_in_a_handler_and_an_effect();
+    test_i18n_language_reads_the_language_observable();
+    test_used_keys_are_collected();
     test_the_lowered_module_validates();
     test_the_generated_base_reads_the_service();
     test_rejected_i18n_forms();

@@ -220,6 +220,66 @@ void cldr_categories() {
            "en ordinal");
 }
 
+// #1107: the wider CLDR cardinal/ordinal table.
+void cldr_wider_table() {
+    const auto is = [](std::string_view locale, double n, PluralCategory expected,
+                       bool ordinal = false) {
+        return plural_category(locale, n, ordinal) == expected;
+    };
+    expect(is("he", 1, PluralCategory::One) && is("he", 2, PluralCategory::Two) &&
+               is("he", 5, PluralCategory::Other),
+           "he");
+    expect(is("lt", 1, PluralCategory::One) && is("lt", 3, PluralCategory::Few) &&
+               is("lt", 11, PluralCategory::Other) && is("lt", 21, PluralCategory::One) &&
+               is("lt", 1.5, PluralCategory::Many),
+           "lt");
+    expect(is("lv", 0, PluralCategory::Zero) && is("lv", 21, PluralCategory::One) &&
+               is("lv", 11, PluralCategory::Zero) && is("lv", 2, PluralCategory::Other),
+           "lv");
+    expect(is("ro", 1, PluralCategory::One) && is("ro", 0, PluralCategory::Few) &&
+               is("ro", 19, PluralCategory::Few) && is("ro", 20, PluralCategory::Other),
+           "ro");
+    expect(is("sl", 101, PluralCategory::One) && is("sl", 2, PluralCategory::Two) &&
+               is("sl", 4, PluralCategory::Few) && is("sl", 5, PluralCategory::Other),
+           "sl");
+    expect(is("hr", 21, PluralCategory::One) && is("sr", 3, PluralCategory::Few) &&
+               is("bs", 12, PluralCategory::Other),
+           "hr, sr and bs");
+    expect(is("ga", 2, PluralCategory::Two) && is("ga", 5, PluralCategory::Few) &&
+               is("ga", 8, PluralCategory::Many) && is("ga", 11, PluralCategory::Other),
+           "ga");
+    expect(is("cy", 0, PluralCategory::Zero) && is("cy", 6, PluralCategory::Many) &&
+               is("cy", 4, PluralCategory::Other),
+           "cy");
+    expect(is("mt", 0, PluralCategory::Few) && is("mt", 15, PluralCategory::Many) &&
+               is("mt", 20, PluralCategory::Other),
+           "mt");
+    expect(is("be", 2, PluralCategory::Few) && is("be", 5, PluralCategory::Many), "be");
+    expect(is("hi", 0, PluralCategory::One) && is("hi", 1, PluralCategory::One) &&
+               is("hi", 2, PluralCategory::Other),
+           "hi counts 0 and 1 as one");
+    expect(is("da", 1, PluralCategory::One) && is("da", 0.5, PluralCategory::One) &&
+               is("da", 2, PluralCategory::Other),
+           "da");
+    expect(is("is", 21, PluralCategory::One) && is("is", 11, PluralCategory::Other), "is");
+    expect(is("es", 1000000, PluralCategory::Many) && is("fr", 2000000, PluralCategory::Many) &&
+               is("it", 1000000, PluralCategory::Many) && is("pt", 1000000, PluralCategory::Many) &&
+               is("es", 1000, PluralCategory::Other),
+           "the Romance many of whole millions");
+    expect(is("fr", 1, PluralCategory::One, true) && is("fr", 2, PluralCategory::Other, true) &&
+               is("sv", 22, PluralCategory::One, true) &&
+               is("sv", 12, PluralCategory::Other, true) &&
+               is("it", 11, PluralCategory::Many, true) && is("hu", 5, PluralCategory::One, true),
+           "ordinals of fr, sv, it and hu");
+    // The wired path: a formatted plural of a language the old table lacked.
+    expect(render("{n, plural, one {# dan} few {# dana} other {# dana2}}", "hr",
+                  {{"n", std::int64_t{3}}}) == "3 dana",
+           "a plural formats through the extended table");
+    expect(render("{n, plural, one {# fichier} many {# de fichiers} other {# fichiers}}", "fr",
+                  {{"n", std::int64_t{1000000}}}) == "1000000 de fichiers",
+           "fr many selects its branch");
+}
+
 MessageEntry entry(std::string_view id, std::string_view locale, std::string_view text) {
     return MessageEntry{id, locale, {text}};
 }
@@ -278,6 +338,7 @@ int run_format_tests() {
     parse_errors();
     format_errors();
     cldr_categories();
+    cldr_wider_table();
     catalog_and_service();
     return g_failures;
 }

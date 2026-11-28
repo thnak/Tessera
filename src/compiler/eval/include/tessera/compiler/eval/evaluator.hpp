@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <expected>
+#include <optional>
 #include <span>
 #include <string>
 #include <unordered_map>
@@ -30,6 +31,12 @@ struct EvalError {
 struct Diagnostic {
     std::string code;
     std::string message;
+};
+
+// One evaluated named argument of a catalog message read.
+struct MessageArg {
+    std::string name;
+    Value value;
 };
 
 // Every readable name: state (`state::count`), props (`prop::x`), animated values (`anim::x`),
@@ -105,6 +112,19 @@ public:
         service_sink_context_ = context;
     }
 
+    // A `message` read (ir-v1-expr.md section 4.6) formats a catalog pattern, which the evaluator
+    // has no copy of. A host that has the default-locale catalog (the preview, #1105) installs a
+    // resolver: it receives the message id and the evaluated arguments and returns the formatted
+    // text, or nothing for an id it does not know. Without a resolver, and on nothing, the read is
+    // the visible message id, which is what the runtime shows for a missing key
+    // (i18n-v1.md section 8.1). The resolver must be pure; the evaluator stays deterministic.
+    using MessageResolver = std::optional<std::string> (*)(void* context, const std::string& id,
+                                                           const std::vector<MessageArg>& args);
+    void set_message_resolver(MessageResolver resolver, void* context) noexcept {
+        message_resolver_ = resolver;
+        message_resolver_context_ = context;
+    }
+
     void set_pending_session(PendingSession* session) noexcept {
         pending_ = session;
     }
@@ -136,6 +156,8 @@ private:
     eval_template(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     [[nodiscard]] std::expected<Value, EvalError> eval_call(const ir::Expr& expr,
                                                             const Scope& scope, std::size_t depth);
+    [[nodiscard]] std::expected<Value, EvalError>
+    eval_message(const ir::Expr& expr, const Scope& scope, std::size_t depth);
     void report_modulo_zero(const ir::Expr& expr);
 
     std::vector<Diagnostic> diagnostics_;
@@ -145,6 +167,8 @@ private:
     void* prop_sink_context_ = nullptr;
     PropPayloadSink prop_payload_sink_ = nullptr;
     void* prop_payload_sink_context_ = nullptr;
+    MessageResolver message_resolver_ = nullptr;
+    void* message_resolver_context_ = nullptr;
     ServiceCallSink service_sink_ = nullptr;
     void* service_sink_context_ = nullptr;
 };

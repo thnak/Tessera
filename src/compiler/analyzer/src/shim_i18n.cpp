@@ -16,6 +16,7 @@ namespace {
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 constexpr std::string_view kServiceName = "i18nLocaleService";
 constexpr std::string_view kEpochName = "i18nLocaleEpoch";
+constexpr std::string_view kLanguageName = "i18nLocaleLanguage";
 constexpr std::string_view kMessageCall = "tesseraMessage";
 
 ExprPtr identifier(std::string name, const Span& span) {
@@ -83,11 +84,12 @@ std::string nearest_keys(const std::set<std::string>& catalog, std::string_view 
 class I18nPass {
 public:
     I18nPass(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
-             const std::set<std::string>* catalog)
+             const std::set<std::string>* catalog, std::set<std::string>* used)
         : module_(module),
           sink_(sink),
           locals_(locals),
-          catalog_(catalog) {}
+          catalog_(catalog),
+          used_(used) {}
 
     void run() {
         for (ModuleItem& item : module_.items) {
@@ -142,6 +144,8 @@ private:
         }
         uses_message_ = false;
         uses_change_ = false;
+        uses_action_message_ = false;
+        uses_language_ = false;
         bool bound = false;
         std::vector<Statement> kept;
         kept.reserve(item.body.size());
@@ -202,7 +206,7 @@ private:
     }
 
     void insert_prelude(ModuleItem& item) {
-        if (!uses_message_ && !uses_change_) {
+        if (!uses_message_ && !uses_change_ && !uses_action_message_ && !uses_language_) {
             return;
         }
         std::vector<Statement> prelude;
@@ -225,6 +229,18 @@ private:
             observe->operands.push_back(std::move(member));
             prelude.push_back(
                 const_statement(std::string(kEpochName), std::move(observe), item_span_));
+        }
+        if (uses_language_) {
+            auto member = std::make_unique<Expr>();
+            member->kind = ExprKind::Member;
+            member->span = item_span_;
+            member->height = 2;
+            member->text = "language_changed";
+            member->operands.push_back(identifier(std::string(kServiceName), item_span_));
+            auto observe = call_of("useObservable", item_span_);
+            observe->operands.push_back(std::move(member));
+            prelude.push_back(
+                const_statement(std::string(kLanguageName), std::move(observe), item_span_));
         }
         item.body.insert(item.body.begin(), std::make_move_iterator(prelude.begin()),
                          std::make_move_iterator(prelude.end()));
@@ -301,14 +317,22 @@ private:
         if (expr.kind == ExprKind::Member && !expr.operands.empty() && expr.operands[0] &&
             expr.operands[0]->kind == ExprKind::Identifier &&
             i18n_names_.count(expr.operands[0]->text) != 0) {
+            if (expr.text == "language") {
+                // `i18n.language` reads the service's language observable (#1107).
+                ExprPtr language = identifier(std::string(kLanguageName), expr.span);
+                expr = std::move(*language);
+                uses_language_ = true;
+                return;
+            }
             sink_.error(kForm,
                         "`" + expr.operands[0]->text + "." + expr.text +
                             "` has no form: the i18n object is only supported as a call of "
-                            "`changeLanguage`",
+                            "`changeLanguage` and as `language`",
                         expr.span,
                         "write `" + expr.operands[0]->text +
-                            ".changeLanguage(\"fr\")` in a handler or an effect; show text with "
-                            "`t(\"key\")`");
+                            ".changeLanguage(\"fr\")` in a handler or an effect, `" +
+                            expr.operands[0]->text +
+                            ".language` for the current tag; show text with `t(\"key\")`");
             return;
         }
         if (expr.kind == ExprKind::Identifier && is_i18n_name(expr.text)) {
@@ -336,13 +360,6 @@ private:
     // value, an options object with `ns`, `context`, `returnObjects`) has no form.
     void rewrite_message_call(Expr& call, bool in_arrow) {
         const std::size_t argc = call.operands.size() - 1;
-        if (in_arrow) {
-            sink_.error(
-                kForm, "`t` is read while rendering, not inside a handler or an effect", call.span,
-                "compute the text above the handler (`const label = t(\"key\");`) and use it "
-                "there");
-            return;
-        }
         if (argc == 0 || argc > 2) {
             sink_.error(kForm, "`t` takes a literal key and an optional values object", call.span,
                         "write `t(\"key\")` or `t(\"key\", { name })`");
@@ -372,15 +389,23 @@ private:
         if (argc == 2 && !values_ok(*call.operands[2])) {
             return;
         }
+        if (used_ != nullptr) {
+            used_->insert(key.text);
+        }
         auto message = call_of(std::string(kMessageCall), call.span);
         message->height = call.height;
         message->operands.push_back(std::move(call.operands[1]));
-        message->operands.push_back(identifier(std::string(kEpochName), call.span));
+        // A render read depends on the locale epoch (its identifier is the proof). Inside a
+        // handler or an effect there is nothing to re-render: the read is one service-side format
+        // of the locale at that moment, with no epoch operand (#1106).
+        if (!in_arrow) {
+            message->operands.push_back(identifier(std::string(kEpochName), call.span));
+        }
         if (argc == 2) {
             message->operands.push_back(std::move(call.operands[2]));
         }
         call = std::move(*message);
-        uses_message_ = true;
+        (in_arrow ? uses_action_message_ : uses_message_) = true;
     }
 
     [[nodiscard]] bool values_ok(const Expr& values) {
@@ -433,19 +458,22 @@ private:
     DiagnosticSink& sink_;
     const I18nLocals& locals_;
     const std::set<std::string>* catalog_;
+    std::set<std::string>* used_;
     std::set<std::string> t_names_;
     std::set<std::string> i18n_names_;
     bool uses_message_ = false;
     bool uses_change_ = false;
+    bool uses_action_message_ = false;
+    bool uses_language_ = false;
     Span item_span_;
 };
 
 } // namespace
 
 void rewrite_i18n(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
-                  const std::set<std::string>* catalog) {
+                  const std::set<std::string>* catalog, std::set<std::string>* used) {
     if (locals.any()) {
-        I18nPass(module, sink, locals, catalog).run();
+        I18nPass(module, sink, locals, catalog, used).run();
     }
 }
 

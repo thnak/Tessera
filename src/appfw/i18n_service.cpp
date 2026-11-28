@@ -18,7 +18,8 @@ LocaleService::LocaleService(I18nServiceConfig config, ui::UpdateScheduler& sche
       resolution_(resolve_requests(locales_, requests_, window_override_)),
       current_{resolution_.resolved, resolution_.direction, 0},
       changed_(scheduler, current_),
-      epoch_changed_(scheduler, 0) {}
+      epoch_changed_(scheduler, 0),
+      language_changed_(scheduler, current_.tag) {}
 
 LocaleResolution LocaleService::resolve_requests(const LocaleTable& locales,
                                                  const std::vector<std::string>& requests,
@@ -47,6 +48,7 @@ bool LocaleService::resolve_current() {
     resolution_ = next;
     current_ = candidate;
     epoch_changed_.set(static_cast<int>(current_.epoch));
+    language_changed_.set(current_.tag);
     return true;
 }
 

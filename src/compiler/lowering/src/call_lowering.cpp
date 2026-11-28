@@ -141,22 +141,33 @@ ir::ExprPtr lower_string_method(LoweringState& state, const jsx::Expr& call,
 // object, so this only builds the IR `message` (ir-v1-expr.md section 4.6); the epoch operand is
 // the `obs::` ref the read depends on (not stored in the IR).
 ir::ExprPtr lower_message(LoweringState& state, const jsx::Expr& call) {
-    const bool shaped = (call.operands.size() == 3 || call.operands.size() == 4) &&
-                        call.operands[1] && call.operands[1]->kind == jsx::ExprKind::String &&
-                        call.operands[2] && call.operands[2]->kind == jsx::ExprKind::Identifier &&
-                        (call.operands.size() == 3 ||
-                         (call.operands[3] && call.operands[3]->kind == jsx::ExprKind::Object &&
-                          !call.operands[3]->spread_base));
+    const auto is_values = [](const jsx::ExprPtr& operand) {
+        return operand && operand->kind == jsx::ExprKind::Object && !operand->spread_base;
+    };
+    const auto is_epoch = [](const jsx::ExprPtr& operand) {
+        return operand && operand->kind == jsx::ExprKind::Identifier;
+    };
+    // The values object is the last operand when present. A render read carries the epoch
+    // identifier before it; an action read (#1106) has none: `(key)` or `(key, { values })`.
+    const std::size_t count = call.operands.size();
+    const bool has_key =
+        count >= 2 && call.operands[1] && call.operands[1]->kind == jsx::ExprKind::String;
+    const bool shaped =
+        has_key && (count == 2 ||
+                    (count == 3 && (is_epoch(call.operands[2]) || is_values(call.operands[2]))) ||
+                    (count == 4 && is_epoch(call.operands[2]) && is_values(call.operands[3])));
     if (!shaped) {
-        fail(state, kMalformed, "a message needs a literal key, a locale epoch and a value object",
+        fail(state, kMalformed,
+             "a message needs a literal key, a locale epoch (render reads) and a value object",
              call.span);
         return nullptr;
     }
     // The epoch identifier is the shim's proof that the component reads the locale epoch (the rules
     // saw it as a use of the observable); the IR `message` carries the dependency by kind.
     std::vector<ir::RecordField> arguments;
-    if (call.operands.size() == 4) {
-        for (const jsx::ObjectProperty& property : call.operands[3]->properties) {
+    const jsx::ExprPtr& values = call.operands.back();
+    if (is_values(values)) {
+        for (const jsx::ObjectProperty& property : values->properties) {
             if (!property.value) {
                 fail(state, kMalformed, "a message value is missing", call.span);
                 return nullptr;

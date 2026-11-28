@@ -247,9 +247,8 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         List kept(items->begin() + from, items->begin() + to);
         return Value::of_list(std::move(kept));
     }
-    case ir::ExprKind::Message: // needs the locale service's catalog (issue #1046)
-        return fail("TESSERA_IR_EVAL_UNSUPPORTED",
-                    "a catalog message read is not purely evaluable");
+    case ir::ExprKind::Message: // the installed resolver, else the visible id (issues #1046, #1105)
+        return eval_message(expr, scope, depth);
     case ir::ExprKind::RecordUpdate: {
         // ADR-066 item 3: `{ ...record, field: value }`. The base is copied and the written fields
         // replace their members, so the result keeps the record's member order.

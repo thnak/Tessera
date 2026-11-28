@@ -5,7 +5,7 @@
 // the argument views live until the formatted string has been built; a pointer that is still null
 // (a build before mount) yields the visible key. The dependency on the locale epoch is the
 // component's `epoch_changed` observable (`locale_epoch_observable`), which the read collector
-// turns into the binding's dirty bit.
+// turns into the binding's dirty bit; a read inside an action has no such dependency.
 
 #include "codegen_internal.hpp"
 #include "value_ops.hpp"
@@ -45,10 +45,12 @@ ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
     const auto service =
         std::find_if(component.services.begin(), component.services.end(),
                      [](const ir::Service& entry) { return entry.type == kLocaleType; });
-    if (service == component.services.end() || locale_epoch_observable(component).empty()) {
+    // The epoch observable is only a render read's dependency: a message in a handler or an
+    // effect formats the locale at that moment and needs just the service (#1106).
+    if (service == component.services.end()) {
         return fail("message `" + expr.id +
-                    "` needs the component to bind `LocaleService` and read its epoch "
-                    "(the react-i18next shim does this)");
+                    "` needs the component to bind `LocaleService` (the react-i18next shim "
+                    "does this)");
     }
     std::string args;
     for (std::size_t i = 0; i < expr.fields.size(); ++i) {

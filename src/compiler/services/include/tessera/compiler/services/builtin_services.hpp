@@ -46,6 +46,8 @@ namespace tessera::compiler::services {
         locale.header = "tessera/appfw/i18n_service.hpp";
         locale.methods.push_back({"change_language", {{"tag", "string"}}, "void"});
         locale.observables.push_back({"epoch_changed", "int"});
+        // `i18n.language` of the shim: the resolved language tag (#1107).
+        locale.observables.push_back({"language_changed", "string"});
         return locale;
     }();
     return service;
