@@ -147,6 +147,16 @@ function include/tessera/appfw/i18n_locale.hpp tessera::appfw::locale_match_name
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::normalize_locale_tag
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::text_direction_name
 
+header include/tessera/appfw/i18n_message_format.hpp
+class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::CompiledMessage
+class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageCatalog
+class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::PluralRules
+struct include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageArg
+struct include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageFormatError
+enum include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageFormatErrorCode
+enum include/tessera/appfw/i18n_message_format.hpp tessera::appfw::PluralCategory
+function include/tessera/appfw/i18n_message_format.hpp tessera::appfw::format_message
+
 header include/tessera/appfw/i18n_service.hpp
 class include/tessera/appfw/i18n_service.hpp tessera::appfw::LocaleService
 struct include/tessera/appfw/i18n_service.hpp tessera::appfw::I18nServiceConfig

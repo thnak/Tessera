@@ -77,6 +77,7 @@ target_link_libraries(tessera_appfw_storage
 add_library(tessera_appfw_i18n STATIC
     i18n_catalog.cpp
     i18n_locale.cpp
+    i18n_message_format.cpp
     i18n_service.cpp
     i18n_text.cpp)
 
@@ -465,6 +466,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_main.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_locale_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_catalog_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_message_format_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_service_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_relayout_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_layout_tests.cpp)
