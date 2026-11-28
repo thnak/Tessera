@@ -12,9 +12,5 @@
 export type BadgeProps = { label: string; tone?: string };
 
 export function Badge({ label, tone = "neutral" }: BadgeProps) {
-  return (
-    <View className={`tbdg tbdg-${tone}`}>
-      <Text>{label}</Text>
-    </View>
-  );
+  return <View className={`tbdg tbdg-${tone}`}><Text>{label}</Text></View>;
 }

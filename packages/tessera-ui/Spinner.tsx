@@ -11,8 +11,5 @@
 export type SpinnerProps = { label: string; size?: string };
 
 export function Spinner({ label, size = "md" }: SpinnerProps) {
-  return (
-    <View role="progressbar" aria-label={label} className={`tspn tspn-${size}`}>
-    </View>
-  );
+  return <View role="progressbar" aria-label={label} className={`tspn tspn-${size}`}></View>;
 }

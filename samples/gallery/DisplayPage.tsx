@@ -37,9 +37,7 @@ export function DisplayPage() {
           <Text>Signed in as Ada</Text>
           <Badge label="Admin" tone="accent" />
         </Card>
-        <Card title="Plan" variant="flat">
-          <Text>Team, 5 seats</Text>
-        </Card>
+        <Card title="Plan" variant="flat"><Text>Team, 5 seats</Text></Card>
       </View>
       <Card variant="flat">
         <View className="g-row">

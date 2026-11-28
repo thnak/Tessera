@@ -12,11 +12,6 @@ export type DividerProps = { orientation?: string };
 
 export function Divider({ orientation = "horizontal" }: DividerProps) {
   return (
-    <View
-      role="presentation"
-      aria-hidden={true}
-      className={`tdiv tdiv-${orientation}`}
-    >
-    </View>
+    <View role="presentation" aria-hidden={true} className={`tdiv tdiv-${orientation}`}></View>
   );
 }
