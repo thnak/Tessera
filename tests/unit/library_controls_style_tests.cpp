@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 
-// The Switch, Checkbox and Radio looks (issue #240): each stylesheet compiles with no diagnostics,
-// reads only tokens every Instrument theme defines, names no color literal (so every theme and the
-// high-contrast theme restyle it), and has a rule for every class its component sets.
+// The Switch, Checkbox, Radio, Tabs, IconButton, Link, Chip, Banner and EmptyState looks (issue
+// #240): each stylesheet compiles with no diagnostics, reads only tokens every Instrument theme
+// defines, names no color literal (so every theme and the high-contrast theme restyle it), and has
+// a rule for every class its component sets.
 
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
@@ -85,6 +86,22 @@ int main() {
          {".tprg-track", ".tprg-fill", ".tprg-rest", ".tmtr-track", ".tmtr-fill", ".tmtr-good",
           ".tmtr-warn", ".tmtr-bad"},
          4},
+        {"tabs.css",
+         {".ttabs ", ".ttab ", ".ttab-on", ".ttab:hover", ".ttab:focus-visible", ".ttab-disabled",
+          ".ttabs-panel"}},
+        {"iconbutton.css",
+         {".tibtn ", ".tibtn-sm", ".tibtn-ghost", ".tibtn-secondary", ".tibtn-primary",
+          ".tibtn-danger", ".tibtn:focus-visible", ".tibtn:hover", ".tibtn-disabled"}},
+        {"link.css",
+         {".tlnk ", ".tlnk-label", ".tlnk:focus-visible", ".tlnk:hover", ".tlnk-disabled"},
+         6},
+        {"chip.css",
+         {".tchip ", ".tchip-off", ".tchip-on", ".tchip:focus-visible", ".tchip:hover",
+          ".tchip-disabled"}},
+        {"banner.css",
+         {".tbn ", ".tbn-body", ".tbn-action", ".tbn-info", ".tbn-success", ".tbn-warning",
+          ".tbn-danger"}},
+        {"empty-state.css", {".tes ", ".tes-icon", ".tes-title", ".tes-body"}},
         {"disclosure.css",
          {".tdet ", ".tdet-summary", ".tdet-open .tdet-summary", ".tdet-body",
           ".tdet-summary:focus-visible"}},

@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Banner look (issue #240, ADR-047 item 5): a full-width strip, the body growing and the
+   optional dismiss action at the end (it mirrors in RTL). `info` is a quiet sunken strip with an
+   accent border; the other variants fill with their status token and its `on-*` pair so contrast
+   holds in every theme. */
+
+.tbn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding: var(--space-2) var(--space-4);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tbn-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+}
+
+.tbn-action {
+  display: flex;
+  flex-shrink: 0;
+  margin-inline-start: var(--space-3);
+}
+
+.tbn-info {
+  background-color: var(--surface-sunken);
+  border-color: var(--accent);
+  color: var(--on-surface);
+}
+
+.tbn-success {
+  background-color: var(--success);
+  border-color: var(--success);
+  color: var(--on-success);
+}
+
+.tbn-warning {
+  background-color: var(--warning);
+  border-color: var(--warning);
+  color: var(--on-warning);
+}
+
+.tbn-danger {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
