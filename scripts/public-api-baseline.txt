@@ -4104,6 +4104,13 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.minimum
 prop packages/tessera-ui/SafeArea.tsx SafeArea.mode
 prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
 
+component packages/tessera-ui/Skeleton.tsx Skeleton
+prop packages/tessera-ui/Skeleton.tsx Skeleton.block
+prop packages/tessera-ui/Skeleton.tsx Skeleton.circle
+
+component packages/tessera-ui/Spinner.tsx Spinner
+prop packages/tessera-ui/Spinner.tsx Spinner.label
+
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked
 prop packages/tessera-ui/Switch.tsx Switch.children

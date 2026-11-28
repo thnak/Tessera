@@ -22,6 +22,9 @@ set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ProgressBar.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Meter.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Details.tsx)
+set(_gallery_feedback
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx)
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
 # The codegen CLI as a command. In an Emscripten build it is the Node tool (NODERAWFS, see the
@@ -63,6 +66,9 @@ set(_gallery_outputs
     ${_gallery_gen}/Meter.g.hpp ${_gallery_gen}/Meter.hpp ${_gallery_gen}/Meter.cpp
     ${_gallery_gen}/Details.g.hpp ${_gallery_gen}/Details.hpp ${_gallery_gen}/Details.cpp
     ${_gallery_gen}/Progress.g.hpp ${_gallery_gen}/Progress.hpp ${_gallery_gen}/Progress.cpp
+    ${_gallery_gen}/FeedbackPage.g.hpp ${_gallery_gen}/FeedbackPage.hpp ${_gallery_gen}/FeedbackPage.cpp
+    ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp
+    ${_gallery_gen}/Skeleton.g.hpp ${_gallery_gen}/Skeleton.hpp ${_gallery_gen}/Skeleton.cpp
     ${_gallery_gen}/TablesPage.g.hpp ${_gallery_gen}/TablesPage.hpp ${_gallery_gen}/TablesPage.cpp)
 add_custom_command(
     OUTPUT ${_gallery_outputs}
@@ -84,6 +90,8 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${_gallery_gen}/src/ControlsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx ${_gallery_gen}/src/TablesPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_tags} ${_gallery_gen}/src
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_feedback} ${_gallery_gen}/src
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/FeedbackPage.tsx ${_gallery_gen}/src/FeedbackPage.tsx
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_primitives} ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_gen}/src/TagsPage.tsx
@@ -100,7 +108,9 @@ add_custom_command(
             ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/Range.tsx
             ${_gallery_gen}/src/ProgressBar.tsx ${_gallery_gen}/src/Meter.tsx
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
-    DEPENDS tessera_codegen_cli ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+            ${_gallery_gen}/src/FeedbackPage.tsx ${_gallery_gen}/src/Spinner.tsx
+            ${_gallery_gen}/src/Skeleton.tsx
+    DEPENDS tessera_codegen_cli ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/FeedbackPage.tsx ${_gallery_feedback} ${_gallery_tags} ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${_gallery_icon} ${_gallery_icon_glyph}
@@ -321,6 +331,15 @@ if (TESSERA_BUILD_TESTS)
             "tags_${_theme}|--page tags --theme instrument-${_theme_id} --width 640 --height 440")
     endforeach ()
     list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 440")
+    # The feedback page (issue #240, #1068): Spinner and Skeleton at fixed times on the manual clock.
+    # 0 ms is the first frame, 200 ms a quarter turn of the ring (800 ms linear), 600 ms the middle
+    # of the pulse (1200 ms alternate); the dark theme at the quarter turn.
+    foreach (_ms 0 200 600)
+        list(APPEND _gallery_cases
+            "feedback_light_${_ms}ms|--page feedback --width 360 --height 240 --advance-ms ${_ms}")
+    endforeach ()
+    list(APPEND _gallery_cases
+        "feedback_dark_200ms|--page feedback --theme instrument-dark --width 360 --height 240 --advance-ms 200")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)
             list(APPEND _gallery_cases
