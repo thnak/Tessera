@@ -32,6 +32,7 @@ field	ir	ir-v1::1. Top level::components	Component[]	yes	-
 field	ir	ir-v1::1. Top level::irVersion	integer	yes	-
 field	ir	ir-v1::1. Top level::module.imports	string[]	no	-
 field	ir	ir-v1::1. Top level::module.name	string	yes	-
+field	ir	ir-v1::1. Top level::stores	Store[]	no	-
 field	ir	ir-v1::1. Top level::stylesheets	StylesheetRef[]	no	-
 field	ir	ir-v1::1. Top level::types	RecordType[]	no	-
 field	ir	ir-v1::2. Component::animatedValues	AnimatedValue[]	no	-

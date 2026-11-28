@@ -42,6 +42,7 @@ both parts, so every `section N` reference stays valid.
 | `bindings` | Binding[] | no | Sorted by id |
 | `stylesheets` | StylesheetRef[] | no | One per imported `.css` (`id`, `path`, `hash` = `fnv1a64:` of the file bytes), sorted by path. A `*.module.css` also carries `classes` (section 1.1) |
 | `types` | RecordType[] | no | Declared record types, sorted by `name` (section 2.2). Omitted when a module declares no record |
+| `stores` | Store[] | no | The zustand-shim stores, sorted by `name` (section 2.3). Omitted when a module declares none |
 
 ### 1.1 Scoped classes of a CSS module (additive, issue #463)
 
@@ -207,6 +208,37 @@ declares no record writes exactly the bytes it wrote before this section existed
 - **Additive.** The field is optional and `irVersion` stays `1` (section 12). Lowering collects the
   declared records and emits a `record` value where a record-typed `useState` initial or prop default
   is written (section 4.3).
+
+## 2.3 Stores (additive, issue #1102)
+
+`stores` lists the zustand-shim stores ([`store-i18n-shims-v1.md`](store-i18n-shims-v1.md)) of the
+module, **sorted by `name`** and **omitted when empty**, so a module with no store writes the bytes it
+wrote before this section existed (`irVersion` stays `1`).
+
+```json
+"stores": [
+  { "id": "tessera.store.CartStore", "name": "CartStore", "stateType": "Cart",
+    "initial": { "kind": "record", "type": "Cart", "fields": [ ... ] },
+    "actions": [
+      { "name": "add", "params": [ { "name": "n", "type": "int" } ],
+        "sets": [ { "fields": [ { "name": "count", "value": { "kind": "binary", ... } } ] } ] }
+    ],
+    "source": { "file": "ui/Cart.tsx", ... } }
+]
+```
+
+| Field | Notes |
+|---|---|
+| `id` | `tessera.store.<name>`, the registry id of the generated service |
+| `stateType` | a declared record of `types` (`TESSERA_IR_UNKNOWN_TYPE` otherwise); it counts as used |
+| `initial` | a `record` expression of `stateType`: the value the service's observable is seeded with |
+| `actions[]` | one void method each; names are unique and `state` is reserved |
+| `actions[].sets[]` | one `set` call in source order; `fields` are the written members (each a member of `stateType`) with a pure expression, in member order |
+
+A set value reads the state as `state` / `state.<member>` and the action's parameters by name, both
+action locals like a handler parameter. All values of one set see the state as it was before that set;
+the next set sees the result. Generated C++ and the evaluator's seeding of the `state` observable follow
+[`store-i18n-shims.md`](../design/store-i18n-shims.md), "The generated class".
 
 ## 3. Node
 

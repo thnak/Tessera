@@ -113,6 +113,9 @@ void validate_record_position(ValidationContext& context, const ComponentScope& 
 // Section 4.3: a dotted `ref` into a declared record must name a member the record has.
 void validate_reference_member(ValidationContext& context, const ComponentScope& scope,
                                std::string_view id, const SourceSpan& where);
+// Section 2.3 (issue #1102): the zustand-shim stores. Runs after the record table so the state type
+// and every set member resolve, and before `close_used_types` so the state record counts as used.
+void check_stores(ValidationContext& context);
 // Section 9: closes `used_types` over the member types of the records it names, so a record used
 // only as a member of another used record counts as used and a record reachable only from an unused
 // record stays unused.
