@@ -109,7 +109,8 @@ struct ForwardedCallback {
 };
 [[nodiscard]] ForwardedCallback forward_callback_prop(NodeState& state, std::string_view name,
                                                       std::string_view event_name,
-                                                      std::string_view payload, jsx::Span span);
+                                                      std::string_view payload, jsx::Span span,
+                                                      bool component_target = false);
 
 // What an attribute name means on one element, from the shared schema table.
 struct AttributeInfo {

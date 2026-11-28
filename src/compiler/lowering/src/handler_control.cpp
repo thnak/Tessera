@@ -51,7 +51,7 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         }
         std::optional<ir::Action> action = lower_setter_call(state, statement, callee, names);
         if (!action && !state.error) {
-            action = lower_callback_call(state, statement, callee, arrow);
+            action = lower_callback_call(state, statement, callee, arrow, names);
         }
         return action;
     }

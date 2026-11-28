@@ -282,11 +282,12 @@ std::optional<ir::Action> lower_ref_focus(HookState& state, const jsx::Expr& cal
     return action;
 }
 
-// `onPress()` / `onChange(e)`: a call of a callback prop of the component (issue #286). The payload
-// argument is the handler's own parameter; its record type is checked against the prop later, by
+// `onPress()` / `onChange(e)` / `onChange(value + 1)`: a call of a callback prop of the component
+// (issues #286, #1069). The argument is checked against the prop's type later, by
 // `check_callback_calls`, once the handler's parameter types are known.
 std::optional<ir::Action> lower_callback_call(HookState& state, const jsx::Expr& call,
-                                              const jsx::Expr& callee, const jsx::Expr& arrow) {
+                                              const jsx::Expr& callee, const jsx::Expr& arrow,
+                                              ComponentNames& names) {
     const rules::Symbol* prop = state.context.analysis.find(callee.text);
     if (prop == nullptr || prop->kind != rules::SymbolKind::Prop) {
         return std::nullopt;
@@ -308,14 +309,17 @@ std::optional<ir::Action> lower_callback_call(HookState& state, const jsx::Expr&
                 is_param = is_param || param == argument->text;
             }
         }
-        if (!is_param) {
-            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                      "callback prop `" + callee.text +
-                          "` is called with the handler's own parameter (the event payload)",
-                      call.span, kBodyRule);
-            return std::nullopt;
+        if (is_param) {
+            action.value = ir::make_ref(argument->text);
+        } else {
+            // A scalar callback (#1069) takes any pure expression; a payload-record callback only
+            // takes the handler's parameter, which `check_callback_calls` enforces by prop type.
+            action.value =
+                argument != nullptr ? lower_component_expression(state, *argument, names) : nullptr;
+            if (!action.value) {
+                return std::nullopt;
+            }
         }
-        action.value = ir::make_ref(argument->text);
     }
     return action;
 }
@@ -451,6 +455,14 @@ std::optional<jsx::Diagnostic> check_callback_calls(const HookLoweringContext& c
         if (prop->type == "callback") {
             if (action.value) {
                 return violation("callback prop `" + name + "` takes no argument");
+            }
+            continue;
+        }
+        if (!ir::scalar_callback_payload(prop->type).empty()) {
+            if (!action.value) {
+                return violation("callback prop `" + name + "` takes a `" +
+                                 std::string(ir::scalar_callback_payload(prop->type)) +
+                                 "` argument; call it with a value of that type");
             }
             continue;
         }

@@ -164,9 +164,11 @@ bool resolve_callback(const ir::IrModule& module, const ir::Component& owner, co
         }
         return true;
     }
-    if (params.size() != 1 || params.front().type != prop.type) {
+    const std::string_view scalar = ir::scalar_callback_payload(prop.type);
+    const std::string expected = scalar.empty() ? prop.type : std::string(scalar);
+    if (params.size() != 1 || params.front().type != expected) {
         return fail(error, "callback prop `" + prop.name + "` needs a handler taking one `" +
-                               prop.type + "` parameter");
+                               expected + "` parameter");
     }
     return true;
 }
@@ -252,6 +254,9 @@ bool is_value_prop_type(std::string_view ir_type, std::span<const ir::RecordType
 std::string callback_prop_type(std::string_view ir_type) {
     if (ir_type == "callback") {
         return "std::function<void()>";
+    }
+    if (const std::string_view scalar = ir::scalar_callback_payload(ir_type); !scalar.empty()) {
+        return "std::function<void(" + std::string(scalar) + ")>";
     }
     const PayloadRecord* payload = find_payload(ir_type);
     if (payload == nullptr) {
@@ -424,6 +429,14 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
                     // The declared prop has no payload; the generated handler still takes the
                     // generic scene Event (the region body ignores it).
                     writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
+                    --writer.indent;
+                    writer.line("};");
+                } else if (const std::string_view scalar =
+                               ir::scalar_callback_payload(binding.type);
+                           !scalar.empty()) {
+                    writer.line(member + " = [this](" + std::string(scalar) + " value) {");
+                    ++writer.indent;
+                    writer.line("this->" + binding.callback + "(value);");
                     --writer.indent;
                     writer.line("};");
                 } else {

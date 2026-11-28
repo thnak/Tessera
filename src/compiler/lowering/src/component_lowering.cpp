@@ -9,6 +9,7 @@
 // the target declares `children`, and the payload record of a callback prop belong to the type
 // table (slice 4); until then the forms that would need them are rejected.
 
+#include "hook_lowering_internal.hpp"
 #include "node_lowering_internal.hpp"
 
 #include <memory>
@@ -29,14 +30,28 @@ bool is_event_name(std::string_view name) {
 bool lower_component_event(NodeState& state, std::string_view name, const jsx::Expr& value,
                            jsx::Span span, ir::Node& node) {
     if (value.kind == jsx::ExprKind::Arrow) {
-        // A callback prop has no payload record in the intrinsic schema, so a parameter would
-        // have no IR type until the type table lands (slice 4).
-        if (!value.params.empty()) {
+        // The callee's prop types are not known here, so the one payload an arrow may take is
+        // a scalar the caller annotates (`(v: int) => ...`, #1069); it must match the prop's
+        // `callback<T>`, which the generated binding checks.
+        std::vector<ir::Param> params;
+        if (value.params.size() > 1 || (value.params.size() == 1 &&
+                                        (value.param_types.size() != 1 || !value.param_types[0]))) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
-                      "a callback prop of a component reference takes no parameter until the "
-                      "component's prop types exist (slice 4)",
-                      span);
+                      "a callback prop of a component reference takes no parameter, or one "
+                      "parameter annotated `int`, `float` or `bool` (component-model-v1 section 3)",
+                      span, "write `(v: int) => ...`");
             return false;
+        }
+        if (value.params.size() == 1) {
+            const std::optional<std::string> type = lower_written_type(*value.param_types[0]);
+            if (!type || (*type != "int" && *type != "float" && *type != "bool")) {
+                fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                          "parameter `" + value.params[0] +
+                              "` of a callback prop must be `int`, `float` or `bool`",
+                          value.param_types[0]->span);
+                return false;
+            }
+            params.push_back(ir::Param{value.params[0], *type});
         }
         HandlerActionsResult actions = lower_handler_actions(value, state.context);
         if (!actions) {
@@ -46,12 +61,12 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
             return false;
         }
         if (const std::optional<jsx::Diagnostic> violation =
-                check_callback_calls(state.context, {}, *actions, value.span)) {
+                check_callback_calls(state.context, params, *actions, value.span)) {
             state.error = violation;
             return false;
         }
         const std::string id = state.hooks.add_handler(
-            {}, std::move(*actions),
+            std::move(params), std::move(*actions),
             to_source_span(state.context.source_map, value.span, state.context.file));
         node.events[std::string(name)] = id;
         return true;
@@ -64,7 +79,7 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         // A payload-free callback prop of this component handed on to the child's callback prop.
         // The child's payload record is not known here (slice 4), so only `() => void` forwards.
         const ForwardedCallback forwarded =
-            forward_callback_prop(state, value.text, name, {}, span);
+            forward_callback_prop(state, value.text, name, {}, span, true);
         if (forwarded.matched) {
             if (forwarded.handler_id.empty()) {
                 return false;

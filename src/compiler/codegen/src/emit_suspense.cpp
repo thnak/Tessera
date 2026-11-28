@@ -357,7 +357,7 @@ bool emit_run_marked_set(CppWriter& writer, const ir::Component& component, bool
         if (!payload_signature(handler.params, typed, param_name)) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
-        std::string argument = "tessera::ui::Event{}";
+        std::string argument = handler.params.empty() ? "tessera::ui::Event{}" : "{}";
         if (typed) {
             const PayloadRecord* payload = find_payload(handler.params.front().type);
             if (payload == nullptr) {

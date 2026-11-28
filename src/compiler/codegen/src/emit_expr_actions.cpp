@@ -33,6 +33,11 @@ namespace {
 LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     LocalBindings locals;
     for (const ir::Param& param : params) {
+        if ((param.type == "int" || param.type == "float" || param.type == "bool") &&
+            !param.name.empty()) {
+            locals.push_back({param.name, param.name, param.type}); // a scalar callback payload
+            continue;
+        }
         if (param.type == "KeyEvent" && !param.name.empty()) {
             locals.push_back({param.name + ".key", param.name, "KeyName"});
             continue;

@@ -134,6 +134,13 @@ bool emit_item_instance_props(CppWriter& writer, const ir::Component& owner,
                 writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
                 --writer.indent;
                 writer.line("};");
+            } else if (const std::string_view scalar = ir::scalar_callback_payload(binding.type);
+                       !scalar.empty()) {
+                writer.line(member + " = [this](" + std::string(scalar) + " value) {");
+                ++writer.indent;
+                writer.line("this->" + binding.callback + "(value);");
+                --writer.indent;
+                writer.line("};");
             } else {
                 const PayloadRecord* payload = find_payload(binding.type);
                 if (payload == nullptr) {

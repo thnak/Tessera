@@ -989,6 +989,34 @@ if (TESSERA_BUILD_TESTS)
                 target_link_libraries(codegen_state_init_tests PRIVATE tessera_scene)
                 target_compile_features(codegen_state_init_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_state_init COMMAND codegen_state_init_tests)
+
+                # #1069: scalar callback props (`(value: int) => void`) end to end through a
+                # generated parent.
+                add_executable(codegen_scalar_callback_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_scalar_callback_emit.cpp)
+                target_include_directories(codegen_scalar_callback_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_scalar_callback_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_scalar_callback_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_scalar_callback)
+                add_custom_command(
+                    OUTPUT ${_tessera_scalar_callback_dir}/Stepper.g.hpp
+                           ${_tessera_scalar_callback_dir}/Host.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_scalar_callback_dir}
+                    COMMAND codegen_scalar_callback_emit ${_tessera_scalar_callback_dir}
+                    DEPENDS codegen_scalar_callback_emit
+                    VERBATIM)
+                add_executable(codegen_scalar_callback_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_scalar_callback_tests.cpp
+                    ${_tessera_scalar_callback_dir}/Stepper.g.hpp
+                    ${_tessera_scalar_callback_dir}/Host.g.hpp)
+                target_include_directories(codegen_scalar_callback_tests PRIVATE
+                    ${_tessera_scalar_callback_dir}
+                    ${_tessera_codegen_base_dev_dir}/scalar_callback)
+                target_link_libraries(codegen_scalar_callback_tests PRIVATE tessera_scene)
+                target_compile_features(codegen_scalar_callback_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_scalar_callback COMMAND codegen_scalar_callback_tests)
             endif ()
 
             # Compile-fail checks, the same shape as the codegen_base_* cases and taking the same

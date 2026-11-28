@@ -3393,6 +3393,14 @@ target_link_libraries(ir_eval_record_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval_record COMMAND ir_eval_record_tests)
 
+# #1069: a scalar callback call hands its evaluated argument to the payload sink.
+add_executable(ir_eval_prop_payload_tests
+    ir_eval_prop_payload_tests.cpp)
+
+target_link_libraries(ir_eval_prop_payload_tests PRIVATE tessera_ir_eval)
+
+add_test(NAME ir_eval_prop_payload COMMAND ir_eval_prop_payload_tests)
+
 # ADR-067 spike #661: the pending-UI model on its own (Suspense fallback/restore/keep-on-refresh,
 # the transition mark's isPending, the stale-epoch drop). Header-only, so it links nothing.
 add_executable(pending_model_tests
@@ -3542,6 +3550,12 @@ target_link_libraries(lowering_callback_forward_tests PRIVATE tessera_lowering t
 target_compile_definitions(lowering_callback_forward_tests PRIVATE
     TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
 add_test(NAME lowering_callback_forward COMMAND lowering_callback_forward_tests)
+
+# Issue #1069: a callback prop that carries one scalar (`(value: int) => void`).
+add_executable(lowering_scalar_callback_tests
+    lowering_scalar_callback_tests.cpp)
+target_link_libraries(lowering_scalar_callback_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_scalar_callback COMMAND lowering_scalar_callback_tests)
 
 # Issue #291: an imported component shadows an intrinsic element of the same name.
 add_executable(lowering_import_shadow_tests
