@@ -6,6 +6,7 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
+#include <cstdint>
 #include <string>
 #include <string_view>
 
@@ -52,6 +53,18 @@ void apply_block_auto_margin_fill(YGNodeRef node, bool is_root);
 // and no shrinking. A block child is not a flex item, so a short container never squeezes it (it
 // overflows, as in a browser); the initial `flex-shrink: 1` applies only to real flex items.
 void apply_block_child_style(YGNodeRef node, const style::ComputedStyle& style);
+
+// How a parent sizes a child's inline axis, which decides what a size-contained child (zero wide
+// when shrink-to-fit) gets instead: `Block` is a `display: block` parent (the full block rules
+// above), `FlexColumn` a column flex container with `align-items: stretch` (issue #1028), where a
+// child with `align-self: auto|stretch` fills the cross axis. Anything else is shrink-to-fit.
+enum class ParentFill : std::uint8_t { None, Block, FlexColumn };
+
+// Classifies a node's children, after `apply_style` ran on it.
+[[nodiscard]] ParentFill parent_fill_of(YGNodeRef parent, const style::ComputedStyle& style);
+
+// Applies the rules `fill` implies for a child, after `apply_style` ran on it.
+void apply_parent_fill_style(YGNodeRef node, const style::ComputedStyle& style, ParentFill fill);
 
 // The user-agent sheet's `align-self` for a control (Button): an inline-block in a block parent
 // takes its own width, but a flex item of a flex container stretches like any other (Chrome
