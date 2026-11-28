@@ -5,6 +5,7 @@
 // generated `<Component>.g.hpp` base is rewritten wholesale and the developer
 // `<Component>.hpp/.cpp` files are scaffolded once and never edited.
 
+#include "catalog_keys.hpp"
 #include "diagnostic_record.hpp"
 #include "emit_library_components.hpp"
 #include "package_manifest.hpp"
@@ -262,6 +263,19 @@ Outcome run_impl(const Options& options) {
     }
     const services::ServicesManifest* const services_ptr =
         services_manifest->has_value() ? &**services_manifest : nullptr;
+    std::set<std::string> catalog_keys;
+    jsx::FrontEndOptions front_end;
+    if (!options.catalog_path.empty()) {
+        auto keys = internal::load_catalog_keys(disk_input(options, options.catalog_path));
+        if (!keys) {
+            report(outcome, true,
+                   "tessera_codegen: catalog `" + options.catalog_path + "`: " + keys.error());
+            outcome.exit_code = 2;
+            return outcome;
+        }
+        catalog_keys = std::move(*keys);
+        front_end.catalog_keys = &catalog_keys;
+    }
     // Project-relative names are required with a salt (they feed the ids) and with package roots
     // (bare specifiers match against them); either way the form is POSIX and checkout-independent.
     const bool project_paths = !identity->salt.empty() || !identity->packages.empty();
@@ -299,8 +313,7 @@ Outcome run_impl(const Options& options) {
             return outcome;
         }
         sources.push_back(std::make_unique<SourceFile>(std::move(next.first), std::move(*text),
-                                                       identity->limits, jsx::FrontEndOptions{},
-                                                       services_ptr));
+                                                       identity->limits, front_end, services_ptr));
         // Import closure (issue #70): a run follows the imports of every file it loads, so a
         // package's sources do not have to be listed on the command line. A specifier that names no
         // file is left alone here - lowering reports it with the import diagnostics.

@@ -5,6 +5,9 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 
+#include <set>
+#include <string>
+
 // Shim packages (ADR-058 class B; docs/specs/router-shim-v1.md, docs/specs/store-i18n-shims-v1.md).
 //
 // A shim keeps a popular npm package's import specifier and a documented API subset and is
@@ -19,7 +22,11 @@ namespace tessera::compiler::jsx {
 
 // Checks and rewrites `module` in place; the import items of shim packages are removed, because
 // the package has no source to resolve. Runs before the rules, from `expand_custom_hooks`.
-void expand_shims(Module& module, DiagnosticSink& sink);
+//
+// `catalog` is the default locale's catalog key set (null: not checked): a `t("key")` literal
+// outside it is `TESSERA_SHIM_FORM` naming the nearest keys (store-i18n-shims-v1.md section 4.2).
+void expand_shims(Module& module, DiagnosticSink& sink,
+                  const std::set<std::string>* catalog = nullptr);
 
 // True for a package specifier this pass owns (`react-router-dom`, `zustand`, ...).
 [[nodiscard]] bool is_shim_package(std::string_view specifier) noexcept;

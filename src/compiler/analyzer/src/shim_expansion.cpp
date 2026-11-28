@@ -38,13 +38,14 @@ constexpr std::string_view kRouterService = "RouterService";
 
 class ShimPass {
 public:
-    ShimPass(Module& module, DiagnosticSink& sink)
+    ShimPass(Module& module, DiagnosticSink& sink, const std::set<std::string>* catalog)
         : module_(module),
-          sink_(sink) {}
+          sink_(sink),
+          catalog_(catalog) {}
 
     void run() {
         check_imports();
-        shim::rewrite_i18n(module_, sink_, i18n_);
+        shim::rewrite_i18n(module_, sink_, i18n_, catalog_);
         if (!create_local_.empty()) {
             shim::extract_stores(module_, create_local_, sink_);
             shim::rewrite_store_hooks(module_, sink_);
@@ -357,6 +358,7 @@ private:
     DiagnosticSink& sink_;
     std::string navigate_local_;
     std::string create_local_;
+    const std::set<std::string>* catalog_;
     shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;
     std::map<std::string, std::string> link_locals_; // local name -> Link or NavLink
@@ -368,8 +370,8 @@ bool is_shim_package(std::string_view specifier) noexcept {
     return shim::is_known_package(specifier);
 }
 
-void expand_shims(Module& module, DiagnosticSink& sink) {
-    ShimPass(module, sink).run();
+void expand_shims(Module& module, DiagnosticSink& sink, const std::set<std::string>* catalog) {
+    ShimPass(module, sink, catalog).run();
 }
 
 } // namespace tessera::compiler::jsx
