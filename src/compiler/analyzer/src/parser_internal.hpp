@@ -241,6 +241,8 @@ private:
         double number = 0.0;
     };
     std::map<std::string, std::vector<NamespaceMember>> value_namespaces_;
+    // Local names of the zustand `create` import that may carry a type argument (issue #1115).
+    std::set<std::string> generic_callees_;
     std::size_t conditional_then_depth_ = 0; // > 0 while parsing the then-branch of `?:`
     bool in_component_ = false;      // inside a component body: enables the props-spread rule
     std::string props_name_;         // name of the props parameter, empty when destructured

@@ -337,6 +337,15 @@ bool Parser::parse_import(ModuleItem& item) {
         return false;
     }
     item.source = cur_.value;
+    // The zustand shim's `create` may be imported under another name (issue #1115); a call of
+    // that local name takes the same explicit type argument as `create<State>()(...)`.
+    if (item.source == "zustand") {
+        for (const ImportName& name : item.names) {
+            if (name.name == "create") {
+                generic_callees_.insert(std::string(name.local()));
+            }
+        }
+    }
     check_module_source(item, cur_.span);
     advance(LexMode::Code);
     return expect_semicolon();

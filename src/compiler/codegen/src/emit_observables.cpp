@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
+#include "binding_reads.hpp"
 #include "emit_dirty.hpp"
 #include "emit_observables.hpp"
+#include "value_ops.hpp"
 
 #include <algorithm>
 #include <utility>
@@ -39,6 +41,32 @@ bool resolve(const ir::Component& component, const ir::IrModule& module,
     return true;
 }
 
+// A record-typed observable splits into one dirty bit per leaf (issue #1114); the subscription
+// keeps the previous value and marks the leaves that differ. Every other observable is one bit.
+bool is_split(const ir::Observable& observable, const ir::IrModule& module) {
+    return !cell_leaves(observable.id, observable.type, module.types).empty() &&
+           cell_leaves(observable.id, observable.type, module.types).front().id != observable.id;
+}
+
+// The marks of the subscription callback. A leaf with a printable scalar type is compared and
+// marked only when it changed; any other leaf (a list, an optional) is marked on every
+// notification, the safe direction, because the generated record may have no equality.
+void emit_leaf_marks(CppWriter& writer, const ir::Observable& observable,
+                     const ir::IrModule& module, const std::string& stem) {
+    for (const CellLeaf& leaf : cell_leaves(observable.id, observable.type, module.types)) {
+        const std::string path = leaf.id.substr(observable.id.size());
+        const std::string mark = "owner->note_dirty(Owner::" + dirty_bit_name(leaf.id) + ");";
+        if (text_value_type(leaf.type).has_value()) {
+            writer.line("if (value" + path + " != owner->" + stem + "prev_" + path + ") {");
+            writer.line("    " + mark);
+            writer.line("}");
+        } else {
+            writer.line(mark);
+        }
+    }
+    writer.line("owner->" + stem + "prev_ = value;");
+}
+
 } // namespace
 
 bool uses_observables(const ir::Component& component) {
@@ -61,6 +89,11 @@ bool emit_observable_fields(CppWriter& writer, const ir::Component& component,
                     "): the address cached at attach_services(), and the mount-time subscription.");
         writer.line(observable_type(cpp) + "* " + stem + " = nullptr;");
         writer.line(observable_type(cpp) + "::Subscription " + stem + "sub_;");
+        if (is_split(observable, module)) {
+            writer.line("// The last value seen: the subscription diffs it to mark only the "
+                        "changed leaves.");
+            writer.line(cpp + " " + stem + "prev_{};");
+        }
     }
     return true;
 }
@@ -114,11 +147,21 @@ void emit_observable_mount(CppWriter& writer, const ir::Component& component,
         const std::string stem = observable_stem(observable);
         writer.line("if (" + stem + " != nullptr) {");
         ++writer.indent;
+        const bool split = is_split(observable, module);
+        if (split) {
+            writer.line(stem + "prev_ = " + stem + "->get();");
+        }
         writer.line(stem + "sub_ = " + stem + "->subscribe(");
-        writer.line("    [](void* context, const " + *cpp + "&) {");
-        writer.line("        auto* owner = static_cast<Owner*>(context);");
-        writer.line("        owner->note_dirty(Owner::" + dirty_bit_name(observable.id) + ");");
-        writer.line("        owner->schedule_update();");
+        writer.line("    [](void* context, const " + *cpp + "&" + (split ? " value" : "") + ") {");
+        writer.indent += 4; // the callback body sits one lambda level (8 spaces) below the call
+        writer.line("auto* owner = static_cast<Owner*>(context);");
+        if (split) {
+            emit_leaf_marks(writer, observable, module, stem);
+        } else {
+            writer.line("owner->note_dirty(Owner::" + dirty_bit_name(observable.id) + ");");
+        }
+        writer.line("owner->schedule_update();");
+        writer.indent -= 4;
         writer.line("    },");
         writer.line("    this);");
         --writer.indent;

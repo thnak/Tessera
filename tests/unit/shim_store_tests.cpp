@@ -332,6 +332,34 @@ void test_an_action_codegen_header() {
     check(codegen::generate(bad).has_value(), "a module without a store emits no store file");
 }
 
+// Issue #1114: a record store splits into one dirty bit per field. A component that reads only
+// `count` depends on that leaf's bit, and its subscription diffs the previous state and marks the
+// leaves that changed.
+void test_a_selector_depends_on_one_field_bit() {
+    Lowered lowered(
+        app(kStore, "  const count = useCart((s) => s.count);\n", "<Text>{count}</Text>"));
+    if (!lowered.result) {
+        return;
+    }
+    ir::IrModule module = module_of(lowered);
+    const codegen::CodegenResult generated = codegen::generate(module);
+    check(generated.has_value(), "the module generates");
+    if (!generated) {
+        return;
+    }
+    std::string all;
+    for (const codegen::GeneratedFile& file : *generated) {
+        all += file.text;
+    }
+    const auto has = [&](std::string_view text) { return all.find(text) != std::string::npos; };
+    check(has("kBit_obs_store_cart_state_count") && has("kBit_obs_store_cart_state_label"),
+          "one dirty bit per field of the state record");
+    check(has("reads: obs::store_cart_state.count."),
+          "the text binding reads the bit of the selected field only");
+    check(has("value.count != owner->obs_store_cart_state_prev_.count"),
+          "the subscription marks a field only when it changed");
+}
+
 void test_a_store_the_record_does_not_cover() {
     const auto lower_code = [](std::string_view store) {
         const StoreFile file(app(store, "", "<View />"));
@@ -369,6 +397,7 @@ int main() {
     test_the_store_lowers_to_the_ir_stores_list();
     test_get_and_a_state_parameter_name_resolve_to_the_state();
     test_an_action_codegen_header();
+    test_a_selector_depends_on_one_field_bit();
     test_a_store_the_record_does_not_cover();
     test_a_file_without_a_store_is_untouched();
     return finish("shim_store");

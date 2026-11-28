@@ -1,21 +1,33 @@
 // SPDX-License-Identifier: MIT
 
 #include "regenerate_source_file.hpp"
+#include "tessera/compiler/jsx/shim_expansion.hpp"
 
+#include <algorithm>
+#include <set>
 #include <utility>
 
 namespace tessera::compiler::codegen::cli::detail {
 
 SourceFile::SourceFile(std::string file_path, std::string file_text, const jsx::Limits& limits,
                        const jsx::FrontEndOptions& options,
-                       const services::ServicesManifest* services)
+                       const services::ServicesManifest* services, bool defer_front_end)
     : path(std::move(file_path)),
       text(std::move(file_text)),
       parsed(jsx::parse_module(text, limits, options)),
       map(text) {
-    if (parsed.root == nullptr) {
+    if (parsed.root == nullptr || defer_front_end) {
         return;
     }
+    finish(limits, options, services);
+}
+
+void SourceFile::finish(const jsx::Limits& limits, const jsx::FrontEndOptions& options,
+                        const services::ServicesManifest* services) {
+    if (finished_ || parsed.root == nullptr) {
+        return;
+    }
+    finished_ = true;
     // The custom-hook expansion runs BETWEEN the parse and the analysis, which is the order the
     // spec requires (docs/specs/custom-hooks-v1.md section 4): the rules must see the expanded
     // component, not the hook call. With the switch off this is a no-op, so a project that uses no
@@ -36,6 +48,53 @@ bool SourceFile::parses() const {
 
 lowering::ModuleSource SourceFile::module_source() const {
     return lowering::ModuleSource{path, parsed.root.get(), &analyzed, &map};
+}
+
+namespace {
+
+void finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_t index,
+                const internal::ProjectIdentity& identity, const jsx::FrontEndOptions& options,
+                const services::ServicesManifest* services, std::set<std::size_t>& visiting) {
+    SourceFile& file = *sources[index];
+    if (file.finished() || !visiting.insert(index).second) {
+        return;
+    }
+    if (file.parsed.root != nullptr) {
+        for (const jsx::ModuleItem& item : file.parsed.root->items) {
+            if (item.kind != jsx::ItemKind::Import || item.side_effect) {
+                continue;
+            }
+            const std::optional<std::string> target =
+                internal::import_target(file.path, item.source, identity);
+            if (!target) {
+                continue;
+            }
+            const auto found =
+                std::ranges::find_if(sources, [&](const std::unique_ptr<SourceFile>& other) {
+                    return other->path == *target;
+                });
+            if (found == sources.end() || found->get() == &file) {
+                continue;
+            }
+            const auto at = static_cast<std::size_t>(found - sources.begin());
+            finish_one(sources, at, identity, options, services, visiting);
+            if ((*found)->finished() && (*found)->parsed.root != nullptr) {
+                jsx::import_stores(*file.parsed.root, *(*found)->parsed.root, item.source);
+            }
+        }
+    }
+    file.finish(identity.limits, options, services);
+}
+
+} // namespace
+
+void finish_sources(std::span<const std::unique_ptr<SourceFile>> sources,
+                    const internal::ProjectIdentity& identity, const jsx::FrontEndOptions& options,
+                    const services::ServicesManifest* services) {
+    std::set<std::size_t> visiting;
+    for (std::size_t index = 0; index < sources.size(); ++index) {
+        finish_one(sources, index, identity, options, services, visiting);
+    }
 }
 
 } // namespace tessera::compiler::codegen::cli::detail

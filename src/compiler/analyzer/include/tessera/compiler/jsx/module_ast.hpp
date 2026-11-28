@@ -195,6 +195,9 @@ struct Module {
     // The zustand-shim stores (docs/specs/store-i18n-shims-v1.md), filled by the shim pass, which
     // also removes their `const` items. Empty for a module without `create`.
     std::vector<StoreDecl> stores;
+    // Stores of other project files this module imports (issue #1113), bound by `import_stores`
+    // before `expand_shims`; their hook calls are rewritten like a local store's.
+    std::vector<ImportedStore> imported_stores;
 };
 
 } // namespace tessera::compiler::jsx
