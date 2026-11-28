@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The EmptyState look (issue #240, ADR-047 item 5): a centred column with generous padding, a muted
+   icon, a title and a muted body, theme tokens only. */
+
+.tes {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: var(--space-8) var(--space-6);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tes-icon {
+  display: flex;
+  margin-bottom: var(--space-3);
+  color: var(--on-surface-muted);
+}
+
+.tes-title {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  margin-bottom: var(--space-2);
+}
+
+.tes-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  row-gap: var(--space-3);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface-muted);
+}

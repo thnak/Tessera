@@ -1,0 +1,72 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The IconButton look (issue #240, ADR-047 item 5): a square hit target the height of a Button (the
+   compact height for `sm`), the glyph centred and tinted by the inherited `color`. Variants mirror
+   Button's: theme tokens only, so every theme and density restyles it. `tibtn-disabled` replaces
+   `tibtn-enabled` (no rule). */
+
+.tibtn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tibtn-sm {
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+}
+
+.tibtn-ghost {
+  background-color: var(--surface);
+  border-color: var(--surface);
+  color: var(--on-surface);
+}
+
+.tibtn-secondary {
+  background-color: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--on-surface);
+}
+
+.tibtn-primary {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tibtn-danger {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.tibtn:hover {
+  opacity: 0.92;
+}
+
+.tibtn-ghost:hover,
+.tibtn-secondary:hover {
+  background-color: var(--surface-sunken);
+}
+
+.tibtn:active {
+  opacity: 0.8;
+}
+
+.tibtn:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tibtn-disabled {
+  opacity: 0.4;
+  cursor: default;
+}

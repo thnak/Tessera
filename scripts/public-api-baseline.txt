@@ -4061,6 +4061,14 @@ component packages/tessera-ui/Badge.tsx Badge
 prop packages/tessera-ui/Badge.tsx Badge.label
 prop packages/tessera-ui/Badge.tsx Badge.tone
 
+component packages/tessera-ui/Banner.tsx Banner
+prop packages/tessera-ui/Banner.tsx Banner.children
+prop packages/tessera-ui/Banner.tsx Banner.dismissLabel
+prop packages/tessera-ui/Banner.tsx Banner.dismissible
+prop packages/tessera-ui/Banner.tsx Banner.label
+prop packages/tessera-ui/Banner.tsx Banner.onDismiss
+prop packages/tessera-ui/Banner.tsx Banner.variant
+
 component packages/tessera-ui/Button.tsx Button
 prop packages/tessera-ui/Button.tsx Button.children
 prop packages/tessera-ui/Button.tsx Button.disabled
@@ -4087,6 +4095,13 @@ prop packages/tessera-ui/Checkbox.tsx Checkbox.indeterminate
 prop packages/tessera-ui/Checkbox.tsx Checkbox.label
 prop packages/tessera-ui/Checkbox.tsx Checkbox.onToggle
 
+component packages/tessera-ui/Chip.tsx Chip
+prop packages/tessera-ui/Chip.tsx Chip.children
+prop packages/tessera-ui/Chip.tsx Chip.disabled
+prop packages/tessera-ui/Chip.tsx Chip.label
+prop packages/tessera-ui/Chip.tsx Chip.onToggle
+prop packages/tessera-ui/Chip.tsx Chip.selected
+
 component packages/tessera-ui/Details.tsx Details
 prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
@@ -4094,6 +4109,11 @@ prop packages/tessera-ui/Details.tsx Details.summary
 
 component packages/tessera-ui/Divider.tsx Divider
 prop packages/tessera-ui/Divider.tsx Divider.orientation
+
+component packages/tessera-ui/EmptyState.tsx EmptyState
+prop packages/tessera-ui/EmptyState.tsx EmptyState.children
+prop packages/tessera-ui/EmptyState.tsx EmptyState.icon
+prop packages/tessera-ui/EmptyState.tsx EmptyState.title
 
 component packages/tessera-ui/Field.tsx Field
 prop packages/tessera-ui/Field.tsx Field.children
@@ -4122,6 +4142,20 @@ prop packages/tessera-ui/Icon.tsx Icon.label
 prop packages/tessera-ui/Icon.tsx Icon.mirror
 prop packages/tessera-ui/Icon.tsx Icon.name
 prop packages/tessera-ui/Icon.tsx Icon.size
+
+component packages/tessera-ui/IconButton.tsx IconButton
+prop packages/tessera-ui/IconButton.tsx IconButton.disabled
+prop packages/tessera-ui/IconButton.tsx IconButton.icon
+prop packages/tessera-ui/IconButton.tsx IconButton.label
+prop packages/tessera-ui/IconButton.tsx IconButton.onPress
+prop packages/tessera-ui/IconButton.tsx IconButton.size
+prop packages/tessera-ui/IconButton.tsx IconButton.variant
+
+component packages/tessera-ui/Link.tsx Link
+prop packages/tessera-ui/Link.tsx Link.children
+prop packages/tessera-ui/Link.tsx Link.disabled
+prop packages/tessera-ui/Link.tsx Link.label
+prop packages/tessera-ui/Link.tsx Link.onFollow
 
 component packages/tessera-ui/Meter.tsx Meter
 prop packages/tessera-ui/Meter.tsx Meter.high
@@ -4187,6 +4221,21 @@ prop packages/tessera-ui/Switch.tsx Switch.children
 prop packages/tessera-ui/Switch.tsx Switch.disabled
 prop packages/tessera-ui/Switch.tsx Switch.label
 prop packages/tessera-ui/Switch.tsx Switch.onToggle
+
+component packages/tessera-ui/Tab.tsx Tab
+prop packages/tessera-ui/Tab.tsx Tab.children
+prop packages/tessera-ui/Tab.tsx Tab.disabled
+prop packages/tessera-ui/Tab.tsx Tab.label
+prop packages/tessera-ui/Tab.tsx Tab.onSelect
+prop packages/tessera-ui/Tab.tsx Tab.selected
+
+component packages/tessera-ui/TabPanel.tsx TabPanel
+prop packages/tessera-ui/TabPanel.tsx TabPanel.children
+prop packages/tessera-ui/TabPanel.tsx TabPanel.label
+
+component packages/tessera-ui/Tabs.tsx Tabs
+prop packages/tessera-ui/Tabs.tsx Tabs.children
+prop packages/tessera-ui/Tabs.tsx Tabs.label
 
 component packages/tessera-ui/icons/IconGlyph.tsx IconGlyph
 prop packages/tessera-ui/icons/IconGlyph.tsx IconGlyph.name
