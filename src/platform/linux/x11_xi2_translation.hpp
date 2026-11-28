@@ -110,6 +110,10 @@ public:
     std::size_t cancel_device(std::uint32_t device_id, ui::InputEvent* out, std::size_t capacity);
 
     [[nodiscard]] bool live(std::uint32_t device_id, std::uint32_t touch_id) const;
+
+    // The last reported position of a live contact; false (and `x`/`y` untouched) when it is not.
+    [[nodiscard]] bool position(std::uint32_t device_id, std::uint32_t touch_id, float& x,
+                                float& y) const;
     [[nodiscard]] std::size_t live_count() const;
     [[nodiscard]] bool overflowed() const {
         return overflowed_;

@@ -172,6 +172,16 @@ if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
             message(STATUS
                 "Wayland found: Linux Wayland window and Vulkan Wayland surface enabled "
                 "(${TESSERA_WAYLAND_SCANNER}, ${TESSERA_XDG_SHELL_XML})")
+            # wp_cursor_shape_v1 (issue #1081) is a wayland-protocols staging protocol (1.32+) and
+            # its device request names zwp_tablet_tool_v2, so the tablet XML is generated with it.
+            # Optional: without both files the Wayland window reports supports_cursor() == false.
+            set(TESSERA_WAYLAND_CURSOR_SHAPE_XML
+                "${TESSERA_WAYLAND_PROTOCOLS_DIR}/staging/cursor-shape/cursor-shape-v1.xml")
+            set(TESSERA_WAYLAND_TABLET_XML
+                "${TESSERA_WAYLAND_PROTOCOLS_DIR}/unstable/tablet/tablet-unstable-v2.xml")
+            if (EXISTS "${TESSERA_WAYLAND_CURSOR_SHAPE_XML}" AND EXISTS "${TESSERA_WAYLAND_TABLET_XML}")
+                set(TESSERA_WAYLAND_CURSOR_SHAPE_FOUND ON)
+            endif()
         else()
             message(STATUS
                 "Wayland xdg-shell XML not found: Linux Wayland support disabled "
