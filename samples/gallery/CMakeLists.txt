@@ -24,6 +24,12 @@ set(_gallery_display
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Avatar.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx)
+set(_gallery_charts
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/BarChart.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisX.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisY.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartGrid.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartLegend.tsx)
 set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ProgressBar.tsx
@@ -83,7 +89,13 @@ set(_gallery_outputs
     ${_gallery_gen}/Card.g.hpp ${_gallery_gen}/Card.hpp ${_gallery_gen}/Card.cpp
     ${_gallery_gen}/Avatar.g.hpp ${_gallery_gen}/Avatar.hpp ${_gallery_gen}/Avatar.cpp
     ${_gallery_gen}/Skeleton.g.hpp ${_gallery_gen}/Skeleton.hpp ${_gallery_gen}/Skeleton.cpp
-    ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp)
+    ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp
+    ${_gallery_gen}/ChartsPage.g.hpp ${_gallery_gen}/ChartsPage.hpp ${_gallery_gen}/ChartsPage.cpp
+    ${_gallery_gen}/BarChart.g.hpp ${_gallery_gen}/BarChart.hpp ${_gallery_gen}/BarChart.cpp
+    ${_gallery_gen}/ChartAxisX.g.hpp ${_gallery_gen}/ChartAxisX.hpp ${_gallery_gen}/ChartAxisX.cpp
+    ${_gallery_gen}/ChartAxisY.g.hpp ${_gallery_gen}/ChartAxisY.hpp ${_gallery_gen}/ChartAxisY.cpp
+    ${_gallery_gen}/ChartGrid.g.hpp ${_gallery_gen}/ChartGrid.hpp ${_gallery_gen}/ChartGrid.cpp
+    ${_gallery_gen}/ChartLegend.g.hpp ${_gallery_gen}/ChartLegend.hpp ${_gallery_gen}/ChartLegend.cpp)
 add_custom_command(
     OUTPUT ${_gallery_outputs}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src
@@ -107,6 +119,8 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_settings_page} ${_gallery_gen}/src/SettingsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_display} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_gen}/src/ChartsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_primitives} ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_gen}/src/TagsPage.tsx
@@ -125,7 +139,10 @@ add_custom_command(
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
             ${_gallery_gen}/src/SettingsPage.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
-    DEPENDS tessera_codegen_cli ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+            ${_gallery_gen}/src/ChartsPage.tsx ${_gallery_gen}/src/BarChart.tsx
+            ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
+            ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
+    DEPENDS tessera_codegen_cli ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${_gallery_icon} ${_gallery_icon_glyph}
@@ -155,6 +172,7 @@ if (EMSCRIPTEN)
         avatar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/avatar.css
         skeleton.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/skeleton.css
         spinner.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/spinner.css
+        chart.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/chart.css
         safe-area.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/safe-area.css
         gallery.css=${CMAKE_CURRENT_SOURCE_DIR}/gallery.css
         form.module.css=${CMAKE_CURRENT_SOURCE_DIR}/form.module.css
@@ -302,6 +320,15 @@ if (TESSERA_BUILD_TESTS)
     target_compile_features(gallery_display_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_display_runtime COMMAND gallery_display_runtime_tests)
 
+    # Headless accessibility contract of the chart parts (issue #1076): group and img names, hidden
+    # axis and grid, bar shares, through the generated charts page, no GPU.
+    add_executable(gallery_charts_runtime_tests charts_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_charts_runtime_tests PRIVATE tessera_scene tessera_text_edit
+        tessera_animation)
+    target_include_directories(gallery_charts_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_charts_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_charts_runtime COMMAND gallery_charts_runtime_tests)
+
     # Smoke: one capture on any Vulkan device. No device: the tool prints its documented skip line.
     add_test(NAME gallery_capture
         COMMAND gallery --capture ${CMAKE_CURRENT_BINARY_DIR}/gallery_smoke.png)
@@ -404,6 +431,13 @@ if (TESSERA_BUILD_TESTS)
     endforeach ()
     list(APPEND _gallery_cases
         "display_dark_200ms|--page display --theme instrument-dark --width 640 --height 440 --advance-ms 200")
+    # The charts page (issue #1076): BarChart with the shared axis, grid and legend, per theme.
+    foreach (_theme light dark high_contrast)
+        string(REPLACE "_" "-" _theme_id "${_theme}")
+        list(APPEND _gallery_cases
+            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 440")
+    endforeach ()
+    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 440")
     list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 440")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)

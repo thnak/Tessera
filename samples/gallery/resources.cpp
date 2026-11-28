@@ -35,7 +35,8 @@ std::optional<Resources> load_resources() {
     // The display components (Badge, Divider, Card, Avatar, Skeleton, Spinner; issue #240) sit in
     // one directory, so one define names them all.
     std::string display_css;
-    for (const char* name : {"badge", "divider", "card", "avatar", "skeleton", "spinner"}) {
+    for (const char* name :
+         {"badge", "divider", "card", "avatar", "skeleton", "spinner", "chart"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_DISPLAY_CSS_DIR) + "/" + name + ".css").c_str());
         if (!sheet) {
