@@ -124,6 +124,21 @@ public:
     }
 };
 
+// Per-node content hook (issue #1112): lets an owner draw caller-owned content (a chart's texture
+// quads) in the node's own paint slot - after its background and borders, inside its overflow clip,
+// before its children - so z-order, siblings and overlays treat it like any other content. It is
+// called only when the node is painted (not on a per-node cache hit or a draw-list replay): what it
+// emits through `sink` is recorded into those caches, texture draws included, so the owner must
+// mark the node paint-dirty whenever the content changes or a borrowed texture is replaced.
+class NodePaintHook {
+public:
+    virtual ~NodePaintHook() = default;
+    // `border_box` is in the sink's current space (a transformed node paints in its own frame) and
+    // `opacity` is the effective opacity. Must be a no-op for a node it does not host.
+    virtual void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box,
+                                    float opacity, PaintSink& sink) const = 0;
+};
+
 // Optional per-paint context. Both caches are caller-owned (paint frame/sink) and deliberately not
 // global singletons: pass the same instances across frames to reuse wrapped line boxes and per-node
 // paint records. Null means every paint recomputes text layout / re-emits every node (the uncached
@@ -197,6 +212,8 @@ struct PaintContext {
     // Optional paint-only visual override (fixed-step interpolation). Null paints the scene's
     // authoritative visual state. The view never mutates the scene.
     const PaintView* view = nullptr;
+    // Content hook for hosted nodes (NodePaintHook); null paints nothing extra.
+    const NodePaintHook* node_hook = nullptr;
     // Paint-pass culling (issue #487). A world-space rect - the coordinates of Node::world_bounds()
     // - that bounds everything the paint can show; the frame pipeline sets it to the redraw plan's
     // scissor bounding box. A node whose painted reach (border box grown by the synced box-shadow

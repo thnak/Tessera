@@ -7,15 +7,14 @@
 #include "paint_filter.hpp"
 #include "paint_frame.hpp"
 #include "paint_gradient.hpp"
-#include "paint_image.hpp"
 #include "paint_layer_retention.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_node_parts.hpp"
+#include "paint_payloads.hpp"
 #include "paint_properties.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text.hpp"
 #include "paint_text_shadow.hpp"
-#include "paint_vector.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
@@ -410,8 +409,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                                       painted_frame.active, interpolated, painted_world));
         shadowed.flush();
     }
-    detail::paint_vector_content(node, style, rect, effective_opacity, *own, stats);
-    detail::paint_image_content(node, style, rect, effective_opacity, *own, stats);
+    detail::paint_node_payloads(node, style, rect, effective_opacity, context, *own, stats);
     if (rect.width > 0.0f && rect.height > 0.0f) {
         detail::paint_list_marker(node, style, rect, effective_opacity, context, *own, stats);
     }

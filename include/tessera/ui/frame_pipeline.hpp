@@ -305,6 +305,11 @@ public:
     [[nodiscard]] bool reduce_effects() const {
         return reduce_effects_;
     }
+    // Content hook of hosted nodes (charts, #1112); borrowed, null clears. Hosting a node changes
+    // what its record holds, so the owner marks that node paint-dirty itself.
+    void set_node_paint_hook(const paint::NodePaintHook* hook) {
+        node_hook_ = hook;
+    }
     // High-contrast themes ignore `backdrop-filter` entirely (glass-v1 section 3.5): the
     // stylesheet's opaque fallback shows and the paint pass emits no glass draws. It is
     // accessibility behaviour, not the adaptive-quality decision of section 8, so it is a separate
@@ -395,6 +400,7 @@ private:
     double alpha_ = 0.0;
     bool interpolate_ = false;
     bool reduce_effects_ = false;
+    const paint::NodePaintHook* node_hook_ = nullptr;
     bool high_contrast_ = false;
 };
 

@@ -191,9 +191,7 @@ struct RetainLayerOp {
     LayerRetention retention;
 };
 
-// One recorded sink call: the kind tag plus the payload that kind owns. `kind` is kept beside the
-// variant rather than derived from the active alternative because the three gradient kinds share
-// one alternative and the two asset kinds share another.
+// One recorded sink call. `kind` sits beside the variant: the gradient kinds share one alternative.
 struct PaintOp {
     enum class Kind : std::uint8_t {
         FillRect,
@@ -213,6 +211,7 @@ struct PaintOp {
         DrawVector,
         DrawImage,
         DrawBackdrop,
+        DrawTexture, // texture borrowed: the owner marks the node dirty when it changes
         // Recorded only by a Recorder built with `record_pops` (the subtree draw list, which must
         // carry its own pops); a per-node record stores pops as flags and never holds these.
         PopClip,
@@ -230,9 +229,10 @@ struct PaintOp {
         EndMaskLayer,
     };
 
-    using Payload = std::variant<FillRectOp, FillRoundedRectOp, FillRoundedRingOp, FillBoxShadowOp,
-                                 GradientRefOp, PushClipOp, PushTransformOp, DrawTextOp,
-                                 DrawAssetOp, DrawBackdropOp, PushLayerOp, RetainLayerOp>;
+    using Payload =
+        std::variant<FillRectOp, FillRoundedRectOp, FillRoundedRingOp, FillBoxShadowOp,
+                     GradientRefOp, PushClipOp, PushTransformOp, DrawTextOp, DrawAssetOp,
+                     DrawBackdropOp, PushLayerOp, RetainLayerOp, TextureDraw>;
 
     Kind kind = Kind::FillRect;
     Payload payload = FillRectOp{};
