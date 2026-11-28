@@ -4,7 +4,8 @@
 // what `useService<CartStore>()` resolves against, derived from the validated `create` declaration,
 // so a project needs no `ui/services.json` entry for it. One observable `state` of the record type
 // and one `void` method per action. The C++ class is not generated yet
-// (docs/design/store-i18n-shims.md, "Store service"): the type and header below name where it will be.
+// (docs/design/store-i18n-shims.md, "Store service"): the type and header below name where it will
+// be.
 #pragma once
 
 #include "tessera/compiler/jsx/store_decl.hpp"
