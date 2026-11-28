@@ -75,6 +75,15 @@ std::expected<Value, EvalError> Evaluator::unresolved_ref(const ir::Expr& expr,
 std::expected<void, EvalError> Evaluator::run_host_action(const ir::Action& action,
                                                           const Scope& scope) {
     if (action.kind == ir::ActionKind::CallProp) {
+        if (action.value) {
+            auto payload = eval(*action.value, scope, 0);
+            if (!payload) {
+                return std::unexpected(std::move(payload.error()));
+            }
+            if (prop_payload_sink_ != nullptr) {
+                prop_payload_sink_(prop_payload_sink_context_, action.target, *payload);
+            }
+        }
         notify_prop_call(action); // the caller's callback, if a host models the caller
         return {};
     }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "codegen_internal.hpp"
+#include "emit_events.hpp"
 #include "emit_props.hpp"
 
 #include <span>
@@ -13,6 +14,35 @@ namespace tessera::compiler::codegen::internal {
 // an unset one is skipped, so a component used without the callback never calls through an empty
 // function. A payload callback receives the handler's whole payload parameter, which the lowering
 // checked has the callback's record type.
+bool emit_callback_lambda(CppWriter& writer, const std::string& member, const PropBinding& binding,
+                          std::string& error) {
+    if (binding.type == "callback") {
+        writer.line(member + " = [this]() {");
+        ++writer.indent;
+        // The declared prop has no payload; the generated handler still takes the generic scene
+        // Event (the region body ignores it).
+        writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
+    } else if (const std::string_view scalar = ir::scalar_callback_payload(binding.type);
+               !scalar.empty()) {
+        writer.line(member + " = [this](" + std::string(scalar) + " value) {");
+        ++writer.indent;
+        writer.line("this->" + binding.callback + "(value);");
+    } else {
+        const PayloadRecord* payload = find_payload(binding.type);
+        if (payload == nullptr) {
+            error = "prop `" + binding.name + "` has an unsupported payload type";
+            return false;
+        }
+        writer.line(member + " = [this](const tessera::ui::" + std::string(payload->cpp_type) +
+                    "& event) {");
+        ++writer.indent;
+        writer.line("this->" + binding.callback + "(event);");
+    }
+    --writer.indent;
+    writer.line("};");
+    return true;
+}
+
 bool emit_call_prop(const ir::Action& action, const ir::Component& component,
                     std::span<const ir::Param> params, std::string& body, std::string& error) {
     constexpr std::string_view kPropPrefix = "prop::";
@@ -31,7 +61,23 @@ bool emit_call_prop(const ir::Action& action, const ir::Component& component,
     }
     const std::string member = member_name(action.target);
     std::string argument;
-    if (prop->type != "callback") {
+    if (const std::string_view scalar = ir::scalar_callback_payload(prop->type); !scalar.empty()) {
+        // A scalar callback (#1069) takes any pure expression of the payload type. Brace
+        // initialization refuses a narrowing conversion (a float into an int) at C++ compile time;
+        // an int widens into a float with an explicit cast, as the evaluator widens it.
+        if (!action.value) {
+            error = "callback prop `" + name + "` takes a `" + std::string(scalar) + "` argument";
+            return false;
+        }
+        const ExprEmission value =
+            emit_expr(*action.value, component, payload_field_locals(params));
+        if (!value.error.empty()) {
+            error = value.error;
+            return false;
+        }
+        argument = scalar == "float" ? "static_cast<float>(" + value.text + ")"
+                                     : std::string(scalar) + "{" + value.text + "}";
+    } else if (prop->type != "callback") {
         const ir::Expr* value = action.value.get();
         bool is_param = value != nullptr && value->kind == ir::ExprKind::Ref;
         if (is_param) {

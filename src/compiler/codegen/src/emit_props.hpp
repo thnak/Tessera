@@ -57,6 +57,12 @@ enum class PropGuard : std::uint8_t { None, Value, Callback };
 // Emits `<Name>::apply_props()`: one assignment per value prop and one lambda per callback prop for
 // every component instance the component owns, in instance order. Returns false with `error` when a
 // prop value has no C++ form. Nothing is emitted when no instance has prop bindings.
+// The lambda that adapts a bound callback prop of a child instance to the caller's handler: no
+// payload, a scalar (#1069) or a payload record. False with `error` set for a payload with no C++
+// record.
+[[nodiscard]] bool emit_callback_lambda(CppWriter& writer, const std::string& member,
+                                        const PropBinding& binding, std::string& error);
+
 [[nodiscard]] bool emit_apply_props(CppWriter& writer, const ir::Component& owner,
                                     std::span<const ir::RecordType> records, const DirtyPlan& dirty,
                                     const std::vector<ComponentInstance>& instances,

@@ -202,7 +202,7 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 |---|---|---|---|
 | `input type="checkbox"` | `Checkbox` | `checked`, `disabled`; `onChange` to `onToggle`; `aria-label` to `label` | `defaultChecked` (the control is controlled), `name`, `required`, `form`, `value`, `autoFocus` |
 | `input type="radio"` | `Radio` | `checked` to `selected`, `disabled`; `onChange` to `onSelect`; `aria-label` to `label` | as `checkbox` |
-| `input type="range"` | `Range` | `defaultValue`, `min`, `max`, `step`; `aria-label` to `label` | `value` and `onChange` (a controlled range, #1051), `disabled`, the form attributes |
+| `input type="range"` | `Range` | `defaultValue`, `min`, `max`, `step`, `disabled`; `aria-label` to `label` | `value` and `onChange` (a controlled range: the component takes them as props, the alias is #1072), the form attributes |
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
 | `meter` | `Meter` | `value`, `min`, `max`, `low`, `high`, `optimum`; `aria-label` to `label` | anything else |
 | `details` | `Details` | `open` to `defaultOpen`; the first `<summary>` child is the `summary` prop | `name`, `onToggle` |

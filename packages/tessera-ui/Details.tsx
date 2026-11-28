@@ -6,8 +6,7 @@
 // pointer flip the open state, and a closed body is `display: none`, which removes it from layout,
 // events and the accessibility tree. It restates the primitive instead of composing it because a
 // component cannot forward its `{children}` slot into another component's slot (ir-v1.md section
-// 3.4). The state is whether the reader flipped the initial state, not the state itself: a state
-// initializer that reads a prop is evaluated before the parent has written its props (#1055).
+// 3.4).
 // `summary` is the summary text and `defaultOpen` the initial state. Parts: `tdet`,
 // `tdet-summary`, `tdet-body`, from `disclosure.css`.
 
@@ -16,8 +15,7 @@ import { Children, useState } from "tessera";
 export type DetailsProps = { summary: string; defaultOpen?: boolean; children: Children };
 
 export function Details({ summary, defaultOpen = false, children }: DetailsProps) {
-  const [flipped, setFlipped] = useState<boolean>(false);
-  const open = flipped ? !defaultOpen : defaultOpen;
+  const [open, setOpen] = useState<boolean>(defaultOpen);
   return (
     <View className={open ? "tdet tdet-open" : "tdet"}>
       <View
@@ -26,7 +24,7 @@ export function Details({ summary, defaultOpen = false, children }: DetailsProps
         aria-label={summary}
         aria-expanded={open ? "true" : "false"}
         className="tdet-summary"
-        onClick={() => setFlipped(!flipped)}
+        onClick={() => setOpen(!open)}
       >
         <Text>{summary}</Text>
       </View>

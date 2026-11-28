@@ -128,24 +128,8 @@ bool emit_item_instance_props(CppWriter& writer, const ir::Component& owner,
             if (!initial) {
                 continue; // the lambda is bound once, when the instance is built
             }
-            if (binding.type == "callback") {
-                writer.line(member + " = [this]() {");
-                ++writer.indent;
-                writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
-                --writer.indent;
-                writer.line("};");
-            } else {
-                const PayloadRecord* payload = find_payload(binding.type);
-                if (payload == nullptr) {
-                    return fail(error,
-                                "prop `" + binding.name + "` has an unsupported payload type");
-                }
-                writer.line(member + " = [this](const tessera::ui::" +
-                            std::string(payload->cpp_type) + "& event) {");
-                ++writer.indent;
-                writer.line("this->" + binding.callback + "(event);");
-                --writer.indent;
-                writer.line("};");
+            if (!emit_callback_lambda(writer, member, binding, error)) {
+                return false;
             }
             continue;
         }

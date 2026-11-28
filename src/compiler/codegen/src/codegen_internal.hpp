@@ -87,6 +87,10 @@ struct LocalBinding {
 };
 using LocalBindings = std::vector<LocalBinding>;
 
+// The handler parameters a handler body can read by name: scalar callback payloads (`v`), and the
+// fields of KeyEvent, PointerEvent/ClickEvent and SizeChangeEvent parameters (`e.x`, `e.width`).
+[[nodiscard]] std::vector<LocalBinding> payload_field_locals(std::span<const ir::Param> params);
+
 // The binding for an IR reference id inside a list template, or nullptr outside one.
 [[nodiscard]] const LocalBinding* find_local(const LocalBindings& locals, std::string_view id);
 

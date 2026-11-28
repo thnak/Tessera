@@ -4116,11 +4116,15 @@ prop packages/tessera-ui/RadioGroup.tsx RadioGroup.children
 prop packages/tessera-ui/RadioGroup.tsx RadioGroup.label
 
 component packages/tessera-ui/Range.tsx Range
+prop packages/tessera-ui/Range.tsx Range.controlled
 prop packages/tessera-ui/Range.tsx Range.defaultValue
+prop packages/tessera-ui/Range.tsx Range.disabled
 prop packages/tessera-ui/Range.tsx Range.label
 prop packages/tessera-ui/Range.tsx Range.max
 prop packages/tessera-ui/Range.tsx Range.min
+prop packages/tessera-ui/Range.tsx Range.onChange
 prop packages/tessera-ui/Range.tsx Range.step
+prop packages/tessera-ui/Range.tsx Range.value
 
 component packages/tessera-ui/SafeArea.tsx SafeArea
 prop packages/tessera-ui/SafeArea.tsx SafeArea.children

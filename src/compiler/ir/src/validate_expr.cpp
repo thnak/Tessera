@@ -42,7 +42,7 @@ bool valid_type(std::string_view type) {
     if (type.empty()) {
         return false;
     }
-    if (contains(kPrimitiveTypes, type)) {
+    if (contains(kPrimitiveTypes, type) || !scalar_callback_payload(type).empty()) {
         return true;
     }
     for (const std::string_view wrapper : {"list<", "optional<"}) {

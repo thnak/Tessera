@@ -77,6 +77,16 @@ public:
         prop_sink_context_ = context;
     }
 
+    // The same call with its payload (#1069): a scalar `callback<T>` call carries the evaluated
+    // argument. The payload is evaluated whether or not a sink exists, so a malformed argument is
+    // the same error either way. Fires after (and in addition to) the sink above.
+    using PropPayloadSink = void (*)(void* context, const std::string& target,
+                                     const Value& payload);
+    void set_prop_payload_sink(PropPayloadSink sink, void* context) noexcept {
+        prop_payload_sink_ = sink;
+        prop_payload_sink_context_ = context;
+    }
+
     void notify_prop_call(const ir::Action& action) const {
         if (prop_sink_ != nullptr) {
             prop_sink_(prop_sink_context_, action.target, action.value != nullptr);
@@ -133,6 +143,8 @@ private:
     PendingSession* pending_ = nullptr;
     PropCallSink prop_sink_ = nullptr;
     void* prop_sink_context_ = nullptr;
+    PropPayloadSink prop_payload_sink_ = nullptr;
+    void* prop_payload_sink_context_ = nullptr;
     ServiceCallSink service_sink_ = nullptr;
     void* service_sink_context_ = nullptr;
 };
