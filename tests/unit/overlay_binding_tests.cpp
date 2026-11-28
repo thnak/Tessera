@@ -1,0 +1,138 @@
+// SPDX-License-Identifier: MIT
+//
+// OverlayBinding (docs/design/overlay-lowering.md, issues #1048 and #1059) through a real AppHost:
+// the `open` prop opens and closes the entry on edges, the content is the owner's builder, the
+// anchor is a node id, and a host dismissal reaches the owner without the binding reopening.
+
+#include "overlay_test_fixture.hpp"
+#include "tessera/ui/overlay/overlay_binding.hpp"
+
+namespace {
+
+using namespace overlay_test;
+using tessera::ui::OverlayAnchor;
+using tessera::ui::OverlayBinding;
+using tessera::ui::OverlayDismissReason;
+using tessera::ui::OverlayPlacement;
+
+constexpr NodeId kAnchor = 9;
+constexpr NodeId kContent = 20;
+
+bool near(float a, float b) {
+    return std::fabs(a - b) < 0.5f;
+}
+
+Node& add_anchor(Fixture& f) {
+    Node* base_button = f.root.children()[0]->children()[0].get();
+    Node& anchor = base_button->add_child(std::make_unique<Node>(kAnchor));
+    anchor.set_element_kind("View");
+    anchor.set_class_name("box");
+    return anchor;
+}
+
+void test_open_prop_edges() {
+    Fixture f;
+    f.frame();
+    OverlaySpec base;
+    base.id = "pop";
+    OverlayBinding binding(f.host->overlays(), base);
+    int builds = 0;
+    binding.set_content([&builds](Node& content) {
+        ++builds;
+        box(content, kContent);
+    });
+    binding.update(false);
+    f.frame();
+    expect(builds == 0 && f.host->overlays().size() == 0, "a false prop opens nothing");
+
+    binding.update(true);
+    binding.update(true);
+    f.frame();
+    expect(builds == 1 && binding.is_open(), "the false to true edge opens once");
+    expect(f.host->overlays().content(binding.handle()) != nullptr, "the owner's content mounted");
+
+    binding.update(false);
+    f.frame();
+    expect(!binding.is_open() && f.host->overlays().size() == 0, "the true to false edge closes");
+    binding.update(true);
+    f.frame();
+    expect(builds == 2 && binding.is_open(), "it reopens on the next edge");
+}
+
+void test_anchor_and_layer() {
+    Fixture f;
+    add_anchor(f);
+    f.frame();
+    OverlaySpec base;
+    base.layer = OverlayLayer::Overlay;
+    OverlayPlacement where;
+    where.side = tessera::ui::OverlaySide::Bottom;
+    base.placement = where;
+    OverlayBinding binding(f.host->overlays(), base);
+    binding.set_content([](Node& content) { box(content, kContent); });
+    binding.set_anchor(kAnchor);
+    binding.update(true);
+    f.frame();
+    Node* content = f.host->overlays().content(binding.handle());
+    expect(content != nullptr && near(content->world_bounds().y, 100.0f),
+           "the anchor node places the content below it");
+}
+
+void test_dismissal_reaches_owner() {
+    Fixture f;
+    f.frame();
+    OverlayBinding binding(f.host->overlays(), {});
+    binding.set_content([](Node& content) { box(content, kContent); });
+    OverlayDismissReason seen = OverlayDismissReason::Back;
+    int dismissed = 0;
+    binding.set_on_dismiss([&](OverlayDismissReason reason) {
+        seen = reason;
+        ++dismissed;
+    });
+    binding.update(true);
+    f.frame();
+    expect(f.host->overlays().handle_escape(), "Escape dismisses the overlay");
+    f.frame();
+    expect(dismissed == 1 && seen == OverlayDismissReason::Escape,
+           "the owner hears the reason once");
+    expect(!binding.is_open() && f.host->overlays().size() == 0, "the binding forgot the entry");
+    binding.update(true);
+    f.frame();
+    expect(!binding.is_open(), "the prop still true: no reopen until it goes false and true");
+    binding.update(false);
+    binding.update(true);
+    f.frame();
+    expect(binding.is_open(), "a new edge opens again");
+    binding.update(false);
+    f.frame();
+    expect(dismissed == 1, "closing through the prop is not a dismissal");
+}
+
+void test_destruction_closes() {
+    Fixture f;
+    f.frame();
+    {
+        OverlayBinding binding(f.host->overlays(), {});
+        binding.set_content([](Node& content) { box(content, kContent); });
+        binding.update(true);
+        f.frame();
+        expect(f.host->overlays().size() == 1, "open while the binding lives");
+    }
+    f.frame();
+    expect(f.host->overlays().size() == 0, "destroying the owner closes the entry");
+}
+
+} // namespace
+
+int main() {
+    suite = "overlay_binding";
+    test_open_prop_edges();
+    test_anchor_and_layer();
+    test_dismissal_reaches_owner();
+    test_destruction_closes();
+    if (failures != 0) {
+        std::cerr << "overlay_binding: " << failures << " failure(s)\n";
+        return 1;
+    }
+    return 0;
+}

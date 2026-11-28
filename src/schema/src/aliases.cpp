@@ -33,6 +33,7 @@ constexpr AliasInject kInjectRoleTable[] = {{"role", "table"}};
 constexpr AliasInject kInjectRoleRow[] = {{"role", "row"}};
 constexpr AliasInject kInjectRoleCell[] = {{"role", "cell"}};
 constexpr AliasInject kInjectRoleColumnHeader[] = {{"role", "columnheader"}};
+constexpr AliasInject kInjectRoleRowGroup[] = {{"role", "rowgroup"}};
 constexpr AliasInject kInjectRoleLink[] = {{"role", "link"}};
 
 // `input type="password"` injects secure; the text-ish types inject inputMode.
@@ -239,9 +240,9 @@ constexpr AliasRow kAliases[] = {
     // clang-format off
     carrier("table", AliasStatus::Partial, rows(kInjectRoleTable), {},
             "the user-agent sheet makes it `display: table`; the layout engine lays out the tree below it"),
-    carrier("thead", AliasStatus::Mapped, {}, {}, "`display: table-header-group`; shown above the body"),
-    carrier("tbody", AliasStatus::Mapped, {}, {}, "`display: table-row-group`"),
-    carrier("tfoot", AliasStatus::Mapped, {}, {}, "`display: table-footer-group`; shown below the body"),
+    carrier("thead", AliasStatus::Mapped, rows(kInjectRoleRowGroup), {}, "`display: table-header-group`; shown above the body"),
+    carrier("tbody", AliasStatus::Mapped, rows(kInjectRoleRowGroup), {}, "`display: table-row-group`"),
+    carrier("tfoot", AliasStatus::Mapped, rows(kInjectRoleRowGroup), {}, "`display: table-footer-group`; shown below the body"),
     carrier("tr", AliasStatus::Mapped, rows(kInjectRoleRow), {}, "`display: table-row`"),
     carrier("td", AliasStatus::Mapped, rows(kInjectRoleCell), rows(kCellAttrs),
             "`display: table-cell`; `colSpan` and `rowSpan` become `aria-colspan` and `aria-rowspan`"),

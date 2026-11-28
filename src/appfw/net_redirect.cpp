@@ -31,24 +31,17 @@ follow_redirect(const NetRequest& current, const NetResponse& response, std::uin
         // caller receives it as a response.
         return std::unexpected(NetError{NetErrorKind::Other, "a redirect without a Location", 0});
     }
-    // A relative reference needs RFC 3986 resolution, which this slice does not implement
-    // (net_url.hpp states the gap). Refusing is better than guessing an origin to send the next
-    // hop - and the next hop would otherwise be a request the caller never approved.
-    if (location->find("://") == std::string::npos) {
-        return std::unexpected(
-            NetError{NetErrorKind::Unsupported, "a relative redirect target is not supported", 0});
-    }
-    auto target = parse_url(*location);
-    if (!target.has_value()) {
-        return std::unexpected(NetError{
-            target.error().kind, "a redirect target that does not parse", target.error().os_code});
-    }
     auto origin = parse_url(current.url);
     if (!origin.has_value()) {
         // `current.url` was accepted by `send`, so this is a caller that mutated the request after
         // submitting it; refusing is the only safe answer.
         return std::unexpected(
             NetError{NetErrorKind::BadUrl, "the current request URL does not parse", 0});
+    }
+    auto target = resolve_reference(*origin, *location);
+    if (!target.has_value()) {
+        return std::unexpected(NetError{
+            target.error().kind, "a redirect target that does not parse", target.error().os_code});
     }
     if (origin->scheme == "https" && target->scheme == "http") {
         return std::unexpected(

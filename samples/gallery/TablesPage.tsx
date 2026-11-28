@@ -3,7 +3,7 @@
 // The table look page (issue #543): the `table` tags as a browser draws them. A data table with a
 // caption, header, body and footer and collapsed borders; spans (`colSpan`, `rowSpan`, a row
 // written without a `tbody`); the separate model with `border-spacing`; a fixed layout with `col`
-// widths; and vertical alignment inside a tall row. The host paints it with lavapipe only; the page
+// widths; vertical alignment inside a tall row, and baseline alignment (issue #1049). The host paints it with lavapipe only; the page
 // holds no layout logic (docs/design/table-layout.md).
 
 export function TablesPage() {
@@ -71,6 +71,13 @@ export function TablesPage() {
             <td>
               <span>layout, 300px wide: the first column is 80px, the second takes the rest</span>
             </td>
+          </tr>
+        </table>
+        <table className="t-data t-baseline">
+          <tr>
+            <td className="t-base t-big"><span>Big</span></td>
+            <td className="t-base"><span>baseline</span></td>
+            <td className="t-base t-pad"><span>aligned</span></td>
           </tr>
         </table>
         <table className="t-data">

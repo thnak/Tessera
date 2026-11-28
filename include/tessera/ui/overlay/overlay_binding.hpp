@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+// OverlayBinding (docs/design/overlay-lowering.md, ADR-081, issues #1048 and #1059): the engine
+// side of a declarative `<Overlay open anchor>` element. A component owns one binding; its `open`
+// prop is the only input that opens or closes the entry, so the open state stays the component's (a
+// controlled overlay, as Switch and Checkbox are). The content is built by the owning component's
+// own code into the content root the host provides, so state and handlers are the component's and
+// no second instance exists.
+
+#include "tessera/ui/overlay/overlay.hpp"
+
+#include <functional>
+#include <memory>
+
+namespace tessera::ui {
+
+class OverlayBinding {
+public:
+    // `base` carries the static options (id, layer, priority, focus, dismissal flags, placement
+    // side, align and gap, persistent). Its `mount`, `on_dismiss` and the anchor of its placement
+    // are replaced by the binding's own. `host` is borrowed and must outlive the binding.
+    OverlayBinding(OverlayHost& host, OverlaySpec base);
+    ~OverlayBinding();
+
+    OverlayBinding(const OverlayBinding&) = delete;
+    OverlayBinding& operator=(const OverlayBinding&) = delete;
+
+    // Builds the content; read when the host mounts, so it may be set before or after update().
+    void set_content(std::function<void(Node& content)> content);
+    // The anchor node of the next open (0: a window anchor when the base has a placement). A change
+    // while open does not move the entry; close and reopen to re-anchor.
+    void set_anchor(NodeId node) noexcept {
+        anchor_ = node;
+    }
+    // Runs after the host dismissed the entry (Escape, back, outside press, blur) and the binding
+    // forgot it, so the owner can set its `open` state to false. Not called for update(false).
+    void set_on_dismiss(std::function<void(OverlayDismissReason)> callback);
+
+    // The value of the `open` prop. Acts on edges of the requested value, not on the live state: a
+    // false to true edge opens, a true to false edge closes the entry if it is still open. A host
+    // dismissal while the prop stays true leaves the entry closed until the prop goes false and
+    // true again, which is what a controlled prop that ignored onDismiss means.
+    void update(bool open);
+
+    // True from the request until the entry closes or is dismissed.
+    [[nodiscard]] bool is_open() const;
+    [[nodiscard]] OverlayHandle handle() const;
+
+private:
+    struct State;
+
+    OverlayHost& host_;
+    OverlaySpec base_;
+    NodeId anchor_ = 0;
+    bool requested_ = false;
+    std::shared_ptr<State> state_;
+};
+
+} // namespace tessera::ui
