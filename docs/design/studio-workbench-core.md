@@ -93,7 +93,7 @@ note, the draft offer and the conflict choice. Developer-run browser scripts tha
 (`#control-viewport`, `#control-foldPosture`) drive the same commands through `window.__tesseraWorkbench.run`.
 
 The gate for the model is `scripts/ci/preview_workbench_menus.mjs`; the browser check is
-`scripts/ci/preview_browser_workbench.mjs` (developer-run, Playwright).
+`scripts/ci/workbench_commands_dock.mjs` (developer-run, Playwright; replaced the retired `preview_browser_workbench.mjs`).
 
 ## 5. Command palette, Quick Open, Go to Line, context menus (W3, issue #558)
 

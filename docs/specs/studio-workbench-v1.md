@@ -539,7 +539,7 @@ size"). Numbers are proposed issue titles; none is filed yet. "After" lists hard
 | W5b | Activity bar and side bar shell (Explorer live; Search and Source Control reserved), `Ctrl+B`/`Ctrl+J` | W5 | VS Code region model; side bar is a dock region holding views |
 | W5c | Editor groups, preview tabs, breadcrumbs (path) | W5, editor panel | preview tabs and breadcrumbs done (#562, `preview_browser_editor_tabs.mjs`); splits remain, decision 12 |
 | W6 | Rewrite `scripts/ci/preview_browser_layout.mjs` for the dock | W5 | layout spec section 4.5; rewritten (#563), the frame assertions need WebGPU |
-| W7 | Keyboard model: F6 region cycle, move-panel commands, separator keyboard resize, zen mode, layout presets, a11y audit | W5, W3 | WAI-ARIA checks in the browser script; implemented, see [`guides/studio-keyboard.md`](../guides/studio-keyboard.md) (the remaining keyboard gap is collapse by key, below) |
+| W7 | Keyboard model: F6 region cycle, move-panel commands, separator keyboard resize, zen mode, layout presets, a11y audit | W5, W3 | WAI-ARIA checks in the browser script; implemented, see [`guides/studio-keyboard.md`](../guides/studio-keyboard.md); collapse by key is Shift+Home/End on a separator (#991) |
 | W8 | Keybindings JSON and settings UI | W3, W4 | `view.openKeybindings`, `view.openSettings` (`Ctrl+,`), JSON import/export of overrides and layout, conflict display; implemented (#565), section 2.6 |
 | W9 | MCP projection | W1, ADR-060 services | `commands-tools.json` generator and equality test (open decision 5) |
 | IDE slices (E2-E8) | Format, go to definition, rename, Source Control panel | W1/W2 for menu items; W5 for panels | each one flips `reserved` commands and panels to `live`; the menu tree does not change |

@@ -583,11 +583,10 @@ normative record; here the summary is that every one of them passes against the 
 - `preview_share_roundtrip.mjs` (19 cases, importing the codec **from source**),
   `preview_studio_smoke.mjs` (11, against `dist-ssr/` under a stub browser) and
   `preview_page_checks.mjs` (15, against the built page) all pass, as does
-  `preview_browser_check.mjs` (11 browser checks against `build/pages`, including a real WebGPU
-  frame).
+  the since-retired `preview_browser_check.mjs` (11 browser checks, including a real WebGPU frame).
 - `python -B -m unittest discover -s scripts/tests`: 239 tests, OK; `check_source_size.py`: 0 errors.
 - `node scripts/ci/preview_page_checks.mjs` gained the second textarea's two ids (issue #390) and
-  `node scripts/ci/preview_browser_verify.mjs` is the 10-check browser gate; both pass here.
+  the since-retired `preview_browser_verify.mjs` was the 10-check browser gate; both passed here.
 
 **The browser half.** The browser checks could not run on the authoring box before #422; they now do
 (Chrome 143 with WebGPU, against `build/pages`), so the result above is recorded rather than deferred

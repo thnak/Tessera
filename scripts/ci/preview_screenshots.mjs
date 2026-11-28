@@ -8,7 +8,7 @@
 // the merge's "one page, three views, one set of controls" claim is evidenced by pictures a reviewer
 // can look at. This is that evidence generator: it serves `build/pages` with `Cache-Control: no-store`,
 // drives the real page, and writes one PNG per view. It reuses the same DevTools Protocol client shape
-// as `preview_browser_check.mjs` and adds no dependency.
+// as the old browser scripts did and adds no dependency.
 
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
