@@ -82,9 +82,22 @@ The shim pass (`src/compiler/analyzer/src/shim_store.cpp`) validates a module-le
 The service `CartStore` is derived, not listed in `ui/services.json`: one observable `state` of the
 record type and one `void` method per action (`rules/store_service.hpp`), visible to
 `useService` like the built-in router service. The rules, the IR and the evaluator see only
-service calls and `obs::` reads; **one dirty bit per store** (see
-[`observable-render-read.md`](observable-render-read.md) section 4), so a selector that reads one
-field still re-runs bindings that read any field of the store.
+service calls and `obs::` reads; **one dirty bit per field of the state record** (see
+[`observable-render-read.md`](observable-render-read.md) section 4), so a selector of one field
+re-runs only the bindings that read that field.
+
+A store used from another file (#1113): the code generator driver parses every file of the import
+closure, then finishes them in import order. For each import it calls `import_stores`
+(`jsx/shim_expansion.hpp`), which records the declaring module's `StoreDecl` in
+`Module::imported_stores` under the local name of the import (`useCart as useBag` works), before
+`expand_shims` rewrites the importer; the hook rewrite, the derived service requirement and the
+dropped import names all follow. The IR `stores` entry is still emitted once, from the declaring
+file. The state record type is not imported by the component (the rewrite never names it); the
+driver resolves the import, so the declaring file must be part of the run (a project root or
+package root, as for every other import). Tools that analyse one source in isolation (the browser
+diagnostics, the MCP in-memory path) do not bind imports yet. `create` under an alias (`import {
+create as makeStore }`, #1115): the parser records the local name of the `zustand` `create` import
+and accepts type arguments on a call of it.
 
 Accepted `create` form: curried, `T` a record alias of the same file, the initializer an arrow
 returning one object literal; a field is a literal (or a literal object/array), an action is an arrow

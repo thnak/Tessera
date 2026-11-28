@@ -76,4 +76,12 @@ struct StoreDecl {
     }
 };
 
+// A store declared in another file of the project and imported here (issue #1113): a non-owning
+// view of the declaring module's `StoreDecl` under the local name the import binds. The declaring
+// module must outlive this one's analysis; `import_stores` (shim_expansion.hpp) fills it.
+struct ImportedStore {
+    const StoreDecl* decl = nullptr;
+    std::string hook; // the local name of the import (`import { useCart as useBag }` -> `useBag`)
+};
+
 } // namespace tessera::compiler::jsx

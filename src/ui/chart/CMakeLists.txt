@@ -62,6 +62,15 @@ if (TESSERA_BUILD_TESTS)
         tessera_chart_host tessera_rhi_null tessera_accessibility)
     add_test(NAME chart_surface_host COMMAND chart_surface_host_tests)
 
+    # In-pass route (#1112): the host as a NodePaintHook under paint_scene, with the caches.
+    add_executable(chart_surface_host_inpass_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_surface_host_inpass_tests.cpp)
+    target_include_directories(chart_surface_host_inpass_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_surface_host_inpass_tests PRIVATE
+        tessera_chart_host tessera_paint tessera_rhi_null tessera_accessibility)
+    add_test(NAME chart_surface_host_inpass COMMAND chart_surface_host_inpass_tests)
+
     # Sparkline and Line pixels through ThorVG: band exactness, determinism, goldens and the
     # band-uploaded texture on Vulkan (lavapipe). Skips cleanly when ThorVG is compiled out.
     add_executable(chart_line_golden_tests
@@ -79,5 +88,23 @@ if (TESSERA_BUILD_TESTS)
     if (NOT TESSERA_ENABLE_THORVG)
         set_tests_properties(chart_line_golden PROPERTIES
             SKIP_REGULAR_EXPRESSION "chart-line-golden: skipped")
+    endif()
+
+    # Area chart (#1110) and in-pass chart ordering (#1112): ThorVG exactness, golden, lavapipe.
+    add_executable(chart_area_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_area_golden_tests.cpp)
+    target_include_directories(chart_area_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_area_golden_tests PRIVATE
+        TESSERA_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_line")
+    target_link_libraries(chart_area_golden_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
+    if (TARGET tessera_rhi_vulkan)
+        target_link_libraries(chart_area_golden_tests PRIVATE tessera_rhi_vulkan tessera_paint)
+        target_compile_definitions(chart_area_golden_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
+    endif()
+    add_test(NAME chart_area_golden COMMAND chart_area_golden_tests)
+    if (NOT TESSERA_ENABLE_THORVG)
+        set_tests_properties(chart_area_golden PROPERTIES
+            SKIP_REGULAR_EXPRESSION "chart-area-golden: skipped")
     endif()
 endif()

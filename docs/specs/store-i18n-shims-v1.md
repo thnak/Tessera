@@ -28,8 +28,11 @@ end (#1045, #1102): the IR carries the store in its `stores` list ([`ir-v1.md`](
 codegen writes the C++ class (`tessera::store::CartStore` in `CartStore.store.hpp`, next to the
 component headers), and the preview seeds the store's observable with its initial state. The
 composition root provides the store with `context.provide<tessera::store::CartStore>(store)`, built
-from the window's `UpdateScheduler`. A store used from another file than the one declaring it is still
-open (#1113; field-level selectors #1114; an aliased `create` import #1115).
+from the window's `UpdateScheduler`. A store may be declared in one file and used from another
+(`export const useCart = create<Cart>()(...)`, `import { useCart } from "./cart"`, also
+`import { useCart as useBag }`; #1113), `create` may be imported under another name and still take its
+type argument (#1115), and a selector of one field of a record store depends on that field's dirty bit
+only (#1114).
 
 ## 3. `zustand` coverage table
 
@@ -47,8 +50,9 @@ open (#1113; field-level selectors #1114; an aliased `create` import #1115).
 
 | Name | Status | Form | Lowering |
 |---|---|---|---|
-| `useTranslation` | supported | `const { t, i18n } = useTranslation();` (either member may be left out, a rename `{ t: tr }` is fine), no namespace argument, once per component | binds the built-in `LocaleService` and reads its `epoch_changed` observable |
-| `t(key, values)` | supported | `key` a string literal; `values` an object literal of numbers and strings; `count` selects the plural; while rendering | the IR `message` expression ([`ir-v1-expr.md`](ir-v1-expr.md) section 4, [`message-format.md`](../design/message-format.md) section 5) depending on the locale epoch; `{{name}}` is ICU `{name}` |
+| `useTranslation` | supported | `const { t, i18n } = useTranslation();` (either member may be left out, a rename `{ t: tr }` is fine), no namespace argument, once per component | binds the built-in `LocaleService`; reads its `epoch_changed` observable when `t` renders and its `language_changed` observable when `i18n.language` is read |
+| `t(key, values)` | supported | `key` a string literal; `values` an object literal of numbers and strings; `count` selects the plural; while rendering, in a handler or in an effect | the IR `message` expression ([`ir-v1-expr.md`](ir-v1-expr.md) section 4, [`message-format.md`](../design/message-format.md) section 5); a render read depends on the locale epoch, a handler or effect read formats the locale at that moment; `{{name}}` is ICU `{name}` |
+| `i18n.language` | supported | read like a value (render, handler or effect) | the `language_changed` string observable of `LocaleService`: the resolved language tag, repainted when the language changes |
 | `changeLanguage(tag)`, `i18n.changeLanguage(tag)` | supported | one string; handler or effect only | `LocaleService::change_language` (`set_requests({tag})`) as a service call |
 | `Trans`, `withTranslation` | unsupported | `t()` with values | none |
 | `I18nextProvider`, `initReactI18next` | unsupported | the app root configures the service | none |
@@ -56,10 +60,10 @@ open (#1113; field-level selectors #1114; an aliased `create` import #1115).
 
 A non-literal key, a namespace-prefixed key (`ns:key`), an empty key, a third argument (a default value or
 options), a values argument that is not an object literal of numbers and strings (a boolean, a nested
-object, a duplicate name), `t` or `changeLanguage` used as a value, `t` inside a handler or an effect,
-`changeLanguage` while rendering, an argument to `useTranslation` (a namespace), a pattern with a member
-other than `t` and `i18n`, any other use of `i18n` (`i18n.language`, passed as a value), and any of it inside a
-custom hook are `TESSERA_SHIM_FORM`.
+object, a duplicate name), `t` or `changeLanguage` used as a value, `changeLanguage` while rendering, an
+argument to `useTranslation` (a namespace), a pattern with a member other than `t` and `i18n`, any other
+use of `i18n` (a member other than `language` and `changeLanguage`, `i18n` passed as a value), and any of it
+inside a custom hook are `TESSERA_SHIM_FORM`.
 
 ### 4.1 What the pass writes
 
@@ -68,28 +72,42 @@ subset code, so the rules, lowering and codegen see no new syntax except one cal
 
 ```tsx
 const i18nLocaleService = useService<LocaleService>();                  // built-in service, no manifest
-const i18nLocaleEpoch = useObservable(i18nLocaleService.epoch_changed); // only when `t` is used
+const i18nLocaleEpoch = useObservable(i18nLocaleService.epoch_changed); // only when `t` renders
+const i18nLocaleLanguage = useObservable(i18nLocaleService.language_changed); // `i18n.language`
 tesseraMessage("greeting", i18nLocaleEpoch, { name })                   // lowered to the IR `message`
+tesseraMessage("saved", { name })                                       // `t` in a handler or effect
 i18nLocaleService.change_language("fr")                                 // a `callService` action
 ```
 
 `LocaleService` is a built-in interface like `RouterService` (`builtin_services.hpp`): `change_language`
 is the method, `epoch_changed` an `Observable<int>` that advances exactly when `LocaleService::epoch()`
-does. A locale change therefore marks the epoch's dirty bit and every `t` read of the component
+does, and `language_changed` an `Observable<std::string>` of the resolved language tag. A locale change therefore marks the epoch's dirty bit and every `t` read of the component
 re-renders once; an unchanged request advances nothing and schedules nothing. The generated C++ reads
 `LocaleService::message(service, key, {args})`: catalog lookup through the fallback chain, then the ICU
 MessageFormat engine, and the visible key on a miss, a malformed pattern or a read before attach.
 
-### 4.2 Not covered yet
+### 4.2 The catalog input and what is not covered
 
 - **Catalog membership** is checked when the front end is given the default locale's key set
-  (`FrontEndOptions::catalog_keys`; `tessera_codegen --catalog FILE`, a flat JSON object of message id to ICU
-  pattern, i18n-v1 section 8.1): a `t("key")` outside it is `TESSERA_SHIM_FORM` naming the three nearest keys.
-  Without the input the key is only checked to be a literal. Deriving the file from `tessera.json` is #1108;
-  the unused-key report and the evaluator preview text are #1105.
-- **CLDR plural rules.** The built-in table of `message-format.md` section 3 decides the plural category; a language outside it has only `other` until the ICU data pack is wired in.
-- **The designer preview** shows the key of a message (the evaluator has no catalog).
-- `t` in a handler or an effect (#1106), `i18n.language` and CLDR plural rules (#1107), `Trans`.
+  (`FrontEndOptions::catalog_keys`, a flat JSON object of message id to ICU pattern, i18n-v1
+  section 8.1): a `t("key")` outside it is `TESSERA_SHIM_FORM` naming the three nearest keys, in a
+  handler or an effect as well as in a render. `tessera_codegen` takes the file from `--catalog FILE`,
+  else from `tessera.json`: `<i18n.catalogDir>/<i18n.defaultLocale>.json` under the project root
+  (defaults `locales` and `en-US`, [`project-config-v1.md`](project-config-v1.md)) when that file
+  exists; a missing derived file leaves the keys unchecked, a malformed one is an error. A
+  `base_dir` run of `tessera-mcp` derives it the same way, since it goes through the same driver.
+- **Unused keys.** The shim pass reports every key a `t("key")` reads
+  (`FrontEndOptions::used_catalog_keys`); after the run `tessera_codegen` reports each catalog key
+  never read as `TESSERA_I18N_UNUSED_KEY`, a warning, or an error with `--strict-catalog`
+  (i18n-v1 section 8.1 makes unused keys a CI failure; a run that compiles part of a project would
+  report keys used elsewhere, so the warning is the default).
+- **Plural rules** are the code table of [`message-format.md`](../design/message-format.md) section 3
+  (CLDR cardinal rules for about fifty languages, ordinals for en, fr, sv, it, hu, vi, ro, ms);
+  a language outside it has only `other` until the ICU data pack is wired in.
+- **The evaluator** returns the visible message id for a `message` read unless the host installs
+  `Evaluator::set_message_resolver`; the designer preview does not yet install one (#1120), so it
+  shows the key rather than the default-locale text; the designer compile path has no catalog key check either.
+- `Trans` and `withTranslation` stay unsupported.
 
 ## 5. Package manifest examples
 
@@ -102,9 +120,9 @@ and the `^` caret form are those of [`package-manifest-v1.md`](package-manifest-
 each package: `persist`, `Trans` and `init` are unsupported, with the hint naming
 the replacement. The port-check class table lists the three specifiers as class B
 (`tools/port-check/port_check_tests.cpp`). `tests/unit/shim_i18n_tests.cpp` has one test per covered
-i18n API (`useTranslation` with `i18n`, the catalog key check, `t` with values and `count`, aliases, `changeLanguage` in a handler and an
+i18n API (`useTranslation` with `i18n`, the catalog key check and the used-key collection, `t` with values and `count`, `t` in a handler and an effect, `i18n.language`, aliases, `changeLanguage` in a handler and an
 effect, the IR validation, the evaluator and the generated base) and one case per rejected form;
-`codegen_i18n_tsx_runtime` compiles the generated base and switches a real `LocaleService`'s language.
+`codegen_i18n_tsx_runtime` compiles the generated base and switches a real `LocaleService`'s language; `codegen_catalog_cli` (`tests/unit/codegen_catalog_cli_tests.cpp`) runs the CLI over a project for the derived catalog, `--catalog`, `--strict-catalog` and the rejected `i18n` configuration.
 `tests/unit/shim_store_tests.cpp` covers the store declaration, both selector forms, the lowering to a
 service requirement and an observable, the IR `stores` list and its generated header, and every
 rejected form; `codegen_store_tsx_runtime` compiles the generated class and a component against a real

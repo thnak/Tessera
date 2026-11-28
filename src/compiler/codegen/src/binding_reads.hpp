@@ -78,6 +78,15 @@ struct BindingReadTable {
                                                     std::string_view ir_type,
                                                     std::span<const ir::RecordType> records);
 
+// One leaf of a record-typed cell: its bit id (`obs::cart.count`) and its declared IR type. A cell
+// that is not a record is one leaf with the cell's own id. Same order as the record's members.
+struct CellLeaf {
+    std::string id;
+    std::string type;
+};
+[[nodiscard]] std::vector<CellLeaf> cell_leaves(std::string_view cell_id, std::string_view ir_type,
+                                                std::span<const ir::RecordType> records);
+
 // The cell a component's pending-UI model (resources, a transition mark, a deferred value) marks
 // when what it publishes changes (pending-ui-v1.md section 10.1). Every resource read
 // (`res::<name>.<field>`) depends on it; a read of `isPending` or a deferred value is unbounded

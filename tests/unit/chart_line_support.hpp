@@ -19,6 +19,7 @@
 #include <iostream>
 #include <span>
 #include <string_view>
+#include <vector>
 
 namespace tessera::test::chart_line {
 
@@ -63,6 +64,9 @@ public:
             return std::unexpected(path::RasterError::invalid_target);
         }
         for (const path::PathShape& shape : shapes) {
+            if (shape.paint.fill.has_value()) {
+                fill_polygon(shape, target);
+            }
             if (!shape.paint.stroke.has_value()) {
                 continue;
             }
@@ -87,8 +91,24 @@ public:
     std::uint32_t calls = 0;
 
 private:
+    // An area fill (issue #1110): the shape is the polyline closed through two baseline points, so
+    // everything but its last two points is the top edge; each top segment fills down to the
+    // bottom of the target. Local to a column like the stroke, so bands stay byte-identical.
+    static void fill_polygon(const path::PathShape& shape, const path::RasterTarget& target) {
+        std::vector<path::PointF> top;
+        for (const path::PathSegment& segment : shape.path.segments) {
+            if (segment.kind == path::SegmentKind::move_to ||
+                segment.kind == path::SegmentKind::line_to) {
+                top.push_back(segment.p0);
+            }
+        }
+        for (std::size_t i = 1; i + 2 < top.size(); ++i) {
+            plot(target, top[i - 1], top[i], *shape.paint.fill, true);
+        }
+    }
+
     static void plot(const path::RasterTarget& target, path::PointF a, path::PointF b,
-                     path::Rgba8 color) {
+                     path::Rgba8 color, bool to_bottom = false) {
         if (a.x > b.x) {
             std::swap(a, b);
         }
@@ -105,7 +125,9 @@ private:
             const double y0 = y_at(x0);
             const double y1 = y_at(std::max(x0, x1));
             const auto row_first = static_cast<std::int64_t>(std::floor(std::min(y0, y1)));
-            const auto row_last = static_cast<std::int64_t>(std::floor(std::max(y0, y1)));
+            const auto row_last = to_bottom
+                                      ? static_cast<std::int64_t>(target.height) - 1
+                                      : static_cast<std::int64_t>(std::floor(std::max(y0, y1)));
             for (std::int64_t row = std::max<std::int64_t>(row_first, 0);
                  row <= std::min<std::int64_t>(row_last, target.height - 1); ++row) {
                 std::uint8_t* out = target.pixels.data() +

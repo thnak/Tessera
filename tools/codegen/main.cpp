@@ -39,7 +39,10 @@ constexpr std::string_view kUsage =
     "                    (docs/specs/compiler-diagnostics-v1.md)\n"
     "  --catalog FILE    the default locale's JSON catalog: a t(\"key\") literal must be one of "
     "its\n"
-    "                    message ids (docs/specs/store-i18n-shims-v1.md section 4.2)\n"
+    "                    message ids (docs/specs/store-i18n-shims-v1.md section 4.2). Without the\n"
+    "                    flag the file is <i18n.catalogDir>/<i18n.defaultLocale>.json of\n"
+    "                    tessera.json (defaults locales and en-US) when it exists\n"
+    "  --strict-catalog  a catalog key that no t(\"key\") reads is an error, not a warning\n"
     "  --line-directives emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
     "                    compiler error or debugger frame points at the TSX statement the code\n"
     "                    came from (issue #78). Off by default; a dev-build switch, not release\n"
@@ -74,6 +77,8 @@ int main(int argc, char** argv) {
             options.verbose = true;
         } else if (arg == "--line-directives") {
             options.line_directives = true;
+        } else if (arg == "--strict-catalog") {
+            options.strict_catalog = true;
         } else if (arg == "--out" || arg == "--namespace" || arg == "--salt" || arg == "--root" ||
                    arg == "--emit-ir" || arg == "--ir-out" || arg == "--emit-library-cpp" ||
                    arg == "--diagnostics-json" || arg == "--catalog") {

@@ -70,6 +70,12 @@ ChartHostTick ChartSurfaceHost::tick(double dt, rendering::rhi::Device* device) 
         result.restored = restore_chart_surfaces(*device, surfaces);
         // A device that is not Ready recreates none; keep trying on later ticks.
         restore_pending_ = result.restored < surfaces.size() && !surfaces.empty();
+        if (result.restored > 0) {
+            // A record may hold the replaced texture's pointer (in-pass route).
+            for (const Entry& entry : entries_) {
+                entry.node->mark_dirty(kRepaint);
+            }
+        }
     }
     for (Entry& entry : entries_) {
         const ChartSurfaceUpdate update = entry.surface->update();
@@ -110,8 +116,34 @@ ChartHostTick ChartSurfaceHost::tick(double dt, rendering::rhi::Device* device) 
     return result;
 }
 
+void ChartSurfaceHost::set_in_pass_paint(bool in_pass) {
+    if (in_pass_ == in_pass) {
+        return;
+    }
+    in_pass_ = in_pass;
+    for (const Entry& entry : entries_) {
+        entry.node->mark_dirty(kRepaint);
+    }
+}
+
+void ChartSurfaceHost::paint_node_content(const Node& node, const rendering::rhi::Rect& border_box,
+                                          float opacity, paint::PaintSink& sink) const {
+    if (!in_pass_ || !node.visible()) {
+        return;
+    }
+    for (const Entry& entry : entries_) {
+        if (entry.node->id() == node.id()) {
+            paint_chart_surface(*entry.surface, border_box, sink, opacity * entry.opacity);
+            return;
+        }
+    }
+}
+
 std::size_t ChartSurfaceHost::paint(paint::PaintSink& sink,
                                     const rendering::RedrawPlan* plan) const {
+    if (in_pass_) {
+        return 0;
+    }
     std::unique_ptr<paint::ClippedPaintSink> clipped;
     paint::PaintSink* target = &sink;
     if (plan != nullptr && !plan->full_redraw) {

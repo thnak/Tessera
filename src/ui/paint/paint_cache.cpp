@@ -254,6 +254,9 @@ void replay_paint_ops(const std::vector<PaintOp>& ops,
             sink.draw_image(image);
             break;
         }
+        case PaintOp::Kind::DrawTexture:
+            sink.draw_texture(std::get<TextureDraw>(op.payload));
+            break;
         case PaintOp::Kind::DrawBackdrop:
             sink.draw_backdrop(std::get<DrawBackdropOp>(op.payload).draw);
             break;

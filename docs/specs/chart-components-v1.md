@@ -1,9 +1,8 @@
 # Chart components v1
 
-**Status:** partly implemented (issues #1076, #1087). **Scope:** the TSX chart components of
-`packages/tessera-ui`: the shared axis, grid and legend parts, the `BarChart`, and the `LineChart` and
-`Sparkline` surface boxes over the C++ rasters of [`chart-line-v1.md`](chart-line-v1.md) (section 5).
-`AreaChart` is **not built** (section 6).
+**Status:** partly implemented (issues #1076, #1087, #1110). **Scope:** the TSX chart components of
+`packages/tessera-ui`: the shared axis, grid and legend parts, the `BarChart`, and the `LineChart`,
+`AreaChart` and `Sparkline` surface boxes over the C++ rasters of [`chart-line-v1.md`](chart-line-v1.md) (section 5).
 
 Normative for the parts' props, accessibility exposure and style hooks. Drawing model:
 [`chart-node-v1.md`](chart-node-v1.md) section 11 (bars and markers stay on `fill_rect`, no path).
@@ -74,6 +73,7 @@ paints and restores it per frame and sets the box's `img` name and value text.
 | Component | Props | Parts |
 | --- | --- | --- |
 | `LineChart` | `label`, `id`, `min`, `max` (axis labels only; must equal the surface's range) | `tlinechart`, `tchart-body`, `tchart-plot`, `tchart-surface`, shared axis and grid |
+| `AreaChart` (#1110) | as `LineChart`; the surface is `ChartSurface::make_area` | `tareachart` (shares the `tlinechart` rules), the same body, plot, surface, axis and grid |
 | `Sparkline` | `label`, `id` | `tspark` (120 by 32 px) |
 
 Accessibility: `LineChart` is a `group` named by `label`; the surface box and `Sparkline` are `img`s;
@@ -81,8 +81,7 @@ axis and grid are hidden. Size the raster to the box. Checked by `gallery_charts
 
 ## 6. Not built
 
-- **`AreaChart`** (#1110). There is no area raster (the Line and Sparkline rasters stroke only), so the
-  component waits on a filled-polyline raster in `tessera_chart`.
 - **`samples/stream_dashboard` move** (#1111). That sample is a C++ scene on `ChartNode` boxes, not a TSX
-  app; moving its panels needs the sample rebuilt on the host plus a lavapipe re-baseline.
-- Area, Pie/Donut, crosshair and tooltip stay as in section 4.
+  app; moving its panels needs the sample rebuilt on the host plus a lavapipe re-baseline, and first a
+  multi-series surface and a lavapipe harness (#1117).
+- Pie/Donut, crosshair and tooltip stay as in section 4.

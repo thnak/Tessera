@@ -278,8 +278,10 @@ void PaintCache::Recorder::draw_image(const ImageDraw& draw) {
     }
 }
 
-// Not recorded: the texture is caller-owned and its contents change under the cache.
+// Recorded with the borrowed texture pointer (issue #1112): the quad geometry is what the record
+// holds, the texels are sampled at draw time. The owner marks the node dirty on any change.
 void PaintCache::Recorder::draw_texture(const TextureDraw& draw) {
+    record(PaintOp{PaintOp::Kind::DrawTexture, draw});
     if (retained_depth_ == 0) {
         target_.draw_texture(draw);
     }

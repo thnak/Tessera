@@ -13,6 +13,7 @@ add_library(tessera_paint STATIC
     paint_layer_retention.cpp
     paint_pass.cpp
     paint_image.cpp
+    paint_payloads.cpp
     paint_properties.cpp
     clip_path.cpp
     paint_shadow.cpp

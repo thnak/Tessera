@@ -54,10 +54,13 @@ section 6. A derived value stays a C++ concern (`Computed<T>` is deferred by the
 
 ## 4. Runtime behavior
 
-- **One bit per observable.** Every binding that reads `obs::x` (whole or by field) depends on the
-  dirty bit `obs::x`. The subscription cannot tell which field of a record changed, so a record is one
-  bit; a binding that reads another cell or another observable is not re-run (pinned by the runtime
-  test, which writes `unread` 50 times and checks the `title` text was not touched).
+- **One bit per leaf of a record, one per other observable.** A record-typed `obs::x` splits like a
+  state record (ADR-056 decision 1): `obs::x.field` depends on the bit of that leaf, a whole read on
+  every leaf bit (#1114). The subscription keeps the previous value and marks the leaves that differ
+  (a printable scalar is compared; a list or optional leaf is marked on every notification, because the
+  generated record has no equality). A non-record observable is one bit. A binding that reads another
+  cell or another observable is not re-run (pinned by the runtime test, which writes `unread` 50 times
+  and checks the `title` text was not touched).
 - **Coalescing is the observable's.** The observable notifies once per scheduler flush however many
   `set()` calls happened (`observable.md`). The callback marks the bit and calls `schedule_update()`;
   the component's ticket runs in the same flush or the next pass. An unchanged value schedules

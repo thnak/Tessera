@@ -22,7 +22,7 @@ constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 
 class HookRewriter {
 public:
-    HookRewriter(const std::vector<StoreDecl>& stores, DiagnosticSink& sink)
+    HookRewriter(const std::vector<ImportedStore>& stores, DiagnosticSink& sink)
         : stores_(stores),
           sink_(sink) {}
 
@@ -36,7 +36,7 @@ public:
         std::vector<Statement> out;
         out.reserve(item.body.size() + 2);
         for (Statement& statement : item.body) {
-            const StoreDecl* store = hook_store(statement.init.get());
+            const ImportedStore* store = hook_store(statement.init.get());
             if (store != nullptr && rewrite(*store, statement, out)) {
                 continue; // an action binding: its calls are rewritten below
             }
@@ -70,12 +70,12 @@ private:
         const StoreAction* action = nullptr;
     };
 
-    [[nodiscard]] const StoreDecl* hook_store(const Expr* expr) const {
+    [[nodiscard]] const ImportedStore* hook_store(const Expr* expr) const {
         if (expr == nullptr || expr->kind != ExprKind::Call || expr->operands.empty() ||
             !expr->operands[0] || expr->operands[0]->kind != ExprKind::Identifier) {
             return nullptr;
         }
-        for (const StoreDecl& store : stores_) {
+        for (const ImportedStore& store : stores_) {
             if (store.hook == expr->operands[0]->text) {
                 return &store;
             }
@@ -91,7 +91,8 @@ private:
     }
 
     // The field path of `(s) => s.a.b`, or empty after reporting.
-    [[nodiscard]] std::vector<std::string> selector_path(const StoreDecl& store, const Expr& call) {
+    [[nodiscard]] std::vector<std::string> selector_path(const ImportedStore& store,
+                                                         const Expr& call) {
         const std::string hint = "write `const count = " + store.hook + "((s) => s.count);`";
         const Expr* selector = call.operands.size() == 2 ? call.operands[1].get() : nullptr;
         if (selector == nullptr || selector->kind != ExprKind::Arrow ||
@@ -123,17 +124,17 @@ private:
     }
 
     // True when the statement binds an action and is dropped.
-    bool rewrite(const StoreDecl& store, Statement& statement, std::vector<Statement>& out) {
+    bool rewrite(const ImportedStore& ref, Statement& statement, std::vector<Statement>& out) {
+        const StoreDecl& store = *ref.decl;
         Expr& call = *statement.init;
         const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
                            statement.object_pattern.empty() && statement.names.size() == 1;
         if (!plain) {
-            sink_.error(kForm, "`" + excerpt(store.hook) + "` is bound to one const",
-                        statement.span,
-                        "write `const count = " + store.hook + "((s) => s.count);`");
+            sink_.error(kForm, "`" + excerpt(ref.hook) + "` is bound to one const", statement.span,
+                        "write `const count = " + ref.hook + "((s) => s.count);`");
             return false;
         }
-        const std::vector<std::string> path = selector_path(store, call);
+        const std::vector<std::string> path = selector_path(ref, call);
         if (path.empty()) {
             return false;
         }
@@ -150,7 +151,7 @@ private:
                         call.span);
             return false;
         }
-        const std::size_t index = static_cast<std::size_t>(&store - stores_.data());
+        const std::size_t index = static_cast<std::size_t>(&ref - stores_.data());
         Use& use = uses_[index];
         const Span span = statement.span;
         if (use.service.empty()) {
@@ -288,10 +289,10 @@ private:
 
     [[nodiscard]] bool hook_store_name(std::string_view name) const {
         return std::ranges::any_of(stores_,
-                                   [&](const StoreDecl& store) { return store.hook == name; });
+                                   [&](const ImportedStore& store) { return store.hook == name; });
     }
 
-    const std::vector<StoreDecl>& stores_;
+    const std::vector<ImportedStore>& stores_;
     DiagnosticSink& sink_;
     std::set<std::string> taken_;
     std::vector<Use> uses_;
@@ -301,10 +302,16 @@ private:
 } // namespace
 
 void rewrite_store_hooks(Module& module, DiagnosticSink& sink) {
-    if (module.stores.empty()) {
+    std::vector<ImportedStore> refs;
+    refs.reserve(module.stores.size() + module.imported_stores.size());
+    for (const StoreDecl& store : module.stores) {
+        refs.push_back(ImportedStore{&store, store.hook});
+    }
+    refs.insert(refs.end(), module.imported_stores.begin(), module.imported_stores.end());
+    if (refs.empty()) {
         return;
     }
-    HookRewriter rewriter(module.stores, sink);
+    HookRewriter rewriter(refs, sink);
     for (ModuleItem& item : module.items) {
         if (item.kind == ItemKind::Component) {
             rewriter.component(item);

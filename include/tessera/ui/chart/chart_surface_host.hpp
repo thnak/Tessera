@@ -7,10 +7,18 @@
 //   tick(dt)         once per frame, BEFORE FramePipeline::finish_frame: runs update() on the
 //                    surfaces whose series changed and marks each such node paint+render dirty, so
 //                    damage covers the chart box; re-syncs accessibility on a throttled cadence.
-//   paint(sink,plan) after FramePipeline::paint_frame painted the scene (only when it painted):
-//                    draws every visible chart into its node's world box, damage-clipped like the
-//                    scene. No PaintKind exists, so charts are an overlay above the scene's own
-//                    content (they do not interleave with later siblings or overlays; section 9).
+//   paint(sink,plan) the overlay route, after FramePipeline::paint_frame painted the scene (only
+//   when
+//                    it painted): draws every visible chart into its node's world box,
+//                    damage-clipped like the scene, ABOVE later siblings and overlays that cover
+//                    the box.
+//   in-pass route    host.set_in_pass_paint(true) + FramePipeline::set_node_paint_hook(&host): the
+//                    host is a paint::NodePaintHook, so each chart draws in its node's own paint
+//                    slot (after its background, inside its clip, before its children) and later
+//                    siblings and overlays cover it correctly. The texture quads are recorded into
+//                    the paint cache, draw lists and retained layers; tick() marks the node dirty
+//                    on every change and after a restore so no record keeps a stale quad or a
+//                    replaced texture. paint() then draws nothing (no double draw), issue #1112.
 //   notify_recovery  after DeviceRecoveryController::tick() reports recovery: the next tick(dt,
 //                    device) recreates every texture (retrying while the device is not Ready).
 //
@@ -23,6 +31,7 @@
 #include "tessera/runtime/device_recovery.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/chart/chart_surface_scene.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -51,12 +60,13 @@ struct ChartHostTick {
     std::uint64_t bytes = 0;  // texel bytes uploaded
 };
 
-class ChartSurfaceHost final {
+class ChartSurfaceHost final : public paint::NodePaintHook {
 public:
     explicit ChartSurfaceHost(ChartHostConfig config = {})
         : config_(config) {}
     ChartSurfaceHost(const ChartSurfaceHost&) = delete;
     ChartSurfaceHost& operator=(const ChartSurfaceHost&) = delete;
+    ~ChartSurfaceHost() override = default;
 
     // Registers `surface` to paint inside `node`; syncs accessibility at once. False for a node
     // already attached or when the node's aria pair cap is hit.
@@ -78,6 +88,17 @@ public:
     // Draws the attached charts; returns the number of quads emitted. A full-redraw (or no) plan
     // paints unclipped, a partial one through a ClippedPaintSink over its scissors.
     std::size_t paint(paint::PaintSink& sink, const rendering::RedrawPlan* plan = nullptr) const;
+
+    // Switches between the overlay route (false, default) and the in-pass route (true); every
+    // attached box repaints so the chart is drawn exactly once by whichever route is active.
+    void set_in_pass_paint(bool in_pass);
+    [[nodiscard]] bool in_pass_paint() const noexcept {
+        return in_pass_;
+    }
+    // NodePaintHook: draws the chart attached to `node` into `border_box`; no-op for any other
+    // node, an invisible node, and while the overlay route is active.
+    void paint_node_content(const Node& node, const rendering::rhi::Rect& border_box, float opacity,
+                            paint::PaintSink& sink) const override;
 
     // Marks every texture stale. Cheap; call it on any recovered / full_frame_required update.
     void notify_recovery(const runtime::DeviceRecoveryUpdate& update) noexcept {
@@ -102,6 +123,7 @@ private:
     std::vector<Entry> entries_;
     double since_a11y_ = 0.0;
     bool restore_pending_ = false;
+    bool in_pass_ = false;
 };
 
 } // namespace tessera::ui::chart

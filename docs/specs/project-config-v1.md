@@ -318,7 +318,7 @@ See [`state-restoration-v1.md`](state-restoration-v1.md).
 | `defaultLocale` | string | `en-US` | BCP-47 (IETF language tag); must be in `locales` |
 | `locales` | string[] | `[defaultLocale]` | Packaged catalogs |
 | `fallbackLocale` | string | `defaultLocale` | Deterministic fallback |
-| `catalogDir` | string | `locales` | Project-relative; no traversal |
+| `catalogDir` | string | `locales` | Project-relative; no traversal. `<catalogDir>/<defaultLocale>.json` is the catalog `tessera_codegen` checks `t("key")` against ([store-i18n-shims-v1.md](store-i18n-shims-v1.md) 4.2) |
 | `pseudoLocale` | string | `en-XA` | Test-only pseudo-localization |
 | `timezone` | string | `platform` | `platform`, `UTC`, or an IANA time zone id |
 

@@ -3854,6 +3854,14 @@ target_link_libraries(shim_store_tests PRIVATE tessera_lowering tessera_ir_eval 
 
 add_test(NAME shim_store COMMAND shim_store_tests)
 
+# A store used from another file and an aliased `create` (issues #1113, #1115).
+add_executable(shim_store_import_tests
+    shim_store_import_tests.cpp)
+
+target_link_libraries(shim_store_import_tests PRIVATE tessera_lowering tessera_ir_eval tessera_codegen)
+
+add_test(NAME shim_store_import COMMAND shim_store_import_tests)
+
 # The `react-i18next`/`i18next` shim lowering (store-i18n-shims-v1.md sections 4 and 5, issue #1046):
 # `useTranslation`, `t` and `changeLanguage` to the built-in locale service and the IR `message`.
 add_executable(shim_i18n_tests

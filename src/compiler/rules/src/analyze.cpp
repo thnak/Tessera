@@ -64,6 +64,9 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
     for (const jsx::StoreDecl& store : module.stores) {
         result.store_services.push_back(make_store_service(store));
     }
+    for (const jsx::ImportedStore& store : module.imported_stores) {
+        result.store_services.push_back(make_store_service(*store.decl));
+    }
     const std::vector<ContextInfo>& contexts = result.contexts;
     for (std::size_t index = 0; index < module.items.size(); ++index) {
         const jsx::ModuleItem& item = module.items[index];

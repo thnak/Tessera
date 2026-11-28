@@ -5,6 +5,7 @@
 // the page holds no appearance logic.
 
 import { BarChart, Bar } from "./BarChart";
+import { AreaChart } from "./AreaChart";
 import { ChartAxisX } from "./ChartAxisX";
 import { ChartLegend, LegendItem } from "./ChartLegend";
 import { LineChart } from "./LineChart";
@@ -29,9 +30,10 @@ export function ChartsPage() {
         <LegendItem label="Down" series={4} />
       </ChartLegend>
       <Text className="g-title">
-        LineChart and Sparkline (surfaces, filled by ChartSurfaceHost)
+        LineChart, AreaChart and Sparkline (surfaces, filled by ChartSurfaceHost)
       </Text>
       <LineChart label="CPU load" id="cpu-chart" min={0} max={100} />
+      <AreaChart label="Memory use" id="mem-chart" min={0} max={100} />
       <Sparkline label="Requests trend" id="requests-spark" />
     </View>
   );

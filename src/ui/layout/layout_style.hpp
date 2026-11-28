@@ -42,6 +42,13 @@ namespace tessera::ui::layout::detail {
 // margin/padding/border, position, alignment, gap, ...). Unknown or invalid values are ignored.
 void apply_style(YGNodeRef node, const style::ComputedStyle& style, const LayoutViewport& viewport);
 
+// The content-box height of a table with an authored point `height` (the table box's, which
+// excludes its captions: CSS 17.4), after `box-sizing`, padding and border; negative when the
+// style is not a table or the height is not a point length. Such a table gets no Yoga height: the
+// grid measure callback sizes the wrapper as this height plus the captions.
+[[nodiscard]] float table_declared_content_height(const style::ComputedStyle& style,
+                                                  const LayoutViewport& viewport);
+
 // A block-level child with `width: auto` and an auto side margin (`margin: 0 auto`) fills its
 // container, capped by `max-width`, and the auto margins take the rest, as in CSS. Yoga would
 // shrink it to its content, so the fill is made explicit. Call after `apply_style`, for a child of

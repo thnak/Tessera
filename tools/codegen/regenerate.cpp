@@ -5,13 +5,13 @@
 // generated `<Component>.g.hpp` base is rewritten wholesale and the developer
 // `<Component>.hpp/.cpp` files are scaffolded once and never edited.
 
-#include "catalog_keys.hpp"
 #include "diagnostic_record.hpp"
 #include "emit_library_components.hpp"
 #include "package_manifest.hpp"
 #include "project_identity.hpp"
 #include "regenerate.hpp"
 #include "regenerate_assets.hpp"
+#include "regenerate_catalog.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -263,19 +263,14 @@ Outcome run_impl(const Options& options) {
     }
     const services::ServicesManifest* const services_ptr =
         services_manifest->has_value() ? &**services_manifest : nullptr;
-    std::set<std::string> catalog_keys;
-    jsx::FrontEndOptions front_end;
-    if (!options.catalog_path.empty()) {
-        auto keys = internal::load_catalog_keys(disk_input(options, options.catalog_path));
-        if (!keys) {
-            report(outcome, true,
-                   "tessera_codegen: catalog `" + options.catalog_path + "`: " + keys.error());
-            outcome.exit_code = 2;
-            return outcome;
-        }
-        catalog_keys = std::move(*keys);
-        front_end.catalog_keys = &catalog_keys;
+    // The default-locale catalog: `--catalog`, else the tessera.json location (#1108).
+    internal::CatalogInput catalog;
+    if (!internal::load_catalog_input(options, *identity, outcome, catalog)) {
+        return outcome;
     }
+    jsx::FrontEndOptions front_end;
+    front_end.catalog_keys = catalog.loaded ? &catalog.keys : nullptr;
+    front_end.used_catalog_keys = catalog.loaded ? &catalog.used : nullptr;
     // Project-relative names are required with a salt (they feed the ids) and with package roots
     // (bare specifiers match against them); either way the form is POSIX and checkout-independent.
     const bool project_paths = !identity->salt.empty() || !identity->packages.empty();
@@ -313,10 +308,9 @@ Outcome run_impl(const Options& options) {
             return outcome;
         }
         sources.push_back(std::make_unique<SourceFile>(std::move(next.first), std::move(*text),
-                                                       identity->limits, front_end, services_ptr));
-        // Import closure (issue #70): a run follows the imports of every file it loads, so a
-        // package's sources do not have to be listed on the command line. A specifier that names no
-        // file is left alone here - lowering reports it with the import diagnostics.
+                                                       identity->limits, front_end, services_ptr,
+                                                       true));
+        // Import closure (issue #70): follow each loaded file's imports; lowering reports misses.
         const SourceFile& source = *sources.back();
         if (!project_paths || !source.parses()) {
             continue;
@@ -339,6 +333,7 @@ Outcome run_impl(const Options& options) {
             pending.emplace_back(*target, target_disk);
         }
     }
+    detail::finish_sources(sources, *identity, front_end, services_ptr);
     for (const auto& source : sources) {
         if (!source->parses()) {
             // A diagnostic wins: a limit check fails without a root, so testing `root == nullptr`
@@ -420,6 +415,10 @@ Outcome run_impl(const Options& options) {
     // the author, so lowering's warning channel is printed the same way codegen's is.
     for (const lowering::LoweringWarning& warning : lowered_module.warnings) {
         report_diagnostic(outcome, warning.file, warning.diagnostic);
+    }
+    internal::report_unused_catalog_keys(options, catalog, outcome);
+    if (outcome.exit_code != 0) {
+        return outcome;
     }
     ir::IrModule module;
     module.name = lowered_module.name;

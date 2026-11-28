@@ -8,6 +8,7 @@
 
 #pragma once
 
+#include "project_identity.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
@@ -15,6 +16,8 @@
 #include "tessera/compiler/services/manifest_types.hpp"
 
 #include <memory>
+#include <optional>
+#include <span>
 #include <string>
 #include <utility>
 
@@ -27,7 +30,16 @@ namespace tessera::compiler::codegen::cli::detail {
 struct SourceFile {
     SourceFile(std::string file_path, std::string file_text, const jsx::Limits& limits = {},
                const jsx::FrontEndOptions& options = {},
-               const services::ServicesManifest* services = nullptr);
+               const services::ServicesManifest* services = nullptr, bool defer_front_end = false);
+
+    // Runs the expansion and the analysis a deferred construction skipped (issue #1113): a file
+    // that imports a store needs the declaring file expanded and bound first, so the driver
+    // parses every file, binds the imports, then finishes them in dependency order.
+    void finish(const jsx::Limits& limits, const jsx::FrontEndOptions& options,
+                const services::ServicesManifest* services);
+    [[nodiscard]] bool finished() const noexcept {
+        return finished_;
+    }
 
     SourceFile(const SourceFile&) = delete;
     SourceFile& operator=(const SourceFile&) = delete;
@@ -46,6 +58,17 @@ struct SourceFile {
     std::unique_ptr<jsx::DiagnosticSink> expansion_sink;
     jsx::ExpansionMetrics expansion;
     rules::AnalyzedModule analyzed;
+
+private:
+    bool finished_ = false;
 };
+
+// Finishes deferred files in import order (issue #1113): for each file, the files it imports are
+// finished first and the stores they declare are bound to its imports, then its own expansion and
+// analysis run. Import paths resolve as the driver's import closure does (`import_target`). An
+// import cycle is left to the lowering's cycle diagnostic.
+void finish_sources(std::span<const std::unique_ptr<SourceFile>> sources,
+                    const internal::ProjectIdentity& identity, const jsx::FrontEndOptions& options,
+                    const services::ServicesManifest* services);
 
 } // namespace tessera::compiler::codegen::cli::detail

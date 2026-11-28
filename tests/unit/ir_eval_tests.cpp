@@ -441,10 +441,38 @@ bool actions() {
     return ok;
 }
 
-bool message_read_is_refused() {
-    // A catalog read needs the locale service; the pure evaluator must say so, not guess a string.
-    return fails(ir::make_message("orders.count", {}), "TESSERA_IR_EVAL_UNSUPPORTED",
-                 "a message read is not purely evaluable");
+bool message_read_shows_the_key_or_the_resolver() {
+    // No catalog: the read is the visible message id, as the runtime shows a missing key.
+    eval::Evaluator plain;
+    const auto key = plain.evaluate(*ir::make_message("orders.count", {}), {});
+    bool ok = expect(key.has_value() && key->as_string() != nullptr &&
+                         *key->as_string() == "orders.count",
+                     "a message with no resolver is its id");
+    // A resolver (the preview's default-locale catalog) gets the id and the evaluated arguments.
+    std::vector<ir::RecordField> arguments;
+    arguments.push_back(ir::RecordField{"count", lit(3)});
+    const auto message = ir::make_message("orders.count", std::move(arguments));
+    eval::Evaluator evaluator;
+    evaluator.set_message_resolver(
+        [](void*, const std::string& id,
+           const std::vector<eval::MessageArg>& args) -> std::optional<std::string> {
+            if (id != "orders.count" || args.size() != 1 || args[0].name != "count" ||
+                args[0].value.as_int() == nullptr) {
+                return std::nullopt;
+            }
+            return "You have " + std::to_string(*args[0].value.as_int()) + " orders";
+        },
+        nullptr);
+    const auto text = evaluator.evaluate(*message, {});
+    ok = expect(text.has_value() && text->as_string() != nullptr &&
+                    *text->as_string() == "You have 3 orders",
+                "the resolver formats the pattern") &&
+         ok;
+    const auto unknown = evaluator.evaluate(*ir::make_message("other.key", {}), {});
+    return expect(unknown.has_value() && unknown->as_string() != nullptr &&
+                      *unknown->as_string() == "other.key",
+                  "an id the resolver does not know falls back to the id") &&
+           ok;
 }
 
 } // namespace
@@ -460,7 +488,7 @@ int main() {
     ok = scope_and_limits() && ok;
     ok = modulo_diagnostic() && ok;
     ok = actions() && ok;
-    ok = message_read_is_refused() && ok;
+    ok = message_read_shows_the_key_or_the_resolver() && ok;
     if (!ok) {
         return 1;
     }

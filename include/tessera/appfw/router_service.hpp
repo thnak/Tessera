@@ -49,6 +49,9 @@ public:
     [[nodiscard]] virtual Observable<std::string>& pathname() noexcept = 0;
     [[nodiscard]] virtual Observable<std::string>& search() noexcept = 0;
     [[nodiscard]] virtual Observable<std::string>& hash() noexcept = 0;
+    // `<Routes>`: the pattern of the active route (`/orders/:id`, the table's own spelling), which
+    // a `<Route path>` of the TSX is compared with. Empty when the controller has no entry.
+    [[nodiscard]] virtual Observable<std::string>& pattern() noexcept = 0;
 };
 
 // The default implementation over a window's controller, which must outlive it.
@@ -73,6 +76,9 @@ public:
     [[nodiscard]] Observable<std::string>& hash() noexcept override {
         return hash_;
     }
+    [[nodiscard]] Observable<std::string>& pattern() noexcept override {
+        return pattern_;
+    }
 
 private:
     static void on_route(void* context, const RouteSnapshot& snapshot);
@@ -83,6 +89,7 @@ private:
     Observable<std::string> pathname_;
     Observable<std::string> search_;
     Observable<std::string> hash_;
+    Observable<std::string> pattern_;
     Observable<RouteSnapshot>::Subscription route_subscription_;
 };
 

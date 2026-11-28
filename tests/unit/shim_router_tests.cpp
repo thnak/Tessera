@@ -310,8 +310,88 @@ void test_link_and_navlink_lower_to_an_anchor() {
         const auto href = props.find("aria-href");
         check(href != props.end() && props.find("tabIndex") != props.end(),
               "the anchor carries aria-href and is a Tab stop");
-        check(lowered.nav->services.empty(), "a link needs no service requirement");
+        if (root.starts_with("<Link")) {
+            check(lowered.nav->services.empty(), "a Link needs no service requirement");
+        }
     }
+}
+
+std::string_view first_observable(const Lowered& lowered) {
+    return lowered.nav == nullptr || lowered.nav->observables.empty()
+               ? std::string_view()
+               : std::string_view(lowered.nav->observables[0].member);
+}
+
+void test_navlink_active_state_reads_the_pathname() {
+    const auto lower = [](std::string_view root) { return Lowered(app(kLinkImport, "", root)); };
+    for (std::string_view root :
+         {"<Nav to=\"/settings\">Settings</Nav>", "<Nav to=\"/settings/\" end>Settings</Nav>",
+          "<Nav to=\"/\" end={true} className=\"nav\">Home</Nav>",
+          "<Nav to=\"/a\" className={(s) => s.isActive ? \"on\" : \"off\"}>A</Nav>"}) {
+        const Lowered lowered = lower(root);
+        check(lowered.nav != nullptr, std::string("lowers: ") + std::string(root));
+        if (lowered.nav == nullptr) {
+            continue;
+        }
+        check(lowered.nav->services.size() == 1 &&
+                  lowered.nav->services[0].registry_id == "tessera.router" &&
+                  first_observable(lowered) == "pathname",
+              "an active state is one read of the pathname observable");
+        check(lowered.nav->root.props.find("aria-href") != lowered.nav->root.props.end(),
+              "the link is still an anchor");
+    }
+    const Lowered two(
+        app(kLinkImport, "", "<View><Nav to=\"/a\">A</Nav><Nav to=\"/b\">B</Nav></View>"));
+    check(two.nav != nullptr && two.nav->observables.size() == 1,
+          "two links in one component share one pathname read");
+}
+
+constexpr std::string_view kRoutesImport = "import { Routes, Route } from \"react-router-dom\";";
+
+void test_routes_lower_to_pattern_guarded_children() {
+    const Lowered lowered(
+        app(kRoutesImport, "",
+            "<Routes><Route path=\"/\" element={<Text>Home</Text>} />"
+            "<Route path=\"/orders/:id\" element={<Text>Order</Text>} /></Routes>"));
+    check(lowered.nav != nullptr, "the routes lower");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->services.size() == 1 &&
+              lowered.nav->services[0].registry_id == "tessera.router" &&
+              first_observable(lowered) == "pattern",
+          "the switch is one read of the pattern observable");
+}
+
+void test_routes_as_a_child_is_a_spliced_fragment() {
+    const Lowered lowered(app(kRoutesImport, "",
+                              "<View><Text>Nav</Text><Routes><Route path=\"/a\" "
+                              "element={<Text>A</Text>} /></Routes></View>"));
+    check(lowered.nav != nullptr && first_observable(lowered) == "pattern",
+          "Routes inside a View lowers without a wrapper element");
+}
+
+void test_rejected_routes_forms() {
+    const auto routes = [](std::string_view inner) {
+        return app(kRoutesImport, "", "<Routes>" + std::string(inner) + "</Routes>");
+    };
+    expect_code("a catch-all", routes("<Route path=\"*\" element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a relative path", routes("<Route path=\"orders\" element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an index route", routes("<Route index element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("no element", routes("<Route path=\"/a\" />"), "TESSERA_SHIM_FORM");
+    expect_code("a nested route",
+                routes("<Route path=\"/a\" element={<View />}><Route path=\"/b\" "
+                       "element={<View />} /></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a non-Route child", routes("<View />"), "TESSERA_SHIM_FORM");
+    expect_code("a Route outside Routes",
+                app(kRoutesImport, "", "<Route path=\"/a\" element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("Routes with an attribute",
+                app(kRoutesImport, "", "<Routes location={id}></Routes>"), "TESSERA_SHIM_FORM");
 }
 
 void test_rejected_link_forms() {
@@ -321,9 +401,21 @@ void test_rejected_link_forms() {
     expect_code("no to", link("<Link>x</Link>"), "TESSERA_SHIM_FORM");
     expect_code("replace", link("<Link to=\"/a\" replace>x</Link>"), "TESSERA_SHIM_FORM");
     expect_code("state", link("<Link to=\"/a\" state={id}>x</Link>"), "TESSERA_SHIM_FORM");
-    expect_code("NavLink end", link("<Nav to=\"/a\" end>x</Nav>"), "TESSERA_SHIM_FORM");
-    expect_code("NavLink function className",
-                link("<Nav to=\"/a\" className={(s) => \"a\"}>x</Nav>"), "TESSERA_SHIM_FORM");
+    expect_code("Link end", link("<Link to=\"/a\" end>x</Link>"), "TESSERA_SHIM_FORM");
+    expect_code("NavLink caseSensitive", link("<Nav to=\"/a\" caseSensitive>x</Nav>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("NavLink computed end", link("<Nav to=\"/a\" end={id}>x</Nav>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("NavLink function style", link("<Nav to=\"/a\" style={(s) => ({})}>x</Nav>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("NavLink state other than isActive",
+                link("<Nav to=\"/a\" className={(s) => s.isPending ? \"a\" : \"b\"}>x</Nav>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("NavLink state passed on",
+                link("<Nav to=\"/a\" className={(s) => s ? \"a\" : \"b\"}>x</Nav>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("NavLink className of another shape", link("<Nav to=\"/a\" className={id}>x</Nav>"),
+                "TESSERA_SHIM_FORM");
 }
 
 void test_a_file_without_a_shim_is_untouched() {
@@ -346,6 +438,10 @@ int main() {
     test_rejected_router_forms();
     test_link_and_navlink_lower_to_an_anchor();
     test_rejected_link_forms();
+    test_navlink_active_state_reads_the_pathname();
+    test_routes_lower_to_pattern_guarded_children();
+    test_routes_as_a_child_is_a_spliced_fragment();
+    test_rejected_routes_forms();
     test_the_coverage_table_diagnostics();
     test_a_file_without_a_shim_is_untouched();
     return finish("shim_router");

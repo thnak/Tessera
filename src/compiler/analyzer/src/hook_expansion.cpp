@@ -140,7 +140,7 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
     ExpansionMetrics metrics;
     // Shim packages (ADR-058 class B) are source-to-source too and independent of the custom-hook
     // switch: a shim import is checked and rewritten before any hook is expanded.
-    expand_shims(module, sink, options.catalog_keys);
+    expand_shims(module, sink, options.catalog_keys, options.used_catalog_keys);
     if (!options.custom_hooks) {
         return metrics;
     }

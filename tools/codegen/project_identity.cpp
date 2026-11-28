@@ -5,6 +5,7 @@
 
 #include "package_manifest.hpp"
 #include "project_identity.hpp"
+#include "regenerate_catalog.hpp"
 #include "tessera/appfw/permission.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/harness/json_parse.hpp"
@@ -424,6 +425,10 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     }
     if (!read_theme_pins(*parsed, identity, theme_error)) {
         return fail(theme_error);
+    }
+    std::string i18n_error;
+    if (!read_i18n(*parsed, identity, i18n_error)) {
+        return fail(i18n_error);
     }
     if (!identity.salt.empty()) {
         return identity;

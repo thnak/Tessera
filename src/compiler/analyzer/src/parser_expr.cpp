@@ -234,7 +234,7 @@ ExprPtr Parser::parse_postfix() {
         // callee must be one of these names.
         const bool generic = at_punct("<") && expr->kind == ExprKind::Identifier &&
                              (expr->text.starts_with("use") || expr->text == "createContext" ||
-                              expr->text == "create") &&
+                              expr->text == "create" || generic_callees_.contains(expr->text)) &&
                              parse_call_type_args(type_args);
         if (at_punct(".") || at_punct("?.")) {
             // ADR-066 item 1: `a?.b` over an `optional<T>` is accepted and lowers to a conditional

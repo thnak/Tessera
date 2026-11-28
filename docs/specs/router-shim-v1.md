@@ -39,10 +39,12 @@ spec and that file are the same facts and the shim tests name every row.
 | `navigate(to)` | supported | one expression argument, a path string | `navigate.push(to)` |
 | `navigate(to, { replace })` | supported | `replace` as a boolean literal, no other option | `.replace(to)` or `.push(to)` |
 | `navigate(-1)` | supported | exactly `-1`, no options | `navigate.back()` |
-| `Routes`, `Route`, `Outlet` | pending (#1044) | declare the table in C++ (`RouteTable`) | route table and a route-switched child |
+| `Routes`, `Route` | supported | `<Routes>` holding only `<Route path="/p" element={<X />} />`, `path` a static absolute pattern of the app root's `RouteTable`, `element` a JSX element | a `Fragment` (a `View` when `Routes` is the root or sits in an expression) of `tesseraRoutePattern === "/p" && <X />` children over `useObservable(router.pattern)` (section 4.1) |
+| `Outlet` | pending (#1118) | declare each screen as its own absolute `<Route path>` | nested routes and a layout slot |
 | `useLocation` | supported | `const { pathname, search, hash } = useLocation();`, destructured, those three members only | `useService<RouterService>()` plus `useObservable(router.pathname)` per name |
-| `useParams` | pending (#1044) | follows `Routes`/`Route` (a per-route typed record) | render-time read of `NavController::route()` |
-| `Link`, `NavLink` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
+| `useParams` | pending (#1118) | read a typed route param on the C++ side of the route | a per-route typed record needs a keyed observable the service manifest cannot express yet |
+| `Link` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
+| `NavLink` | supported | as `Link`, plus `end` (a flag or boolean literal), a string `className` and a one-expression `className={(state) => ...}` that reads only `state.isActive` | `a href` whose `className` is a conditional on the active expression over `useObservable(router.pathname)` (section 4.2) |
 | `BrowserRouter`, `HashRouter`, `MemoryRouter`, `RouterProvider`, `createBrowserRouter` | unsupported | delete; the app root provides the controller | none |
 | `useSearchParams` | unsupported | a typed route param (`navigation-v1.md` section 1) | none |
 | `Navigate` | unsupported | `navigate(path, { replace: true })` from an effect or handler | none |
@@ -50,7 +52,9 @@ spec and that file are the same facts and the shim tests name every row.
 | `useBlocker` | unsupported | a guard on the controller (`navigation-v1.md` section 4) | none |
 | `Form`, `ScrollRestoration` | unsupported | the library `Form`; the restore snapshot | none |
 
-`Link`/`NavLink` with a computed `to`, `replace`, `state`, `relative`, `reloadDocument`, `preventScrollReset`, `viewTransition`, or (`NavLink`) `end`, `caseSensitive` and a function `className`/`style` is `TESSERA_SHIM_FORM`: the hint names `onClick={() => navigate(...)}` for a computed path, and a `NavLink` is a `Link` until the active state lands (an active-state design needs the route read, #1044 remainder).
+`Link`/`NavLink` with a computed `to`, `replace`, `state`, `relative`, `reloadDocument`, `preventScrollReset`, `viewTransition` or `caseSensitive` is `TESSERA_SHIM_FORM`, as is a `NavLink` function `style`, a `className` function that reads anything but `state.isActive`, and `end` on a `Link`: the hint names `onClick={() => navigate(...)}` for a computed path. A destructured parameter (`({ isActive }) =>`) is not parsed in an arrow yet (#1119): write `(state) => state.isActive ? ...`.
+
+`Route` outside `Routes`, `Routes` holding anything but `Route`, `Route` with `index`, `caseSensitive`, children (a nested route), a relative path, `path="*"`, a missing or non-JSX `element`, and `Routes` with an attribute are `TESSERA_SHIM_FORM`.
 
 `useLocation` as a whole object (`const location = useLocation();`), a member other than `pathname`/`search`/`hash` (`state`, `key`), an argument, and use inside a custom hook are `TESSERA_SHIM_FORM`. `search` and `hash` are always empty today: the route carries typed params, not a query or fragment.
 
@@ -76,6 +80,26 @@ action; codegen emits the typed accessor and `static_assert` on the id.
 `RouterService` is built in: `useService<RouterService>()` resolves without a `ui/services.json` entry,
 and a manifest entry named `RouterService` takes precedence.
 
+### 4.1 `Routes` and `Route`: who owns the table
+
+The app root owns the `RouteTable` and the `NavController`, one per window
+([`navigation-v1.md`](navigation-v1.md) section 1; [`router-shim.md`](../design/router-shim.md)
+decision 7). `<Routes>` does not declare it: a `<Route path>` names the table's pattern whose screen
+it shows, written exactly as the table spells it (`/orders/:id`), and the lowered component shows the
+`element` whose pattern equals `RouterService::pattern()`, the published pattern of the active
+route. A path no table row has never matches, and a request for it is refused by the controller, not
+by the compiler (the compiler does not see the C++ table). There is no catch-all and no nested
+route (`Outlet` is pending): every screen is its own absolute `<Route>`.
+
+### 4.2 `NavLink` active state
+
+The match rule is react-router's, compared on the published pathname (`RouterService::pathname()`):
+`to` is active when the pathname equals it (a trailing slash on `to` is ignored) or, unless `end`,
+continues it at a `/` boundary; `to="/"` without `end` is active on every path, as in react-router.
+The rule is folded at compile time into an expression, so there is no run-time matcher. A plain
+`NavLink` gets the class `active` while active (appended to a string `className`), as in
+react-router; `aria-current` is not set yet (follow-up).
+
 ## 5. Runtime semantics
 
 | Method | Controller call | Notes |
@@ -97,7 +121,8 @@ controller features; the service navigates on the stack they produce.
   and requirement (no manifest), an alias and the `react-router` specifier, the evaluator reaches the
   sink, each rejected `navigate`/`useNavigate` form, and one diagnostic per table status with its hint.
 - `tests/unit/appfw_router_service_tests.cpp` also covers the location observables (frame-boundary publish, one notification per frame, optional and encoded params, a cold deep link).
-- `tests/unit/shim_router_tests.cpp` also covers `useLocation` (observable reads of the built-in service, rename, coexistence with `useNavigate`, each rejected form) and `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
+- `tests/unit/shim_router_tests.cpp` also covers `Routes`/`Route` (one pattern-observable read, each rejected form) and the `NavLink` active state (one pathname read shared by several links, each rejected form), and
+  `tests/unit/appfw_router_service_tests.cpp` the `pattern()` observable. It also covers `useLocation` (observable reads of the built-in service, rename, coexistence with `useNavigate`, each rejected form) and `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
 - `tests/unit/jsx_diagnostics_cases.hpp`: a fixture per `TESSERA_SHIM_*` code and the golden.
 
 ## 7. Versioning

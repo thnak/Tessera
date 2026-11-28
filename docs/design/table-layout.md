@@ -134,8 +134,12 @@ above and below the bordered part. The engine lays a caption at the border-box w
 `-padding-top - border-top` above the content origin (top) or after the bottom inset (bottom); the
 table node's `LayoutBox` is then shrunk by the caption heights (`shrink_to_table_box`, in the cold and
 the retained box walk), so the node's bounds are the bordered table while its caption children lie
-outside them. A percentage padding is read as zero for the caption width only. A definite `height`
-on the table spans the captions.
+outside them. A percentage padding is read as zero for the caption width only. An authored point
+`height` is the table box's (CSS 17.4) and the captions come on top of it: `apply_style` leaves such a
+table's Yoga height auto (`table_declared_content_height`), and the measure callback runs the engine with
+`GridContentBox::height_excludes_captions`, so the rows fill `height + captions` and Yoga sizes the wrapper
+to the result. A percentage `height` still spans the captions (the containing block's height is not
+known to the callback).
 
 **Anonymous table wrapper** (CSS 17.2.1). In a block container (`display: block`, `flow-root`,
 `inline-block`, `list-item`) each run of consecutive `table-*` children is wrapped in an anonymous
@@ -197,6 +201,16 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
 wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
 with #1066; `border-style: hidden`, row and row-group borders, the corner join and `th scope` landed
-with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. Still open: a table
-`height` that excludes the captions and a percentage padding in the caption width (both need the wrapper's size before Yoga
-resolves the leaf, so they need a seam change); column and column-group borders; all three tracked in #1093.
+with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that excludes the captions landed with #1093 for a point height. Still open, tracked
+in #1093, with the seam each needs:
+
+- **Percentage `height`.** Needs the containing block's height in the measure callback (today it gets
+  only the table's own exact/at-most size); then the same `height_excludes_captions` path applies.
+- **Percentage padding in the caption width.** Yoga resolves it against the containing block's width,
+  which the callback is not given; the callback would take the available width of the parent (a new
+  field on the measure context) so `inset_` can resolve percentages.
+- **Column and column-group borders.** A `col` has no box. The engine knows the column geometry, so it
+  would export column lines (x, width, border) with the table's boxes and the paint pass would join them
+  into the collapsed resolution after the cell rank.
+- **Row/group border pushing cells.** A layout-model change: the per-boundary overlap would take the
+  widest of cell, row and group borders instead of cells only.

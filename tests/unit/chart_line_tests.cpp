@@ -8,6 +8,7 @@
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/ui/chart/chart_decimate.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
+#include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 
@@ -189,6 +190,68 @@ bool incremental_equals_full() {
     return ok;
 }
 
+chart::LineChartConfig area_config() {
+    chart::LineChartConfig c = line_config();
+    c.fill = path::Rgba8{40, 90, 200, 64};
+    return c;
+}
+
+std::size_t painted_pixels(std::span<const std::uint8_t> pixels) {
+    std::size_t count = 0;
+    for (std::size_t i = 3; i < pixels.size(); i += 4) {
+        count += pixels[i] != 0 ? 1U : 0U;
+    }
+    return count;
+}
+
+bool area_fills_under_the_line_and_stays_incremental() {
+    ColumnRasterizer fake;
+    ColumnRasterizer fresh_fake;
+    ColumnRasterizer stroke_fake;
+    chart::ChartSeriesRing ring(4096);
+    chart::LineChartRaster live(fake, area_config());
+    std::uint64_t index = 0;
+    bool ok = true;
+    for (int step = 0; step < 300 && ok; ++step) {
+        feed(ring, index, step % 7 == 0 ? 11 : 1, step % 3 == 0 ? 0.0625 : 0.02);
+        (void)live.update(ring);
+        chart::LineChartRaster fresh(fresh_fake, area_config());
+        (void)fresh.update(ring);
+        const auto a = live.pixels();
+        const auto b = fresh.pixels();
+        ok = expect(std::equal(a.begin(), a.end(), b.begin(), b.end()),
+                    "an incremental area raster equals a fresh full area raster");
+    }
+    chart::LineChartRaster stroke_only(stroke_fake, line_config());
+    (void)stroke_only.update(ring);
+    ok = expect(painted_pixels(live.pixels()) > 2 * painted_pixels(stroke_only.pixels()),
+                "the area paints far more than the stroke alone") &&
+         ok;
+    // The bottom row of a column under the line carries the fill, the top row (above) stays clear.
+    const auto pixels = live.pixels();
+    const std::uint32_t column = 40;
+    const std::size_t bottom = (static_cast<std::size_t>(31) * 64 + column) * 4;
+    ok = expect(pixels[bottom] == 40 && pixels[bottom + 3] == 64,
+                "the bottom of the plot holds the fill colour") &&
+         ok;
+    ok = expect(live.memory_bytes() > chart::LineChartRaster::budget_bytes(line_config()),
+                "the fill's polygon is part of the memory budget") &&
+         ok;
+    return ok;
+}
+
+bool area_surface_defaults_and_uploads() {
+    auto device = tessera::rendering::null::create_null_device(rhi::DeviceDesc{});
+    ColumnRasterizer fake;
+    auto surface = chart::ChartSurface::make_area(*device, fake, line_config(), 4096, "CPU");
+    std::uint64_t index = 0;
+    feed(surface->series(), index, 40, 0.0625);
+    const chart::ChartSurfaceUpdate update = surface->update();
+    return expect(update.changed && !update.failed && update.bytes > 0,
+                  "an area surface uploads like a line surface") &&
+           expect(fake.calls > 0, "the rasterizer ran");
+}
+
 bool band_width_is_bounded() {
     ColumnRasterizer fake;
     chart::ChartSeriesRing ring(4096);
@@ -320,6 +383,8 @@ int main() {
     ok = quads_helper() && ok;
     ok = line_validation_and_budget() && ok;
     ok = incremental_equals_full() && ok;
+    ok = area_fills_under_the_line_and_stays_incremental() && ok;
+    ok = area_surface_defaults_and_uploads() && ok;
     ok = band_width_is_bounded() && ok;
     ok = invalidation_and_truncation() && ok;
     ok = sparkline_behaviour() && ok;

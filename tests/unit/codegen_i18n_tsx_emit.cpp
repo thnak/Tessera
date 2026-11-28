@@ -27,16 +27,23 @@ namespace jsx = tessera::compiler::jsx;
 namespace lowering = tessera::compiler::lowering;
 namespace rules = tessera::compiler::rules;
 
-constexpr const char* kSource = "import { useTranslation } from \"react-i18next\";\n"
-                                "import { changeLanguage } from \"i18next\";\n"
-                                "export function Greeter() {\n"
-                                "  const { t } = useTranslation();\n"
-                                "  return <View onClick={() => changeLanguage(\"de\")}>\n"
-                                "    <Text>{t(\"greeting\", { name: \"Ada\" })}</Text>\n"
-                                "    <Text>{t(\"items\", { count: 3 })}</Text>\n"
-                                "    <Text>{t(\"title\")}</Text>\n"
-                                "  </View>;\n"
-                                "}\n";
+// Three render reads, `i18n.language` (#1107), and a handler that reads `t()` into state (#1106).
+constexpr const char* kSource =
+    "import { useState } from \"tessera\";\n"
+    "import { useTranslation } from \"react-i18next\";\n"
+    "import { changeLanguage } from \"i18next\";\n"
+    "export function Greeter() {\n"
+    "  const { t, i18n } = useTranslation();\n"
+    "  const [note, setNote] = useState<string>(\"\");\n"
+    "  return <View onClick={() => changeLanguage(\"de\")}>\n"
+    "    <Text>{t(\"greeting\", { name: \"Ada\" })}</Text>\n"
+    "    <Text>{t(\"items\", { count: 3 })}</Text>\n"
+    "    <Text>{t(\"title\")}</Text>\n"
+    "    <Text>{i18n.language}</Text>\n"
+    "    <Text>{note}</Text>\n"
+    "    <View onClick={() => setNote(t(\"greeting\", { name: \"Bob\" }))} />\n"
+    "  </View>;\n"
+    "}\n";
 
 } // namespace
 
