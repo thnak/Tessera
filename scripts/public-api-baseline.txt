@@ -2846,6 +2846,9 @@ enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayFocus
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayLayer
 constant include/tessera/ui/overlay/overlay.hpp tessera::ui::kOverlayLayerCount
 
+header include/tessera/ui/overlay/overlay_binding.hpp
+class include/tessera/ui/overlay/overlay_binding.hpp tessera::ui::OverlayBinding
+
 header include/tessera/ui/overlay/placement.hpp
 struct include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayAnchor
 struct include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayPlacement

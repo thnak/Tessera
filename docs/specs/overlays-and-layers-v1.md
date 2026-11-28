@@ -201,7 +201,7 @@ Items are open (no decision yet) unless stated otherwise.
 - Whether toasts/dialogs are framework primitives or library components.
 - Virtualized overlay lists and large menus.
 - The `tessera-ui` surface (`Dialog`, `Popover` and friends): the compiler cannot yet open an
-  overlay from TSX.
+  overlay from TSX; the proposed lowering is [ADR-081](../../decisions/ADR-081-declarative-overlay-element.md).
 - Re-anchoring by stable id, and the rest of the back order (modal route, route stack, OS exit).
 
 ## 10. Implementation (issue #302)
