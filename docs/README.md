@@ -101,8 +101,8 @@ This page is the map and reading order for the framework.
   reconciliation, generated C++
 - [`specs/virtualization-v1.md`](specs/virtualization-v1.md) — virtualized lists/grids,
   recycling, scroll anchoring, accessibility
-- [`specs/chart-series-v1.md`](specs/chart-series-v1.md) — chart series sample storage:
-  fixed-capacity overwrite-oldest ring, iteration/spans, renderer guarantees (#182)
+- [`specs/chart-series-v1.md`](specs/chart-series-v1.md) — chart series sample storage (#182):
+  overwrite-oldest ring, spans; decimation + Sparkline/Line rasters: [`specs/chart-line-v1.md`](specs/chart-line-v1.md)
 - [`specs/chart-node-v1.md`](specs/chart-node-v1.md) — chart nodes: retained segment geometry,
   damage rects, the hybrid immediate hook, frame-budget metrics (#183), streaming dashboard sample (#184)
 - [`specs/memory-model-v1.md`](specs/memory-model-v1.md) — ownership, allocators, frame/GPU
