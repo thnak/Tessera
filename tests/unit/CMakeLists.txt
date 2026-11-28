@@ -1000,7 +1000,9 @@ if (TESSERA_WAYLAND_FOUND)
     endif()
     if (TESSERA_WAYLAND_SERVER_FOUND)
         # window_wayland_displays covers the monitor list from the same fake compositor (issue #506).
-        foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays)
+        # window_wayland_input covers wl_seat pointer/keyboard normalization (issue #155 follow-up).
+        foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays
+                 window_wayland_input)
             add_executable(${wl_test}_tests ${wl_test}_tests.cpp)
 
             target_include_directories(${wl_test}_tests PRIVATE
@@ -1019,6 +1021,18 @@ if (TESSERA_WAYLAND_FOUND)
     set_tests_properties(window_wayland PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 endif()
+
+# The pure Wayland seat rules (evdev codes, xkb mask, axis units) include no Wayland header.
+add_executable(wayland_input_translation_tests
+    wayland_input_translation_tests.cpp
+    ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_input_translation.cpp)
+
+target_link_libraries(wayland_input_translation_tests PRIVATE tessera_input)
+
+target_include_directories(wayland_input_translation_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/platform/linux)
+
+add_test(NAME wayland_input_translation COMMAND wayland_input_translation_tests)
 
 # The pure X11 keysym/button/modifier mapping has no Xlib dependency, so it runs on every platform.
 add_executable(x11_input_translation_tests
