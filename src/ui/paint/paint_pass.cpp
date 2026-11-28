@@ -270,10 +270,10 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
     ++stats.nodes;
 
-    // A node with `mask-image` paints its mask AFTER its children, which a per-node record cannot
-    // hold (it stores the prefix and pop flags), so it is never per-node recorded; a stale entry
-    // from before the mask appeared is dropped so a later clean frame cannot replay it. Its mask
+    // A node with `mask-image` or collapsed borders paints after its children, which a per-node
+    // record cannot hold, so it is never per-node recorded and a stale entry is dropped. Its mask
     // rides in the subtree draw list as ops instead (issue #617).
+    const bool collapsed_table = detail::is_collapsed_table(style);
     const float own_opacity = detail::opacity_value(style);
     const bool masked = own_opacity > 0.0f && rect.width > 0.0f && rect.height > 0.0f &&
                         sink.supports_layers() && detail::has_mask_image(style);
@@ -294,14 +294,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     stats.promoted_layers += promoted ? 1u : 0u;
     stats.layers += natural_layer ? 1u : 0u;
     const bool layered = masked || !filter.empty() || retaining;
-    if (layered && pass.cache != nullptr) {
+    if ((layered || collapsed_table) && pass.cache != nullptr) {
         pass.cache->erase(node.id());
     }
 
     // On a miss the node's own emission is captured while it is forwarded to the real sink.
     std::optional<PaintCache::Recorder> recording;
     PaintSink* own = &sink;
-    if (signature.has_value() && !layered) {
+    if (signature.has_value() && !layered && !collapsed_table) {
         recording.emplace(sink);
         own = &*recording;
     }
@@ -441,6 +441,10 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     });
     if (pushed_clip) {
         sink.pop_clip();
+    }
+    if (collapsed_table && rect.width > 0.0f && rect.height > 0.0f) {
+        detail::paint_collapsed_table_borders(node, style, styles, rect, effective_opacity,
+                                              context.device_scale, sink, stats);
     }
     // The mask goes in after the children and the clip pop, still inside the layer and the node's
     // transform, so it covers the node's border box in its own frame. A sink that cannot mask this

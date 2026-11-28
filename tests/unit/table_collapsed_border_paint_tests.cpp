@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MIT
+//
+// Collapsed table borders (issue #1066, docs/design/table-layout.md section 4): with
+// `border-collapse: collapse` the table paints the resolved grid lines after its cells, so the
+// wider of two facing borders is what shows, and the cells' own borders are not painted a second
+// time.
+
+#include "cpu_paint_sink.hpp"
+#include "tessera/rendering/software/cpu_canvas.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/scene/node.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <initializer_list>
+#include <iostream>
+#include <map>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace {
+
+namespace rhi = tessera::rendering::rhi;
+
+using tessera::poc::batched2d::CpuPaintSink;
+using tessera::rendering::software::CpuCanvas;
+using tessera::ui::Dirty;
+using tessera::ui::Node;
+using tessera::ui::NodeId;
+using tessera::ui::paint::paint_scene;
+using tessera::ui::paint::PaintContext;
+using tessera::ui::paint::PaintStats;
+using tessera::ui::paint::StyleProvider;
+using tessera::ui::style::ComputedStyle;
+
+constexpr std::uint32_t kWidth = 60;
+constexpr std::uint32_t kHeight = 30;
+
+bool expect(bool condition, const char* message) {
+    if (!condition) {
+        std::cerr << "table_collapsed_border_paint: " << message << "\n";
+    }
+    return condition;
+}
+
+class StubStyles final : public StyleProvider {
+public:
+    void set(NodeId id, ComputedStyle style) {
+        styles_[id] = std::move(style);
+    }
+    ComputedStyle compute(const Node& node) override {
+        const auto found = styles_.find(node.id());
+        return found == styles_.end() ? ComputedStyle{} : found->second;
+    }
+
+private:
+    std::map<NodeId, ComputedStyle> styles_;
+};
+
+ComputedStyle styled(std::initializer_list<std::pair<const char*, const char*>> values) {
+    ComputedStyle style;
+    for (const auto& [property, value] : values) {
+        style.set(property, value);
+    }
+    return style;
+}
+
+ComputedStyle bordered(const char* display, const char* collapse, const char* width,
+                       const char* color, const char* border_style = "solid") {
+    ComputedStyle style = styled({{"display", display}, {"border-collapse", collapse}});
+    for (const char* side : {"top", "right", "bottom", "left"}) {
+        const std::string prefix = std::string("border-") + side;
+        style.set(prefix + "-width", width);
+        style.set(prefix + "-style", border_style);
+        style.set(prefix + "-color", color);
+    }
+    return style;
+}
+
+void clear_tree(Node& node) {
+    node.clear_dirty(Dirty::All);
+    for (const auto& child : node.children()) {
+        clear_tree(*child);
+    }
+}
+
+// table(1) at (2,2) 42x22, row(2), cell A(3) at 0,0 22x22 with a 4px red border, cell B(4) at 20,0
+// 22x22 with a 2px blue border (the layout overlaps facing borders by the narrower width).
+struct Scene {
+    Node table{1};
+    StubStyles styles;
+    CpuCanvas canvas{kWidth, kHeight};
+    PaintStats stats;
+
+    Scene(const char* collapse, const char* table_color = "#000000",
+          const char* b_style = "solid") {
+        table.set_bounds({2.0f, 2.0f, 42.0f, 22.0f});
+        auto row = std::make_unique<Node>(2);
+        row->set_bounds({0.0f, 0.0f, 42.0f, 22.0f});
+        auto a = std::make_unique<Node>(3);
+        a->set_bounds({0.0f, 0.0f, 22.0f, 22.0f});
+        auto b = std::make_unique<Node>(4);
+        b->set_bounds({20.0f, 0.0f, 22.0f, 22.0f});
+        row->add_child(std::move(a));
+        row->add_child(std::move(b));
+        table.add_child(std::move(row));
+        styles.set(1, bordered("table", collapse, "1px", table_color));
+        styles.set(2, styled({{"display", "table-row"}}));
+        styles.set(3, bordered("table-cell", collapse, "4px", "#ff0000"));
+        styles.set(4, bordered("table-cell", collapse, "2px", "#0000ff", b_style));
+        clear_tree(table);
+        canvas.clear({1.0f, 1.0f, 1.0f, 1.0f});
+        CpuPaintSink sink(canvas);
+        stats = paint_scene(table, styles, sink, PaintContext{});
+    }
+
+    [[nodiscard]] bool is(std::uint32_t x, std::uint32_t y, int red, int green, int blue) const {
+        const std::size_t at = (static_cast<std::size_t>(y) * kWidth + x) * 4;
+        const auto pixels = canvas.pixels();
+        const auto near = [](int lhs, int rhs) { return lhs - rhs <= 2 && rhs - lhs <= 2; };
+        return near(pixels[at], red) && near(pixels[at + 1], green) && near(pixels[at + 2], blue);
+    }
+};
+
+bool wider_border_wins() {
+    const Scene collapsed("collapse");
+    // x 22..24 is B's left border laid over A's right border (x 20..24): A is wider, so red.
+    bool ok = expect(collapsed.is(23, 12, 255, 0, 0), "the wider facing border shows") &&
+              expect(collapsed.is(21, 12, 255, 0, 0), "and so does the part B does not reach") &&
+              expect(collapsed.is(30, 12, 255, 255, 255), "a cell interior is untouched") &&
+              // B's right border (x 42..44, 2px) beats the table's own 1px border.
+              expect(collapsed.is(43, 12, 0, 0, 255), "a cell beats the table edge when wider");
+    // Without collapse each box paints its own border: B is painted after A and covers it.
+    const Scene separate("separate");
+    return ok && expect(separate.is(23, 12, 0, 0, 255), "separate borders paint in order");
+}
+
+bool table_edge_and_style() {
+    // A cell border covers the table's own edge, and a dotted style does not beat a wider width.
+    const Scene solid_table("collapse", "#00ff00");
+    bool ok = expect(solid_table.is(10, 3, 255, 0, 0), "cell border over the table's, top edge");
+    const Scene dotted("collapse", "#00ff00", "dotted");
+    ok = expect(dotted.is(23, 12, 255, 0, 0), "the wider border still wins over any style") && ok;
+    return ok;
+}
+
+bool painted_once() {
+    const Scene collapsed("collapse");
+    const Scene separate("separate");
+    // 3 boxes x 4 edges; collapse paints the survivors only, never more than the separate model.
+    return expect(collapsed.stats.borders > 0, "the table paints borders") &&
+           expect(collapsed.stats.borders <= separate.stats.borders,
+                  "resolved lines are not painted twice");
+}
+
+} // namespace
+
+int main() {
+    return wider_border_wins() && table_edge_and_style() && painted_once() ? 0 : 1;
+}

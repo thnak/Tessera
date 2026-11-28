@@ -814,7 +814,7 @@
         }
       ],
       "note": "the user-agent sheet makes it `display: table`; the layout engine lays out the tree below it",
-      "status": "partial",
+      "status": "mapped",
       "tag": "table",
       "target": "View"
     },

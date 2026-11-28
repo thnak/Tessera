@@ -70,3 +70,23 @@
 .t-bottom {
   vertical-align: bottom;
 }
+
+.t-boxed {
+  border: 2px solid #808080;
+  padding: 6px;
+}
+
+.t-boxed td {
+  background-color: rgba(128, 128, 128, 0.25);
+  padding: 4px 8px;
+}
+
+.t-srow {
+  display: table-row;
+}
+
+.t-scell {
+  display: table-cell;
+  border: 1px solid #808080;
+  padding: 4px 8px;
+}
