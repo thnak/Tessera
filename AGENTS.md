@@ -1015,7 +1015,8 @@ command palette / quick open / context menus, notifications, and the flexlayout 
 - [ ] #582: theme and design-token editor (Instrument tokens, light/dark/high-contrast, contrast checks).
 - [ ] #583: version history for project files (local snapshots, diff view, restore).
 - [ ] #590: retire or rewrite the stale `preview_browser_*` developer scripts — some still target the
-      pre-workbench page and are not in CI; keep what `workbench_*.mjs` does not already cover.
+      pre-workbench page and are not in CI; keep what `workbench_*.mjs` does not already cover. Partly done: check/verify/workbench retired; the WebGPU scripts
+      still need a run on a WebGPU box (follow-up).
 - [ ] #391: studio D-S2 + D-S4: open a project folder (File System Access API, zip elsewhere), file
       tree, edit, explicit save, multi-file preview. **Landed** in #508 (open folder/zip, limits, Save
       with conflict check, Download), #511 (new file, rename, delete, Reopen last folder), the

@@ -3,8 +3,8 @@
  * The live edit's acceptance probe (issue #444): type in the editor and check what the page does,
  * with no click anywhere.
  *
- * **Why this is a separate script rather than more assertions in `preview_browser_verify.mjs`.** That
- * script answers "does the page work at all"; this one answers the six sentences of the issue's
+ * **Why this is a separate script rather than more assertions in a smoke script.** A smoke script
+ * answers "does the page work at all"; this one answers the six sentences of the issue's
  * acceptance, each of which is about *what a keystroke costs*: a frame count, a state cell, a
  * surviving picture. They need a different shape of test -- typing, waiting for the debounce to
  * settle, reading the module's own counters before and after -- and mixing them into the smoke pass
