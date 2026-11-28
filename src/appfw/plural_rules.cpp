@@ -47,22 +47,76 @@ PluralCategory slavic(std::int64_t i, bool integral, bool one_rule) noexcept {
     return PluralCategory::Many;
 }
 
+// CLDR 42+ `many` of the Romance languages: a whole number of millions (`e = 0 and i != 0 and
+// i % 1000000 = 0 and v = 0`). The compact-exponent operand `e` is not modelled, so the second
+// clause of the rule never applies.
+bool is_millions(std::int64_t i, bool integral) noexcept {
+    return integral && i != 0 && i % 1000000 == 0;
+}
+
+// Languages whose `one` is "i = 1 and v = 0" and whose other categories are `other`.
+constexpr std::initializer_list<std::string_view> kOneIntegerOne = {
+    "en", "de", "nl", "sv", "fi", "et", "gl", "ast", "ur", "sw", "ia", "io", "yi", "fy", "lb"};
+// "n = 1".
+constexpr std::initializer_list<std::string_view> kOneNIsOne = {
+    "tr", "hu", "el", "bg", "nb", "nn", "no", "af", "sq", "eu", "ka", "kk",
+    "ky", "mn", "ne", "ta", "te", "ml", "uz", "az", "ha", "ps", "sd", "ug"};
+// "i = 0 or n = 1".
+constexpr std::initializer_list<std::string_view> kOneZeroOrOne = {"hi", "bn", "gu", "kn", "fa",
+                                                                   "zu", "am", "as", "hy", "kab"};
+
 PluralCategory cardinal(std::string_view language, double n, std::int64_t i,
                         bool integral) noexcept {
-    if (one_of(language, {"en", "de", "nl", "sv", "it", "fi", "et", "ca", "es"})) {
+    if (one_of(language, kOneIntegerOne)) {
         return integral && i == 1 ? PluralCategory::One : PluralCategory::Other;
     }
-    if (one_of(language, {"tr", "hu", "el", "bg", "nb", "nn", "no"})) {
+    if (one_of(language, kOneNIsOne)) {
         return n == 1.0 ? PluralCategory::One : PluralCategory::Other;
     }
-    if (one_of(language, {"fr", "pt"})) {
+    if (one_of(language, kOneZeroOrOne)) {
+        return i == 0 || n == 1.0 ? PluralCategory::One : PluralCategory::Other;
+    }
+    if (language == "es" || language == "ca") {
+        if (is_millions(i, integral)) {
+            return PluralCategory::Many;
+        }
+        return integral && i == 1 ? PluralCategory::One : PluralCategory::Other;
+    }
+    if (language == "it") {
+        if (is_millions(i, integral)) {
+            return PluralCategory::Many;
+        }
+        return integral && i == 1 ? PluralCategory::One : PluralCategory::Other;
+    }
+    if (language == "fr" || language == "pt") {
+        if (is_millions(i, integral)) {
+            return PluralCategory::Many;
+        }
         return i == 0 || i == 1 ? PluralCategory::One : PluralCategory::Other;
     }
-    if (language == "ru" || language == "uk") {
+    if (language == "da") {
+        return n == 1.0 || (!integral && i <= 1) ? PluralCategory::One : PluralCategory::Other;
+    }
+    if (language == "is") {
+        return !integral || (i % 10 == 1 && i % 100 != 11) ? PluralCategory::One
+                                                           : PluralCategory::Other;
+    }
+    if (language == "ru" || language == "uk" || language == "be") {
         return slavic(i, integral, i % 10 == 1 && i % 100 != 11);
     }
     if (language == "pl") {
         return slavic(i, integral, i == 1);
+    }
+    if (language == "hr" || language == "sr" || language == "bs") {
+        // The fraction-digit clauses (`f`) are not modelled: a non-integral value is `other`.
+        if (!integral) {
+            return PluralCategory::Other;
+        }
+        if (i % 10 == 1 && i % 100 != 11) {
+            return PluralCategory::One;
+        }
+        return between(i % 10, 2, 4) && !between(i % 100, 12, 14) ? PluralCategory::Few
+                                                                  : PluralCategory::Other;
     }
     if (language == "cs" || language == "sk") {
         if (!integral) {
@@ -72,6 +126,100 @@ PluralCategory cardinal(std::string_view language, double n, std::int64_t i,
             return PluralCategory::One;
         }
         return between(i, 2, 4) ? PluralCategory::Few : PluralCategory::Other;
+    }
+    if (language == "sl") {
+        if (!integral) {
+            return PluralCategory::Few;
+        }
+        if (i % 100 == 1) {
+            return PluralCategory::One;
+        }
+        if (i % 100 == 2) {
+            return PluralCategory::Two;
+        }
+        return between(i % 100, 3, 4) ? PluralCategory::Few : PluralCategory::Other;
+    }
+    if (language == "he") {
+        if (!integral) {
+            return i == 0 ? PluralCategory::One : PluralCategory::Other;
+        }
+        return i == 1 ? PluralCategory::One : i == 2 ? PluralCategory::Two : PluralCategory::Other;
+    }
+    if (language == "lt") {
+        if (!integral) {
+            return PluralCategory::Many;
+        }
+        if (between(i % 100, 11, 19)) {
+            return PluralCategory::Other;
+        }
+        if (i % 10 == 1) {
+            return PluralCategory::One;
+        }
+        return between(i % 10, 2, 9) ? PluralCategory::Few : PluralCategory::Other;
+    }
+    if (language == "lv") {
+        if (i % 10 == 0 || between(i % 100, 11, 19)) {
+            return PluralCategory::Zero;
+        }
+        return integral && i % 10 == 1 && i % 100 != 11 ? PluralCategory::One
+                                                        : PluralCategory::Other;
+    }
+    if (language == "ro" || language == "mo") {
+        if (!integral) {
+            return PluralCategory::Few;
+        }
+        if (i == 1) {
+            return PluralCategory::One;
+        }
+        return i == 0 || between(i % 100, 1, 19) ? PluralCategory::Few : PluralCategory::Other;
+    }
+    if (language == "ga") {
+        if (!integral) {
+            return PluralCategory::Other;
+        }
+        if (i == 1) {
+            return PluralCategory::One;
+        }
+        if (i == 2) {
+            return PluralCategory::Two;
+        }
+        return between(i, 3, 6)    ? PluralCategory::Few
+               : between(i, 7, 10) ? PluralCategory::Many
+                                   : PluralCategory::Other;
+    }
+    if (language == "cy") {
+        if (!integral) {
+            return PluralCategory::Other;
+        }
+        switch (i) {
+        case 0:
+            return PluralCategory::Zero;
+        case 1:
+            return PluralCategory::One;
+        case 2:
+            return PluralCategory::Two;
+        case 3:
+            return PluralCategory::Few;
+        case 6:
+            return PluralCategory::Many;
+        default:
+            return PluralCategory::Other;
+        }
+    }
+    if (language == "mt") {
+        if (!integral) {
+            return PluralCategory::Other;
+        }
+        if (i == 1) {
+            return PluralCategory::One;
+        }
+        if (i == 2) {
+            return PluralCategory::Two;
+        }
+        if (i == 0 || between(i % 100, 3, 10)) {
+            return PluralCategory::Few;
+        }
+        return between(i % 100, 11, 19) ? PluralCategory::Many : PluralCategory::Other;
     }
     if (language == "ar") {
         if (!integral) {
@@ -96,17 +244,35 @@ PluralCategory cardinal(std::string_view language, double n, std::int64_t i,
 }
 
 PluralCategory ordinal_category(std::string_view language, std::int64_t i, bool integral) noexcept {
-    if (language != "en" || !integral) {
+    if (!integral) {
         return PluralCategory::Other;
     }
-    if (i % 10 == 1 && i % 100 != 11) {
-        return PluralCategory::One;
+    if (language == "en") {
+        if (i % 10 == 1 && i % 100 != 11) {
+            return PluralCategory::One;
+        }
+        if (i % 10 == 2 && i % 100 != 12) {
+            return PluralCategory::Two;
+        }
+        if (i % 10 == 3 && i % 100 != 13) {
+            return PluralCategory::Few;
+        }
+        return PluralCategory::Other;
     }
-    if (i % 10 == 2 && i % 100 != 12) {
-        return PluralCategory::Two;
+    if (one_of(language, {"fr", "vi", "ro", "ms", "fil", "ga", "lo"})) {
+        return i == 1 ? PluralCategory::One : PluralCategory::Other;
     }
-    if (i % 10 == 3 && i % 100 != 13) {
-        return PluralCategory::Few;
+    if (language == "sv") {
+        return (i % 10 == 1 || i % 10 == 2) && i % 100 != 11 && i % 100 != 12
+                   ? PluralCategory::One
+                   : PluralCategory::Other;
+    }
+    if (language == "it") {
+        return i == 11 || i == 8 || i == 80 || i == 800 ? PluralCategory::Many
+                                                        : PluralCategory::Other;
+    }
+    if (language == "hu") {
+        return i == 1 || i == 5 ? PluralCategory::One : PluralCategory::Other;
     }
     return PluralCategory::Other;
 }

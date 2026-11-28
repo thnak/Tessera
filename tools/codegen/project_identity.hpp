@@ -64,6 +64,12 @@ struct ProjectIdentity {
     // codegen driver turns a request for an undeclared permission into a `TESSERA_PERM_UNDECLARED`
     // diagnostic.
     std::uint64_t permissions = 0;
+    // `i18n.catalogDir` (project-relative POSIX, default `locales`) and `i18n.defaultLocale`
+    // (default `en-US`) of a found tessera.json; both stay empty without one. The default-locale
+    // catalog is `<catalogDir>/<defaultLocale>.json` (project-config-v1.md, i18n-v1.md
+    // section 8.1).
+    std::string catalog_dir;
+    std::string default_locale;
 };
 
 // Appends one message; an error also makes the exit code 1 unless it was already larger. The

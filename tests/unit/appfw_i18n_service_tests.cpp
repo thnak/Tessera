@@ -170,6 +170,25 @@ void the_shim_entry_points_follow_the_epoch() {
     subscription.unsubscribe();
 }
 
+// #1107: `language_changed` is the readable current-language observable behind `i18n.language`.
+void the_language_observable_follows_the_resolved_tag() {
+    Harness harness({"en"});
+    int notifications = 0;
+    auto subscription = harness.service.language_changed().subscribe(
+        [](void* context, const std::string&) { ++*static_cast<int*>(context); }, &notifications);
+    expect(harness.service.language_changed().get() == "en" && harness.service.language() == "en",
+           "the language starts at the resolved tag");
+    expect(harness.service.change_language("de"), "a different language is a change");
+    harness.scheduler.flush();
+    expect(notifications == 1 && harness.service.language_changed().get() == "de" &&
+               harness.service.language() == "de",
+           "a change publishes the new tag once");
+    expect(!harness.service.change_language("de"), "the same language is no change");
+    harness.scheduler.flush();
+    expect(notifications == 1, "an unchanged language notifies nothing");
+    subscription.unsubscribe();
+}
+
 } // namespace
 
 int run_service_tests() {
@@ -183,6 +202,7 @@ int run_service_tests() {
     the_snapshot_equality_is_the_resolved_locale();
     a_locale_change_leaves_the_request_list_intact();
     the_shim_entry_points_follow_the_epoch();
+    the_language_observable_follows_the_resolved_tag();
     return g_failures - before;
 }
 

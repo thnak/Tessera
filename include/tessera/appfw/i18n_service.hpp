@@ -165,6 +165,16 @@ public:
         return epoch_changed_;
     }
 
+    // The resolved language tag as a string observable: what `i18n.language` of the
+    // `react-i18next` shim reads (#1107). It changes exactly when `current().tag` does, so a
+    // direction-only change does not wake it, and a read needs no epoch.
+    [[nodiscard]] Observable<std::string>& language_changed() noexcept {
+        return language_changed_;
+    }
+    [[nodiscard]] std::string_view language() const noexcept {
+        return current_.tag;
+    }
+
 private:
     // The request list the table sees: the window override first (the most specific request the
     // spec defines), then the app-level list in the order the caller gave it.
@@ -190,6 +200,7 @@ private:
     // locale rather than an empty one.
     Observable<LocaleSnapshot> changed_;
     Observable<int> epoch_changed_;
+    Observable<std::string> language_changed_;
 };
 
 } // namespace tessera::appfw

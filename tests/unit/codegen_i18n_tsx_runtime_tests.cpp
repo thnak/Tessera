@@ -5,14 +5,17 @@
 // `react-i18next` shim (codegen_i18n_tsx_emit); this test mounts it against a real
 // `tessera::appfw::LocaleService` and checks what the design promises: the first render shows the
 // current locale's formatted text (interpolation and an ICU plural), a language change repaints
-// every message once at the next flush, asking for the same language again schedules nothing, a key
-// the catalog lacks shows its visible key, and an unmounted component is no longer notified.
+// every message and `i18n.language` once at the next flush, a `t()` read inside a handler formats
+// the locale at the moment it runs (no epoch dependency, #1106), asking for the same language again
+// schedules nothing, a key the catalog lacks shows its visible key, and an unmounted component is
+// no longer notified.
 
 #include "Greeter.hpp"
 #include "tessera/appfw/i18n_catalog.hpp"
 #include "tessera/appfw/i18n_locale.hpp"
 #include "tessera/appfw/i18n_service.hpp"
 #include "tessera/appfw/service_context.hpp"
+#include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
@@ -97,6 +100,8 @@ int main() {
     check(text_of(view, 1) == "3 items", "an ICU plural falls to other: " + text_of(view, 1));
     check(text_of(view, 2) == "Title", "a plain key reads the catalog: " + text_of(view, 2));
     check(locale.epoch_changed().observer_count() == 1, "mount subscribed once to the epoch");
+    check(text_of(view, 3) == "en", "i18n.language reads the resolved tag: " + text_of(view, 3));
+    check(locale.language_changed().observer_count() == 1, "mount subscribed once to the language");
 
     // A language change: one notification, every message repainted.
     (void)scheduler.flush();
@@ -105,6 +110,7 @@ int main() {
     check(text_of(view, 0) == "Hallo, Ada!", "the greeting repainted: " + text_of(view, 0));
     check(text_of(view, 1) == "3 Eintraege", "the plural repainted: " + text_of(view, 1));
     check(text_of(view, 2) == "Titel", "the plain key repainted: " + text_of(view, 2));
+    check(text_of(view, 3) == "de", "i18n.language repainted: " + text_of(view, 3));
 
     // The same language again is a no-op: no epoch, no wake.
     check(!locale.change_language("de"), "the same language reports no change");
@@ -116,6 +122,34 @@ int main() {
     (void)scheduler.flush();
     check(text_of(view, 0) == "Hello, Ada!", "switching back repaints: " + text_of(view, 0));
 
+    // `t()` inside a handler: one service-side read at click time. The click bubbles to the
+    // root's changeLanguage("de"), so the first read is English and the second German.
+    check(text_of(view, 4).empty(), "the handler has not run yet");
+    tessera::ui::Node& inner = *view.children()[5];
+    tessera::ui::Event click;
+    click.type = tessera::ui::EventType::Click;
+    click.x = 1.0f;
+    click.y = 1.0f;
+    click.pointer_kind = tessera::ui::PointerKind::Mouse;
+    click.button = tessera::ui::PointerButton::Left;
+    tessera::ui::dispatch_event_to(inner, click);
+    (void)scheduler.flush();
+    check(text_of(view, 4) == "Hello, Bob!",
+          "the handler read the English text: " + text_of(view, 4));
+    check(locale.language() == "de" && text_of(view, 3) == "de", "the bubbled click switched");
+    check(text_of(view, 4) == "Hello, Bob!", "a locale change does not rewrite a handler's read");
+    click = tessera::ui::Event{};
+    click.type = tessera::ui::EventType::Click;
+    click.x = 1.0f;
+    click.y = 1.0f;
+    click.pointer_kind = tessera::ui::PointerKind::Mouse;
+    click.button = tessera::ui::PointerButton::Left;
+    tessera::ui::dispatch_event_to(inner, click);
+    (void)scheduler.flush();
+    check(text_of(view, 4) == "Hallo, Bob!", "the next click reads German: " + text_of(view, 4));
+    locale.change_language("en");
+    (void)scheduler.flush();
+
     // A key the catalog lacks shows its visible key, never empty text.
     check(LocaleService::message(&locale, "missing", {}) == "missing",
           "a missing key reads as the visible key");
@@ -124,6 +158,8 @@ int main() {
 
     greeter.unmount();
     check(locale.epoch_changed().observer_count() == 0, "unmount unsubscribed from the epoch");
+    check(locale.language_changed().observer_count() == 0,
+          "unmount unsubscribed from the language");
     locale.change_language("de");
     (void)scheduler.flush();
     check(text_of(view, 2) == "Title", "an unmounted component is not updated");

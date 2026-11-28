@@ -23,6 +23,10 @@ struct FrontEndOptions {
     // null when the build has no catalog input. With it, `t("key")` of the i18n shim must name a
     // key of the set; without it the key is only checked to be a literal.
     const std::set<std::string>* catalog_keys = nullptr;
+
+    // Optional output: every key a `t("key")` literal read, added by the shim pass. A caller that
+    // compiles a whole project reports the catalog keys that never show up here (#1105).
+    std::set<std::string>* used_catalog_keys = nullptr;
 };
 
 } // namespace tessera::compiler::jsx

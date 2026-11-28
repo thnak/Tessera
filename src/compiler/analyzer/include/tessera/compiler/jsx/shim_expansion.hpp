@@ -25,8 +25,10 @@ namespace tessera::compiler::jsx {
 //
 // `catalog` is the default locale's catalog key set (null: not checked): a `t("key")` literal
 // outside it is `TESSERA_SHIM_FORM` naming the nearest keys (store-i18n-shims-v1.md section 4.2).
+// `used` (null: not collected) receives every key a `t("key")` literal reads.
 void expand_shims(Module& module, DiagnosticSink& sink,
-                  const std::set<std::string>* catalog = nullptr);
+                  const std::set<std::string>* catalog = nullptr,
+                  std::set<std::string>* used = nullptr);
 
 // True for a package specifier this pass owns (`react-router-dom`, `zustand`, ...).
 [[nodiscard]] bool is_shim_package(std::string_view specifier) noexcept;

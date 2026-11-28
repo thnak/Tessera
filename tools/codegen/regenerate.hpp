@@ -48,6 +48,11 @@ struct Options {
     // --catalog FILE: the default locale's JSON catalog. Its message ids are the key set a
     // `t("key")` literal of the i18n shim is checked against; empty leaves the keys unchecked.
     std::string catalog_path;
+    // --strict-catalog: a catalog key no `t("key")` of the compiled project reads is an error
+    // instead of a `TESSERA_I18N_UNUSED_KEY` warning (i18n-v1.md section 8.1: "unused keys fail
+    // CI"). A run that compiles only part of a project would report keys used elsewhere, so the
+    // warning is the default.
+    bool strict_catalog = false;
     // `base_dir`: the directory `inputs` are relative to when it is not empty. The inputs then stay
     // the project-relative names the diagnostics print (`ui/App.tsx`), and no process-wide current
     // directory is involved. The `tessera-mcp` server uses it to compile a folder that is not the

@@ -30,11 +30,16 @@ has a branch. Errors are values (`MessageError`), never exceptions.
 
 ## 3. Plural rules
 
-`plural_category(locale, value, ordinal)` is a code table of the CLDR cardinal rules for en, de, nl, sv,
-it, fi, et, ca, es (one = 1), tr, hu, el, bg, nb, nn, no, fr, pt, ru, uk, pl, cs, sk, ar and the
-one-form languages. A language outside the table has only `other` (ICU's root rule). Only the language
-subtag is read, so `en_US`, `en-GB` and `en` agree. A non-integral value counts as `v != 0`. The
-CLDR `many` of es/fr/pt (millions) is not implemented.
+`plural_category(locale, value, ordinal)` is a code table of the CLDR cardinal rules (#1107): one = "i = 1
+and v = 0" (en, de, nl, sv, fi, et, gl, ast, ur, sw, ...), one = "n = 1" (tr, hu, el, bg, nb, nn, no, af, sq,
+eu, ka, kk, ...), one = "i = 0 or n = 1" (hi, bn, gu, kn, fa, zu, am, ...), and the languages with more
+categories: es, ca, it, fr, pt (one and the `many` of whole millions), da, is, ru, uk, be, pl, hr, sr, bs,
+cs, sk, sl, he, lt, lv, ro, ga, cy, mt and ar. Ordinals exist for en, fr, sv, it, hu, vi, ro, ms, fil, ga
+and lo. A language outside the table, and the one-form languages (ja, zh, ko, vi, th, id), have only
+`other` (ICU's root rule). Only the language subtag is read, so `en_US`, `en-GB` and `en` agree. A
+non-integral value counts as `v != 0`; the fraction-digit operand `f` (hr/sr/bs fractions) and the
+compact exponent `e` are not modelled, so those fractional forms select `other`. The table is code, not
+the ICU data pack: `LocaleService::message` and `MessageCatalog::format` use it for every locale.
 
 ## 4. Catalog and service
 
@@ -57,11 +62,15 @@ stays 1 (a module without it is byte-identical).
 - Validation: `id` non-empty, argument names unique identifiers, each value a valid expression
   (`TESSERA_IR_MALFORMED` otherwise). That the id exists in the catalog is a project-level check: the
   IR validator has no catalog, so the lowering of #1046 checks it (`TESSERA_SHIM_FORM`).
-- Reads: a `message` reads whatever its argument values read, plus the locale epoch. The read
+- Reads: a `message` reads whatever its argument values read, plus the locale epoch (a `t()` in a
+  handler or an effect is the same kind inside an action, where there is no render to repaint, #1106). The read
   collector treats it as the union of its arguments; the locale-epoch dependency is carried by the
   expression kind itself (a render that contains a `message` re-evaluates on `LocaleService::changed()`).
-- Evaluator: the pure IR evaluator has no catalog and rejects it (`TESSERA_IR_EVAL_UNSUPPORTED`).
-- Codegen: `emit_message.cpp` emits `LocaleService::message(<cached service pointer>, id, {{name, value}...})`, one full-expression so the argument views outlive the call. The component must bind `LocaleService` and read its `epoch_changed` observable (the i18n shim writes both); the read collector adds that observable's bit to every binding that contains a `message`, so a locale change repaints it once. Without the binding codegen reports `TESSERA_CODEGEN_UNSUPPORTED`.
+- Evaluator: the pure IR evaluator evaluates the arguments and asks the installed resolver
+  (`Evaluator::set_message_resolver`, the default-locale catalog of the preview) for the text; with no
+  resolver, or an id it does not know, the value is the visible id, as the runtime shows a missing key.
+  It no longer rejects the kind (#1105).
+- Codegen: `emit_message.cpp` emits `LocaleService::message(<cached service pointer>, id, {{name, value}...})`, one full-expression so the argument views outlive the call. The component must bind `LocaleService` (the i18n shim writes the binding); a render read also reads its `epoch_changed` observable and the read collector adds that observable's bit to every binding that contains a `message`, so a locale change repaints it once. A `message` inside a handler or an effect needs only the service. Without the binding codegen reports `TESSERA_CODEGEN_UNSUPPORTED`.
 
 ## 6. Alternatives rejected
 
@@ -73,4 +82,4 @@ at conversion time (shim design), so one engine suffices.
 
 `tests/unit/appfw_i18n_format_tests.cpp` (in `appfw_i18n`): arguments, plural/ordinal/select, offset,
 exact-over-keyword, nesting, apostrophes, every parse error code, format errors, per-language
-categories, catalog and service wiring. IR: `test_message_read_validation` in `tests/unit/ir_construct_tests.cpp` and `test_message_expression` in `tests/unit/ir_json_tests.cpp`; the evaluator refusal in `tests/unit/ir_eval_tests.cpp`. The codegen refusal is a single `fail` in `emit_expr` and has no unit seam of its own (no existing test drives `emit_expr` for the sibling kinds either).
+categories, catalog and service wiring. IR: `test_message_read_validation` in `tests/unit/ir_construct_tests.cpp` and `test_message_expression` in `tests/unit/ir_json_tests.cpp`; the evaluator's key fallback and resolver in `tests/unit/ir_eval_tests.cpp`. The codegen refusal is a single `fail` in `emit_expr` and has no unit seam of its own (no existing test drives `emit_expr` for the sibling kinds either).
