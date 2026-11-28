@@ -3,6 +3,7 @@
 // Entry point and deterministic writer of the first C++ codegen slice.
 
 #include "codegen_internal.hpp"
+#include "emit_store.hpp"
 #include "emit_types_header.hpp"
 #include "emit_vector.hpp"
 
@@ -162,6 +163,16 @@ CodegenResult generate(const ir::IrModule& module, std::span<const StylesheetEmb
             return std::unexpected(single(std::move(types_error)));
         }
         files.push_back(std::move(types));
+    }
+    // Issue #1102: the service class of each zustand-shim store, one header per store. It names the
+    // record type of `<module>_types.hpp`, so it follows the types header above.
+    for (const ir::Store& store : module.stores) {
+        GeneratedFile header;
+        std::string store_error;
+        if (!internal::emit_store_header(module, store, header, store_error)) {
+            return std::unexpected(single(std::move(store_error)));
+        }
+        files.push_back(std::move(header));
     }
     std::vector<internal::ResolvedStylesheet> resolved;
     resolved.reserve(module.stylesheets.size());

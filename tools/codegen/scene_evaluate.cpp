@@ -119,6 +119,7 @@ evaluate_project(const ProjectInput& input, std::string_view salt, std::string_v
     evaluated.module.components = std::move(lowered->components);
     evaluated.module.bindings = std::move(lowered->bindings);
     evaluated.module.stylesheets = std::move(lowered->stylesheets);
+    evaluated.module.stores = std::move(lowered->stores);
     evaluated.sheets = walk.take_sheets();
 
     if (!salt.empty()) {

@@ -93,7 +93,7 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
         }
         callee_scope["prop::" + prop.name] = std::move(value);
     }
-    if (!seed_component_scope(*callee, callee_scope, result_.error)) {
+    if (!seed_component_scope(*callee, callee_scope, result_.error, module_)) {
         return false;
     }
 
