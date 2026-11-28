@@ -150,7 +150,7 @@ from the container's live state when the scene emits `EventType::Scroll`: `offse
 the resulting offsets, the viewport is the scrollport (border box inset by `scrollport_insets`), and
 the content extents are the node's content size.
 
-`Node::bind_event(EventType, handler, context)` stores at most `kMaxEventBindings = 10`
+`Node::bind_event(EventType, handler, context)` stores at most `kMaxEventBindings = 8`
 `{EventType, function pointer, void* context}` tuples per node with no per-event allocation; a
 ninth binding returns `false`. `unbind_event` removes the first binding for a type and
 `clear_event_bindings` removes all; binding and unbinding mark no dirty domain. `on_event` user

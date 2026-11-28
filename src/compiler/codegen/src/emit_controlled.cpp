@@ -19,7 +19,7 @@ namespace {
 // Slots bind_text_input_events takes: Text, EditText, three composition events and KeyDown.
 constexpr std::size_t kTextInputBindingSlots = 6;
 // Mirrors tessera::ui::kMaxEventBindings (node_metadata.hpp); the compiler does not link the scene.
-constexpr std::size_t kNodeBindingSlots = 10;
+constexpr std::size_t kNodeBindingSlots = 8;
 
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
@@ -121,7 +121,7 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                                            "change adapter is the only supported form");
                 }
             }
-            // The editor consumes six of the node's ten event-binding slots
+            // The editor consumes six of the node's eight event-binding slots
             // (bind_text_input_events) and the TextChange handler a seventh, so the remaining
             // JSX events must fit in what is left; a dropped binding would be silent otherwise.
             const std::size_t other_events =
