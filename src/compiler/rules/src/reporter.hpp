@@ -8,6 +8,7 @@
 #include "tessera/compiler/rules/component_analysis.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
 
+#include <deque>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -40,6 +41,9 @@ struct Context {
     // project has none. `useService<T>()` resolves `T` against it and a service call is checked
     // against its methods.
     const services::ServicesManifest* services = nullptr;
+    // The module's zustand-shim store services (docs/design/store-i18n-shims.md); always visible to
+    // `useService<T>()`, like the built-in interfaces. A manifest entry of the same name wins.
+    const std::deque<services::ManifestService>* store_services = nullptr;
     bool failed = false;
 
     // The related span for a diagnostic at `span`: the call site of the expansion that produced it,

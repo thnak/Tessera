@@ -1,7 +1,7 @@
 # Store and i18n shims v1 (`zustand`, `react-i18next`, `i18next`)
 
-Status: draft; coverage tables, typings and diagnostics are implemented, the i18n lowering (#1046) has
-landed, and the lowering of the pending store names is #1045. Issue #550, ADR-058 section 5 step 3. Rationale:
+Status: draft; coverage tables, typings and diagnostics are implemented; the front end of the store
+shim (#1045) and the i18n lowering (#1046) are implemented, the generated C++ store service is not. Issue #550, ADR-058 section 5 step 3. Rationale:
 [`design/store-i18n-shims.md`](../design/store-i18n-shims.md). Package layout, the coverage-table format
 and the `TESSERA_SHIM_*` diagnostics are those of [`router-shim-v1.md`](router-shim-v1.md) sections 1 and 2.
 
@@ -21,18 +21,21 @@ the TSX subset (`TESSERA_JSX_SUBSET_IMPORT`).
 
 ## 2. Status of this version
 
-The `zustand` names are **pending** (#1045): the import is recognised, and using one is
-`TESSERA_SHIM_PENDING` with the form to write meanwhile. The `react-i18next`/`i18next` names of
-section 4 are **supported** (#1046). Nothing is emulated.
+Each name is **supported** (lowers today), **pending** (recognised; using it is
+`TESSERA_SHIM_PENDING` with the form to write meanwhile) or **unsupported**. Nothing is emulated.
+The `react-i18next`/`i18next` names of section 4 are **supported** (#1046). `create` is supported by the
+front end only: the lowering to IR is complete, the C++ class of the generated store service is not
+(design: [`store-i18n-shims.md`](../design/store-i18n-shims.md), "Store service"), so a project that
+compiles a store needs that class until #1102 lands.
 
 ## 3. `zustand` coverage table
 
 | Name | Status | Form | Lowering |
 |---|---|---|---|
-| `create` | pending (#1045) | `create<T>()((set, get) => ({ ... }))`, curried, `T` a record type; state fields and action fields | a generated store service over `Observable<T>` |
-| the hook `useX(selector)` | pending (#1045) | selector is `(s) => s.a.b`, a field path | render-time read of one field, dependency known at compile time |
-| `set(partial)`, `set((s) => partial)` | pending (#1045) | inside an action | record update on the observable |
-| `get()` | pending (#1045) | inside an action | read of the observable |
+| `create` | supported, front end (#1045) | `create<T>()((set, get) => ({ ... }))`, curried, `T` a record type; state fields and action fields | a generated store service over `Observable<T>` |
+| the hook `useX(selector)` | supported, front end (#1045) | selector is `(s) => s.a.b`, a field path | render-time read of one field, dependency known at compile time |
+| `set(partial)`, `set((s) => partial)` | supported, front end (#1045) | inside an action | record update on the observable |
+| `get()` | supported, front end (#1045) | inside an action | read of the observable |
 | `createStore`, `useStore` | unsupported | use `create` | none |
 | `shallow`, `useShallow` | unsupported | selectors compare by value | none |
 | `persist`, `devtools`, `immer`, `subscribeWithSelector` (any other export) | unsupported | Storage service; devtools protocol; none | none |
@@ -90,10 +93,11 @@ and the `^` caret form are those of [`package-manifest-v1.md`](package-manifest-
 ## 6. Tests
 
 `tests/unit/shim_router_tests.cpp` (`test_the_coverage_table_diagnostics`) has one case per status for
-each package: `create` is pending, `persist`, `Trans` and `init` are unsupported, with the hint naming
+each package: `persist`, `Trans` and `init` are unsupported, with the hint naming
 the replacement. The port-check class table lists the three specifiers as class B
 (`tools/port-check/port_check_tests.cpp`). `tests/unit/shim_i18n_tests.cpp` has one test per covered
 i18n API (`useTranslation`, `t` with values and `count`, aliases, `changeLanguage` in a handler and an
 effect, the IR validation, the evaluator and the generated base) and one case per rejected form;
 `codegen_i18n_tsx_runtime` compiles the generated base and switches a real `LocaleService`'s language.
-Tests per covered store API arrive with #1045.
+`tests/unit/shim_store_tests.cpp` covers the store declaration, both selector forms, the lowering to a
+service requirement and an observable, and every rejected form.

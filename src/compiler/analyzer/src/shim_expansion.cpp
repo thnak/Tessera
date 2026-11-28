@@ -9,11 +9,14 @@
 //   navigate(-1)                         ->  navigate.back()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
 //
+// The zustand `create` half lives in shim_store.cpp.
+//
 // The rewritten module is ordinary subset code: the service rules check the call (handler or effect
 // only, never while rendering), lowering emits the usual `callService` action and code generation
 // the typed accessor, so the shim adds no IR kind and no run-time cost.
 
 #include "shim_i18n.hpp"
+#include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
@@ -42,6 +45,10 @@ public:
     void run() {
         check_imports();
         shim::rewrite_i18n(module_, sink_, i18n_);
+        if (!create_local_.empty()) {
+            shim::extract_stores(module_, create_local_, sink_);
+            shim::rewrite_store_hooks(module_, sink_);
+        }
         if (navigate_local_.empty() && link_locals_.empty()) {
             return;
         }
@@ -85,6 +92,8 @@ private:
                 } else if (row->name == "Link" || row->name == "NavLink") {
                     link_locals_[std::string(name.local())] = std::string(row->name);
                 }
+            } else if (package == "zustand" && row->name == shim::kCreate) {
+                create_local_ = std::string(name.local());
             }
             if (package == shim::kReactI18nextPackage && row->name == shim::kUseTranslation) {
                 i18n_.use_translation = std::string(name.local());
@@ -347,6 +356,7 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     std::string navigate_local_;
+    std::string create_local_;
     shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;
     std::map<std::string, std::string> link_locals_; // local name -> Link or NavLink

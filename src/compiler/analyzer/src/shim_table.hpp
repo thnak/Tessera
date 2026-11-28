@@ -27,6 +27,7 @@ struct Row {
 // `kNavigateHook` is the one name the rewrite below keys on.
 inline constexpr std::string_view kRouterPackage = "react-router-dom";
 inline constexpr std::string_view kNavigateHook = "useNavigate";
+inline constexpr std::string_view kCreate = "create";
 // The i18n names the rewrite in shim_i18n.cpp keys on.
 inline constexpr std::string_view kReactI18nextPackage = "react-i18next";
 inline constexpr std::string_view kI18nextPackage = "i18next";

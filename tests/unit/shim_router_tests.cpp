@@ -230,8 +230,9 @@ void test_the_coverage_table_diagnostics() {
                 with("import { useParams } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
     expect_code("Outlet", with("import { Outlet } from \"react-router-dom\";"),
                 "TESSERA_SHIM_PENDING");
-    expect_code("zustand create", with("import { create } from \"zustand\";"),
-                "TESSERA_SHIM_PENDING");
+    expect_code("zustand create is covered", with("import { create } from \"zustand\";"), "");
+    expect_code("zustand createStore", with("import { createStore } from \"zustand\";"),
+                "TESSERA_SHIM_UNSUPPORTED");
     expect_code("zustand middleware", with("import { persist } from \"zustand\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("Trans", with("import { Trans } from \"react-i18next\";"),

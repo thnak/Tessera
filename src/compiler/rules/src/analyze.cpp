@@ -2,6 +2,7 @@
 
 #include "reporter.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
+#include "tessera/compiler/rules/store_service.hpp"
 
 #include <algorithm>
 
@@ -60,6 +61,9 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
     // ADR-066 item 5 (issue #802) first: the module's `createContext` consts, so every
     // component's `useContext` check can name them.
     check_module_contexts(module, result, sink);
+    for (const jsx::StoreDecl& store : module.stores) {
+        result.store_services.push_back(make_store_service(store));
+    }
     const std::vector<ContextInfo>& contexts = result.contexts;
     for (std::size_t index = 0; index < module.items.size(); ++index) {
         const jsx::ModuleItem& item = module.items[index];
@@ -77,6 +81,7 @@ AnalyzedModule analyze_module(const jsx::Module& module, const jsx::SourceMap& m
         Context ctx{item, analysis, sink, hooks, module, call_sites};
         ctx.module_contexts = &contexts;
         ctx.services = services;
+        ctx.store_services = &result.store_services;
         check_hooks(ctx);
         check_contexts(ctx);
         check_services(ctx);

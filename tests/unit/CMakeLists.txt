@@ -3841,6 +3841,14 @@ target_link_libraries(shim_router_tests PRIVATE tessera_lowering tessera_ir_eval
 
 add_test(NAME shim_router COMMAND shim_router_tests)
 
+# The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
+add_executable(shim_store_tests
+    shim_store_tests.cpp)
+
+target_link_libraries(shim_store_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_store COMMAND shim_store_tests)
+
 # The `react-i18next`/`i18next` shim lowering (store-i18n-shims-v1.md sections 4 and 5, issue #1046):
 # `useTranslation`, `t` and `changeLanguage` to the built-in locale service and the IR `message`.
 add_executable(shim_i18n_tests
