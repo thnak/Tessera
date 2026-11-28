@@ -48,7 +48,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         });
     } else if (member == "GetInterfaces") {
         const InterfaceSet interfaces = atspi_interfaces(node, is_root);
-        std::array<std::string_view, 6> names{};
+        std::array<std::string_view, kMaxInterfaceNames> names{};
         const std::size_t count = atspi_interface_names(interfaces, names);
         start_reply(call.header, "as").write_array('s', [&names, count](MessageWriter& array) {
             for (std::size_t position = 0; position < count; ++position) {

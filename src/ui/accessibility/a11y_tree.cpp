@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "a11y_geometry.hpp"
 #include "a11y_role_traits.hpp"
+#include "a11y_table_build.hpp"
 #include "a11y_text.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
@@ -15,6 +17,10 @@
 namespace tessera::ui::a11y {
 namespace {
 
+using detail::intersect;
+using detail::intersects;
+using detail::is_scrollable;
+using detail::scrollport_rect;
 using rendering::rhi::Rect;
 
 // Deep trees are bounded rather than recursed without limit; exceeding it reports truncation.
@@ -104,34 +110,6 @@ bool style_hidden(const style::ComputedStyle& style) {
         }
     }
     return false;
-}
-
-bool intersects(const Rect& lhs, const Rect& rhs) {
-    const float left = std::max(lhs.x, rhs.x);
-    const float top = std::max(lhs.y, rhs.y);
-    const float right = std::min(lhs.x + lhs.width, rhs.x + rhs.width);
-    const float bottom = std::min(lhs.y + lhs.height, rhs.y + rhs.height);
-    return right > left && bottom > top;
-}
-
-Rect intersect(const Rect& lhs, const Rect& rhs) {
-    const float left = std::max(lhs.x, rhs.x);
-    const float top = std::max(lhs.y, rhs.y);
-    const float right = std::min(lhs.x + lhs.width, rhs.x + rhs.width);
-    const float bottom = std::min(lhs.y + lhs.height, rhs.y + rhs.height);
-    return Rect{left, top, std::max(0.0f, right - left), std::max(0.0f, bottom - top)};
-}
-
-// The scroll container's visible world box (border box inset by its scrollport insets).
-Rect scrollport_rect(const Node& node) {
-    const Rect box = node.world_bounds();
-    return Rect{box.x + node.scrollport_left(), box.y + node.scrollport_top(),
-                std::max(0.0f, box.width - node.scrollport_left() - node.scrollport_right()),
-                std::max(0.0f, box.height - node.scrollport_top() - node.scrollport_bottom())};
-}
-
-bool is_scrollable(const Node& node) {
-    return node.scrollable_x() || node.scrollable_y();
 }
 
 bool focusable_state(const Node& node, bool disabled) {
@@ -237,6 +215,7 @@ public:
         modal_ = last_modal(root_);
         std::optional<Rect> clip;
         visit(root_, clip, 0);
+        detail::clear_unplaced_cells(out_.nodes);
         stats_.emitted = out_.nodes.size();
         return stats_;
     }
@@ -326,6 +305,9 @@ private:
                 ++parent.child_count;
             }
         }
+        if (role == Role::Table) {
+            detail::place_table(out_.nodes, index);
+        }
     }
 
     void fill_node(A11yNode& entry, const Node& node, Role role, const Rect& bounds) {
@@ -346,6 +328,10 @@ private:
                     collection_position_(node.id())) {
                 entry.collection = *position;
             }
+        }
+        if (detail::is_cell_role(role)) {
+            detail::init_cell_spans(entry, aria_value(node, "aria-colspan"),
+                                    aria_value(node, "aria-rowspan"));
         }
         entry.bounds = bounds;
         store_text(entry.name, resolve_name(node, role), stats_.truncated_text);

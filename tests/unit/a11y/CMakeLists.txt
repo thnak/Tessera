@@ -67,6 +67,13 @@ target_link_libraries(a11y_atspi_bridge_events_tests PRIVATE tessera_accessibili
 
 add_test(NAME a11y_atspi_bridge_events COMMAND a11y_atspi_bridge_events_tests)
 
+add_executable(a11y_atspi_table_tests
+    a11y_atspi_table_tests.cpp)
+
+target_link_libraries(a11y_atspi_table_tests PRIVATE tessera_accessibility)
+
+add_test(NAME a11y_atspi_table COMMAND a11y_atspi_table_tests)
+
 add_executable(a11y_atspi_properties_tests
     a11y_atspi_properties_tests.cpp)
 
@@ -190,6 +197,15 @@ if (WIN32)
         PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/accessibility)
 
     add_test(NAME a11y_uia_com COMMAND a11y_uia_com_tests)
+
+    add_executable(a11y_uia_com_table_tests
+        a11y_uia_com_table_tests.cpp)
+
+    target_link_libraries(a11y_uia_com_table_tests PRIVATE tessera_accessibility)
+    target_include_directories(a11y_uia_com_table_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/accessibility)
+
+    add_test(NAME a11y_uia_com_table COMMAND a11y_uia_com_table_tests)
 
     add_executable(a11y_uia_com_nav_tests
         a11y_uia_com_nav_tests.cpp)

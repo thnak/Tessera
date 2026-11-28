@@ -40,6 +40,10 @@ static_assert(kUiaInvokePatternId == UIA_InvokePatternId);
 static_assert(kUiaSelectionPatternId == UIA_SelectionPatternId);
 static_assert(kUiaValuePatternId == UIA_ValuePatternId);
 static_assert(kUiaSelectionItemPatternId == UIA_SelectionItemPatternId);
+static_assert(kUiaGridPatternId == UIA_GridPatternId);
+static_assert(kUiaGridItemPatternId == UIA_GridItemPatternId);
+static_assert(kUiaTablePatternId == UIA_TablePatternId);
+static_assert(kUiaTableItemPatternId == UIA_TableItemPatternId);
 
 // The WM_GETOBJECT object id the host answers; the host wiring header repeats it so it stays
 // SDK-free.

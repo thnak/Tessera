@@ -50,6 +50,8 @@ struct UiaElementInfo {
     bool focused = false;
     bool selected = false;
     bool offscreen = false;
+    // Grid/GridItem answers, copied from `A11yNode::table` (zero for nodes that are no table).
+    TablePosition table{};
 };
 
 [[nodiscard]] std::string_view name_of(const UiaElementInfo& element);
