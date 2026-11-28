@@ -218,6 +218,11 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_output.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_seat.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_input_translation.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_key_repeat.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_xkb.cpp
+            # The keysym rules are shared with the X11 backend (same values); a Wayland-only box
+            # must still compile them.
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_input_translation.cpp
             ${TESSERA_XDG_SHELL_SOURCE})
         target_include_directories(tessera_hal_window PRIVATE
             ${TESSERA_WAYLAND_GENERATED_DIR}
@@ -225,6 +230,13 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
         target_compile_definitions(tessera_hal_window PRIVATE TESSERA_HAS_WAYLAND=1)
         target_link_libraries(tessera_hal_window PRIVATE ${TESSERA_WAYLAND_CLIENT_LIBRARIES})
         target_link_directories(tessera_hal_window PRIVATE ${TESSERA_WAYLAND_CLIENT_LIBRARY_DIRS})
+        if (TESSERA_XKB_FOUND)
+            target_compile_definitions(tessera_hal_window PRIVATE TESSERA_HAS_XKB=1)
+            target_include_directories(tessera_hal_window PRIVATE
+                ${TESSERA_XKBCOMMON_INCLUDE_DIRS})
+            target_link_directories(tessera_hal_window PRIVATE ${TESSERA_XKBCOMMON_LIBRARY_DIRS})
+            target_link_libraries(tessera_hal_window PRIVATE ${TESSERA_XKBCOMMON_LIBRARIES})
+        endif()
         message(STATUS "Wayland window backend enabled: Linux Wayland windows and xdg-shell")
     endif()
 elseif (ANDROID)

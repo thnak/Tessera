@@ -180,6 +180,20 @@ if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
     else()
         message(STATUS "Wayland not found: Linux Wayland window/presentation disabled")
     endif()
+
+    # libxkbcommon (issue #1075, MIT) turns the keymap a Wayland compositor sends into layout-aware
+    # keys and typed text. Like libwayland it is a system library linked dynamically (ADR-012) and
+    # optional: without it the Wayland seat falls back to evdev scancodes and types no text.
+    set(TESSERA_XKB_FOUND OFF)
+    if (TESSERA_WAYLAND_FOUND AND PkgConfig_FOUND)
+        pkg_check_modules(TESSERA_XKBCOMMON QUIET xkbcommon)
+        if (TESSERA_XKBCOMMON_FOUND)
+            set(TESSERA_XKB_FOUND ON)
+            message(STATUS "xkbcommon found: Wayland keyboard layout and text enabled")
+        else()
+            message(STATUS "xkbcommon not found: Wayland keyboard uses the scancode fallback")
+        endif()
+    endif()
 endif()
 
 # Wayland protocol codegen (issue #155): wayland-scanner turns wayland-protocols' xdg-shell XML into
