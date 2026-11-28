@@ -62,6 +62,12 @@ std::string_view cell_type(const ir::Component& component, std::string_view base
             return env.type;
         }
     }
+    // A service observable (ADR-050 open question 6): a record-typed one splits into leaf bits.
+    for (const ir::Observable& observable : component.observables) {
+        if (observable.id == base) {
+            return observable.type;
+        }
+    }
     return {};
 }
 
@@ -145,6 +151,35 @@ std::vector<std::string> cell_bit_ids(std::string_view cell_id, std::string_view
     std::sort(bits.begin(), bits.end());
     bits.erase(std::unique(bits.begin(), bits.end()), bits.end());
     return bits;
+}
+
+namespace {
+
+void collect_leaves(std::span<const ir::RecordType> records, std::string_view ir_type,
+                    const std::string& prefix, std::vector<CellLeaf>& out) {
+    if (!is_declared_record(ir_type, records)) {
+        out.push_back(CellLeaf{prefix, std::string(ir_type)});
+        return;
+    }
+    for (const ir::RecordType& record : records) {
+        if (record.name != ir_type) {
+            continue;
+        }
+        for (const ir::RecordMember& member : record.members) {
+            collect_leaves(records, member.optional ? "optional<" + member.type + ">" : member.type,
+                           prefix + "." + member.name, out);
+        }
+        break;
+    }
+}
+
+} // namespace
+
+std::vector<CellLeaf> cell_leaves(std::string_view cell_id, std::string_view ir_type,
+                                  std::span<const ir::RecordType> records) {
+    std::vector<CellLeaf> leaves;
+    collect_leaves(records, ir_type, std::string(cell_id), leaves);
+    return leaves;
 }
 
 // The leaf bits under `cell_id` for the member path `rest` (`name`, `address.city`). A path that
@@ -265,10 +300,10 @@ std::vector<std::string> declared_cells(const ir::Component& component,
     if (has_pending_cell(component)) {
         cells.emplace_back(kPendingCell);
     }
-    // ADR-050 open question 6: one cell per observable read; its subscription marks the bit, and a
-    // record-typed value is one bit because the subscription cannot tell which field changed.
+    // ADR-050 open question 6: one cell per observable; a record-typed value splits into one bit
+    // per leaf (issue #1114) and its subscription marks only the leaves that changed.
     for (const ir::Observable& observable : component.observables) {
-        cells.push_back(observable.id);
+        add(observable.id, observable.type);
     }
     std::sort(cells.begin(), cells.end());
     cells.erase(std::unique(cells.begin(), cells.end()), cells.end());
@@ -298,7 +333,7 @@ void ReadCollector::add_ref_id(const std::string& id) {
         return;
     }
     if (starts_with(base, "obs::")) {
-        cells_.push_back(base); // the observable's own bit, whole or by field
+        add_bits(id); // the observable's own bit, or the leaf bits of a record-typed one
         return;
     }
     const bool namespace_cell = starts_with(base, "state::") || starts_with(base, "prop::") ||

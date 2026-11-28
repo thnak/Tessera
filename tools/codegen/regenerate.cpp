@@ -313,10 +313,9 @@ Outcome run_impl(const Options& options) {
             return outcome;
         }
         sources.push_back(std::make_unique<SourceFile>(std::move(next.first), std::move(*text),
-                                                       identity->limits, front_end, services_ptr));
-        // Import closure (issue #70): a run follows the imports of every file it loads, so a
-        // package's sources do not have to be listed on the command line. A specifier that names no
-        // file is left alone here - lowering reports it with the import diagnostics.
+                                                       identity->limits, front_end, services_ptr,
+                                                       true));
+        // Import closure (issue #70): follow each loaded file's imports; lowering reports misses.
         const SourceFile& source = *sources.back();
         if (!project_paths || !source.parses()) {
             continue;
@@ -339,6 +338,7 @@ Outcome run_impl(const Options& options) {
             pending.emplace_back(*target, target_disk);
         }
     }
+    detail::finish_sources(sources, *identity, front_end, services_ptr);
     for (const auto& source : sources) {
         if (!source->parses()) {
             // A diagnostic wins: a limit check fails without a root, so testing `root == nullptr`

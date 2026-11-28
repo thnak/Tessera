@@ -28,8 +28,11 @@ end (#1045, #1102): the IR carries the store in its `stores` list ([`ir-v1.md`](
 codegen writes the C++ class (`tessera::store::CartStore` in `CartStore.store.hpp`, next to the
 component headers), and the preview seeds the store's observable with its initial state. The
 composition root provides the store with `context.provide<tessera::store::CartStore>(store)`, built
-from the window's `UpdateScheduler`. A store used from another file than the one declaring it is still
-open (#1113; field-level selectors #1114; an aliased `create` import #1115).
+from the window's `UpdateScheduler`. A store may be declared in one file and used from another
+(`export const useCart = create<Cart>()(...)`, `import { useCart } from "./cart"`, also
+`import { useCart as useBag }`; #1113), `create` may be imported under another name and still take its
+type argument (#1115), and a selector of one field of a record store depends on that field's dirty bit
+only (#1114).
 
 ## 3. `zustand` coverage table
 

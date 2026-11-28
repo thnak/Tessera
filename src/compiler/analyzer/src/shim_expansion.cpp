@@ -51,8 +51,9 @@ public:
         shim::rewrite_location(module_, sink_, location_local_);
         if (!create_local_.empty()) {
             shim::extract_stores(module_, create_local_, sink_);
-            shim::rewrite_store_hooks(module_, sink_);
         }
+        shim::rewrite_store_hooks(module_, sink_);
+        drop_store_imports();
         if (navigate_local_.empty() && link_locals_.empty()) {
             return;
         }
@@ -66,6 +67,28 @@ public:
     }
 
 private:
+    // An imported store hook is rewritten away, so its import binds nothing the lowering could
+    // resolve (issue #1113); the names go, and an import left empty goes with them.
+    void drop_store_imports() {
+        if (module_.imported_stores.empty()) {
+            return;
+        }
+        for (ModuleItem& item : module_.items) {
+            if (item.kind != ItemKind::Import || item.side_effect) {
+                continue;
+            }
+            std::erase_if(item.names, [&](const ImportName& name) {
+                return std::ranges::any_of(
+                    module_.imported_stores, [&](const ImportedStore& store) {
+                        return store.hook == name.local() && store.decl->hook == name.name;
+                    });
+            });
+        }
+        std::erase_if(module_.items, [](const ModuleItem& item) {
+            return item.kind == ItemKind::Import && !item.side_effect && item.names.empty();
+        });
+    }
+
     void check_imports() {
         for (const ModuleItem& item : module_.items) {
             if (item.kind != ItemKind::Import || !is_shim_package(item.source)) {
@@ -371,6 +394,22 @@ private:
 };
 
 } // namespace
+
+void import_stores(Module& importer, const Module& declaring, std::string_view import_source) {
+    for (const ModuleItem& item : importer.items) {
+        if (item.kind != ItemKind::Import || item.side_effect || item.source != import_source) {
+            continue;
+        }
+        for (const ImportName& name : item.names) {
+            for (const StoreDecl& store : declaring.stores) {
+                if (store.hook == name.name) {
+                    importer.imported_stores.push_back(
+                        ImportedStore{&store, std::string(name.local())});
+                }
+            }
+        }
+    }
+}
 
 bool is_shim_package(std::string_view specifier) noexcept {
     return shim::is_known_package(specifier);

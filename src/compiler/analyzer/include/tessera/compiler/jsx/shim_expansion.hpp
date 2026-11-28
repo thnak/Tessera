@@ -28,6 +28,12 @@ namespace tessera::compiler::jsx {
 void expand_shims(Module& module, DiagnosticSink& sink,
                   const std::set<std::string>* catalog = nullptr);
 
+// Binds the stores `declaring` (already expanded, so its `stores` is filled) exports to the names
+// `importer` imports from `import_source` (issue #1113). Call it for each project import before
+// `expand_shims(importer)`; the pass then rewrites the importer's hook calls against the store and
+// drops the import names. `declaring` must outlive the importer's analysis.
+void import_stores(Module& importer, const Module& declaring, std::string_view import_source);
+
 // True for a package specifier this pass owns (`react-router-dom`, `zustand`, ...).
 [[nodiscard]] bool is_shim_package(std::string_view specifier) noexcept;
 
