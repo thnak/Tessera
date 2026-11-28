@@ -39,6 +39,19 @@ set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ProgressBar.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Meter.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Details.tsx)
+set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState)
+set(_gallery_widgets)
+set(_gallery_widget_outputs)
+set(_gallery_widget_srcs)
+foreach (_name IN LISTS _gallery_widget_names)
+    list(APPEND _gallery_widgets ${PROJECT_SOURCE_DIR}/packages/tessera-ui/${_name}.tsx)
+    list(APPEND _gallery_widget_srcs ${_gallery_gen}/src/${_name}.tsx)
+    list(APPEND _gallery_widget_outputs
+        ${_gallery_gen}/${_name}.g.hpp ${_gallery_gen}/${_name}.hpp ${_gallery_gen}/${_name}.cpp)
+endforeach ()
+# The widget stylesheets, read by resources.cpp from one directory (the web build preloads them at
+# /gallery under the same names).
+set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css)
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
 # The Settings starter template lives in samples/settings (issues #240, #527) and builds only on the
@@ -85,6 +98,7 @@ set(_gallery_outputs
     ${_gallery_gen}/Details.g.hpp ${_gallery_gen}/Details.hpp ${_gallery_gen}/Details.cpp
     ${_gallery_gen}/Progress.g.hpp ${_gallery_gen}/Progress.hpp ${_gallery_gen}/Progress.cpp
     ${_gallery_gen}/TablesPage.g.hpp ${_gallery_gen}/TablesPage.hpp ${_gallery_gen}/TablesPage.cpp
+    ${_gallery_gen}/WidgetsPage.g.hpp ${_gallery_gen}/WidgetsPage.hpp ${_gallery_gen}/WidgetsPage.cpp
     ${_gallery_gen}/SettingsPage.g.hpp ${_gallery_gen}/SettingsPage.hpp
     ${_gallery_gen}/SettingsPage.cpp
     ${_gallery_gen}/DisplayPage.g.hpp ${_gallery_gen}/DisplayPage.hpp ${_gallery_gen}/DisplayPage.cpp
@@ -105,7 +119,8 @@ set(_gallery_outputs
     ${_gallery_gen}/Heading.g.hpp ${_gallery_gen}/Heading.hpp ${_gallery_gen}/Heading.cpp
     ${_gallery_gen}/VisuallyHidden.g.hpp ${_gallery_gen}/VisuallyHidden.hpp
     ${_gallery_gen}/VisuallyHidden.cpp
-    ${_gallery_gen}/Stack.g.hpp ${_gallery_gen}/Stack.hpp ${_gallery_gen}/Stack.cpp)
+    ${_gallery_gen}/Stack.g.hpp ${_gallery_gen}/Stack.hpp ${_gallery_gen}/Stack.cpp
+    ${_gallery_widget_outputs})
 add_custom_command(
     OUTPUT ${_gallery_outputs}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src
@@ -125,6 +140,8 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_controls} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${_gallery_gen}/src/ControlsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TablesPage.tsx ${_gallery_gen}/src/TablesPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_widgets} ${_gallery_gen}/src
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${_gallery_gen}/src/WidgetsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_tags} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_settings_page} ${_gallery_gen}/src/SettingsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_display} ${_gallery_gen}/src
@@ -149,13 +166,15 @@ add_custom_command(
             ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/Range.tsx
             ${_gallery_gen}/src/ProgressBar.tsx ${_gallery_gen}/src/Meter.tsx
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
+            ${_gallery_gen}/src/WidgetsPage.tsx
+            ${_gallery_widget_srcs}
             ${_gallery_gen}/src/SettingsPage.tsx
             ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
             ${_gallery_gen}/src/ChartsPage.tsx ${_gallery_gen}/src/BarChart.tsx
             ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
-    DEPENDS tessera_codegen_cli ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${_gallery_icon} ${_gallery_icon_glyph}
@@ -179,6 +198,12 @@ if (EMSCRIPTEN)
         range.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/range.css
         progress.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/progress.css
         disclosure.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/disclosure.css
+        tabs.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/tabs.css
+        iconbutton.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/iconbutton.css
+        link.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/link.css
+        chip.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/chip.css
+        banner.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/banner.css
+        empty-state.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/empty-state.css
         badge.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/badge.css
         divider.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/divider.css
         card.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/card.css
@@ -218,6 +243,7 @@ if (EMSCRIPTEN)
         TESSERA_GALLERY_RANGE_CSS="/gallery/range.css"
         TESSERA_GALLERY_PROGRESS_CSS="/gallery/progress.css"
         TESSERA_GALLERY_DISCLOSURE_CSS="/gallery/disclosure.css"
+        TESSERA_GALLERY_WIDGETS_DIR="/gallery"
         TESSERA_GALLERY_DISPLAY_CSS_DIR="/gallery"
         TESSERA_GALLERY_CSS="/gallery/gallery.css"
         TESSERA_GALLERY_FORM_CSS="/gallery/form.module.css"
@@ -266,6 +292,7 @@ target_compile_definitions(gallery PRIVATE
     TESSERA_GALLERY_RANGE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/range.css"
     TESSERA_GALLERY_PROGRESS_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/progress.css"
     TESSERA_GALLERY_DISCLOSURE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/disclosure.css"
+    TESSERA_GALLERY_WIDGETS_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
     TESSERA_GALLERY_DISPLAY_CSS_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui"
     TESSERA_GALLERY_ICON_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/icon.css"
     TESSERA_GALLERY_CSS="${CMAKE_CURRENT_SOURCE_DIR}/gallery.css"
@@ -307,6 +334,15 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_controls_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_controls_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_controls_runtime COMMAND gallery_controls_runtime_tests)
+
+    # Headless interaction of Tabs, IconButton, Link, Chip and Banner through the generated widgets
+    # page (issue #240): keyboard and pointer through the real InputRouter, no GPU.
+    add_executable(gallery_widgets_runtime_tests widgets_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_widgets_runtime_tests PRIVATE tessera_scene tessera_text_edit
+        tessera_animation)
+    target_include_directories(gallery_widgets_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_widgets_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_widgets_runtime COMMAND gallery_widgets_runtime_tests)
 
     # The same through the HTML form tags (issue #1041): the generated tags page, keyboard and
     # pointer through the real InputRouter, no GPU.
@@ -430,6 +466,14 @@ if (TESSERA_BUILD_TESTS)
             "controls_${_theme}|--page controls --theme instrument-${_theme_id} --width 640 --height 360")
     endforeach ()
     list(APPEND _gallery_cases "controls_rtl|--page controls --rtl --width 640 --height 360")
+    # The widgets page (issue #240): Tabs, IconButton, Link, Chip, Banner and EmptyState, per theme,
+    # plus the right-to-left mirror on the light theme.
+    foreach (_theme light dark high_contrast)
+        string(REPLACE "_" "-" _theme_id "${_theme}")
+        list(APPEND _gallery_cases
+            "widgets_${_theme}|--page widgets --theme instrument-${_theme_id} --width 640 --height 640")
+    endforeach ()
+    list(APPEND _gallery_cases "widgets_rtl|--page widgets --rtl --width 640 --height 640")
     # The form tag page (issue #1041): input checkbox/radio/range, progress, meter and details,
     # written as lowercase tags, per theme, plus the right-to-left mirror on the light theme.
     foreach (_theme light dark high_contrast)

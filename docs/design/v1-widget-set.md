@@ -22,10 +22,10 @@ comparison set shows, and one screen a stranger can build is the evidence the ar
 | Group | V1 | Status (2026-11-28) |
 |---|---|---|
 | Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer, VisuallyHidden built** (#1063, #240); Text stays an intrinsic |
-| Actions | Button, IconButton, Link | Button done; the rest not built |
+| Actions | Button, IconButton, Link | **Button, IconButton and Link built** |
 | Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox and Switch built**; TextInput/TextArea not built (primitives exist); Select blocked (section 4) |
 | Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063); ScrollView not built |
-| Feedback | Spinner, Progress, Badge, EmptyState | **Spinner, Badge built**, Progress is `ProgressBar`; EmptyState not built |
+| Feedback | Spinner, Progress, Badge, EmptyState | **Spinner, Badge, EmptyState built**, Progress is `ProgressBar` (Chip and Banner, V1.1 under the fallback, are built too) |
 | Overlay | Tooltip | not built (the overlay host landed in #302) |
 | Media / data | Image, List | not built |
 
@@ -45,7 +45,7 @@ Ordered by dependency, within [library-farm-plan.md](library-farm-plan.md) phase
 
 1. Controlled toggles: Switch, Checkbox, RadioGroup (**done**, this slice).
 2. Foundations and layout: Text, Heading, Divider, Spacer, VisuallyHidden, Stack, Card, ScrollView.
-3. Actions: IconButton, Link. Inputs on the existing primitives: TextInput, TextArea.
+3. Actions: IconButton, Link (**done**, with Tabs, Chip and Banner, section 7). Inputs on the existing primitives: TextInput, TextArea.
 4. Feedback: Spinner, Progress, Badge, EmptyState. Media and data: Image, List. Tooltip.
 5. Select, once its popup is decided (section 4).
 6. The Settings starter template (**started**: [`samples/settings`](../../samples/settings/README.md), `gallery --page settings`, goldens `settings_*`; its gap list is the README's), assembled from the above (option C's artifact). It is built
@@ -130,3 +130,25 @@ all listed in #305, and what Select needs before code starts:
 
 The trigger is a `button` with `aria-haspopup="listbox"`; the options are `option` nodes, so the
 keyboard click synthesis added here (role-driven) extends to them with one more role.
+
+## 7. Tabs, IconButton, Link, Chip, Banner and EmptyState (#240)
+
+- Components in `packages/tessera-ui/`: `Tabs`, `Tab`, `TabPanel` (`tabs.css`), `IconButton`
+  (`iconbutton.css`), `Link` (`link.css`), `Chip` (`chip.css`), `Banner` (`banner.css`) and
+  `EmptyState` (`empty-state.css`); theme tokens only, one style test (`library_controls_style`).
+- Same contract as Switch and Checkbox: controlled (`selected`, `onSelect`, `onToggle`), a required
+  accessible `label`, `aria-disabled`, and a disabled control never calls its callback. An
+  `IconButton` is named by `label`, its glyph is decorative.
+- Roles: `tablist`/`tab`/`tabpanel`; `button`; `link` (Enter follows, Space does not); a Chip is a
+  `checkbox` (Space toggles); a Banner and an EmptyState are a
+  `status` (an `alert` Banner variant needs a conditional `role` and a second Slot, which codegen
+  rejects today; left to a follow-up).
+- Runtime (the only engine change): `Tabs` is a `focusGroup="horizontal"`, so one Tab stop and the
+  arrows rove (skipping `aria-disabled` tabs); `InputRouter` now clicks the `tab` an arrow landed on
+  as it does a `radio` (automatic activation, Home/End only move), and Space and Enter click a focused
+  `tab` (`ClickSynthesizer`).
+- Gallery: the `widgets` page with goldens per theme and right-to-left
+  (`tests/golden/gallery/widgets_*.png`) and `gallery_widgets_runtime`, a headless test through the
+  real `InputRouter`.
+- Not done: removable Chips, a Banner action slot beyond Dismiss, vertical Tabs, parity twins
+  (`tools/parity`) for these pages.

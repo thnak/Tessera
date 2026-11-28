@@ -1,0 +1,61 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Tabs look (issue #240, ADR-047 item 5): a strip with a hairline under it, the selected tab
+   marked by an accent underline, theme tokens only. The strip is a row, so it mirrors in RTL.
+   `ttab-on`/`ttab-off` carry the state, `ttab-disabled` replaces `ttab-enabled` (no rule). */
+
+.ttabs {
+  display: flex;
+  flex-direction: row;
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+
+.ttab {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-bottom-width: 2px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.ttab-on {
+  border-bottom-color: var(--accent);
+  color: var(--on-surface);
+}
+
+.ttab:hover {
+  background-color: var(--surface-sunken);
+}
+
+.ttab:active {
+  opacity: 0.8;
+}
+
+.ttab:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttab-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ttabs-panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
