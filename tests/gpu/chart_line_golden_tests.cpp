@@ -12,14 +12,17 @@
 //    reference rasterizer host (docs/specs/golden-tests-v1.md);
 //  - with Vulkan (lavapipe in CI): the same panel drawn from an RHI texture that was only ever
 //    updated through the dirty bands matches the CPU composite, and a ChartSurface painted into a
-//    node box through Batched2DSink::draw_texture (issue #1086) matches the same composite.
+//    node box through Batched2DSink::draw_texture (issue #1086) matches the same composite, also
+//    when ChartSurfaceHost drives the updates and the paint (issue #1097).
 //
 // With ThorVG compiled out the test prints "chart-line-golden: skipped" and CTest skips it.
 
 #include "chart_line_support.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
+#include "tessera/ui/chart/chart_surface_host.hpp"
 #include "tessera/ui/chart/chart_surface_scene.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
@@ -305,8 +308,13 @@ bool vulkan_matches_cpu(path::PathRasterizer& rasterizer,
 // The scene paint path (issue #1086): a ChartSurface fed the scrolled panel's line stream, drawn
 // into the line box of a panel-sized target through Batched2DSink, equals that region of the CPU
 // composite (itself pinned bit-exactly by panel_scrolled).
+//
+// With `hosted` the same stream goes through ChartSurfaceHost (issue #1097): a node in a scene,
+// one tick() per appended sample, and the host's overlay paint with a full-redraw plan instead of
+// the owner calling update() and paint_chart_surface() by hand.
 bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
-                                    const std::vector<std::uint8_t>& cpu_scrolled) {
+                                    const std::vector<std::uint8_t>& cpu_scrolled, bool hosted) {
+    const char* const mode = hosted ? "Vulkan hosted" : "Vulkan scene";
     rhi::DeviceDesc device_desc;
     device_desc.backend = rhi::Backend::Vulkan;
     std::unique_ptr<rhi::Device> device;
@@ -317,14 +325,27 @@ bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
         return true;
     }
     auto surface = chart::ChartSurface::make_line(*device, rasterizer, line_config(), 4096);
+    tessera::ui::Node root(1);
+    root.set_bounds({0, 0, static_cast<float>(kPanelWidth), static_cast<float>(kPanelHeight)});
+    tessera::ui::Node& node = root.add_child(std::make_unique<tessera::ui::Node>(2));
+    node.set_bounds({static_cast<float>(kLineX), static_cast<float>(kLineY),
+                     static_cast<float>(surface->width()), static_cast<float>(surface->height())});
+    tessera::ui::chart::ChartSurfaceHost host;
+    if (hosted && !expect(host.attach(node, *surface), "Vulkan hosted: the surface attaches")) {
+        return false;
+    }
     std::uint64_t index = 0;
     for (int i = 0; i < 5000; ++i) {
         feed(surface->series(), index, 1, 1.0 / 400.0);
-        if (surface->update().failed) {
+        if (hosted) {
+            if (host.tick(1.0 / 400.0, device.get()).failed != 0) {
+                return expect(false, "Vulkan hosted: the surface update failed");
+            }
+        } else if (surface->update().failed) {
             return expect(false, "Vulkan scene: the surface update failed");
         }
     }
-    if (!expect(surface->quads().count == 2, "Vulkan scene: the surface is scrolled")) {
+    if (!expect(surface->quads().count == 2, "the surface is scrolled")) {
         return false;
     }
     rhi::RenderTargetDesc target_desc;
@@ -346,8 +367,11 @@ bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
         const rhi::Rect box{static_cast<float>(kLineX), static_cast<float>(kLineY),
                             static_cast<float>(surface->width()),
                             static_cast<float>(surface->height())};
-        if (!expect(chart::paint_chart_surface(*surface, box, sink) == 2,
-                    "Vulkan scene: two quads painted")) {
+        tessera::rendering::RedrawPlan plan;
+        plan.full_redraw = true;
+        const std::size_t quads =
+            hosted ? host.paint(sink, &plan) : chart::paint_chart_surface(*surface, box, sink);
+        if (!expect(quads == 2, "two quads painted")) {
             return false;
         }
     }
@@ -373,8 +397,9 @@ bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
             }
         }
     }
-    return expect(worst <= 3,
-                  "Vulkan scene: ChartSurface painted through Batched2DSink equals the CPU line");
+    return expect(worst <= 3, hosted ? "Vulkan hosted: ChartSurfaceHost paint equals the CPU line"
+                                     : "Vulkan scene: ChartSurface painted through Batched2DSink "
+                                       "equals the CPU line");
 }
 #endif
 
@@ -422,7 +447,8 @@ int main(int argc, char** argv) {
     ok = check_golden("panel_scrolled", scrolled_image) && ok;
 #ifdef TESSERA_TEST_HAS_VULKAN
     ok = vulkan_matches_cpu(*rasterizer, scrolled_image) && ok;
-    ok = vulkan_scene_paint_matches_cpu(*rasterizer, scrolled_image) && ok;
+    ok = vulkan_scene_paint_matches_cpu(*rasterizer, scrolled_image, false) && ok;
+    ok = vulkan_scene_paint_matches_cpu(*rasterizer, scrolled_image, true) && ok;
 #endif
     return ok ? 0 : 1;
 }

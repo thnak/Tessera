@@ -29,7 +29,9 @@ set(_gallery_charts
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisX.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisY.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartGrid.tsx
-    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartLegend.tsx)
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartLegend.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/LineChart.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Sparkline.tsx)
 set(_gallery_foundations
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Heading.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/VisuallyHidden.tsx
@@ -119,6 +121,8 @@ set(_gallery_outputs
     ${_gallery_gen}/ChartAxisY.g.hpp ${_gallery_gen}/ChartAxisY.hpp ${_gallery_gen}/ChartAxisY.cpp
     ${_gallery_gen}/ChartGrid.g.hpp ${_gallery_gen}/ChartGrid.hpp ${_gallery_gen}/ChartGrid.cpp
     ${_gallery_gen}/ChartLegend.g.hpp ${_gallery_gen}/ChartLegend.hpp ${_gallery_gen}/ChartLegend.cpp
+    ${_gallery_gen}/LineChart.g.hpp ${_gallery_gen}/LineChart.hpp ${_gallery_gen}/LineChart.cpp
+    ${_gallery_gen}/Sparkline.g.hpp ${_gallery_gen}/Sparkline.hpp ${_gallery_gen}/Sparkline.cpp
     ${_gallery_gen}/FoundationsPage.g.hpp ${_gallery_gen}/FoundationsPage.hpp
     ${_gallery_gen}/FoundationsPage.cpp
     ${_gallery_gen}/Heading.g.hpp ${_gallery_gen}/Heading.hpp ${_gallery_gen}/Heading.cpp
@@ -181,6 +185,7 @@ add_custom_command(
             ${_gallery_gen}/src/ChartsPage.tsx ${_gallery_gen}/src/BarChart.tsx
             ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
+            ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
     DEPENDS tessera_codegen_cli ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
@@ -536,9 +541,9 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 440")
+            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 520")
     endforeach ()
-    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 440")
+    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 520")
     list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 520")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)

@@ -2695,6 +2695,12 @@ class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfac
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceAccessibility
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceUpdate
 
+header include/tessera/ui/chart/chart_surface_host.hpp
+class include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartSurfaceHost
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::rendering::RedrawPlan
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartHostConfig
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartHostTick
+
 header include/tessera/ui/chart/chart_surface_scene.hpp
 class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
@@ -4221,6 +4227,12 @@ prop packages/tessera-ui/IconButton.tsx IconButton.onPress
 prop packages/tessera-ui/IconButton.tsx IconButton.size
 prop packages/tessera-ui/IconButton.tsx IconButton.variant
 
+component packages/tessera-ui/LineChart.tsx LineChart
+prop packages/tessera-ui/LineChart.tsx LineChart.id
+prop packages/tessera-ui/LineChart.tsx LineChart.label
+prop packages/tessera-ui/LineChart.tsx LineChart.max
+prop packages/tessera-ui/LineChart.tsx LineChart.min
+
 component packages/tessera-ui/Link.tsx Link
 prop packages/tessera-ui/Link.tsx Link.children
 prop packages/tessera-ui/Link.tsx Link.disabled
@@ -4282,6 +4294,10 @@ component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
 
 component packages/tessera-ui/Spacer.tsx Spacer
+
+component packages/tessera-ui/Sparkline.tsx Sparkline
+prop packages/tessera-ui/Sparkline.tsx Sparkline.id
+prop packages/tessera-ui/Sparkline.tsx Sparkline.label
 
 component packages/tessera-ui/Spinner.tsx Spinner
 prop packages/tessera-ui/Spinner.tsx Spinner.label

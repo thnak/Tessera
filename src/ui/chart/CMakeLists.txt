@@ -18,6 +18,12 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi)
 
+# Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
+add_library(tessera_chart_host STATIC chart_surface_host.cpp)
+target_include_directories(tessera_chart_host PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_host PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_host PUBLIC tessera_chart tessera_scene)
+
 if (TESSERA_BUILD_TESTS)
     # This directory is added before the top-level enable_testing(); without it none of the chart
     # tests below were registered with ctest.
@@ -48,6 +54,14 @@ if (TESSERA_BUILD_TESTS)
         tessera_chart tessera_rhi_null tessera_accessibility tessera_scene)
     add_test(NAME chart_surface_scene COMMAND chart_surface_scene_tests)
 
+    # Host (#1097): per-tick update, damage, throttled accessibility, device-loss restore.
+    add_executable(chart_surface_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_surface_host_tests.cpp)
+    target_include_directories(chart_surface_host_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_surface_host_tests PRIVATE
+        tessera_chart_host tessera_rhi_null tessera_accessibility)
+    add_test(NAME chart_surface_host COMMAND chart_surface_host_tests)
+
     # Sparkline and Line pixels through ThorVG: band exactness, determinism, goldens and the
     # band-uploaded texture on Vulkan (lavapipe). Skips cleanly when ThorVG is compiled out.
     add_executable(chart_line_golden_tests
@@ -56,7 +70,7 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(chart_line_golden_tests PRIVATE
         TESSERA_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_line")
     target_link_libraries(chart_line_golden_tests PRIVATE
-        tessera_chart tessera_gpu tessera_golden tessera_stb)
+        tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
     if (TARGET tessera_rhi_vulkan)
         target_link_libraries(chart_line_golden_tests PRIVATE tessera_rhi_vulkan tessera_paint)
         target_compile_definitions(chart_line_golden_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
