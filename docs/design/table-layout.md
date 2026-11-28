@@ -153,7 +153,8 @@ The table interfaces (row and column counts and indices) are not modelled yet.
 ## 8. Not done
 
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049.
-What is left is tracked in the follow-up filed from #1049:
+What is left is tracked in #1049 (collapsed borders, `scope`, table interfaces) and #1066 (the wrapper
+box: caption and anonymous table):
 
 - **Per-edge collapsed-border resolution.** It needs one painter after every cell background: a cell
   that hides its losing side is covered by the next cell's background, so resolving per cell cannot
