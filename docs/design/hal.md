@@ -383,8 +383,18 @@ platform callback -> record raw event (no user code)
 
 Wayland rows are the #155 slice: window create/show/hide/close, the configure/ack handshake,
 compositor-owned resize, activated/suspended lifecycle, and a `VK_KHR_wayland_surface` present
-surface are implemented, and `wl_seat` pointer + keyboard keys normalize into the input queue
-(`window_wayland_seat.cpp`); xkbcommon text/layout, key repeat, `wl_touch`, cursor shape,
+surface are implemented, and `wl_seat` pointer + keyboard normalize into the input queue
+(`window_wayland_seat.cpp`). The keyboard compiles the compositor's keymap with xkbcommon
+(`window_wayland_xkb.cpp`): layout-level logical keys (a scancode with no `ui::KeyCode` on the
+layout, such as a Cyrillic letter, falls back to its QWERTY position so shortcuts survive), `Text`
+events with dead keys and Compose (`$XCOMPOSEFILE`, `~/.XCompose`, the locale table), none for
+Ctrl/Alt/Super chords, modifiers and group from `wl_keyboard.modifiers`, and a runtime keymap swap.
+Key repeat is client-side from `repeat_info` (`window_wayland_key_repeat.cpp`, a pure schedule on
+the steady clock; the window's pump queues due repeats and the wait wakes for the next one; modifiers
+and locks never repeat, focus loss cancels). libxkbcommon is optional at build time like libwayland
+(no keymap reading without it: evdev scancodes, no `Text`). The fake-compositor tests cover all of
+this; what needs a real compositor is the keymap a real seat sends, the user's real Compose table and
+the real `repeat_info` values, which stay a manual check (#1075). `wl_touch`, cursor shape,
 text-input-v3/IME, `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up
 items. The Wayland backend is optional at build time (`pkg-config` `wayland-client` +
 `wayland-protocols` + `wayland-scanner`) and selected per session: `WAYLAND_DISPLAY` picks Wayland,

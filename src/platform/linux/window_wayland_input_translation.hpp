@@ -7,10 +7,11 @@
 // unit-testable on every platform without a compositor. The seat translator
 // (window_wayland_seat.cpp) calls into these.
 //
-// Known limit: without xkbcommon the keymap fd is not interpreted, so keys are identified by their
-// evdev scancode (physical position on a QWERTY layout) and modifier masks assume the conventional
-// xkb real-modifier bit order every mainstream keymap uses. Layout-aware logical keys and typed
-// text are the xkbcommon follow-up.
+// These are the fallback rules: they apply when xkbcommon is absent or the compositor sent no
+// readable keymap (window_wayland_xkb.hpp). Keys are then identified by their evdev scancode
+// (physical position on a QWERTY layout) and modifier masks assume the conventional xkb
+// real-modifier bit order every mainstream keymap uses. With a keymap, xkbcommon decides both, and
+// key_from_evdev is only the fallback for a layout key that has no ui::KeyCode.
 
 #pragma once
 
