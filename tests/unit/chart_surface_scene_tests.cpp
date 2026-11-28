@@ -109,7 +109,8 @@ bool accessibility_reaches_the_tree() {
     root.set_bounds({0, 0, 200, 200});
     tessera::ui::Node& node = child(root, 2);
     node.set_bounds({0, 0, 64, 32});
-    bool ok = expect(chart::sync_chart_accessibility(node, *surface), "pairs are stored");
+    chart::ChartAccessibilityBinding binding;
+    bool ok = expect(binding.sync(node, *surface), "pairs are stored");
     StubStyles styles;
     tessera::ui::a11y::A11ySnapshot snapshot;
     (void)build(root, styles, snapshot);
@@ -126,9 +127,17 @@ bool accessibility_reaches_the_tree() {
     // Streaming changes the text; a re-sync replaces the pair instead of adding one.
     feed(surface->series(), index, 5, 0.0625);
     const std::size_t pairs = node.aria_attributes().size();
-    ok = expect(chart::sync_chart_accessibility(node, *surface) &&
-                    node.aria_attributes().size() == pairs,
+    ok = expect(binding.sync(node, *surface) && node.aria_attributes().size() == pairs,
                 "a re-sync replaces the pairs") &&
+         ok;
+    const auto again = [&] {
+        tessera::ui::a11y::A11ySnapshot next;
+        StubStyles more;
+        (void)build(root, more, next);
+        return next;
+    }();
+    ok = expect(tessera::ui::a11y::description_of(again.nodes[1]) == surface->accessibility().value,
+                "the tree follows the latest series text") &&
          ok;
     return ok;
 }

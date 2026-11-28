@@ -16,6 +16,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <span>
+#include <string>
 
 namespace tessera::ui::chart {
 
@@ -46,18 +47,35 @@ inline std::size_t paint_chart_surface(ChartSurface& surface, const rendering::r
     return quads.count;
 }
 
-// Maps accessibility() onto the node: role img, aria-label, and the generated value text as
-// aria-description (the a11y builder exposes no value for an image). Allocates, so call it when the
-// series changed in a way worth announcing, not per frame. False when the aria pair cap is hit.
-inline bool sync_chart_accessibility(Node& node, const ChartSurface& surface) {
-    const ChartSurfaceAccessibility a11y = surface.accessibility();
-    node.set_role(a11y.role);
-    bool ok = true;
-    if (!a11y.label.empty()) {
-        ok = node.set_aria("aria-label", a11y.label) && ok;
+// Maps accessibility() onto a node: role img, aria-label, and the generated value text as
+// aria-description (the builder exposes no value for an image). Node metadata is BORROWED
+// (node_metadata.hpp), so this binding owns the strings the node's pairs point at and must outlive
+// the node's use of them; it is neither copyable nor movable because the views point into it.
+// sync() allocates, so call it when the series changed in a way worth announcing, not per frame.
+class ChartAccessibilityBinding final {
+public:
+    ChartAccessibilityBinding() = default;
+    ChartAccessibilityBinding(const ChartAccessibilityBinding&) = delete;
+    ChartAccessibilityBinding& operator=(const ChartAccessibilityBinding&) = delete;
+
+    // False when the node's aria pair cap is hit.
+    bool sync(Node& node, const ChartSurface& surface) {
+        const ChartSurfaceAccessibility a11y = surface.accessibility();
+        label_ = a11y.label;
+        value_ = a11y.value;
+        // The role is a literal (static storage), unlike the strings above.
+        node.set_role("img");
+        bool ok = true;
+        if (!label_.empty()) {
+            ok = node.set_aria("aria-label", label_) && ok;
+        }
+        return node.set_aria("aria-description", value_) && ok;
     }
-    return node.set_aria("aria-description", a11y.value) && ok;
-}
+
+private:
+    std::string label_;
+    std::string value_;
+};
 
 // Device-loss wiring: after Device::recover() (or a replacement device) the owner calls this with
 // every live surface. Each gets a fresh texture and a full re-upload on its next update(). Returns

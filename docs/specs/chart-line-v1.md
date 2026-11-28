@@ -161,9 +161,11 @@ developer's C++ appends to. Design choices:
   cache recorder forwards it without recording (the texture is caller-owned and changes under a
   cache). No `PaintKind` was added, so `node.hpp`, damage and hit testing are untouched; the owner
   that holds the surface calls it from its own paint step.
-- **Accessibility.** `sync_chart_accessibility(node, surface)` sets `role="img"`, `aria-label` and
-  the generated value text as `aria-description` (the builder exposes no value for an image), so
-  the existing tree builder emits the chart with no change. Re-syncing replaces the pairs.
+- **Accessibility.** `ChartAccessibilityBinding::sync(node, surface)` sets `role="img"`, `aria-label`
+  and the generated value text as `aria-description` (the builder exposes no value for an image),
+  so the existing tree builder emits the chart with no change. Node metadata is borrowed, so the
+  binding owns the strings the pairs point at and must outlive the node's use of them. Re-syncing
+  replaces the pairs.
 - **Device loss.** `restore_chart_surfaces(device, surfaces)` runs after `Device::recover()` (or on a
   replacement device); it does nothing while the device is not `Ready`, else recreates every
   surface's texture so the next `update()` is a full upload.

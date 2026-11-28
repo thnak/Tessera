@@ -2680,9 +2680,9 @@ struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfa
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceUpdate
 
 header include/tessera/ui/chart/chart_surface_scene.hpp
+class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::restore_chart_surfaces
-function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::sync_chart_accessibility
 
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
