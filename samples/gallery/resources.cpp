@@ -32,11 +32,11 @@ std::optional<Resources> load_resources() {
     const auto range_css = read_file(TESSERA_GALLERY_RANGE_CSS);
     const auto progress_css = read_file(TESSERA_GALLERY_PROGRESS_CSS);
     const auto disclosure_css = read_file(TESSERA_GALLERY_DISCLOSURE_CSS);
-    // The display components (Badge, Divider, Card, Avatar, Skeleton, Spinner; issue #240) sit in
-    // one directory, so one define names them all.
+    // The display and foundations components (Badge ... Spinner, Heading/Spacer/Stack in
+    // layout.css, VisuallyHidden; issue #240) sit in one directory, so one define names them all.
     std::string display_css;
-    for (const char* name :
-         {"badge", "divider", "card", "avatar", "skeleton", "spinner", "chart"}) {
+    for (const char* name : {"badge", "divider", "card", "avatar", "skeleton", "spinner", "chart",
+                             "layout", "visually-hidden"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_DISPLAY_CSS_DIR) + "/" + name + ".css").c_str());
         if (!sheet) {

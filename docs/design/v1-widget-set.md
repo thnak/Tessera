@@ -21,7 +21,7 @@ comparison set shows, and one screen a stranger can build is the evidence the ar
 
 | Group | V1 | Status (2026-11-28) |
 |---|---|---|
-| Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer built** (#1063); Text is an intrinsic, VisuallyHidden not built |
+| Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer, VisuallyHidden built** (#1063, #240); Text stays an intrinsic |
 | Actions | Button, IconButton, Link | Button done; the rest not built |
 | Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox and Switch built**; TextInput/TextArea not built (primitives exist); Select blocked (section 4) |
 | Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063); ScrollView not built |
@@ -98,6 +98,19 @@ definition of done and the parity page from the farm plan.
   (`tests/golden/gallery/display_*.png`), `gallery_display_runtime` (roles, names, hidden boxes) and
   `library_controls_style` (tokens, rules). Not done: the Chrome parity twin for this page, and
   `Tabs` and `TextArea` polish (still open under #240).
+
+### Foundations slice (#240, tag m5-lib5)
+
+- `VisuallyHidden` (`visually-hidden.css`, part `tvh`): a 1 px clipped, transparent box that keeps its
+  text in the accessibility tree (no role, not hidden, not focusable). Heading, Spacer and Stack are
+  #1063's (`layout.css`); this slice adds Heading and Stack to the gallery. Spacer is left off the page: in a Stack its
+  `flex-grow` does not push siblings (the component host box sizes to its content), tracked in #1083.
+- Text decision: a library `Text` would shadow the intrinsic `<Text>` in every TSX file, so `Text`
+  stays the intrinsic and typography is `Heading` levels plus the theme's body and label tokens.
+- Gallery: the `foundations` page, goldens per theme and right-to-left
+  (`tests/golden/gallery/foundations_*.png`), `gallery_foundations_runtime` (heading levels, kept
+  text, class parts) and `library_controls_style`. Not done: ScrollView, Image, List, TextInput
+  inside `Field`, TextArea polish, Tooltip (ADR-081) and the Chrome parity twin (#1083).
 
 ## 6. Select: decision note (#1035)
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
-// The Switch, Checkbox, Radio and display (Badge, Divider, Card, Avatar, Skeleton, Spinner) looks
-// (issue #240): each stylesheet compiles with no diagnostics,
-// reads only tokens every Instrument theme defines, names no color literal (so every theme and the
+// The Switch, Checkbox, Radio, display (Badge, Divider, Card, Avatar, Skeleton, Spinner) and
+// VisuallyHidden looks (issue #240): each stylesheet compiles with no diagnostics, reads only
+// tokens every Instrument theme defines, names no color literal (so every theme and the
 // high-contrast theme restyle it), and has a rule for every class its component sets.
 
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -90,6 +90,7 @@ int main() {
          {".thd ", ".thd-1", ".thd-2", ".thd-3", ".tspc", ".tstk-column", ".tstk-row",
           ".tstk-gap-sm", ".tstk-gap-md", ".tstk-gap-lg", ".tstk-align-center"},
          6},
+        {"visually-hidden.css", {".tvh "}, 0},
         {"badge.css", {".tbdg ", ".tbdg-accent", ".tbdg-success", ".tbdg-warning", ".tbdg-danger"}},
         {"divider.css", {".tdiv ", ".tdiv-horizontal", ".tdiv-vertical"}, 3},
         {"card.css", {".tcard ", ".tcard-flat", ".tcard-title", ".tcard-body"}},
