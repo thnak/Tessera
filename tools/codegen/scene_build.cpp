@@ -40,7 +40,27 @@ namespace ir = tessera::compiler::ir;
 } // namespace
 
 namespace internal {
-bool seed_component_scope(const ir::Component& component, eval::Scope& scope, std::string& error) {
+namespace {
+// The store a component's `state` observable reads: the service the observable names is declared
+// with the generated class `tessera::store::<Name>`.
+const ir::Store* find_store(const ir::Component& component, const ir::IrModule& module,
+                            const ir::Observable& observable) {
+    for (const ir::Service& service : component.services) {
+        if (service.id != observable.service) {
+            continue;
+        }
+        for (const ir::Store& store : module.stores) {
+            if (service.type == "tessera::store::" + store.name) {
+                return &store;
+            }
+        }
+    }
+    return nullptr;
+}
+} // namespace
+
+bool seed_component_scope(const ir::Component& component, eval::Scope& scope, std::string& error,
+                          const ir::IrModule* module) {
     // The state cells first, in declaration order, from their initializers: a node expression reads
     // them through `state::<name>` (ir-v1 section 4), so the scope must exist before the walk. This
     // is the evaluator's `initial_scope()` rule (tests/parity/parity_runner.cpp), kept in step with
@@ -84,6 +104,26 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
             return false;
         }
     }
+    // A store observable (`useCart` of the zustand shim) reads the service's `state` member, which
+    // the generated class constructs from the store's initial record; the preview has no service,
+    // so it evaluates the same record (issue #1102). Other observables stay the host's to mock.
+    if (module != nullptr) {
+        for (const ir::Observable& observable : component.observables) {
+            if (observable.member != "state" || scope.find(observable.id) != scope.end()) {
+                continue;
+            }
+            const ir::Store* store = find_store(component, *module, observable);
+            if (store == nullptr || store->initial == nullptr) {
+                continue;
+            }
+            auto value = evaluator.evaluate(*store->initial, empty);
+            if (!value) {
+                error = observable.id + ": " + value.error().code + ": " + value.error().message;
+                return false;
+            }
+            scope[observable.id] = std::move(*value);
+        }
+    }
     // An `environment` hook value (docs/specs/jsx-subset-v1.md section 7.1, issue #692) is
     // engine-owned, so the preview seeds it with the same initial the generated base's field starts
     // at. The session overwrites it from the live viewport after the build, exactly as it does for
@@ -125,7 +165,7 @@ SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eva
     // A caller with no session keeps no instance state: the scopes live for this build only, so the
     // frames in the result must not be used after it returns.
     InstanceScopes local;
-    if (!internal::seed_component_scope(component, scope, result.error)) {
+    if (!internal::seed_component_scope(component, scope, result.error, module)) {
         return result;
     }
     if (pending != nullptr && pending->configured()) {

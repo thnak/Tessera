@@ -407,6 +407,7 @@ Outcome run_impl(const Options& options) {
     module.bindings = std::move(lowered_module.bindings);
     module.stylesheets = std::move(lowered_module.stylesheets);
     module.types = std::move(lowered_module.types);
+    module.stores = std::move(lowered_module.stores);
 
     if (!options.emit_library_cpp_path.empty()) {
         // The build-time library registry has no project: its ids come from the fixed library salt

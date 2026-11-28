@@ -36,6 +36,7 @@ add_library(tessera_codegen STATIC
     src/emit_schedule.cpp
     src/emit_observables.cpp
     src/emit_services.cpp
+    src/emit_store.cpp
     src/emit_behaviors.cpp
     src/emit_snapshot.cpp
     src/emit_resources.cpp
@@ -931,6 +932,37 @@ if (TESSERA_BUILD_TESTS)
                 add_test(NAME codegen_observable_tsx_runtime
                     COMMAND codegen_observable_tsx_runtime_tests)
 
+                # #1102, a zustand-shim store from TSX: the store's service class and a component that
+                # reads and drives it are compiled through the real front end into `CartStore.store.hpp`
+                # and `Badge.g.hpp`, then driven against a real UpdateScheduler.
+                add_executable(codegen_store_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_store_tsx_emit.cpp)
+                target_link_libraries(codegen_store_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_store_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_store_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_store_tsx_dir}/Badge.g.hpp
+                        ${_tessera_store_tsx_dir}/CartStore.store.hpp
+                        ${_tessera_store_tsx_dir}/demo_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_store_tsx_dir}
+                    COMMAND codegen_store_tsx_emit ${_tessera_store_tsx_dir}
+                    DEPENDS codegen_store_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_store_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_store_tsx_runtime_tests.cpp
+                    ${_tessera_store_tsx_dir}/Badge.g.hpp
+                    ${_tessera_store_tsx_dir}/CartStore.store.hpp
+                    ${_tessera_store_tsx_dir}/demo_types.hpp)
+                target_include_directories(codegen_store_tsx_runtime_tests PRIVATE
+                    ${_tessera_store_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/store_tsx)
+                target_link_libraries(codegen_store_tsx_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_store_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_store_tsx_runtime
+                    COMMAND codegen_store_tsx_runtime_tests)
+
                 # #1046, `t()` from TSX: a component that reads three messages through the
                 # `react-i18next` shim is compiled through the real front end into `Greeter.g.hpp`,
                 # then driven against a real `LocaleService` whose language the test switches.
@@ -1378,7 +1410,7 @@ if (TESSERA_BUILD_TESTS)
     foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
             scene_canvas_style scene_canvas_patch scene_canvas_patch_session scene_canvas_override
             scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change
-            scene_canvas_text scene_canvas_text_caret scene_canvas_motion)
+            scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store)
         add_executable(${_canvas_test}_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp

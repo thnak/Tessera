@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/ir/action.hpp"
 #include "tessera/compiler/ir/component.hpp"
+#include "tessera/compiler/ir/store.hpp"
 #include "tessera/compiler/ir/types.hpp"
 
 #include <cstdint>
@@ -66,6 +67,9 @@ struct IrModule {
     // Section 2.2 (ADR-051): the declared record types, sorted by name. Optional and additive: a
     // module with no records writes no `types` field and is byte-identical to the IR before it.
     std::vector<RecordType> types;
+    // Section 2.3 (issue #1102): the zustand-shim stores, sorted by name. Optional and additive: a
+    // module with no store writes no `stores` field and is byte-identical to the IR before it.
+    std::vector<Store> stores;
 };
 
 } // namespace tessera::compiler::ir

@@ -9,6 +9,7 @@
 #include "module_css.hpp"
 #include "node_lowering_internal.hpp"
 #include "record_internal.hpp"
+#include "store_lowering.hpp"
 #include "tessera/compiler/lowering/library_components.hpp"
 #include "type_scope.hpp"
 
@@ -543,6 +544,10 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
         finish(state, module_name, &types.table, &records, &collected->anonymous);
     if (!module) {
         return std::unexpected(NodeLoweringErrors{*state.error});
+    }
+    // Issue #1102: the zustand-shim stores of every file, against the record table.
+    if (auto error = internal::lower_stores(sources, records, module->stores)) {
+        return std::unexpected(NodeLoweringErrors{std::move(*error)});
     }
     return std::move(*module);
 }

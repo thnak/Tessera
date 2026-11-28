@@ -1,7 +1,7 @@
 # Store and i18n shims v1 (`zustand`, `react-i18next`, `i18next`)
 
 Status: draft; coverage tables, typings and diagnostics are implemented; the front end of the store
-shim (#1045) and the i18n lowering (#1046) are implemented, the generated C++ store service is not. Issue #550, ADR-058 section 5 step 3. Rationale:
+shim (#1045), the generated C++ store service (#1102) and the i18n lowering (#1046) are implemented. Issue #550, ADR-058 section 5 step 3. Rationale:
 [`design/store-i18n-shims.md`](../design/store-i18n-shims.md). Package layout, the coverage-table format
 and the `TESSERA_SHIM_*` diagnostics are those of [`router-shim-v1.md`](router-shim-v1.md) sections 1 and 2.
 
@@ -23,19 +23,22 @@ the TSX subset (`TESSERA_JSX_SUBSET_IMPORT`).
 
 Each name is **supported** (lowers today), **pending** (recognised; using it is
 `TESSERA_SHIM_PENDING` with the form to write meanwhile) or **unsupported**. Nothing is emulated.
-The `react-i18next`/`i18next` names of section 4 are **supported** (#1046). `create` is supported by the
-front end only: the lowering to IR is complete, the C++ class of the generated store service is not
-(design: [`store-i18n-shims.md`](../design/store-i18n-shims.md), "Store service"), so a project that
-compiles a store needs that class until #1102 lands.
+The `react-i18next`/`i18next` names of section 4 are **supported** (#1046). `create` is supported end to
+end (#1045, #1102): the IR carries the store in its `stores` list ([`ir-v1.md`](ir-v1.md) section 2.3),
+codegen writes the C++ class (`tessera::store::CartStore` in `CartStore.store.hpp`, next to the
+component headers), and the preview seeds the store's observable with its initial state. The
+composition root provides the store with `context.provide<tessera::store::CartStore>(store)`, built
+from the window's `UpdateScheduler`. A store used from another file than the one declaring it is still
+open (#1113; field-level selectors #1114; an aliased `create` import #1115).
 
 ## 3. `zustand` coverage table
 
 | Name | Status | Form | Lowering |
 |---|---|---|---|
-| `create` | supported, front end (#1045) | `create<T>()((set, get) => ({ ... }))`, curried, `T` a record type; state fields and action fields | a generated store service over `Observable<T>` |
+| `create` | supported (#1045, #1102) | `create<T>()((set, get) => ({ ... }))`, curried, `T` a record type; state fields and action fields | a generated store service over `Observable<T>`: an IR `stores` entry and a C++ class |
 | the hook `useX(selector)` | supported, front end (#1045) | selector is `(s) => s.a.b`, a field path | render-time read of one field, dependency known at compile time |
-| `set(partial)`, `set((s) => partial)` | supported, front end (#1045) | inside an action | record update on the observable |
-| `get()` | supported, front end (#1045) | inside an action | read of the observable |
+| `set(partial)`, `set((s) => partial)` | supported (#1045, #1102) | inside an action | the generated method assigns the written members of a copy of the state and sets the observable once per `set` |
+| `get()` | supported (#1045, #1102) | inside an action | read of the state as it is when the `set` runs |
 | `createStore`, `useStore` | unsupported | use `create` | none |
 | `shallow`, `useShallow` | unsupported | selectors compare by value | none |
 | `persist`, `devtools`, `immer`, `subscribeWithSelector` (any other export) | unsupported | Storage service; devtools protocol; none | none |
@@ -100,4 +103,6 @@ i18n API (`useTranslation`, `t` with values and `count`, aliases, `changeLanguag
 effect, the IR validation, the evaluator and the generated base) and one case per rejected form;
 `codegen_i18n_tsx_runtime` compiles the generated base and switches a real `LocaleService`'s language.
 `tests/unit/shim_store_tests.cpp` covers the store declaration, both selector forms, the lowering to a
-service requirement and an observable, and every rejected form.
+service requirement and an observable, the IR `stores` list and its generated header, and every
+rejected form; `codegen_store_tsx_runtime` compiles the generated class and a component against a real
+`UpdateScheduler` and drives the actions; `scene_canvas_store` checks the preview's seeded state.

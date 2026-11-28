@@ -93,11 +93,33 @@ reading the state, the parameters and `get()`. Anything else is `TESSERA_SHIM_FO
 field path (`s.a.b`) or a whole action; the whole state, a computed selector, a store hook in a
 handler, an effect or a custom hook is `TESSERA_SHIM_FORM`.
 
-Not in this slice, tracked in the follow-up issue: the **C++ store service** (the class named by
-`tessera::store::CartStore` in `tessera_store/CartStore.hpp`: an `Observable<Cart>` seeded with the
-initial values and one method per action applying the `set` partials) needs an IR `stores` list,
-codegen and the evaluator seeding (`ir-v1.md` change); and a store used from another file than the
-one that declares it (the import must resolve to the store declaration).
+### The generated class (#1102)
+
+The shim pass also leaves, per action, the `set` calls in source order, with every `get()` replaced by
+the name of the state; and the seed object of the field values. Lowering (`store_lowering.cpp`) turns
+them into the IR `stores` entry ([`ir-v1.md`](../specs/ir-v1.md) section 2.3): the seed is a `record`
+expression of the declared record; each `set` is the written members of its partial as ordinary pure
+expressions, where `state` (`state.count`) and the parameters are action locals. The record lowerer
+does the member checks, so an unknown member or a seed that leaves a member out is
+`TESSERA_IR_RECORD_VALUE` and a name that is neither is `TESSERA_IR_UNRESOLVED`.
+
+Codegen (`emit_store.cpp`) writes one flat header per store, `CartStore.store.hpp` (generated paths
+have no directory), declaring `tessera::store::CartStore`: `kServiceId`, an
+`Observable<Cart>` seeded from the record, `state()` (the accessor the derived manifest names) and one
+void method per action. A `set` copies the state, assigns the written members from expressions over the
+state as it was before the call, and calls `Observable::set`, so the existing coalescing (one
+notification per flush, nothing for an unchanged value) applies; a second `set` of the same action reads
+what the first left. The class is registered like any service
+(`context.provide<tessera::store::CartStore>(store)`), and a component that requires it includes the
+header through the service's `header`, so it builds with no `ui/services.json` entry.
+
+The preview has no service, so `seed_component_scope` evaluates the store's seed record into the
+component's `obs::` entry for the `state` observable; the first frame shows the initial state, and an
+action in the preview is a service call the host mocks, as for any service.
+
+Still open, each its own issue: a store used from another file than the one that declares it (the
+import must resolve to the store declaration, #1113), field-level selectors (#1114) and the
+aliased `create` import (#1115).
 
 ## What this slice ships
 
