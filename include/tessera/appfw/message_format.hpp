@@ -3,10 +3,11 @@
 // The ICU MessageFormat slice of the i18n module (docs/specs/i18n-v1.md section 2; issues #195 and
 // #1046; design in docs/design/message-format.md).
 //
-// A pattern is parsed once into a small tree (`ParsedMessage::parse`, run by `MessageCatalog::create`
-// so a malformed pattern is a build-time error, section 8.1) and formatted any number of times from
-// that tree with no re-parsing. Formatting is a pure function of (pattern, locale language,
-// arguments): no OS locale, no clock, no ICU data pack, so it is deterministic on every machine.
+// A pattern is parsed once into a small tree (`ParsedMessage::parse`, run by
+// `MessageCatalog::create` so a malformed pattern is a build-time error, section 8.1) and formatted
+// any number of times from that tree with no re-parsing. Formatting is a pure function of (pattern,
+// locale language, arguments): no OS locale, no clock, no ICU data pack, so it is deterministic on
+// every machine.
 //
 // Subset, stated because "ICU MessageFormat" is larger than this: simple arguments `{name}`,
 // `{n, number}` (locale-independent digits, no grouping), `plural` with `=N` exact matches,

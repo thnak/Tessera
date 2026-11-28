@@ -5,7 +5,6 @@
 // catalog/service wiring. Deterministic: explicit patterns and arguments, no ICU data, no locale.
 
 #include "appfw_i18n_test_support.hpp"
-
 #include "tessera/appfw/message_format.hpp"
 #include "tessera/appfw/plural_rules.hpp"
 
@@ -20,20 +19,20 @@ namespace {
 using tessera::appfw::MessageArgument;
 using tessera::appfw::MessageErrorCode;
 using tessera::appfw::ParsedMessage;
-using tessera::appfw::PluralCategory;
 using tessera::appfw::plural_category;
+using tessera::appfw::PluralCategory;
 
 std::string render(std::string_view pattern, std::string_view locale,
                    std::vector<MessageArgument> arguments = {}) {
     auto parsed = ParsedMessage::parse(pattern);
     if (!parsed) {
-        return "<parse error: " + std::string(tessera::appfw::message_error_name(parsed.error().code)) +
-               ">";
+        return "<parse error: " +
+               std::string(tessera::appfw::message_error_name(parsed.error().code)) + ">";
     }
     auto text = parsed->format(locale, arguments);
     if (!text) {
-        return "<format error: " + std::string(tessera::appfw::message_error_name(text.error().code)) +
-               ">";
+        return "<format error: " +
+               std::string(tessera::appfw::message_error_name(text.error().code)) + ">";
     }
     return *text;
 }
@@ -52,10 +51,11 @@ void arguments_and_literals() {
     expect(!ParsedMessage::parse("Hi {name}")->is_literal(), "an argument pattern is not literal");
     expect(render("Hello, {name}!", "en", {{"name", std::string_view("Ada")}}) == "Hello, Ada!",
            "a string argument is substituted");
-    expect(render("{n} of {total}", "en",
-                  {{"n", std::int64_t{3}}, {"total", std::int64_t{10}}}) == "3 of 10",
+    expect(render("{n} of {total}", "en", {{"n", std::int64_t{3}}, {"total", std::int64_t{10}}}) ==
+               "3 of 10",
            "integer arguments print as digits");
-    expect(render("{ x }", "en", {{"x", 2.5}}) == "2.5", "a double prints shortest and spaced names work");
+    expect(render("{ x }", "en", {{"x", 2.5}}) == "2.5",
+           "a double prints shortest and spaced names work");
     expect(render("{n, number}", "de", {{"n", 4.0}}) == "4", "number is locale independent");
     expect(render("{a}{b}", "en", {{"a", std::int64_t{1}}, {"b", std::string_view("x")}}) == "1x",
            "adjacent arguments");
@@ -76,8 +76,8 @@ void plural_forms() {
            "an exact branch wins regardless of order");
 
     // offset: the keyword uses n - offset, =N uses n, # prints n - offset.
-    const std::string_view guests =
-        "{n, plural, offset:1 =0 {nobody} =1 {just you} one {you and # other} other {you and # others}}";
+    const std::string_view guests = "{n, plural, offset:1 =0 {nobody} =1 {just you} one {you and # "
+                                    "other} other {you and # others}}";
     expect(render(guests, "en", {{"n", std::int64_t{0}}}) == "nobody", "offset: exact 0");
     expect(render(guests, "en", {{"n", std::int64_t{1}}}) == "just you", "offset: exact 1");
     expect(render(guests, "en", {{"n", std::int64_t{2}}}) == "you and 1 other", "offset: one");
@@ -99,8 +99,7 @@ void plural_forms() {
 }
 
 void ordinals_and_select() {
-    const std::string_view place =
-        "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
+    const std::string_view place = "{n, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}";
     const auto at = [&](std::int64_t n) { return render(place, "en", {{"n", n}}); };
     expect(at(1) == "1st" && at(2) == "2nd" && at(3) == "3rd" && at(4) == "4th", "en ordinals");
     expect(at(11) == "11th" && at(12) == "12th" && at(13) == "13th", "teens are th");
@@ -255,7 +254,8 @@ void catalog_and_service() {
     Harness harness;
     expect(harness.service.format("orders.title", {}) == "Orders", "service literal in en");
     harness.service.set_requests({"de"});
-    expect(harness.service.format("orders.title", {}) == "Bestellungen", "service follows the epoch");
+    expect(harness.service.format("orders.title", {}) == "Bestellungen",
+           "service follows the epoch");
 }
 
 } // namespace

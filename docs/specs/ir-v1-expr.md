@@ -25,6 +25,7 @@ V1 expressions are pure and statically analyzable:
 | `coalesce` | `{ "kind": "coalesce", "value": Expr, "fallback": Expr }` | `a ?? b` over an `optional<T>` (ADR-066 item 1); the result is the optional's inner type |
 | `listFilter` | `{ "kind": "listFilter", "item": "row", "list": Expr, "predicate": Expr }` | `list.filter(item => <bool>)` (ADR-066 item 3); the result is a list of the same element type |
 | `listSlice` | `{ "kind": "listSlice", "list": Expr, "bounds": [Expr] }` | `list.slice(start[, end])` (ADR-066 item 3); both bounds are clamped to the list |
+| `message` | `{ "kind": "message", "id": "orders.count", "args": [{ "name": "count", "value": Expr }] }` | catalog message read (issue #1046, [`message-format.md`](../design/message-format.md)); the result is a string that depends on the locale epoch. `id` is non-empty, argument names are distinct one-word names, values are expressions. Additive and optional, `irVersion` stays `1`. Codegen and the pure evaluator reject it until the locale-service binding lands |
 | `recordUpdate` | `{ "kind": "recordUpdate", "type": "Size", "base": "state::size", "fields": [{ "name": "w", "value": Expr }] }` | `{ ...record, field: value }` (ADR-066 item 3, ADR-051); an omitted member keeps the base's value |
 
 Rejected: member access on arbitrary objects, array indexing except list items, assignments,

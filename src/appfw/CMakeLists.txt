@@ -80,6 +80,7 @@ add_library(tessera_appfw_i18n STATIC
     i18n_service.cpp
     i18n_text.cpp
     message_format.cpp
+    message_format_apply.cpp
     plural_rules.cpp)
 
 target_include_directories(tessera_appfw_i18n PUBLIC

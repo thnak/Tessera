@@ -138,7 +138,7 @@ const MessageCatalog::Entry* MessageCatalog::find(std::string_view id,
 }
 
 const MessageCatalog::Entry* MessageCatalog::resolve(std::string_view id,
-                                                    std::string_view resolved_locale) const {
+                                                     std::string_view resolved_locale) const {
     const Chain chain = chain_for(resolved_locale);
     for (std::size_t index = 0; index < chain.count; ++index) {
         const Entry* entry = find(id, chain.steps[index]);

@@ -41,6 +41,10 @@ enum class ExprKind : std::uint8_t {
     // `{ ...record, field: value }` (ADR-066 item 3, ADR-051): `type` is the declared record name,
     // `id` the base record's ref id, and `fields` the written members. The result is the record.
     RecordUpdate,
+    // A catalog message read (issue #1046, docs/design/message-format.md section 5): `id` is the
+    // stable message id and `fields` the named arguments of its ICU MessageFormat pattern. The
+    // result is a string that depends on the locale epoch.
+    Message,
 };
 
 struct Null {};
@@ -107,6 +111,9 @@ ExprPtr make_list_slice(ExprPtr list, std::vector<ExprPtr> bounds);
 // `{ ...record, field: value }` (ADR-066 item 3): the declared record name, the base record's ref
 // id, and the written members in member order.
 ExprPtr make_record_update(std::string type, std::string base, std::vector<RecordField> fields);
+
+// A catalog message read: the message id and one named argument per placeholder value.
+ExprPtr make_message(std::string id, std::vector<RecordField> arguments);
 
 TemplatePart text_part(std::string text);
 TemplatePart expr_part(ExprPtr expr);

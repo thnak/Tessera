@@ -374,6 +374,50 @@ void test_validator_new_invariants() {
     }
 }
 
+void test_message_read_validation() {
+    const auto message = [](std::vector<ir::RecordField> args) {
+        return ir::make_message("orders.count", std::move(args));
+    };
+    const auto field = [](std::string name, ir::ExprPtr value) {
+        return ir::RecordField{std::move(name), std::move(value)};
+    };
+    {
+        ir::IrModule module = make_valid_module();
+        std::vector<ir::RecordField> args;
+        args.push_back(field("count", ir::make_literal(std::int64_t{3})));
+        label(module).text = message(std::move(args));
+        check_eq(codes_of(module), "", "a message read with a literal argument is valid");
+    }
+    {
+        ir::IrModule module = make_valid_module();
+        label(module).text = ir::make_message("", {});
+        check(contains_code(codes_of(module), kMalformed), "a message needs an id");
+    }
+    {
+        ir::IrModule module = make_valid_module();
+        std::vector<ir::RecordField> args;
+        args.push_back(field("n", ir::make_literal(std::int64_t{1})));
+        args.push_back(field("n", ir::make_literal(std::int64_t{2})));
+        label(module).text = message(std::move(args));
+        check(contains_code(codes_of(module), kMalformed), "a duplicate argument name");
+    }
+    {
+        ir::IrModule module = make_valid_module();
+        std::vector<ir::RecordField> args;
+        args.push_back(field("a b", ir::make_literal(std::int64_t{1})));
+        label(module).text = message(std::move(args));
+        check(contains_code(codes_of(module), kMalformed), "an argument name is one word");
+    }
+    {
+        ir::IrModule module = make_valid_module();
+        std::vector<ir::RecordField> args;
+        args.push_back(field("n", ir::make_ref("state::missing")));
+        label(module).text = message(std::move(args));
+        check(contains_code(codes_of(module), "TESSERA_IR_UNRESOLVED;"),
+              "an argument value is validated like any expression");
+    }
+}
+
 void test_component_slot_children_are_valid() {
     ir::IrModule module = make_valid_module();
     ir::Node child;
@@ -438,6 +482,7 @@ int main() {
     test_round_trip();
     test_writer_covers_slice_constructs();
     test_validator_new_invariants();
+    test_message_read_validation();
     test_component_slot_children_are_valid();
     test_binding_kind_invariants();
     test_valid_module_is_clean();

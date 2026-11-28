@@ -231,6 +231,30 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
             require_expr(context, scope, locals, operand.get(), where, "a slice operand");
         }
         break;
+    case ExprKind::Message: {
+        // Issue #1046: a catalog read. The id must be written, argument names must be distinct
+        // identifiers (they are the pattern's placeholder names) and each value a valid expression.
+        // Whether the id is in the catalog is a project-level check, not an IR one.
+        if (expr->id.empty()) {
+            context.report("TESSERA_IR_MALFORMED", "a message read needs a message id", where);
+        }
+        for (std::size_t i = 0; i < expr->fields.size(); ++i) {
+            const RecordField& field = expr->fields[i];
+            if (field.name.empty() || field.name.find_first_of(" \t\n\r,{}") != std::string::npos) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a message argument name must be a non-empty word", where);
+            }
+            for (std::size_t j = 0; j < i; ++j) {
+                if (expr->fields[j].name == field.name) {
+                    context.report("TESSERA_IR_MALFORMED",
+                                   "message argument `" + field.name + "` is written twice", where);
+                    break;
+                }
+            }
+            require_expr(context, scope, locals, field.value.get(), where, "a message argument");
+        }
+        break;
+    }
     case ExprKind::RecordUpdate:
         // ADR-066 item 3: `{ ...record, field: value }`. The base is a ref id, so it must resolve;
         // the fields are checked against the record type like a record value's.

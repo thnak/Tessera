@@ -75,4 +75,4 @@ at conversion time (shim design), so one engine suffices.
 
 `tests/unit/appfw_i18n_format_tests.cpp` (in `appfw_i18n`): arguments, plural/ordinal/select, offset,
 exact-over-keyword, nesting, apostrophes, every parse error code, format errors, per-language
-categories, catalog and service wiring. IR: `tests/unit/ir_message_tests.cpp`.
+categories, catalog and service wiring. IR: `test_message_read_validation` in `tests/unit/ir_construct_tests.cpp` and `test_message_expression` in `tests/unit/ir_json_tests.cpp`; the evaluator refusal in `tests/unit/ir_eval_tests.cpp`. The codegen refusal is a single `fail` in `emit_expr` and has no unit seam of its own (no existing test drives `emit_expr` for the sibling kinds either).

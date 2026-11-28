@@ -95,8 +95,7 @@ PluralCategory cardinal(std::string_view language, double n, std::int64_t i,
     return PluralCategory::Other;
 }
 
-PluralCategory ordinal_category(std::string_view language, std::int64_t i,
-                                bool integral) noexcept {
+PluralCategory ordinal_category(std::string_view language, std::int64_t i, bool integral) noexcept {
     if (language != "en" || !integral) {
         return PluralCategory::Other;
     }
