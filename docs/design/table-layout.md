@@ -148,10 +148,20 @@ The table interfaces (row and column counts and indices) are not modelled yet.
 | `table_gap` | baseline alignment of cells (#1049) |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
 | `a11y_table`, `a11y_atspi_mapping`, `a11y_uia_mapping` | roles in the snapshot and the platform maps |
-| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption) |
+| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption, baseline alignment) |
 
 ## 8. Not done
 
-Tracked in #1049: per-edge collapsed-border conflict resolution and single painting,
-a caption outside the table border, the anonymous table wrapper for stray `table-*` boxes, baseline
-alignment, `rowheader`/`scope` and `rowgroup` roles, and the AT-SPI/UIA table interfaces.
+Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049.
+What is left is tracked in the follow-up filed from #1049:
+
+- **Per-edge collapsed-border resolution.** It needs one painter after every cell background: a cell
+  that hides its losing side is covered by the next cell's background, so resolving per cell cannot
+  work. The table has to paint the resolved grid lines itself, from the segments the engine's model
+  already knows; that needs a way to hand them from layout to the table node's paint.
+- **Caption outside the table border**, which needs a wrapper box (a second node) because the table is
+  one Yoga leaf whose border and background belong to the whole box.
+- **The anonymous table wrapper** for stray `table-*` boxes, which has the same wrapper-box need and
+  touches the cold, retained and scheduled layout paths.
+- `th scope` (still rejected; `role="rowheader"` works) and the AT-SPI/UIA table interfaces (row and
+  column counts, indices, spans).
