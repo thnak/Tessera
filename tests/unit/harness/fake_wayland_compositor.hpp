@@ -9,6 +9,8 @@
 
 #pragma once
 
+#include "fake_wayland_seat.hpp"
+
 #include <array>
 #include <atomic>
 #include <cstdint>
@@ -72,6 +74,7 @@ public:
         : specs_(outputs),
           entered_(entered) {
         display_ = wl_display_create();
+        seat_ = std::make_unique<FakeSeat>(display_);
         loop_ = wl_display_get_event_loop(display_);
         socket_ok_ = wl_display_add_socket(display_, socket) == 0;
         output_resources_.assign(outputs.size(), nullptr);
@@ -88,10 +91,12 @@ public:
         wl_global_create(display_, &wl_compositor_interface, 4, this,
                          &FakeCompositor::bind_compositor);
         wl_global_create(display_, &xdg_wm_base_interface, 1, this, &FakeCompositor::bind_wm_base);
+        wl_global_create(display_, &wl_seat_interface, 5, seat_.get(), &FakeSeat::bind);
         g_compositor = this;
         thread_ = std::thread([this] {
             while (!stop_.load()) {
                 wl_event_loop_dispatch(loop_, 5);
+                seat_->run_commands();
                 apply_pending_move();
                 apply_pending_reconfigure();
                 apply_pending_removal();
@@ -111,6 +116,12 @@ public:
     // `subpixels` is the wire value each advertised wl_output reports, one output per entry.
     FakeCompositor(const std::vector<std::uint32_t>& subpixels, int entered, const char* socket)
         : FakeCompositor(specs_from(subpixels), entered, socket) {}
+
+    // The wl_seat the window binds: commands for pointer/keyboard events (see
+    // fake_wayland_seat.hpp).
+    FakeSeat& seat() {
+        return *seat_;
+    }
 
     [[nodiscard]] bool ok() const {
         return socket_ok_;
@@ -223,6 +234,7 @@ private:
         state->configured = true;
         FakeCompositor& self = *g_compositor;
         self.surface_ = state->surface;
+        self.seat_->set_surface(state->surface);
         if (self.entered_ >= 0) {
             self.current_ = self.entered_;
             wl_resource_post_event(state->surface, WL_SURFACE_ENTER,
@@ -339,6 +351,7 @@ private:
     int entered_ = -1;
     int current_ = -1;
     bool socket_ok_ = false;
+    std::unique_ptr<FakeSeat> seat_;
 };
 
 } // namespace fake_wayland

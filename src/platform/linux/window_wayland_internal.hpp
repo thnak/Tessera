@@ -21,6 +21,7 @@
 #pragma once
 
 #include "window_wayland_output.hpp"
+#include "window_wayland_seat.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -105,6 +106,14 @@ public:
         return outputs_.displays(out);
     }
 
+    // The seat input translator; the window installs its queue here.
+    [[nodiscard]] WaylandSeat& seat() noexcept {
+        return seat_;
+    }
+    [[nodiscard]] const WaylandSeat& seat() const noexcept {
+        return seat_;
+    }
+
     // Destroys the role stack and the globals in the documented teardown order (toplevel,
     // xdg_surface, wl_surface, compositor, wm_base, registry). Safe to call twice and safe on a
     // partially created stack.
@@ -128,6 +137,7 @@ private:
     xdg_surface* xdg_surface_ = nullptr;
     xdg_toplevel* toplevel_ = nullptr;
     WaylandOutputs outputs_;
+    WaylandSeat seat_;
     // The configure sequence being collected: xdg_toplevel.configure fills it, the following
     // xdg_surface.configure acks and publishes it into `state_`.
     WaylandConfigureState pending_;

@@ -383,8 +383,9 @@ platform callback -> record raw event (no user code)
 
 Wayland rows are the #155 slice: window create/show/hide/close, the configure/ack handshake,
 compositor-owned resize, activated/suspended lifecycle, and a `VK_KHR_wayland_surface` present
-surface are implemented; input (`wl_seat`), text-input-v3/IME, display topology/refresh
-(`wl_output`, `wp_presentation`), fractional scale, `xdg-decoration` and popups are follow-up
+surface are implemented, and `wl_seat` pointer + keyboard keys normalize into the input queue
+(`window_wayland_seat.cpp`); xkbcommon text/layout, key repeat, `wl_touch`, cursor shape,
+text-input-v3/IME, `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up
 items. The Wayland backend is optional at build time (`pkg-config` `wayland-client` +
 `wayland-protocols` + `wayland-scanner`) and selected per session: `WAYLAND_DISPLAY` picks Wayland,
 `DISPLAY` alone keeps X11 exactly as before.
@@ -474,11 +475,21 @@ See [`window-resize.md`](window-resize.md) for the state machine and
   `Window::close()`. The presentation half is `VK_KHR_wayland_surface`: the swapchain builds
   `VkWaylandSurfaceCreateInfoKHR` from `native_handle()` (`wl_display*` + `wl_surface*`) and
   presents through the same bounded acquire/present path as X11. Deliberately not in this slice:
-  input, text-input-v3/IME, fractional scale, decorations, popups and a Wayland full-screen
+  xkbcommon text, key repeat, touch, cursor shape, text-input-v3/IME, fractional scale,
+  decorations, popups and a Wayland full-screen
   request (`supports_fullscreen()` stays false; a compositor-initiated fullscreen is still reported
   through the metrics). Tests: `window_wayland` (window only, skips without a compositor) and
   `vulkan_swapchain_wayland` (window + Vulkan present, skips without a compositor/device/surface
   extension; verified headless under weston + lavapipe).
+- Wayland input: the shell binds the first `wl_seat` (version <= 5) and follows its capabilities at
+  runtime. `wl_pointer` enter/motion/button/axis become `PointerMove`/`PointerDown`/`PointerUp`/`Wheel`
+  (axis units / 10 = notches, web sign; leaving with a button down is `PointerCancel`), and
+  `wl_keyboard` enter/leave/key/modifiers become `Focus`/`Blur`/`KeyDown`/`KeyUp`. Without
+  xkbcommon the keymap fd is closed unread: keys are evdev scancodes at QWERTY positions and the
+  modifier mask uses the conventional xkb bit order, so no `Text` is produced yet. Pure rules:
+  `window_wayland_input_translation.cpp` (`wayland_input_translation` test, runs everywhere);
+  protocol path: `window_wayland_input` against the in-process fake compositor in
+  `tests/unit/harness/fake_wayland_compositor.hpp`.
 - Full-screen and the custom-caption seam (issue #232) are implemented on Win32 and X11.
   `include/tessera/hal/fullscreen.hpp` is the platform-neutral `FullscreenState` bookkeeping (a
   repeated request is a no-op, the pre-enter outer bounds are recorded once and consumed on exit, a
