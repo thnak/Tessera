@@ -257,6 +257,34 @@ bool caption_outside_border() {
            expect(box_is(result, 221, 5, 17, 100, 30), "cell inside border and padding");
 }
 
+bool height_excludes_captions() {
+    // CSS 17.4: `height` is the table box's; the wrapper adds the captions on top.
+    const auto build = [](const char* extra_name, const char* extra_value) {
+        LayoutInput table = node(200, {{"display", "table"},
+                                       {"height", "80px"},
+                                       {"padding-top", "3px"},
+                                       {"padding-bottom", "3px"},
+                                       {extra_name, extra_value}});
+        table.children.push_back(node(210, {{"display", "table-caption"}, {"height", "12px"}}));
+        table.children.push_back(node(
+            230, {{"display", "table-caption"}, {"height", "8px"}, {"caption-side", "bottom"}}));
+        table.children.push_back(row(220, {cell(221, "100px", "30px")}));
+        return wrap(std::move(table));
+    };
+    const LayoutResult plain = run(build("x-none", "0"));
+    // Content box: 80 + 6 padding; the row fills the content height.
+    const bool plain_ok =
+        expect(box_is(plain, 200, 0, 12, 100, 86), "table box is height + padding, no captions") &&
+        expect(box_is(plain, 210, 0, 0, 100, 12), "top caption above") &&
+        expect(box_is(plain, 230, 0, 98, 100, 8), "bottom caption below the table box") &&
+        expect(box_is(plain, 221, 0, 15, 100, 80), "row fills the authored height");
+    const LayoutResult border_box = run(build("box-sizing", "border-box"));
+    return plain_ok &&
+           expect(box_is(border_box, 200, 0, 12, 100, 80), "border-box height is the table box") &&
+           expect(box_is(border_box, 230, 0, 92, 100, 8), "bottom caption after the table box") &&
+           expect(box_is(border_box, 221, 0, 15, 100, 74), "row fills the content box");
+}
+
 bool widths() {
     // A definite table width is shared by content-less columns equally.
     LayoutInput table = node(100, {{"display", "table"}, {"width", "300px"}});
@@ -443,8 +471,8 @@ bool signature_covers_spans() {
 
 int main() {
     const bool ok = auto_layout_and_spacing() && spans() && groups_and_captions() && widths() &&
-                    fixed_layout() && caption_outside_border() && anonymous_table_wrapper() &&
-                    collapse() && direction_and_alignment() && structure() &&
-                    signature_covers_spans();
+                    fixed_layout() && caption_outside_border() && height_excludes_captions() &&
+                    anonymous_table_wrapper() && collapse() && direction_and_alignment() &&
+                    structure() && signature_covers_spans();
     return ok ? 0 : 1;
 }

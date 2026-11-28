@@ -164,8 +164,9 @@ void TableEngine::size_rows(const GridContentBox& content) {
             heights.push_back(&row.height);
             total += row.height;
         }
-        if (content.height > total) {
-            spread(heights, content.height - total);
+        const float wanted = content.height + (content.height_excludes_captions ? captions : 0.0f);
+        if (wanted > total) {
+            spread(heights, wanted - total);
         }
     }
 }

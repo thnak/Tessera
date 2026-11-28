@@ -382,8 +382,13 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
 
     apply_dimension(node, style, "width", viewport, YGNodeStyleSetWidth, YGNodeStyleSetWidthPercent,
                     YGNodeStyleSetWidthAuto);
-    apply_dimension(node, style, "height", viewport, YGNodeStyleSetHeight,
-                    YGNodeStyleSetHeightPercent, YGNodeStyleSetHeightAuto);
+    if (table_declared_content_height(style, viewport) >= 0.0f) {
+        // The measure callback sizes the wrapper as this height plus the captions.
+        YGNodeStyleSetHeightAuto(node);
+    } else {
+        apply_dimension(node, style, "height", viewport, YGNodeStyleSetHeight,
+                        YGNodeStyleSetHeightPercent, YGNodeStyleSetHeightAuto);
+    }
     apply_size_containment(node, style, box_sizing);
     apply_dimension(node, style, "min-width", viewport, YGNodeStyleSetMinWidth,
                     YGNodeStyleSetMinWidthPercent, nullptr);

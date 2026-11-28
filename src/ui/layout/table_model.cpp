@@ -49,6 +49,29 @@ bool is_table_container(const style::ComputedStyle& style) {
            is_keyword(style.find("display"), "inline-table");
 }
 
+float table_declared_content_height(const style::ComputedStyle& style,
+                                    const LayoutViewport& viewport) {
+    if (!is_table_container(style)) {
+        return -1.0f;
+    }
+    const std::string* value = computed_property(style, "height");
+    if (value == nullptr) {
+        return -1.0f;
+    }
+    const LayoutViewport element = with_element_font_size(viewport, style);
+    const Length length = parse_length(*value, element);
+    if (length.kind != Length::Kind::Points) {
+        return -1.0f;
+    }
+    float height = std::max(0.0f, length.value);
+    if (is_keyword(computed_property(style, "box-sizing"), "border-box")) {
+        height -= px_value(style, "padding-top", element) +
+                  px_value(style, "padding-bottom", element) + table_border_px(style, 1, element) +
+                  table_border_px(style, 3, element);
+    }
+    return std::max(0.0f, height);
+}
+
 TableEngine::TableEngine(const LayoutInput& container, const LayoutViewport& viewport,
                          const GridItemLayouter& layouter)
     : container_(container),
