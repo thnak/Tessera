@@ -220,6 +220,9 @@ ChartRasterUpdate LineChartRaster::update(const ChartSeriesRing& ring) {
                        ring);
     }
     rendered_ = !result.failed;
+    if (!result.failed) {
+        invalid_ = false; // a completed redraw satisfies invalidate(); only a failure keeps it set
+    }
     rendered_newest_ts_ = newest;
     rendered_oldest_ts_ = oldest;
     rendered_newest_column_ = newest_column;

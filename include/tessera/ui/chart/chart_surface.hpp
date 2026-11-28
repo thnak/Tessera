@@ -1,0 +1,120 @@
+// SPDX-License-Identifier: MIT
+//
+// Chart surface (issue #1082): the unit a Sparkline / Line component paints. It owns the RGBA8 RHI
+// texture, a Sparkline or Line raster over it, and the ChartSeriesRing the developer's C++ appends
+// to (the ADR-040 `bind::` handle). update() rasterizes what the appended samples changed and
+// uploads only the rewritten column bands with Texture::write_region. Normative contract:
+// docs/specs/chart-line-v1.md section 9.
+//
+// Like ChartNode it is not a scene node (chart-node-v1.md section 1): the owner places it, draws
+// quads() with push_texture, and attaches accessibility() to the node it paints inside.
+
+#pragma once
+
+#include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/rendering/rhi/device.hpp"
+#include "tessera/ui/chart/chart_raster.hpp"
+#include "tessera/ui/chart/chart_series.hpp"
+#include "tessera/ui/chart/line_chart.hpp"
+#include "tessera/ui/chart/sparkline.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string>
+
+namespace tessera::ui::chart {
+
+// What an assistive technology reads: a chart is an image with a name and a text alternative.
+struct ChartSurfaceAccessibility {
+    std::string role = "img";
+    std::string label; // set by the owner (the component's `aria-label`)
+    std::string value; // generated from the series: latest value, range and sample count
+};
+
+struct ChartSurfaceUpdate {
+    bool changed = false;
+    bool failed = false;     // the rasterizer refused or an upload threw; the next update() retries
+    bool full = false;       // every column was uploaded
+    std::uint32_t bands = 0; // write_region calls made
+    std::uint64_t bytes = 0; // texel bytes uploaded
+};
+
+class ChartSurface final {
+public:
+    struct Stats {
+        std::uint64_t updates = 0;
+        std::uint64_t uploads = 0;        // write_region calls
+        std::uint64_t bytes_uploaded = 0; // texel bytes
+        std::uint64_t full_uploads = 0;
+        std::uint64_t texture_creations = 0; // first creation plus every device-loss recreation
+    };
+
+    // Throws std::invalid_argument for what the raster constructors refuse and for a zero
+    // `series_capacity`. The surface keeps pointers to `device` and `rasterizer`: both must
+    // outlive it (or be replaced through recreate_texture / the owner's teardown).
+    [[nodiscard]] static std::unique_ptr<ChartSurface>
+    make_sparkline(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
+                   const SparklineConfig& config, std::size_t series_capacity,
+                   std::string label = {});
+    [[nodiscard]] static std::unique_ptr<ChartSurface>
+    make_line(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
+              const LineChartConfig& config, std::size_t series_capacity, std::string label = {});
+
+    ~ChartSurface();
+    ChartSurface(const ChartSurface&) = delete;
+    ChartSurface& operator=(const ChartSurface&) = delete;
+
+    // The handle developer C++ appends samples to; the surface only reads it.
+    [[nodiscard]] ChartSeriesRing& series() noexcept {
+        return ring_;
+    }
+    [[nodiscard]] const ChartSeriesRing& series() const noexcept {
+        return ring_;
+    }
+
+    // Brings the raster and texture up to date with the series. Never throws: a failure is
+    // reported and retried next call.
+    [[nodiscard]] ChartSurfaceUpdate update() noexcept;
+
+    // The texture contents are untrusted (a lost or recreated device): the next update() redraws
+    // and uploads every column.
+    void invalidate() noexcept;
+    // Device loss: creates a fresh texture on `device` and invalidates. False (and the surface
+    // keeps no texture, so update() reports failed) when the device refuses the texture.
+    [[nodiscard]] bool recreate_texture(rendering::rhi::Device& device) noexcept;
+
+    [[nodiscard]] const rendering::rhi::Texture* texture() const noexcept {
+        return texture_.get();
+    }
+    [[nodiscard]] ChartRasterQuads quads() const noexcept;
+    [[nodiscard]] std::uint32_t width() const noexcept;
+    [[nodiscard]] std::uint32_t height() const noexcept;
+
+    void set_label(std::string label) {
+        label_ = std::move(label);
+    }
+    // Role, label and a value text built from the series; allocates, so call it for the
+    // accessibility tree, not per frame.
+    [[nodiscard]] ChartSurfaceAccessibility accessibility() const;
+
+    [[nodiscard]] const Stats& stats() const noexcept {
+        return stats_;
+    }
+
+    // Implementation seam (Sparkline or Line raster); public only so the .cpp can derive from it.
+    class Source;
+
+private:
+    ChartSurface(std::size_t series_capacity, std::string label);
+
+    bool create_texture(rendering::rhi::Device& device) noexcept;
+
+    ChartSeriesRing ring_;
+    std::string label_;
+    std::unique_ptr<Source> source_;
+    std::unique_ptr<rendering::rhi::Texture> texture_;
+    Stats stats_;
+};
+
+} // namespace tessera::ui::chart

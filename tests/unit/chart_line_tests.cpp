@@ -221,6 +221,7 @@ bool invalidation_and_truncation() {
     ok = expect(update.full && live.stats().full_rasters == fulls + 1,
                 "changing the y domain redraws everything") &&
          ok;
+    ok = expect(!live.update(ring).changed, "a completed redraw clears the invalidation") && ok;
 
     // A ring far smaller than the window drops visible samples: full redraw, still correct.
     ColumnRasterizer small_fake;

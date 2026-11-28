@@ -2671,6 +2671,11 @@ header include/tessera/ui/chart/chart_series.hpp
 class include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSeriesRing
 struct include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSample
 
+header include/tessera/ui/chart/chart_surface.hpp
+class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurface
+struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceAccessibility
+struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceUpdate
+
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
