@@ -202,6 +202,9 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
                 std::string(expr.kind == ir::ExprKind::Coalesce ? "coalesce" : "optionalField") +
                 "` has no generated IR-source form yet (ADR-066 item 1)";
         return false;
+    case ir::ExprKind::Message:
+        error = "a catalog message read has no generated IR-source form yet (issue #1046)";
+        return false;
     case ir::ExprKind::ListFilter:
     case ir::ExprKind::ListSlice:
     case ir::ExprKind::RecordUpdate:

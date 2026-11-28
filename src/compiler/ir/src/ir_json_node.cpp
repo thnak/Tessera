@@ -137,6 +137,21 @@ JsonValue expr_to_json(const Expr* expr) {
         json.set("bounds", std::move(bounds));
         break;
     }
+    case ExprKind::Message: {
+        // Issue #1046: `id` is the catalog message id, `args` the named placeholder values in
+        // written order.
+        json.set("kind", JsonValue::string("message"));
+        json.set("id", JsonValue::string(expr->id));
+        JsonValue args = JsonValue::array();
+        for (const auto& field : expr->fields) {
+            JsonValue item = JsonValue::object();
+            item.set("name", JsonValue::string(field.name));
+            item.set("value", expr_to_json(field.value.get()));
+            args.push(std::move(item));
+        }
+        json.set("args", std::move(args));
+        break;
+    }
     case ExprKind::RecordUpdate: {
         // ADR-066 item 3: `{ ...record, field: value }`. `base` is the record's ref id and `fields`
         // the written members, in member order.

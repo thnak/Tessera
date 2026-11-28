@@ -147,85 +147,49 @@ std::string normalize_property(std::string_view property) {
     return result;
 }
 
-bool is_inherited_property(std::string_view property) {
-    if (property.size() >= 2 && property[0] == '-' && property[1] == '-') {
-        return true;
-    }
-    // Sorted by byte value so the lookup is a binary search rather than a linear scan: this runs
-    // once per property of every parent style, i.e. ~120 times per node per style pass (security
-    // review finding P1). `static_assert` below keeps the order honest.
-    constexpr std::string_view kInherited[] = {
-        "color",
-        "color-scheme",
-        "cursor",
-        "direction",
-        "font",
-        "font-family",
-        "font-size",
-        "font-stretch",
-        "font-style",
-        "font-variant",
-        "font-weight",
-        "letter-spacing",
-        "line-height",
-        "list-style-position",
-        "list-style-type",
-        "pointer-events",
-        "text-align",
-        "text-decoration-color",
-        "text-decoration-line",
-        "text-decoration-style",
-        "text-decoration-thickness",
-        "text-transform",
-        "user-select",
-        "visibility",
-        "white-space",
-        "word-spacing",
-        "writing-mode",
-    };
-    const auto found = std::lower_bound(std::begin(kInherited), std::end(kInherited), property);
-    if (found != std::end(kInherited) && *found == property) {
-        return true;
-    }
-    return property.starts_with("font-");
-}
-
 namespace {
 
-// `kInherited` must stay sorted for the binary search above. A new inherited property inserted in
-// the wrong place would silently stop inheriting, so the order is a compile-time invariant.
+// `border-collapse`, `border-spacing` and `caption-side` are inherited in CSS and registered so in
+// the property registry (issue #1073): a cell has to see its table's `border-collapse` to leave its
+// borders to the table's resolved lines. Sorted by byte value so the lookup is a binary search
+// rather than a linear scan: this runs once per property of every parent style, i.e. ~120 times
+// per node per style pass (security review finding P1). The `static_assert` keeps the order honest.
+constexpr std::string_view kInherited[] = {
+    "border-collapse",
+    "border-spacing",
+    "caption-side",
+    "color",
+    "color-scheme",
+    "cursor",
+    "direction",
+    "font",
+    "font-family",
+    "font-size",
+    "font-stretch",
+    "font-style",
+    "font-variant",
+    "font-weight",
+    "letter-spacing",
+    "line-height",
+    "list-style-position",
+    "list-style-type",
+    "pointer-events",
+    "text-align",
+    "text-decoration-color",
+    "text-decoration-line",
+    "text-decoration-style",
+    "text-decoration-thickness",
+    "text-transform",
+    "user-select",
+    "visibility",
+    "white-space",
+    "word-spacing",
+    "writing-mode",
+};
+
 constexpr bool inherited_list_is_sorted() {
-    constexpr std::string_view kList[] = {
-        "color",
-        "color-scheme",
-        "cursor",
-        "direction",
-        "font",
-        "font-family",
-        "font-size",
-        "font-stretch",
-        "font-style",
-        "font-variant",
-        "font-weight",
-        "letter-spacing",
-        "line-height",
-        "list-style-position",
-        "list-style-type",
-        "pointer-events",
-        "text-align",
-        "text-decoration-color",
-        "text-decoration-line",
-        "text-decoration-style",
-        "text-decoration-thickness",
-        "text-transform",
-        "user-select",
-        "visibility",
-        "white-space",
-        "word-spacing",
-        "writing-mode",
-    };
-    for (std::size_t i = 1; i < std::size(kList); ++i) {
-        if (!(kList[i - 1] < kList[i])) {
+    for (std::size_t i = 1; i < std::size(kInherited); ++i) {
+        if (!(kInherited[i - 1] < kInherited[i])) {
             return false;
         }
     }
@@ -235,6 +199,17 @@ constexpr bool inherited_list_is_sorted() {
 static_assert(inherited_list_is_sorted(), "kInherited must stay sorted for binary search");
 
 } // namespace
+
+bool is_inherited_property(std::string_view property) {
+    if (property.size() >= 2 && property[0] == '-' && property[1] == '-') {
+        return true;
+    }
+    const auto found = std::lower_bound(std::begin(kInherited), std::end(kInherited), property);
+    if (found != std::end(kInherited) && *found == property) {
+        return true;
+    }
+    return property.starts_with("font-");
+}
 
 void CascadeTable::add(CascadeDeclaration declaration) {
     const std::string property = normalize_property(declaration.property);

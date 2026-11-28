@@ -557,6 +557,7 @@ export interface tdProps extends ViewProps {
 export interface thProps extends ViewProps {
   colSpan?: string;
   rowSpan?: string;
+  scope?: "col" | "row" | "colgroup" | "rowgroup" | "auto";
 }
 
 export interface captionProps extends ViewProps {

@@ -161,6 +161,9 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
     case ir::ExprKind::RecordUpdate:
         // A record update yields a record, which has no printable text form either.
         return std::nullopt;
+    case ir::ExprKind::Message:
+        // A catalog message is a string (issue #1046).
+        return TextValueType::String;
     }
     return std::nullopt;
 }

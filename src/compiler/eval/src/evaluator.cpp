@@ -39,15 +39,9 @@ std::expected<Value, EvalError> literal_value(const ir::LiteralValue& literal) {
 }
 
 bool has_operands(const ir::Expr& expr, std::size_t count) {
-    if (expr.operands.size() != count) {
-        return false;
-    }
-    for (const ir::ExprPtr& operand : expr.operands) {
-        if (!operand) {
-            return false;
-        }
-    }
-    return true;
+    return expr.operands.size() == count &&
+           std::all_of(expr.operands.begin(), expr.operands.end(),
+                       [](const ir::ExprPtr& operand) { return operand != nullptr; });
 }
 
 std::unexpected<EvalError> malformed(std::string_view what) {
@@ -253,6 +247,9 @@ std::expected<Value, EvalError> Evaluator::eval(const ir::Expr& expr, const Scop
         List kept(items->begin() + from, items->begin() + to);
         return Value::of_list(std::move(kept));
     }
+    case ir::ExprKind::Message: // needs the locale service's catalog (issue #1046)
+        return fail("TESSERA_IR_EVAL_UNSUPPORTED",
+                    "a catalog message read is not purely evaluable");
     case ir::ExprKind::RecordUpdate: {
         // ADR-066 item 3: `{ ...record, field: value }`. The base is copied and the written fields
         // replace their members, so the result keeps the record's member order.

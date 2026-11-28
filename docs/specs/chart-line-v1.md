@@ -128,10 +128,37 @@ cover at most 72 columns and the cached texture a fixed size, and it is not asse
   Vulkan (lavapipe in CI) a texture updated only through bands drawn as two quads matches the CPU
   composite within 3 levels.
 
+## 9. Chart surface (issue #1082)
+
+`ChartSurface` (`chart_surface.hpp`) is the unit a Sparkline or Line component paints: the
+RGBA8 texture, a `SparklineRaster` or `LineChartRaster` over it, and the `ChartSeriesRing` the
+developer's C++ appends to. Design choices:
+
+- **Not a scene node.** Same reasoning as chart-node-v1 section 1: `node.hpp` is at its size
+  baseline and a new `PaintKind` would touch paint, damage and hit testing. The surface is a plain
+  object an owner places; the owner draws `quads()` with `push_texture` and hangs
+  `accessibility()` on the node it paints inside. Scene wiring is a follow-up (below).
+- **Ring handle.** `series()` is the ADR-040 `bind::` handle: developer C++ appends, the surface
+  only reads. The surface owns the ring so its lifetime matches the texture's.
+- **Uploads.** `update()` runs the raster and `write_region`s only the bands it rewrote, never
+  throws, and reports `ChartSurfaceUpdate` (bands, bytes, full). A rasterizer refusal or an upload
+  exception reports `failed` and invalidates, so the next call redraws and re-uploads everything.
+- **Device loss.** `recreate_texture(device)` makes a fresh texture and invalidates, so the next
+  `update()` is a full upload; `invalidate()` does the same without a new texture. A device that
+  refuses the texture leaves none and `update()` reports `failed`.
+- **Accessibility.** `accessibility()` returns role `img`, the owner's label and a value text
+  (`latest 0.75, range 0.25 to 0.75, 2 samples`, or `no data`); it allocates, so it feeds the
+  accessibility tree, not the frame.
+
+Verified by `chart_surface` (null device, column rasterizer): narrow band after one append, no
+upload when idle, invalidate, device-loss recreation, failure retry, accessibility text and
+construction validation.
+
 ## 8. Non-goals and open items
 
-- TSX components, style hooks and accessibility exposure for Sparkline and Line: blocked on a chart
-  surface node ([`chart-components-v1.md`](chart-components-v1.md) section 5).
+- TSX components, style hooks, the scene paint path that draws `ChartSurface::quads()` and the
+  accessibility-tree hookup: follow-ups of #1082 (#1086, #1087; the surface itself is section 9, see
+  [`chart-components-v1.md`](chart-components-v1.md) section 5).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
 - Area and Pie/Donut: next steps of the order in chart-node-v1 section 11 (Bar is built).
 - Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for

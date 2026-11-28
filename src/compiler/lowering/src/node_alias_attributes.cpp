@@ -105,6 +105,37 @@ bool lower_link_reference(NodeState& state, const ElementInfo& element, std::str
     return true;
 }
 
+// `th scope` (html-aliases.md, issue #1049): the literal is looked up in the alias row's value map;
+// `row` injects `role="rowheader"` unless the author wrote a role, the other accepted values change
+// nothing.
+bool lower_header_scope(NodeState& state, const ElementInfo& element,
+                        const schema::AliasAttr& rewrite, const jsx::JsxAttribute& attribute,
+                        ir::Node& node) {
+    std::optional<std::string> text;
+    if (attribute.kind == jsx::JsxAttrKind::String) {
+        text = attribute.string_value;
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::String) {
+        text = attribute.expr->text;
+    }
+    if (text) {
+        for (const schema::AliasValue& accepted : rewrite.values) {
+            if (accepted.rejected || accepted.value != *text) {
+                continue;
+            }
+            if (!accepted.replacement.empty() && node.props.find("role") == node.props.end()) {
+                put_prop(node, "role", ir::make_literal(std::string(accepted.replacement)));
+            }
+            return true;
+        }
+    }
+    fail_node(state, "TESSERA_JSX_SUBSET_HTML_ATTR",
+              "`scope` on `<" + std::string(element.alias_tag) +
+                  ">` has no V1 meaning for this value",
+              attribute.span, std::string(rewrite.suggestion));
+    return false;
+}
+
 } // namespace
 
 // `ol start`, `ol reversed` and `li value` (html-aliases.md section 3.7): the alias row renames
@@ -125,6 +156,10 @@ std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& e
         if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
             element.alias_tag == "a") {
             return drop_alias_value(state, element, rewrite, attribute);
+        }
+        if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
+            element.alias_tag == "th") {
+            return lower_header_scope(state, element, rewrite, attribute, node);
         }
         if (rewrite.name != attribute.name || rewrite.kind != schema::AliasAttrKind::Rename ||
             rewrite.rename.rfind("aria-", 0) != 0) {

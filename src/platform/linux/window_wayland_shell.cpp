@@ -112,6 +112,10 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
         seat_.bind(registry, name, version);
         return;
     }
+    if (std::string_view(interface) == "wp_cursor_shape_manager_v1") {
+        seat_.bind_cursor_shape(registry, name, version);
+        return;
+    }
     if (std::string_view(interface) == wl_compositor_interface.name && compositor_ == nullptr) {
         // wl_compositor 4 adds damage_buffer, which this backend does not need; binding a version
         // the compositor supports is enough.

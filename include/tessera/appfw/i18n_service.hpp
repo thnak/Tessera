@@ -40,6 +40,7 @@
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -98,6 +99,12 @@ public:
     // The message for `id` in the current locale, through the catalog's fallback chain. A miss
     // returns the visible key and records a bounded diagnostic - never empty text (section 8.1).
     [[nodiscard]] std::string_view text(std::string_view id) const;
+
+    // The message for `id` formatted with `arguments` in the current locale (ICU MessageFormat,
+    // docs/design/message-format.md). Never empty and never throws; see `MessageCatalog::format`.
+    // The result depends on `epoch()`, so a reader re-evaluates when `changed()` fires.
+    [[nodiscard]] std::string format(std::string_view id,
+                                     std::span<const MessageArgument> arguments) const;
 
     [[nodiscard]] const LocaleSnapshot& current() const noexcept {
         return current_;

@@ -210,6 +210,17 @@ bool TouchTracker::live(std::uint32_t device_id, std::uint32_t touch_id) const {
     return find(device_id, touch_id) != nullptr;
 }
 
+bool TouchTracker::position(std::uint32_t device_id, std::uint32_t touch_id, float& x,
+                            float& y) const {
+    const Slot* slot = find(device_id, touch_id);
+    if (slot == nullptr) {
+        return false;
+    }
+    x = slot->x;
+    y = slot->y;
+    return true;
+}
+
 std::size_t TouchTracker::live_count() const {
     std::size_t count = 0;
     for (const Slot& slot : slots_) {

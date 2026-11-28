@@ -7,6 +7,7 @@
 add_library(tessera_chart STATIC
     chart_decimate.cpp
     chart_raster.cpp
+    chart_surface.cpp
     line_chart.cpp
     sparkline.cpp)
 
@@ -15,7 +16,7 @@ target_include_directories(tessera_chart PUBLIC
 
 target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
-target_link_libraries(tessera_chart PUBLIC tessera_path)
+target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi)
 
 if (TESSERA_BUILD_TESTS)
     # Decimation, the Line column-ring cache, the Sparkline and the allocation budget (#184). The
@@ -28,6 +29,13 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(chart_line_tests PRIVATE tessera_chart tessera_rhi_null)
     tessera_allow_allocator_override(chart_line_tests)
     add_test(NAME chart_line COMMAND chart_line_tests)
+
+    # ChartSurface (#1082): band uploads, invalidation, device-loss recreation, accessibility.
+    add_executable(chart_surface_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_surface_tests.cpp)
+    target_include_directories(chart_surface_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_surface_tests PRIVATE tessera_chart tessera_rhi_null)
+    add_test(NAME chart_surface COMMAND chart_surface_tests)
 
     # Sparkline and Line pixels through ThorVG: band exactness, determinism, goldens and the
     # band-uploaded texture on Vulkan (lavapipe). Skips cleanly when ThorVG is compiled out.

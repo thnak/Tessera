@@ -374,6 +374,9 @@ void ReadCollector::add(const ir::Expr* expr) {
             }
         }
         return;
+    case ir::ExprKind::Message:
+    // Issue #1046: a message reads its argument values; the locale epoch is a dependency of the
+    // expression kind, not a cell.
     case ir::ExprKind::Record:
         for (const ir::RecordField& field : expr->fields) {
             add(field.value.get());

@@ -92,6 +92,10 @@ public:
                          &FakeCompositor::bind_compositor);
         wl_global_create(display_, &xdg_wm_base_interface, 1, this, &FakeCompositor::bind_wm_base);
         wl_global_create(display_, &wl_seat_interface, 5, seat_.get(), &FakeSeat::bind);
+#ifdef TESSERA_HAS_WAYLAND_CURSOR_SHAPE
+        wl_global_create(display_, &wp_cursor_shape_manager_v1_interface, 1, seat_.get(),
+                         &FakeSeat::bind_cursor_shape);
+#endif
         g_compositor = this;
         thread_ = std::thread([this] {
             while (!stop_.load()) {

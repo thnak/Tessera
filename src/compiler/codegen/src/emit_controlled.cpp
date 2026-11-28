@@ -66,6 +66,7 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
             ControlledInput input;
             input.ordinal = ordinal;
             input.value = value;
+            input.multiline = node.kind == ir::NodeKind::TextArea;
             input.dynamic = !static_text_value(value).has_value();
             input.value_member = "text_node_" + std::to_string(ordinal) + "_value_";
             input.editor_member = suffix("input_", ordinal) + "editor_";
@@ -168,6 +169,11 @@ void emit_controlled_adapters(CppWriter& writer, std::string_view component_name
 
 void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
                             const ControlledInput& input) {
+    if (input.multiline) {
+        // The controller edits single-line unless told otherwise, so a TextArea needs this for
+        // Enter to insert a line break (EditCommand::InsertNewline).
+        writer.line("this->" + input.editor_member + ".set_multiline(true);");
+    }
     writer.line("this->" + input.runtime_member + ".attach(" + variable + ".get());");
     writer.line("tessera::ui::text::bind_text_input_events(*" + variable + ", this->" +
                 input.runtime_member + ");");
