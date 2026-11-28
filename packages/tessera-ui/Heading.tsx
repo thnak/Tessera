@@ -9,7 +9,5 @@ import { Children } from "tessera";
 export type HeadingProps = { level?: int; children: Children };
 
 export function Heading({ level = 2, children }: HeadingProps) {
-  return (
-    <View role="heading" aria-level={level} className={`thd thd-${level}`}>{children}</View>
-  );
+  return <View role="heading" aria-level={level} className={`thd thd-${level}`}>{children}</View>;
 }

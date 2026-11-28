@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: MIT
 
-// `Divider`, a one-pixel rule (issue #1063). A `separator`; `vertical` draws it as a column rule
-// inside a row Stack instead of a row rule. The look is `layout.css`.
+// `Divider`, the hairline rule of the Instrument library (issue #240, stage 1, ADR-047).
+// `orientation` is `horizontal` (default, the width of its parent) or `vertical` (a compact control
+// height, for a row). Parts: `tdiv`, `tdiv-horizontal` or `tdiv-vertical` from `divider.css`.
+//
+// Accessibility: purely visual. The engine has no `separator` role, so a Divider is a
+// `presentation` box hidden from the accessibility tree; grouping that has meaning belongs in a
+// labelled container, not in the rule.
 
-export type DividerProps = { vertical?: boolean };
+export type DividerProps = { orientation?: string };
 
-export function Divider({ vertical = false }: DividerProps) {
+export function Divider({ orientation = "horizontal" }: DividerProps) {
   return (
-    <View
-      role="separator"
-      className={vertical ? "tdiv tdiv-vertical" : "tdiv tdiv-horizontal"}
-    ></View>
+    <View role="presentation" aria-hidden={true} className={`tdiv tdiv-${orientation}`}></View>
   );
 }

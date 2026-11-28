@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Heading, Divider, Spacer and Stack looks (issue #1063): theme tokens only. */
+/* The Heading, Spacer and Stack looks (issue #1063): theme tokens only. */
 
 .thd {
   font-family: var(--font-sans);
@@ -22,18 +22,6 @@
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
   color: var(--on-surface-muted);
-}
-
-.tdiv-horizontal {
-  height: var(--border-width);
-  align-self: stretch;
-  background-color: var(--border);
-}
-
-.tdiv-vertical {
-  width: var(--border-width);
-  align-self: stretch;
-  background-color: var(--border);
 }
 
 .tspc {

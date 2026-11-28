@@ -143,7 +143,7 @@ std::string main_source(const Options& options, bool library) {
                 "library sheets\n";
         text += "// load ahead of the app's own.\n";
         text += "constexpr const char* kLibrarySheets[] = {\"button.css\", \"switch.css\", "
-                "\"radio.css\", \"layout.css\"};\n";
+                "\"radio.css\", \"divider.css\", \"layout.css\"};\n";
         text += "\n";
         text += "std::string load_css() {\n";
         text += "    std::string css;\n";

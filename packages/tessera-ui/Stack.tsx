@@ -7,12 +7,7 @@
 
 import { Children } from "tessera";
 
-export type StackProps = {
-  direction?: string;
-  gap?: string;
-  align?: string;
-  children: Children;
-};
+export type StackProps = { direction?: string; gap?: string; align?: string; children: Children };
 
 export function Stack({
   direction = "column",

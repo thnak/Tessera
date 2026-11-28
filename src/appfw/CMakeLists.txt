@@ -163,6 +163,7 @@ add_library(tessera_appfw_net STATIC
     net_state.cpp
     net_types.cpp
     net_url.cpp
+    net_url_resolve.cpp
     # The libcurl back end's error table (issue #836): pure, so every lane tests it.
     net_curl_map.cpp)
 
