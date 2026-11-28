@@ -583,3 +583,13 @@ Point-to-caret (task-79): `ui::text::hit_test_point` maps a local point to a log
 deterministic metrics-source advances). `EditController::place_caret_at` / `extend_selection_to`
 apply it (read-only allows caret/selection moves). Drag selection, handles, word/line click
 segmentation and vertical text remain deferred.
+
+### 12.1 Generated controlled fields (#1090)
+
+- `readOnly` on a `TextInput`/`TextArea` reaches the generated `EditController` (`set_read_only`): a
+  literal is applied once at wiring, any other expression is re-read by every `apply_state()`.
+- The editor binds six of a node's eight event slots and `onChange` a seventh, so codegen rejects a
+  controlled field with more extra events than free slots (`TESSERA_CODEGEN_UNSUPPORTED`) instead of
+  dropping bindings; `onSubmit` is rejected too (it would bind `EditText`, which the editor
+  consumes; Enter-submit needs its own event). Put `onFocus`/`onBlur` on a wrapping element.
+- `placeholder` is not painted yet (it is carried as `aria-placeholder` only).

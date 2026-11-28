@@ -410,6 +410,58 @@ void test_rejections() {
 
 } // namespace
 
+// Issue #1090: readOnly reaches the generated editor and the event-slot budget is a diagnostic.
+void test_text_input_wiring() {
+    const auto field_module = [](ir::Node field) {
+        ir::IrModule module = make_dynamic_module();
+        field.props.emplace("value", ir::make_literal(std::string("hi")));
+        module.components[0].root.children.push_back(std::move(field));
+        return module;
+    };
+    const auto join = [](const std::vector<codegen::GeneratedFile>& files) {
+        return concatenated(files);
+    };
+    {
+        ir::Node field = leaf(ir::NodeKind::TextInput, "node::40", "40");
+        field.props.emplace("readOnly", ir::make_literal(true));
+        const auto result = generate_base(field_module(std::move(field)));
+        check(result.has_value(), "a read-only text input generates");
+        if (result) {
+            check(join(*result).find(".set_read_only(true);") != std::string::npos,
+                  "a literal readOnly is applied to the editor at wiring");
+        }
+    }
+    {
+        ir::Node field = leaf(ir::NodeKind::TextArea, "node::40", "40");
+        field.props.emplace("readOnly",
+                            ir::make_binary(">", ir::make_ref("state::count"), integer(0)));
+        const auto result = generate_base(field_module(std::move(field)));
+        check(result.has_value(), "a state-driven readOnly generates");
+        if (result) {
+            check(join(*result).find("_editor_.set_read_only(") != std::string::npos,
+                  "a dynamic readOnly is re-applied by apply_state");
+        }
+    }
+    {
+        ir::Node field = leaf(ir::NodeKind::TextInput, "node::40", "40");
+        field.events.emplace("onFocus", "handler::a");
+        field.events.emplace("onBlur", "handler::b");
+        field.events.emplace("onKeyUp", "handler::c");
+        const auto result = generate_base(field_module(std::move(field)));
+        check(!result.has_value(), "three extra events exceed the editor's slot budget");
+        check(first_error(result).find("event-binding slot") != std::string::npos,
+              "the slot budget names the problem");
+    }
+    {
+        ir::Node field = leaf(ir::NodeKind::TextInput, "node::40", "40");
+        field.events.emplace("onSubmit", "handler::a");
+        const auto result = generate_base(field_module(std::move(field)));
+        check(!result.has_value(), "onSubmit on a controlled field is rejected");
+        check(first_error(result).find("onSubmit") != std::string::npos,
+              "the onSubmit rejection names the event");
+    }
+}
+
 int main(int argc, char** argv) {
     const bool update = argc > 1 && std::string_view(argv[1]) == "--write";
     if (update) {
@@ -422,6 +474,7 @@ int main(int argc, char** argv) {
     test_goldens(false);
     test_determinism();
     test_rejections();
+    test_text_input_wiring();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

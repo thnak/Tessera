@@ -23,6 +23,8 @@ struct ControlledInput {
     std::string method;         // generated handler/binding method called with the payload
     bool dynamic = false;       // value is an interpolation handled by apply_state()
     bool multiline = false;     // a `TextArea`: Enter inserts a line break
+    std::string read_only_cpp;  // C++ bool expression of `readOnly`, empty when the prop is absent
+    bool read_only_static = false; // read_only_cpp is a literal, applied once at wiring
 };
 
 [[nodiscard]] bool collect_controlled_inputs(const ir::Node& node, const ir::Component& component,
