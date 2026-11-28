@@ -6,6 +6,7 @@
 # (chart_node.hpp) stays header-only.
 add_library(tessera_chart STATIC
     chart_decimate.cpp
+    chart_pie.cpp
     chart_raster.cpp
     chart_surface.cpp
     line_chart.cpp
@@ -38,6 +39,11 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(chart_line_tests PRIVATE tessera_chart tessera_rhi_null)
     tessera_allow_allocator_override(chart_line_tests)
     add_test(NAME chart_line COMMAND chart_line_tests)
+
+    # Pie/Donut geometry (#1076): angles, cubic-arc paths (area-checked), hit test.
+    add_executable(chart_pie_tests ${PROJECT_SOURCE_DIR}/tests/unit/chart_pie_tests.cpp)
+    target_link_libraries(chart_pie_tests PRIVATE tessera_chart)
+    add_test(NAME chart_pie COMMAND chart_pie_tests)
 
     # ChartSurface (#1082): band uploads, invalidation, device-loss recreation, accessibility.
     add_executable(chart_surface_tests

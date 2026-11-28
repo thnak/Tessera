@@ -242,7 +242,7 @@ construction validation.
   [`chart-components-v1.md`](chart-components-v1.md) section 5); the scene paint path and
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
-- Pie/Donut: next step of the order in chart-node-v1 section 11 (Bar and Area are built).
+- Pie/Donut: the geometry is built (`chart_pie.hpp`: slice angles with gap and direction, one closed cubic-arc `Path` per slice, even-odd, a pie is inner radius 0, and a hit test where gaps are not dead zones; verified by `chart_pie` against analytic sector areas and radius error). Still open: a raster/texture component over it, labels and the TSX part (#1076).
 - Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a
