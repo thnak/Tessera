@@ -82,5 +82,6 @@ axis and grid are hidden. Size the raster to the box. Checked by `gallery_charts
 ## 6. Not built
 
 - **`samples/stream_dashboard` move** (#1111). That sample is a C++ scene on `ChartNode` boxes, not a TSX
-  app; moving its panels needs the sample rebuilt on the host plus a lavapipe re-baseline.
+  app; moving its panels needs the sample rebuilt on the host plus a lavapipe re-baseline, and first a
+  multi-series surface and a lavapipe harness (#1117).
 - Pie/Donut, crosshair and tooltip stay as in section 4.
