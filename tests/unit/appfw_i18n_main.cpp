@@ -5,6 +5,7 @@
 //
 //   * appfw_i18n_locale_tests.cpp   - normalization and the section 8.1 negotiation chain
 //   * appfw_i18n_catalog_tests.cpp  - stable ids, the fallback chain, missing keys, validation
+//   * appfw_i18n_message_format_tests.cpp - ICU MessageFormat plural/select subset, fake rules
 //   * appfw_i18n_service_tests.cpp  - the change signal, the epoch, the per-window override
 //   * appfw_i18n_relayout_tests.cpp - the dirty mask a locale change produces, per case
 //   * appfw_i18n_layout_tests.cpp   - the measured box through the real Yoga layout engine
@@ -23,6 +24,7 @@ int run_catalog_tests();
 int run_service_tests();
 int run_relayout_tests();
 int run_layout_tests();
+int run_message_format_tests();
 
 } // namespace i18n_test
 
@@ -32,6 +34,8 @@ int main() {
     const int service = i18n_test::run_service_tests();
     const int relayout = i18n_test::run_relayout_tests();
     const int layout = i18n_test::run_layout_tests();
+    const int format = i18n_test::run_message_format_tests();
+    (void)format;
     (void)locale;
     (void)catalog;
     (void)service;

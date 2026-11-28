@@ -1450,8 +1450,10 @@ Acceptance: a real app ships and passes validation layers and golden tests in CI
       **computed**: a wider translation raises `Layout | Paint | Render`, a same-width one only
       `Paint | Render`, a direction flip adds `Style`. Evidence:
       `include/tessera/appfw/i18n_*.hpp`, `tests/unit/appfw_i18n_*`, `docs/design/services/i18n.md`
-      section 2.1. ICU MessageFormat, number/date formatting and the catalog generator are the
-      next slice, because they need the ICU data pack that CI does not enable.
+      section 2.1. The ICU MessageFormat plural/select subset landed after
+      (`i18n_message_format.hpp`, fake `PluralRules`); number/date formatting, the ICU-backed rules
+      and the catalog generator are the next slice, because they need the ICU data pack that CI does
+      not enable.
 - [x] #199: release CI lanes run the validation-layer and golden suites against a declared
       lane/suite matrix (15 suites on linux, 6 on windows, and 10 declared unable to run with the
       reason). The gate also found that `batched2d_vulkan_validation` **passed while warning that
