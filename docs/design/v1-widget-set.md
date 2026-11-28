@@ -23,11 +23,11 @@ comparison set shows, and one screen a stranger can build is the evidence the ar
 |---|---|---|
 | Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer built** (#1063); Text is an intrinsic, VisuallyHidden not built |
 | Actions | Button, IconButton, Link | **Button, IconButton and Link built** |
-| Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox and Switch built**; TextInput/TextArea not built (primitives exist); Select blocked (section 4) |
+| Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox, Switch, TextField (TextInput) and TextAreaField (TextArea) built** (section 8); Select blocked (section 4) |
 | Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063); ScrollView not built |
 | Feedback | Spinner, Progress, Badge, EmptyState | **Spinner, Badge, EmptyState built**, Progress is `ProgressBar` (Chip and Banner, V1.1 under the fallback, are built too) |
 | Overlay | Tooltip | not built (the overlay host landed in #302) |
-| Media / data | Image, List | not built |
+| Media / data | Image, List | **List built** (static rows, section 8); Image not built |
 
 Already carried by earlier work and not counted above: Field, Form, SafeArea, Icon (stage 0).
 
@@ -45,7 +45,7 @@ Ordered by dependency, within [library-farm-plan.md](library-farm-plan.md) phase
 
 1. Controlled toggles: Switch, Checkbox, RadioGroup (**done**, this slice).
 2. Foundations and layout: Text, Heading, Divider, Spacer, VisuallyHidden, Stack, Card, ScrollView.
-3. Actions: IconButton, Link (**done**, with Tabs, Chip and Banner, section 7). Inputs on the existing primitives: TextInput, TextArea.
+3. Actions: IconButton, Link (**done**, with Tabs, Chip and Banner, section 7). Inputs on the existing primitives: TextInput, TextArea (**done**, section 8).
 4. Feedback: Spinner, Progress, Badge, EmptyState. Media and data: Image, List. Tooltip.
 5. Select, once its popup is decided (section 4).
 6. The Settings starter template (**started**: [`samples/settings`](../../samples/settings/README.md), `gallery --page settings`, goldens `settings_*`; its gap list is the README's), assembled from the above (option C's artifact). It is built
@@ -139,3 +139,32 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   real `InputRouter`.
 - Not done: removable Chips, a Banner action slot beyond Dismiss, vertical Tabs, parity twins
   (`tools/parity`) for these pages.
+
+## 8. TextField, TextAreaField, List and ListItem (#240, #1083)
+
+- Components in `packages/tessera-ui/`: `TextField` and `TextAreaField` (`textfield.css`), `List` and
+  `ListItem` (`list.css`); theme tokens only, rows in `library_controls_style`. The intrinsic names
+  `TextInput` and `TextArea` are reserved by the schema, so the library components are `TextField` and
+  `TextAreaField`.
+- Contract: a required accessible `label`, `defaultValue`, `helper`, `error`, `required`, `disabled`,
+  `rows` (TextAreaField) and a payload-free `onChange`. The field keeps its text in its own state,
+  because a string is not a callback payload ([#1091](https://github.com/thnak/Tessera/issues/1091)).
+  A disabled field is `aria-disabled`, so the runtime skips it. A non-empty `error` is rendered as text
+  below the field and turns the border to the danger color.
+- Not composed on `Field`: its required `onValidate` payload prop cannot be supplied outside a `Form`
+  (#1064), so the same label, helper and error structure is restated in the component.
+- Engine (the one change): the generated editor of a `TextArea` is now told it is multi-line
+  (`set_multiline(true)`), so Enter inserts a line break. Found and filed, not fixed
+  ([#1090](https://github.com/thnak/Tessera/issues/1090)): `readOnly` and `placeholder` are not wired,
+  and a controlled field has one free event slot (six go to the text runtime, one to `TextChange`), so
+  `onFocus`, `onBlur` and `onSubmit` are not forwarded and the focus ring is `:focus-visible` on the
+  input.
+- `List` is a named `list`, `ListItem` a `listitem` with a visual `selected` highlight (an accent edge
+  and a raised surface). It is not a control and has no roving focus or virtualization: those wait for
+  ScrollView ([#214](https://github.com/thnak/Tessera/issues/214)) and the listbox model of Select.
+- Gallery: the `inputs` page with goldens per theme and right-to-left
+  (`tests/golden/gallery/inputs_*.png`) and `gallery_inputs_runtime`, a headless test through the real
+  `InputRouter` (typing, the field's buffer, the caller's `onChange`, Enter in a text area, roles and
+  names).
+- Not done: PasswordInput, SearchInput, NumberInput, parity twins (`tools/parity`), the Spacer `grow`
+  host fix, ScrollView, Image and Tooltip (still open under #1083).

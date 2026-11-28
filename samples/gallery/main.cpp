@@ -20,6 +20,7 @@
 //                      (#1006), controls (Switch, Checkbox, Radio; #240), tables (#543) or
 //                      tags (input checkbox/radio/range, progress, meter, details; #1041) or
 //                      widgets (Tabs, IconButton, Link, Chip, Banner, EmptyState; #240),
+//                      inputs (TextField, TextAreaField, List; #240),
 //                      display (Badge, Divider, Card, Avatar, Skeleton, Spinner; #240)
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
@@ -286,7 +287,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
            "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
-           "widgets] "
+           "widgets|inputs] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"
