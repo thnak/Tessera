@@ -16,14 +16,11 @@
 //     locales the `LocaleTable` resolves (`resolved -> language -> fallback -> default`),
 //     missing-key behaviour ("default locale + visible key/diagnostic in dev; never crash"), and
 //     duplicate / missing-id validation at construction.
-//   * **Deferred**: ICU MessageFormat itself - `{count, plural, ...}`, `select`, nested
-//     placeholders, number/date skeletons. A pattern is returned verbatim, so a `{count, plural,
-//     one {# order} other {# orders}}` string would be shown literally, not formatted. That is
-//     deliberate: formatting needs the ICU data pack (`TESSERA_ICU_REDUCED_DATA` is OFF in the
-//     default build and CI, docs/design/icu-data.md section 4), and inventing a second plural
-//     engine in the meantime is exactly the "string table bolted on at the end" the spec opens by
-//     rejecting. The parse seam is `MessagePattern`, so a compiled plural AST can replace the
-//     verbatim string without touching a caller.
+//   * **Formatting** lives in i18n_message_format.hpp: `text()` still returns the pattern
+//     verbatim, and `format_message` compiles it (plural/select/selectordinal, nesting, quoting).
+//     Plural *rules* are an injected `PluralRules` seam (CLDR data, ICU pack: docs/design/
+//     icu-data.md section 4), so no second plural engine is invented here.
+//   * **Still deferred**: number/date/time skeletons and the ICU-backed `PluralRules`.
 //
 // Keys are `string_view`s that the caller owns (a generated table has static storage). The catalog
 // copies them once at construction so a key built on the stack cannot dangle.

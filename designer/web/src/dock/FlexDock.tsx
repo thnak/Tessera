@@ -17,6 +17,7 @@ import {
   findGroup,
   groupOfPanel,
   moveMessage,
+  sashCollapseTarget,
   type Direction,
   type Layout as LayoutModel,
   type Operation,
@@ -153,6 +154,18 @@ export function FlexDock({ layout, defs, phone, activeGroup, onOperation, announ
       if (where !== null && split !== null && row !== null && where.index + 1 < split.children.length) {
         const rect = row.getBoundingClientRect();
         const extent = split.dir === "row" ? rect.width : rect.height;
+        // Shift+Home / Shift+End collapse the group before / after the splitter: the keyboard twin of dragging it
+        // below its minimum, the same `collapse` operation. The splitter leaves the tree, so focus moves on.
+        if (event.shiftKey && (event.key === "Home" || event.key === "End")) {
+          const target = sashCollapseTarget(layoutRef.current, where.path, where.index, event.key === "Home" ? "before" : "after");
+          if (target !== null) {
+            event.preventDefault();
+            event.stopPropagation();
+            focusAfter.current = target.survivor;
+            onOperation({ kind: "collapse", groupId: target.groupId, collapsed: true });
+          }
+          return;
+        }
         const sizes = sizesForKey(event.key, event.shiftKey, split.dir === "column", split.sizes, where.index, extent, minFractionsOf(split, extent, defs));
         if (sizes !== null) {
           event.preventDefault();

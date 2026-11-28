@@ -9,7 +9,7 @@
 // built artifacts, with a stub browser. It is NOT a browser test, and it does not prove the page paints: the
 // browser half -- that the bundle loads, that the CSS applies, that `location.hash` round-trips in a real
 // navigation, that the three views switch -- is what the Pages lane and a human opening
-// https://thnak.github.io/Tessera/ verify (`preview_browser_check.mjs` is the developer-run browser half).
+// https://thnak.github.io/Tessera/ verify (`workbench_dock.mjs` is the developer-run browser half).
 // Saying this plainly is the point: a smoke test that claimed to be a browser test would be the kind of green
 // that hides a blank page.
 //

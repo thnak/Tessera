@@ -37,7 +37,7 @@
 //    P5, now run over the built bundle's sources.
 //
 // This is NOT a rendering test. That the page *paints* is what the deploy and a human opening the URL
-// verify (`preview_browser_check.mjs` is the developer-run browser half); nothing here claims otherwise.
+// verify (`preview_browser_canvas_handover.mjs` is the browser half); nothing here claims otherwise.
 
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { dirname, resolve } from "node:path";

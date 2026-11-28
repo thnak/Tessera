@@ -147,6 +147,16 @@ function include/tessera/appfw/i18n_locale.hpp tessera::appfw::locale_match_name
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::normalize_locale_tag
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::text_direction_name
 
+header include/tessera/appfw/i18n_message_format.hpp
+class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::CompiledMessage
+class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageCatalog
+class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::PluralRules
+struct include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageArg
+struct include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageFormatError
+enum include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageFormatErrorCode
+enum include/tessera/appfw/i18n_message_format.hpp tessera::appfw::PluralCategory
+function include/tessera/appfw/i18n_message_format.hpp tessera::appfw::format_message
+
 header include/tessera/appfw/i18n_service.hpp
 class include/tessera/appfw/i18n_service.hpp tessera::appfw::LocaleService
 struct include/tessera/appfw/i18n_service.hpp tessera::appfw::I18nServiceConfig
@@ -4069,6 +4079,16 @@ prop packages/tessera-ui/Banner.tsx Banner.label
 prop packages/tessera-ui/Banner.tsx Banner.onDismiss
 prop packages/tessera-ui/Banner.tsx Banner.variant
 
+component packages/tessera-ui/BarChart.tsx Bar
+component packages/tessera-ui/BarChart.tsx BarChart
+prop packages/tessera-ui/BarChart.tsx Bar.label
+prop packages/tessera-ui/BarChart.tsx Bar.max
+prop packages/tessera-ui/BarChart.tsx Bar.series
+prop packages/tessera-ui/BarChart.tsx Bar.value
+prop packages/tessera-ui/BarChart.tsx BarChart.children
+prop packages/tessera-ui/BarChart.tsx BarChart.label
+prop packages/tessera-ui/BarChart.tsx BarChart.max
+
 component packages/tessera-ui/Button.tsx Button
 prop packages/tessera-ui/Button.tsx Button.children
 prop packages/tessera-ui/Button.tsx Button.disabled
@@ -4086,6 +4106,23 @@ component packages/tessera-ui/Card.tsx Card
 prop packages/tessera-ui/Card.tsx Card.children
 prop packages/tessera-ui/Card.tsx Card.title
 prop packages/tessera-ui/Card.tsx Card.variant
+
+component packages/tessera-ui/ChartAxisX.tsx ChartAxisX
+prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.end
+prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.mid
+prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.start
+
+component packages/tessera-ui/ChartAxisY.tsx ChartAxisY
+prop packages/tessera-ui/ChartAxisY.tsx ChartAxisY.max
+prop packages/tessera-ui/ChartAxisY.tsx ChartAxisY.min
+
+component packages/tessera-ui/ChartGrid.tsx ChartGrid
+
+component packages/tessera-ui/ChartLegend.tsx ChartLegend
+component packages/tessera-ui/ChartLegend.tsx LegendItem
+prop packages/tessera-ui/ChartLegend.tsx ChartLegend.children
+prop packages/tessera-ui/ChartLegend.tsx LegendItem.label
+prop packages/tessera-ui/ChartLegend.tsx LegendItem.series
 
 component packages/tessera-ui/Checkbox.tsx Checkbox
 prop packages/tessera-ui/Checkbox.tsx Checkbox.checked
@@ -4236,6 +4273,9 @@ prop packages/tessera-ui/TabPanel.tsx TabPanel.label
 component packages/tessera-ui/Tabs.tsx Tabs
 prop packages/tessera-ui/Tabs.tsx Tabs.children
 prop packages/tessera-ui/Tabs.tsx Tabs.label
+
+component packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden
+prop packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden.children
 
 component packages/tessera-ui/icons/IconGlyph.tsx IconGlyph
 prop packages/tessera-ui/icons/IconGlyph.tsx IconGlyph.name

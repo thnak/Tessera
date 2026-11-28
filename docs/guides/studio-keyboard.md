@@ -53,11 +53,12 @@ Focus a separator (it is a tab stop with `role="separator"`, `aria-valuenow`, `a
 | `Arrow` | Move the separator 16 px |
 | `Shift+Arrow` | Move it 64 px |
 | `Home` / `End` | Go to the minimum or the maximum the neighbours allow |
+| `Shift+Home` / `Shift+End` | Collapse the group before / after the separator (the key twin of dragging it below its minimum); focus moves to the neighbour, `Ctrl+B` / `Ctrl+J` restore |
 
 With a mouse a drag also snaps (to the default size, within 12 px of it, and to the minimum), double-click on a
 separator resets that split to its default fractions, and dragging a group more than 24 px below its minimum
 collapses it. A collapsed group keeps its size; drag its edge handle back, double-click the handle, or use the
-toggle commands above to restore it. A collapse by key on a separator is not available.
+toggle commands above to restore it.
 
 ## Zen mode and layouts
 

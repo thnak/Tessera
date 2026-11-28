@@ -10,9 +10,12 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstring>
 #include <deque>
 #include <functional>
 #include <mutex>
+#include <string>
+#include <sys/mman.h>
 #include <unistd.h>
 #include <wayland-server.h>
 
@@ -59,6 +62,25 @@ public:
     }
     [[nodiscard]] bool keyboard_ready() const {
         return keyboard_ready_.load();
+    }
+
+    // The xkb keymap text the keyboard announces when it binds (call before the window opens), and
+    // the repeat_info it sends. Without a keymap the seat announces NO_KEYMAP.
+    void set_keymap(std::string text) {
+        const std::lock_guard<std::mutex> lock(keymap_mutex_);
+        keymap_ = std::move(text);
+    }
+    void set_repeat_info(std::int32_t rate, std::int32_t delay_ms) {
+        repeat_rate_.store(rate);
+        repeat_delay_.store(delay_ms);
+    }
+    // Sends a new keymap to the bound keyboard (a layout switch or a keymap reload).
+    void send_keymap(std::string text) {
+        post([this, text = std::move(text)] {
+            if (keyboard_res_ != nullptr) {
+                send_keymap_fd(keyboard_res_, text);
+            }
+        });
     }
 
     // Re-advertises the seat capabilities (bit 0 pointer, bit 1 keyboard).
@@ -139,6 +161,20 @@ private:
     static void destroy_resource(wl_client*, wl_resource* resource) {
         wl_resource_destroy(resource);
     }
+    // wl_keyboard.keymap: format 1 (xkb_v1), an fd and the size including the trailing NUL.
+    static void send_keymap_fd(wl_resource* keyboard, const std::string& text) {
+        const int fd = memfd_create("tessera-fake-keymap", MFD_CLOEXEC);
+        if (fd < 0) {
+            return;
+        }
+        const std::size_t size = text.size() + 1;
+        if (write(fd, text.c_str(), size) == static_cast<ssize_t>(size)) {
+            wl_resource_post_event(keyboard, WL_KEYBOARD_KEYMAP,
+                                   static_cast<std::uint32_t>(WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1), fd,
+                                   static_cast<std::uint32_t>(size));
+        }
+        close(fd);
+    }
     static void noop_touch(wl_client*, wl_resource*, std::uint32_t) {}
     static void noop_set_cursor(wl_client*, wl_resource*, std::uint32_t, wl_resource*, std::int32_t,
                                 std::int32_t) {}
@@ -185,16 +221,24 @@ private:
             owner->keyboard_ready_.store(false);
         });
         self->keyboard_res_ = resource;
-        // A real keymap fd the client must close even when it does not read it (leak-checked).
+        std::string keymap;
+        {
+            const std::lock_guard<std::mutex> lock(self->keymap_mutex_);
+            keymap = self->keymap_;
+        }
         int fds[2];
-        if (pipe(fds) == 0) {
+        if (!keymap.empty()) {
+            send_keymap_fd(resource, keymap);
+        } else if (pipe(fds) == 0) {
+            // A real fd the client must close even when it does not read it (leak-checked).
             wl_resource_post_event(resource, WL_KEYBOARD_KEYMAP,
                                    static_cast<std::uint32_t>(WL_KEYBOARD_KEYMAP_FORMAT_NO_KEYMAP),
                                    fds[0], 0u);
             close(fds[0]);
             close(fds[1]);
         }
-        wl_resource_post_event(resource, WL_KEYBOARD_REPEAT_INFO, 25, 600);
+        wl_resource_post_event(resource, WL_KEYBOARD_REPEAT_INFO, self->repeat_rate_.load(),
+                               self->repeat_delay_.load());
         self->keyboard_ready_.store(true);
     }
 
@@ -204,6 +248,10 @@ private:
     wl_resource* pointer_res_ = nullptr;
     wl_resource* keyboard_res_ = nullptr;
     std::uint32_t caps_ = WL_SEAT_CAPABILITY_POINTER | WL_SEAT_CAPABILITY_KEYBOARD;
+    std::mutex keymap_mutex_;
+    std::string keymap_;
+    std::atomic<std::int32_t> repeat_rate_{25};
+    std::atomic<std::int32_t> repeat_delay_{600};
     std::mutex commands_mutex_;
     std::deque<std::function<void()>> commands_;
     std::atomic<bool> pointer_ready_{false};

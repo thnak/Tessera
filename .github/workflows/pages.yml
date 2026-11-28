@@ -339,7 +339,7 @@ jobs:
       # BEFORE the site is assembled.
       #
       # What they do NOT prove: that a browser paints the page. That is this lane's deploy and a human
-      # opening the URL (or the developer-run `preview_browser_check.mjs`). The scripts say so themselves.
+      # opening the URL (or the developer-run `workbench_dock.mjs`). The scripts say so themselves.
       - name: Problems model (severity counts, filter, store, no browser)
         run: node scripts/ci/preview_problems.mjs
 

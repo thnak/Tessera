@@ -383,8 +383,7 @@ exists in the HTML" check no longer proves anything -- the shipped `index.html` 
   `dist/` plus the three Wasm modules and the build id (no samples: they open from a clone).
 - `tests/golden/perf/preview_budget.json`: `download_gzip_bytes` re-recorded (section 6).
 - **Browser verification** is the acceptance bar for a layout change, and almost all of it is
-  developer-run: `scripts/ci/preview_browser_verify.mjs` (the merged harness, 14 checks),
-  `scripts/ci/workbench_dock.mjs` (W5's drags, keyboard docking and persistence), `scripts/ci/preview_browser_editor_tabs.mjs` (#562: the italic preview tab, pinning, breadcrumbs),
+  developer-run: `scripts/ci/workbench_dock.mjs` (W5's drags, keyboard docking, Shift+Home collapse on a sash, persistence), `workbench_commands_dock.mjs` (menus, Open Sample, welcome), `scripts/ci/preview_browser_editor_tabs.mjs` (#562: the italic preview tab, pinning, breadcrumbs),
   `scripts/ci/preview_browser_live_edit.mjs` (#444's six acceptance clauses: an edit applies with no click,
   the count survives it, a syntax error keeps the frame, Restart app resets it, a static scene draws zero
   frames, and a burst is one frame), `scripts/ci/preview_browser_author_css.mjs` (#390's acceptance: the
@@ -393,7 +392,7 @@ exists in the HTML" check no longer proves anything -- the shipped `index.html` 
   feature's own probe covers**: with author CSS applied, a source edit must keep the author's styling -- a
   sheet dropped from `tessera_canvas_apply` repaints the built-in dark, so the colour is read after a
   keystroke, not after a button). These are Playwright scripts, resolved from `scripts/ci/package.json`
-  (`npm ci --prefix scripts/ci`); Playwright is build-and-test tooling and never ships.
+  (`npm ci --prefix scripts/ci`; run `node scripts/ci/<name>.mjs designer/web/dist`, the WebGPU ones against `build/pages`); Playwright is tooling and never ships. #590 retired the pre-workbench `preview_browser_check/verify/workbench` (replaced by the `workbench_*` gates and `preview_studio_smoke`).
 - **How a probe drives the page** (#849). Nothing ran these for a while, so two drifts went unnoticed:
   the dock renamed `#tab-<view>` to `#flexlayout-tabbutton-<panel>`, and #391 removed the boot project.
   Both are `studio_project.mjs`'s business now: `tab()` owns the id, `ensureProject()` opens a project

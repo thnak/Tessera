@@ -192,6 +192,22 @@ test("activatePanel: switches the tab, expands a collapsed group, reports the vi
   assert.equal(wb.activatePanel(dflt(), "ghost").layout.root.type, "split");
 });
 
+test("sashCollapseTarget: the keyboard twin of a drag below minSize is a plain collapse operation", () => {
+  const layout = wb.collapseGroup(dflt(), "g-bottom", false).layout; // row[project, column[row[editor, preview], bottom]]
+  const first = wb.sashCollapseTarget(layout, [1, 0], 0, "before");
+  const second = wb.sashCollapseTarget(layout, [1, 0], 0, "after");
+  assert.deepEqual(first, { groupId: "g-editor", survivor: "canvas" }, "focus goes to the neighbour that remains");
+  assert.deepEqual(second, { groupId: "g-preview", survivor: "editor" });
+  assert.equal(wb.sashCollapseTarget(layout, [1], 0, "before"), null, "a nested split has no one group to collapse");
+  assert.deepEqual(wb.sashCollapseTarget(layout, [1], 0, "after"), { groupId: "g-bottom", survivor: "editor" });
+  assert.equal(wb.sashCollapseTarget(layout, [1, 0], 5, "after"), null, "an unknown splitter names nothing");
+  assert.equal(wb.sashCollapseTarget(layout, [7], 0, "before"), null, "an unknown path names nothing");
+  const out = wb.applyOperation(layout, { kind: "collapse", groupId: first.groupId, collapsed: true }).layout;
+  assert.ok(out.collapsed.includes("g-editor"), "persisted in the layout JSON");
+  const back = wb.applyOperation(out, { kind: "collapse", groupId: "g-editor", collapsed: false }).layout;
+  assert.deepEqual(back, layout, "restoring returns the previous layout (size kept)");
+});
+
 test("collapseGroup: toggles, keeps size and tabs, refuses the last expanded group", () => {
   const out = wb.collapseGroup(dflt(), "g-bottom", false);
   assert.deepEqual(out.layout.collapsed, []);

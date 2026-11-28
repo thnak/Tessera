@@ -1,0 +1,158 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The shared chart parts and the BarChart look (issue #1076, chart-node-v1 section 11). One plot is
+   a value axis on the left and a positioned area on the right; the grid fills that area and ends
+   one label line above its bottom, where the bar labels sit, so gridlines and ticks align. The four
+   series colors are theme tokens only. */
+
+.tchart-s1 {
+  background-color: var(--accent);
+}
+
+.tchart-s2 {
+  background-color: var(--success);
+}
+
+.tchart-s3 {
+  background-color: var(--warning);
+}
+
+.tchart-s4 {
+  background-color: var(--danger);
+}
+
+.tbarchart {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tchart-body {
+  display: flex;
+  flex-direction: row;
+  height: 160px;
+}
+
+.tchart-axis-y {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-end;
+  width: 32px;
+  margin-right: var(--space-2);
+  margin-top: -8px;
+  margin-bottom: 8px;
+}
+
+.tchart-tick {
+  height: var(--line-height-label);
+}
+
+.tchart-plot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.tchart-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--line-height-label);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.tchart-gridline {
+  height: var(--border-width);
+  background-color: var(--border);
+}
+
+.tbarchart-bars {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+}
+
+/* Each Bar is a component host box around `.tbar`, and the host is the flex item of the row, so
+   the host takes the share and `.tbar` fills it. */
+.tbarchart-bars > * {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-basis: 0;
+}
+
+.tbar {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  margin-inline: var(--space-1);
+}
+
+.tbar-column {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.tbar-rest {
+  flex-basis: 0;
+}
+
+.tbar-fill {
+  flex-basis: 0;
+  border-radius: var(--radius-sm);
+}
+
+.tbar-label {
+  height: var(--line-height-label);
+  text-align: center;
+}
+
+.tchart-axis-x {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  width: 320px;
+  margin-inline-start: 40px;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tchart-xlabel {
+  height: var(--line-height-label);
+}
+
+.tchart-legend {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface);
+}
+
+.tchart-legend-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-inline-end: var(--space-4);
+}
+
+.tchart-swatch {
+  width: 10px;
+  height: 10px;
+  margin-inline-end: var(--space-1);
+  border-radius: var(--radius-sm);
+}

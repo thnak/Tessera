@@ -11,7 +11,7 @@
  * back from an **element screenshot** (a presented WebGPU swapchain returns transparent black to
  * `drawImage`, so the canvas is captured, not read).
  *
- * Developer-run, like `preview_browser_verify.mjs`: it needs a browser with a WebGPU driver.
+ * Developer-run, like the other WebGPU scripts: it needs a browser with a WebGPU driver.
  *
  * Usage:
  *   node scripts/ci/preview_browser_shadow.mjs --site build/pages [--keep] [--shot out.png]

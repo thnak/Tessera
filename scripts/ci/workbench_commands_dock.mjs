@@ -320,7 +320,10 @@ await page.close();
 // Focus on code and preview (owner feedback on #586): no samples bar, About instead of a title, a lean status
 // bar, one accent. The first view is a welcome view; Open Sample is a quick pick; Help > About is a modal.
 {
-  const f = await open(1440, 900, { picker: await repositoryTree() });
+  const repo = await repositoryTree();
+  // The gallery grows a page at a time: expect one entry per .tsx that exports a component, as the page does.
+  const sampleCount = Object.entries(repo).filter(([path, text]) => path.startsWith('samples/gallery/') && path.endsWith('.tsx') && /^\s*export\s+(?:async\s+)?(?:function|const|class)\s+[A-Z]/m.test(text)).length;
+  const f = await open(1440, 900, { picker: repo });
   const p = f.page;
   check('no sample gallery bar: the horizontal strip is gone', (await p.locator('#gallery, .gallery, .gallery-item').count()) === 0);
   check('the welcome view offers Open Folder and says to open samples/<name> from a clone, bundling no list', (await p.locator('#welcome').count()) === 1 && (await p.locator('#welcome', { hasText: 'Open Folder' }).count()) === 1 && (await p.locator('#welcome-samples-help', { hasText: 'samples/<name>' }).count()) === 1 && (await p.locator('#welcome-samples-help a[href*="github.com"]').count()) === 1 && (await p.locator('.welcome-sample').count()) === 0);
@@ -331,9 +334,9 @@ await page.close();
   await openMenu(p, 'File');
   await item(p, 'Open Sample').click();
   await p.waitForSelector('#palette-input');
-  check('File > Open Sample picks a folder, then offers its samples in a quick pick', (await p.getAttribute('#palette-input', 'aria-label')).toLowerCase().includes('sample') && (await p.locator('[role=option]').count()) === 4);
+  check('File > Open Sample picks a folder, then offers its samples in a quick pick', (await p.getAttribute('#palette-input', 'aria-label')).toLowerCase().includes('sample') && (await p.locator('[role=option]').count()) === sampleCount, String(sampleCount));
   await p.keyboard.press('Escape');
-  check('the welcome view lists the picked folder\'s samples too', (await p.locator('.welcome-sample').count()) === 4);
+  check('the welcome view lists the picked folder\'s samples too', (await p.locator('.welcome-sample').count()) === sampleCount);
 
   await openMenu(p, 'Help');
   await item(p, 'About Tessera Studio').click();

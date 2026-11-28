@@ -3,6 +3,7 @@
 // wl_seat input of the Wayland window backend. See window_wayland_seat.hpp.
 
 #include "tessera/hal/timer/steady_time.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "window_wayland_input_translation.hpp"
 #include "window_wayland_seat.hpp"
 
@@ -58,9 +59,10 @@ struct WaylandSeatCallbacks {
     static void pointer_axis_stop(void*, wl_pointer*, std::uint32_t, std::uint32_t) {}
     static void pointer_axis_discrete(void*, wl_pointer*, std::uint32_t, std::int32_t) {}
 
-    // The keymap fd is owned by the client and must be closed even when it is not read; reading it
-    // needs xkbcommon, which is the follow-up (see window_wayland_input_translation.hpp).
-    static void keymap(void*, wl_keyboard*, std::uint32_t, std::int32_t fd, std::uint32_t) {
+    // The keymap fd is owned by the client and is closed here whether or not xkbcommon read it.
+    static void keymap(void* data, wl_keyboard*, std::uint32_t format, std::int32_t fd,
+                       std::uint32_t size) {
+        self(data).on_keymap(format, fd, size);
         if (fd >= 0) {
             ::close(fd);
         }
@@ -76,10 +78,12 @@ struct WaylandSeatCallbacks {
         self(data).on_key(code, state == WL_KEYBOARD_KEY_STATE_PRESSED);
     }
     static void modifiers(void* data, wl_keyboard*, std::uint32_t, std::uint32_t depressed,
-                          std::uint32_t latched, std::uint32_t locked, std::uint32_t) {
-        self(data).on_modifiers(depressed | latched | locked);
+                          std::uint32_t latched, std::uint32_t locked, std::uint32_t group) {
+        self(data).on_modifiers(depressed, latched, locked, group);
     }
-    static void repeat_info(void*, wl_keyboard*, std::int32_t, std::int32_t) {}
+    static void repeat_info(void* data, wl_keyboard*, std::int32_t rate, std::int32_t delay) {
+        self(data).repeater_.configure(rate, delay);
+    }
 };
 
 namespace {
@@ -179,6 +183,8 @@ void WaylandSeat::drop_keyboard() noexcept {
     }
     keyboard_ = nullptr;
     modifiers_ = ui::Modifier::None;
+    repeater_.cancel();
+    xkb_.clear(); // the next keyboard sends its own keymap
 }
 
 void WaylandSeat::destroy() noexcept {
@@ -287,22 +293,97 @@ void WaylandSeat::on_keyboard_enter() {
 }
 
 void WaylandSeat::on_keyboard_leave() {
+    repeater_.cancel();
     cancel_pointer();
     ui::InputEvent blur;
     blur.type = ui::InputEventType::Blur;
     push(blur);
 }
 
-void WaylandSeat::on_key(std::uint32_t code, bool pressed) {
+void WaylandSeat::on_keymap(std::uint32_t format, int fd, std::uint32_t size) {
+    if (format != WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1) {
+        xkb_.clear(); // NO_KEYMAP: the scancode map applies
+        return;
+    }
+    // A keymap that cannot be compiled keeps the previous one, or the scancode fallback.
+    if (xkb_.load_from_fd(fd, size)) {
+        (void)xkb_.load_compose_from_environment();
+    }
+}
+
+ui::KeyCode WaylandSeat::key_for(std::uint32_t code) const {
+    ui::KeyCode key = xkb_.loaded() ? xkb_.layout_key(code) : ui::key::kUnknown;
+    // A layout key with no ui::KeyCode (non-Latin letters) falls back to its physical position so
+    // shortcuts such as Ctrl+C keep working on every layout.
+    return key != ui::key::kUnknown ? key : wayland::key_from_evdev(code);
+}
+
+void WaylandSeat::push_key_down(std::uint32_t code, bool repeat) {
     ui::InputEvent event;
-    event.type = pressed ? ui::InputEventType::KeyDown : ui::InputEventType::KeyUp;
-    event.key = wayland::key_from_evdev(code);
+    event.type = ui::InputEventType::KeyDown;
+    event.key = key_for(code);
     event.modifiers = modifiers_;
+    event.repeat = repeat;
     push(event);
 }
 
-void WaylandSeat::on_modifiers(std::uint32_t mask) {
-    modifiers_ = wayland::modifiers_from_xkb_mask(mask);
+void WaylandSeat::push_text(const XkbTyped& typed) {
+    // Shortcut chords type nothing: Ctrl/Alt/Super+key is a command, not text.
+    const ui::Modifier kChord = ui::Modifier::Control | ui::Modifier::Alt | ui::Modifier::Meta;
+    if ((static_cast<int>(modifiers_) & static_cast<int>(kChord)) != 0) {
+        return;
+    }
+    constexpr std::uint32_t kFirstPrintable = 0x20;
+    constexpr std::uint32_t kDeleteCharacter = 0x7F;
+    for (std::size_t i = 0; i < typed.count; ++i) {
+        const std::uint32_t codepoint = typed.codepoints[i];
+        if (codepoint < kFirstPrintable || codepoint == kDeleteCharacter) {
+            continue; // control characters arrive as key events instead
+        }
+        ui::InputEvent text;
+        text.type = ui::InputEventType::Text;
+        text.text_codepoint = codepoint;
+        text.modifiers = modifiers_;
+        push(text);
+    }
+}
+
+void WaylandSeat::on_key(std::uint32_t code, bool pressed) {
+    if (!pressed) {
+        ui::InputEvent event;
+        event.type = ui::InputEventType::KeyUp;
+        event.key = key_for(code);
+        event.modifiers = modifiers_;
+        push(event);
+        repeater_.release(code);
+        return;
+    }
+    push_key_down(code, false);
+    const XkbTyped typed = xkb_.loaded() ? xkb_.type(code) : XkbTyped{};
+    push_text(typed);
+    // With a keymap it decides which keys repeat; without one, everything but modifiers and locks.
+    const ui::KeyCode key = key_for(code);
+    const bool modifier_key = key == ui::key::kShift || key == ui::key::kControl ||
+                              key == ui::key::kAlt || key == ui::key::kMeta ||
+                              key == ui::key::kCapsLock;
+    if (xkb_.loaded() ? xkb_.repeats(code) : !modifier_key) {
+        repeat_text_ = typed;
+        repeater_.press(code, steady_now_seconds());
+    }
+}
+
+void WaylandSeat::tick() {
+    const int due = repeater_.take_due(steady_now_seconds());
+    for (int i = 0; i < due; ++i) {
+        push_key_down(repeater_.code(), true);
+        push_text(repeat_text_);
+    }
+}
+
+void WaylandSeat::on_modifiers(std::uint32_t depressed, std::uint32_t latched, std::uint32_t locked,
+                               std::uint32_t group) {
+    modifiers_ = xkb_.loaded() ? xkb_.update_modifiers(depressed, latched, locked, group)
+                               : wayland::modifiers_from_xkb_mask(depressed | latched | locked);
 }
 
 } // namespace tessera::hal::detail

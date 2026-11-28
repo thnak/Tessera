@@ -12,10 +12,12 @@
 // dispatch cannot disagree about which names exist.
 #pragma once
 
+#include "ChartsPage.hpp"
 #include "ControlsPage.hpp"
 #include "DashPage.hpp"
 #include "DisplayPage.hpp"
 #include "FormPage.hpp"
+#include "FoundationsPage.hpp"
 #include "Gallery.hpp"
 #include "IconsPage.hpp"
 #include "ListsPage.hpp"
@@ -64,9 +66,9 @@ template<typename Page> struct Scene {
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 13> kPageNames{
-    "buttons",  "safe-area", "form", "dash",     "swatch",  "icons",  "lists",
-    "controls", "tables",    "tags", "settings", "display", "widgets"};
+inline constexpr std::array<std::string_view, 15> kPageNames{
+    "buttons", "safe-area", "form",     "dash",    "swatch", "icons",       "lists",  "controls",
+    "tables",  "tags",      "settings", "display", "charts", "foundations", "widgets"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -114,6 +116,10 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<SettingsPage>{});
     } else if (name == "display") {
         visit(std::type_identity<DisplayPage>{});
+    } else if (name == "charts") {
+        visit(std::type_identity<ChartsPage>{});
+    } else if (name == "foundations") {
+        visit(std::type_identity<FoundationsPage>{});
     } else if (name == "widgets") {
         visit(std::type_identity<WidgetsPage>{});
     } else {

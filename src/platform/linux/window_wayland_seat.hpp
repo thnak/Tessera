@@ -8,13 +8,17 @@
 // integer scale 1.0 they need no division. Everything runs on the window's owning thread (the
 // dispatch loop invokes the listeners), so the queue's single producer is the UI thread.
 //
-// Not here (follow-ups): wl_touch, cursor shape, key repeat (the compositor only sends
-// repeat_info; the client repeats), and xkbcommon text/layout (see
-// window_wayland_input_translation.hpp).
+// Keyboard text and layout come from xkbcommon (window_wayland_xkb.hpp) when the keymap fd is
+// readable, with the evdev scancode map as the fallback. The compositor only sends repeat_info;
+// the client repeats (window_wayland_key_repeat.hpp), driven by tick() from the window's pump.
+//
+// Not here (follow-ups): wl_touch, cursor shape, zwp_text_input_v3 IME.
 
 #pragma once
 
 #include "tessera/ui/input.hpp"
+#include "window_wayland_key_repeat.hpp"
+#include "window_wayland_xkb.hpp"
 
 #include <cstdint>
 
@@ -50,6 +54,15 @@ public:
         return keyboard_ != nullptr;
     }
 
+    // Emits the key repeats that are due now. Called from the window's pump so a wait that wakes on
+    // repeat_deadline() finds them queued.
+    void tick();
+
+    // When the next key repeat is due on the steady clock; +infinity when no key repeats.
+    [[nodiscard]] double repeat_deadline() const noexcept {
+        return repeater_.next_deadline();
+    }
+
     // Releases the devices and the seat. Safe twice.
     void destroy() noexcept;
 
@@ -64,8 +77,13 @@ private:
     void on_pointer_axis(std::uint32_t axis, double value);
     void on_keyboard_enter();
     void on_keyboard_leave();
+    void on_keymap(std::uint32_t format, int fd, std::uint32_t size);
     void on_key(std::uint32_t code, bool pressed);
-    void on_modifiers(std::uint32_t mask);
+    void on_modifiers(std::uint32_t depressed, std::uint32_t latched, std::uint32_t locked,
+                      std::uint32_t group);
+    void push_key_down(std::uint32_t code, bool repeat);
+    void push_text(const XkbTyped& typed);
+    [[nodiscard]] ui::KeyCode key_for(std::uint32_t code) const;
 
     void push(ui::InputEvent event) const;
     [[nodiscard]] ui::InputEvent pointer_event(ui::InputEventType type, double x, double y);
@@ -80,6 +98,9 @@ private:
     std::uint32_t version_ = 0;
     std::uint32_t buttons_down_ = 0;
     ui::Modifier modifiers_ = ui::Modifier::None;
+    XkbKeyboard xkb_;
+    wayland::KeyRepeater repeater_;
+    XkbTyped repeat_text_; // what the repeating key typed on its first press, replayed per repeat
     float last_x_ = 0.0F;
     float last_y_ = 0.0F;
     bool has_last_ = false;

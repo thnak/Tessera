@@ -180,6 +180,27 @@ export function dragSash(
   return done(resizeVisibleSplit(start, path, sizes).layout);
 }
 
+/** A group a sash can collapse by key, and the panel that should take focus when the sash disappears. */
+export interface SashCollapse {
+  groupId: string;
+  survivor: string | null;
+}
+
+/**
+ * The keyboard half of "dragging a group below its minimum collapses it": the group on the `side` of the splitter
+ * after child `index` of the visible split at `path`. `null` when that side is not a single group (a nested
+ * split has no one group to collapse). The caller applies it as an ordinary `collapse` operation.
+ */
+export function sashCollapseTarget(layout: Layout, path: readonly number[], index: number, side: "before" | "after"): SashCollapse | null {
+  const split = visibleSplit(layout, path);
+  const target = split?.children[side === "before" ? index : index + 1];
+  const other = split?.children[side === "before" ? index + 1 : index];
+  if (target === undefined || other === undefined || target.type !== "group") {
+    return null;
+  }
+  return { groupId: target.id, survivor: groupsOf(other)[0]?.active ?? null };
+}
+
 /** Where a collapsed group's restore handle sits: on the `edge` of the visible groups `beside` it. */
 export interface CollapsedEdge {
   groupId: string;
