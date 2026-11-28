@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: MIT
+
+// Headless interaction test of the library TextField, TextAreaField, List and ListItem (issue #240,
+// ADR-047 item 10), through the generated `InputsPage` and the real `InputRouter`: typing reaches
+// the field's own edit buffer and the caller's payload-free `onChange`, Enter breaks a line in a
+// multi-line field, a disabled field reports it, and the accessibility contract (role, name,
+// required, list and listitem) holds. No GPU, no clock.
+
+#include "InputsPage.hpp"
+#include "tessera/ui/key_code.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
+
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+namespace ui = tessera::ui;
+namespace key = tessera::ui::key;
+
+int failures = 0;
+
+void check(bool condition, const std::string& message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << "\n";
+        ++failures;
+    }
+}
+
+std::string aria(const ui::Node& node, std::string_view name) {
+    for (const ui::AriaAttribute& attribute : node.aria_attributes()) {
+        if (attribute.name == name) {
+            return std::string(attribute.value);
+        }
+    }
+    return "<absent>";
+}
+
+bool has_class(const ui::Node& node, std::string_view name) {
+    std::string_view rest = node.class_name();
+    while (!rest.empty()) {
+        const std::size_t end = rest.find(' ');
+        if (rest.substr(0, end) == name) {
+            return true;
+        }
+        rest = end == std::string_view::npos ? std::string_view{} : rest.substr(end + 1);
+    }
+    return false;
+}
+
+void collect(ui::Node& node, std::string_view role, std::vector<ui::Node*>& out) {
+    // The intrinsic text fields carry their `textbox` role by kind, not as an explicit attribute.
+    const bool field = role == "textbox" &&
+                       (node.element_kind() == "TextInput" || node.element_kind() == "TextArea");
+    if (field || node.role() == role) {
+        out.push_back(&node);
+    }
+    for (const auto& child : node.children()) {
+        collect(*child, role, out);
+    }
+}
+
+// The nearest ancestor that carries the `ttf` class: the field's root, which holds the state
+// classes.
+ui::Node* field_root(ui::Node& input) {
+    for (ui::Node* node = input.parent(); node != nullptr; node = node->parent()) {
+        if (has_class(*node, "ttf")) {
+            return node;
+        }
+    }
+    return nullptr;
+}
+
+ui::InputEvent keyboard(ui::InputEventType type, ui::KeyCode code) {
+    ui::InputEvent event;
+    event.type = type;
+    event.key = code;
+    return event;
+}
+
+// Fields in page order: Display name, Email, Disabled, Bio (the TextArea).
+enum Index { kName, kEmail, kDisabled, kBio };
+
+struct Fixture {
+    Fixture() {
+        page.build(root);
+        page.mount();
+        page.attach_scheduler(scheduler);
+        page.apply_props();
+        scheduler.flush();
+        collect(root, "textbox", boxes);
+        router.focus_manager().set_root(root);
+    }
+
+    void press(ui::KeyCode code) {
+        router.dispatch(root, keyboard(ui::InputEventType::KeyDown, code));
+        router.dispatch(root, keyboard(ui::InputEventType::KeyUp, code));
+        scheduler.flush();
+    }
+
+    void type(char character) {
+        ui::InputEvent event;
+        event.type = ui::InputEventType::Text;
+        event.text_codepoint = static_cast<std::uint32_t>(character);
+        router.dispatch(root, event);
+        scheduler.flush();
+    }
+
+    void focus(std::size_t index) {
+        router.focus_manager().request_focus(boxes[index]);
+        scheduler.flush();
+    }
+
+    bool focused(std::size_t index) {
+        return router.focus_manager().focused() == boxes[index];
+    }
+
+    ui::Node root{1000};
+    ui::UpdateScheduler scheduler;
+    gallery::InputsPage page;
+    std::vector<ui::Node*> boxes;
+    ui::InputRouter router;
+};
+
+} // namespace
+
+int main() {
+    Fixture f;
+    check(f.boxes.size() == 4, "four text fields: " + std::to_string(f.boxes.size()));
+    if (f.boxes.size() != 4) {
+        return 1;
+    }
+
+    // Accessibility contract: every field is a named textbox; the first is required.
+    const char* const names[] = {"Display name", "Email", "Disabled", "Bio"};
+    for (std::size_t i = 0; i < f.boxes.size(); ++i) {
+        check(aria(*f.boxes[i], "aria-label") == names[i],
+              std::string("field ") + names[i] + " is named by its label");
+    }
+    check(aria(*f.boxes[kName], "aria-required") == "true", "a required field reports it");
+    check(aria(*f.boxes[kEmail], "aria-required") != "true", "an optional field does not");
+    check(f.boxes[kBio]->element_kind() == "TextArea", "the Bio field is a TextArea");
+    check(f.boxes[kName]->element_kind() == "TextInput", "the Display name field is a TextInput");
+
+    // State classes: only the field with an error is invalid; only the disabled one is dimmed.
+    ui::Node* name_root = field_root(*f.boxes[kName]);
+    ui::Node* email_root = field_root(*f.boxes[kEmail]);
+    ui::Node* off_root = field_root(*f.boxes[kDisabled]);
+    check(name_root != nullptr && email_root != nullptr && off_root != nullptr,
+          "each field has a ttf root");
+    if (name_root == nullptr || email_root == nullptr || off_root == nullptr) {
+        return 1;
+    }
+    check(has_class(*email_root, "ttf-invalid") && !has_class(*name_root, "ttf-invalid"),
+          "only the field with an error is invalid");
+    check(has_class(*off_root, "ttf-disabled") && !has_class(*name_root, "ttf-disabled"),
+          "only the disabled field is dimmed");
+    check(aria(*f.boxes[kDisabled], "aria-disabled") == "true", "a disabled field reports it");
+
+    // Typing reaches the caller's onChange once per committed edit and the field's own state.
+    f.focus(kName);
+    check(f.focused(kName), "focus moves to the field");
+    check(f.page.edits() == 0, "the page starts with no edits");
+    f.type('!');
+    check(f.page.edits() == 1, "typing calls onChange");
+    f.type('?');
+    check(f.page.edits() == 2, "each edit calls onChange once");
+    check(f.page.child_3().text_input_editor(0).buffer().text() == "Ada Lovelace!?",
+          "the field's edit buffer holds the typed text");
+    f.press(key::kEnter);
+    check(f.page.edits() == 2, "Enter does not edit a single-line field");
+
+    // A disabled field never edits: its text stays the default.
+    check(f.page.child_5().text_input_editor(0).buffer().text() == "Unavailable",
+          "a disabled field keeps its text");
+
+    // The multi-line field edits and breaks lines on Enter.
+    f.focus(kBio);
+    f.type('a');
+    check(f.page.edits() == 3, "typing in the TextArea calls onChange");
+    f.press(key::kEnter);
+    check(f.page.edits() == 4, "Enter in the TextArea inserts a line break, which is an edit");
+    check(f.page.child_6().text_input_editor(0).buffer().text() == "Wrote the first program.a\n",
+          "the TextArea buffer holds the typed text and the line break");
+
+    // List: a named list of three items; the selected one is current.
+    std::vector<ui::Node*> lists;
+    std::vector<ui::Node*> items;
+    collect(f.root, "list", lists);
+    collect(f.root, "listitem", items);
+    check(lists.size() == 1 && aria(*lists[0], "aria-label") == "Recent files", "one named list");
+    check(items.size() == 3, "three list items");
+    if (items.size() == 3) {
+        check(has_class(*items[0], "tli-on") && has_class(*items[1], "tli-off"),
+              "the selected item carries the on part");
+        check(!items[0]->focusable(), "a list item is not a control");
+    }
+
+    if (failures != 0) {
+        std::cerr << failures << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "inputs_runtime: ok\n";
+    return 0;
+}

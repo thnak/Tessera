@@ -22,6 +22,7 @@ struct ControlledInput {
     std::string adapter;        // `text_change_adapter_N`
     std::string method;         // generated handler/binding method called with the payload
     bool dynamic = false;       // value is an interpolation handled by apply_state()
+    bool multiline = false;     // a `TextArea`: Enter inserts a line break
 };
 
 [[nodiscard]] bool collect_controlled_inputs(const ir::Node& node, const ir::Component& component,

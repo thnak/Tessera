@@ -20,9 +20,14 @@
 //                      (#1006), controls (Switch, Checkbox, Radio; #240), tables (#543) or
 //                      tags (input checkbox/radio/range, progress, meter, details; #1041) or
 //                      widgets (Tabs, IconButton, Link, Chip, Banner, EmptyState; #240),
+<<<<<<< HEAD
 //                      display (Badge, Divider, Card, Avatar, Skeleton, Spinner; #240) or
 //                      charts (BarChart and the shared chart parts; #1076) or
 //                      foundations (Heading, VisuallyHidden, Stack; #240)
+=======
+//                      inputs (TextField, TextAreaField, List; #240),
+//                      display (Badge, Divider, Card, Avatar, Skeleton, Spinner; #240)
+>>>>>>> worktree-agent-a1fe921fe400fe097
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -288,7 +293,11 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
            "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
+<<<<<<< HEAD
            "charts|foundations|widgets] "
+=======
+           "widgets|inputs] "
+>>>>>>> worktree-agent-a1fe921fe400fe097
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"

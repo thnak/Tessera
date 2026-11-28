@@ -1,0 +1,44 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The List look (issue #240, ADR-047 item 5): a bordered column of rows divided by hairlines. A
+   selected row gets a raised surface and an accent edge (a visual state only). Theme tokens only. */
+
+.tlst {
+  display: flex;
+  width: 100%;
+  margin: 0px;
+  padding: 0px;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tli {
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+}
+
+.tli-off {
+  border-inline-start-color: var(--surface);
+}
+
+.tli-on {
+  background-color: var(--surface-raised);
+  border-inline-start-color: var(--accent);
+}
