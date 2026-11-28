@@ -139,6 +139,14 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::QueryInterface(REFIID riid, void** out
         *out = static_cast<::IValueProvider*>(this);
     } else if (InlineIsEqualGUID(riid, IID_ISelectionItemProvider)) {
         *out = static_cast<::ISelectionItemProvider*>(this);
+    } else if (InlineIsEqualGUID(riid, IID_IGridProvider)) {
+        *out = static_cast<::IGridProvider*>(this);
+    } else if (InlineIsEqualGUID(riid, IID_IGridItemProvider)) {
+        *out = static_cast<::IGridItemProvider*>(this);
+    } else if (InlineIsEqualGUID(riid, IID_ITableProvider)) {
+        *out = static_cast<::ITableProvider*>(this);
+    } else if (InlineIsEqualGUID(riid, IID_ITableItemProvider)) {
+        *out = static_cast<::ITableItemProvider*>(this);
     } else {
         return E_NOINTERFACE;
     }
@@ -182,6 +190,26 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::GetPatternProvider(PATTERNID pattern, 
         case kUiaSelectionItemPatternId:
             if (has_pattern(element->patterns, UiaPatterns::SelectionItem)) {
                 match = static_cast<::ISelectionItemProvider*>(this);
+            }
+            break;
+        case kUiaGridPatternId:
+            if (has_pattern(element->patterns, UiaPatterns::Grid)) {
+                match = static_cast<::IGridProvider*>(this);
+            }
+            break;
+        case kUiaGridItemPatternId:
+            if (has_pattern(element->patterns, UiaPatterns::GridItem)) {
+                match = static_cast<::IGridItemProvider*>(this);
+            }
+            break;
+        case kUiaTablePatternId:
+            if (has_pattern(element->patterns, UiaPatterns::Table)) {
+                match = static_cast<::ITableProvider*>(this);
+            }
+            break;
+        case kUiaTableItemPatternId:
+            if (has_pattern(element->patterns, UiaPatterns::TableItem)) {
+                match = static_cast<::ITableItemProvider*>(this);
             }
             break;
         default:

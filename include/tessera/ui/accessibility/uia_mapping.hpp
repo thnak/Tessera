@@ -33,6 +33,10 @@ inline constexpr std::int32_t kUiaSelectionItemIsSelectedPropertyId = 30079;
 inline constexpr std::int32_t kUiaInvokePatternId = 10000;
 inline constexpr std::int32_t kUiaSelectionPatternId = 10001;
 inline constexpr std::int32_t kUiaValuePatternId = 10002;
+inline constexpr std::int32_t kUiaGridPatternId = 10006;
+inline constexpr std::int32_t kUiaGridItemPatternId = 10007;
+inline constexpr std::int32_t kUiaTablePatternId = 10012;
+inline constexpr std::int32_t kUiaTableItemPatternId = 10013;
 inline constexpr std::int32_t kUiaSelectionItemPatternId = 10010;
 
 // `UIA_FrameworkIdPropertyId` value; the toolkit identity the provider reports.
@@ -74,6 +78,10 @@ enum class UiaPatterns : std::uint32_t {
     Value = 1U << 1,         // `IValueProvider`; derived from `Action::SetValue`
     SelectionItem = 1U << 2, // `ISelectionItemProvider`; selectable roles and `State::Selected`
     Selection = 1U << 3,     // `ISelectionProvider`; list/menu containers
+    Grid = 1U << 4,          // `IGridProvider`; `Table` nodes (row and column counts)
+    GridItem = 1U << 5,      // `IGridItemProvider`; placed cells (position and spans)
+    Table = 1U << 6,         // `ITableProvider`; `Table` nodes (header lists)
+    TableItem = 1U << 7,     // `ITableItemProvider`; placed cells (their headers)
 };
 
 constexpr UiaPatterns operator|(UiaPatterns lhs, UiaPatterns rhs) {

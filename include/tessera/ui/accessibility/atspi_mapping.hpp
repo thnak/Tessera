@@ -106,6 +106,8 @@ inline constexpr std::string_view kAccessibleInterface = "org.a11y.atspi.Accessi
 inline constexpr std::string_view kActionInterface = "org.a11y.atspi.Action";
 inline constexpr std::string_view kApplicationInterface = "org.a11y.atspi.Application";
 inline constexpr std::string_view kComponentInterface = "org.a11y.atspi.Component";
+inline constexpr std::string_view kTableInterface = "org.a11y.atspi.Table";
+inline constexpr std::string_view kTableCellInterface = "org.a11y.atspi.TableCell";
 inline constexpr std::string_view kTextInterface = "org.a11y.atspi.Text";
 inline constexpr std::string_view kValueInterface = "org.a11y.atspi.Value";
 // The standard property interface; the bridge serves `Get`/`GetAll` from a fixed property table.
@@ -116,13 +118,16 @@ struct InterfaceSet {
     bool action = false;
     bool application = false; // the root object only
     bool component = true;    // every node has bounds
+    bool table = false;       // a `Table` node
+    bool table_cell = false;  // a cell the builder placed in a table
     bool text = false;
     bool value = false;
 };
 
+inline constexpr std::size_t kMaxInterfaceNames = 8;
 [[nodiscard]] InterfaceSet atspi_interfaces(const A11yNode& node, bool is_root);
 // Writes the interface names of `interfaces` into `out` in a stable order; returns the count.
-// `out` must have room for 6 entries.
+// `out` must have room for `kMaxInterfaceNames` entries.
 [[nodiscard]] std::size_t atspi_interface_names(const InterfaceSet& interfaces,
                                                 std::span<std::string_view> out);
 

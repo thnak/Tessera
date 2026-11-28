@@ -143,6 +143,22 @@ struct CollectionPosition {
     std::size_t pos_in_set = 1;
 };
 
+// Where a table, or one cell of it, sits in the grid (docs/design/table-layout.md section 2).
+// The builder fills it with the layout engine's placement rule: a cell takes the first free column
+// of its row, and a rowspan reserves the slot in the rows below it up to the end of its row group.
+// A `Table` node carries the counts; a `Cell`/`ColumnHeader`/`RowHeader` node inside one carries
+// its 0-based position and spans. `is_cell` is false for everything else, so a node outside a table
+// costs nothing and a cell that no table placed (an orphan `td`) is reported as not a cell.
+struct TablePosition {
+    std::uint16_t row_count = 0;    // Table: placed rows
+    std::uint16_t column_count = 0; // Table: widest row, in columns
+    std::uint16_t row = 0;          // cell: 0-based row of its top edge
+    std::uint16_t column = 0;       // cell: 0-based column of its left edge
+    std::uint16_t row_span = 1;     // cell: rows covered (rowspan 0 and overflow are clamped)
+    std::uint16_t column_span = 1;  // cell: columns covered
+    bool is_cell = false;
+};
+
 struct A11yNode {
     NodeId id = 0;
     std::uint64_t automation_id = 0;
@@ -154,6 +170,8 @@ struct A11yNode {
     Live live = Live::Off;
     // Set for a node that is one item of a collection; the default is "not one".
     CollectionPosition collection{};
+    // The table counts or the cell position; see `TablePosition`.
+    TablePosition table{};
     std::array<char, kMaxTextBytes> name{};
     std::array<char, kMaxTextBytes> value{};
     std::array<char, kMaxTextBytes> description{};

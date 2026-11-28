@@ -28,7 +28,11 @@ class UiaComProvider final : public ::IRawElementProviderSimple,
                              public ::IRawElementProviderFragmentRoot,
                              public ::IInvokeProvider,
                              public ::IValueProvider,
-                             public ::ISelectionItemProvider {
+                             public ::ISelectionItemProvider,
+                             public ::IGridProvider,
+                             public ::IGridItemProvider,
+                             public ::ITableProvider,
+                             public ::ITableItemProvider {
 public:
     UiaComProvider(UiaBridge* bridge, A11yIndex index, HostElementSource* host_element)
         : bridge_(bridge),
@@ -82,6 +86,28 @@ public:
     HRESULT STDMETHODCALLTYPE RemoveFromSelection() override;
     HRESULT STDMETHODCALLTYPE get_IsSelected(BOOL* out) override;
     HRESULT STDMETHODCALLTYPE get_SelectionContainer(IRawElementProviderSimple** out) override;
+
+    // IGridProvider (uia_com_table.cpp).
+    HRESULT STDMETHODCALLTYPE GetItem(int row, int column,
+                                      IRawElementProviderSimple** out) override;
+    HRESULT STDMETHODCALLTYPE get_RowCount(int* out) override;
+    HRESULT STDMETHODCALLTYPE get_ColumnCount(int* out) override;
+
+    // IGridItemProvider.
+    HRESULT STDMETHODCALLTYPE get_Row(int* out) override;
+    HRESULT STDMETHODCALLTYPE get_Column(int* out) override;
+    HRESULT STDMETHODCALLTYPE get_RowSpan(int* out) override;
+    HRESULT STDMETHODCALLTYPE get_ColumnSpan(int* out) override;
+    HRESULT STDMETHODCALLTYPE get_ContainingGrid(IRawElementProviderSimple** out) override;
+
+    // ITableProvider.
+    HRESULT STDMETHODCALLTYPE GetRowHeaders(SAFEARRAY** out) override;
+    HRESULT STDMETHODCALLTYPE GetColumnHeaders(SAFEARRAY** out) override;
+    HRESULT STDMETHODCALLTYPE get_RowOrColumnMajor(RowOrColumnMajor* out) override;
+
+    // ITableItemProvider.
+    HRESULT STDMETHODCALLTYPE GetRowHeaderItems(SAFEARRAY** out) override;
+    HRESULT STDMETHODCALLTYPE GetColumnHeaderItems(SAFEARRAY** out) override;
 
     // Runs `fn` on the bridge thread and maps its result. `fn` returns an HRESULT and may fill
     // caller-owned out-parameters; it runs before this returns, so captures are safe. `noexcept`:

@@ -15,6 +15,8 @@ find_package(Threads REQUIRED)
 set(TESSERA_A11Y_SOURCES
     a11y_roles.cpp
     a11y_tree.cpp
+    a11y_table.cpp
+    atspi_table.cpp
     announcement_queue.cpp
     live_regions.cpp
     atspi_mapping.cpp
@@ -49,6 +51,7 @@ if (WIN32)
         uia_com.cpp
         uia_com_fragment.cpp
         uia_com_patterns.cpp
+        uia_com_table.cpp
         uia_sdk_probe.cpp)
 else()
     list(APPEND TESSERA_A11Y_SOURCES
