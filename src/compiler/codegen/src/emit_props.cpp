@@ -423,30 +423,8 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
                 writer.line("if (!" + bound + ") {");
                 ++writer.indent;
                 writer.line(bound + " = true;");
-                if (binding.type == "callback") {
-                    writer.line(member + " = [this]() {");
-                    ++writer.indent;
-                    // The declared prop has no payload; the generated handler still takes the
-                    // generic scene Event (the region body ignores it).
-                    writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
-                    --writer.indent;
-                    writer.line("};");
-                } else if (const std::string_view scalar =
-                               ir::scalar_callback_payload(binding.type);
-                           !scalar.empty()) {
-                    writer.line(member + " = [this](" + std::string(scalar) + " value) {");
-                    ++writer.indent;
-                    writer.line("this->" + binding.callback + "(value);");
-                    --writer.indent;
-                    writer.line("};");
-                } else {
-                    const PayloadRecord* payload = find_payload(binding.type);
-                    writer.line(member + " = [this](const tessera::ui::" +
-                                std::string(payload->cpp_type) + "& event) {");
-                    ++writer.indent;
-                    writer.line("this->" + binding.callback + "(event);");
-                    --writer.indent;
-                    writer.line("};");
+                if (!emit_callback_lambda(writer, member, binding, error)) {
+                    return false;
                 }
                 --writer.indent;
                 writer.line("}");

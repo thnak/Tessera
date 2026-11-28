@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "codegen_internal.hpp"
+#include "emit_events.hpp"
 #include "emit_props.hpp"
 
 #include <span>
@@ -13,19 +14,34 @@ namespace tessera::compiler::codegen::internal {
 // an unset one is skipped, so a component used without the callback never calls through an empty
 // function. A payload callback receives the handler's whole payload parameter, which the lowering
 // checked has the callback's record type.
-namespace {
-// A scalar handler parameter (`(v: int) => onChange(v + 1)`) is read by name.
-LocalBindings payload_locals(std::span<const ir::Param> params) {
-    LocalBindings locals;
-    for (const ir::Param& param : params) {
-        if (!param.name.empty() &&
-            (param.type == "int" || param.type == "float" || param.type == "bool")) {
-            locals.push_back({param.name, param.name, param.type});
+bool emit_callback_lambda(CppWriter& writer, const std::string& member, const PropBinding& binding,
+                          std::string& error) {
+    if (binding.type == "callback") {
+        writer.line(member + " = [this]() {");
+        ++writer.indent;
+        // The declared prop has no payload; the generated handler still takes the generic scene
+        // Event (the region body ignores it).
+        writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
+    } else if (const std::string_view scalar = ir::scalar_callback_payload(binding.type);
+               !scalar.empty()) {
+        writer.line(member + " = [this](" + std::string(scalar) + " value) {");
+        ++writer.indent;
+        writer.line("this->" + binding.callback + "(value);");
+    } else {
+        const PayloadRecord* payload = find_payload(binding.type);
+        if (payload == nullptr) {
+            error = "prop `" + binding.name + "` has an unsupported payload type";
+            return false;
         }
+        writer.line(member + " = [this](const tessera::ui::" + std::string(payload->cpp_type) +
+                    "& event) {");
+        ++writer.indent;
+        writer.line("this->" + binding.callback + "(event);");
     }
-    return locals;
+    --writer.indent;
+    writer.line("};");
+    return true;
 }
-} // namespace
 
 bool emit_call_prop(const ir::Action& action, const ir::Component& component,
                     std::span<const ir::Param> params, std::string& body, std::string& error) {
@@ -53,7 +69,8 @@ bool emit_call_prop(const ir::Action& action, const ir::Component& component,
             error = "callback prop `" + name + "` takes a `" + std::string(scalar) + "` argument";
             return false;
         }
-        const ExprEmission value = emit_expr(*action.value, component, payload_locals(params));
+        const ExprEmission value =
+            emit_expr(*action.value, component, payload_field_locals(params));
         if (!value.error.empty()) {
             error = value.error;
             return false;

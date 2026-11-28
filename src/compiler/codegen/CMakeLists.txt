@@ -1017,6 +1017,36 @@ if (TESSERA_BUILD_TESTS)
                 target_link_libraries(codegen_scalar_callback_tests PRIVATE tessera_scene)
                 target_compile_features(codegen_scalar_callback_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_scalar_callback COMMAND codegen_scalar_callback_tests)
+
+                # #1067/#1069: the real library Range, controlled and uncontrolled, through a
+                # generated parent.
+                add_executable(library_range_controlled_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_range_controlled_emit.cpp)
+                target_include_directories(library_range_controlled_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(library_range_controlled_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_range_controlled_dir ${CMAKE_CURRENT_BINARY_DIR}/library_range_controlled)
+                add_custom_command(
+                    OUTPUT ${_tessera_range_controlled_dir}/Range.g.hpp
+                           ${_tessera_range_controlled_dir}/Host.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_range_controlled_dir}
+                    COMMAND library_range_controlled_emit ${_tessera_range_controlled_dir}
+                            ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
+                    DEPENDS library_range_controlled_emit
+                            ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
+                    VERBATIM)
+                add_executable(library_range_controlled_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_range_controlled_tests.cpp
+                    ${_tessera_range_controlled_dir}/Range.g.hpp
+                    ${_tessera_range_controlled_dir}/Host.g.hpp)
+                target_include_directories(library_range_controlled_tests PRIVATE
+                    ${_tessera_range_controlled_dir}
+                    ${_tessera_codegen_base_dev_dir}/range_controlled)
+                target_link_libraries(library_range_controlled_tests PRIVATE tessera_scene tessera_layout)
+                target_compile_features(library_range_controlled_tests PRIVATE cxx_std_23)
+                add_test(NAME library_range_controlled COMMAND library_range_controlled_tests)
             endif ()
 
             # Compile-fail checks, the same shape as the codegen_base_* cases and taking the same
