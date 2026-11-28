@@ -62,6 +62,12 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(table_layout_tests PRIVATE tessera_layout)
     add_test(NAME table_layout COMMAND table_layout_tests)
 
+    # Table gaps of issue #1049 (baseline alignment, collapsed-border resolution, wrapper, caption).
+    add_executable(table_gap_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/table_gap_tests.cpp)
+    target_link_libraries(table_gap_tests PRIVATE tessera_layout)
+    add_test(NAME table_gap COMMAND table_gap_tests)
+
     add_executable(grid_signature_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_signature_tests.cpp)
     target_link_libraries(grid_signature_tests PRIVATE tessera_layout)

@@ -51,6 +51,18 @@
   height: 56px;
 }
 
+.t-base {
+  vertical-align: baseline;
+}
+
+.t-big {
+  font-size: 28px;
+}
+
+.t-pad {
+  padding-top: 20px;
+}
+
 .t-top {
   vertical-align: top;
 }

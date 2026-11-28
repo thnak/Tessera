@@ -82,6 +82,8 @@ private:
         float fixed_width = -1.0f;      // an authored px width, or negative
         float percent_width = -1.0f;    // an authored percentage, or negative
         float border[4] = {0, 0, 0, 0}; // left, top, right, bottom (px, collapse model)
+        float baseline = -1.0f; // `vertical-align: baseline` and text: first baseline, else < 0
+        float baseline_shift = 0.0f; // extra top offset that lines the baseline up with the row's
     };
 
     struct Row {
@@ -90,6 +92,7 @@ private:
         int bucket = 1; // display order: 0 first header group, 1 the rest, 2 first footer group
         std::vector<int> cells;
         float specified_height = 0.0f;
+        float baseline = 0.0f; // the largest baseline of its baseline-aligned cells
         float y = 0.0f;
         float height = 0.0f;
     };
@@ -151,6 +154,7 @@ private:
     // table_layout.cpp
     void compute_row_overlaps();
     void size_rows(const GridContentBox& content);
+    void align_baselines();
     void position();
     [[nodiscard]] float row_chrome() const;
     [[nodiscard]] float row_span_gap(int first, int span) const;

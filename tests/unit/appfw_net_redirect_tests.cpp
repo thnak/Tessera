@@ -166,15 +166,49 @@ void an_unlisted_3xx_is_a_response() {
     expect(harness.fake.received().size() == 1, "the 304 was not followed");
 }
 
-// A relative target needs RFC 3986 resolution, which this slice does not implement; it is refused
-// as `unsupported` rather than guessed (net_url.hpp states the gap).
-void a_relative_redirect_is_unsupported() {
+// RFC 3986 section 5 resolution: the next hop the back end sees is the resolved absolute URL.
+void a_relative_redirect_is_resolved() {
     Harness harness;
-    harness.fake.push_response(redirect_to(302, "/relative"));
-    const NetTicket ticket = submit(harness, request_for("https://api.example/source"));
+    harness.fake.push_response(redirect_to(302, "/relative?x=1#frag"));
+    harness.fake.push_response(response_with(200));
+    submit(harness, request_for("https://api.example/dir/source?old=1"));
     pump(harness);
-    expect(harness.client.status_of(ticket).error_kind == NetErrorKind::Unsupported,
-           "a relative redirect target is unsupported, not a guessed URL");
+    expect(harness.fake.received().size() == 2, "the relative target was followed");
+    if (harness.fake.received().size() == 2) {
+        expect(harness.fake.received()[1].url == "https://api.example/relative?x=1",
+               "an absolute-path target keeps the origin and drops the fragment");
+    }
+}
+
+void resolve_reference_follows_rfc3986() {
+    const auto base = appfw::parse_url("http://a.example:8080/b/c/d;p?q=1");
+    expect(base.has_value(), "the RFC base parses");
+    if (!base.has_value()) {
+        return;
+    }
+    struct Case {
+        const char* reference;
+        const char* expected;
+    };
+    const Case cases[] = {
+        {"g", "http://a.example:8080/b/c/g"},      {"./g", "http://a.example:8080/b/c/g"},
+        {"g/", "http://a.example:8080/b/c/g/"},    {"/g", "http://a.example:8080/g"},
+        {"//g.example/x", "http://g.example/x"},   {"?y", "http://a.example:8080/b/c/d;p?y"},
+        {"g?y", "http://a.example:8080/b/c/g?y"},  {"", "http://a.example:8080/b/c/d;p?q=1"},
+        {".", "http://a.example:8080/b/c/"},       {"./", "http://a.example:8080/b/c/"},
+        {"..", "http://a.example:8080/b/"},        {"../", "http://a.example:8080/b/"},
+        {"../g", "http://a.example:8080/b/g"},     {"../..", "http://a.example:8080/"},
+        {"../../../g", "http://a.example:8080/g"}, {"g#s", "http://a.example:8080/b/c/g"},
+        {"g/../h", "http://a.example:8080/b/c/h"}, {"https://z.example/p", "https://z.example/p"},
+    };
+    for (const Case& test : cases) {
+        const auto resolved = appfw::resolve_reference(*base, test.reference);
+        expect(resolved.has_value() && appfw::url_string(*resolved) == test.expected,
+               test.reference);
+    }
+    const auto other = appfw::resolve_reference(*base, "mailto:x@y.example");
+    expect(!other.has_value() && other.error().kind == NetErrorKind::Unsupported,
+           "a non-http scheme is unsupported");
 }
 
 // Section 3 item 7: the module adds the fixed `Tessera/<version>` and nothing else, and a caller's
@@ -300,7 +334,8 @@ int run_redirect_tests() {
     an_https_to_http_redirect_is_refused();
     a_manual_redirect_is_a_response();
     an_unlisted_3xx_is_a_response();
-    a_relative_redirect_is_unsupported();
+    a_relative_redirect_is_resolved();
+    resolve_reference_follows_rfc3986();
     the_default_user_agent_is_the_only_added_header();
     cleartext_is_refused_unless_enabled();
     diagnostics_redact_the_query_string_and_userinfo();

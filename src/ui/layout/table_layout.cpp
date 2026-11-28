@@ -84,19 +84,44 @@ void TableEngine::compute_row_overlaps() {
     }
 }
 
+// CSS 2.1 17.5.3: the baseline-aligned cells of a row share one baseline, the lowest of their
+// first baselines; every cell moves down by the gap to it, which also grows the row.
+void TableEngine::align_baselines() {
+    for (Row& row : rows_) {
+        row.baseline = 0.0f;
+    }
+    for (const Cell& cell : cells_) {
+        if (cell.baseline >= 0.0f) {
+            Row& row = rows_[static_cast<std::size_t>(cell.row)];
+            row.baseline = std::max(row.baseline, cell.baseline);
+        }
+    }
+    for (Cell& cell : cells_) {
+        cell.baseline_shift =
+            cell.baseline >= 0.0f
+                ? rows_[static_cast<std::size_t>(cell.row)].baseline - cell.baseline
+                : 0.0f;
+    }
+}
+
 void TableEngine::size_rows(const GridContentBox& content) {
     compute_row_overlaps();
     for (Cell& cell : cells_) {
         const float width = span_width(cell.column, cell.column_span);
-        cell.height = layouter_.layout(*cell.input, width, -1.0f, nullptr, /*fill=*/true).height;
+        const GridItemLayout natural =
+            layouter_.layout(*cell.input, width, -1.0f, nullptr, /*fill=*/true);
+        cell.height = natural.height;
+        // A spanning cell keeps the top alignment: its baseline would belong to the first row only.
+        cell.baseline = cell.row_span == 1 ? natural.baseline : -1.0f;
     }
     for (Row& row : rows_) {
         row.height = row.specified_height;
     }
+    align_baselines();
     for (const Cell& cell : cells_) {
         if (cell.row_span == 1) {
             Row& row = rows_[static_cast<std::size_t>(cell.row)];
-            row.height = std::max(row.height, cell.height);
+            row.height = std::max(row.height, cell.height + cell.baseline_shift);
         }
     }
     std::vector<int> spanning;
@@ -218,6 +243,10 @@ void TableEngine::position() {
         }
         std::vector<LayoutBox> local;
         (void)layouter_.layout(*cell.input, cell_width, cell_height, &local, /*fill=*/true);
+        // The cell box keeps its slot; its content moves down so the row's baselines line up.
+        for (std::size_t i = 1; i < local.size() && cell.baseline_shift > 0.0f; ++i) {
+            local[i].bounds.y += cell.baseline_shift;
+        }
         append_shifted(boxes_, local,
                        mirror(columns_[static_cast<std::size_t>(cell.column)].x, cell_width),
                        first.y);

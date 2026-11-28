@@ -18,10 +18,8 @@
 //      parts have to be separable from the rest.
 //
 // Deliberately not implemented, and named in docs/design/networking-module.md section 7:
-// percent-encoding normalisation, IDNA/punycode, and relative-reference resolution (`../`, `?q`).
-// A redirect `Location` must therefore be absolute; a relative one is refused as `unsupported`.
-// Every shipped back end resolves references inside its own stack, so this is a gap in the
-// fake/contract path rather than in the shipped behaviour.
+// percent-encoding normalisation and IDNA/punycode. Relative redirect targets are resolved by
+// `resolve_reference` (RFC 3986 section 5).
 
 #pragma once
 
@@ -79,6 +77,13 @@ struct NetOrigin {
 // applied to text that may not parse, so a malformed URL cannot smuggle its query string into a log
 // line either.
 [[nodiscard]] std::string redacted_url(std::string_view text);
+
+// RFC 3986 section 5 resolution of a redirect `Location` against the URL that produced it:
+// absolute, network-path (`//host/x`), absolute-path, relative-path with `.`/`..` removal, and
+// query-only references. The fragment is dropped. A reference with a non-http(s) scheme is
+// `unsupported`; an unparsable absolute one is `bad_url`.
+[[nodiscard]] std::expected<NetUrl, NetError> resolve_reference(const NetUrl& base,
+                                                                std::string_view reference);
 
 [[nodiscard]] NetOrigin origin_of(const NetUrl& url);
 
