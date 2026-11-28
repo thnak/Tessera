@@ -1,18 +1,15 @@
 // SPDX-License-Identifier: MIT
 
-// `Skeleton`, the loading placeholder of the Instrument library (issue #240, stage 1 feedback). It
-// is decorative, so it is hidden from the accessibility tree; the region it stands in for carries
-// the busy state. The default box is a text row; `block` makes it a media box and `circle` an
-// avatar. The pulse is the `tskl-pulse` animation in `progress.css` and stops under
-// `prefers-reduced-motion`. Parts: `tskl-line`, `tskl-block`, `tskl-circle`.
+// `Skeleton`, the loading placeholder of the Instrument library (issue #240, stage 1, ADR-047).
+// `shape` is `text` (default, one line), `rect` (a block) or `circle` (an avatar). It pulses (`tsk-pulse` in
+// `skeleton.css`, #1068) and stops under `prefers-reduced-motion`. Parts: `tsk` and `tsk-<shape>` from
+// `skeleton.css`.
+//
+// Accessibility: hidden from the accessibility tree. The region that loads names the state (an
+// `aria-busy` container or a `status` message the caller owns); a placeholder shape says nothing.
 
-export type SkeletonProps = { block?: boolean; circle?: boolean };
+export type SkeletonProps = { shape?: string };
 
-export function Skeleton({ block = false, circle = false }: SkeletonProps) {
-  return (
-    <View
-      aria-hidden={true}
-      className={`tskl ${circle ? "tskl-circle" : block ? "tskl-block" : "tskl-line"}`}
-    ></View>
-  );
+export function Skeleton({ shape = "text" }: SkeletonProps) {
+  return <View role="presentation" aria-hidden={true} className={`tsk tsk-${shape}`}></View>;
 }

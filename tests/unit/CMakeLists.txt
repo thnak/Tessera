@@ -3672,6 +3672,14 @@ target_link_libraries(overlay_dismiss_tests PRIVATE tessera_app tessera_runtime 
 
 add_test(NAME overlay_dismiss COMMAND overlay_dismiss_tests)
 
+# Issues #1048 and #1059: the engine side of a declarative `<Overlay open anchor>`.
+add_executable(overlay_binding_tests
+    overlay_binding_tests.cpp)
+
+target_link_libraries(overlay_binding_tests PRIVATE tessera_app tessera_runtime tessera_accessibility)
+
+add_test(NAME overlay_binding COMMAND overlay_binding_tests)
+
 # System buttons as normalized events (issue #445, docs/specs/studio-device-profiles-v1.md section 4):
 # Back dispatch (overlay, route, unhandled), the Home/Recents/Power mappings, Volume delivery, the
 # section 3 ordering, and the saved-state record. Deterministic: the synthetic injector and

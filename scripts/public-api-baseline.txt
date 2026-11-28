@@ -334,6 +334,7 @@ function include/tessera/appfw/net_url.hpp tessera::appfw::is_cleartext_scheme
 function include/tessera/appfw/net_url.hpp tessera::appfw::origin_of
 function include/tessera/appfw/net_url.hpp tessera::appfw::parse_url
 function include/tessera/appfw/net_url.hpp tessera::appfw::redacted_url
+function include/tessera/appfw/net_url.hpp tessera::appfw::resolve_reference
 function include/tessera/appfw/net_url.hpp tessera::appfw::url_string
 constant include/tessera/appfw/net_url.hpp tessera::appfw::kHttpDefaultPort
 constant include/tessera/appfw/net_url.hpp tessera::appfw::kHttpsDefaultPort
@@ -2846,6 +2847,9 @@ enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayFocus
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayLayer
 constant include/tessera/ui/overlay/overlay.hpp tessera::ui::kOverlayLayerCount
 
+header include/tessera/ui/overlay/overlay_binding.hpp
+class include/tessera/ui/overlay/overlay_binding.hpp tessera::ui::OverlayBinding
+
 header include/tessera/ui/overlay/placement.hpp
 struct include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayAnchor
 struct include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayPlacement
@@ -4015,6 +4019,15 @@ enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::F
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::ScrollAlignment
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::VirtualRangeError
 
+component packages/tessera-ui/Avatar.tsx Avatar
+prop packages/tessera-ui/Avatar.tsx Avatar.initials
+prop packages/tessera-ui/Avatar.tsx Avatar.label
+prop packages/tessera-ui/Avatar.tsx Avatar.size
+
+component packages/tessera-ui/Badge.tsx Badge
+prop packages/tessera-ui/Badge.tsx Badge.label
+prop packages/tessera-ui/Badge.tsx Badge.tone
+
 component packages/tessera-ui/Button.tsx Button
 prop packages/tessera-ui/Button.tsx Button.children
 prop packages/tessera-ui/Button.tsx Button.disabled
@@ -4028,6 +4041,11 @@ prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.dot
 prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.label
 prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.tone
 
+component packages/tessera-ui/Card.tsx Card
+prop packages/tessera-ui/Card.tsx Card.children
+prop packages/tessera-ui/Card.tsx Card.title
+prop packages/tessera-ui/Card.tsx Card.variant
+
 component packages/tessera-ui/Checkbox.tsx Checkbox
 prop packages/tessera-ui/Checkbox.tsx Checkbox.checked
 prop packages/tessera-ui/Checkbox.tsx Checkbox.children
@@ -4040,6 +4058,9 @@ component packages/tessera-ui/Details.tsx Details
 prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
 prop packages/tessera-ui/Details.tsx Details.summary
+
+component packages/tessera-ui/Divider.tsx Divider
+prop packages/tessera-ui/Divider.tsx Divider.orientation
 
 component packages/tessera-ui/Field.tsx Field
 prop packages/tessera-ui/Field.tsx Field.children
@@ -4105,11 +4126,11 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.mode
 prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
 
 component packages/tessera-ui/Skeleton.tsx Skeleton
-prop packages/tessera-ui/Skeleton.tsx Skeleton.block
-prop packages/tessera-ui/Skeleton.tsx Skeleton.circle
+prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
 
 component packages/tessera-ui/Spinner.tsx Spinner
 prop packages/tessera-ui/Spinner.tsx Spinner.label
+prop packages/tessera-ui/Spinner.tsx Spinner.size
 
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked
@@ -4158,6 +4179,7 @@ prop packages/tessera-ui/primitives/Radio.tsx Radio.onSelect
 component packages/tessera-ui/primitives/Slider.tsx Slider
 prop packages/tessera-ui/primitives/Slider.tsx Slider.children
 prop packages/tessera-ui/primitives/Slider.tsx Slider.defaultValue
+prop packages/tessera-ui/primitives/Slider.tsx Slider.disabled
 prop packages/tessera-ui/primitives/Slider.tsx Slider.label
 prop packages/tessera-ui/primitives/Slider.tsx Slider.max
 prop packages/tessera-ui/primitives/Slider.tsx Slider.min

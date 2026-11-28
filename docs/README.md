@@ -172,7 +172,8 @@ This page is the map and reading order for the framework.
 - [`specs/view-transitions-v1.md`](specs/view-transitions-v1.md) — window-wide transitions
   (`startViewTransition`, theme circle reveal, shader effects like glitch)
 - [`specs/overlays-and-layers-v1.md`](specs/overlays-and-layers-v1.md) — overlay/modal/popover/
-  tooltip/toast layers, focus/dismiss/anchoring
+  tooltip/toast layers, focus/dismiss/anchoring; TSX lowering and anchor decision:
+  [`design/overlay-lowering.md`](design/overlay-lowering.md)
 - [`specs/forms-and-validation-v1.md`](specs/forms-and-validation-v1.md) — field state, sync/async
   validation, submit/focus/reset
 - [`specs/navigation-v1.md`](specs/navigation-v1.md) — route table, back stack, guards, modal

@@ -1,0 +1,42 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Skeleton look (issue #240, ADR-047 item 5): a muted block that pulses (a @keyframes rule on the
+   shared library sheet, #1068); a user who asks for reduced motion gets the static block. Theme
+   tokens only. */
+
+.tsk {
+  background-color: var(--surface-sunken);
+  border-radius: var(--radius-md);
+  animation: tsk-pulse 1200ms ease-in-out infinite alternate;
+}
+
+.tsk-text {
+  width: 100%;
+  height: 12px;
+}
+
+.tsk-rect {
+  width: 100%;
+  height: 80px;
+}
+
+.tsk-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+}
+
+@keyframes tsk-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tsk {
+    animation: none;
+  }
+}

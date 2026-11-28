@@ -1,0 +1,54 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Spinner look (issue #240, ADR-047 item 5): an accent ring with a mark on it that turns. The
+   engine draws one border color per box, so the usual open-arc ring is not available; the mark is
+   what makes the turn visible. The turn is a plain @keyframes rule on the shared library sheet
+   (#1068); a user who asks for reduced motion gets the static ring. Theme tokens only. */
+
+.tspn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  border-width: 2px;
+  border-style: solid;
+  border-color: var(--accent);
+  animation: tspn-spin 800ms linear infinite;
+}
+
+.tspn-sm {
+  width: 16px;
+  height: 16px;
+  border-radius: 10px;
+  transform-origin: 10px 10px;
+}
+
+.tspn-md {
+  width: 24px;
+  height: 24px;
+  border-radius: 14px;
+  transform-origin: 14px 14px;
+}
+
+.tspn-dot {
+  width: 6px;
+  height: 6px;
+  margin-top: -4px;
+  border-radius: 3px;
+  background-color: var(--accent);
+}
+
+@keyframes tspn-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tspn {
+    animation: none;
+  }
+}
