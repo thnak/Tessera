@@ -59,8 +59,9 @@ std::uint64_t LineChartRaster::budget_bytes(const LineChartConfig& config) {
     const std::uint64_t scratch =
         static_cast<std::uint64_t>(kScratchColumns) * 4ULL * config.height;
     const std::uint64_t points = point_capacity(config);
+    const std::uint64_t fill_segments = config.fill.has_value() ? points + 3 : 0;
     return pixels + scratch + points * sizeof(DecimatedPoint) +
-           (points + 2) * sizeof(path::PathSegment);
+           (points + 2 + fill_segments) * sizeof(path::PathSegment);
 }
 
 LineChartRaster::LineChartRaster(path::PathRasterizer& rasterizer, const LineChartConfig& config)
@@ -74,8 +75,12 @@ LineChartRaster::LineChartRaster(path::PathRasterizer& rasterizer, const LineCha
     scratch_.resize(static_cast<std::size_t>(kScratchColumns) * 4U * config_.height);
     clear_columns(0, config_.width);
     points_.resize(point_capacity(config_));
-    shape_.path.segments.reserve(points_.size() + 2);
-    shape_.paint.stroke = config_.stroke;
+    shapes_[1].path.segments.reserve(points_.size() + 2);
+    shapes_[1].paint.stroke = config_.stroke;
+    if (config_.fill.has_value()) {
+        shapes_[0].path.segments.reserve(points_.size() + 3);
+        shapes_[0].paint.fill = config_.fill;
+    }
 }
 
 bool LineChartRaster::set_value_range(float value_min, float value_max) noexcept {
@@ -130,12 +135,21 @@ void LineChartRaster::raster_physical(const ChartSeriesRing& ring, std::int64_t 
         stats_.points_emitted += emitted;
         if (emitted != 0) {
             build_polyline(std::span<const DecimatedPoint>(points_.data(), emitted),
-                           static_cast<double>(scratch_first), y_map_, shape_.path);
+                           static_cast<double>(scratch_first), y_map_, shapes_[1].path);
+            const bool filled = config_.fill.has_value();
+            if (filled) {
+                build_area_polygon(std::span<const DecimatedPoint>(points_.data(), emitted),
+                                   static_cast<double>(scratch_first), y_map_,
+                                   static_cast<float>(config_.height), shapes_[0].path);
+            }
             const path::RasterTarget target{
                 std::span<std::uint8_t>(scratch_.data(), scratch_.size()), scratch_width,
                 config_.height, kScratchStride};
             ++stats_.band_rasters;
-            if (!rasterizer_->rasterize(std::span<const path::PathShape>(&shape_, 1), target)
+            if (!rasterizer_
+                     ->rasterize(std::span<const path::PathShape>(shapes_.data() + (filled ? 0 : 1),
+                                                                  filled ? 2 : 1),
+                                 target)
                      .has_value()) {
                 ++stats_.failures;
                 update.failed = true;

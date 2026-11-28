@@ -48,6 +48,12 @@ struct ChartYMap {
 void build_polyline(std::span<const DecimatedPoint> points, double x_shift, const ChartYMap& map,
                     path::Path& out);
 
+// Rebuilds `out` as the closed polygon between the polyline through `points` and the horizontal
+// line at `baseline` (an area chart's fill). Fewer than two points leave `out` empty: one sample
+// encloses no area.
+void build_area_polygon(std::span<const DecimatedPoint> points, double x_shift,
+                        const ChartYMap& map, float baseline, path::Path& out);
+
 // A run of physical texture columns a raster update rewrote (x, width in texels; full height).
 struct ChartColumnBand {
     std::uint32_t x = 0;

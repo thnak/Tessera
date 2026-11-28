@@ -2672,6 +2672,7 @@ struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRaster
 struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterUpdate
 struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartYMap
 alias include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::build_area_polygon
 function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::build_polyline
 function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::make_chart_raster_quads
 constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterBytes
@@ -3014,6 +3015,7 @@ function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::same_paint
 constant include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::kPaintClipHashSeed
 
 header include/tessera/ui/paint/paint_pass.hpp
+class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::PaintView
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::SceneStyleProvider
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::StyleProvider
@@ -4100,6 +4102,12 @@ class include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::FocusStep
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::ScrollAlignment
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::VirtualRangeError
+
+component packages/tessera-ui/AreaChart.tsx AreaChart
+prop packages/tessera-ui/AreaChart.tsx AreaChart.id
+prop packages/tessera-ui/AreaChart.tsx AreaChart.label
+prop packages/tessera-ui/AreaChart.tsx AreaChart.max
+prop packages/tessera-ui/AreaChart.tsx AreaChart.min
 
 component packages/tessera-ui/Avatar.tsx Avatar
 prop packages/tessera-ui/Avatar.tsx Avatar.initials

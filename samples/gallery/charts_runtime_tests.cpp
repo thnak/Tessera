@@ -110,16 +110,17 @@ int main() {
     }
     check(bars == 5, "five Bars: " + std::to_string(bars));
     check(groups == 1, "one legend");
-    check(count_class(nodes, "tchart-gridline") == 10, "two grids of five lines");
-    check(count_class(nodes, "tchart-tick") == 10, "two value axes of five ticks");
-    check(count_class(nodes, "tlinechart") == 1 && count_class(nodes, "tchart-surface") == 1 &&
-              count_class(nodes, "tspark") == 1,
-          "a LineChart surface box and a Sparkline box");
+    check(count_class(nodes, "tchart-gridline") == 15, "three grids of five lines");
+    check(count_class(nodes, "tchart-tick") == 15, "three value axes of five ticks");
+    check(count_class(nodes, "tlinechart") == 1 && count_class(nodes, "tareachart") == 1 &&
+              count_class(nodes, "tchart-surface") == 2 && count_class(nodes, "tspark") == 1,
+          "a LineChart and an AreaChart surface box and a Sparkline box");
     for (const ui::Node* node : nodes) {
         if (has_class(*node, "tchart-surface") || has_class(*node, "tspark")) {
             check(node->role() == "img" && !aria(*node, "aria-label").empty(),
                   "a surface box is a named img");
-            check(node->element_id() == "cpu-chart" || node->element_id() == "requests-spark",
+            check(node->element_id() == "cpu-chart" || node->element_id() == "mem-chart" ||
+                      node->element_id() == "requests-spark",
                   "the surface box carries the id the host attaches by");
         }
     }

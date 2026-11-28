@@ -188,12 +188,26 @@ drives so an app calls none of the above by hand. Register with `attach(node, su
   0.5 s; a sync allocates and re-announces). If a recovery is pending and a Ready `device` is passed,
   every texture is recreated and the same tick re-uploads it; a device that is not Ready recreates
   none and the latch stays set, so it retries next tick.
-- **`paint(sink, plan)`, after `paint_frame` painted.** Draws each rendered, visible node's quads
-  into its world box through `paint_chart_surface`; a partial plan goes through a
+- **`paint(sink, plan)`, after `paint_frame` painted (overlay route).** Draws each rendered, visible
+  node's quads into its world box through `paint_chart_surface`; a partial plan goes through a
   `ClippedPaintSink`. No `PaintKind` exists, so this is an overlay: the chart draws above the
   scene's own content for that frame, and a later sibling or overlay that covers the chart box is
-  painted under it. In-pass ordering needs a per-node paint hook and its cache rules and is a
-  separate decision (#1112).
+  painted under it.
+- **In-pass route (issue #1112).** `set_in_pass_paint(true)` plus
+  `FramePipeline::set_node_paint_hook(&host)` (or `PaintContext::node_hook` for a direct
+  `paint_scene`) makes the host a `paint::NodePaintHook`. The pass calls it in the node's own paint
+  slot (after background and borders, inside the overflow clip, before the children;
+  `paint_node_payloads`), so z-order, later siblings and overlays treat the chart like any content,
+  and `paint()` then draws nothing so a chart is never drawn twice. The hook shape needs no ADR:
+  it is one additive, nullable `PaintContext` pointer, it adds no `PaintKind` and no scene field,
+  and it is reversible. Cache rules: the hook runs only when the node is painted, and what it emits
+  is recorded. `PaintCache::Recorder::draw_texture` now records a `DrawTexture` op holding the
+  borrowed texture pointer and quad geometry (the texels are sampled at draw time), so a per-node
+  hit, a subtree draw list and a retained layer all replay the chart in place. The invariant that
+  makes this safe is the host's: `tick()` marks the node paint-dirty whenever the surface changed
+  (new column bands move the quads) and after a device-loss restore (the texture was replaced),
+  and `detach`/`set_in_pass_paint` mark it too, so no record outlives the pointer or geometry it
+  holds. A `PaintView` paint bypasses the cache entirely, as for every node.
 - **`notify_recovery(update)`** latches on `DeviceRecoveryUpdate::recovered` or
   `full_frame_required`.
 
@@ -201,7 +215,22 @@ The host borrows nodes and surfaces: `detach(node)` before a node leaves the tre
 developer C++ do not wake a sleeping loop by themselves; use the update scheduler as for any state.
 Verified by `chart_surface_host` (idle tick, damage, throttle, clip, detach, id lookup, restore with
 retry) and, on Vulkan (lavapipe), `chart_line_golden` (the stream driven and painted through the host
-equals the CPU line of `panel_scrolled` within 3 levels).
+equals the CPU line of `panel_scrolled` within 3 levels). The in-pass route is verified by
+`chart_surface_host_inpass` (order against a later sibling, warm per-node and subtree replay, dirty
+re-record, restore) and `chart_area_golden` (a covering sibling paints over a hosted chart on
+lavapipe).
+
+### Area chart (issue #1110)
+
+`LineChartConfig::fill` (optional `Rgba8`) turns the line raster into an area raster: each chunk
+rasterizes the closed polygon between the decimated polyline and the plot's bottom edge (`build_area_polygon`)
+as a fill shape under the stroke shape, in one rasterizer call. The polygon's vertical edges sit at
+the first and last decimated point, which are `reach` columns beyond the kept columns of a chunk, so
+a band stays byte-identical to the same columns of a full draw (`chart_line`, and ThorVG in
+`chart_area_golden`). The column ring, band uploads and quads are the line chart's.
+`ChartSurface::make_area` is `make_line` with a default fill of the stroke colour at 25% alpha. The heap
+budget grows by one path (`points + 3` segments) when a fill is set. One sample encloses no area, so
+the fill is empty until the second decimated point.
 
 Verified by `chart_surface` (null device, column rasterizer): narrow band after one append, no
 upload when idle, invalidate, device-loss recreation, failure retry, accessibility text and
@@ -213,7 +242,7 @@ construction validation.
   [`chart-components-v1.md`](chart-components-v1.md) section 5); the scene paint path and
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
-- Area and Pie/Donut: next steps of the order in chart-node-v1 section 11 (Bar is built).
+- Pie/Donut: next step of the order in chart-node-v1 section 11 (Bar and Area are built).
 - Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a

@@ -60,6 +60,11 @@ public:
     [[nodiscard]] static std::unique_ptr<ChartSurface>
     make_line(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
               const LineChartConfig& config, std::size_t series_capacity, std::string label = {});
+    // A line chart with the region under the polyline filled (issue #1110): the same column ring,
+    // cache and band uploads. `config.fill` defaults to the stroke colour at 25% alpha when unset.
+    [[nodiscard]] static std::unique_ptr<ChartSurface>
+    make_area(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
+              LineChartConfig config, std::size_t series_capacity, std::string label = {});
 
     ~ChartSurface();
     ChartSurface(const ChartSurface&) = delete;

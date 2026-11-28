@@ -159,7 +159,8 @@
 
 /* LineChart and Sparkline (issues #1087, #1097): the surface box is where a ChartSurface paints; the
    host fills it, so the box only reserves space. */
-.tlinechart {
+.tlinechart,
+.tareachart {
   display: flex;
   flex-direction: column;
   width: 360px;

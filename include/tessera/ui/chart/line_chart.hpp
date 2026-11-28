@@ -25,8 +25,10 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -42,6 +44,11 @@ struct LineChartConfig {
     path::StrokeStyle stroke{path::Rgba8{90, 190, 250, 255}, 2.0f, path::LineCap::round,
                              path::LineJoin::round, 4.0f};
     path::Rgba8 background{0, 0, 0, 0};
+    // Area chart (issue #1110): when set, the region between the polyline and the bottom of the
+    // plot is filled with this colour under the stroke. Band updates keep the same byte-identity
+    // guarantee, because the fill's vertical edges sit at the first and last decimated point, which
+    // are always outside a chunk's kept columns (they lie `reach` columns beyond its margin).
+    std::optional<path::Rgba8> fill;
 };
 
 class LineChartRaster final {
@@ -124,7 +131,7 @@ private:
     std::vector<std::uint8_t> pixels_;
     std::vector<std::uint8_t> scratch_; // one chunk plus its edge margins, rasterized then copied
     std::vector<DecimatedPoint> points_;
-    path::PathShape shape_;
+    std::array<path::PathShape, 2> shapes_; // [0] the area fill (unused without one), [1] the line
     Stats stats_;
     std::int64_t left_ = 0;
     std::int64_t rendered_newest_column_ = 0;

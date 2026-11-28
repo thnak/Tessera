@@ -114,6 +114,16 @@ std::unique_ptr<ChartSurface> ChartSurface::make_line(rhi::Device& device,
     return surface;
 }
 
+std::unique_ptr<ChartSurface>
+ChartSurface::make_area(rhi::Device& device, path::PathRasterizer& rasterizer,
+                        LineChartConfig config, std::size_t series_capacity, std::string label) {
+    if (!config.fill.has_value()) {
+        config.fill =
+            path::Rgba8{config.stroke.color.r, config.stroke.color.g, config.stroke.color.b, 64};
+    }
+    return make_line(device, rasterizer, config, series_capacity, std::move(label));
+}
+
 bool ChartSurface::create_texture(rhi::Device& device) noexcept {
     try {
         rhi::TextureDesc desc{{source_->width(), source_->height()}};
