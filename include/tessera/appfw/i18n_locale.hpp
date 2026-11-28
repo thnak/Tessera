@@ -73,6 +73,8 @@ enum class I18nErrorCode : std::uint8_t {
     // A message names a locale the `LocaleTable` does not support, so its pattern could never be
     // selected. Distinct from `UnknownDefaultLocale`: this one is about a message, not the table.
     UnsupportedLocale,
+    // A pattern is not valid MessageFormat (docs/design/message-format.md); `subject` is the id.
+    MalformedMessage,
 };
 
 [[nodiscard]] constexpr std::string_view i18n_error_code_name(I18nErrorCode code) noexcept {
@@ -95,6 +97,8 @@ enum class I18nErrorCode : std::uint8_t {
         return "missing default message";
     case I18nErrorCode::UnsupportedLocale:
         return "unsupported locale";
+    case I18nErrorCode::MalformedMessage:
+        return "malformed message";
     }
     return "unknown";
 }

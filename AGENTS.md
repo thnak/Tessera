@@ -1452,7 +1452,7 @@ Acceptance: a real app ships and passes validation layers and golden tests in CI
       `Paint | Render`, a direction flip adds `Style`. Evidence:
       `include/tessera/appfw/i18n_*.hpp`, `tests/unit/appfw_i18n_*`, `docs/design/services/i18n.md`
       section 2.1. The ICU MessageFormat plural/select subset landed after
-      (`i18n_message_format.hpp`, fake `PluralRules`); number/date formatting, the ICU-backed rules
+      (`message_format.hpp`, built-in CLDR plural table, `message` IR read); date/number styles
       and the catalog generator are the next slice, because they need the ICU data pack that CI does
       not enable.
 - [x] #199: release CI lanes run the validation-layer and golden suites against a declared

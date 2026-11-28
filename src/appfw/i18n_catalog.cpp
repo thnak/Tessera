@@ -53,8 +53,13 @@ std::expected<MessageCatalog, I18nError> MessageCatalog::create(const MessageCat
         if (message.id.empty()) {
             return std::unexpected(I18nError{I18nErrorCode::DuplicateMessageId, {}});
         }
-        catalog.entries_.push_back(
-            Entry{std::string(message.id), locale, std::string(message.pattern.text)});
+        auto parsed = ParsedMessage::parse(message.pattern.text);
+        if (!parsed) {
+            return std::unexpected(
+                I18nError{I18nErrorCode::MalformedMessage, std::string(message.id)});
+        }
+        catalog.entries_.push_back(Entry{std::string(message.id), locale,
+                                         std::string(message.pattern.text), std::move(*parsed)});
     }
     std::sort(catalog.entries_.begin(), catalog.entries_.end(),
               [](const Entry& left, const Entry& right) {
@@ -132,7 +137,8 @@ const MessageCatalog::Entry* MessageCatalog::find(std::string_view id,
     return &*found;
 }
 
-std::string_view MessageCatalog::text(std::string_view id, std::string_view resolved_locale) const {
+const MessageCatalog::Entry* MessageCatalog::resolve(std::string_view id,
+                                                     std::string_view resolved_locale) const {
     const Chain chain = chain_for(resolved_locale);
     for (std::size_t index = 0; index < chain.count; ++index) {
         const Entry* entry = find(id, chain.steps[index]);
@@ -146,7 +152,7 @@ std::string_view MessageCatalog::text(std::string_view id, std::string_view reso
                 ++default_fallbacks_;
             }
         }
-        return entry->text;
+        return entry;
     }
 
     // "Missing key -> default locale + visible key/diagnostic in dev; never crash." The default
@@ -154,7 +160,29 @@ std::string_view MessageCatalog::text(std::string_view id, std::string_view reso
     // only text that is safe to show, and it is what identifies the mistake on screen.
     record_miss(id, resolved_locale, {});
     ++visible_keys_;
-    return id;
+    return nullptr;
+}
+
+std::string_view MessageCatalog::text(std::string_view id, std::string_view resolved_locale) const {
+    const Entry* entry = resolve(id, resolved_locale);
+    return entry != nullptr ? std::string_view(entry->text) : id;
+}
+
+std::string MessageCatalog::format(std::string_view id, std::string_view resolved_locale,
+                                   std::span<const MessageArgument> arguments) const {
+    const Entry* entry = resolve(id, resolved_locale);
+    if (entry == nullptr) {
+        return std::string(id);
+    }
+    // Plural rules follow the *requested* locale, not the one that served the pattern, so a German
+    // request served by the English default still counts the way German does.
+    auto formatted = entry->parsed.format(resolved_locale, arguments);
+    if (!formatted) {
+        // Same contract as a missing key: the visible id, never a half-formatted string.
+        ++format_errors_;
+        return std::string(id);
+    }
+    return std::move(*formatted);
 }
 
 bool MessageCatalog::contains(std::string_view id) const {
@@ -183,6 +211,7 @@ MessageDiagnostics MessageCatalog::diagnostics() const {
     result.misses = misses_;
     result.default_fallbacks = default_fallbacks_;
     result.visible_keys = visible_keys_;
+    result.format_errors = format_errors_;
     return result;
 }
 
@@ -192,6 +221,7 @@ void MessageCatalog::clear_diagnostics() {
     misses_ = 0;
     default_fallbacks_ = 0;
     visible_keys_ = 0;
+    format_errors_ = 0;
 }
 
 } // namespace tessera::appfw

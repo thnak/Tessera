@@ -148,6 +148,13 @@ ExprPtr make_coalesce(ExprPtr value, ExprPtr fallback) {
     return expr;
 }
 
+ExprPtr make_message(std::string id, std::vector<RecordField> arguments) {
+    auto expr = make_expr(ExprKind::Message);
+    expr->id = std::move(id);
+    expr->fields = std::move(arguments);
+    return expr;
+}
+
 ExprPtr make_list_filter(ExprPtr list, std::string item, ExprPtr predicate) {
     auto expr = make_expr(ExprKind::ListFilter);
     expr->id = std::move(item);

@@ -441,6 +441,12 @@ bool actions() {
     return ok;
 }
 
+bool message_read_is_refused() {
+    // A catalog read needs the locale service; the pure evaluator must say so, not guess a string.
+    return fails(ir::make_message("orders.count", {}), "TESSERA_IR_EVAL_UNSUPPORTED",
+                 "a message read is not purely evaluable");
+}
+
 } // namespace
 
 int main() {
@@ -454,6 +460,7 @@ int main() {
     ok = scope_and_limits() && ok;
     ok = modulo_diagnostic() && ok;
     ok = actions() && ok;
+    ok = message_read_is_refused() && ok;
     if (!ok) {
         return 1;
     }

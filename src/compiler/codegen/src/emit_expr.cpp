@@ -299,6 +299,12 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         text += ")";
         return ExprEmission{std::move(text), {}};
     }
+    case ir::ExprKind::Message:
+        // The generated base has no handle to the `LocaleService` yet
+        // (docs/design/message-format.md section 5), so there is no correct C++ spelling to emit;
+        // refuse instead of guessing.
+        return fail("a catalog message read has no generated C++ form yet: the generated base "
+                    "needs a locale service binding (issue #1046)");
     case ir::ExprKind::RecordUpdate: {
         // ADR-066 item 3: `{ ...record, field: value }`. The generated C++ copies the base and
         // assigns the written members, so the result keeps the record's member order.

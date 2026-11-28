@@ -147,16 +147,6 @@ function include/tessera/appfw/i18n_locale.hpp tessera::appfw::locale_match_name
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::normalize_locale_tag
 function include/tessera/appfw/i18n_locale.hpp tessera::appfw::text_direction_name
 
-header include/tessera/appfw/i18n_message_format.hpp
-class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::CompiledMessage
-class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageCatalog
-class include/tessera/appfw/i18n_message_format.hpp tessera::appfw::PluralRules
-struct include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageArg
-struct include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageFormatError
-enum include/tessera/appfw/i18n_message_format.hpp tessera::appfw::MessageFormatErrorCode
-enum include/tessera/appfw/i18n_message_format.hpp tessera::appfw::PluralCategory
-function include/tessera/appfw/i18n_message_format.hpp tessera::appfw::format_message
-
 header include/tessera/appfw/i18n_service.hpp
 class include/tessera/appfw/i18n_service.hpp tessera::appfw::LocaleService
 struct include/tessera/appfw/i18n_service.hpp tessera::appfw::I18nServiceConfig
@@ -201,6 +191,14 @@ struct include/tessera/appfw/link_router.hpp tessera::appfw::LinkPolicy
 struct include/tessera/appfw/link_router.hpp tessera::appfw::LinkResult
 enum include/tessera/appfw/link_router.hpp tessera::appfw::LinkOutcome
 function include/tessera/appfw/link_router.hpp tessera::appfw::link_outcome_name
+
+header include/tessera/appfw/message_format.hpp
+class include/tessera/appfw/message_format.hpp tessera::appfw::ParsedMessage
+struct include/tessera/appfw/message_format.hpp tessera::appfw::MessageArgument
+struct include/tessera/appfw/message_format.hpp tessera::appfw::MessageError
+enum include/tessera/appfw/message_format.hpp tessera::appfw::MessageErrorCode
+alias include/tessera/appfw/message_format.hpp tessera::appfw::MessageValue
+function include/tessera/appfw/message_format.hpp tessera::appfw::message_error_name
 
 header include/tessera/appfw/navigation_deep_link.hpp
 struct include/tessera/appfw/navigation_deep_link.hpp tessera::appfw::DeepLink
@@ -420,6 +418,11 @@ class include/tessera/appfw/permission_service.hpp tessera::appfw::detail::Permi
 struct include/tessera/appfw/permission_service.hpp tessera::appfw::PermissionConfig
 struct include/tessera/appfw/permission_service.hpp tessera::appfw::PermissionTicket
 constant include/tessera/appfw/permission_service.hpp tessera::appfw::kMaxPendingPermissionRequests
+
+header include/tessera/appfw/plural_rules.hpp
+enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory
+function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category
+function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category_name
 
 header include/tessera/appfw/router_service.hpp
 class include/tessera/appfw/router_service.hpp tessera::appfw::NavRouterService

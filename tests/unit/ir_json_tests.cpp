@@ -61,6 +61,20 @@ void test_array_expression() {
              "an array in a value position keeps its object form");
 }
 
+void test_message_expression() {
+    std::vector<ir::RecordField> args;
+    args.push_back(ir::RecordField{"count", ir::make_ref("prop::n")});
+    args.push_back(ir::RecordField{"who", ir::make_literal(std::string("Ada"))});
+    check_eq(flat(expr_text(ir::make_message("orders.count", std::move(args)).get())),
+             "{\"args\": [{\"name\": \"count\",\"value\": {\"id\": \"prop::n\",\"kind\": \"ref\"}},"
+             "{\"name\": \"who\",\"value\": {\"kind\": \"literal\",\"value\": \"Ada\"}}],"
+             "\"id\": \"orders.count\",\"kind\": \"message\"}",
+             "a message writes its id and its arguments in written order");
+    check_eq(flat(expr_text(ir::make_message("a.b", {}).get())),
+             "{\"args\": [],\"id\": \"a.b\",\"kind\": \"message\"}",
+             "a message with no placeholders writes an empty args list");
+}
+
 void test_expression_forms() {
     check_eq(flat(expr_text(ir::make_literal(std::int64_t{42}).get())),
              "{\"kind\": \"literal\",\"value\": 42}", "int literal");
@@ -345,6 +359,7 @@ int main(int argc, char** argv) {
         return finish("ir json golden update");
     }
     test_expression_forms();
+    test_message_expression();
     test_dispatch_table_and_action();
     test_array_expression();
     test_value_position_is_bare_for_literals_only();

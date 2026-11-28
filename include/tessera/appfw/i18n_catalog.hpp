@@ -16,11 +16,12 @@
 //     locales the `LocaleTable` resolves (`resolved -> language -> fallback -> default`),
 //     missing-key behaviour ("default locale + visible key/diagnostic in dev; never crash"), and
 //     duplicate / missing-id validation at construction.
-//   * **Formatting** lives in i18n_message_format.hpp: `text()` still returns the pattern
-//     verbatim, and `format_message` compiles it (plural/select/selectordinal, nesting, quoting).
-//     Plural *rules* are an injected `PluralRules` seam (CLDR data, ICU pack: docs/design/
-//     icu-data.md section 4), so no second plural engine is invented here.
-//   * **Still deferred**: number/date/time skeletons and the ICU-backed `PluralRules`.
+//   * **ICU MessageFormat** (docs/design/message-format.md): every pattern is parsed at `create`
+//     (a malformed one is `I18nErrorCode::MalformedMessage`, the build-time rule of section 8.1)
+//     and `format` renders from the parsed tree: arguments, `plural`/`selectordinal`/`select`,
+//     `#`, nesting. `text` still returns the raw pattern; a caller with arguments uses `format`.
+//   * **Deferred**: date/time/currency skeletons and locale digit grouping, which need the ICU data
+//     pack (`TESSERA_ICU_REDUCED_DATA` is OFF in the default build, docs/design/icu-data.md).
 //
 // Keys are `string_view`s that the caller owns (a generated table has static storage). The catalog
 // copies them once at construction so a key built on the stack cannot dangle.
@@ -28,6 +29,7 @@
 #pragma once
 
 #include "tessera/appfw/i18n_locale.hpp"
+#include "tessera/appfw/message_format.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -81,6 +83,9 @@ struct MessageDiagnostics {
     std::uint64_t misses = 0;
     std::uint64_t default_fallbacks = 0;
     std::uint64_t visible_keys = 0;
+    // Formats that failed at run time (missing argument, plural over a string); the visible id
+    // was shown instead.
+    std::uint64_t format_errors = 0;
 };
 
 // The compiled catalog: messages sorted by (id, locale), with the fallback chain resolved against a
@@ -106,6 +111,13 @@ public:
     [[nodiscard]] std::string_view text(std::string_view id,
                                         std::string_view resolved_locale) const;
 
+    // The message for `id` formatted with `arguments` for `resolved_locale`, through the same
+    // fallback chain as `text`. Never fails: a missing id yields the visible key and a format
+    // error also yields the visible id, each counted in the diagnostics (section 8.1, "never
+    // crash").
+    [[nodiscard]] std::string format(std::string_view id, std::string_view resolved_locale,
+                                     std::span<const MessageArgument> arguments) const;
+
     // True when `id` exists in the default locale (the completeness rule above).
     [[nodiscard]] bool contains(std::string_view id) const;
 
@@ -125,6 +137,7 @@ private:
         std::string id;
         std::string locale;
         std::string text;
+        ParsedMessage parsed;
     };
 
     // The section 8.1 chain for one lookup, built on the stack: resolved locale, its language, the
@@ -138,6 +151,9 @@ private:
 
     [[nodiscard]] Chain chain_for(std::string_view resolved_locale) const noexcept;
     [[nodiscard]] const Entry* find(std::string_view id, std::string_view locale) const noexcept;
+    // The chain walk shared by `text` and `format`; null (after recording the visible-key miss)
+    // when no step has the id.
+    [[nodiscard]] const Entry* resolve(std::string_view id, std::string_view resolved_locale) const;
     void record_miss(std::string_view id, std::string_view resolved_locale,
                      std::string_view served_locale) const;
 
@@ -155,6 +171,7 @@ private:
     mutable std::uint64_t misses_ = 0;
     mutable std::uint64_t default_fallbacks_ = 0;
     mutable std::uint64_t visible_keys_ = 0;
+    mutable std::uint64_t format_errors_ = 0;
 };
 
 } // namespace tessera::appfw
