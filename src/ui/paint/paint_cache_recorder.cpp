@@ -278,6 +278,13 @@ void PaintCache::Recorder::draw_image(const ImageDraw& draw) {
     }
 }
 
+// Not recorded: the texture is caller-owned and its contents change under the cache.
+void PaintCache::Recorder::draw_texture(const TextureDraw& draw) {
+    if (retained_depth_ == 0) {
+        target_.draw_texture(draw);
+    }
+}
+
 void PaintCache::Recorder::draw_backdrop(const BackdropDraw& draw) {
     record(PaintOp{PaintOp::Kind::DrawBackdrop, DrawBackdropOp{draw}});
     if (retained_depth_ == 0) {

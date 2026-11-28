@@ -134,6 +134,9 @@ public:
     void draw_image(const ImageDraw& draw) override {
         target_->draw_image(draw);
     }
+    void draw_texture(const TextureDraw& draw) override {
+        target_->draw_texture(draw);
+    }
     [[nodiscard]] bool supports_box_shadow() const override {
         return target_->supports_box_shadow();
     }

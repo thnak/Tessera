@@ -11,7 +11,8 @@
 //    tests/golden/baseline/chart_line/, bit-exact. Regenerate with `--update-goldens` on the
 //    reference rasterizer host (docs/specs/golden-tests-v1.md);
 //  - with Vulkan (lavapipe in CI): the same panel drawn from an RHI texture that was only ever
-//    updated through the dirty bands matches the CPU composite.
+//    updated through the dirty bands matches the CPU composite, and a ChartSurface painted into a
+//    node box through Batched2DSink::draw_texture (issue #1086) matches the same composite.
 //
 // With ThorVG compiled out the test prints "chart-line-golden: skipped" and CTest skips it.
 
@@ -19,6 +20,7 @@
 #include "tessera/rendering/golden/image_diff.hpp"
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
+#include "tessera/ui/chart/chart_surface_scene.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 
@@ -26,6 +28,7 @@
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
+#include "tessera/ui/paint/batched2d_sink.hpp"
 #endif
 
 #include <algorithm>
@@ -298,6 +301,81 @@ bool vulkan_matches_cpu(path::PathRasterizer& rasterizer,
     return expect(worst <= 3,
                   "Vulkan: band-uploaded column-ring texture draws like the CPU composite");
 }
+
+// The scene paint path (issue #1086): a ChartSurface fed the scrolled panel's line stream, drawn
+// into the line box of a panel-sized target through Batched2DSink, equals that region of the CPU
+// composite (itself pinned bit-exactly by panel_scrolled).
+bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
+                                    const std::vector<std::uint8_t>& cpu_scrolled) {
+    rhi::DeviceDesc device_desc;
+    device_desc.backend = rhi::Backend::Vulkan;
+    std::unique_ptr<rhi::Device> device;
+    try {
+        device = tessera::rendering::vulkan::create_vulkan_device(device_desc);
+    } catch (const std::exception& error) {
+        std::cout << "chart-line-golden: Vulkan scene paint skipped (" << error.what() << ")\n";
+        return true;
+    }
+    auto surface = chart::ChartSurface::make_line(*device, rasterizer, line_config(), 4096);
+    std::uint64_t index = 0;
+    for (int i = 0; i < 5000; ++i) {
+        feed(surface->series(), index, 1, 1.0 / 400.0);
+        if (surface->update().failed) {
+            return expect(false, "Vulkan scene: the surface update failed");
+        }
+    }
+    if (!expect(surface->quads().count == 2, "Vulkan scene: the surface is scrolled")) {
+        return false;
+    }
+    rhi::RenderTargetDesc target_desc;
+    target_desc.extent = {kPanelWidth, kPanelHeight};
+    target_desc.clear_color = rhi::Color{18.0f / 255.0f, 22.0f / 255.0f, 30.0f / 255.0f, 1.0f};
+    auto target = device->create_render_target(target_desc);
+    auto pipeline = device->create_pipeline(tessera::rendering::vulkan::batched2d_pipeline_desc());
+    const std::array<std::uint8_t, 4> white_pixel = {255, 255, 255, 255};
+    rhi::TextureDesc white_desc;
+    white_desc.extent = {1, 1};
+    white_desc.pixels = white_pixel.data();
+    white_desc.row_pitch = 4;
+    auto white = device->create_texture(white_desc);
+    tessera::rendering::gpu::Batched2DRenderer renderer(*device, *pipeline, *white);
+    auto commands = device->create_command_list();
+    renderer.begin(*commands, *target, target_desc);
+    {
+        tessera::ui::paint::Batched2DSink sink(renderer);
+        const rhi::Rect box{static_cast<float>(kLineX), static_cast<float>(kLineY),
+                            static_cast<float>(surface->width()),
+                            static_cast<float>(surface->height())};
+        if (!expect(chart::paint_chart_surface(*surface, box, sink) == 2,
+                    "Vulkan scene: two quads painted")) {
+            return false;
+        }
+    }
+    renderer.end();
+    commands->submit();
+    device->wait_idle();
+    const std::size_t bytes = static_cast<std::size_t>(kPanelWidth) * kPanelHeight * 4;
+    auto readback = device->create_buffer({bytes, rhi::BufferUsage::Readback});
+    auto copy = device->create_command_list();
+    copy->copy_target_to_buffer(*target, *readback);
+    copy->submit();
+    device->wait_idle();
+    std::vector<std::uint8_t> gpu(bytes);
+    readback->read(gpu.data(), gpu.size());
+
+    int worst = 0;
+    for (std::uint32_t y = kLineY; y < kLineY + surface->height(); ++y) {
+        for (std::uint32_t x = kLineX; x < kLineX + surface->width(); ++x) {
+            for (std::uint32_t c = 0; c < 3; ++c) {
+                const std::size_t at = (static_cast<std::size_t>(y) * kPanelWidth + x) * 4U + c;
+                worst = std::max(worst, std::abs(static_cast<int>(gpu[at]) -
+                                                 static_cast<int>(cpu_scrolled[at])));
+            }
+        }
+    }
+    return expect(worst <= 3,
+                  "Vulkan scene: ChartSurface painted through Batched2DSink equals the CPU line");
+}
 #endif
 
 } // namespace
@@ -344,6 +422,7 @@ int main(int argc, char** argv) {
     ok = check_golden("panel_scrolled", scrolled_image) && ok;
 #ifdef TESSERA_TEST_HAS_VULKAN
     ok = vulkan_matches_cpu(*rasterizer, scrolled_image) && ok;
+    ok = vulkan_scene_paint_matches_cpu(*rasterizer, scrolled_image) && ok;
 #endif
     return ok ? 0 : 1;
 }
