@@ -22,7 +22,7 @@ export function Routes(props: { children: unknown }): unknown;
 export function Route(props: { path: string; element: unknown }): unknown;
 /** @status pending (#1044). */
 export function Outlet(): unknown;
-/** @status pending (#1044, #542). */
-export function Link(props: { to: string; children?: unknown }): unknown;
-/** @status pending (#1044, #542). */
-export function NavLink(props: { to: string; end?: boolean; children?: unknown }): unknown;
+/** @status supported. Lowers to `a href`; `to` is a static string, no `replace`/`state`. */
+export function Link(props: { to: string; className?: string; children?: unknown }): unknown;
+/** @status supported as a Link: no active state (`end`, function `className`/`style`). */
+export function NavLink(props: { to: string; className?: string; children?: unknown }): unknown;
