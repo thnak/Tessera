@@ -11,20 +11,24 @@
 #include "tessera/ui/layout/layout_engine.hpp"
 
 #include <cstdint>
+#include <vector>
 
 namespace tessera::ui::layout::detail {
 
-// Ids of anonymous wrappers carry this bit (a scene node id never does) on top of the id of the
-// first wrapped child, so the retained tree keeps one stable node per wrapper.
-inline constexpr std::uint64_t kAnonymousTableBit = std::uint64_t{1} << 63;
+// The id of the anonymous wrapper that starts at the child `first_child_id`: a mix of that id, so
+// it is stable across passes (the retained tree keeps one node per wrapper) and, scene ids being
+// hashes that use all 64 bits, no bit can mark it. The caller keeps the ids it made.
+[[nodiscard]] std::uint64_t anonymous_table_id(std::uint64_t first_child_id);
 
 // True when some node of the tree has a child that needs an anonymous table wrapper.
 [[nodiscard]] bool has_stray_table_part(const LayoutInput& root);
 
-// A copy of `root` with every run of stray table parts wrapped in an anonymous table.
-[[nodiscard]] LayoutInput wrap_stray_table_parts(const LayoutInput& root);
+// A copy of `root` with every run of stray table parts wrapped in an anonymous table; the wrappers'
+// ids are appended to `anonymous`.
+[[nodiscard]] LayoutInput wrap_stray_table_parts(const LayoutInput& root,
+                                                 std::vector<std::uint64_t>& anonymous);
 
-// Removes the boxes of anonymous wrappers.
-void drop_anonymous_boxes(LayoutResult& result);
+// Removes the boxes of the wrappers `wrap_stray_table_parts` made.
+void drop_anonymous_boxes(LayoutResult& result, std::vector<std::uint64_t> anonymous);
 
 } // namespace tessera::ui::layout::detail

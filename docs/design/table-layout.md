@@ -164,7 +164,7 @@ interfaces (row and column counts and indices) are not modelled yet.
 | `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
 | `a11y_table`, `a11y_atspi_mapping`, `a11y_uia_mapping` | roles in the snapshot and the platform maps |
-| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption) |
+| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption, a bordered table with its caption outside, stray cells in an anonymous table) |
 
 ## 8. Not done
 

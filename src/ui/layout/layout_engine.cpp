@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace tessera::ui::layout {
 namespace {
@@ -63,9 +64,10 @@ LayoutResult LayoutEngine::layout(const LayoutInput& root, const LayoutViewport&
         return impl_->retained.layout(root, viewport, *impl_->cache);
     }
     // The retained tree copies what it keeps, so the wrapped tree can be a temporary.
-    const LayoutInput wrapped = detail::wrap_stray_table_parts(root);
+    std::vector<std::uint64_t> anonymous;
+    const LayoutInput wrapped = detail::wrap_stray_table_parts(root, anonymous);
     LayoutResult result = impl_->retained.layout(wrapped, viewport, *impl_->cache);
-    detail::drop_anonymous_boxes(result);
+    detail::drop_anonymous_boxes(result, std::move(anonymous));
     return result;
 }
 
@@ -79,10 +81,11 @@ LayoutResult LayoutEngine::layout_subtree(const LayoutInput& root, std::uint64_t
         return detail::layout_cold(*subtree, viewport, viewport.width, viewport.height,
                                    *impl_->cache, /*as_grid_item=*/false);
     }
-    const LayoutInput wrapped = detail::wrap_stray_table_parts(*subtree);
+    std::vector<std::uint64_t> anonymous;
+    const LayoutInput wrapped = detail::wrap_stray_table_parts(*subtree, anonymous);
     LayoutResult result = detail::layout_cold(wrapped, viewport, viewport.width, viewport.height,
                                               *impl_->cache, /*as_grid_item=*/false);
-    detail::drop_anonymous_boxes(result);
+    detail::drop_anonymous_boxes(result, std::move(anonymous));
     return result;
 }
 

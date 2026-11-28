@@ -299,7 +299,8 @@ if (TESSERA_BUILD_TESTS)
             "lists_${_theme}|--page lists --theme instrument-${_theme} --width 760 --height 540")
     endforeach ()
     # The table look page (issue #543): a data table with a caption and collapsed borders, spans,
-    # the separate model, a fixed layout and vertical alignment, per theme.
+    # the separate model, a fixed layout, vertical alignment, a caption outside a bordered table and
+    # stray cells in an anonymous table (#1066), per theme.
     foreach (_theme light dark)
         list(APPEND _gallery_cases
             "tables_${_theme}|--page tables --theme instrument-${_theme} --width 760 --height 540")

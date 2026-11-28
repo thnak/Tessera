@@ -391,15 +391,18 @@ bool structure() {
 }
 
 bool anonymous_table_wrapper() {
+    // Scene ids are hashes that use all 64 bits, so the wrapper cannot be marked by an id bit.
+    constexpr std::uint64_t kHigh = std::uint64_t{1} << 63;
     // Stray table parts in a block container are wrapped in an anonymous table: consecutive ones
     // share it, a block sibling ends it, and the wrapper has no box of its own.
-    LayoutInput first = row(10, {cell(11, "50px", "10px"), cell(12, "30px", "10px")});
-    LayoutInput second = row(13, {cell(14, "50px", "20px")});
-    LayoutInput third = row(30, {cell(31, "40px", "10px")});
+    LayoutInput first =
+        row(kHigh | 10, {cell(kHigh | 11, "50px", "10px"), cell(kHigh | 12, "30px", "10px")});
+    LayoutInput second = row(kHigh | 13, {cell(kHigh | 14, "50px", "20px")});
+    LayoutInput third = row(kHigh | 30, {cell(kHigh | 31, "40px", "10px")});
     std::vector<LayoutInput> children;
     children.push_back(std::move(first));
     children.push_back(std::move(second));
-    children.push_back(node(20, {{"height", "5px"}}));
+    children.push_back(node(kHigh | 20, {{"height", "5px"}}));
     children.push_back(std::move(third));
     const LayoutInput page =
         node(1, {{"display", "block"}, {"width", "400px"}}, std::move(children));
@@ -407,17 +410,14 @@ bool anonymous_table_wrapper() {
     const LayoutViewport viewport{400.0f, 300.0f};
     const auto check = [](const LayoutResult& result, const char* path) {
         std::cerr << "  path " << path << "\n";
-        bool anonymous = false;
-        for (const LayoutBox& box : result.boxes) {
-            anonymous = anonymous || (box.id >> 63) != 0;
-        }
         return expect(result.boxes.size() == 9, "one box per node, wrappers dropped") &&
-               expect(!anonymous, "no anonymous box is reported") &&
-               expect(box_is(result, 10, 0, 0, 80, 10), "row of the first wrapper") &&
-               expect(box_is(result, 14, 0, 10, 50, 20), "cell in the second row") &&
-               expect(box_is(result, 20, 0, 30, 400, 5), "block sibling follows the wrapper") &&
-               expect(box_is(result, 30, 0, 35, 40, 10), "second wrapper starts after it") &&
-               expect(box_is(result, 31, 0, 35, 40, 10), "cell of the second wrapper");
+               expect(box_is(result, kHigh | 10, 0, 0, 80, 10), "row of the first wrapper") &&
+               expect(box_is(result, kHigh | 14, 0, 10, 50, 20), "cell in the second row") &&
+               expect(box_is(result, kHigh | 20, 0, 30, 400, 5),
+                      "block sibling follows the wrapper") &&
+               expect(box_is(result, kHigh | 30, 0, 35, 40, 10),
+                      "second wrapper starts after it") &&
+               expect(box_is(result, kHigh | 31, 0, 35, 40, 10), "cell of the second wrapper");
     };
     // Retained path twice (the second pass reuses the wrapper node), then the cold path.
     return check(engine.layout(page, viewport), "retained") &&
