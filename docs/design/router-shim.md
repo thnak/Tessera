@@ -27,7 +27,7 @@ emulating a browser history:
 | `navigate(-1)` | `RouterService.back`: the controller's back, in its section 10.1 priority |
 | `<Routes>`, `<Route>`, `<Outlet>` | the route table and a route-switched child (pending, #1044) |
 | `useParams`, `useLocation` | a render-time read of the route observable (pending, #1044) |
-| `<Link>`, `<NavLink>` | internal `href` of #542 (ADR-059 group B), one behaviour for `a href` and `Link` (pending) |
+| `<Link>`, `<NavLink>` | rewritten to `a href` (ADR-059 group B, #542): one behaviour for `a href` and `Link`; `NavLink` has no active state yet |
 | `BrowserRouter` and the other providers | deleted: the app root provides the controller |
 
 ## Decisions
@@ -78,6 +78,7 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `Routes`/`Route`/`Outlet`, `Link`/`NavLink`, `useParams`/`useLocation`: #1044, blocked on the
-  observable read and on #542.
+- `Routes`/`Route`/`Outlet`, `useParams`/`useLocation`: #1044 remainder. The observable read has landed
+  (`observable-render-read.md`); what is left is a `RouterService` that exposes observables
+  (scalar `pathname`/`search`/`hash` for `useLocation`) and the route-table lowering for `Routes`.
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.

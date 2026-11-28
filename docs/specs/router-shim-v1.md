@@ -41,13 +41,15 @@ spec and that file are the same facts and the shim tests name every row.
 | `navigate(-1)` | supported | exactly `-1`, no options | `navigate.back()` |
 | `Routes`, `Route`, `Outlet` | pending (#1044) | declare the table in C++ (`RouteTable`) | route table and a route-switched child |
 | `useParams`, `useLocation` | pending (#1044) | read from the entry once the observable read lands | render-time read of `NavController::route()` |
-| `Link`, `NavLink` | pending (#1044, #542) | `View onClick={() => navigate("/p")}` meanwhile | internal `href`, shared with `a href` |
+| `Link`, `NavLink` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
 | `BrowserRouter`, `HashRouter`, `MemoryRouter`, `RouterProvider`, `createBrowserRouter` | unsupported | delete; the app root provides the controller | none |
 | `useSearchParams` | unsupported | a typed route param (`navigation-v1.md` section 1) | none |
 | `Navigate` | unsupported | `navigate(path, { replace: true })` from an effect or handler | none |
 | `useLoaderData`, `useNavigation` | unsupported | `useResource`, `useTransition` (`pending-ui-v1.md`) | none |
 | `useBlocker` | unsupported | a guard on the controller (`navigation-v1.md` section 4) | none |
 | `Form`, `ScrollRestoration` | unsupported | the library `Form`; the restore snapshot | none |
+
+`Link`/`NavLink` with a computed `to`, `replace`, `state`, `relative`, `reloadDocument`, `preventScrollReset`, `viewTransition`, or (`NavLink`) `end`, `caseSensitive` and a function `className`/`style` is `TESSERA_SHIM_FORM`: the hint names `onClick={() => navigate(...)}` for a computed path, and a `NavLink` is a `Link` until the active state lands (an active-state design needs the route read, #1044 remainder).
 
 `navigate(n)` with another number, a location object (`{ pathname }`), a state/relative/viewTransition
 option, no argument and more than two arguments are `TESSERA_SHIM_FORM`. `useNavigate` with an
@@ -90,6 +92,7 @@ controller features; the service navigates on the stack they produce.
 - `tests/unit/shim_router_tests.cpp`: every supported form lowers to the expected `callService` action
   and requirement (no manifest), an alias and the `react-router` specifier, the evaluator reaches the
   sink, each rejected `navigate`/`useNavigate` form, and one diagnostic per table status with its hint.
+- `tests/unit/shim_router_tests.cpp` also covers `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
 - `tests/unit/jsx_diagnostics_cases.hpp`: a fixture per `TESSERA_SHIM_*` code and the golden.
 
 ## 7. Versioning
