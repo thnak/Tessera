@@ -40,7 +40,8 @@ spec and that file are the same facts and the shim tests name every row.
 | `navigate(to, { replace })` | supported | `replace` as a boolean literal, no other option | `.replace(to)` or `.push(to)` |
 | `navigate(-1)` | supported | exactly `-1`, no options | `navigate.back()` |
 | `Routes`, `Route`, `Outlet` | pending (#1044) | declare the table in C++ (`RouteTable`) | route table and a route-switched child |
-| `useParams`, `useLocation` | pending (#1044) | read from the entry once the observable read lands | render-time read of `NavController::route()` |
+| `useLocation` | supported | `const { pathname, search, hash } = useLocation();`, destructured, those three members only | `useService<RouterService>()` plus `useObservable(router.pathname)` per name |
+| `useParams` | pending (#1044) | follows `Routes`/`Route` (a per-route typed record) | render-time read of `NavController::route()` |
 | `Link`, `NavLink` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
 | `BrowserRouter`, `HashRouter`, `MemoryRouter`, `RouterProvider`, `createBrowserRouter` | unsupported | delete; the app root provides the controller | none |
 | `useSearchParams` | unsupported | a typed route param (`navigation-v1.md` section 1) | none |
@@ -50,6 +51,8 @@ spec and that file are the same facts and the shim tests name every row.
 | `Form`, `ScrollRestoration` | unsupported | the library `Form`; the restore snapshot | none |
 
 `Link`/`NavLink` with a computed `to`, `replace`, `state`, `relative`, `reloadDocument`, `preventScrollReset`, `viewTransition`, or (`NavLink`) `end`, `caseSensitive` and a function `className`/`style` is `TESSERA_SHIM_FORM`: the hint names `onClick={() => navigate(...)}` for a computed path, and a `NavLink` is a `Link` until the active state lands (an active-state design needs the route read, #1044 remainder).
+
+`useLocation` as a whole object (`const location = useLocation();`), a member other than `pathname`/`search`/`hash` (`state`, `key`), an argument, and use inside a custom hook are `TESSERA_SHIM_FORM`. `search` and `hash` are always empty today: the route carries typed params, not a query or fragment.
 
 `navigate(n)` with another number, a location object (`{ pathname }`), a state/relative/viewTransition
 option, no argument and more than two arguments are `TESSERA_SHIM_FORM`. `useNavigate` with an
@@ -80,6 +83,7 @@ and a manifest entry named `RouterService` takes precedence.
 | `push(path)` | `NavController::push` | route match, typed params and the route's duplicate policy apply |
 | `replace(path)` | `NavController::replace` | history does not grow |
 | `back()` | `NavController::back` | modal/sheet first, then pop; at root is reported, not an error |
+| `pathname()`, `search()`, `hash()` | none (read) | scalar `Observable<std::string>` for `useLocation`, republished at the frame boundary from `NavController::route()`; the path is rebuilt from the route pattern and its params (percent-encoded), `NavRouterService` takes the window's scheduler |
 | `last_error()` | none | the last refusal (`NotFound`, an invalid param, `CapacityExceeded`), cleared by the next accepted request |
 
 Requests commit at the frame boundary, like every controller request. Deep links and restore are
@@ -92,7 +96,8 @@ controller features; the service navigates on the stack they produce.
 - `tests/unit/shim_router_tests.cpp`: every supported form lowers to the expected `callService` action
   and requirement (no manifest), an alias and the `react-router` specifier, the evaluator reaches the
   sink, each rejected `navigate`/`useNavigate` form, and one diagnostic per table status with its hint.
-- `tests/unit/shim_router_tests.cpp` also covers `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
+- `tests/unit/appfw_router_service_tests.cpp` also covers the location observables (frame-boundary publish, one notification per frame, optional and encoded params, a cold deep link).
+- `tests/unit/shim_router_tests.cpp` also covers `useLocation` (observable reads of the built-in service, rename, coexistence with `useNavigate`, each rejected form) and `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
 - `tests/unit/jsx_diagnostics_cases.hpp`: a fixture per `TESSERA_SHIM_*` code and the golden.
 
 ## 7. Versioning

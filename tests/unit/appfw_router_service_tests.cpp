@@ -16,7 +16,7 @@ using tessera::appfw::RouterService;
 
 void push_matches_a_route_and_carries_its_params() {
     Harness harness;
-    NavRouterService router(harness.controller);
+    NavRouterService router(harness.controller, harness.scheduler);
     RouterService& service = router;
     service.push("/orders/42");
     expect(service.last_error() == NavigationErrorCode::None, "a known path is accepted");
@@ -28,7 +28,7 @@ void push_matches_a_route_and_carries_its_params() {
 
 void a_refused_path_is_recorded_and_changes_nothing() {
     Harness harness;
-    NavRouterService router(harness.controller);
+    NavRouterService router(harness.controller, harness.scheduler);
     router.push("/orders");
     const std::size_t depth = harness.controller.depth();
     router.push("/orders/not-a-number");
@@ -40,7 +40,7 @@ void a_refused_path_is_recorded_and_changes_nothing() {
 
 void replace_does_not_grow_history() {
     Harness harness;
-    NavRouterService router(harness.controller);
+    NavRouterService router(harness.controller, harness.scheduler);
     router.push("/orders");
     router.replace("/settings");
     expect(harness.controller.depth() == 1, "replace keeps the depth");
@@ -49,7 +49,7 @@ void replace_does_not_grow_history() {
 
 void back_is_navigate_minus_one() {
     Harness harness;
-    NavRouterService router(harness.controller);
+    NavRouterService router(harness.controller, harness.scheduler);
     router.push("/orders");
     router.push("/settings");
     router.back();
@@ -64,7 +64,7 @@ void a_deep_link_lands_on_the_stack_the_service_navigates() {
     const auto installed = install_deep_link(harness.table, harness.controller, link_config(),
                                              "myapp://orders/7", ActivationSource::Url, true);
     expect(installed.has_value(), "the link installs");
-    NavRouterService router(harness.controller);
+    NavRouterService router(harness.controller, harness.scheduler);
     router.back();
     expect(harness.controller.active()->route_id == "home",
            "the service's back reaches the synthesized root");
@@ -72,10 +72,70 @@ void a_deep_link_lands_on_the_stack_the_service_navigates() {
     expect(harness.controller.active()->route_id == "orders.detail", "and navigates on from there");
 }
 
+void flush(Harness& harness) {
+    (void)harness.controller.commit();
+    (void)harness.scheduler.flush();
+}
+
+void location_observables_follow_the_published_route() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    expect(router.pathname().get() == "/" && router.search().get().empty() &&
+               router.hash().get().empty(),
+           "before any request the location is the root, with no query or fragment");
+    router.push("/orders/42");
+    expect(router.pathname().get() == "/", "a request is not visible until the frame boundary");
+    flush(harness);
+    expect(router.pathname().get() == "/orders/42", "the :id param is written back into the path");
+    router.push("/search");
+    flush(harness);
+    expect(router.pathname().get() == "/search", "an absent optional param drops its segment");
+    router.replace("/search/books");
+    flush(harness);
+    expect(router.pathname().get() == "/search/books", "a present optional param is kept");
+    router.back();
+    flush(harness);
+    expect(router.pathname().get() == "/orders/42", "back restores the previous location");
+}
+
+void a_location_observer_hears_one_change_per_frame() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    int calls = 0;
+    const auto subscription = router.pathname().subscribe(
+        [](void* context, const std::string&) { ++*static_cast<int*>(context); }, &calls);
+    router.push("/orders");
+    router.push("/settings");
+    flush(harness);
+    expect(calls == 1 && router.pathname().get() == "/settings",
+           "two requests in one frame notify once, with the final path");
+}
+
+void a_param_value_is_percent_encoded_in_the_path() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    router.push("/search/a%20b");
+    flush(harness);
+    expect(router.pathname().get() == "/search/a%20b", "a decoded space is encoded again");
+}
+
+void a_cold_deep_link_is_the_location_the_service_reports() {
+    Harness harness;
+    const auto installed = install_deep_link(harness.table, harness.controller, link_config(),
+                                             "myapp://orders/7", ActivationSource::Url, true);
+    expect(installed.has_value(), "the link installs");
+    NavRouterService router(harness.controller, harness.scheduler);
+    expect(router.pathname().get() == "/orders/7", "the service starts from the restored entry");
+}
+
 } // namespace
 } // namespace nav_test
 
 int main() {
+    nav_test::location_observables_follow_the_published_route();
+    nav_test::a_location_observer_hears_one_change_per_frame();
+    nav_test::a_param_value_is_percent_encoded_in_the_path();
+    nav_test::a_cold_deep_link_is_the_location_the_service_reports();
     nav_test::push_matches_a_route_and_carries_its_params();
     nav_test::a_refused_path_is_recorded_and_changes_nothing();
     nav_test::replace_does_not_grow_history();

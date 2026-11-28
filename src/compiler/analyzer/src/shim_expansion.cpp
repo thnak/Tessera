@@ -8,6 +8,7 @@
 //   navigate(path, { replace: true })    ->  navigate.replace(path)
 //   navigate(-1)                         ->  navigate.back()
 //   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
+//   const { pathname } = useLocation();  ->  shim_location.cpp
 //
 // The zustand `create` half lives in shim_store.cpp.
 //
@@ -16,6 +17,7 @@
 // the typed accessor, so the shim adds no IR kind and no run-time cost.
 
 #include "shim_i18n.hpp"
+#include "shim_location.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
@@ -45,6 +47,7 @@ public:
     void run() {
         check_imports();
         shim::rewrite_i18n(module_, sink_, i18n_);
+        shim::rewrite_location(module_, sink_, location_local_);
         if (!create_local_.empty()) {
             shim::extract_stores(module_, create_local_, sink_);
             shim::rewrite_store_hooks(module_, sink_);
@@ -89,6 +92,8 @@ private:
             if (package == "react-router-dom" || package == "react-router") {
                 if (row->name == shim::kNavigateHook) {
                     navigate_local_ = std::string(name.local());
+                } else if (row->name == "useLocation") {
+                    location_local_ = std::string(name.local());
                 } else if (row->name == "Link" || row->name == "NavLink") {
                     link_locals_[std::string(name.local())] = std::string(row->name);
                 }
@@ -356,6 +361,7 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     std::string navigate_local_;
+    std::string location_local_;
     std::string create_local_;
     shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;
