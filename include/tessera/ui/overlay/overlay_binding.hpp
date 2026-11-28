@@ -2,9 +2,9 @@
 
 #pragma once
 
-// OverlayBinding (docs/design/overlay-lowering.md, ADR-081, issues #1048 and #1059): the engine side
-// of a declarative `<Overlay open anchor>` element. A component owns one binding; its `open` prop is
-// the only input that opens or closes the entry, so the open state stays the component's (a
+// OverlayBinding (docs/design/overlay-lowering.md, ADR-081, issues #1048 and #1059): the engine
+// side of a declarative `<Overlay open anchor>` element. A component owns one binding; its `open`
+// prop is the only input that opens or closes the entry, so the open state stays the component's (a
 // controlled overlay, as Switch and Checkbox are). The content is built by the owning component's
 // own code into the content root the host provides, so state and handlers are the component's and
 // no second instance exists.
@@ -40,8 +40,8 @@ public:
 
     // The value of the `open` prop. Acts on edges of the requested value, not on the live state: a
     // false to true edge opens, a true to false edge closes the entry if it is still open. A host
-    // dismissal while the prop stays true leaves the entry closed until the prop goes false and true
-    // again, which is what a controlled prop that ignored onDismiss means.
+    // dismissal while the prop stays true leaves the entry closed until the prop goes false and
+    // true again, which is what a controlled prop that ignored onDismiss means.
     void update(bool open);
 
     // True from the request until the entry closes or is dismissed.
