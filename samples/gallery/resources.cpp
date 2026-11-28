@@ -32,6 +32,18 @@ std::optional<Resources> load_resources() {
     const auto range_css = read_file(TESSERA_GALLERY_RANGE_CSS);
     const auto progress_css = read_file(TESSERA_GALLERY_PROGRESS_CSS);
     const auto disclosure_css = read_file(TESSERA_GALLERY_DISCLOSURE_CSS);
+    // The stage-1 widget sheets (issue #240) share one directory.
+    std::string widgets_css;
+    for (const char* name :
+         {"tabs.css", "iconbutton.css", "link.css", "chip.css", "banner.css", "empty-state.css"}) {
+        const auto sheet =
+            read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
+        if (!sheet) {
+            std::cerr << "gallery: cannot read " << name << "\n";
+            return std::nullopt;
+        }
+        widgets_css += *sheet + "\n";
+    }
     const auto safe_area_css = read_file(TESSERA_GALLERY_SAFE_AREA_CSS);
     const auto gallery_css = read_file(TESSERA_GALLERY_CSS);
     const auto form_css = read_file(TESSERA_GALLERY_FORM_CSS);
@@ -52,11 +64,13 @@ std::optional<Resources> load_resources() {
         return std::nullopt;
     }
     Resources resources;
-    // The library sheet is the Button, Icon, Switch, Checkbox, Radio, Range, ProgressBar/Meter and
-    // Details looks (one `tessera-ui` layer).
-    resources.library_sheet = style::prepare_stylesheet(
-        *button_css + "\n" + *icon_css + "\n" + *switch_css + "\n" + *checkbox_css + "\n" +
-        *radio_css + "\n" + *range_css + "\n" + *progress_css + "\n" + *disclosure_css);
+    // The library sheet is the Button, Icon, Switch, Checkbox, Radio, Range, ProgressBar/Meter,
+    // Details and widget (Tabs, IconButton, Link, Chip, Banner, EmptyState) looks (one `tessera-ui`
+    // layer).
+    resources.library_sheet =
+        style::prepare_stylesheet(*button_css + "\n" + *icon_css + "\n" + *switch_css + "\n" +
+                                  *checkbox_css + "\n" + *radio_css + "\n" + *range_css + "\n" +
+                                  *progress_css + "\n" + *disclosure_css + "\n" + widgets_css);
     resources.safe_area_sheet = style::prepare_stylesheet(*safe_area_css);
     resources.gallery_sheet = style::prepare_stylesheet(*gallery_css);
     auto form_module = gallery::load_form_module(*form_css);
