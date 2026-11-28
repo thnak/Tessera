@@ -15,6 +15,7 @@
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <memory>
+#include <set>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -28,13 +29,15 @@ namespace ids = tessera::compiler::ids;
 
 // Parse, run the shim pass (through the hook-expansion entry the driver calls), analyse.
 struct ShimFile {
-    explicit ShimFile(std::string text)
+    explicit ShimFile(std::string text, const std::set<std::string>* catalog = nullptr)
         : source(std::move(text)),
           parsed(jsx::parse_module(source)),
           map(source),
           sink(map, jsx::Limits{}) {
         if (parsed.root != nullptr) {
-            metrics = jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+            jsx::FrontEndOptions options;
+            options.catalog_keys = catalog;
+            metrics = jsx::expand_custom_hooks(*parsed.root, map, options, sink);
             analyzed = rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr,
                                              &metrics.call_sites);
         }
@@ -51,6 +54,15 @@ struct ShimFile {
         for (const jsx::Diagnostic& diagnostic : analyzed.diagnostics) {
             if (diagnostic.severity == jsx::Severity::Error) {
                 return std::string(diagnostic.code);
+            }
+        }
+        return {};
+    }
+    // The first error's message and suggestion, for the tests that pin the hint.
+    [[nodiscard]] std::string first_text() const {
+        for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
+            if (diagnostic.severity == jsx::Severity::Error) {
+                return diagnostic.message + " | " + diagnostic.suggestion;
             }
         }
         return {};
@@ -186,6 +198,59 @@ void test_change_language_in_an_effect() {
           "an effect body with changeLanguage lowers; it leaves the dependency list");
 }
 
+void test_the_i18n_object_changes_the_language() {
+    Lowered lowered(app(kImports, "  const { t, i18n } = useTranslation();\n",
+                        "<View onClick={() => i18n.changeLanguage(\"de\")}>"
+                        "<Text>{t(\"title\")}</Text></View>"));
+    check(lowered.greeter != nullptr && !lowered.greeter->handlers.empty() &&
+              !lowered.greeter->handlers[0].actions.empty(),
+          "i18n.changeLanguage in a handler lowers");
+    if (lowered.greeter == nullptr || lowered.greeter->handlers.empty()) {
+        return;
+    }
+    const ir::Action& call = lowered.greeter->handlers[0].actions[0];
+    check(call.kind == ir::ActionKind::CallService && call.method == "change_language" &&
+              call.args.size() == 1,
+          "i18n.changeLanguage(tag) is the same change_language service call");
+    Lowered alone(app(kImports, "  const { i18n: lang } = useTranslation();\n",
+                      "<View onClick={() => lang.changeLanguage(who)} />"));
+    check(alone.greeter != nullptr && alone.greeter->services.size() == 1 &&
+              alone.greeter->observables.empty(),
+          "an aliased i18n alone binds the service and reads no epoch");
+    Lowered effect(app(kImports,
+                       "  const { t, i18n } = useTranslation();\n"
+                       "  // Note: bind::sync\n"
+                       "  useEffect(() => { i18n.changeLanguage(\"fr\"); }, [i18n]);\n",
+                       "<Text>{t(\"title\")}</Text>"));
+    check(effect.greeter != nullptr,
+          "i18n.changeLanguage in an effect lowers; i18n leaves the deps");
+}
+
+void test_keys_are_checked_against_the_catalog() {
+    const std::set<std::string> catalog{"greeting", "title", "settings.title", "settings.save"};
+    const auto source = [](std::string_view key) {
+        return app(kImports, kHook, "<Text>{t(\"" + std::string(key) + "\")}</Text>");
+    };
+    const ShimFile known(source("settings.save"), &catalog);
+    check(known.first_code().empty(), "a key of the catalog is accepted: " + known.first_code());
+    const ShimFile missing(source("setings.save"), &catalog);
+    check(missing.first_code() == "TESSERA_SHIM_FORM", "a missing key is TESSERA_SHIM_FORM");
+    check(contains(missing.first_text(), "nearest keys: `settings.save`"),
+          "the nearest key is named: " + missing.first_text());
+    const ShimFile far(source("zzz"), &catalog);
+    check(far.first_code() == "TESSERA_SHIM_FORM" && contains(far.first_text(), "nearest keys:"),
+          "a far key is still an error with the closest candidates");
+    const std::set<std::string> empty;
+    const ShimFile none(source("title"), &empty);
+    check(contains(none.first_text(), "the catalog has no keys"), "an empty catalog says so");
+    const ShimFile unchecked(source("anything.at.all"));
+    check(unchecked.first_code().empty(), "without a catalog the key is only a literal");
+    const ShimFile aliased(
+        app(kImports, "  const { t: tr } = useTranslation();\n", "<Text>{tr(\"nope\")}</Text>"),
+        &catalog);
+    check(aliased.first_code() == "TESSERA_SHIM_FORM", "an aliased t is checked too");
+}
+
 void test_the_lowered_module_validates() {
     Lowered lowered(app(kImports, kHook, "<Text>{t(\"greeting\", { name: who })}</Text>"));
     if (lowered.greeter != nullptr) {
@@ -252,8 +317,20 @@ void test_rejected_i18n_forms() {
     expect_code("a namespace argument to useTranslation",
                 app(kImports, "  const { t } = useTranslation(\"common\");\n", "<View />"),
                 "TESSERA_SHIM_FORM");
-    expect_code("the i18n object of useTranslation",
-                app(kImports, "  const { t, i18n } = useTranslation();\n", "<View />"),
+    expect_code(
+        "i18n.language",
+        app(kImports, "  const { t, i18n } = useTranslation();\n", "<Text>{i18n.language}</Text>"),
+        "TESSERA_SHIM_FORM");
+    expect_code(
+        "i18n passed as a value",
+        app(kImports, "  const { i18n } = useTranslation();\n", "<View onClick={() => i18n} />"),
+        "TESSERA_SHIM_FORM");
+    expect_code("an unknown member of the useTranslation result",
+                app(kImports, "  const { t, ready } = useTranslation();\n", "<View />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("i18n.changeLanguage while rendering",
+                app(kImports, "  const { i18n } = useTranslation();\n",
+                    "<Text>{i18n.changeLanguage(\"de\")}</Text>"),
                 "TESSERA_SHIM_FORM");
     expect_code("useTranslation without a pattern",
                 app(kImports, "  const tr = useTranslation();\n", "<View />"), "TESSERA_SHIM_FORM");
@@ -287,6 +364,8 @@ int main() {
     test_an_aliased_binding_and_the_i18next_t();
     test_change_language_is_a_service_call();
     test_change_language_in_an_effect();
+    test_the_i18n_object_changes_the_language();
+    test_keys_are_checked_against_the_catalog();
     test_the_lowered_module_validates();
     test_the_generated_base_reads_the_service();
     test_rejected_i18n_forms();

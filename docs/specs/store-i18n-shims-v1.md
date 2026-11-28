@@ -47,9 +47,9 @@ open (#1113; field-level selectors #1114; an aliased `create` import #1115).
 
 | Name | Status | Form | Lowering |
 |---|---|---|---|
-| `useTranslation` | supported | `const { t } = useTranslation();` (a rename `{ t: tr }` is fine), no namespace argument, once per component | binds the built-in `LocaleService` and reads its `epoch_changed` observable |
+| `useTranslation` | supported | `const { t, i18n } = useTranslation();` (either member may be left out, a rename `{ t: tr }` is fine), no namespace argument, once per component | binds the built-in `LocaleService` and reads its `epoch_changed` observable |
 | `t(key, values)` | supported | `key` a string literal; `values` an object literal of numbers and strings; `count` selects the plural; while rendering | the IR `message` expression ([`ir-v1-expr.md`](ir-v1-expr.md) section 4, [`message-format.md`](../design/message-format.md) section 5) depending on the locale epoch; `{{name}}` is ICU `{name}` |
-| `changeLanguage(tag)` | supported | one string; handler or effect only | `LocaleService::change_language` (`set_requests({tag})`) as a service call |
+| `changeLanguage(tag)`, `i18n.changeLanguage(tag)` | supported | one string; handler or effect only | `LocaleService::change_language` (`set_requests({tag})`) as a service call |
 | `Trans`, `withTranslation` | unsupported | `t()` with values | none |
 | `I18nextProvider`, `initReactI18next` | unsupported | the app root configures the service | none |
 | `init`, `use`, `createInstance` | unsupported | catalog is a build input (i18n-v1); plugins do not run (ADR-024) | none |
@@ -57,8 +57,9 @@ open (#1113; field-level selectors #1114; an aliased `create` import #1115).
 A non-literal key, a namespace-prefixed key (`ns:key`), an empty key, a third argument (a default value or
 options), a values argument that is not an object literal of numbers and strings (a boolean, a nested
 object, a duplicate name), `t` or `changeLanguage` used as a value, `t` inside a handler or an effect,
-`changeLanguage` while rendering, an argument to `useTranslation` (a namespace), a pattern other than
-`{ t }` (`i18n`), and any of it inside a custom hook are `TESSERA_SHIM_FORM`.
+`changeLanguage` while rendering, an argument to `useTranslation` (a namespace), a pattern with a member
+other than `t` and `i18n`, any other use of `i18n` (`i18n.language`, passed as a value), and any of it inside a
+custom hook are `TESSERA_SHIM_FORM`.
 
 ### 4.1 What the pass writes
 
@@ -81,12 +82,14 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
 
 ### 4.2 Not covered yet
 
-- **Catalog membership.** The key is only checked to be a literal: the compiler has no catalog input
-  (catalogs are compiled to C++, i18n-v1 section 8.1), so a key missing from the catalog is a visible key
-  at run time and an unused-key finding of the catalog build, not a compile error.
+- **Catalog membership** is checked when the front end is given the default locale's key set
+  (`FrontEndOptions::catalog_keys`; `tessera_codegen --catalog FILE`, a flat JSON object of message id to ICU
+  pattern, i18n-v1 section 8.1): a `t("key")` outside it is `TESSERA_SHIM_FORM` naming the three nearest keys.
+  Without the input the key is only checked to be a literal. Deriving the file from `tessera.json` is #1108;
+  the unused-key report and the evaluator preview text are #1105.
 - **CLDR plural rules.** The built-in table of `message-format.md` section 3 decides the plural category; a language outside it has only `other` until the ICU data pack is wired in.
 - **The designer preview** shows the key of a message (the evaluator has no catalog).
-- `t` in a handler or an effect, `i18n.changeLanguage` from the hook's result, `i18n.language`, `Trans`.
+- `t` in a handler or an effect (#1106), `i18n.language` and CLDR plural rules (#1107), `Trans`.
 
 ## 5. Package manifest examples
 
@@ -99,7 +102,7 @@ and the `^` caret form are those of [`package-manifest-v1.md`](package-manifest-
 each package: `persist`, `Trans` and `init` are unsupported, with the hint naming
 the replacement. The port-check class table lists the three specifiers as class B
 (`tools/port-check/port_check_tests.cpp`). `tests/unit/shim_i18n_tests.cpp` has one test per covered
-i18n API (`useTranslation`, `t` with values and `count`, aliases, `changeLanguage` in a handler and an
+i18n API (`useTranslation` with `i18n`, the catalog key check, `t` with values and `count`, aliases, `changeLanguage` in a handler and an
 effect, the IR validation, the evaluator and the generated base) and one case per rejected form;
 `codegen_i18n_tsx_runtime` compiles the generated base and switches a real `LocaleService`'s language.
 `tests/unit/shim_store_tests.cpp` covers the store declaration, both selector forms, the lowering to a
