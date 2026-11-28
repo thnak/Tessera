@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Chip look (issue #240, ADR-047 item 5): a compact pill, outlined when off and accent-filled
+   when on, theme tokens only. `tchip-on`/`tchip-off` carry the state, `tchip-disabled` replaces
+   `tchip-enabled` (no rule). */
+
+.tchip {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-lg);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  cursor: pointer;
+}
+
+.tchip-off {
+  background-color: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--on-surface);
+}
+
+.tchip-on {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tchip:hover {
+  opacity: 0.92;
+}
+
+.tchip:active {
+  opacity: 0.8;
+}
+
+.tchip:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tchip-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
