@@ -210,13 +210,22 @@ YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& view
     }
     content.height_definite = height_mode == YGMeasureModeExactly;
     content.height = content.height_definite ? std::max(0.0f, height) : 0.0f;
+    // An authored table height is the table box's: the captions come on top of it.
+    const float declared = height_mode == YGMeasureModeExactly
+                               ? -1.0f
+                               : table_declared_content_height(container.style, viewport);
+    if (declared >= 0.0f) {
+        content.height_definite = true;
+        content.height = declared;
+        content.height_excludes_captions = true;
+    }
     float out_width = 0.0f;
     float out_height = 0.0f;
     run_grid(container, viewport, content, cache, 0.0f, 0.0f, nullptr, out_width, out_height);
     if (width_mode == YGMeasureModeAtMost) {
         out_width = std::min(out_width, std::max(0.0f, width));
     }
-    if (height_mode == YGMeasureModeAtMost) {
+    if (height_mode == YGMeasureModeAtMost && declared < 0.0f) {
         out_height = std::min(out_height, std::max(0.0f, height));
     }
     return YGSize{out_width, out_height};

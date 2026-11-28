@@ -75,6 +75,10 @@ struct GridContentBox {
     float height = 0.0f;
     bool width_definite = true;
     bool height_definite = true;
+    // The definite height is the table box's, so the captions come on top of it (CSS 17.4). Set
+    // only by the measure callback for an authored table height; the placed pass receives the
+    // wrapper's height, which already includes them.
+    bool height_excludes_captions = false;
     // The fit-content probe's limit when the width is not definite (Yoga's `AtMost` mode). A grid
     // ignores it; a table shrinks to fit within it. Infinite when there is no limit.
     float max_width = std::numeric_limits<float>::infinity();
