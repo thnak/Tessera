@@ -4061,6 +4061,16 @@ component packages/tessera-ui/Badge.tsx Badge
 prop packages/tessera-ui/Badge.tsx Badge.label
 prop packages/tessera-ui/Badge.tsx Badge.tone
 
+component packages/tessera-ui/BarChart.tsx Bar
+component packages/tessera-ui/BarChart.tsx BarChart
+prop packages/tessera-ui/BarChart.tsx Bar.label
+prop packages/tessera-ui/BarChart.tsx Bar.max
+prop packages/tessera-ui/BarChart.tsx Bar.series
+prop packages/tessera-ui/BarChart.tsx Bar.value
+prop packages/tessera-ui/BarChart.tsx BarChart.children
+prop packages/tessera-ui/BarChart.tsx BarChart.label
+prop packages/tessera-ui/BarChart.tsx BarChart.max
+
 component packages/tessera-ui/Button.tsx Button
 prop packages/tessera-ui/Button.tsx Button.children
 prop packages/tessera-ui/Button.tsx Button.disabled
@@ -4078,6 +4088,23 @@ component packages/tessera-ui/Card.tsx Card
 prop packages/tessera-ui/Card.tsx Card.children
 prop packages/tessera-ui/Card.tsx Card.title
 prop packages/tessera-ui/Card.tsx Card.variant
+
+component packages/tessera-ui/ChartAxisX.tsx ChartAxisX
+prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.end
+prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.mid
+prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.start
+
+component packages/tessera-ui/ChartAxisY.tsx ChartAxisY
+prop packages/tessera-ui/ChartAxisY.tsx ChartAxisY.max
+prop packages/tessera-ui/ChartAxisY.tsx ChartAxisY.min
+
+component packages/tessera-ui/ChartGrid.tsx ChartGrid
+
+component packages/tessera-ui/ChartLegend.tsx ChartLegend
+component packages/tessera-ui/ChartLegend.tsx LegendItem
+prop packages/tessera-ui/ChartLegend.tsx ChartLegend.children
+prop packages/tessera-ui/ChartLegend.tsx LegendItem.label
+prop packages/tessera-ui/ChartLegend.tsx LegendItem.series
 
 component packages/tessera-ui/Checkbox.tsx Checkbox
 prop packages/tessera-ui/Checkbox.tsx Checkbox.checked

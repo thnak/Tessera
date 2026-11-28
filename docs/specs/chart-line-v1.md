@@ -130,10 +130,10 @@ cover at most 72 columns and the cached texture a fixed size, and it is not asse
 
 ## 8. Non-goals and open items
 
-- TSX components, style hooks and accessibility exposure for Sparkline and Line: component library
-  work on top of these rasters.
-- Axes, ticks, grid, legend, crosshair: the shared parts of the chart track.
-- Area, Bar, Pie/Donut: next steps of the order in chart-node-v1 section 11.
+- TSX components, style hooks and accessibility exposure for Sparkline and Line: blocked on a chart
+  surface node ([`chart-components-v1.md`](chart-components-v1.md) section 5).
+- Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
+- Area and Pie/Donut: next steps of the order in chart-node-v1 section 11 (Bar is built).
 - Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a
