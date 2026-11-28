@@ -8,10 +8,13 @@
 //   navigate(path, { replace: true })    ->  navigate.replace(path)
 //   navigate(-1)                         ->  navigate.back()
 //
+// The zustand `create` half lives in shim_store.cpp.
+//
 // The rewritten module is ordinary subset code: the service rules check the call (handler or effect
 // only, never while rendering), lowering emits the usual `callService` action and code generation
 // the typed accessor, so the shim adds no IR kind and no run-time cost.
 
+#include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
@@ -37,6 +40,10 @@ public:
 
     void run() {
         check_imports();
+        if (!create_local_.empty()) {
+            shim::extract_stores(module_, create_local_, sink_);
+            shim::rewrite_store_hooks(module_, sink_);
+        }
         if (navigate_local_.empty()) {
             return;
         }
@@ -78,6 +85,8 @@ private:
                 if (row->name == shim::kNavigateHook) {
                     navigate_local_ = std::string(name.local());
                 }
+            } else if (package == "zustand" && row->name == shim::kCreate) {
+                create_local_ = std::string(name.local());
             }
             break;
         case shim::Status::Pending:
@@ -271,6 +280,7 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     std::string navigate_local_;
+    std::string create_local_;
     std::set<std::string> navigate_names_;
 };
 

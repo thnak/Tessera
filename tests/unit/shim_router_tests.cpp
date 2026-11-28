@@ -229,8 +229,9 @@ void test_the_coverage_table_diagnostics() {
     expect_code("a covered name whose lowering is pending",
                 with("import { useParams } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
     expect_code("Link", with("import { Link } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
-    expect_code("zustand create", with("import { create } from \"zustand\";"),
-                "TESSERA_SHIM_PENDING");
+    expect_code("zustand create is covered", with("import { create } from \"zustand\";"), "");
+    expect_code("zustand createStore", with("import { createStore } from \"zustand\";"),
+                "TESSERA_SHIM_UNSUPPORTED");
     expect_code("zustand middleware", with("import { persist } from \"zustand\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("useTranslation", with("import { useTranslation } from \"react-i18next\";"),

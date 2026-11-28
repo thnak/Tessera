@@ -27,6 +27,7 @@ struct Row {
 // `kNavigateHook` is the one name the rewrite below keys on.
 inline constexpr std::string_view kRouterPackage = "react-router-dom";
 inline constexpr std::string_view kNavigateHook = "useNavigate";
+inline constexpr std::string_view kCreate = "create";
 
 [[nodiscard]] const Row* find_row(std::string_view package, std::string_view name) noexcept;
 [[nodiscard]] bool is_known_package(std::string_view package) noexcept;

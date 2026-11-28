@@ -53,9 +53,9 @@ constexpr Row kRows[] = {
     {kRouter, "ScrollRestoration", Unsupported,
      "scroll restoration is the restore snapshot (state-restoration-v1.md)"},
 
-    {kZustand, "create", Pending,
-     "keep the state in useState, or read an Observable through a service (store-i18n-shims-v1.md "
-     "section 3)"},
+    {kZustand, "create", Supported,
+     "const useCart = create<Cart>()((set, get) => ({ count: 0, add: () => set((s) => ({ count: "
+     "s.count + 1 })) })); const count = useCart((s) => s.count)"},
     {kZustand, "createStore", Unsupported, "use create; a vanilla store has no TSX reader"},
     {kZustand, "useStore", Unsupported, "use the hook create returned"},
     {kZustand, "shallow", Unsupported,

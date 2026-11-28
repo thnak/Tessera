@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/compiler/jsx/ast.hpp"
+#include "tessera/compiler/jsx/store_decl.hpp"
 #include "tessera/compiler/jsx/type_ast.hpp"
 
 #include <cstdint>
@@ -191,6 +192,9 @@ struct ModuleItem {
 
 struct Module {
     std::vector<ModuleItem> items;
+    // The zustand-shim stores (docs/specs/store-i18n-shims-v1.md), filled by the shim pass, which
+    // also removes their `const` items. Empty for a module without `create`.
+    std::vector<StoreDecl> stores;
 };
 
 } // namespace tessera::compiler::jsx

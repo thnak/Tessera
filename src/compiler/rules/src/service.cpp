@@ -16,6 +16,7 @@
 #include "reporter.hpp"
 #include "tessera/compiler/services/builtin_services.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace tessera::compiler::rules {
@@ -240,6 +241,14 @@ void check_services(Context& ctx) {
         const services::ManifestService* builtin = services::find_builtin_service(type.text);
         const services::ManifestService* listed =
             ctx.services == nullptr ? nullptr : ctx.services->find_name(type.text);
+        if (listed == nullptr && ctx.store_services != nullptr) {
+            const auto store =
+                std::ranges::find(*ctx.store_services, type.text, &services::ManifestService::name);
+            if (store != ctx.store_services->end()) {
+                add_service_use(ctx, statement, index, type.text, &*store);
+                continue;
+            }
+        }
         if (listed == nullptr && builtin != nullptr) {
             add_service_use(ctx, statement, index, type.text, builtin);
             continue;
