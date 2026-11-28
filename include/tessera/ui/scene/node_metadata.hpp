@@ -49,7 +49,7 @@ inline constexpr std::size_t kMaxAriaValueBytes = 128;
 inline constexpr std::size_t kMaxInlineStyleDeclarations = 16;
 inline constexpr std::size_t kMaxInlineStyleNameBytes = 64;
 inline constexpr std::size_t kMaxInlineStyleValueBytes = 256;
-inline constexpr std::size_t kMaxEventBindings = 8;
+inline constexpr std::size_t kMaxEventBindings = 10;
 
 struct AriaAttribute {
     std::string_view name; // the full attribute name, for example `aria-label`

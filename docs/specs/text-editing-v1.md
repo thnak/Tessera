@@ -588,8 +588,8 @@ segmentation and vertical text remain deferred.
 
 - `readOnly` on a `TextInput`/`TextArea` reaches the generated `EditController` (`set_read_only`): a
   literal is applied once at wiring, any other expression is re-read by every `apply_state()`.
-- The editor binds six of a node's eight event slots and `onChange` a seventh, so codegen rejects a
+- The editor binds six of a node's ten event slots and `onChange` a seventh, so codegen rejects a
   controlled field with more extra events than free slots (`TESSERA_CODEGEN_UNSUPPORTED`) instead of
   dropping bindings; `onSubmit` is rejected too (it would bind `EditText`, which the editor
-  consumes; Enter-submit needs its own event). Put `onFocus`/`onBlur` on a wrapping element.
+  consumes; Enter-submit needs its own event). `onFocus` and `onBlur` fit alongside `onChange`.
 - `placeholder` is not painted yet (it is carried as `aria-placeholder` only).
