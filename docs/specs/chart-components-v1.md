@@ -1,9 +1,9 @@
 # Chart components v1
 
-**Status:** partly implemented (issue #1076, tag m5-chart2). **Scope:** the TSX chart components of
-`packages/tessera-ui`: the shared axis, grid and legend parts and the `BarChart`. The Sparkline, Line
-and Area components over the C++ rasters of [`chart-line-v1.md`](chart-line-v1.md) are **not built**;
-section 5 states the engine gap that blocks them and the follow-up that owns it.
+**Status:** partly implemented (issues #1076, #1087). **Scope:** the TSX chart components of
+`packages/tessera-ui`: the shared axis, grid and legend parts, the `BarChart`, and the `LineChart` and
+`Sparkline` surface boxes over the C++ rasters of [`chart-line-v1.md`](chart-line-v1.md) (section 5).
+`AreaChart` is **not built** (section 6).
 
 Normative for the parts' props, accessibility exposure and style hooks. Drawing model:
 [`chart-node-v1.md`](chart-node-v1.md) section 11 (bars and markers stay on `fill_rect`, no path).
@@ -62,21 +62,27 @@ children.
 - Negative values, a non-zero axis origin, stacked or grouped bars, more than four series colors.
 - A dynamic number of grid lines or ticks (the subset has no loop over a numeric range).
 
-## 5. Not built: Sparkline, Line and Area components
+## 5. LineChart and Sparkline surface boxes (issues #1087, #1097)
 
-The rasters of [`chart-line-v1.md`](chart-line-v1.md) are C++ (`SparklineRaster`, `LineChartRaster`: a
-`PathRasterizer` RGBA8 raster and the quads that draw it). A TSX component cannot reach them yet:
+The rasters of [`chart-line-v1.md`](chart-line-v1.md) are C++ and the subset has no dynamic path
+([`jsx-subset-v1.md`](jsx-subset-v1.md) section 8.3), so a TSX component cannot draw a streaming
+polyline. `LineChart` and `Sparkline` instead lay out the frame and reserve **one empty surface box**
+with a required `id`; developer C++ makes the `ChartSurface` (`series()` is the ADR-040 handle it
+appends to) and `ChartSurfaceHost::attach_by_id(root, id, surface)` binds it. The host updates,
+paints and restores it per frame and sets the box's `img` name and value text.
 
-1. **No dynamic path in the subset.** `Path` takes a literal `d` and the compiler embeds one SVG
-   document per node at build time ([`jsx-intrinsics-v1/elements-other.md`](jsx-intrinsics-v1/elements-other.md)
-   section 1), and the subset rejects computed arrays ([`jsx-subset-v1.md`](jsx-subset-v1.md) section
-   8.3), so a polyline over streaming samples cannot be a `Path`.
-2. **No native surface node.** The only route from a native raster to a node is `CustomElement`, which
-   is a compiler schema entry without a runtime ([`custom-elements-v1.md`](custom-elements-v1.md) is
-   proposed). The rasters need a node that owns an RGBA8 texture (`write_region` band uploads,
-   device-loss `invalidate`) and exposes a `ChartSeriesRing` handle to developer C++.
+| Component | Props | Parts |
+| --- | --- | --- |
+| `LineChart` | `label`, `id`, `min`, `max` (axis labels only; must equal the surface's range) | `tlinechart`, `tchart-body`, `tchart-plot`, `tchart-surface`, shared axis and grid |
+| `Sparkline` | `label`, `id` | `tspark` (120 by 32 px) |
 
-Until a chart surface node exists, the streaming dashboard sample (`samples/stream_dashboard`) stays
-on the C++ box chart node, and the TSX components here are the static, data-in-props half of the
-track. The follow-up issue owns the surface node, the Sparkline, Line and Area components, the
-dashboard move and its lavapipe re-baseline.
+Accessibility: `LineChart` is a `group` named by `label`; the surface box and `Sparkline` are `img`s;
+axis and grid are hidden. Size the raster to the box. Checked by `gallery_charts_runtime`.
+
+## 6. Not built
+
+- **`AreaChart`** (#1110). There is no area raster (the Line and Sparkline rasters stroke only), so the
+  component waits on a filled-polyline raster in `tessera_chart`.
+- **`samples/stream_dashboard` move** (#1111). That sample is a C++ scene on `ChartNode` boxes, not a TSX
+  app; moving its panels needs the sample rebuilt on the host plus a lavapipe re-baseline.
+- Area, Pie/Donut, crosshair and tooltip stay as in section 4.

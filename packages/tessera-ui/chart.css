@@ -156,3 +156,28 @@
   margin-inline-end: var(--space-1);
   border-radius: var(--radius-sm);
 }
+
+/* LineChart and Sparkline (issues #1087, #1097): the surface box is where a ChartSurface paints; the
+   host fills it, so the box only reserves space. */
+.tlinechart {
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tchart-surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: var(--line-height-label);
+}
+
+.tspark {
+  width: 120px;
+  height: 32px;
+}

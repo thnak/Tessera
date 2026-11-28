@@ -175,15 +175,43 @@ name / description, device-loss restore) and, on Vulkan, `chart_line_golden` (a 
 through `Batched2DSink` equals the CPU line region of the bit-exact `panel_scrolled` composite
 within 3 levels).
 
+### Frame-loop host (issue #1097)
+
+`ChartSurfaceHost` (`chart_surface_host.hpp`, library `tessera_chart_host`) is what the frame loop
+drives so an app calls none of the above by hand. Register with `attach(node, surface)` or
+`attach_by_id(root, id, surface)` (the node a TSX `id` names), then per frame:
+
+- **`tick(dt, device)`, before `FramePipeline::finish_frame`.** Runs `update()` on every attached
+  surface (idle ones upload nothing) and marks the node paint+render dirty when it changed or
+  failed, so damage and the wake logic see the chart box like any other change. Accessibility is
+  re-synced only for surfaces that changed and at most once per `a11y_interval_seconds` (default
+  0.5 s; a sync allocates and re-announces). If a recovery is pending and a Ready `device` is passed,
+  every texture is recreated and the same tick re-uploads it; a device that is not Ready recreates
+  none and the latch stays set, so it retries next tick.
+- **`paint(sink, plan)`, after `paint_frame` painted.** Draws each rendered, visible node's quads
+  into its world box through `paint_chart_surface`; a partial plan goes through a
+  `ClippedPaintSink`. No `PaintKind` exists, so this is an overlay: the chart draws above the
+  scene's own content for that frame, and a later sibling or overlay that covers the chart box is
+  painted under it. In-pass ordering needs a per-node paint hook and its cache rules and is a
+  separate decision (#1112).
+- **`notify_recovery(update)`** latches on `DeviceRecoveryUpdate::recovered` or
+  `full_frame_required`.
+
+The host borrows nodes and surfaces: `detach(node)` before a node leaves the tree. Appends from
+developer C++ do not wake a sleeping loop by themselves; use the update scheduler as for any state.
+Verified by `chart_surface_host` (idle tick, damage, throttle, clip, detach, id lookup, restore with
+retry) and, on Vulkan (lavapipe), `chart_line_golden` (the stream driven and painted through the host
+equals the CPU line of `panel_scrolled` within 3 levels).
+
 Verified by `chart_surface` (null device, column rasterizer): narrow band after one append, no
 upload when idle, invalidate, device-loss recreation, failure retry, accessibility text and
 construction validation.
 
 ## 8. Non-goals and open items
 
-- TSX components and style hooks: follow-up of #1082 (#1087). The scene paint path and the
-  accessibility-tree hookup landed in #1086 (the surface itself is section 9, see
-  [`chart-components-v1.md`](chart-components-v1.md) section 5).
+- TSX `LineChart` and `Sparkline` surface boxes landed in #1087 (see
+  [`chart-components-v1.md`](chart-components-v1.md) section 5); the scene paint path and
+  accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
 - Area and Pie/Donut: next steps of the order in chart-node-v1 section 11 (Bar is built).
 - Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for

@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT
+//
+// Frame-loop host of ChartSurface (issue #1097, docs/specs/chart-line-v1.md section 9): the object
+// an app registers its chart surfaces with so it does not call update / paint_chart_surface /
+// ChartAccessibilityBinding::sync / restore_chart_surfaces by hand.
+//
+//   tick(dt)         once per frame, BEFORE FramePipeline::finish_frame: runs update() on the
+//                    surfaces whose series changed and marks each such node paint+render dirty, so
+//                    damage covers the chart box; re-syncs accessibility on a throttled cadence.
+//   paint(sink,plan) after FramePipeline::paint_frame painted the scene (only when it painted):
+//                    draws every visible chart into its node's world box, damage-clipped like the
+//                    scene. No PaintKind exists, so charts are an overlay above the scene's own
+//                    content (they do not interleave with later siblings or overlays; section 9).
+//   notify_recovery  after DeviceRecoveryController::tick() reports recovery: the next tick(dt,
+//                    device) recreates every texture (retrying while the device is not Ready).
+//
+// The host borrows nodes and surfaces: detach() a node before it leaves the tree, and keep the
+// surface alive while attached. Steady state allocates nothing; attach and an accessibility sync
+// allocate.
+
+#pragma once
+
+#include "tessera/runtime/device_recovery.hpp"
+#include "tessera/ui/chart/chart_surface.hpp"
+#include "tessera/ui/chart/chart_surface_scene.hpp"
+
+#include <cstddef>
+#include <cstdint>
+#include <memory>
+#include <string_view>
+#include <vector>
+
+namespace tessera::rendering {
+struct RedrawPlan;
+}
+
+namespace tessera::ui::chart {
+
+struct ChartHostConfig {
+    // Minimum seconds between accessibility re-syncs of one chart. A sync allocates and a screen
+    // reader should not be re-announced at the frame rate; 0 syncs on every changed tick.
+    double a11y_interval_seconds = 0.5;
+};
+
+struct ChartHostTick {
+    std::size_t updated = 0; // surfaces whose update() changed the texture
+    std::size_t failed = 0;  // update() failures (retried next tick)
+    std::size_t damaged = 0; // nodes marked paint+render dirty
+    std::size_t a11y_synced = 0;
+    std::size_t restored = 0; // textures recreated after a device loss
+    std::uint64_t bytes = 0;  // texel bytes uploaded
+};
+
+class ChartSurfaceHost final {
+public:
+    explicit ChartSurfaceHost(ChartHostConfig config = {})
+        : config_(config) {}
+    ChartSurfaceHost(const ChartSurfaceHost&) = delete;
+    ChartSurfaceHost& operator=(const ChartSurfaceHost&) = delete;
+
+    // Registers `surface` to paint inside `node`; syncs accessibility at once. False for a node
+    // already attached or when the node's aria pair cap is hit.
+    bool attach(Node& node, ChartSurface& surface, float opacity = 1.0f);
+    // Finds the node whose element id (TSX `id`) is `element_id` under `root` and attaches to it,
+    // so a component that only reserves a box (LineChart, Sparkline) needs no node pointer. False
+    // when no node has the id (or an empty one) or the attach itself fails.
+    bool attach_by_id(Node& root, std::string_view element_id, ChartSurface& surface,
+                      float opacity = 1.0f);
+    // Removes the node's chart (and marks its box dirty so the area repaints). No-op if absent.
+    void detach(const Node& node);
+    [[nodiscard]] std::size_t size() const noexcept {
+        return entries_.size();
+    }
+
+    // `device` is only needed to finish a pending restore; null never restores.
+    ChartHostTick tick(double dt, rendering::rhi::Device* device = nullptr);
+
+    // Draws the attached charts; returns the number of quads emitted. A full-redraw (or no) plan
+    // paints unclipped, a partial one through a ClippedPaintSink over its scissors.
+    std::size_t paint(paint::PaintSink& sink, const rendering::RedrawPlan* plan = nullptr) const;
+
+    // Marks every texture stale. Cheap; call it on any recovered / full_frame_required update.
+    void notify_recovery(const runtime::DeviceRecoveryUpdate& update) noexcept {
+        if (update.recovered || update.full_frame_required) {
+            restore_pending_ = true;
+        }
+    }
+    [[nodiscard]] bool restore_pending() const noexcept {
+        return restore_pending_;
+    }
+
+private:
+    struct Entry {
+        Node* node = nullptr;
+        ChartSurface* surface = nullptr;
+        float opacity = 1.0f;
+        bool a11y_dirty = false;
+        std::unique_ptr<ChartAccessibilityBinding> binding;
+    };
+
+    ChartHostConfig config_;
+    std::vector<Entry> entries_;
+    double since_a11y_ = 0.0;
+    bool restore_pending_ = false;
+};
+
+} // namespace tessera::ui::chart
