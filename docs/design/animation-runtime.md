@@ -249,6 +249,22 @@ anything unread keep the discrete switch at 50 %. `clip-path` is in `paint_dirti
 yet, so the end-to-end check is `clip_path_animation` (a polygon morph sampled from keyframes at fixed
 steps, five frames compared pixel for pixel with the CPU reference on the real renderer).
 
+**`transform` animation** (#1068). Two function lists with the same functions in the same order
+interpolate argument by argument (`animation/transform_interpolation.cpp`), so `rotate(0deg)` to
+`rotate(360deg)` turns through the circle (the library Spinner); `none` pairs with the identity of the
+other side (`scale` 1, the rest 0) and a unitless zero pairs with any unit. Lists of different shapes
+would need matrix decomposition and keep the discrete switch at 50 %, as do `matrix()` and anything
+unread. The paint view then blends the per-tick matrices in the frame pipeline as before.
+
+**Transitions are not named animations** (#1068). A running transition is stored with the placeholder
+keyframes name `transition`. `sync_style_animations` and `apply_style_play_state` reconcile only
+`AnimationKind::Animation` entries by name: before the fix, a sheet with any `@keyframes` rule made the
+style stage see every transition as an animation the style no longer declared and stop it on the next
+sync, which is why `gallery_golden_form_plan_mid` changed when the library sheet gained a keyframes
+rule. Separately, the paint pass seeds its child content matrix from the painted world matrix of every
+node, not only of an overridden one, so an animated transform under an untransformed ancestor paints at
+its real position.
+
 **Cost.** The style stage is change-driven, so this walk never runs on a paint-only frame. It
 resolves one computed style per rendered node, which the stage already does twice (scene sync and
 interaction sync); the snapshots are the only retained memory, bounded by the transition-declaring

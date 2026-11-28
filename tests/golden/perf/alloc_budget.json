@@ -35,11 +35,11 @@
           "measures": "One row marked paint-dirty inside the scrollport."
         },
         "animated/idle": {
-          "budget": 2,
-          "measures": "A running CSS animation with nothing else dirty. NOT 0: each tick builds fresh sampled declarations (property/value strings), the paint-sample map node and the interpolation view map, which are per-tick values rather than reused buffers."
+          "budget": 3,
+          "measures": "A running CSS animation with nothing else dirty. NOT 0: each tick builds fresh sampled declarations (property/value strings), the paint-sample map node and the interpolation view map, which are per-tick values rather than reused buffers. Raised from 2 by #1068: a transform keyframe pair now interpolates, so each tick also builds the interpolated value string (one heap string, longer than the small-string buffer)."
         },
         "animated/paint-dirty": {
-          "budget": 2,
+          "budget": 3,
           "measures": "A running animation plus one paint-dirty node."
         }
       }
@@ -68,11 +68,11 @@
           "measures": "One row marked paint-dirty inside the scrollport."
         },
         "animated/idle": {
-          "budget": 2,
-          "measures": "A running CSS animation with nothing else dirty. NOT 0: AnimationRuntime::tick still returns its samples by value (the sample vector and each sample's declaration vector are built per tick); the paint samples, their blend and the view are reused buffers. 18 before #701."
+          "budget": 3,
+          "measures": "A running CSS animation with nothing else dirty. NOT 0: AnimationRuntime::tick still returns its samples by value (the sample vector and each sample's declaration vector are built per tick); the paint samples, their blend and the view are reused buffers. 18 before #701. Raised from 2 by #1068: a transform keyframe pair now interpolates, so each tick also builds the interpolated value string (one heap string, longer than the small-string buffer)."
         },
         "animated/paint-dirty": {
-          "budget": 2,
+          "budget": 3,
           "measures": "A running animation plus one paint-dirty node."
         }
       }

@@ -101,10 +101,11 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     child_scope.interpolated = interpolated;
     child_scope.opacity = scope.opacity;
     child_scope.in_layer = scope.in_layer;
-    if (interpolated) {
-        child_scope.content_world =
-            painted_world * rhi::Mat3::translation(-node.scroll_x(), -node.scroll_y());
-    }
+    // A descendant that the view overrides composes from this matrix, so it must be right for a
+    // non-interpolated node too: leaving it at identity put the first animated transform under an
+    // untransformed ancestor at the window origin (issue #1068, the Spinner).
+    child_scope.content_world =
+        painted_world * rhi::Mat3::translation(-node.scroll_x(), -node.scroll_y());
 
     // Paint-pass culling (PaintContext::cull; issue #487, dirty-rendering.md section 6.8): the
     // reach test is style-free, and a node painted in its own transform frame is never culled (its
