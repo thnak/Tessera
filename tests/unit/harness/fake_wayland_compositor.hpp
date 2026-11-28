@@ -10,6 +10,7 @@
 #pragma once
 
 #include "fake_wayland_seat.hpp"
+#include "fake_wayland_text_input.hpp"
 
 #include <array>
 #include <atomic>
@@ -75,6 +76,7 @@ public:
           entered_(entered) {
         display_ = wl_display_create();
         seat_ = std::make_unique<FakeSeat>(display_);
+        text_input_ = std::make_unique<FakeTextInput>(display_);
         loop_ = wl_display_get_event_loop(display_);
         socket_ok_ = wl_display_add_socket(display_, socket) == 0;
         output_resources_.assign(outputs.size(), nullptr);
@@ -96,11 +98,14 @@ public:
         wl_global_create(display_, &wp_cursor_shape_manager_v1_interface, 1, seat_.get(),
                          &FakeSeat::bind_cursor_shape);
 #endif
+        wl_global_create(display_, &zwp_text_input_manager_v3_interface, 1, text_input_.get(),
+                         &FakeTextInput::bind);
         g_compositor = this;
         thread_ = std::thread([this] {
             while (!stop_.load()) {
                 wl_event_loop_dispatch(loop_, 5);
                 seat_->run_commands();
+                text_input_->run_commands();
                 apply_pending_move();
                 apply_pending_reconfigure();
                 apply_pending_removal();
@@ -125,6 +130,11 @@ public:
     // fake_wayland_seat.hpp).
     FakeSeat& seat() {
         return *seat_;
+    }
+
+    // The zwp_text_input_v3 the window's IME talks to (see fake_wayland_text_input.hpp).
+    FakeTextInput& text_input() {
+        return *text_input_;
     }
 
     [[nodiscard]] bool ok() const {
@@ -239,6 +249,7 @@ private:
         FakeCompositor& self = *g_compositor;
         self.surface_ = state->surface;
         self.seat_->set_surface(state->surface);
+        self.text_input_->set_surface(state->surface);
         if (self.entered_ >= 0) {
             self.current_ = self.entered_;
             wl_resource_post_event(state->surface, WL_SURFACE_ENTER,
@@ -356,6 +367,7 @@ private:
     int current_ = -1;
     bool socket_ok_ = false;
     std::unique_ptr<FakeSeat> seat_;
+    std::unique_ptr<FakeTextInput> text_input_;
 };
 
 } // namespace fake_wayland

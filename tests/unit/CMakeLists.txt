@@ -998,12 +998,14 @@ if (TESSERA_WAYLAND_FOUND)
     if (PkgConfig_FOUND)
         pkg_check_modules(TESSERA_WAYLAND_SERVER QUIET wayland-server)
     endif()
-    if (TESSERA_WAYLAND_SERVER_FOUND)
+    # The fake compositor also serves zwp_text_input_v3 (issue #1088), whose interface the window
+    # library compiles from wayland-protocols; an older package without the XML skips these tests.
+    if (TESSERA_WAYLAND_SERVER_FOUND AND EXISTS "${TESSERA_TEXT_INPUT_XML}")
         # window_wayland_displays covers the monitor list from the same fake compositor (issue #506).
         # window_wayland_input covers wl_seat pointer/keyboard normalization (issue #155 follow-up).
         # window_wayland_touch_cursor covers wl_touch and wp_cursor_shape_v1 (issue #1081).
         foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays
-                 window_wayland_input window_wayland_touch_cursor)
+                 window_wayland_input window_wayland_touch_cursor window_wayland_text_input)
             add_executable(${wl_test}_tests ${wl_test}_tests.cpp)
 
             target_include_directories(${wl_test}_tests PRIVATE

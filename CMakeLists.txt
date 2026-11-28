@@ -167,6 +167,10 @@ if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
         pkg_get_variable(TESSERA_WAYLAND_PROTOCOLS_DIR wayland-protocols pkgdatadir)
         set(TESSERA_XDG_SHELL_XML
             "${TESSERA_WAYLAND_PROTOCOLS_DIR}/stable/xdg-shell/xdg-shell.xml")
+        # text-input-unstable-v3 (issue #1088, IME) is optional on top of xdg-shell: an older
+        # wayland-protocols builds the window without it and the backend reports no IME.
+        set(TESSERA_TEXT_INPUT_XML
+            "${TESSERA_WAYLAND_PROTOCOLS_DIR}/unstable/text-input/text-input-unstable-v3.xml")
         if (EXISTS "${TESSERA_XDG_SHELL_XML}")
             set(TESSERA_WAYLAND_FOUND ON)
             message(STATUS
