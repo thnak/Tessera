@@ -7,21 +7,18 @@
 // the wl_display*/wl_surface* pair the Vulkan KHR_wayland_surface path presents through, and close.
 //
 // Deliberately NOT in this slice (each is its own follow-up item):
-//  - input beyond pointer and keyboard (keys, xkbcommon text, repeat): window_wayland_seat.cpp;
-//    wl_touch and cursor shape are follow-ups. No zwp_text_input_v3 / IME (no Composition).
-//  - fractional scale / wl_output: no wl_output is bound and no wp_fractional_scale_v1 /
-//    wp_viewporter is used. display_refresh_hz() stays kUnknownRefreshHz and dpi_scale stays 1.0;
-//    both are documented "unknown"/integer-scale answers, not guesses. Per-window scale-aware
-//    resizing is the same item.
+//  - input: pointer, keyboard, touch and the cursor shape live in window_wayland_seat.cpp. No
+//    zwp_text_input_v3 / IME (no Composition) and no pointer constraints yet.
+//  - fractional scale: no wp_fractional_scale_v1 / wp_viewporter. display_refresh_hz() stays
+//    kUnknownRefreshHz and dpi_scale stays 1.0 (documented "unknown"/integer-scale answers).
 //  - server-side decorations (xdg-decoration) and popups (xdg_popup): the window is a plain
 //    xdg_toplevel; a compositor draws its own frame when it wants one.
 //  - full-screen requests: supports_fullscreen() stays false and set_fullscreen() keeps the base
 //    no-op. A compositor that puts the toplevel in fullscreen on its own is still reported through
 //    WindowMetrics::fullscreen, because that field is the resolved state, not the last request.
-//  - wl_shm: never bound. A Wayland surface maps when a buffer is attached, and on this backend the
-//    first presented Vulkan image is that buffer (VK_KHR_wayland_surface attaches the swapchain
-//    image to the very same wl_surface). show()/hide() therefore only track the logical visibility;
-//    hide() actively unmaps with a null-buffer attach. No extra placeholder buffer is allocated.
+//  - wl_shm: never bound. The first presented Vulkan image is the surface's buffer
+//    (VK_KHR_wayland_surface), so show()/hide() only track logical visibility; hide() unmaps with
+//    a null-buffer attach. No placeholder buffer is allocated.
 //
 // Two translation units share the work: window_wayland_shell.cpp owns the xdg-shell role stack and
 // its configure sequence, window_wayland_dispatch.cpp owns the bounded libwayland read loop, and
@@ -85,10 +82,8 @@ public:
     std::size_t displays(std::span<DisplayInfo> out) const override {
         return shell_.displays(out);
     }
-    // OS appearance preferences (issue #187): the freedesktop settings portal is session-wide, not
-    // an X11 facility, so a Wayland session reads the same `org.freedesktop.appearance` keys
-    // through the same watcher. The read is an atomic load of the watcher's published snapshot; a
-    // window whose watcher has not answered reports the documented fallback.
+    // OS appearance (issue #187): the session-wide freedesktop settings portal, read as an atomic
+    // load of the watcher's snapshot; an unanswered watcher reports the documented fallback.
     [[nodiscard]] AppearancePreference appearance() const noexcept override;
     [[nodiscard]] NativeWindowHandle native_handle() const override {
         return {connection_.display(), surface_};
@@ -99,11 +94,9 @@ public:
         connection_.set_wake_source(source);
     }
     [[nodiscard]] WakeSource* wake_source() const noexcept override {
-        // The connection holds it; window.hpp exposes the pointer so a host can read it back.
         return nullptr;
     }
-    // Pointer and keyboard normalize into the queue from the bound wl_seat
-    // (window_wayland_seat.cpp).
+    // Seat input normalizes into the queue (window_wayland_seat.cpp).
     void set_input_queue(ui::InputQueue* queue) override {
         shell_.seat().set_queue(queue);
     }
@@ -112,6 +105,12 @@ public:
     void request_redraw() override;
     void close() override;
     void set_caption_regions(std::span<const CaptionRegion> regions) override;
+    void set_cursor(CursorShape shape) override {
+        shell_.seat().set_cursor(shape);
+    }
+    [[nodiscard]] bool supports_cursor() const noexcept override {
+        return shell_.seat().supports_cursor();
+    }
 
 private:
     // Dispatches already-queued protocol events and normalizes them into `events_`.
@@ -307,6 +306,7 @@ WindowMetrics WaylandWindow::metrics() const {
     metrics.caption_region_count = caption_region_count_;
     metrics.caption_regions = caption_regions_;
     metrics.pixel_geometry = shell_.pixel_geometry();
+    metrics.cursor = shell_.seat().cursor_shape();
     // xdg-shell has no minimized state (a compositor unmaps or suspends instead), so `minimized`
     // stays false and a suspended toplevel is reported as occluded.
     return metrics;

@@ -8,6 +8,7 @@
 #include "window_wayland_seat.hpp"
 
 #include <algorithm>
+#include <array>
 #include <unistd.h>
 #include <wayland-client.h>
 
@@ -36,9 +37,9 @@ struct WaylandSeatCallbacks {
     }
     static void name(void*, wl_seat*, const char*) {}
 
-    static void pointer_enter(void* data, wl_pointer*, std::uint32_t, wl_surface*, wl_fixed_t x,
-                              wl_fixed_t y) {
-        self(data).on_pointer_enter(wl_fixed_to_double(x), wl_fixed_to_double(y));
+    static void pointer_enter(void* data, wl_pointer*, std::uint32_t serial, wl_surface*,
+                              wl_fixed_t x, wl_fixed_t y) {
+        self(data).on_pointer_enter(serial, wl_fixed_to_double(x), wl_fixed_to_double(y));
     }
     static void pointer_leave(void* data, wl_pointer*, std::uint32_t, wl_surface*) {
         self(data).on_pointer_leave();
@@ -84,6 +85,28 @@ struct WaylandSeatCallbacks {
     static void repeat_info(void* data, wl_keyboard*, std::int32_t rate, std::int32_t delay) {
         self(data).repeater_.configure(rate, delay);
     }
+
+    // A wl_touch frame groups simultaneous changes; each change is queued as it arrives, so the
+    // frame carries no extra information for the queue.
+    static void touch_down(void* data, wl_touch*, std::uint32_t, std::uint32_t, wl_surface*,
+                           std::int32_t id, wl_fixed_t x, wl_fixed_t y) {
+        self(data).on_touch(x11::TouchPhase::Begin, id, wl_fixed_to_double(x),
+                            wl_fixed_to_double(y));
+    }
+    static void touch_up(void* data, wl_touch*, std::uint32_t, std::uint32_t, std::int32_t id) {
+        self(data).on_touch(x11::TouchPhase::End, id, 0.0, 0.0);
+    }
+    static void touch_motion(void* data, wl_touch*, std::uint32_t, std::int32_t id, wl_fixed_t x,
+                             wl_fixed_t y) {
+        self(data).on_touch(x11::TouchPhase::Update, id, wl_fixed_to_double(x),
+                            wl_fixed_to_double(y));
+    }
+    static void touch_frame(void*, wl_touch*) {}
+    static void touch_cancel(void* data, wl_touch*) {
+        self(data).on_touch_cancel();
+    }
+    static void touch_shape(void*, wl_touch*, std::int32_t, wl_fixed_t, wl_fixed_t) {}
+    static void touch_orientation(void*, wl_touch*, std::int32_t, wl_fixed_t) {}
 };
 
 namespace {
@@ -122,6 +145,18 @@ const wl_keyboard_listener kKeyboardListener = [] {
     return listener;
 }();
 
+const wl_touch_listener kTouchListener = [] {
+    wl_touch_listener listener{};
+    listener.down = WaylandSeatCallbacks::touch_down;
+    listener.up = WaylandSeatCallbacks::touch_up;
+    listener.motion = WaylandSeatCallbacks::touch_motion;
+    listener.frame = WaylandSeatCallbacks::touch_frame;
+    listener.cancel = WaylandSeatCallbacks::touch_cancel;
+    listener.shape = WaylandSeatCallbacks::touch_shape;
+    listener.orientation = WaylandSeatCallbacks::touch_orientation;
+    return listener;
+}();
+
 } // namespace
 
 WaylandSeat::~WaylandSeat() {
@@ -149,6 +184,7 @@ void WaylandSeat::on_capabilities(std::uint32_t capabilities) {
         pointer_ = wl_seat_get_pointer(seat_);
         if (pointer_ != nullptr) {
             wl_pointer_add_listener(pointer_, &kPointerListener, this);
+            cursor_.attach_pointer(pointer_);
         }
     } else if (!want_pointer && pointer_ != nullptr) {
         drop_pointer();
@@ -162,10 +198,30 @@ void WaylandSeat::on_capabilities(std::uint32_t capabilities) {
     } else if (!want_keyboard && keyboard_ != nullptr) {
         drop_keyboard();
     }
+    const bool want_touch = (capabilities & WL_SEAT_CAPABILITY_TOUCH) != 0;
+    if (want_touch && touch_ == nullptr) {
+        touch_ = wl_seat_get_touch(seat_);
+        if (touch_ != nullptr) {
+            wl_touch_add_listener(touch_, &kTouchListener, this);
+        }
+    } else if (!want_touch && touch_ != nullptr) {
+        drop_touch();
+    }
+}
+
+void WaylandSeat::drop_touch() noexcept {
+    on_touch_cancel();
+    if (version_ >= kReleaseSince) {
+        wl_touch_release(touch_);
+    } else {
+        wl_touch_destroy(touch_);
+    }
+    touch_ = nullptr;
 }
 
 void WaylandSeat::drop_pointer() noexcept {
     cancel_pointer();
+    cursor_.detach_pointer();
     if (version_ >= kReleaseSince) {
         wl_pointer_release(pointer_);
     } else {
@@ -194,6 +250,10 @@ void WaylandSeat::destroy() noexcept {
     if (keyboard_ != nullptr) {
         drop_keyboard();
     }
+    if (touch_ != nullptr) {
+        drop_touch();
+    }
+    cursor_.destroy();
     if (seat_ != nullptr) {
         if (version_ >= kSeatVersion) {
             wl_seat_release(seat_);
@@ -243,13 +303,15 @@ void WaylandSeat::cancel_pointer() {
     push(event);
 }
 
-void WaylandSeat::on_pointer_enter(double x, double y) {
+void WaylandSeat::on_pointer_enter(std::uint32_t serial, double x, double y) {
+    cursor_.on_enter(serial);
     // Entering is a position, not a press: the first motion the scene sees is the enter point.
     has_last_ = false;
     push(pointer_event(ui::InputEventType::PointerMove, x, y));
 }
 
 void WaylandSeat::on_pointer_leave() {
+    cursor_.on_leave();
     cancel_pointer();
     has_last_ = false;
 }
@@ -284,6 +346,29 @@ void WaylandSeat::on_pointer_axis(std::uint32_t axis, double value) {
     wheel.dx = axis == wayland::kAxisHorizontal ? notches : 0.0F;
     wheel.dy = axis == wayland::kAxisVertical ? notches : 0.0F;
     push(wheel);
+}
+
+void WaylandSeat::on_touch(x11::TouchPhase phase, std::int32_t id, double x, double y) {
+    ui::InputEvent event;
+    float fx = static_cast<float>(x);
+    float fy = static_cast<float>(y);
+    if (phase == x11::TouchPhase::End) {
+        // wl_touch.up carries no position: the contact ends where it last was.
+        (void)touches_.position(0, static_cast<std::uint32_t>(id), fx, fy);
+    }
+    if (touches_.feed(phase, 0, static_cast<std::uint32_t>(id), fx, fy, event) ==
+        x11::TouchResult::Emitted) {
+        event.modifiers = modifiers_;
+        push(event);
+    }
+}
+
+void WaylandSeat::on_touch_cancel() {
+    std::array<ui::InputEvent, x11::kMaxTouchContacts> cancellations{};
+    const std::size_t count = touches_.cancel_device(0, cancellations.data(), cancellations.size());
+    for (std::size_t i = 0; i < std::min(count, cancellations.size()); ++i) {
+        push(cancellations[i]);
+    }
 }
 
 void WaylandSeat::on_keyboard_enter() {

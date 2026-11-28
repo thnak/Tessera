@@ -219,11 +219,26 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_seat.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_input_translation.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_key_repeat.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_cursor.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_xkb.cpp
+            # Pure touch-contact mapping shared with the X11 XI2 path (no X11 headers).
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_xi2_translation.cpp
             # The keysym rules are shared with the X11 backend (same values); a Wayland-only box
             # must still compile them.
             ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_input_translation.cpp
             ${TESSERA_XDG_SHELL_SOURCE})
+        if (TESSERA_WAYLAND_CURSOR_SHAPE_FOUND)
+            tessera_add_wayland_client_protocol(
+                "${TESSERA_WAYLAND_TABLET_XML}" tablet-v2
+                TESSERA_TABLET_V2_HEADER TESSERA_TABLET_V2_SOURCE)
+            tessera_add_wayland_client_protocol(
+                "${TESSERA_WAYLAND_CURSOR_SHAPE_XML}" cursor-shape
+                TESSERA_CURSOR_SHAPE_HEADER TESSERA_CURSOR_SHAPE_SOURCE)
+            target_sources(tessera_hal_window PRIVATE
+                ${TESSERA_TABLET_V2_SOURCE} ${TESSERA_CURSOR_SHAPE_SOURCE})
+            target_compile_definitions(tessera_hal_window PRIVATE
+                TESSERA_HAS_WAYLAND_CURSOR_SHAPE=1)
+        endif()
         target_include_directories(tessera_hal_window PRIVATE
             ${TESSERA_WAYLAND_GENERATED_DIR}
             ${TESSERA_WAYLAND_CLIENT_INCLUDE_DIRS})

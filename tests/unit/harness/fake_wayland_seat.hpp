@@ -19,6 +19,14 @@
 #include <unistd.h>
 #include <wayland-server.h>
 
+#ifdef TESSERA_HAS_WAYLAND_CURSOR_SHAPE
+// Compiled into the window backend from the same protocol XML (see fake_wayland_compositor.hpp).
+extern "C" {
+extern const struct wl_interface wp_cursor_shape_manager_v1_interface;
+extern const struct wl_interface wp_cursor_shape_device_v1_interface;
+}
+#endif
+
 namespace fake_wayland {
 
 class FakeSeat {
@@ -36,14 +44,34 @@ public:
         auto* self = static_cast<FakeSeat*>(data);
         wl_resource* resource =
             wl_resource_create(client, &wl_seat_interface, static_cast<int>(version), id);
-        static const struct wl_seat_interface kImpl = {
-            &FakeSeat::get_pointer, &FakeSeat::get_keyboard, noop_touch, destroy_resource};
+        static const struct wl_seat_interface kImpl = {&FakeSeat::get_pointer,
+                                                       &FakeSeat::get_keyboard,
+                                                       &FakeSeat::get_touch, destroy_resource};
         wl_resource_set_implementation(resource, &kImpl, self, [](wl_resource* destroyed) {
             static_cast<FakeSeat*>(wl_resource_get_user_data(destroyed))->seat_res_ = nullptr;
         });
         self->seat_res_ = resource;
         wl_resource_post_event(resource, WL_SEAT_CAPABILITIES, self->caps_);
     }
+
+#ifdef TESSERA_HAS_WAYLAND_CURSOR_SHAPE
+    // The wp_cursor_shape_manager_v1 global the compositor advertises; `data` is the FakeSeat.
+    static void bind_cursor_shape(wl_client* client, void* data, std::uint32_t version,
+                                  std::uint32_t id) {
+        wl_resource* resource = wl_resource_create(client, &wp_cursor_shape_manager_v1_interface,
+                                                   static_cast<int>(version), id);
+        // destroy, get_pointer(id, wl_pointer), get_tablet_tool_v2(id, tool)
+        struct ManagerImpl {
+            void (*destroy)(wl_client*, wl_resource*);
+            void (*get_pointer)(wl_client*, wl_resource*, std::uint32_t, wl_resource*);
+            void (*get_tablet_tool_v2)(wl_client*, wl_resource*, std::uint32_t, wl_resource*);
+        };
+        static const ManagerImpl kImpl = {
+            destroy_resource, &FakeSeat::get_shape_device,
+            [](wl_client*, wl_resource*, std::uint32_t, wl_resource*) {}};
+        wl_resource_set_implementation(resource, &kImpl, data, nullptr);
+    }
+#endif
 
     // Runs the queued commands; called by the compositor thread.
     void run_commands() {
@@ -62,6 +90,48 @@ public:
     }
     [[nodiscard]] bool keyboard_ready() const {
         return keyboard_ready_.load();
+    }
+    [[nodiscard]] bool touch_ready() const {
+        return touch_ready_.load();
+    }
+
+    // wl_touch (needs capability bit 2 advertised through set_capabilities(7)). The id is the
+    // compositor's touch point id; every change is followed by wl_touch.frame.
+    void touch_down(std::int32_t id, double x, double y) {
+        post([this, id, x, y] {
+            send_touch(WL_TOUCH_DOWN, next_serial(), 0u, surface_, id, wl_fixed_from_double(x),
+                       wl_fixed_from_double(y));
+        });
+    }
+    void touch_motion(std::int32_t id, double x, double y) {
+        post([this, id, x, y] {
+            send_touch(WL_TOUCH_MOTION, 0u, id, wl_fixed_from_double(x), wl_fixed_from_double(y));
+        });
+    }
+    void touch_up(std::int32_t id) {
+        post([this, id] { send_touch(WL_TOUCH_UP, next_serial(), 0u, id); });
+    }
+    void touch_cancel() {
+        post([this] { send_touch(WL_TOUCH_CANCEL); });
+    }
+
+    // What the client asked of the pointer shape: wp_cursor_shape_device_v1.set_shape and
+    // wl_pointer.set_cursor (a null surface hides the cursor). Counts and the last request, plus
+    // the serial of the latest wl_pointer.enter this seat sent.
+    [[nodiscard]] int shape_calls() const {
+        return shape_calls_.load();
+    }
+    [[nodiscard]] std::uint32_t last_shape() const {
+        return last_shape_.load();
+    }
+    [[nodiscard]] std::uint32_t last_shape_serial() const {
+        return last_shape_serial_.load();
+    }
+    [[nodiscard]] int hide_calls() const {
+        return hide_calls_.load();
+    }
+    [[nodiscard]] std::uint32_t enter_serial() const {
+        return enter_serial_.load();
     }
 
     // The xkb keymap text the keyboard announces when it binds (call before the window opens), and
@@ -95,7 +165,9 @@ public:
     void pointer_enter(double x, double y) {
         post([this, x, y] {
             if (pointer_res_ != nullptr && surface_ != nullptr) {
-                wl_resource_post_event(pointer_res_, WL_POINTER_ENTER, next_serial(), surface_,
+                const std::uint32_t serial = next_serial();
+                enter_serial_.store(serial);
+                wl_resource_post_event(pointer_res_, WL_POINTER_ENTER, serial, surface_,
                                        wl_fixed_from_double(x), wl_fixed_from_double(y));
             }
         });
@@ -175,9 +247,12 @@ private:
         }
         close(fd);
     }
-    static void noop_touch(wl_client*, wl_resource*, std::uint32_t) {}
-    static void noop_set_cursor(wl_client*, wl_resource*, std::uint32_t, wl_resource*, std::int32_t,
-                                std::int32_t) {}
+    static void set_cursor(wl_client*, wl_resource* pointer, std::uint32_t, wl_resource* surface,
+                           std::int32_t, std::int32_t) {
+        if (surface == nullptr) {
+            static_cast<FakeSeat*>(wl_resource_get_user_data(pointer))->hide_calls_.fetch_add(1);
+        }
+    }
 
     void post(std::function<void()> command) {
         const std::lock_guard<std::mutex> lock(commands_mutex_);
@@ -186,6 +261,16 @@ private:
 
     std::uint32_t next_serial() {
         return wl_display_next_serial(display_);
+    }
+
+    template<typename... Args> void send_touch(std::uint32_t opcode, Args... args) {
+        if (touch_res_ == nullptr) {
+            return;
+        }
+        wl_resource_post_event(touch_res_, opcode, args...);
+        if (opcode != WL_TOUCH_CANCEL) {
+            wl_resource_post_event(touch_res_, WL_TOUCH_FRAME);
+        }
     }
 
     template<typename... Args> void send_pointer(std::uint32_t opcode, Args... args) {
@@ -200,7 +285,7 @@ private:
         auto* self = static_cast<FakeSeat*>(wl_resource_get_user_data(seat));
         wl_resource* resource =
             wl_resource_create(client, &wl_pointer_interface, wl_resource_get_version(seat), id);
-        static const struct wl_pointer_interface kImpl = {noop_set_cursor, destroy_resource};
+        static const struct wl_pointer_interface kImpl = {set_cursor, destroy_resource};
         wl_resource_set_implementation(resource, &kImpl, self, [](wl_resource* destroyed) {
             auto* owner = static_cast<FakeSeat*>(wl_resource_get_user_data(destroyed));
             owner->pointer_res_ = nullptr;
@@ -208,6 +293,42 @@ private:
         });
         self->pointer_res_ = resource;
         self->pointer_ready_.store(true);
+    }
+
+#ifdef TESSERA_HAS_WAYLAND_CURSOR_SHAPE
+    static void get_shape_device(wl_client* client, wl_resource* manager, std::uint32_t id,
+                                 wl_resource*) {
+        auto* self = static_cast<FakeSeat*>(wl_resource_get_user_data(manager));
+        wl_resource* resource = wl_resource_create(client, &wp_cursor_shape_device_v1_interface,
+                                                   wl_resource_get_version(manager), id);
+        struct DeviceImpl {
+            void (*destroy)(wl_client*, wl_resource*);
+            void (*set_shape)(wl_client*, wl_resource*, std::uint32_t, std::uint32_t);
+        };
+        static const DeviceImpl kImpl = {
+            destroy_resource,
+            [](wl_client*, wl_resource* device, std::uint32_t serial, std::uint32_t shape) {
+                auto* owner = static_cast<FakeSeat*>(wl_resource_get_user_data(device));
+                owner->last_shape_serial_.store(serial);
+                owner->last_shape_.store(shape);
+                owner->shape_calls_.fetch_add(1);
+            }};
+        wl_resource_set_implementation(resource, &kImpl, self, nullptr);
+    }
+#endif
+
+    static void get_touch(wl_client* client, wl_resource* seat, std::uint32_t id) {
+        auto* self = static_cast<FakeSeat*>(wl_resource_get_user_data(seat));
+        wl_resource* resource =
+            wl_resource_create(client, &wl_touch_interface, wl_resource_get_version(seat), id);
+        static const struct wl_touch_interface kImpl = {destroy_resource};
+        wl_resource_set_implementation(resource, &kImpl, self, [](wl_resource* destroyed) {
+            auto* owner = static_cast<FakeSeat*>(wl_resource_get_user_data(destroyed));
+            owner->touch_res_ = nullptr;
+            owner->touch_ready_.store(false);
+        });
+        self->touch_res_ = resource;
+        self->touch_ready_.store(true);
     }
 
     static void get_keyboard(wl_client* client, wl_resource* seat, std::uint32_t id) {
@@ -247,6 +368,7 @@ private:
     wl_resource* seat_res_ = nullptr;
     wl_resource* pointer_res_ = nullptr;
     wl_resource* keyboard_res_ = nullptr;
+    wl_resource* touch_res_ = nullptr;
     std::uint32_t caps_ = WL_SEAT_CAPABILITY_POINTER | WL_SEAT_CAPABILITY_KEYBOARD;
     std::mutex keymap_mutex_;
     std::string keymap_;
@@ -256,6 +378,12 @@ private:
     std::deque<std::function<void()>> commands_;
     std::atomic<bool> pointer_ready_{false};
     std::atomic<bool> keyboard_ready_{false};
+    std::atomic<bool> touch_ready_{false};
+    std::atomic<int> shape_calls_{0};
+    std::atomic<int> hide_calls_{0};
+    std::atomic<std::uint32_t> last_shape_{0};
+    std::atomic<std::uint32_t> last_shape_serial_{0};
+    std::atomic<std::uint32_t> enter_serial_{0};
 };
 
 } // namespace fake_wayland

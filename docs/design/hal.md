@@ -394,8 +394,14 @@ the steady clock; the window's pump queues due repeats and the wait wakes for th
 and locks never repeat, focus loss cancels). libxkbcommon is optional at build time like libwayland
 (no keymap reading without it: evdev scancodes, no `Text`). The fake-compositor tests cover all of
 this; what needs a real compositor is the keymap a real seat sends, the user's real Compose table and
-the real `repeat_info` values, which stay a manual check (#1075). `wl_touch`, cursor shape,
-text-input-v3/IME, `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up
+the real `repeat_info` values, which stay a manual check (#1075). `wl_touch` contacts normalize
+through the X11 XI2 `TouchTracker` (stable ids, `PointerKind::Touch`, `wl_touch.cancel` and a
+dropped capability cancel live contacts), and the pointer shape is `wp_cursor_shape_v1`
+(`window_wayland_cursor.cpp`; the shape is re-sent with each `wl_pointer.enter` serial,
+`Hidden` is a null-surface `wl_pointer.set_cursor`; no `wl_shm`, so a compositor without the
+global reports `supports_cursor() == false`). Both are covered by the fake compositor
+(`window_wayland_touch_cursor_tests.cpp`); text-input-v3/IME, pointer constraints and relative
+motion (#1081 follow-ups), `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up
 items. The Wayland backend is optional at build time (`pkg-config` `wayland-client` +
 `wayland-protocols` + `wayland-scanner`) and selected per session: `WAYLAND_DISPLAY` picks Wayland,
 `DISPLAY` alone keeps X11 exactly as before.

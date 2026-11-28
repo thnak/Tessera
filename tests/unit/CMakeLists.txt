@@ -1001,8 +1001,9 @@ if (TESSERA_WAYLAND_FOUND)
     if (TESSERA_WAYLAND_SERVER_FOUND)
         # window_wayland_displays covers the monitor list from the same fake compositor (issue #506).
         # window_wayland_input covers wl_seat pointer/keyboard normalization (issue #155 follow-up).
+        # window_wayland_touch_cursor covers wl_touch and wp_cursor_shape_v1 (issue #1081).
         foreach (wl_test IN ITEMS window_wayland_subpixel window_wayland_displays
-                 window_wayland_input)
+                 window_wayland_input window_wayland_touch_cursor)
             add_executable(${wl_test}_tests ${wl_test}_tests.cpp)
 
             target_include_directories(${wl_test}_tests PRIVATE
@@ -1014,6 +1015,10 @@ if (TESSERA_WAYLAND_FOUND)
                 ${TESSERA_WAYLAND_SERVER_LIBRARIES})
 
             add_test(NAME ${wl_test} COMMAND ${wl_test}_tests)
+            if (TESSERA_WAYLAND_CURSOR_SHAPE_FOUND)
+                target_compile_definitions(${wl_test}_tests PRIVATE
+                    TESSERA_HAS_WAYLAND_CURSOR_SHAPE=1)
+            endif()
         endforeach()
         # The text/layout/repeat cases compile their keymaps with libxkbcommon (issue #1075) and
         # are compiled out when it is absent (the fallback cases still run).

@@ -12,13 +12,18 @@
 // readable, with the evdev scancode map as the fallback. The compositor only sends repeat_info;
 // the client repeats (window_wayland_key_repeat.hpp), driven by tick() from the window's pump.
 //
-// Not here (follow-ups): wl_touch, cursor shape, zwp_text_input_v3 IME.
+// wl_touch contacts normalize like the X11 XI2 touch path (x11::TouchTracker: stable pointer ids,
+// PointerKind::Touch, first contact primary). The pointer shape goes through WaylandCursor.
+//
+// Not here (follow-ups): zwp_text_input_v3 IME, pointer constraints.
 
 #pragma once
 
 #include "tessera/ui/input.hpp"
+#include "window_wayland_cursor.hpp"
 #include "window_wayland_key_repeat.hpp"
 #include "window_wayland_xkb.hpp"
+#include "x11_xi2_translation.hpp"
 
 #include <cstdint>
 
@@ -26,6 +31,7 @@ struct wl_registry;
 struct wl_seat;
 struct wl_pointer;
 struct wl_keyboard;
+struct wl_touch;
 
 namespace tessera::hal::detail {
 
@@ -53,6 +59,23 @@ public:
     [[nodiscard]] bool has_keyboard() const noexcept {
         return keyboard_ != nullptr;
     }
+    [[nodiscard]] bool has_touch() const noexcept {
+        return touch_ != nullptr;
+    }
+
+    // Pointer shape (wp_cursor_shape_v1). bind_cursor_shape is called for that registry global.
+    void bind_cursor_shape(wl_registry* registry, std::uint32_t name, std::uint32_t version) {
+        cursor_.bind_manager(registry, name, version);
+    }
+    void set_cursor(CursorShape shape) {
+        cursor_.set(shape);
+    }
+    [[nodiscard]] bool supports_cursor() const noexcept {
+        return cursor_.supported();
+    }
+    [[nodiscard]] CursorShape cursor_shape() const noexcept {
+        return cursor_.shape();
+    }
 
     // Emits the key repeats that are due now. Called from the window's pump so a wait that wakes on
     // repeat_deadline() finds them queued.
@@ -70,7 +93,7 @@ private:
     friend struct WaylandSeatCallbacks;
 
     void on_capabilities(std::uint32_t capabilities);
-    void on_pointer_enter(double x, double y);
+    void on_pointer_enter(std::uint32_t serial, double x, double y);
     void on_pointer_leave();
     void on_pointer_motion(double x, double y);
     void on_pointer_button(std::uint32_t code, bool pressed);
@@ -79,6 +102,8 @@ private:
     void on_keyboard_leave();
     void on_keymap(std::uint32_t format, int fd, std::uint32_t size);
     void on_key(std::uint32_t code, bool pressed);
+    void on_touch(x11::TouchPhase phase, std::int32_t id, double x, double y);
+    void on_touch_cancel();
     void on_modifiers(std::uint32_t depressed, std::uint32_t latched, std::uint32_t locked,
                       std::uint32_t group);
     void push_key_down(std::uint32_t code, bool repeat);
@@ -90,14 +115,18 @@ private:
     void cancel_pointer();
     void drop_pointer() noexcept;
     void drop_keyboard() noexcept;
+    void drop_touch() noexcept;
 
     ui::InputQueue* queue_ = nullptr;
     wl_seat* seat_ = nullptr;
     wl_pointer* pointer_ = nullptr;
     wl_keyboard* keyboard_ = nullptr;
+    wl_touch* touch_ = nullptr;
     std::uint32_t version_ = 0;
     std::uint32_t buttons_down_ = 0;
     ui::Modifier modifiers_ = ui::Modifier::None;
+    WaylandCursor cursor_;
+    x11::TouchTracker touches_;
     XkbKeyboard xkb_;
     wayland::KeyRepeater repeater_;
     XkbTyped repeat_text_; // what the repeating key typed on its first press, replayed per repeat

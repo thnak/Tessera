@@ -227,6 +227,14 @@ bool touch_bounds_and_device_removal() {
          expect(touch.cancel_device(4, cancellations.data(), cancellations.size()) == 1,
                 "only the removed device's contact ends") &&
          expect(touch.live_count() == 1 && touch.live(3, 0), "the other device is untouched") &&
+         expect(
+             [&] {
+                 float px = 0.0F;
+                 float py = 0.0F;
+                 return touch.position(3, 0, px, py) && px == 5.0F && py == 6.0F &&
+                        !touch.position(3, 9, px, py) && px == 5.0F;
+             }(),
+             "position reports a live contact's last point and leaves the outputs on a miss") &&
          expect(touch.feed(x11::TouchPhase::Update, 3, 0, 6.0F, 8.0F, event) ==
                         x11::TouchResult::Emitted &&
                     event.pointer_id == other && event.dx == 1.0F && event.dy == 2.0F,
