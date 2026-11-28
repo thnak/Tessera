@@ -46,9 +46,7 @@ export function TextField({
 }: TextFieldProps) {
   const [value, setValue] = useState<string>(defaultValue);
   return (
-    <View
-      className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}
-    >
+    <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}>
       <Text className="ttf-label">{label}</Text>
       <TextInput
         className="ttf-input"

@@ -12,18 +12,10 @@
 
 import { Children } from "tessera";
 
-export type ListItemProps = {
-  selected?: boolean;
-  children: Children;
-};
+export type ListItemProps = { selected?: boolean; children: Children };
 
 export function ListItem({ selected = false, children }: ListItemProps) {
   return (
-    <View
-      role="listitem"
-      className={`tli ${selected ? "tli-on" : "tli-off"}`}
-    >
-      {children}
-    </View>
+    <View role="listitem" className={`tli ${selected ? "tli-on" : "tli-off"}`}>{children}</View>
   );
 }

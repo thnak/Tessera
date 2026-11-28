@@ -5,13 +5,15 @@
 // the intrinsic names are reserved by the schema, so the component is `TextAreaField`. It keeps the
 // value in its own state (starting at `defaultValue`) and reports each committed edit through the
 // payload-free `onChange`; a string is not a scalar callback payload in V1 (component-model-v1.md
-// section 3), so a caller that needs the text binds a `bind::` member. `rows` is the number of visible lines; Enter inserts a line break, so there is no `onSubmit`.
+// section 3), so a caller that needs the text binds a `bind::` member. `rows` is the number of visible
+// lines; Enter inserts a line break, so there is no `onSubmit`.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
 // surrounding `Form` can satisfy, so the same label, helper and error structure is restated here
 // (#1064, #1091). Parts: `ttf`, `ttf-label`, `ttf-area`, `ttf-help` and `ttf-error`, from
-// `textfield.css` (shared with `TextField`); the state classes are `ttf-invalid` and `ttf-disabled`. A text area has one free event slot (see
-// `TextField`), so focus, blur and submit are not forwarded.
+// `textfield.css` (shared with `TextField`); the state classes are `ttf-invalid` and
+// `ttf-disabled`. A text area has one free event slot (see `TextField`), so focus, blur and submit
+// are not forwarded.
 //
 // Accessibility: one `textbox` named by `label`, with `aria-required`. A disabled field takes no
 // focus and no input (`disabled` and `aria-disabled`, which makes the runtime skip it). A non-empty
@@ -46,9 +48,7 @@ export function TextAreaField({
 }: TextAreaFieldProps) {
   const [value, setValue] = useState<string>(defaultValue);
   return (
-    <View
-      className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}
-    >
+    <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}>
       <Text className="ttf-label">{label}</Text>
       <TextArea
         className="ttf-area"

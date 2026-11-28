@@ -11,15 +11,8 @@
 
 import { Children } from "tessera";
 
-export type ListProps = {
-  label: string;
-  children: Children;
-};
+export type ListProps = { label: string; children: Children };
 
 export function List({ label, children }: ListProps) {
-  return (
-    <View role="list" aria-label={label} className="tlst">
-      {children}
-    </View>
-  );
+  return <View role="list" aria-label={label} className="tlst">{children}</View>;
 }
