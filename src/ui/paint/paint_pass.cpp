@@ -101,9 +101,8 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     child_scope.interpolated = interpolated;
     child_scope.opacity = scope.opacity;
     child_scope.in_layer = scope.in_layer;
-    // A descendant that the view overrides composes from this matrix, so it must be right for a
-    // non-interpolated node too: leaving it at identity put the first animated transform under an
-    // untransformed ancestor at the window origin (issue #1068, the Spinner).
+    // A view-overridden descendant composes from this matrix, so it is set for every node: identity
+    // put the first animated transform under an untransformed ancestor at the origin (#1068).
     child_scope.content_world =
         painted_world * rhi::Mat3::translation(-node.scroll_x(), -node.scroll_y());
 
