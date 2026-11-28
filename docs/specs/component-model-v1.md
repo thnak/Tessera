@@ -63,6 +63,10 @@ Rules:
   changed, marks that prop's bit on the child and schedules the child's own ticket; the scheduler runs
   the child later in the same flush pass (parent before child, attach order). `update()` stays public
   as a hand call that evaluates every binding of that one component.
+- **A `useState` initializer that reads a prop starts at the caller's value** (#1055): the owner
+  writes a callee's props after constructing it, so the generated `build()` seeds such a state once
+  from the props (a per-state `seeded` flag; a rebuild never resets it). A state whose initial reads
+  no prop keeps its member initializer. A later prop change does not re-seed the state.
 - Effects run on the UI thread after commit; they must not block.
 - An effect may declare a cleanup handler (IR field `cleanup`, [`ir-v1.md`](ir-v1.md) section 2; source form in [`jsx-subset-v1.md`](jsx-subset-v1.md) section 7). It runs before the effect runs again and on unmount.
 - Effect dependency arrays are exact; V1 rejects missing/extra deps.
@@ -82,6 +86,18 @@ Rules:
   type `element` would lower to a named slot filled from the caller (library components such as
   Card, Dialog and `AppBar` actions need it). V1 reserves the field: a `Slot` with a `name` is
   `TESSERA_IR_SLOT` until a spec enables it; adding it is additive and keeps `irVersion: 1`.
+- **A callback prop may carry one scalar** (#1069). Besides `() => void` and `(e: Record) => void`, a
+  prop may be `(value: int) => void`, `(value: float) => void` or `(value: bool) => void`; its IR type is
+  `callback<int>`, `callback<float>` or `callback<bool>`, and the generated member is
+  `std::function<void(int)>` (resp. `float`, `bool`). The callee calls it with a pure expression of
+  that type (`onChange(clamp(value + step, min, max))`); the caller binds it with an arrow whose single
+  parameter is annotated with the same type (`onChange={(v: int) => setValue(v)}`). An unset callback is
+  skipped. No allocation per call, exactly like a payload-record callback. This is what makes a
+  controlled value work: the caller owns the value and the callee reports the next one. The type is
+  never inferred: an unannotated parameter on a component reference, a parameter type that differs from
+  the prop's, or an argument whose type is not the prop's (an `int` widens into a `float`, nothing
+  narrows) is `TESSERA_IR_UNSUPPORTED`/`TESSERA_IR_EVAL_TYPE`. `string` and records other than the
+  payload records are not scalar payloads in V1 (the value would need a lifetime rule).
 - `key` is required for dynamic lists and stable across reorder.
 - Spread props are allowed only when statically analyzable.
 - Unknown props are compile errors for intrinsics; custom components validate their prop types.

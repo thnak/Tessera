@@ -107,7 +107,8 @@ std::size_t apply_style_play_state(AnimationRuntime& runtime, std::uint64_t targ
     }
     std::size_t changed = 0;
     for (const AnimationEntry& entry : runtime.entries()) {
-        if (entry.target != target || entry.keyframes.name.empty()) {
+        if (entry.target != target || entry.kind != AnimationKind::Animation ||
+            entry.keyframes.name.empty()) {
             continue;
         }
         const AnimationSpec* matched = nullptr;
@@ -157,8 +158,8 @@ StyleAnimationSync sync_style_animations(AnimationRuntime& runtime, std::uint64_
 
     std::vector<AnimationId> obsolete;
     for (const AnimationEntry& entry : runtime.entries()) {
-        if (entry.target == target && !entry.keyframes.name.empty() &&
-            !wanted(entry.keyframes.name)) {
+        if (entry.target == target && entry.kind == AnimationKind::Animation &&
+            !entry.keyframes.name.empty() && !wanted(entry.keyframes.name)) {
             obsolete.push_back(entry.id);
         }
     }
@@ -170,8 +171,8 @@ StyleAnimationSync sync_style_animations(AnimationRuntime& runtime, std::uint64_
 
     obsolete.clear();
     for (const AnimationEntry& entry : runtime.settled_entries()) {
-        if (entry.target == target && !entry.keyframes.name.empty() &&
-            !wanted(entry.keyframes.name)) {
+        if (entry.target == target && entry.kind == AnimationKind::Animation &&
+            !entry.keyframes.name.empty() && !wanted(entry.keyframes.name)) {
             obsolete.push_back(entry.id);
         }
     }

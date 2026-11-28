@@ -101,8 +101,8 @@ This page is the map and reading order for the framework.
   reconciliation, generated C++
 - [`specs/virtualization-v1.md`](specs/virtualization-v1.md) — virtualized lists/grids,
   recycling, scroll anchoring, accessibility
-- [`specs/chart-series-v1.md`](specs/chart-series-v1.md) — chart series sample storage:
-  fixed-capacity overwrite-oldest ring, iteration/spans, renderer guarantees (#182)
+- [`specs/chart-series-v1.md`](specs/chart-series-v1.md) — chart series sample storage (#182):
+  overwrite-oldest ring, spans; decimation + Sparkline/Line rasters: [`specs/chart-line-v1.md`](specs/chart-line-v1.md)
 - [`specs/chart-node-v1.md`](specs/chart-node-v1.md) — chart nodes: retained segment geometry,
   damage rects, the hybrid immediate hook, frame-budget metrics (#183), streaming dashboard sample (#184)
 - [`specs/memory-model-v1.md`](specs/memory-model-v1.md) — ownership, allocators, frame/GPU
@@ -172,7 +172,8 @@ This page is the map and reading order for the framework.
 - [`specs/view-transitions-v1.md`](specs/view-transitions-v1.md) — window-wide transitions
   (`startViewTransition`, theme circle reveal, shader effects like glitch)
 - [`specs/overlays-and-layers-v1.md`](specs/overlays-and-layers-v1.md) — overlay/modal/popover/
-  tooltip/toast layers, focus/dismiss/anchoring
+  tooltip/toast layers, focus/dismiss/anchoring; TSX lowering and anchor decision:
+  [`design/overlay-lowering.md`](design/overlay-lowering.md)
 - [`specs/forms-and-validation-v1.md`](specs/forms-and-validation-v1.md) — field state, sync/async
   validation, submit/focus/reset
 - [`specs/navigation-v1.md`](specs/navigation-v1.md) — route table, back stack, guards, modal

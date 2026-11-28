@@ -4,7 +4,7 @@ This guide covers how a developer creates, configures, generates, and builds a T
 project. The schema reference is [`docs/specs/project-config-v1.md`](../specs/project-config-v1.md).
 
 Status: partly implemented. **`tessera new` ships** (issue #77, first slice): it scaffolds a project
-from the `blank` or `counter` template, refuses a non-empty directory, and downloads nothing. The
+from the `blank`, `counter` or `settings` template, refuses a non-empty directory, and downloads nothing. The
 remaining commands below (`generate`, `dev`, `build`, `run`, `doctor`, `add`, `migrate`) and the
 prebuilt-toolchain route are still the target contract — see
 [getting-started.md, section 5](getting-started.md#5-starting-an-app-tessera-new-and-the-target-workflow).
@@ -56,9 +56,18 @@ cmake --build --preset dev
 ### What `tessera new` does and does not do
 
 ```text
-tessera new <dir> [--template blank|counter] [--title TEXT]
+tessera new <dir> [--template blank|counter|settings] [--title TEXT]
 tessera new --list-templates
 ```
+
+The `settings` template (issue #1062) is the Settings starter built from the bundled `tessera-ui`
+library (Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio, Button) instead of copies: its
+`tessera.json` carries `"packages": [{ "name": "tessera-ui", "root": "packages/tessera-ui" }]`
+([PackageRoots](../specs/project-config-v1.md#packages)), and its CMake file copies the package into
+the gitignored `packages/` from `-DTESSERA_SOURCE_DIR` (or `-DTESSERA_PACKAGES_DIR` for an SDK),
+because a package root is project-relative. `main.cpp` loads the library sheets and the Instrument
+theme from there, so run the app from the project root. The `new_project_compile` test scaffolds it
+and runs the codegen CLI over it.
 
 It writes 12 files: `tessera.json`, `CMakeLists.txt`, `CMakePresets.json`, `.clang-format`,
 `.gitignore`, `README.md`, `ui/App.tsx`, `ui/app.css`, `ui/elements.json`, `src/main.cpp`,

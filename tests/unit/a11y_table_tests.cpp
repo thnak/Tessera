@@ -73,7 +73,12 @@ bool table_snapshot() {
                   "the cell bounds are its laid-out rectangle") &&
            expect(role_from_string("columnheader") == Role::ColumnHeader,
                   "columnheader is an ARIA spelling") &&
-           expect(tessera::ui::a11y::to_string(Role::Cell) == "cell", "cell has a stable name");
+           expect(tessera::ui::a11y::to_string(Role::Cell) == "cell", "cell has a stable name") &&
+           expect(role_from_string("rowheader") == Role::RowHeader,
+                  "rowheader is an ARIA spelling") &&
+           expect(role_from_string("rowgroup") == Role::RowGroup, "rowgroup is an ARIA spelling") &&
+           expect(tessera::ui::a11y::to_string(Role::RowHeader) == "rowheader",
+                  "rowheader has a stable name");
 }
 
 } // namespace

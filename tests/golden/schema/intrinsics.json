@@ -594,12 +594,12 @@
               "suggestion": "use `autoFocus` on a focusable `View`"
             },
             {
-              "name": "onChange",
-              "suggestion": "the library `Range` keeps its value; a controlled range is tracked in #1051"
+              "name": "disabled",
+              "rename": "disabled"
             },
             {
-              "name": "disabled",
-              "suggestion": "the library `Range` has no disabled state yet (#1051)"
+              "name": "onChange",
+              "suggestion": "the library `Range` takes `onChange(value: int)` as a component prop; the html alias for a controlled range is tracked in #1072"
             }
           ],
           "component": "Range",
@@ -814,23 +814,41 @@
         }
       ],
       "note": "the user-agent sheet makes it `display: table`; the layout engine lays out the tree below it",
-      "status": "partial",
+      "status": "mapped",
       "tag": "table",
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "rowgroup"
+        }
+      ],
       "note": "`display: table-header-group`; shown above the body",
       "status": "mapped",
       "tag": "thead",
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "rowgroup"
+        }
+      ],
       "note": "`display: table-row-group`",
       "status": "mapped",
       "tag": "tbody",
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "rowgroup"
+        }
+      ],
       "note": "`display: table-footer-group`; shown below the body",
       "status": "mapped",
       "tag": "tfoot",
@@ -3013,7 +3031,9 @@
     "table",
     "row",
     "cell",
-    "columnheader"
+    "columnheader",
+    "rowheader",
+    "rowgroup"
   ],
   "schemaVersion": 1,
   "style": [

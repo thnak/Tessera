@@ -109,7 +109,7 @@ any other expression its object (`{ "kind": "ref", "id": "prop::start" }`). A `P
 `children` has type `children` and neither. Reference ids are `state::`, `prop::`, `ref::`, `anim::`,
 `env::<name>`; a field of a record-typed value is dotted (`item.id`); loop item/index names are as
 written. V1 types: `bool`, `int`, `float`, `string`, `color`, `length`, `node_ref`, `list<T>`, `children`
-(section 3.4; props only), `optional<T>`, and for props `callback` or a payload record name
+(section 3.4; props only), `optional<T>`, and for props `callback`, `callback<int>`/`callback<float>`/`callback<bool>` (a scalar payload, component-model-v1 section 3) or a payload record name
 (`TextChangeEvent`). A record type name is valid only when it is declared in `types` (section 2.2). No
 arbitrary objects/functions in state.
 
@@ -129,7 +129,7 @@ it is an IR record of its own, referenced from `events`:
 - `id` is `handler::<N>`, numbered from 1 in source order within the component, and unique in it.
 - `actions` run in order. `set` writes a state variable through its setter; `animSet` is an
   animated-value `.set(...)`, with `animate` defaulting to `true`. Values are pure Expressions that may
-  read `params`. `focus`/`blur` (#226, `r.focus()`/`r.blur()`) take a `ref::` `target`, no `value`, and are no-ops until the ref is assigned: `blur` clears focus only if the node holds it. `callProp` (#286) calls a callback prop of the component: `target` is `prop::<name>` (a `() => void` or payload-record prop), `value` is the handler's payload parameter ref for a payload callback and absent otherwise; an unset callback is skipped. `callService` (ADR-050 section 3.1 item 4, #177) is one `nav.push(route)` on a service the component requires: `target` is the requirement's `svc::<name>` id (it must be in `services`, else `TESSERA_IR_UNRESOLVED`), `method` the manifest method (non-empty) and `args` its argument expressions in call order, always written. It is a side effect, never a value, so it has no `value`. Any action may carry a pure bool `guard` (#236) and runs only when it holds.
+  read `params`. `focus`/`blur` (#226, `r.focus()`/`r.blur()`) take a `ref::` `target`, no `value`, and are no-ops until the ref is assigned: `blur` clears focus only if the node holds it. `callProp` (#286) calls a callback prop of the component: `target` is `prop::<name>` (a `() => void`, payload-record or scalar `callback<T>` prop), `value` is the handler's payload parameter ref for a payload-record callback, a pure expression of type `T` for a scalar callback (an `int` widens into `float`), and absent otherwise; an unset callback is skipped. `callService` (ADR-050 section 3.1 item 4, #177) is one `nav.push(route)` on a service the component requires: `target` is the requirement's `svc::<name>` id (it must be in `services`, else `TESSERA_IR_UNRESOLVED`), `method` the manifest method (non-empty) and `args` its argument expressions in call order, always written. It is a side effect, never a value, so it has no `value`. Any action may carry a pure bool `guard` (#236) and runs only when it holds.
 - `if` (additive, ADR-066 item 2) is the conditional action: `guard` is the pure bool condition,
   `then` is the list that runs when it holds, and `else` is the list that runs when it does not
   (absent for a bare `if`). It carries no `target` and no `value`. Both lists are action lists, so a

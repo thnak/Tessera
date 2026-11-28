@@ -42,6 +42,16 @@ public:
         return content_height_;
     }
 
+    // The height the captions above and below the table box take. The table node is a wrapper box
+    // (CSS 17.4) whose own border box sits between them, so the caller shrinks the box it emitted
+    // for the table node by these.
+    [[nodiscard]] float caption_top_height() const {
+        return caption_top_;
+    }
+    [[nodiscard]] float caption_bottom_height() const {
+        return caption_bottom_;
+    }
+
     // Appends every positioned box (captions, groups, rows, cells and their subtrees), with the
     // content-box origin at (origin_x, origin_y).
     void emit_boxes(float origin_x, float origin_y, std::vector<LayoutBox>& boxes) const;
@@ -72,6 +82,8 @@ private:
         float fixed_width = -1.0f;      // an authored px width, or negative
         float percent_width = -1.0f;    // an authored percentage, or negative
         float border[4] = {0, 0, 0, 0}; // left, top, right, bottom (px, collapse model)
+        float baseline = -1.0f; // `vertical-align: baseline` and text: first baseline, else < 0
+        float baseline_shift = 0.0f; // extra top offset that lines the baseline up with the row's
     };
 
     struct Row {
@@ -80,6 +92,7 @@ private:
         int bucket = 1; // display order: 0 first header group, 1 the rest, 2 first footer group
         std::vector<int> cells;
         float specified_height = 0.0f;
+        float baseline = 0.0f; // the largest baseline of its baseline-aligned cells
         float y = 0.0f;
         float height = 0.0f;
     };
@@ -141,6 +154,7 @@ private:
     // table_layout.cpp
     void compute_row_overlaps();
     void size_rows(const GridContentBox& content);
+    void align_baselines();
     void position();
     [[nodiscard]] float row_chrome() const;
     [[nodiscard]] float row_span_gap(int first, int span) const;
@@ -169,6 +183,9 @@ private:
     bool fixed_layout_ = false;
     bool rtl_ = false;
     float table_border_[4] = {0, 0, 0, 0};
+    float inset_[4] = {0, 0, 0, 0}; // padding + border of the table box: left, top, right, bottom
+    float caption_top_ = 0.0f;
+    float caption_bottom_ = 0.0f;
 
     std::vector<LayoutBox> boxes_;
     float table_width_ = 0.0f;

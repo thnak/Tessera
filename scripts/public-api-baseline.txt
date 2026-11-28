@@ -334,6 +334,7 @@ function include/tessera/appfw/net_url.hpp tessera::appfw::is_cleartext_scheme
 function include/tessera/appfw/net_url.hpp tessera::appfw::origin_of
 function include/tessera/appfw/net_url.hpp tessera::appfw::parse_url
 function include/tessera/appfw/net_url.hpp tessera::appfw::redacted_url
+function include/tessera/appfw/net_url.hpp tessera::appfw::resolve_reference
 function include/tessera/appfw/net_url.hpp tessera::appfw::url_string
 constant include/tessera/appfw/net_url.hpp tessera::appfw::kHttpDefaultPort
 constant include/tessera/appfw/net_url.hpp tessera::appfw::kHttpsDefaultPort
@@ -2603,6 +2604,15 @@ constant include/tessera/ui/capsule/slot_measure.hpp tessera::ui::capsule::kCaps
 constant include/tessera/ui/capsule/slot_measure.hpp tessera::ui::capsule::kCardPadding
 constant include/tessera/ui/capsule/slot_measure.hpp tessera::ui::capsule::kSlotEdgePadding
 
+header include/tessera/ui/chart/chart_decimate.hpp
+struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::ChartColumnMap
+struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::DecimatedPoint
+struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::SampleRange
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::decimate_min_max
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::decimated_capacity
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::lower_bound_column
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::sample_range_for_columns
+
 header include/tessera/ui/chart/chart_geometry.hpp
 class include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::ChartDamage
 struct include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::ChartPlot
@@ -2626,6 +2636,22 @@ struct include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartSeriesSt
 alias include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartImmediateFn
 alias include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::paint
 
+header include/tessera/ui/chart/chart_raster.hpp
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartColumnBand
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterQuad
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterQuads
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterUpdate
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartYMap
+alias include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::build_polyline
+function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::make_chart_raster_quads
+constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterBytes
+constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterHeight
+constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterWidth
+
+header include/tessera/ui/chart/chart_raster_upload.hpp
+function include/tessera/ui/chart/chart_raster_upload.hpp tessera::ui::chart::upload_chart_raster
+
 header include/tessera/ui/chart/chart_render.hpp
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::chart_apply_opacity
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart
@@ -2634,6 +2660,14 @@ function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_cha
 header include/tessera/ui/chart/chart_series.hpp
 class include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSeriesRing
 struct include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSample
+
+header include/tessera/ui/chart/line_chart.hpp
+class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
+struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
+
+header include/tessera/ui/chart/sparkline.hpp
+class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
+struct include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineConfig
 
 header include/tessera/ui/devtools/compiler_error_overlay.hpp
 class include/tessera/ui/devtools/compiler_error_overlay.hpp tessera::ui::devtools::BoundaryOverlaySink
@@ -2845,6 +2879,9 @@ enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayDismissReason
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayFocus
 enum include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayLayer
 constant include/tessera/ui/overlay/overlay.hpp tessera::ui::kOverlayLayerCount
+
+header include/tessera/ui/overlay/overlay_binding.hpp
+class include/tessera/ui/overlay/overlay_binding.hpp tessera::ui::OverlayBinding
 
 header include/tessera/ui/overlay/placement.hpp
 struct include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayAnchor
@@ -4015,6 +4052,15 @@ enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::F
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::ScrollAlignment
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::VirtualRangeError
 
+component packages/tessera-ui/Avatar.tsx Avatar
+prop packages/tessera-ui/Avatar.tsx Avatar.initials
+prop packages/tessera-ui/Avatar.tsx Avatar.label
+prop packages/tessera-ui/Avatar.tsx Avatar.size
+
+component packages/tessera-ui/Badge.tsx Badge
+prop packages/tessera-ui/Badge.tsx Badge.label
+prop packages/tessera-ui/Badge.tsx Badge.tone
+
 component packages/tessera-ui/Banner.tsx Banner
 prop packages/tessera-ui/Banner.tsx Banner.children
 prop packages/tessera-ui/Banner.tsx Banner.dismissLabel
@@ -4036,6 +4082,11 @@ prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.dot
 prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.label
 prop packages/tessera-ui/CapsuleStatus.tsx CapsuleStatus.tone
 
+component packages/tessera-ui/Card.tsx Card
+prop packages/tessera-ui/Card.tsx Card.children
+prop packages/tessera-ui/Card.tsx Card.title
+prop packages/tessera-ui/Card.tsx Card.variant
+
 component packages/tessera-ui/Checkbox.tsx Checkbox
 prop packages/tessera-ui/Checkbox.tsx Checkbox.checked
 prop packages/tessera-ui/Checkbox.tsx Checkbox.children
@@ -4055,6 +4106,9 @@ component packages/tessera-ui/Details.tsx Details
 prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
 prop packages/tessera-ui/Details.tsx Details.summary
+
+component packages/tessera-ui/Divider.tsx Divider
+prop packages/tessera-ui/Divider.tsx Divider.orientation
 
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
@@ -4078,6 +4132,10 @@ prop packages/tessera-ui/Form.tsx Form.children
 prop packages/tessera-ui/Form.tsx Form.initial
 prop packages/tessera-ui/Form.tsx Form.onSubmit
 prop packages/tessera-ui/Form.tsx Form.validate
+
+component packages/tessera-ui/Heading.tsx Heading
+prop packages/tessera-ui/Heading.tsx Heading.children
+prop packages/tessera-ui/Heading.tsx Heading.level
 
 component packages/tessera-ui/Icon.tsx Icon
 prop packages/tessera-ui/Icon.tsx Icon.label
@@ -4125,11 +4183,15 @@ prop packages/tessera-ui/RadioGroup.tsx RadioGroup.children
 prop packages/tessera-ui/RadioGroup.tsx RadioGroup.label
 
 component packages/tessera-ui/Range.tsx Range
+prop packages/tessera-ui/Range.tsx Range.controlled
 prop packages/tessera-ui/Range.tsx Range.defaultValue
+prop packages/tessera-ui/Range.tsx Range.disabled
 prop packages/tessera-ui/Range.tsx Range.label
 prop packages/tessera-ui/Range.tsx Range.max
 prop packages/tessera-ui/Range.tsx Range.min
+prop packages/tessera-ui/Range.tsx Range.onChange
 prop packages/tessera-ui/Range.tsx Range.step
+prop packages/tessera-ui/Range.tsx Range.value
 
 component packages/tessera-ui/SafeArea.tsx SafeArea
 prop packages/tessera-ui/SafeArea.tsx SafeArea.children
@@ -4137,6 +4199,21 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.edges
 prop packages/tessera-ui/SafeArea.tsx SafeArea.minimum
 prop packages/tessera-ui/SafeArea.tsx SafeArea.mode
 prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
+
+component packages/tessera-ui/Skeleton.tsx Skeleton
+prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
+
+component packages/tessera-ui/Spacer.tsx Spacer
+
+component packages/tessera-ui/Spinner.tsx Spinner
+prop packages/tessera-ui/Spinner.tsx Spinner.label
+prop packages/tessera-ui/Spinner.tsx Spinner.size
+
+component packages/tessera-ui/Stack.tsx Stack
+prop packages/tessera-ui/Stack.tsx Stack.align
+prop packages/tessera-ui/Stack.tsx Stack.children
+prop packages/tessera-ui/Stack.tsx Stack.direction
+prop packages/tessera-ui/Stack.tsx Stack.gap
 
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked
@@ -4200,6 +4277,7 @@ prop packages/tessera-ui/primitives/Radio.tsx Radio.onSelect
 component packages/tessera-ui/primitives/Slider.tsx Slider
 prop packages/tessera-ui/primitives/Slider.tsx Slider.children
 prop packages/tessera-ui/primitives/Slider.tsx Slider.defaultValue
+prop packages/tessera-ui/primitives/Slider.tsx Slider.disabled
 prop packages/tessera-ui/primitives/Slider.tsx Slider.label
 prop packages/tessera-ui/primitives/Slider.tsx Slider.max
 prop packages/tessera-ui/primitives/Slider.tsx Slider.min

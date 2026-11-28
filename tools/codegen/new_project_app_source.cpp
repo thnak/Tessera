@@ -57,7 +57,7 @@ std::string app_source() {
 // The entry point: the app-window path of samples/click-demo, which is the shipped public API.
 // The generated component is built into a scene root, the project's stylesheet is compiled, and the
 // window host runs the frame loop.
-std::string main_source(const Options& options) {
+std::string main_source(const Options& options, bool library) {
     std::string text;
     text += "// SPDX-License-Identifier: MIT\n";
     text += "//\n";
@@ -87,6 +87,9 @@ std::string main_source(const Options& options) {
     text += "#include \"tessera/ui/scene/node.hpp\"\n";
     text += "#include \"tessera/ui/scene/update_scheduler.hpp\"\n";
     text += "#include \"tessera/ui/style/compiled_stylesheet.hpp\"\n";
+    if (library) {
+        text += "#include \"tessera/ui/style/theme_asset.hpp\"\n";
+    }
     text += "\n";
     text += "#include <cstdlib>\n";
     text += "#include <fstream>\n";
@@ -133,6 +136,41 @@ std::string main_source(const Options& options) {
     text += "    return kFontCandidates[0];\n";
     text += "}\n";
     text += "\n";
+    if (library) {
+        text += "// The `settings` template: the library looks (packages/tessera-ui, staged by "
+                "CMake) read\n";
+        text += "// Instrument theme tokens, so the theme is registered with the host and the "
+                "library sheets\n";
+        text += "// load ahead of the app's own.\n";
+        text += "constexpr const char* kLibrarySheets[] = {\"button.css\", \"switch.css\", "
+                "\"radio.css\", \"divider.css\", \"layout.css\"};\n";
+        text += "\n";
+        text += "std::string load_css() {\n";
+        text += "    std::string css;\n";
+        text += "    for (const char* sheet : kLibrarySheets) {\n";
+        text +=
+            "        css += read_text(std::string(\"packages/tessera-ui/\") + sheet) + \"\\n\";\n";
+        text += "    }\n";
+        text += "    const std::string app = read_text(\"ui/app.css\");\n";
+        text += "    return app.empty() ? std::string() : css + app;\n";
+        text += "}\n";
+        text += "\n";
+        text += "bool configure_theme(tessera::app::AppHost& host) {\n";
+        text += "    const auto theme = tessera::ui::style::parse_theme_asset(\n";
+        text += "        read_text(\"packages/tessera-ui/themes/instrument.theme.json\"));\n";
+        text += "    if (!theme) {\n";
+        text += "        std::cerr << \"" + options.app_name +
+                ": theme asset: \" << theme.error().message\n";
+        text += "                  << \"\\n\";\n";
+        text += "        return false;\n";
+        text += "    }\n";
+        text +=
+            "    "
+            "host.register_embedded_theme(tessera::ui::style::serialize_theme_asset(*theme));\n";
+        text += "    return host.set_theme(\"instrument-light\");\n";
+        text += "}\n";
+        text += "\n";
+    }
     text += "} // namespace\n";
     text += "\n";
     text += "int main(int argc, char** argv) {\n";
@@ -167,7 +205,8 @@ std::string main_source(const Options& options) {
     text += "                     \"(any OFL font works, for example Inter or Noto Sans)\\n\";\n";
     text += "        return 1;\n";
     text += "    }\n";
-    text += "    const std::string css = read_text(\"ui/app.css\");\n";
+    text += library ? "    const std::string css = load_css();\n"
+                    : "    const std::string css = read_text(\"ui/app.css\");\n";
     text += "    if (css.empty()) {\n";
     text += "        std::cerr << \"" + options.app_name +
             ": cannot read ui/app.css; run from the project root\\n\";\n";
@@ -203,6 +242,10 @@ std::string main_source(const Options& options) {
     text += "        shot.vector_assets = options.vector_assets;\n";
     text += "#endif\n";
     text += "        shot.scheduler = &scheduler;\n";
+    if (library) {
+        text += "        shot.configure_host = [](tessera::app::AppHost& host) { "
+                "configure_theme(host); };\n";
+    }
     text += "        const auto frame = tessera::app::capture_frame(\n";
     text += "            root, tessera::ui::style::compile_stylesheet(css), shot);\n";
     text += "        if (!frame) {\n";
@@ -238,6 +281,11 @@ std::string main_source(const Options& options) {
             ": skipped (no window backend or presentation surface)\\n\";\n";
     text += "        return 0;\n";
     text += "    }\n";
+    if (library) {
+        text += "    if (!configure_theme(host.host())) {\n";
+        text += "        return 1;\n";
+        text += "    }\n";
+    }
     text += "    const tessera::app::WindowFrameStats stats =\n";
     text += "        host.run(static_cast<std::uint32_t>(frames));\n";
     text += "    std::cout << \"" + options.app_name + ": frames=\" << stats.frames\n";
@@ -300,7 +348,10 @@ export function App() {
 
 // Type selectors would need no metadata; these are class selectors, as samples/gallery uses, so the
 // sheet is written the way a real app stylesheet is.
-std::string app_css(std::string_view app_name) {
+std::string app_css(std::string_view app_name, std::string_view template_name) {
+    if (template_name == "settings") {
+        return settings_css();
+    }
     std::string text;
     text += "/* SPDX-License-Identifier: MIT */\n";
     text += "\n";
@@ -339,6 +390,9 @@ std::string app_css(std::string_view app_name) {
 }
 
 std::string app_tsx(std::string_view template_name) {
+    if (template_name == "settings") {
+        return settings_tsx();
+    }
     return template_name == "counter" ? counter_tsx() : blank_tsx();
 }
 

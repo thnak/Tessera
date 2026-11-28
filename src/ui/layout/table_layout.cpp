@@ -84,19 +84,44 @@ void TableEngine::compute_row_overlaps() {
     }
 }
 
+// CSS 2.1 17.5.3: the baseline-aligned cells of a row share one baseline, the lowest of their
+// first baselines; every cell moves down by the gap to it, which also grows the row.
+void TableEngine::align_baselines() {
+    for (Row& row : rows_) {
+        row.baseline = 0.0f;
+    }
+    for (const Cell& cell : cells_) {
+        if (cell.baseline >= 0.0f) {
+            Row& row = rows_[static_cast<std::size_t>(cell.row)];
+            row.baseline = std::max(row.baseline, cell.baseline);
+        }
+    }
+    for (Cell& cell : cells_) {
+        cell.baseline_shift =
+            cell.baseline >= 0.0f
+                ? rows_[static_cast<std::size_t>(cell.row)].baseline - cell.baseline
+                : 0.0f;
+    }
+}
+
 void TableEngine::size_rows(const GridContentBox& content) {
     compute_row_overlaps();
     for (Cell& cell : cells_) {
         const float width = span_width(cell.column, cell.column_span);
-        cell.height = layouter_.layout(*cell.input, width, -1.0f, nullptr, /*fill=*/true).height;
+        const GridItemLayout natural =
+            layouter_.layout(*cell.input, width, -1.0f, nullptr, /*fill=*/true);
+        cell.height = natural.height;
+        // A spanning cell keeps the top alignment: its baseline would belong to the first row only.
+        cell.baseline = cell.row_span == 1 ? natural.baseline : -1.0f;
     }
     for (Row& row : rows_) {
         row.height = row.specified_height;
     }
+    align_baselines();
     for (const Cell& cell : cells_) {
         if (cell.row_span == 1) {
             Row& row = rows_[static_cast<std::size_t>(cell.row)];
-            row.height = std::max(row.height, cell.height);
+            row.height = std::max(row.height, cell.height + cell.baseline_shift);
         }
     }
     std::vector<int> spanning;
@@ -123,8 +148,10 @@ void TableEngine::size_rows(const GridContentBox& content) {
         }
     }
     for (Caption& caption : captions_) {
-        caption.height =
-            layouter_.layout(*caption.input, table_width_, -1.0f, nullptr, /*fill=*/true).height;
+        caption.height = layouter_
+                             .layout(*caption.input, table_width_ + inset_[0] + inset_[2], -1.0f,
+                                     nullptr, /*fill=*/true)
+                             .height;
     }
     if (content.height_definite && !rows_.empty()) {
         float captions = 0.0f;
@@ -152,6 +179,9 @@ void TableEngine::position() {
     }
     content_width_ = count == 0 ? table_width_ : std::max(table_width_, cursor);
     const float width = content_width_;
+    const float wrapper_width = width + inset_[0] + inset_[2];
+    caption_top_ = 0.0f;
+    caption_bottom_ = 0.0f;
     const auto mirror = [this, width](float x, float w) { return rtl_ ? width - x - w : x; };
 
     boxes_.clear();
@@ -160,10 +190,14 @@ void TableEngine::position() {
         if (caption.bottom) {
             continue;
         }
+        // A caption is a child of the wrapper box, outside the table box's border and padding, so
+        // it is as wide as the border box and starts above the content origin by the top inset.
         std::vector<LayoutBox> local;
-        (void)layouter_.layout(*caption.input, width, caption.height, &local, /*fill=*/true);
-        append_shifted(boxes_, local, 0.0f, y);
+        (void)layouter_.layout(*caption.input, wrapper_width, caption.height, &local,
+                               /*fill=*/true);
+        append_shifted(boxes_, local, -inset_[0], y - inset_[1]);
         y += caption.height;
+        caption_top_ += caption.height;
     }
     float row_cursor = y + (rows_.empty() ? 0.0f : (collapse_ ? -row_overlap_[0] : spacing_y_));
     for (std::size_t r = 0; r < rows_.size(); ++r) {
@@ -176,9 +210,11 @@ void TableEngine::position() {
             continue;
         }
         std::vector<LayoutBox> local;
-        (void)layouter_.layout(*caption.input, width, caption.height, &local, /*fill=*/true);
-        append_shifted(boxes_, local, 0.0f, y);
+        (void)layouter_.layout(*caption.input, wrapper_width, caption.height, &local,
+                               /*fill=*/true);
+        append_shifted(boxes_, local, -inset_[0], y + inset_[3]);
         y += caption.height;
+        caption_bottom_ += caption.height;
     }
     content_height_ = y;
 
@@ -207,6 +243,10 @@ void TableEngine::position() {
         }
         std::vector<LayoutBox> local;
         (void)layouter_.layout(*cell.input, cell_width, cell_height, &local, /*fill=*/true);
+        // The cell box keeps its slot; its content moves down so the row's baselines line up.
+        for (std::size_t i = 1; i < local.size() && cell.baseline_shift > 0.0f; ++i) {
+            local[i].bounds.y += cell.baseline_shift;
+        }
         append_shifted(boxes_, local,
                        mirror(columns_[static_cast<std::size_t>(cell.column)].x, cell_width),
                        first.y);

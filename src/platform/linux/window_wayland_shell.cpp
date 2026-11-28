@@ -108,6 +108,10 @@ void WaylandShell::on_global(wl_registry* registry, std::uint32_t name, const ch
         outputs_.bind(registry, name, version);
         return;
     }
+    if (std::string_view(interface) == wl_seat_interface.name) {
+        seat_.bind(registry, name, version);
+        return;
+    }
     if (std::string_view(interface) == wl_compositor_interface.name && compositor_ == nullptr) {
         // wl_compositor 4 adds damage_buffer, which this backend does not need; binding a version
         // the compositor supports is enough.
@@ -245,6 +249,7 @@ void WaylandShell::destroy() noexcept {
         wl_surface_destroy(surface_);
         surface_ = nullptr;
     }
+    seat_.destroy();
     outputs_.destroy();
     if (compositor_ != nullptr) {
         wl_compositor_destroy(compositor_);

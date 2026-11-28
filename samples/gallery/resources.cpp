@@ -44,6 +44,18 @@ std::optional<Resources> load_resources() {
         }
         widgets_css += *sheet + "\n";
     }
+    // The display components (Badge, Divider, Card, Avatar, Skeleton, Spinner; issue #240) sit in
+    // one directory, so one define names them all.
+    std::string display_css;
+    for (const char* name : {"badge", "divider", "card", "avatar", "skeleton", "spinner"}) {
+        const auto sheet =
+            read_file((std::string(TESSERA_GALLERY_DISPLAY_CSS_DIR) + "/" + name + ".css").c_str());
+        if (!sheet) {
+            std::cerr << "gallery: cannot read the " << name << " library CSS\n";
+            return std::nullopt;
+        }
+        display_css += "\n" + *sheet;
+    }
     const auto safe_area_css = read_file(TESSERA_GALLERY_SAFE_AREA_CSS);
     const auto gallery_css = read_file(TESSERA_GALLERY_CSS);
     const auto form_css = read_file(TESSERA_GALLERY_FORM_CSS);
@@ -51,10 +63,11 @@ std::optional<Resources> load_resources() {
     const auto swatch_css = read_file(TESSERA_GALLERY_SWATCH_CSS);
     const auto lists_css = read_file(TESSERA_GALLERY_LISTS_CSS);
     const auto tables_css = read_file(TESSERA_GALLERY_TABLES_CSS);
+    const auto settings_css = read_file(TESSERA_GALLERY_SETTINGS_CSS);
     const auto theme_json = read_file(TESSERA_GALLERY_THEME);
     if (!button_css || !icon_css || !switch_css || !checkbox_css || !radio_css || !range_css ||
         !progress_css || !disclosure_css || !safe_area_css || !gallery_css || !form_css ||
-        !dash_css || !swatch_css || !lists_css || !tables_css || !theme_json) {
+        !dash_css || !swatch_css || !lists_css || !tables_css || !settings_css || !theme_json) {
         std::cerr << "gallery: cannot read the library CSS, gallery CSS or theme asset\n";
         return std::nullopt;
     }
@@ -64,13 +77,13 @@ std::optional<Resources> load_resources() {
         return std::nullopt;
     }
     Resources resources;
-    // The library sheet is the Button, Icon, Switch, Checkbox, Radio, Range, ProgressBar/Meter,
-    // Details and widget (Tabs, IconButton, Link, Chip, Banner, EmptyState) looks (one `tessera-ui`
-    // layer).
-    resources.library_sheet =
-        style::prepare_stylesheet(*button_css + "\n" + *icon_css + "\n" + *switch_css + "\n" +
-                                  *checkbox_css + "\n" + *radio_css + "\n" + *range_css + "\n" +
-                                  *progress_css + "\n" + *disclosure_css + "\n" + widgets_css);
+    // The library sheet is the Button, Icon, Switch, Checkbox, Radio, Range, ProgressBar/Meter and
+    // Details looks, plus the widget (Tabs, IconButton, Link, Chip, Banner, EmptyState) and display
+    // components (one `tessera-ui` layer).
+    resources.library_sheet = style::prepare_stylesheet(
+        *button_css + "\n" + *icon_css + "\n" + *switch_css + "\n" + *checkbox_css + "\n" +
+        *radio_css + "\n" + *range_css + "\n" + *progress_css + "\n" + *disclosure_css + "\n" +
+        widgets_css + display_css);
     resources.safe_area_sheet = style::prepare_stylesheet(*safe_area_css);
     resources.gallery_sheet = style::prepare_stylesheet(*gallery_css);
     auto form_module = gallery::load_form_module(*form_css);
@@ -83,6 +96,7 @@ std::optional<Resources> load_resources() {
     resources.swatch_sheet = style::prepare_stylesheet(*swatch_css);
     resources.lists_sheet = style::prepare_stylesheet(*lists_css);
     resources.tables_sheet = style::prepare_stylesheet(*tables_css);
+    resources.settings_sheet = style::prepare_stylesheet(*settings_css);
     resources.theme_blob = style::serialize_theme_asset(*theme);
     return resources;
 }
@@ -97,6 +111,7 @@ style::CompiledStyleSheet make_sheet(const Resources& resources) {
         {"swatch.css", &resources.swatch_sheet, style::Origin::Author, false},
         {"lists.css", &resources.lists_sheet, style::Origin::Author, false},
         {"tables.css", &resources.tables_sheet, style::Origin::Author, false},
+        {"settings.css", &resources.settings_sheet, style::Origin::Author, false},
     };
     return style::CompiledStyleSheet(sources);
 }

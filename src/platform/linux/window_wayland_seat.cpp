@@ -1,0 +1,308 @@
+// SPDX-License-Identifier: MIT
+//
+// wl_seat input of the Wayland window backend. See window_wayland_seat.hpp.
+
+#include "tessera/hal/timer/steady_time.hpp"
+#include "window_wayland_input_translation.hpp"
+#include "window_wayland_seat.hpp"
+
+#include <algorithm>
+#include <unistd.h>
+#include <wayland-client.h>
+
+namespace tessera::hal::detail {
+namespace {
+
+// wl_seat 5 is where wl_pointer.frame and axis_stop appear, and where wl_seat.release exists; the
+// backend needs nothing newer.
+constexpr std::uint32_t kSeatVersion = 5;
+constexpr std::uint32_t kReleaseSince = 3; // wl_pointer/wl_keyboard.release
+constexpr float kActivePressure = 0.5F;
+
+std::uint32_t button_bit(ui::PointerButton button) {
+    return 1U << static_cast<std::uint32_t>(button);
+}
+
+} // namespace
+
+struct WaylandSeatCallbacks {
+    static WaylandSeat& self(void* data) {
+        return *static_cast<WaylandSeat*>(data);
+    }
+
+    static void capabilities(void* data, wl_seat*, std::uint32_t caps) {
+        self(data).on_capabilities(caps);
+    }
+    static void name(void*, wl_seat*, const char*) {}
+
+    static void pointer_enter(void* data, wl_pointer*, std::uint32_t, wl_surface*, wl_fixed_t x,
+                              wl_fixed_t y) {
+        self(data).on_pointer_enter(wl_fixed_to_double(x), wl_fixed_to_double(y));
+    }
+    static void pointer_leave(void* data, wl_pointer*, std::uint32_t, wl_surface*) {
+        self(data).on_pointer_leave();
+    }
+    static void pointer_motion(void* data, wl_pointer*, std::uint32_t, wl_fixed_t x, wl_fixed_t y) {
+        self(data).on_pointer_motion(wl_fixed_to_double(x), wl_fixed_to_double(y));
+    }
+    static void pointer_button(void* data, wl_pointer*, std::uint32_t, std::uint32_t,
+                               std::uint32_t code, std::uint32_t state) {
+        self(data).on_pointer_button(code, state == WL_POINTER_BUTTON_STATE_PRESSED);
+    }
+    static void pointer_axis(void* data, wl_pointer*, std::uint32_t, std::uint32_t axis,
+                             wl_fixed_t value) {
+        self(data).on_pointer_axis(axis, wl_fixed_to_double(value));
+    }
+    static void pointer_frame(void*, wl_pointer*) {}
+    static void pointer_axis_source(void*, wl_pointer*, std::uint32_t) {}
+    static void pointer_axis_stop(void*, wl_pointer*, std::uint32_t, std::uint32_t) {}
+    static void pointer_axis_discrete(void*, wl_pointer*, std::uint32_t, std::int32_t) {}
+
+    // The keymap fd is owned by the client and must be closed even when it is not read; reading it
+    // needs xkbcommon, which is the follow-up (see window_wayland_input_translation.hpp).
+    static void keymap(void*, wl_keyboard*, std::uint32_t, std::int32_t fd, std::uint32_t) {
+        if (fd >= 0) {
+            ::close(fd);
+        }
+    }
+    static void keyboard_enter(void* data, wl_keyboard*, std::uint32_t, wl_surface*, wl_array*) {
+        self(data).on_keyboard_enter();
+    }
+    static void keyboard_leave(void* data, wl_keyboard*, std::uint32_t, wl_surface*) {
+        self(data).on_keyboard_leave();
+    }
+    static void key(void* data, wl_keyboard*, std::uint32_t, std::uint32_t, std::uint32_t code,
+                    std::uint32_t state) {
+        self(data).on_key(code, state == WL_KEYBOARD_KEY_STATE_PRESSED);
+    }
+    static void modifiers(void* data, wl_keyboard*, std::uint32_t, std::uint32_t depressed,
+                          std::uint32_t latched, std::uint32_t locked, std::uint32_t) {
+        self(data).on_modifiers(depressed | latched | locked);
+    }
+    static void repeat_info(void*, wl_keyboard*, std::int32_t, std::int32_t) {}
+};
+
+namespace {
+
+// The listener structs gain members in newer protocol versions; value-initialising and assigning
+// the ones this backend speaks keeps the build independent of the installed libwayland version.
+const wl_seat_listener kSeatListener = [] {
+    wl_seat_listener listener{};
+    listener.capabilities = WaylandSeatCallbacks::capabilities;
+    listener.name = WaylandSeatCallbacks::name;
+    return listener;
+}();
+
+const wl_pointer_listener kPointerListener = [] {
+    wl_pointer_listener listener{};
+    listener.enter = WaylandSeatCallbacks::pointer_enter;
+    listener.leave = WaylandSeatCallbacks::pointer_leave;
+    listener.motion = WaylandSeatCallbacks::pointer_motion;
+    listener.button = WaylandSeatCallbacks::pointer_button;
+    listener.axis = WaylandSeatCallbacks::pointer_axis;
+    listener.frame = WaylandSeatCallbacks::pointer_frame;
+    listener.axis_source = WaylandSeatCallbacks::pointer_axis_source;
+    listener.axis_stop = WaylandSeatCallbacks::pointer_axis_stop;
+    listener.axis_discrete = WaylandSeatCallbacks::pointer_axis_discrete;
+    return listener;
+}();
+
+const wl_keyboard_listener kKeyboardListener = [] {
+    wl_keyboard_listener listener{};
+    listener.keymap = WaylandSeatCallbacks::keymap;
+    listener.enter = WaylandSeatCallbacks::keyboard_enter;
+    listener.leave = WaylandSeatCallbacks::keyboard_leave;
+    listener.key = WaylandSeatCallbacks::key;
+    listener.modifiers = WaylandSeatCallbacks::modifiers;
+    listener.repeat_info = WaylandSeatCallbacks::repeat_info;
+    return listener;
+}();
+
+} // namespace
+
+WaylandSeat::~WaylandSeat() {
+    destroy();
+}
+
+void WaylandSeat::bind(wl_registry* registry, std::uint32_t name, std::uint32_t version) {
+    if (seat_ != nullptr || registry == nullptr) {
+        return;
+    }
+    version_ = std::min(version, kSeatVersion);
+    seat_ = static_cast<wl_seat*>(wl_registry_bind(registry, name, &wl_seat_interface, version_));
+    if (seat_ != nullptr) {
+        wl_seat_add_listener(seat_, &kSeatListener, this);
+    }
+}
+
+bool WaylandSeat::pending() const {
+    return queue_ != nullptr && !queue_->empty();
+}
+
+void WaylandSeat::on_capabilities(std::uint32_t capabilities) {
+    const bool want_pointer = (capabilities & WL_SEAT_CAPABILITY_POINTER) != 0;
+    if (want_pointer && pointer_ == nullptr) {
+        pointer_ = wl_seat_get_pointer(seat_);
+        if (pointer_ != nullptr) {
+            wl_pointer_add_listener(pointer_, &kPointerListener, this);
+        }
+    } else if (!want_pointer && pointer_ != nullptr) {
+        drop_pointer();
+    }
+    const bool want_keyboard = (capabilities & WL_SEAT_CAPABILITY_KEYBOARD) != 0;
+    if (want_keyboard && keyboard_ == nullptr) {
+        keyboard_ = wl_seat_get_keyboard(seat_);
+        if (keyboard_ != nullptr) {
+            wl_keyboard_add_listener(keyboard_, &kKeyboardListener, this);
+        }
+    } else if (!want_keyboard && keyboard_ != nullptr) {
+        drop_keyboard();
+    }
+}
+
+void WaylandSeat::drop_pointer() noexcept {
+    cancel_pointer();
+    if (version_ >= kReleaseSince) {
+        wl_pointer_release(pointer_);
+    } else {
+        wl_pointer_destroy(pointer_);
+    }
+    pointer_ = nullptr;
+    has_last_ = false;
+}
+
+void WaylandSeat::drop_keyboard() noexcept {
+    if (version_ >= kReleaseSince) {
+        wl_keyboard_release(keyboard_);
+    } else {
+        wl_keyboard_destroy(keyboard_);
+    }
+    keyboard_ = nullptr;
+    modifiers_ = ui::Modifier::None;
+}
+
+void WaylandSeat::destroy() noexcept {
+    if (pointer_ != nullptr) {
+        drop_pointer();
+    }
+    if (keyboard_ != nullptr) {
+        drop_keyboard();
+    }
+    if (seat_ != nullptr) {
+        if (version_ >= kSeatVersion) {
+            wl_seat_release(seat_);
+        } else {
+            wl_seat_destroy(seat_);
+        }
+        seat_ = nullptr;
+    }
+}
+
+void WaylandSeat::push(ui::InputEvent event) const {
+    if (queue_ != nullptr) {
+        event.timestamp_s = steady_now_seconds();
+        // A full queue sets its overflow flag; the application reports it.
+        (void)queue_->push(event);
+    }
+}
+
+ui::InputEvent WaylandSeat::pointer_event(ui::InputEventType type, double x, double y) {
+    ui::InputEvent event;
+    event.type = type;
+    event.x = static_cast<float>(x);
+    event.y = static_cast<float>(y);
+    if (has_last_) {
+        event.dx = event.x - last_x_;
+        event.dy = event.y - last_y_;
+    }
+    last_x_ = event.x;
+    last_y_ = event.y;
+    has_last_ = true;
+    event.modifiers = modifiers_;
+    event.is_primary = true;
+    event.pressure = buttons_down_ != 0 ? kActivePressure : 0.0F;
+    return event;
+}
+
+void WaylandSeat::cancel_pointer() {
+    if (buttons_down_ == 0) {
+        return;
+    }
+    buttons_down_ = 0;
+    ui::InputEvent event;
+    event.type = ui::InputEventType::PointerCancel;
+    event.x = last_x_;
+    event.y = last_y_;
+    event.is_primary = true;
+    push(event);
+}
+
+void WaylandSeat::on_pointer_enter(double x, double y) {
+    // Entering is a position, not a press: the first motion the scene sees is the enter point.
+    has_last_ = false;
+    push(pointer_event(ui::InputEventType::PointerMove, x, y));
+}
+
+void WaylandSeat::on_pointer_leave() {
+    cancel_pointer();
+    has_last_ = false;
+}
+
+void WaylandSeat::on_pointer_motion(double x, double y) {
+    push(pointer_event(ui::InputEventType::PointerMove, x, y));
+}
+
+void WaylandSeat::on_pointer_button(std::uint32_t code, bool pressed) {
+    const ui::PointerButton button = wayland::button_from_evdev(code);
+    const std::uint32_t bit = button_bit(button);
+    if (pressed) {
+        buttons_down_ |= bit;
+        ui::InputEvent down = pointer_event(ui::InputEventType::PointerDown, last_x_, last_y_);
+        down.button = button;
+        push(down);
+        return;
+    }
+    if ((buttons_down_ & bit) == 0) {
+        return; // a release for a press this window never saw
+    }
+    buttons_down_ &= ~bit;
+    ui::InputEvent up = pointer_event(ui::InputEventType::PointerUp, last_x_, last_y_);
+    up.button = button;
+    up.pressure = 0.0F;
+    push(up);
+}
+
+void WaylandSeat::on_pointer_axis(std::uint32_t axis, double value) {
+    ui::InputEvent wheel = pointer_event(ui::InputEventType::Wheel, last_x_, last_y_);
+    const float notches = wayland::notches_from_axis(value);
+    wheel.dx = axis == wayland::kAxisHorizontal ? notches : 0.0F;
+    wheel.dy = axis == wayland::kAxisVertical ? notches : 0.0F;
+    push(wheel);
+}
+
+void WaylandSeat::on_keyboard_enter() {
+    ui::InputEvent focus;
+    focus.type = ui::InputEventType::Focus;
+    push(focus);
+}
+
+void WaylandSeat::on_keyboard_leave() {
+    cancel_pointer();
+    ui::InputEvent blur;
+    blur.type = ui::InputEventType::Blur;
+    push(blur);
+}
+
+void WaylandSeat::on_key(std::uint32_t code, bool pressed) {
+    ui::InputEvent event;
+    event.type = pressed ? ui::InputEventType::KeyDown : ui::InputEventType::KeyUp;
+    event.key = wayland::key_from_evdev(code);
+    event.modifiers = modifiers_;
+    push(event);
+}
+
+void WaylandSeat::on_modifiers(std::uint32_t mask) {
+    modifiers_ = wayland::modifiers_from_xkb_mask(mask);
+}
+
+} // namespace tessera::hal::detail

@@ -262,6 +262,8 @@ void check_templates_differ() {
     check(contains(read_file(counter / "ui/App.tsx"), "useState<int>"),
           "the counter template holds state");
     check(!contains(read_file(blank / "ui/App.tsx"), "useState"), "the blank template holds none");
+    check(!contains(read_file(blank / "tessera.json"), "\"packages\""),
+          "blank declares no package root");
     check_manifest(blank, "demo", "demo", false);
     check_manifest(counter, "demo", "demo", true);
     check_entry_point(blank, "demo");
@@ -269,6 +271,49 @@ void check_templates_differ() {
     check_runtime_library(blank);
     check_runtime_library(counter);
     check_layout(counter, "counter layout");
+}
+
+// Issue #1062: the `settings` template imports the bundled library through the `packages` entry,
+// stages it from the framework in CMake, and loads the library sheets and theme in main.cpp.
+void check_settings_template() {
+    const fs::path settings = scratch("tpl-settings/demo");
+    const fs::path again = scratch("tpl-settings-again/demo");
+    const Outcome made = run({settings.string(), "--template", "settings"});
+    check(made.code == 0, "settings scaffolded: " + made.err);
+    check(run({again.string(), "--template", "settings"}).code == 0, "settings scaffolded twice");
+    for (const std::string& path : tree(settings)) {
+        check(read_file(settings / path) == read_file(again / path),
+              "settings byte-identical: " + path);
+    }
+    check_layout(settings, "settings layout");
+    check_manifest(settings, "demo", "demo", true);
+    check_entry_point(settings, "demo");
+    check_runtime_library(settings);
+    check_portable(settings);
+
+    const std::string json = read_file(settings / "tessera.json");
+    check(contains(json, "\"packages\": [{ \"name\": \"tessera-ui\", \"root\": "
+                         "\"packages/tessera-ui\" }]"),
+          "tessera.json: the tessera-ui package root is project-relative");
+    check(contains(read_file(settings / ".gitignore"), "packages/"),
+          ".gitignore: the staged library is not committed");
+    const std::string tsx = read_file(settings / "ui/App.tsx");
+    for (const char* name :
+         {"Heading", "Divider", "Spacer", "Stack", "Switch", "RadioGroup", "Radio", "Button"}) {
+        check(contains(tsx, std::string("from \"tessera-ui/") + name + "\""),
+              std::string("App.tsx imports ") + name + " from the package");
+    }
+    check(!contains(tsx, "./"), "App.tsx has no relative copy of a library component");
+    const std::string cmake = read_file(settings / "CMakeLists.txt");
+    check(contains(cmake, "file(COPY \"${TESSERA_PACKAGES_DIR}/tessera-ui\""),
+          "CMakeLists.txt: the package is staged from the framework");
+    check(contains(cmake, "${GENERATED_DIR}/Heading.cpp"),
+          "CMakeLists.txt: library components compile into the app");
+    const std::string main_cpp = read_file(settings / "src/main.cpp");
+    check(contains(main_cpp, "packages/tessera-ui/themes/instrument.theme.json") &&
+              contains(main_cpp, "layout.css"),
+          "main.cpp: the theme and the library sheets load");
+    check(!contains(read_file(settings / "ui/app.css"), "#"), "app.css names no color literal");
 }
 
 void check_usage() {
@@ -301,6 +346,7 @@ int main(int argc, char** argv) {
     check_refuses_non_empty();
     check_empty_directory_is_accepted();
     check_templates_differ();
+    check_settings_template();
     check_usage();
 
     const fs::path blank = work_root() / "one" / "hello-world";

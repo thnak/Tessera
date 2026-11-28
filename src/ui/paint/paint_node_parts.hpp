@@ -3,6 +3,7 @@
 #pragma once
 
 #include "paint_properties.hpp"
+#include "paint_table_borders.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 
 namespace tessera::ui::paint::detail {

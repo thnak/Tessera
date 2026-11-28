@@ -27,7 +27,7 @@ constexpr std::string_view kTypePrefix = "type::";
 void check_member_type(ValidationContext& context, const RecordMember& member,
                        const SourceSpan& where) {
     const std::string_view inner = innermost_type(member.type);
-    if (inner == "callback" || inner == "children") {
+    if (inner == "callback" || inner == "children" || !scalar_callback_payload(inner).empty()) {
         context.report("TESSERA_IR_UNSUPPORTED",
                        "record member `" + member.name + "` is a value: `" + std::string(inner) +
                            "` has no record form",
@@ -83,6 +83,9 @@ std::string describe_cycle(const std::vector<std::string>& path) {
 void validate_type_names(ValidationContext& context, std::string_view type, const SourceSpan& where,
                          bool mark_used) {
     const std::string_view name = innermost_type(type);
+    if (!scalar_callback_payload(name).empty()) {
+        return;
+    }
     if (!record_detail::is_identifier_type(name) || record_detail::is_primitive_type(name) ||
         name == "callback" || name == "children") {
         return;

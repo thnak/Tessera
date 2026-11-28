@@ -40,7 +40,7 @@ File file(std::string path, std::string text) {
 
 // The project config. Fields and defaults are docs/specs/project-config-v1.md; `hooks.allowed` is
 // the template's real hook set, so the compiler rejects a hook the template never opted into.
-std::string tessera_json(const Options& options, std::vector<std::string> hooks) {
+std::string tessera_json(const Options& options, std::vector<std::string> hooks, bool library) {
     std::string allowed;
     for (const std::string& hook : hooks) {
         allowed += allowed.empty() ? "" : ", ";
@@ -60,6 +60,12 @@ std::string tessera_json(const Options& options, std::vector<std::string> hooks)
     text += "  },\n";
     text += "  \"window\": { \"title\": \"" + options.title +
             "\", \"width\": 900, \"height\": 620 },\n";
+    if (library) {
+        // A package root is project-relative by contract (project-config-v1.md); CMake stages the
+        // library there from the Tessera checkout.
+        text +=
+            "  \"packages\": [{ \"name\": \"tessera-ui\", \"root\": \"packages/tessera-ui\" }],\n";
+    }
     text += "  \"ui\": {\n";
     text += "    \"sourceDirs\": [\"ui\"],\n";
     text += "    \"include\": [\"**/*.tsx\"],\n";
@@ -82,7 +88,7 @@ std::string tessera_json(const Options& options, std::vector<std::string> hooks)
 // Two routes to the framework, in the order a new user needs them. Nothing is fetched: route A is
 // an installed SDK (issue #77 task 2, not shipped yet), route B is the checkout the user already
 // has. A configure failure names both instead of dumping a find_package error.
-std::string cmake_lists(const Options& options) {
+std::string cmake_lists(const Options& options, bool library) {
     std::string text;
     text += "# SPDX-License-Identifier: MIT\n";
     text += "#\n";
@@ -130,6 +136,29 @@ std::string cmake_lists(const Options& options) {
     text += "    find_package(Tessera CONFIG REQUIRED)\n";
     text += "endif ()\n";
     text += "\n";
+    if (library) {
+        // The package root of tessera.json is project-relative, so the library is copied in rather
+        // than referenced across directories. packages/ is gitignored build input, like generated/.
+        text += "# The bundled component library (the `packages` entry of tessera.json resolves to "
+                "packages/tessera-ui).\n";
+        text += "# A package root is project-relative, so it is staged here from the framework; "
+                "packages/ is\n";
+        text += "# gitignored. Route A (an SDK) passes -DTESSERA_PACKAGES_DIR=<sdk>/packages.\n";
+        text +=
+            "set(TESSERA_PACKAGES_DIR \"\" CACHE PATH \"Directory holding the tessera-ui package "
+            "(route A)\")\n";
+        text += "if (TESSERA_SOURCE_DIR)\n";
+        text += "    set(TESSERA_PACKAGES_DIR \"${TESSERA_SOURCE_DIR}/packages\")\n";
+        text += "endif ()\n";
+        text += "if (NOT EXISTS \"${TESSERA_PACKAGES_DIR}/tessera-ui\")\n";
+        text += "    message(FATAL_ERROR \"tessera-ui not found: pass "
+                "-DTESSERA_SOURCE_DIR=<checkout> or "
+                "-DTESSERA_PACKAGES_DIR=<dir>\")\n";
+        text += "endif ()\n";
+        text += "file(COPY \"${TESSERA_PACKAGES_DIR}/tessera-ui\" DESTINATION "
+                "\"${CMAKE_CURRENT_SOURCE_DIR}/packages\")\n";
+        text += "\n";
+    }
     text += "# The generated base lives in the build output directory, never in the source tree\n";
     text +=
         "# (docs/guides/developer-workflow.md: generated code is build output, not committed).\n";
@@ -137,19 +166,31 @@ std::string cmake_lists(const Options& options) {
     text += "set(APP_TSX ${CMAKE_CURRENT_SOURCE_DIR}/ui/App.tsx)\n";
     text += "file(MAKE_DIRECTORY ${GENERATED_DIR})\n";
     text += "\n";
+    std::string outputs = "${GENERATED_DIR}/App.g.hpp";
+    std::string sources;
+    if (library) {
+        // Every imported library component gets a generated base and a scaffolded developer class.
+        for (const std::string& name : internal::settings_components()) {
+            outputs += "\n           ${GENERATED_DIR}/" + name + ".g.hpp ${GENERATED_DIR}/" + name +
+                       ".hpp ${GENERATED_DIR}/" + name + ".cpp";
+            sources += "\n    ${GENERATED_DIR}/" + name + ".cpp";
+        }
+    }
     text += "add_custom_command(\n";
-    text += "    OUTPUT ${GENERATED_DIR}/App.g.hpp\n";
+    text += "    OUTPUT " + outputs + "\n";
     text += "    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${GENERATED_DIR}\n";
     text += "            --namespace " + options.ns +
             " --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}\n";
-    text += "    DEPENDS tessera_codegen_cli ${APP_TSX}\n";
+    text += library
+                ? "    DEPENDS tessera_codegen_cli ${APP_TSX} ${TESSERA_PACKAGES_DIR}/tessera-ui\n"
+                : "    DEPENDS tessera_codegen_cli ${APP_TSX}\n";
     text += "    COMMENT \"Generating App.g.hpp from ui/App.tsx\"\n";
     text += "    VERBATIM)\n";
     text += "\n";
     text += "add_executable(" + options.app_name + "\n";
     text += "    src/main.cpp\n";
     text += "    src/App.cpp\n";
-    text += "    ${GENERATED_DIR}/App.g.hpp)\n";
+    text += "    ${GENERATED_DIR}/App.g.hpp" + sources + ")\n";
     text += "\n";
     text +=
         "# src/ first: `#include \"App.hpp\"` must resolve to the developer class, never to the\n";
@@ -227,11 +268,12 @@ MaxEmptyLinesToKeep: 1
 }
 
 // Generated output and build trees are never committed (docs/guides/developer-workflow.md).
-std::string gitignore() {
-    return R"GIT(build/
-generated/
-*.user
-)GIT";
+std::string gitignore(bool library) {
+    std::string text = "build/\ngenerated/\n*.user\n";
+    if (library) {
+        text += "packages/\n";
+    }
+    return text;
 }
 
 // `ui/elements.json`: the custom-element manifest of docs/specs/custom-elements-v1.md. An empty
@@ -314,6 +356,22 @@ std::string readme(const Options& options, std::string_view template_name) {
     text += "3. Regenerate; the generator scaffolds `Widget.hpp`/`.cpp` into `generated/` once.\n";
     text += "4. Move or copy that class next to `src/App.hpp` and fill in the members.\n";
     text += "\n";
+    if (template_name == "settings") {
+        text += "\n";
+        text += "## The component library\n";
+        text += "\n";
+        text +=
+            "This template imports Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio and "
+            "Button from\n";
+        text += "the bundled `tessera-ui` package (the `packages` entry of `tessera.json`). CMake "
+                "copies the\n";
+        text += "package into `packages/` (gitignored) from `-DTESSERA_SOURCE_DIR` or "
+                "`-DTESSERA_PACKAGES_DIR`; the\n";
+        text += "app loads its stylesheets and the Instrument theme from there at run time, so run "
+                "it from the\n";
+        text += "project root.\n";
+        text += "\n";
+    }
     text += "Version control is yours to initialise: `tessera new` does not run `git init`.\n";
     return text;
 }
@@ -321,30 +379,31 @@ std::string readme(const Options& options, std::string_view template_name) {
 } // namespace
 
 std::vector<std::string> template_names() {
-    return {"blank", "counter"};
+    return {"blank", "counter", "settings"};
 }
 
 std::vector<File> project_files(std::string_view template_name, const Options& options) {
-    if (std::find(template_names().begin(), template_names().end(), template_name) ==
-        template_names().end()) {
+    const std::vector<std::string> names = template_names();
+    if (std::find(names.begin(), names.end(), template_name) == names.end()) {
         return {};
     }
-    const bool counter = template_name == "counter";
-    const std::vector<std::string> hooks =
-        counter ? std::vector<std::string>{"useState"} : std::vector<std::string>{};
+    const bool library = template_name == "settings";
+    const std::vector<std::string> hooks = template_name == "blank"
+                                               ? std::vector<std::string>{}
+                                               : std::vector<std::string>{"useState"};
     std::vector<File> files;
-    files.push_back(file("tessera.json", tessera_json(options, hooks)));
-    files.push_back(file("CMakeLists.txt", cmake_lists(options)));
+    files.push_back(file("tessera.json", tessera_json(options, hooks, library)));
+    files.push_back(file("CMakeLists.txt", cmake_lists(options, library)));
     files.push_back(file("CMakePresets.json", cmake_presets()));
     files.push_back(file(".clang-format", clang_format()));
-    files.push_back(file(".gitignore", gitignore()));
+    files.push_back(file(".gitignore", gitignore(library)));
     files.push_back(file("README.md", readme(options, template_name)));
     files.push_back(file("ui/App.tsx", app_tsx(template_name)));
-    files.push_back(file("ui/app.css", app_css(options.app_name)));
+    files.push_back(file("ui/app.css", app_css(options.app_name, template_name)));
     files.push_back(file("ui/elements.json", elements_json()));
     files.push_back(file("src/App.hpp", app_header(options)));
     files.push_back(file("src/App.cpp", app_source()));
-    files.push_back(file("src/main.cpp", main_source(options)));
+    files.push_back(file("src/main.cpp", main_source(options, library)));
     return files;
 }
 

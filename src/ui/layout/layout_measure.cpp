@@ -222,6 +222,39 @@ YGSize measure_grid_box(const LayoutInput& container, const LayoutViewport& view
     return YGSize{out_width, out_height};
 }
 
+// The first text leaf in tree order that is not `display: none`, and its baseline measured from the
+// item's border box top (boxes are in the item's own coordinates). Negative when there is none.
+float first_baseline(const LayoutInput& input, const std::vector<LayoutBox>& boxes,
+                     text::TextMeasureCache& cache) {
+    if (is_keyword(input.style.find("display"), "none")) {
+        return -1.0f;
+    }
+    if (!input.text.empty()) {
+        for (const LayoutBox& box : boxes) {
+            if (box.id != input.id) {
+                continue;
+            }
+            text::TextStyle style = text::text_style_from(input.style);
+            style.size_runs = input.text_runs;
+            style.first_line_indent = input.text_indent_px();
+            text::TextConstraints constraints;
+            constraints.max_width = std::max(0.0f, box.bounds.width - box.content_insets.left -
+                                                       box.content_insets.right);
+            constraints.wrap = input.text_wrap && text::white_space_wraps(style.white_space);
+            const text::TextMetrics metrics = cache.measure(input.text, style, constraints);
+            return box.bounds.y + box.content_insets.top + metrics.baseline;
+        }
+        return -1.0f;
+    }
+    for (const LayoutInput& child : input.children) {
+        const float found = first_baseline(child, boxes, cache);
+        if (found >= 0.0f) {
+            return found;
+        }
+    }
+    return -1.0f;
+}
+
 GridItemLayout layout_grid_item(void* raw, const LayoutInput& item, float available_width,
                                 float available_height, bool fill, std::vector<LayoutBox>* boxes) {
     auto* context = static_cast<GridItemContext*>(raw);
@@ -235,13 +268,22 @@ GridItemLayout layout_grid_item(void* raw, const LayoutInput& item, float availa
     if (!result.boxes.empty()) {
         layout.width = result.boxes.front().bounds.width;
         layout.height = result.boxes.front().bounds.height;
+        if (is_keyword(item.style.find("vertical-align"), "baseline")) {
+            layout.baseline = first_baseline(item, result.boxes, *context->cache);
+        }
     }
     return layout;
 }
 
+void shrink_to_table_box(LayoutBox& box, const TableCaptions& captions) {
+    box.bounds.y += captions.top;
+    box.bounds.height = std::max(0.0f, box.bounds.height - captions.top - captions.bottom);
+}
+
 void run_grid(const LayoutInput& container, const LayoutViewport& viewport,
               const GridContentBox& content, text::TextMeasureCache& cache, float origin_x,
-              float origin_y, std::vector<LayoutBox>* boxes, float& out_width, float& out_height) {
+              float origin_y, std::vector<LayoutBox>* boxes, float& out_width, float& out_height,
+              TableCaptions* captions) {
     GridItemContext item_context{&viewport, &cache};
     const GridItemLayouter layouter{&layout_grid_item, &item_context};
     const auto run = [&](auto& engine) {
@@ -255,6 +297,10 @@ void run_grid(const LayoutInput& container, const LayoutViewport& viewport,
     if (is_table_container(container.style)) {
         TableEngine table(container, viewport, layouter);
         run(table);
+        if (captions != nullptr) {
+            captions->top = table.caption_top_height();
+            captions->bottom = table.caption_bottom_height();
+        }
         return;
     }
     GridEngine engine(container, viewport, layouter);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/animation/animation_style.hpp"
+#include "tessera/ui/animation/transition_runtime.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -198,6 +199,21 @@ int main() {
         !expect(missing_result.ids.empty(), "missing no ids") ||
         !expect(missing.empty(), "missing settled")) {
         return 14;
+    }
+
+    // A running transition is not a keyframes animation: syncing a style that declares no
+    // animation-name must leave it alone, with or without a keyframes table (issue #1068).
+    AnimationRuntime with_transition;
+    tessera::ui::animation::TransitionSpec spec;
+    spec.property = "opacity";
+    spec.duration = 1.0f;
+    const AnimationId transition_id = tessera::ui::animation::start_transition_values(
+        with_transition, 20, spec, "opacity", "1", "0.4");
+    const auto transition_sync = sync_style_animations(with_transition, 20, none_style(), blocks);
+    if (!expect(transition_id != 0, "transition starts") ||
+        !expect(sync_is(transition_sync, true, 0, 0), "transition not stopped by animation sync") ||
+        !expect(with_transition.active() == 1, "transition still active")) {
+        return 15;
     }
 
     std::cout << "animation_sync: ok\n";

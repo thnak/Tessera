@@ -6,6 +6,7 @@
 // from-scratch path (layout_cold.cpp), because a subtree laid out on its own must not disturb the
 // retained tree's shape.
 
+#include "anonymous_table.hpp"
 #include "layout_cold.hpp"
 #include "layout_retained.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
@@ -16,6 +17,7 @@
 #include <cstdint>
 #include <memory>
 #include <utility>
+#include <vector>
 
 namespace tessera::ui::layout {
 namespace {
@@ -58,7 +60,15 @@ LayoutEngine::LayoutEngine(LayoutEngine&&) noexcept = default;
 LayoutEngine& LayoutEngine::operator=(LayoutEngine&&) noexcept = default;
 
 LayoutResult LayoutEngine::layout(const LayoutInput& root, const LayoutViewport& viewport) const {
-    return impl_->retained.layout(root, viewport, *impl_->cache);
+    if (!detail::has_stray_table_part(root)) {
+        return impl_->retained.layout(root, viewport, *impl_->cache);
+    }
+    // The retained tree copies what it keeps, so the wrapped tree can be a temporary.
+    std::vector<std::uint64_t> anonymous;
+    const LayoutInput wrapped = detail::wrap_stray_table_parts(root, anonymous);
+    LayoutResult result = impl_->retained.layout(wrapped, viewport, *impl_->cache);
+    detail::drop_anonymous_boxes(result, std::move(anonymous));
+    return result;
 }
 
 LayoutResult LayoutEngine::layout_subtree(const LayoutInput& root, std::uint64_t id,
@@ -67,8 +77,16 @@ LayoutResult LayoutEngine::layout_subtree(const LayoutInput& root, std::uint64_t
     if (subtree == nullptr) {
         return {};
     }
-    return detail::layout_cold(*subtree, viewport, viewport.width, viewport.height, *impl_->cache,
-                               /*as_grid_item=*/false);
+    if (!detail::has_stray_table_part(*subtree)) {
+        return detail::layout_cold(*subtree, viewport, viewport.width, viewport.height,
+                                   *impl_->cache, /*as_grid_item=*/false);
+    }
+    std::vector<std::uint64_t> anonymous;
+    const LayoutInput wrapped = detail::wrap_stray_table_parts(*subtree, anonymous);
+    LayoutResult result = detail::layout_cold(wrapped, viewport, viewport.width, viewport.height,
+                                              *impl_->cache, /*as_grid_item=*/false);
+    detail::drop_anonymous_boxes(result, std::move(anonymous));
+    return result;
 }
 
 std::shared_ptr<text::TextMeasureCache> LayoutEngine::text_cache() const {

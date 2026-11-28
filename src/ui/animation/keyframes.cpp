@@ -6,6 +6,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "transform_interpolation.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -112,6 +113,11 @@ std::string interpolate_value(std::string_view property, std::string_view from, 
     if (property == "clip-path") {
         if (std::optional<std::string> shape = interpolate_clip_path(from, to, t)) {
             return std::move(*shape);
+        }
+    }
+    if (property == "transform") {
+        if (std::optional<std::string> transform = interpolate_transform(from, to, t)) {
+            return std::move(*transform);
         }
     }
     if (property == "background-image") {

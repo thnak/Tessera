@@ -72,7 +72,7 @@ void test_schema_version_and_counts() {
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
     check(schema::style_properties().size() == 158, "158 style longhands");
-    check(schema::role_tokens().size() == 27, "27 role tokens (common-and-events.md 1.1)");
+    check(schema::role_tokens().size() == 29, "29 role tokens (common-and-events.md 1.1)");
     // 26 since ADR-066 item 1 added `aria-labelledby`, `aria-describedby` and `aria-controls`, the
     // id-reference attributes `useId` exists to fill.
     // 29 with `aria-start`, `aria-reversed`
@@ -303,7 +303,7 @@ void test_aliases() {
               type->values.size() == 3,
           "button type value map");
     const schema::AliasRow* table = schema::find_alias("table");
-    check(table != nullptr && table->status == schema::AliasStatus::Partial &&
+    check(table != nullptr && table->status == schema::AliasStatus::Mapped &&
               table->target == "View" && table->inject.size() == 1 &&
               table->inject[0].value == "table",
           "table maps to a View with role table");

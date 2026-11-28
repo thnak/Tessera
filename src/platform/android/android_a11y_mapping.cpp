@@ -77,10 +77,12 @@ const char* class_name_for(Role role) noexcept {
     case Role::Status:
     case Role::Cell:
     case Role::ColumnHeader:
+    case Role::RowHeader:
         return "android.widget.TextView";
     case Role::Table:
         return "android.widget.TableLayout";
     case Role::Row:
+    case Role::RowGroup:
         return "android.widget.TableRow";
     case Role::kCount:
         break;

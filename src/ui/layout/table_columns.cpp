@@ -186,7 +186,7 @@ void TableEngine::size_columns(const GridContentBox& content) {
                 std::max(percent_width, column.max_width * 100.0f / column.percent_width + chrome);
         }
     }
-    const float min_table = std::max(sum_min + chrome, caption_min_);
+    const float min_table = std::max(sum_min + chrome, caption_min_ - inset_[0] - inset_[2]);
     const float max_table = std::max(sum_max + chrome, percent_width);
     const bool use_fixed = fixed_layout_ && content.width_definite;
     float table_width = 0.0f;

@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: MIT
+
+# Path-drawn chart components (issue #184, docs/specs/chart-line-v1.md): min/max decimation, the
+# Sparkline raster and the streaming Line raster. They draw through the path seam, never a
+# third-party rasterizer type, so the library needs only tessera_path. The retained box chart node
+# (chart_node.hpp) stays header-only.
+add_library(tessera_chart STATIC
+    chart_decimate.cpp
+    chart_raster.cpp
+    line_chart.cpp
+    sparkline.cpp)
+
+target_include_directories(tessera_chart PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_chart PUBLIC cxx_std_23)
+
+target_link_libraries(tessera_chart PUBLIC tessera_path)
+
+if (TESSERA_BUILD_TESTS)
+    # Decimation, the Line column-ring cache, the Sparkline and the allocation budget (#184). The
+    # allocation file replaces the global operator new/delete, so it shares one executable with the
+    # logic tests only through tessera_allow_allocator_override.
+    add_executable(chart_line_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_line_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_line_allocation.cpp)
+    target_include_directories(chart_line_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_line_tests PRIVATE tessera_chart tessera_rhi_null)
+    tessera_allow_allocator_override(chart_line_tests)
+    add_test(NAME chart_line COMMAND chart_line_tests)
+
+    # Sparkline and Line pixels through ThorVG: band exactness, determinism, goldens and the
+    # band-uploaded texture on Vulkan (lavapipe). Skips cleanly when ThorVG is compiled out.
+    add_executable(chart_line_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_line_golden_tests.cpp)
+    target_include_directories(chart_line_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_line_golden_tests PRIVATE
+        TESSERA_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_line")
+    target_link_libraries(chart_line_golden_tests PRIVATE
+        tessera_chart tessera_gpu tessera_golden tessera_stb)
+    if (TARGET tessera_rhi_vulkan)
+        target_link_libraries(chart_line_golden_tests PRIVATE tessera_rhi_vulkan)
+        target_compile_definitions(chart_line_golden_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
+    endif()
+    add_test(NAME chart_line_golden COMMAND chart_line_golden_tests)
+    if (NOT TESSERA_ENABLE_THORVG)
+        set_tests_properties(chart_line_golden PROPERTIES
+            SKIP_REGULAR_EXPRESSION "chart-line-golden: skipped")
+    endif()
+endif()
