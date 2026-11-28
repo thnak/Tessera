@@ -99,7 +99,7 @@ set(_gallery_outputs
     ${_gallery_gen}/ChartAxisX.g.hpp ${_gallery_gen}/ChartAxisX.hpp ${_gallery_gen}/ChartAxisX.cpp
     ${_gallery_gen}/ChartAxisY.g.hpp ${_gallery_gen}/ChartAxisY.hpp ${_gallery_gen}/ChartAxisY.cpp
     ${_gallery_gen}/ChartGrid.g.hpp ${_gallery_gen}/ChartGrid.hpp ${_gallery_gen}/ChartGrid.cpp
-    ${_gallery_gen}/ChartLegend.g.hpp ${_gallery_gen}/ChartLegend.hpp ${_gallery_gen}/ChartLegend.cpp)
+    ${_gallery_gen}/ChartLegend.g.hpp ${_gallery_gen}/ChartLegend.hpp ${_gallery_gen}/ChartLegend.cpp
     ${_gallery_gen}/FoundationsPage.g.hpp ${_gallery_gen}/FoundationsPage.hpp
     ${_gallery_gen}/FoundationsPage.cpp
     ${_gallery_gen}/Heading.g.hpp ${_gallery_gen}/Heading.hpp ${_gallery_gen}/Heading.cpp
