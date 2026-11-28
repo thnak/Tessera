@@ -6,6 +6,7 @@
 #include "tessera/rendering/gpu/mask_composite.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/layer_retention.hpp"
+#include "tessera/ui/paint/texture_draw.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/font_features.hpp"
 
@@ -390,8 +391,7 @@ public:
                                    float radius) = 0;
 
     // A uniform border on a rounded box: the rounded `rect` minus the same box inset by `width`.
-    // The default draws the four square edge strips, which is what a sink without ring support
-    // always produced; a sink that can draw the true outline overrides it.
+    // The default draws four square edge strips; a sink that can draw the true outline overrides.
     virtual void fill_rounded_ring(const rhi::Rect& rect, const rhi::Color& color, float /*radius*/,
                                    float width) {
         const float middle = rect.height - 2.0f * width;
@@ -401,21 +401,18 @@ public:
         fill_rect({rect.x, rect.y + width, width, middle}, color);
     }
 
-    // Optional linear-gradient hook (default no-op); emitted after the background fill and before
-    // borders/content, so it paints where the background would be.
+    // Optional linear-gradient hook (default no-op), emitted after the background fill.
     virtual void fill_linear_gradient(const GradientDraw& /*draw*/) {}
 
-    // Optional radial-gradient hook (default no-op), emitted in the same place as the linear one
-    // (issue #613). A sink that does not override it paints the node's background without the
-    // gradient, which is the documented fallback for a sink with no radial support.
+    // Optional radial-gradient hook (default no-op), emitted like the linear one (issue #613); a
+    // sink without it paints the background without the gradient.
     virtual void fill_radial_gradient(const RadialGradientDraw& /*draw*/) {}
 
     // A conic gradient (issue #617). Default no-op so a sink that does not paint one keeps working.
     virtual void fill_conic_gradient(const ConicGradientDraw& /*draw*/) {}
 
-    // Optional rounded-clip hooks (default no-ops so sinks that do not render clipping keep
-    // working). paint_scene pushes one clip per overflow-clipping parent around its children and
-    // pops it afterwards; push/pop are balanced in paint order.
+    // Optional rounded-clip hooks (default no-ops). paint_scene pushes one clip per
+    // overflow-clipping parent around its children and pops it; push/pop are balanced.
     virtual void push_clip(const RoundedClip& /*clip*/) {}
     virtual void pop_clip() {}
 
@@ -444,6 +441,9 @@ public:
     // Optional raster-image hook (default no-op), same placement/precedence rules as draw_vector
     // but for PaintKind::Image payloads. Missing/corrupt assets are silent no-ops in real sinks.
     virtual void draw_image(const ImageDraw& /*draw*/) {}
+
+    // Optional caller-owned texture quad (default no-op; chart surfaces).
+    virtual void draw_texture(const TextureDraw& /*draw*/) {}
 
     // Optional one-shape box shadow (default: unsupported). A sink that returns true draws an outer
     // shadow - sharp or blurred - as the shape in BoxShadowDraw minus the node's border box, so a

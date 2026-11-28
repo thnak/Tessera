@@ -141,6 +141,9 @@ public:
     void draw_text(const TextDraw& run) override;
     void draw_vector(const VectorDraw& draw) override;
     void draw_image(const ImageDraw& draw) override;
+    // Caller-owned texture as one quad (chart surfaces); a null texture or empty tint draws
+    // nothing.
+    void draw_texture(const TextureDraw& draw) override;
     void draw_backdrop(const BackdropDraw& draw) override;
     // True when the renderer behind this sink can execute a backdrop composite (glass pipelines and
     // an enabled blur-target pool). A sink without them paints the node without the effect, which
