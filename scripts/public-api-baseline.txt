@@ -4080,6 +4080,10 @@ prop packages/tessera-ui/Form.tsx Form.initial
 prop packages/tessera-ui/Form.tsx Form.onSubmit
 prop packages/tessera-ui/Form.tsx Form.validate
 
+component packages/tessera-ui/Heading.tsx Heading
+prop packages/tessera-ui/Heading.tsx Heading.children
+prop packages/tessera-ui/Heading.tsx Heading.level
+
 component packages/tessera-ui/Icon.tsx Icon
 prop packages/tessera-ui/Icon.tsx Icon.label
 prop packages/tessera-ui/Icon.tsx Icon.mirror
@@ -4128,9 +4132,17 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
 component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
 
+component packages/tessera-ui/Spacer.tsx Spacer
+
 component packages/tessera-ui/Spinner.tsx Spinner
 prop packages/tessera-ui/Spinner.tsx Spinner.label
 prop packages/tessera-ui/Spinner.tsx Spinner.size
+
+component packages/tessera-ui/Stack.tsx Stack
+prop packages/tessera-ui/Stack.tsx Stack.align
+prop packages/tessera-ui/Stack.tsx Stack.children
+prop packages/tessera-ui/Stack.tsx Stack.direction
+prop packages/tessera-ui/Stack.tsx Stack.gap
 
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked

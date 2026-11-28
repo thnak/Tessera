@@ -21,10 +21,10 @@ comparison set shows, and one screen a stranger can build is the evidence the ar
 
 | Group | V1 | Status (2026-11-28) |
 |---|---|---|
-| Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Divider built**; the rest not built (Text is an intrinsic today) |
+| Foundations | Text, Heading, Divider, Spacer, VisuallyHidden | **Heading, Divider, Spacer built** (#1063); Text is an intrinsic, VisuallyHidden not built |
 | Actions | Button, IconButton, Link | Button done; the rest not built |
 | Inputs | TextInput, TextArea, Checkbox, Switch, Select | **Checkbox and Switch built**; TextInput/TextArea not built (primitives exist); Select blocked (section 4) |
-| Layout | Stack, Card, ScrollView | **Card built**; the rest not built |
+| Layout | Stack, Card, ScrollView | **Card, Stack built** (#1063); ScrollView not built |
 | Feedback | Spinner, Progress, Badge, EmptyState | **Spinner, Badge built**, Progress is `ProgressBar`; EmptyState not built |
 | Overlay | Tooltip | not built (the overlay host landed in #302) |
 | Media / data | Image, List | not built |

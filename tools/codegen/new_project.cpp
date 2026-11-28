@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// `tessera new <dir> [--template blank|counter] [--title TEXT]` (issue #77,
+// `tessera new <dir> [--template blank|counter|settings] [--title TEXT]` (issue #77,
 // docs/guides/project-generator.md "Quick start").
 //
 // This is the CLI and IO half: argument parsing, the name checks the project-config schema imposes
@@ -37,7 +37,7 @@ namespace {
 namespace fs = std::filesystem;
 
 constexpr std::string_view kUsage =
-    "usage: tessera new <dir> [--template blank|counter] [--title TEXT]\n"
+    "usage: tessera new <dir> [--template blank|counter|settings] [--title TEXT]\n"
     "\n"
     "  <dir>              project directory to create (must not exist, or be empty)\n"
     "  --template NAME    starter template (default: blank); `tessera new --list-templates`\n"
