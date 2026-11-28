@@ -1,0 +1,84 @@
+// SPDX-License-Identifier: MIT
+
+#include "tessera/ui/overlay/overlay_binding.hpp"
+
+#include <utility>
+
+namespace tessera::ui {
+
+// Shared with the entry's callbacks so a dismissal after the binding is gone cannot dangle.
+struct OverlayBinding::State {
+    OverlayHandle handle;
+    std::function<void(Node&)> content;
+    std::function<void(OverlayDismissReason)> on_dismiss;
+};
+
+OverlayBinding::OverlayBinding(OverlayHost& host, OverlaySpec base)
+    : host_(host),
+      base_(std::move(base)),
+      state_(std::make_shared<State>()) {}
+
+OverlayBinding::~OverlayBinding() {
+    if (state_->handle) {
+        host_.close(state_->handle);
+    }
+    state_->handle = {};
+    state_->on_dismiss = nullptr;
+}
+
+void OverlayBinding::set_content(std::function<void(Node&)> content) {
+    state_->content = std::move(content);
+}
+
+void OverlayBinding::set_on_dismiss(std::function<void(OverlayDismissReason)> callback) {
+    state_->on_dismiss = std::move(callback);
+}
+
+void OverlayBinding::update(bool open) {
+    if (open == requested_) {
+        return;
+    }
+    requested_ = open;
+    if (!open) {
+        if (state_->handle) {
+            host_.close(state_->handle);
+            state_->handle = {};
+        }
+        return;
+    }
+    if (state_->handle) {
+        return;
+    }
+    OverlaySpec spec = base_;
+    if (anchor_ != 0) {
+        OverlayPlacement placement = spec.placement.value_or(OverlayPlacement{});
+        placement.anchor = OverlayAnchor::of(anchor_);
+        spec.placement = placement;
+    }
+    const std::shared_ptr<State> state = state_;
+    spec.mount = [state](Node& content) {
+        if (state->content) {
+            state->content(content);
+        }
+    };
+    spec.on_dismiss = [state](OverlayHandle handle, OverlayDismissReason reason) {
+        if (state->handle != handle) {
+            return;
+        }
+        state->handle = {};
+        if (state->on_dismiss) {
+            state->on_dismiss(reason);
+        }
+    };
+    state_->handle = host_.open(std::move(spec));
+}
+
+bool OverlayBinding::is_open() const {
+    return state_->handle && host_.is_open(state_->handle);
+}
+
+OverlayHandle OverlayBinding::handle() const {
+    return state_->handle;
+}
+
+} // namespace tessera::ui

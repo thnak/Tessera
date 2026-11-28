@@ -107,8 +107,9 @@ exist on Linux or in the Wasm preview, so it would fork the component per platfo
 host is the one popup path that runs everywhere and is already goldened. What the host still lacks,
 all listed in #305, and what Select needs before code starts:
 
-1. A way to open an overlay from TSX (a generated `open_overlay` with a component as `mount`) and to
-   name the anchor, so the trigger button can place the list.
+1. A way to open an overlay from TSX and to name the anchor, so the trigger button can place the list:
+   proposed in [overlay-lowering.md](overlay-lowering.md) (ADR-081: a declarative `<Overlay>` with a
+   `ref` anchor; the engine `OverlayBinding` is built, the compiler slice is owner-gated).
 2. The non-modal `FocusPolicy` hook: focus moves to the selected option on open and returns to the
    trigger on close, with arrows roving the options (the `focusGroup` of #1035 already does the
    roving and skips `aria-disabled` options) and Escape dismissing.
