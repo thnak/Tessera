@@ -30,9 +30,10 @@ namespace tessera::compiler::codegen::cli::internal {
 
 // Fills `scope` with a component's declared cells (state, animated values, environment, behavior
 // outputs) from their initializers. A cell already present is kept (a value carried across an
-// edit).
+// edit). With `module`, an `obs::` read of a zustand-shim store is seeded with the store's initial
+// state (issue #1102), so the preview shows what the generated service starts with.
 [[nodiscard]] bool seed_component_scope(const ir::Component& component, eval::Scope& scope,
-                                        std::string& error);
+                                        std::string& error, const ir::IrModule* module = nullptr);
 
 class Builder final {
 public:

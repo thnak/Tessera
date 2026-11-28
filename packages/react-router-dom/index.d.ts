@@ -14,8 +14,8 @@ export function useNavigate(): NavigateFunction;
 
 /** @status pending (#1044). */
 export function useParams(): Record<string, string>;
-/** @status pending (#1044). */
-export function useLocation(): { pathname: string };
+/** @status supported. Destructure only: `const { pathname, search, hash } = useLocation();`. */
+export function useLocation(): { pathname: string; search: string; hash: string };
 /** @status pending (#1044). */
 export function Routes(props: { children: unknown }): unknown;
 /** @status pending (#1044). */

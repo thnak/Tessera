@@ -3601,6 +3601,11 @@ add_executable(a11y_table_tests
 target_link_libraries(a11y_table_tests PRIVATE tessera_accessibility)
 add_test(NAME a11y_table COMMAND a11y_table_tests)
 
+add_executable(a11y_table_grid_tests
+    a11y_table_grid_tests.cpp)
+target_link_libraries(a11y_table_grid_tests PRIVATE tessera_accessibility)
+add_test(NAME a11y_table_grid COMMAND a11y_table_grid_tests)
+
 add_executable(codegen_span_tests
     codegen_span_tests.cpp)
 target_link_libraries(codegen_span_tests PRIVATE tessera_codegen)
@@ -3845,7 +3850,7 @@ add_test(NAME shim_router COMMAND shim_router_tests)
 add_executable(shim_store_tests
     shim_store_tests.cpp)
 
-target_link_libraries(shim_store_tests PRIVATE tessera_lowering tessera_ir_eval)
+target_link_libraries(shim_store_tests PRIVATE tessera_lowering tessera_ir_eval tessera_codegen)
 
 add_test(NAME shim_store COMMAND shim_store_tests)
 

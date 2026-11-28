@@ -110,8 +110,19 @@ int main() {
     }
     check(bars == 5, "five Bars: " + std::to_string(bars));
     check(groups == 1, "one legend");
-    check(count_class(nodes, "tchart-gridline") == 5, "the grid has five lines");
-    check(count_class(nodes, "tchart-tick") == 5, "the value axis has five ticks");
+    check(count_class(nodes, "tchart-gridline") == 10, "two grids of five lines");
+    check(count_class(nodes, "tchart-tick") == 10, "two value axes of five ticks");
+    check(count_class(nodes, "tlinechart") == 1 && count_class(nodes, "tchart-surface") == 1 &&
+              count_class(nodes, "tspark") == 1,
+          "a LineChart surface box and a Sparkline box");
+    for (const ui::Node* node : nodes) {
+        if (has_class(*node, "tchart-surface") || has_class(*node, "tspark")) {
+            check(node->role() == "img" && !aria(*node, "aria-label").empty(),
+                  "a surface box is a named img");
+            check(node->element_id() == "cpu-chart" || node->element_id() == "requests-spark",
+                  "the surface box carries the id the host attaches by");
+        }
+    }
     check(count_class(nodes, "tchart-xlabel") == 3, "the category axis has three labels");
     check(count_class(nodes, "tbar-fill") == 5 && count_class(nodes, "tbar-rest") == 5,
           "each Bar is a rest and a fill");

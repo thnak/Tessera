@@ -133,7 +133,7 @@ bool interfaces() {
     if (!expect(root_interfaces.application, "the root is an application")) {
         return false;
     }
-    std::array<std::string_view, 6> names{};
+    std::array<std::string_view, tessera::ui::a11y::kMaxInterfaceNames> names{};
     const std::size_t count = atspi_interface_names(button_interfaces, names);
     return expect(count == 3, "accessible+action+component") &&
            expect_equal(names[0], "org.a11y.atspi.Accessible", "first interface") &&

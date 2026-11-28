@@ -37,6 +37,42 @@ JsonValue typed_entry(const std::string& id, const std::string& name, const std:
     return json;
 }
 
+JsonValue stores_to_json(const std::vector<Store>& stores) {
+    JsonValue list = JsonValue::array();
+    for (const Store& store : stores) {
+        JsonValue entry = JsonValue::object();
+        entry.set("id", JsonValue::string(store.id));
+        entry.set("name", JsonValue::string(store.name));
+        entry.set("stateType", JsonValue::string(store.state_type));
+        entry.set("initial", expr_to_json(store.initial.get()));
+        JsonValue actions = JsonValue::array();
+        for (const StoreAction& action : store.actions) {
+            JsonValue item = JsonValue::object();
+            item.set("name", JsonValue::string(action.name));
+            add_if_not_empty(item, "params", params_to_json(action.params));
+            JsonValue sets = JsonValue::array();
+            for (const StoreSet& set : action.sets) {
+                JsonValue fields = JsonValue::array();
+                for (const RecordField& field : set.fields) {
+                    JsonValue member = JsonValue::object();
+                    member.set("name", JsonValue::string(field.name));
+                    member.set("value", expr_to_json(field.value.get()));
+                    fields.push(std::move(member));
+                }
+                JsonValue written = JsonValue::object();
+                written.set("fields", std::move(fields));
+                sets.push(std::move(written));
+            }
+            item.set("sets", std::move(sets));
+            actions.push(std::move(item));
+        }
+        add_if_not_empty(entry, "actions", std::move(actions));
+        entry.set("source", to_json(store.source));
+        list.push(std::move(entry));
+    }
+    return list;
+}
+
 } // namespace
 
 JsonValue to_json(const Component& component) {
@@ -320,6 +356,8 @@ JsonValue to_json(const IrModule& module) {
         types.push(std::move(entry));
     }
     add_if_not_empty(json, "types", std::move(types));
+    // Section 2.3: omitted when the module declares no store.
+    add_if_not_empty(json, "stores", stores_to_json(module.stores));
     return json;
 }
 

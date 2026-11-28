@@ -4,6 +4,7 @@
 #include "shim_table.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <memory>
 #include <set>
 #include <string>
@@ -44,12 +45,49 @@ Statement const_statement(std::string name, ExprPtr init, const Span& span) {
     return statement;
 }
 
+std::size_t edit_distance(std::string_view a, std::string_view b) {
+    std::vector<std::size_t> row(b.size() + 1);
+    for (std::size_t j = 0; j <= b.size(); ++j) {
+        row[j] = j;
+    }
+    for (std::size_t i = 1; i <= a.size(); ++i) {
+        std::size_t diagonal = row[0];
+        row[0] = i;
+        for (std::size_t j = 1; j <= b.size(); ++j) {
+            const std::size_t above = row[j];
+            row[j] =
+                std::min({row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] == b[j - 1] ? 0 : 1)});
+            diagonal = above;
+        }
+    }
+    return row[b.size()];
+}
+
+// The (up to three) catalog keys closest to `key`, nearest first, ties in key order.
+std::string nearest_keys(const std::set<std::string>& catalog, std::string_view key) {
+    std::vector<std::pair<std::size_t, std::string_view>> ranked;
+    ranked.reserve(catalog.size());
+    for (const std::string& candidate : catalog) {
+        ranked.emplace_back(edit_distance(key, candidate), candidate);
+    }
+    const std::size_t shown = std::min<std::size_t>(3, ranked.size());
+    std::partial_sort(ranked.begin(), ranked.begin() + static_cast<std::ptrdiff_t>(shown),
+                      ranked.end());
+    std::string out;
+    for (std::size_t i = 0; i < shown; ++i) {
+        out += (i == 0 ? "`" : ", `") + std::string(ranked[i].second) + "`";
+    }
+    return out;
+}
+
 class I18nPass {
 public:
-    I18nPass(Module& module, DiagnosticSink& sink, const I18nLocals& locals)
+    I18nPass(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
+             const std::set<std::string>* catalog)
         : module_(module),
           sink_(sink),
-          locals_(locals) {}
+          locals_(locals),
+          catalog_(catalog) {}
 
     void run() {
         for (ModuleItem& item : module_.items) {
@@ -65,7 +103,8 @@ private:
     [[nodiscard]] bool is_i18n_name(std::string_view name) const {
         return !name.empty() &&
                (name == locals_.use_translation || name == locals_.t ||
-                name == locals_.change_language || t_names_.count(std::string(name)) != 0);
+                name == locals_.change_language || t_names_.count(std::string(name)) != 0 ||
+                i18n_names_.count(std::string(name)) != 0);
     }
 
     [[nodiscard]] bool mentions(const Expr& expr) const {
@@ -97,6 +136,7 @@ private:
 
     void rewrite_component(ModuleItem& item) {
         t_names_.clear();
+        i18n_names_.clear();
         if (!locals_.t.empty()) {
             t_names_.insert(locals_.t);
         }
@@ -112,22 +152,23 @@ private:
             }
             const Expr& call = *statement.init;
             const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
-                               statement.object_pattern.size() == 1 &&
-                               statement.object_pattern[0].key == "t" &&
-                               call.operands.size() == 1 && call.type_args.empty() && !bound;
+                               pattern_ok(statement) && call.operands.size() == 1 &&
+                               call.type_args.empty() && !bound;
             if (!plain) {
                 sink_.error(kForm, "`useTranslation` is not written in its accepted form",
                             statement.span,
-                            "write `const { t } = useTranslation();` once, with no namespace "
-                            "argument");
+                            "write `const { t, i18n } = useTranslation();` once (either name may "
+                            "be left out), with no namespace argument");
                 continue;
             }
             bound = true;
-            t_names_.insert(statement.object_pattern[0].local);
+            for (const auto& entry : statement.object_pattern) {
+                (entry.key == "t" ? t_names_ : i18n_names_).insert(entry.local);
+            }
             item_span_ = statement.span;
         }
         item.body = std::move(kept);
-        if (t_names_.empty() && locals_.change_language.empty()) {
+        if (t_names_.empty() && i18n_names_.empty() && locals_.change_language.empty()) {
             return;
         }
         if (item_span_.length == 0) {
@@ -146,6 +187,18 @@ private:
         }
         insert_prelude(item);
         item_span_ = {};
+    }
+
+    // `{ t }`, `{ i18n }` or `{ t, i18n }`: the two members the shim covers, each at most once.
+    [[nodiscard]] static bool pattern_ok(const Statement& statement) {
+        const auto& pattern = statement.object_pattern;
+        if (pattern.empty() || pattern.size() > 2) {
+            return false;
+        }
+        return std::all_of(
+                   pattern.begin(), pattern.end(),
+                   [](const auto& entry) { return entry.key == "t" || entry.key == "i18n"; }) &&
+               (pattern.size() == 1 || pattern[0].key != pattern[1].key);
     }
 
     void insert_prelude(ModuleItem& item) {
@@ -240,12 +293,42 @@ private:
                 return;
             }
         }
+        if (is_i18n_change_call(expr)) {
+            rewrite_children(expr, in_arrow, 1);
+            rewrite_change_call(expr, in_arrow);
+            return;
+        }
+        if (expr.kind == ExprKind::Member && !expr.operands.empty() && expr.operands[0] &&
+            expr.operands[0]->kind == ExprKind::Identifier &&
+            i18n_names_.count(expr.operands[0]->text) != 0) {
+            sink_.error(kForm,
+                        "`" + expr.operands[0]->text + "." + expr.text +
+                            "` has no form: the i18n object is only supported as a call of "
+                            "`changeLanguage`",
+                        expr.span,
+                        "write `" + expr.operands[0]->text +
+                            ".changeLanguage(\"fr\")` in a handler or an effect; show text with "
+                            "`t(\"key\")`");
+            return;
+        }
         if (expr.kind == ExprKind::Identifier && is_i18n_name(expr.text)) {
             sink_.error(kForm, "`" + expr.text + "` is only supported as a call", expr.span,
                         "write `t(\"key\")` or `changeLanguage(\"fr\")` directly");
             return;
         }
         rewrite_children(expr, in_arrow || expr.kind == ExprKind::Arrow, 0);
+    }
+
+    // `i18n.changeLanguage(tag)` for the `i18n` of `useTranslation`.
+    [[nodiscard]] bool is_i18n_change_call(const Expr& expr) const {
+        if (expr.kind != ExprKind::Call || expr.operands.empty() || !expr.operands[0]) {
+            return false;
+        }
+        const Expr& callee = *expr.operands[0];
+        return callee.kind == ExprKind::Member && callee.text == "changeLanguage" &&
+               callee.operands.size() == 1 && callee.operands[0] &&
+               callee.operands[0]->kind == ExprKind::Identifier &&
+               i18n_names_.count(callee.operands[0]->text) != 0;
     }
 
     // `t("key")` / `t("key", { name, count })`: the key is a literal (so it can be extracted and
@@ -276,6 +359,14 @@ private:
                         key.text.empty() ? "the key of `t` is empty"
                                          : "a namespace-prefixed key (`ns:key`) has no form",
                         key.span, "catalog keys are flat ids (i18n-v1.md section 2)");
+            return;
+        }
+        if (catalog_ != nullptr && catalog_->count(key.text) == 0) {
+            sink_.error(kForm,
+                        "the key `" + key.text + "` of `t` is not in the default-locale catalog",
+                        key.span,
+                        catalog_->empty() ? "the catalog has no keys"
+                                          : "nearest keys: " + nearest_keys(*catalog_, key.text));
             return;
         }
         if (argc == 2 && !values_ok(*call.operands[2])) {
@@ -341,7 +432,9 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     const I18nLocals& locals_;
+    const std::set<std::string>* catalog_;
     std::set<std::string> t_names_;
+    std::set<std::string> i18n_names_;
     bool uses_message_ = false;
     bool uses_change_ = false;
     Span item_span_;
@@ -349,9 +442,10 @@ private:
 
 } // namespace
 
-void rewrite_i18n(Module& module, DiagnosticSink& sink, const I18nLocals& locals) {
+void rewrite_i18n(Module& module, DiagnosticSink& sink, const I18nLocals& locals,
+                  const std::set<std::string>* catalog) {
     if (locals.any()) {
-        I18nPass(module, sink, locals).run();
+        I18nPass(module, sink, locals, catalog).run();
     }
 }
 

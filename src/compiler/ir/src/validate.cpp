@@ -341,6 +341,7 @@ std::vector<IrDiagnostic> validate(const IrModule& module) {
     check_bindings(context);
     check_previews(context);
     check_component_cycles(context);
+    check_stores(context);
     close_used_types(context);
     check_unused_types(context);
     return std::move(context.diagnostics);

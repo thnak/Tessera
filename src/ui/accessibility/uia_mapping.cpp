@@ -80,6 +80,12 @@ UiaPatterns patterns_for(const A11yNode& node) {
     if (detail::role_traits(node.role).selection_container) {
         patterns = patterns | UiaPatterns::Selection;
     }
+    if (node.role == Role::Table) {
+        patterns = patterns | UiaPatterns::Grid | UiaPatterns::Table;
+    }
+    if (node.table.is_cell) {
+        patterns = patterns | UiaPatterns::GridItem | UiaPatterns::TableItem;
+    }
     return patterns;
 }
 std::int32_t pattern_id(UiaPatterns pattern) {
@@ -92,6 +98,14 @@ std::int32_t pattern_id(UiaPatterns pattern) {
         return kUiaSelectionItemPatternId;
     case UiaPatterns::Selection:
         return kUiaSelectionPatternId;
+    case UiaPatterns::Grid:
+        return kUiaGridPatternId;
+    case UiaPatterns::GridItem:
+        return kUiaGridItemPatternId;
+    case UiaPatterns::Table:
+        return kUiaTablePatternId;
+    case UiaPatterns::TableItem:
+        return kUiaTableItemPatternId;
     case UiaPatterns::None:
         break;
     }

@@ -77,6 +77,8 @@ InterfaceSet atspi_interfaces(const A11yNode& node, bool is_root) {
     interfaces.action = atspi_action_count(node) > 0;
     interfaces.text = detail::role_traits(node.role).textual && !atspi_text(node).empty();
     interfaces.value = atspi_value(node).has_value;
+    interfaces.table = node.role == Role::Table;
+    interfaces.table_cell = node.table.is_cell;
     return interfaces;
 }
 
@@ -99,6 +101,12 @@ std::size_t atspi_interface_names(const InterfaceSet& interfaces, std::span<std:
     }
     if (interfaces.component) {
         add(kComponentInterface);
+    }
+    if (interfaces.table) {
+        add(kTableInterface);
+    }
+    if (interfaces.table_cell) {
+        add(kTableCellInterface);
     }
     if (interfaces.text) {
         add(kTextInterface);

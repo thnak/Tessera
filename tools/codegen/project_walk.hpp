@@ -3,6 +3,8 @@
 #pragma once
 
 #include "scene_project.hpp"
+#include "tessera/compiler/jsx/diagnostic.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
@@ -37,6 +39,10 @@ struct WalkUnit {
     std::string path;
     tessera::compiler::jsx::ModuleParseResult parsed;
     std::unique_ptr<tessera::compiler::jsx::SourceMap> map;
+    // The custom-hook and shim expansion that runs between the parse and the rules, as in the
+    // driver (custom-hooks-v1.md section 4): without it a store, a router or an i18n hook would be
+    // an unknown hook in the preview that the native build accepts.
+    tessera::compiler::jsx::ExpansionMetrics expansion;
     tessera::compiler::rules::AnalyzedModule analyzed;
 };
 
@@ -190,8 +196,21 @@ private:
             return nullptr;
         }
         unit->map = std::make_unique<jsx::SourceMap>(file.text);
-        unit->analyzed = rules::analyze_module(*unit->parsed.root, *unit->map, jsx::Limits{},
-                                               nullptr, nullptr, services_ ? &*services_ : nullptr);
+        jsx::DiagnosticSink expansion_sink(*unit->map, jsx::Limits{});
+        unit->expansion = jsx::expand_custom_hooks(*unit->parsed.root, *unit->map,
+                                                   jsx::FrontEndOptions{}, expansion_sink);
+        for (const jsx::Diagnostic& diagnostic : expansion_sink.diagnostics()) {
+            if (diagnostic.severity == jsx::Severity::Error) {
+                fail(WalkFailure::Kind::Analyze, path,
+                     path + " does not analyse: " + std::string(diagnostic.code) + ": " +
+                         diagnostic.message);
+                failed_ = std::move(unit);
+                return nullptr;
+            }
+        }
+        unit->analyzed =
+            rules::analyze_module(*unit->parsed.root, *unit->map, jsx::Limits{}, nullptr,
+                                  &unit->expansion.call_sites, services_ ? &*services_ : nullptr);
         if (unit->analyzed.has_errors()) {
             fail(WalkFailure::Kind::Analyze, path, path + " does not analyse");
             failed_ = std::move(unit);

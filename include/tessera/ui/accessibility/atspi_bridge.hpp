@@ -128,6 +128,12 @@ private:
                           std::vector<std::uint8_t>& out);
     bool handle_text(const ParsedMessage& call, A11yIndex index, std::vector<std::uint8_t>& out);
     bool handle_value(const ParsedMessage& call, A11yIndex index, std::vector<std::uint8_t>& out);
+    // `org.a11y.atspi.Table` and `TableCell` (see atspi_table.cpp).
+    bool handle_table(const ParsedMessage& call, A11yIndex index, std::vector<std::uint8_t>& out);
+    bool handle_table_cell(const ParsedMessage& call, A11yIndex index,
+                           std::vector<std::uint8_t>& out);
+    bool write_table_property(MessageWriter& writer, A11yIndex index, std::string_view interface,
+                              std::string_view property);
     // `org.freedesktop.DBus.Properties` `Get`/`GetAll` (see atspi_properties.cpp).
     bool handle_properties(const ParsedMessage& call, A11yIndex index,
                            std::vector<std::uint8_t>& out);

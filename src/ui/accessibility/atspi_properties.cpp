@@ -22,6 +22,10 @@ constexpr std::array<std::string_view, 6> kApplicationProperties{
 constexpr std::array<std::string_view, 2> kTextProperties{"CharacterCount", "CaretOffset"};
 constexpr std::array<std::string_view, 4> kValueProperties{"CurrentValue", "MinimumValue",
                                                            "MaximumValue", "MinimumIncrement"};
+constexpr std::array<std::string_view, 6> kTableProperties{
+    "NRows", "NColumns", "NSelectedRows", "NSelectedColumns", "Caption", "Summary"};
+constexpr std::array<std::string_view, 4> kTableCellProperties{"ColumnSpan", "RowSpan", "Position",
+                                                               "Table"};
 constexpr std::array<std::string_view, 0> kNoProperties{};
 
 std::span<const std::string_view> property_names(std::string_view interface) {
@@ -37,13 +41,20 @@ std::span<const std::string_view> property_names(std::string_view interface) {
     if (interface == kValueInterface) {
         return kValueProperties;
     }
+    if (interface == kTableInterface) {
+        return kTableProperties;
+    }
+    if (interface == kTableCellInterface) {
+        return kTableCellProperties;
+    }
     return kNoProperties;
 }
 
 bool known_interface(std::string_view interface) {
     return interface == kAccessibleInterface || interface == kApplicationInterface ||
            interface == kComponentInterface || interface == kActionInterface ||
-           interface == kTextInterface || interface == kValueInterface;
+           interface == kTextInterface || interface == kValueInterface ||
+           interface == kTableInterface || interface == kTableCellInterface;
 }
 
 } // namespace
@@ -67,7 +78,7 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
                 "i", [&node](MessageWriter& value) { value.write_int32(node.child_count); });
         } else if (property == "Interfaces") {
             const InterfaceSet interfaces = atspi_interfaces(node, index == 0);
-            std::array<std::string_view, 6> names{};
+            std::array<std::string_view, kMaxInterfaceNames> names{};
             const std::size_t count = atspi_interface_names(interfaces, names);
             writer.write_variant("as", [&names, count](MessageWriter& value) {
                 value.write_array('s', [&names, count](MessageWriter& array) {
@@ -148,6 +159,9 @@ bool AtspiBridge::write_property_value(MessageWriter& writer, A11yIndex index,
             return false;
         }
         return true;
+    }
+    if (interface == kTableInterface || interface == kTableCellInterface) {
+        return write_table_property(writer, index, interface, property);
     }
     return false;
 }

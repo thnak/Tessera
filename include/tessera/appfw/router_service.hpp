@@ -18,8 +18,10 @@
 
 #include "tessera/appfw/navigation_route.hpp"
 #include "tessera/appfw/navigation_stack.hpp"
+#include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/service_id.hpp"
 
+#include <string>
 #include <string_view>
 
 namespace tessera::appfw {
@@ -38,13 +40,23 @@ public:
     virtual void back() = 0;
     // The most recent refusal, or `None`. Cleared by the next accepted request.
     [[nodiscard]] virtual NavigationErrorCode last_error() const noexcept = 0;
+
+    // `useLocation()`: the three members a ported component destructures, as scalar observables the
+    // TSX side reads with `useObservable` (a record could not bind to a hand-written C++ struct).
+    // They follow the controller's published route, so they change at the frame boundary. `search`
+    // and `hash` are always empty today: the route carries typed params, not a query or fragment.
+    // Non-const, as every service observable is, because subscribing registers an observer.
+    [[nodiscard]] virtual Observable<std::string>& pathname() noexcept = 0;
+    [[nodiscard]] virtual Observable<std::string>& search() noexcept = 0;
+    [[nodiscard]] virtual Observable<std::string>& hash() noexcept = 0;
 };
 
 // The default implementation over a window's controller, which must outlive it.
 class NavRouterService final : public RouterService {
 public:
-    explicit NavRouterService(NavController& controller) noexcept
-        : controller_(&controller) {}
+    // `scheduler` is the window's, the one `controller` was built with: the location observables
+    // attach a ticket to it.
+    NavRouterService(NavController& controller, ui::UpdateScheduler& scheduler);
 
     void push(std::string_view path) override;
     void replace(std::string_view path) override;
@@ -52,10 +64,26 @@ public:
     [[nodiscard]] NavigationErrorCode last_error() const noexcept override {
         return last_error_;
     }
+    [[nodiscard]] Observable<std::string>& pathname() noexcept override {
+        return pathname_;
+    }
+    [[nodiscard]] Observable<std::string>& search() noexcept override {
+        return search_;
+    }
+    [[nodiscard]] Observable<std::string>& hash() noexcept override {
+        return hash_;
+    }
 
 private:
+    static void on_route(void* context, const RouteSnapshot& snapshot);
+    void publish(const NavEntry& entry);
+
     NavController* controller_;
     NavigationErrorCode last_error_ = NavigationErrorCode::None;
+    Observable<std::string> pathname_;
+    Observable<std::string> search_;
+    Observable<std::string> hash_;
+    Observable<RouteSnapshot>::Subscription route_subscription_;
 };
 
 } // namespace tessera::appfw

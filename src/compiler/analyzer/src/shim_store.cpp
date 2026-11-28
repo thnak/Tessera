@@ -180,6 +180,9 @@ private:
     bool read_members(const Expr& object, StoreDecl& decl) {
         bool ok = true;
         std::set<std::string> seen;
+        decl.initial = std::make_unique<Expr>();
+        decl.initial->kind = ExprKind::Object;
+        decl.initial->span = object.span;
         for (const ObjectProperty& property : object.properties) {
             if (!property.value || !seen.insert(property.key).second) {
                 form("a store field is declared once: `" + excerpt(property.key) + "`",
@@ -196,8 +199,14 @@ private:
                 StoreField field;
                 field.name = property.key;
                 field.span = property.key_span;
-                field.initial = std::make_unique<Expr>(std::move(*property.value));
                 decl.fields.push_back(std::move(field));
+                ObjectProperty moved;
+                moved.key = property.key;
+                moved.key_is_string = property.key_is_string;
+                moved.key_span = property.key_span;
+                moved.value = std::make_unique<Expr>(std::move(*property.value));
+                decl.initial->height = std::max(decl.initial->height, moved.value->height + 1);
+                decl.initial->properties.push_back(std::move(moved));
             }
         }
         return ok;
@@ -224,8 +233,56 @@ private:
             return false;
         }
         action.body = std::make_unique<Expr>(std::move(arrow));
+        collect_sets(action, decl);
         decl.actions.push_back(std::move(action));
         return true;
+    }
+
+    // Records each `set` of a validated body and replaces its `get()` calls (the lowering resolves
+    // the state through one name, whatever the author called the callback parameter).
+    void collect_sets(StoreAction& action, const StoreDecl& decl) {
+        const Expr& arrow = *action.body;
+        std::vector<const Expr*> statements;
+        if (arrow.arrow_block_body) {
+            for (const ExprPtr& statement : arrow.operands) {
+                statements.push_back(statement.get());
+            }
+        } else if (!arrow.operands.empty()) {
+            statements.push_back(arrow.operands[0].get());
+        }
+        for (const Expr* statement : statements) {
+            const Expr& partial = *statement->operands[1];
+            StoreSet set;
+            if (partial.kind == ExprKind::Arrow) {
+                set.state_name = partial.params.empty() ? std::string() : partial.params[0];
+            }
+            // The statements are children of the body, which this call owns, so the const view
+            // validated above is safe to mutate here.
+            Expr* object = const_cast<Expr*>(
+                partial.kind == ExprKind::Arrow ? initializer_object(partial) : &partial);
+            for (ObjectProperty& property : object->properties) {
+                rewrite_get(property.value, decl.get_name);
+            }
+            set.partial = object;
+            action.sets.push_back(std::move(set));
+        }
+    }
+
+    static void rewrite_get(ExprPtr& expr, std::string_view get_name) {
+        if (!expr) {
+            return;
+        }
+        if (expr->kind == ExprKind::Call && expr->operands.size() == 1 &&
+            is_identifier(expr->operands[0].get(), get_name)) {
+            expr = make_ident(std::string(kStoreStateName), expr->span);
+            return;
+        }
+        for (ExprPtr& operand : expr->operands) {
+            rewrite_get(operand, get_name);
+        }
+        for (ObjectProperty& property : expr->properties) {
+            rewrite_get(property.value, get_name);
+        }
     }
 
     // An action body is a sequence of `set(partial)` / `set((s) => partial)` calls whose partials

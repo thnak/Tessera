@@ -86,7 +86,9 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
     if (node.loop) {
         in_template = true;
     }
-    if (!in_template) {
+    // A component reference has no host node of its own: its attributes are props of the callee
+    // (bound by the composition path), so there is no node pointer for a metadata binding to use.
+    if (!in_template && node.kind != ir::NodeKind::Component) {
         const auto dynamic_value = [&](MetadataField field, const std::string& name,
                                        const ir::Expr* value) -> bool {
             if (value == nullptr) {

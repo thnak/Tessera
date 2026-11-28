@@ -168,12 +168,17 @@ The aliases inject `role="table"`, `"row"`, `"cell"`, `"columnheader"` and, on `
 | `rowheader` | table row header | HeaderItem | `TextView` |
 | `rowgroup` | filler | Group | `TableRow` |
 
-The snapshot lists the nodes in tree order with their laid-out rectangles, and `aria-colspan`/
-`aria-rowspan` stay on the node as attributes. A row header is `<th scope="row">` or
+The snapshot lists the nodes in tree order with their laid-out rectangles. `aria-colspan`/
+`aria-rowspan` stay on the scene node, and the builder also writes a `TablePosition` on the snapshot
+node: the row and column counts on a `Table`, and on each cell its 0-based row, column and spans,
+placed by the rule of section 2 (first free column, a rowspan reserves the rows below up to the end of
+its row group; `src/ui/accessibility/a11y_table.cpp`). A cell outside any table is not a table cell. A row header is `<th scope="row">` or
 `role="rowheader"`: `scope="row"` injects the role unless the author wrote one, `col`, `colgroup`,
 `rowgroup` and `auto` keep the column header, and any other value is `TESSERA_JSX_SUBSET_HTML_ATTR`.
-The AT-SPI role numbers are those of `atspi-constants.h`. The table interfaces (row and column
-counts and indices) are not modelled yet.
+The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer from the same
+`a11y_table.hpp` queries: AT-SPI exposes `Table` (counts, cell lookup, indices, extents, headers) and
+`TableCell` (position, spans, table, header cells); UIA exposes `Grid`/`Table` on the table and
+`GridItem`/`TableItem` on a cell. Table selection is not modelled (selection queries answer empty).
 
 ## 7. Tests
 
@@ -192,7 +197,6 @@ counts and indices) are not modelled yet.
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
 wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
 with #1066; `border-style: hidden`, row and row-group borders, the corner join and `th scope` landed
-with #1073 and #1049. Still open: the AT-SPI/UIA table interfaces (counts, indices and spans need
-fields on `A11yNode` and the platform bridges, tracked in #1092); a table `height` that excludes the
-captions and a percentage padding in the caption width (both need the wrapper's size before Yoga
+with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. Still open: a table
+`height` that excludes the captions and a percentage padding in the caption width (both need the wrapper's size before Yoga
 resolves the leaf, so they need a seam change); column and column-group borders; all three tracked in #1093.

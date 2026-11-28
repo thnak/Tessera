@@ -140,7 +140,7 @@ What exists (`include/tessera/ui/chart/`, all tested):
 - tests: `chart_series_ring`, `chart_node`, `chart_node_damage`, `chart_node_equivalence`,
   `chart_line`, `chart_line_golden`
 
-What exists in `packages/tessera-ui/` ([`chart-components-v1.md`](../specs/chart-components-v1.md), #1076): the shared `ChartGrid`, `ChartAxisY`, `ChartAxisX`, `ChartLegend` and the box-drawn `BarChart`, on the gallery `charts` page. What does not exist: **no Sparkline, Line or Area component (they need a chart surface node, see that spec section 5), no tooltip or crosshair, and `samples/stream_dashboard` still draws boxes.** The parity harness has no chart page.
+What exists in `packages/tessera-ui/` ([`chart-components-v1.md`](../specs/chart-components-v1.md), #1076): the shared `ChartGrid`, `ChartAxisY`, `ChartAxisX`, `ChartLegend` the box-drawn `BarChart`, and the `LineChart` and `Sparkline` surface boxes (a `ChartSurfaceHost` fills them, spec section 5), on the gallery `charts` page. What does not exist: **no Area component (no area raster), no tooltip or crosshair, and `samples/stream_dashboard` still draws boxes.** The parity harness has no chart page.
 
 Three decisions blocked the chart track. **All three are now recorded** (2026-11-18; measurements in
 [`chart-node-v1.md`](../specs/chart-node-v1.md) section 11):

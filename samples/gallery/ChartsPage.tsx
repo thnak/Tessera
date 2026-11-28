@@ -7,6 +7,8 @@
 import { BarChart, Bar } from "./BarChart";
 import { ChartAxisX } from "./ChartAxisX";
 import { ChartLegend, LegendItem } from "./ChartLegend";
+import { LineChart } from "./LineChart";
+import { Sparkline } from "./Sparkline";
 
 export function ChartsPage() {
   return (
@@ -26,6 +28,11 @@ export function ChartsPage() {
         <LegendItem label="Degraded" series={3} />
         <LegendItem label="Down" series={4} />
       </ChartLegend>
+      <Text className="g-title">
+        LineChart and Sparkline (surfaces, filled by ChartSurfaceHost)
+      </Text>
+      <LineChart label="CPU load" id="cpu-chart" min={0} max={100} />
+      <Sparkline label="Requests trend" id="requests-spark" />
     </View>
   );
 }

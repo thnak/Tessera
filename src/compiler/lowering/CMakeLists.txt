@@ -41,6 +41,7 @@ set(_tessera_lowering_core_sources
     src/resource_lowering.cpp
     src/schema_bridge.cpp
     src/source_span.cpp
+    src/store_lowering.cpp
     src/style_lowering.cpp
     src/template_lowering.cpp
     src/type_alias_table.cpp)

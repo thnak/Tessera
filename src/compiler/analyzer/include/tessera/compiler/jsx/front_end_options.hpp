@@ -2,6 +2,9 @@
 
 #pragma once
 
+#include <set>
+#include <string>
+
 // Front-end switches (ADR-065, docs/specs/custom-hooks-v1.md).
 namespace tessera::compiler::jsx {
 
@@ -15,6 +18,11 @@ struct FrontEndOptions {
     // `TESSERA_REACT_CUSTOM_HOOK` (jsx-subset-v1.md section 7), which is what the pre-#645 goldens
     // record.
     bool custom_hooks = true;
+
+    // The key set of the default locale's catalog (i18n-v1.md section 8.1), owned by the caller, or
+    // null when the build has no catalog input. With it, `t("key")` of the i18n shim must name a
+    // key of the set; without it the key is only checked to be a literal.
+    const std::set<std::string>* catalog_keys = nullptr;
 };
 
 } // namespace tessera::compiler::jsx

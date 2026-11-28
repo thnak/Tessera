@@ -125,6 +125,10 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
         handled = handle_text(call, index, out);
     } else if (iface == kValueInterface) {
         handled = handle_value(call, index, out);
+    } else if (iface == kTableInterface) {
+        handled = handle_table(call, index, out);
+    } else if (iface == kTableCellInterface) {
+        handled = handle_table_cell(call, index, out);
     } else if (iface == kPropertiesInterface) {
         handled = handle_properties(call, index, out);
     }

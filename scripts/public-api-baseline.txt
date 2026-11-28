@@ -2038,6 +2038,14 @@ struct include/tessera/testing/test_app.hpp tessera::testing::SettleConfig
 struct include/tessera/testing/test_app.hpp tessera::testing::SettleResult
 enum include/tessera/testing/test_app.hpp tessera::testing::SettleOutcome
 
+header include/tessera/ui/accessibility/a11y_table.hpp
+enum include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::HeaderAxis
+function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::containing_table
+function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::is_table
+function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::is_table_cell
+function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::table_cell_at
+function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::table_headers
+
 header include/tessera/ui/accessibility/a11y_tree.hpp
 class include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::StyleProvider
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11yNode
@@ -2045,6 +2053,7 @@ struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::A11ySna
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::BuildOptions
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::BuildStats
 struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::CollectionPosition
+struct include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::TablePosition
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Action
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Live
 enum include/tessera/ui/accessibility/a11y_tree.hpp tessera::ui::a11y::Role
@@ -2135,9 +2144,12 @@ constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::k
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kApplicationInterface
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kComponentInterface
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kMaxActionNames
+constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kMaxInterfaceNames
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kNullObjectPath
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kPropertiesInterface
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kRootObjectPath
+constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kTableCellInterface
+constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kTableInterface
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kTextInterface
 constant include/tessera/ui/accessibility/atspi_mapping.hpp tessera::ui::a11y::kValueInterface
 
@@ -2260,6 +2272,8 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaControlTypePropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaFrameworkId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaFrameworkIdPropertyId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaGridItemPatternId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaGridPatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaHasKeyboardFocusPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaHelpTextPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaInvokePatternId
@@ -2269,6 +2283,8 @@ constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUi
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionItemIsSelectedPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionItemPatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaSelectionPatternId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaTableItemPatternId
+constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaTablePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaValueIsReadOnlyPropertyId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaValuePatternId
 constant include/tessera/ui/accessibility/uia_mapping.hpp tessera::ui::a11y::kUiaValueValuePropertyId
@@ -2678,6 +2694,12 @@ header include/tessera/ui/chart/chart_surface.hpp
 class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurface
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceAccessibility
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceUpdate
+
+header include/tessera/ui/chart/chart_surface_host.hpp
+class include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartSurfaceHost
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::rendering::RedrawPlan
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartHostConfig
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartHostTick
 
 header include/tessera/ui/chart/chart_surface_scene.hpp
 class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
@@ -4205,6 +4227,12 @@ prop packages/tessera-ui/IconButton.tsx IconButton.onPress
 prop packages/tessera-ui/IconButton.tsx IconButton.size
 prop packages/tessera-ui/IconButton.tsx IconButton.variant
 
+component packages/tessera-ui/LineChart.tsx LineChart
+prop packages/tessera-ui/LineChart.tsx LineChart.id
+prop packages/tessera-ui/LineChart.tsx LineChart.label
+prop packages/tessera-ui/LineChart.tsx LineChart.max
+prop packages/tessera-ui/LineChart.tsx LineChart.min
+
 component packages/tessera-ui/Link.tsx Link
 prop packages/tessera-ui/Link.tsx Link.children
 prop packages/tessera-ui/Link.tsx Link.disabled
@@ -4266,6 +4294,10 @@ component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
 
 component packages/tessera-ui/Spacer.tsx Spacer
+
+component packages/tessera-ui/Sparkline.tsx Sparkline
+prop packages/tessera-ui/Sparkline.tsx Sparkline.id
+prop packages/tessera-ui/Sparkline.tsx Sparkline.label
 
 component packages/tessera-ui/Spinner.tsx Spinner
 prop packages/tessera-ui/Spinner.tsx Spinner.label
