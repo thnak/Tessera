@@ -91,6 +91,7 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
@@ -2415,6 +2416,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
@@ -2467,6 +2469,14 @@ if (TESSERA_BUILD_TESTS)
 
         add_test(NAME dependencies_config
             COMMAND dependencies_config_tests $<TARGET_FILE:tessera_codegen_cli>)
+
+        # The default-locale catalog of a run: derived from `tessera.json` `i18n`, key check and the
+        # unused-key report (issues #1105, #1108).
+        add_executable(codegen_catalog_cli_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_catalog_cli_tests.cpp)
+
+        add_test(NAME codegen_catalog_cli
+            COMMAND codegen_catalog_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
     endif ()
 
     # The demo target only exists on host builds (see the cross-compiling guard above).
