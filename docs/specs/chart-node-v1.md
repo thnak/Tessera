@@ -199,8 +199,8 @@ partial plans through `ClippedPaintSink`.
 
 - Line/bar/area/scatter variants, axes, ticks, legends and grids: later chart-type work. V1 has
   one chart type: a polyline drawn as boxes, with optional markers.
-- Decimation and downsampling: [`chart-series-v1.md`](chart-series-v1.md) section 8 leaves the policy
-  open; V1 maps every stored sample.
+- Decimation and downsampling: this box chart node maps every stored sample. The path-drawn
+  components decimate to two points per pixel column ([`chart-line-v1.md`](chart-line-v1.md)).
 - Antialiasing, joins, caps and curves: V1 boxes are axis-aligned and hard-edged. Strokes and arcs
   come from the path seam (section 11), not from a new `PaintSink` primitive.
 - Interaction (hover, tooltip, zoom, selection): component library work after #183.

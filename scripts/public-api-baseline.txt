@@ -2604,6 +2604,15 @@ constant include/tessera/ui/capsule/slot_measure.hpp tessera::ui::capsule::kCaps
 constant include/tessera/ui/capsule/slot_measure.hpp tessera::ui::capsule::kCardPadding
 constant include/tessera/ui/capsule/slot_measure.hpp tessera::ui::capsule::kSlotEdgePadding
 
+header include/tessera/ui/chart/chart_decimate.hpp
+struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::ChartColumnMap
+struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::DecimatedPoint
+struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::SampleRange
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::decimate_min_max
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::decimated_capacity
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::lower_bound_column
+function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::sample_range_for_columns
+
 header include/tessera/ui/chart/chart_geometry.hpp
 class include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::ChartDamage
 struct include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::ChartPlot
@@ -2627,6 +2636,22 @@ struct include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartSeriesSt
 alias include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartImmediateFn
 alias include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::paint
 
+header include/tessera/ui/chart/chart_raster.hpp
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartColumnBand
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterQuad
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterQuads
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterUpdate
+struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartYMap
+alias include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::build_polyline
+function include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::make_chart_raster_quads
+constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterBytes
+constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterHeight
+constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChartRasterWidth
+
+header include/tessera/ui/chart/chart_raster_upload.hpp
+function include/tessera/ui/chart/chart_raster_upload.hpp tessera::ui::chart::upload_chart_raster
+
 header include/tessera/ui/chart/chart_render.hpp
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::chart_apply_opacity
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart
@@ -2635,6 +2660,14 @@ function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_cha
 header include/tessera/ui/chart/chart_series.hpp
 class include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSeriesRing
 struct include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSample
+
+header include/tessera/ui/chart/line_chart.hpp
+class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
+struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
+
+header include/tessera/ui/chart/sparkline.hpp
+class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
+struct include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineConfig
 
 header include/tessera/ui/devtools/compiler_error_overlay.hpp
 class include/tessera/ui/devtools/compiler_error_overlay.hpp tessera::ui::devtools::BoundaryOverlaySink
