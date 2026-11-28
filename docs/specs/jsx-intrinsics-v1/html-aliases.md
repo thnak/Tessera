@@ -202,12 +202,12 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 |---|---|---|---|
 | `input type="checkbox"` | `Checkbox` | `checked`, `disabled`; `onChange` to `onToggle`; `aria-label` to `label` | `defaultChecked` (the control is controlled), `name`, `required`, `form`, `value`, `autoFocus` |
 | `input type="radio"` | `Radio` | `checked` to `selected`, `disabled`; `onChange` to `onSelect`; `aria-label` to `label` | as `checkbox` |
-| `input type="range"` | `Range` | `defaultValue`, `min`, `max`, `step`, `disabled`; `aria-label` to `label` | `value` and `onChange` (a controlled range: the component takes them as props, the alias is #1072), the form attributes |
+| `input type="range"` | `Range` | `defaultValue`, `min`, `max`, `step`, `disabled`, `value` (also sets `controlled`), `onChange`; `aria-label` to `label` | the form attributes (`name`, `required`, `form`, `autoFocus`) |
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
 | `meter` | `Meter` | `value`, `min`, `max`, `low`, `high`, `optimum`; `aria-label` to `label` | anything else |
 | `details` | `Details` | `open` to `defaultOpen`; the first `<summary>` child is the `summary` prop | `name`, `onToggle` |
 
-Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
+Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
 
 ### 3.9 Table spans
 

@@ -146,6 +146,12 @@ void append_alias_interface(std::string& out, const AliasRow& alias) {
                 std::any_of(target->events.begin(), target->events.end(),
                             [&](const EventRow& row) { return row.name == attr.name; });
             if (event) {
+                // A payload-free handler is assignable to the base event; a handler that carries
+                // a scalar (a range's `onChange(value)`) is re-declared as the union (#1072).
+                if (attr.ts_type != "() => void") {
+                    omitted.push_back(std::string(attr.name));
+                    library_props.push_back(&attr);
+                }
                 continue;
             }
             if (base != nullptr && ts_type(base->type) == attr.ts_type) {
@@ -208,9 +214,14 @@ void append_alias_interface(std::string& out, const AliasRow& alias) {
     }
     for (const LibraryAttr* attr : library_props) {
         const PropRow* base = find_prop(*target, attr->name);
-        const std::string type = base != nullptr
-                                     ? ts_type(base->type) + " | " + std::string(attr->ts_type)
-                                     : std::string(attr->ts_type);
+        const auto event =
+            std::find_if(target->events.begin(), target->events.end(),
+                         [&](const EventRow& row) { return row.name == attr->name; });
+        const std::string type =
+            event != target->events.end() ? "((e: " + std::string(event->payload) +
+                                                ") => void) | (" + std::string(attr->ts_type) + ")"
+            : base != nullptr             ? ts_type(base->type) + " | " + std::string(attr->ts_type)
+                                          : std::string(attr->ts_type);
         out += "  " + std::string(attr->name) + "?: " + type + ";\n";
     }
     out += "}\n\n";

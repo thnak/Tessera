@@ -27,9 +27,11 @@ constexpr std::string_view kLibrary =
     "  RadioProps) { return <View role=\"radio\" tabIndex={0} "
     "aria-label={label}>{children}</View>; }\n"
     "export type RangeProps = { label: string; min?: int; max?: int; step?: int;\n"
-    "  defaultValue?: int; children: Children };\n"
-    "export function Range({ label, min = 0, max = 100, step = 1, defaultValue = 0,\n"
-    "  children }: RangeProps) { return <View role=\"slider\" tabIndex={0} aria-label={label}>"
+    "  defaultValue?: int; value?: int; controlled?: boolean; disabled?: boolean;\n"
+    "  onChange?: (value: int) => void; children: Children };\n"
+    "export function Range({ label, min = 0, max = 100, step = 1, defaultValue = 0, value = 0,\n"
+    "  controlled = false, disabled = false, onChange, children }: RangeProps) { return <View "
+    "role=\"slider\" tabIndex={0} aria-label={label}>"
     "{children}</View>; }\n"
     "export type ProgressBarProps = { label: string; value?: int; max?: int; children: Children "
     "};\n"
@@ -129,6 +131,40 @@ void test_range() {
     check_eq(prop(node, "label"), "{\"kind\":\"literal\",\"value\":\"Volume\"}", "label");
 }
 
+// #1072: `value` writes the controlled range; the arrow of `onChange` takes the int value without
+// an annotation, and an uncontrolled range stays uncontrolled.
+void test_controlled_range() {
+    const auto page =
+        lower_page("import { Range } from \"./lib\";",
+                   "<input type=\"range\" value={on ? 3 : 4} aria-label=\"Volume\" disabled "
+                   "onChange={(v) => setOn(v > 3)} />"
+                   "<input type=\"range\" defaultValue={2} aria-label=\"Free\" "
+                   "onChange={(v: int) => setOn(v > 1)} />");
+    check(page->result.has_value(), "a controlled range lowers: " + first_message(page->result));
+    if (page->root == nullptr || page->root->children.size() != 2) {
+        return;
+    }
+    const ir::Node& controlled = page->root->children[0];
+    check_eq(controlled.component, "comp::Range", "the controlled input is Range");
+    check(controlled.props.count("value") == 1, "value stays value");
+    check_eq(prop(controlled, "controlled"), "{\"kind\":\"literal\",\"value\":true}",
+             "a written value injects controlled");
+    check(controlled.events.count("onChange") == 1, "onChange stays onChange");
+    const ir::Node& free_range = page->root->children[1];
+    check_eq(prop(free_range, "controlled"), "<absent>", "no value, no controlled");
+    check(free_range.events.count("onChange") == 1, "an annotated arrow is accepted too");
+}
+
+void test_range_alias_diagnostics() {
+    const auto two = lower_page(
+        "import { Range } from \"./lib\";",
+        "<input type=\"range\" value={3} aria-label=\"x\" onChange={(a, b) => setOn(true)} />");
+    check_eq(first_code(two->result), "TESSERA_IR_UNSUPPORTED", "two parameters are rejected");
+    const auto named = lower_page("import { Range } from \"./lib\";",
+                                  "<input type=\"range\" name=\"n\" aria-label=\"x\" />");
+    check_eq(first_code(named->result), "TESSERA_JSX_SUBSET_HTML_ATTR", "name is still rejected");
+}
+
 void test_progress_and_meter() {
     const auto page = lower_page(
         kAllImports,
@@ -187,10 +223,10 @@ void test_rejected_attributes() {
         lower_page(kAllImports, "<input type=\"checkbox\" defaultChecked aria-label=\"x\" />");
     check_eq(first_code(uncontrolled->result), "TESSERA_JSX_SUBSET_HTML_ATTR",
              "defaultChecked is rejected");
-    const auto controlled =
-        lower_page(kAllImports, "<input type=\"range\" value={3} aria-label=\"x\" />");
-    check_eq(first_code(controlled->result), "TESSERA_JSX_SUBSET_HTML_ATTR",
-             "a controlled range is rejected until #1051");
+    const auto checkbox_value =
+        lower_page(kAllImports, "<input type=\"checkbox\" value={3} aria-label=\"x\" />");
+    check_eq(first_code(checkbox_value->result), "TESSERA_JSX_SUBSET_HTML_ATTR",
+             "value is still rejected on a checkbox");
     const auto unknown = lower_page(kAllImports, "<progress value={1} low={2} />");
     check_eq(first_code(unknown->result), "TESSERA_JSX_SUBSET_HTML_ATTR",
              "an attribute the component lacks is rejected");
@@ -212,6 +248,8 @@ int main() {
     test_checkbox();
     test_radio();
     test_range();
+    test_controlled_range();
+    test_range_alias_diagnostics();
     test_progress_and_meter();
     test_details();
     test_text_input_is_unchanged();

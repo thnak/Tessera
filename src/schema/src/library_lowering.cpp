@@ -21,10 +21,12 @@ template<typename Row, std::size_t N> constexpr std::span<const Row> rows(const 
 constexpr std::string_view kFormRule = "form and validation belong to library `Form`/`Field`";
 
 // Attributes every `input` control rejects the same way.
-#define TESSERA_INPUT_COMMON_REJECTS                                                               \
+#define TESSERA_INPUT_FORM_REJECTS                                                                 \
     {"name", "", "", kFormRule}, {"required", "", "", kFormRule}, {"form", "", "", kFormRule},     \
-        {"value", "", "", "the checked state is `checked`; a submitted value is a form rule"},     \
         {"autoFocus", "", "", "use `autoFocus` on a focusable `View`"}
+#define TESSERA_INPUT_COMMON_REJECTS                                                               \
+    TESSERA_INPUT_FORM_REJECTS,                                                                    \
+        {"value", "", "", "the checked state is `checked`; a submitted value is a form rule"}
 
 constexpr LibraryAttr kCheckboxAttrs[] = {
     {"checked", "checked", "boolean", ""},
@@ -50,11 +52,12 @@ constexpr LibraryAttr kRangeAttrs[] = {
     {"max", "max", "number", ""},
     {"step", "step", "number", ""},
     {"aria-label", "label", "string", ""},
-    TESSERA_INPUT_COMMON_REJECTS,
+    TESSERA_INPUT_FORM_REJECTS,
     {"disabled", "disabled", "boolean", ""},
-    {"onChange", "", "",
-     "the library `Range` takes `onChange(value: int)` as a component prop; the html alias for a "
-     "controlled range is tracked in #1072"},
+    // A written `value` also sets `controlled` (controlled_when below); the arrow parameter of
+    // `onChange` is the `int` value, so `(v) => setV(v)` needs no annotation (#1072).
+    {"value", "value", "number", ""},
+    {"onChange", "onChange", "(value: number) => void", "", "int"},
 };
 
 constexpr LibraryAttr kProgressAttrs[] = {
@@ -77,11 +80,12 @@ constexpr LibraryAttr kDetailsAttrs[] = {
 };
 
 #undef TESSERA_INPUT_COMMON_REJECTS
+#undef TESSERA_INPUT_FORM_REJECTS
 
 constexpr LibraryLowering kLowerings[] = {
     {"input", "checkbox", "Checkbox", "tessera-ui/Checkbox", rows(kCheckboxAttrs)},
     {"input", "radio", "Radio", "tessera-ui/Radio", rows(kRadioAttrs)},
-    {"input", "range", "Range", "tessera-ui/Range", rows(kRangeAttrs)},
+    {"input", "range", "Range", "tessera-ui/Range", rows(kRangeAttrs), "value", "controlled"},
     {"progress", "", "ProgressBar", "tessera-ui/ProgressBar", rows(kProgressAttrs)},
     {"meter", "", "Meter", "tessera-ui/Meter", rows(kMeterAttrs)},
     {"details", "", "Details", "tessera-ui/Details", rows(kDetailsAttrs)},
