@@ -41,6 +41,15 @@
   margin-bottom: var(--space-2);
 }
 
+.g-mark {
+  position: relative;
+  flex-shrink: 0;
+  width: var(--space-3);
+  height: var(--space-3);
+  border-radius: var(--radius-lg);
+  background-color: var(--accent);
+}
+
 .g-note {
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);

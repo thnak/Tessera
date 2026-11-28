@@ -4188,6 +4188,9 @@ prop packages/tessera-ui/Switch.tsx Switch.disabled
 prop packages/tessera-ui/Switch.tsx Switch.label
 prop packages/tessera-ui/Switch.tsx Switch.onToggle
 
+component packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden
+prop packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden.children
+
 component packages/tessera-ui/icons/IconGlyph.tsx IconGlyph
 prop packages/tessera-ui/icons/IconGlyph.tsx IconGlyph.name
 

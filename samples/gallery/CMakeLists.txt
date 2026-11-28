@@ -24,6 +24,10 @@ set(_gallery_display
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Avatar.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Skeleton.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx)
+set(_gallery_foundations
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Heading.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/VisuallyHidden.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Stack.tsx)
 set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ProgressBar.tsx
@@ -83,7 +87,13 @@ set(_gallery_outputs
     ${_gallery_gen}/Card.g.hpp ${_gallery_gen}/Card.hpp ${_gallery_gen}/Card.cpp
     ${_gallery_gen}/Avatar.g.hpp ${_gallery_gen}/Avatar.hpp ${_gallery_gen}/Avatar.cpp
     ${_gallery_gen}/Skeleton.g.hpp ${_gallery_gen}/Skeleton.hpp ${_gallery_gen}/Skeleton.cpp
-    ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp)
+    ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp
+    ${_gallery_gen}/FoundationsPage.g.hpp ${_gallery_gen}/FoundationsPage.hpp
+    ${_gallery_gen}/FoundationsPage.cpp
+    ${_gallery_gen}/Heading.g.hpp ${_gallery_gen}/Heading.hpp ${_gallery_gen}/Heading.cpp
+    ${_gallery_gen}/VisuallyHidden.g.hpp ${_gallery_gen}/VisuallyHidden.hpp
+    ${_gallery_gen}/VisuallyHidden.cpp
+    ${_gallery_gen}/Stack.g.hpp ${_gallery_gen}/Stack.hpp ${_gallery_gen}/Stack.cpp)
 add_custom_command(
     OUTPUT ${_gallery_outputs}
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src
@@ -107,6 +117,8 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_settings_page} ${_gallery_gen}/src/SettingsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_display} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_foundations} ${_gallery_gen}/src
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_gen}/src/FoundationsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_primitives} ${_gallery_gen}/src/primitives
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_gen}/src/TagsPage.tsx
@@ -124,8 +136,9 @@ add_custom_command(
             ${_gallery_gen}/src/ProgressBar.tsx ${_gallery_gen}/src/Meter.tsx
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
             ${_gallery_gen}/src/SettingsPage.tsx
+            ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
-    DEPENDS tessera_codegen_cli ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${_gallery_icon} ${_gallery_icon_glyph}
@@ -155,6 +168,8 @@ if (EMSCRIPTEN)
         avatar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/avatar.css
         skeleton.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/skeleton.css
         spinner.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/spinner.css
+        layout.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/layout.css
+        visually-hidden.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/visually-hidden.css
         safe-area.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/safe-area.css
         gallery.css=${CMAKE_CURRENT_SOURCE_DIR}/gallery.css
         form.module.css=${CMAKE_CURRENT_SOURCE_DIR}/form.module.css
@@ -301,6 +316,14 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_display_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_display_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_display_runtime COMMAND gallery_display_runtime_tests)
+    # Headless contract of the foundations components (issue #240): heading levels, the visually
+    # hidden text kept in the tree, and Stack parts, through the generated page.
+    add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_foundations_runtime_tests PRIVATE tessera_scene tessera_text_edit
+        tessera_animation)
+    target_include_directories(gallery_foundations_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_foundations_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_foundations_runtime COMMAND gallery_foundations_runtime_tests)
 
     # Smoke: one capture on any Vulkan device. No device: the tool prints its documented skip line.
     add_test(NAME gallery_capture
@@ -395,6 +418,14 @@ if (TESSERA_BUILD_TESTS)
             "display_${_theme}|--page display --theme instrument-${_theme_id} --width 640 --height 440")
     endforeach ()
     list(APPEND _gallery_cases "display_rtl|--page display --rtl --width 640 --height 440")
+    # The foundations page (issue #240): Heading, VisuallyHidden and Stack, per theme, plus
+    # the right-to-left mirror on the light theme.
+    foreach (_theme light dark high_contrast)
+        string(REPLACE "_" "-" _theme_id "${_theme}")
+        list(APPEND _gallery_cases
+            "foundations_${_theme}|--page foundations --theme instrument-${_theme_id} --width 520 --height 420")
+    endforeach ()
+    list(APPEND _gallery_cases "foundations_rtl|--page foundations --rtl --width 520 --height 420")
     # The looping Spinner and Skeleton at fixed times on the manual clock (issue #1068): 200 ms is a
     # quarter turn of the ring (800 ms linear), 600 ms the middle of the pulse (1200 ms alternate);
     # 0 ms is display_light itself. The dark theme at the quarter turn.
