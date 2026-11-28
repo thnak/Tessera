@@ -171,6 +171,15 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Linked dynamically from the operating system when X11 is found at configure time; not
   vendored or redistributed with Tessera.
 
+### libxkbcommon (system library)
+
+- Used by: `src/platform/linux/window_wayland_xkb.cpp` (Wayland keyboard keymap, text, Compose)
+- License: MIT (X11-style, per upstream COPYING)
+- Copyright: Daniel Stone, Ran Benita, Red Hat and other contributors
+- Upstream: https://github.com/xkbcommon/libxkbcommon
+- Linked dynamically from the operating system when found at configure time (Wayland builds
+  only); not vendored or redistributed with Tessera.
+
 ## Planned V1 dependencies
 
 | Component | License | Copyright / upstream |
