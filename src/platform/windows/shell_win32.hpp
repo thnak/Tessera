@@ -17,7 +17,9 @@
 #include "tessera/runtime/io_task_executor.hpp"
 
 #include <memory>
+#include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -39,6 +41,24 @@ namespace tessera::appfw {
 [[nodiscard]] std::unique_ptr<ShellBackend>
 create_win32_shell_backend(runtime::IoTaskExecutor& executor,
                            runtime::CompletionQueue& completions);
+
+// The URL form `ShellExecuteW` is given, or `std::nullopt` when the back end refuses it. This is
+// defence in depth under `LinkRouter`'s scheme policy, because `ShellExecuteW("open", ...)` also
+// runs an executable path and opens a `file:` URL: the text must be valid UTF-8 without a control
+// character, and must start with a scheme of at least two characters (so a drive path such as
+// `C:\x.exe` is never a scheme) that is not `file`.
+[[nodiscard]] std::optional<std::wstring> win32_open_url_wide(std::string_view url);
+
+// Opens one already-vetted URL in the system handler and reports whether the shell accepted it. It
+// blocks briefly, so it runs only on the I/O executor.
+using Win32UrlLauncher = bool (*)(const std::wstring& url);
+[[nodiscard]] bool win32_shell_execute_open(const std::wstring& url);
+
+// As above with the launcher named, which is how the contract tests run this back end without
+// starting a browser.
+[[nodiscard]] std::unique_ptr<ShellBackend>
+create_win32_shell_backend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions,
+                           Win32UrlLauncher launcher);
 
 // Section 3's external file drop, as the window's `WM_DROPFILES` handler sees it.
 //

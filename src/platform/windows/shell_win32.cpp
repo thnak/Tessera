@@ -24,6 +24,10 @@
 // exception that proves the rule: it arrives on the window's own thread, so the window's handler
 // only *copies the paths* and posts; it never opens a file.
 //
+// **External URLs** (issue #1040): `start_open_url` runs `ShellExecuteW` on the I/O executor behind
+// `win32_open_url_wide`'s refusal rules; the launcher is injectable so the contract tests never
+// start a browser.
+//
 // **Not in this slice**, named in docs/design/shell-module.md section 7: OLE drag-and-drop with a
 // drag image, clipboard files/URIs, the menu bar and tray, global shortcuts, and the Linux back
 // end.
@@ -65,7 +69,8 @@ namespace {
                              shell_capability_bit(ShellCapability::FileSave) |
                              shell_capability_bit(ShellCapability::FolderPick) |
                              shell_capability_bit(ShellCapability::MenuBar) |
-                             shell_capability_bit(ShellCapability::Tray);
+                             shell_capability_bit(ShellCapability::Tray) |
+                             shell_capability_bit(ShellCapability::OpenUrl);
     // Nothing in V1 asks the user for a shell permission, so every supported capability is
     // permitted. The two masks stay separate because a later permission model fills `permissioned`
     // in.
@@ -79,9 +84,11 @@ namespace {
 // dialog is modal to the app, not to a window, and the clipboard is process-wide).
 class Win32ShellBackend final : public ShellBackend {
 public:
-    Win32ShellBackend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions)
+    Win32ShellBackend(runtime::IoTaskExecutor& executor, runtime::CompletionQueue& completions,
+                      Win32UrlLauncher launcher)
         : executor_(&executor),
           completions_(&completions),
+          launcher_(launcher),
           clipboard_(hal::create_native_clipboard()) {}
 
     Win32ShellBackend(const Win32ShellBackend&) = delete;
@@ -162,6 +169,35 @@ public:
         return executor_->post(std::move(task));
     }
 
+    // The external form of `a href`. Runs on the I/O executor because `ShellExecuteW` can block on
+    // a slow handler; a refused URL completes as a failure rather than reaching the shell.
+    bool start_open_url(std::string url, runtime::CancellationToken token,
+                        OpenUrlCompletion on_done) override {
+        if (token.cancelled()) {
+            return true;
+        }
+        const std::optional<std::wstring> wide = win32_open_url_wide(url);
+        runtime::CompletionQueue* completions = completions_;
+        const Win32UrlLauncher launcher = launcher_;
+        auto slot = std::make_shared<bool>(false);
+        runtime::IoTask task;
+        task.work = [wide, launcher, token, slot]() {
+            if (!wide.has_value() || token.cancelled()) {
+                return;
+            }
+            *slot = launcher(*wide);
+        };
+        task.completion = [slot, on_done = std::move(on_done), token, completions]() {
+            if (token.cancelled()) {
+                return;
+            }
+            const bool ok = *slot;
+            completions->post(runtime::CompletionPriority::Visible,
+                              [on_done = std::move(on_done), ok]() { on_done(ok); });
+        };
+        return executor_->post(std::move(task));
+    }
+
     // Section 5: the dialog is modal to the app and runs on the I/O executor, so the UI thread
     // keeps pumping. `shell_win32_dialogs.cpp` owns the COM half.
     bool start_dialog(DialogRequest request, runtime::CancellationToken token,
@@ -194,12 +230,76 @@ public:
 private:
     runtime::IoTaskExecutor* executor_ = nullptr;
     runtime::CompletionQueue* completions_ = nullptr;
+    Win32UrlLauncher launcher_ = nullptr;
     std::unique_ptr<hal::Clipboard> clipboard_;
 };
 
 std::unique_ptr<ShellBackend> create_win32_shell_backend(runtime::IoTaskExecutor& executor,
+                                                         runtime::CompletionQueue& completions,
+                                                         Win32UrlLauncher launcher) {
+    return std::make_unique<Win32ShellBackend>(executor, completions, launcher);
+}
+
+std::unique_ptr<ShellBackend> create_win32_shell_backend(runtime::IoTaskExecutor& executor,
                                                          runtime::CompletionQueue& completions) {
-    return std::make_unique<Win32ShellBackend>(executor, completions);
+    return create_win32_shell_backend(executor, completions, &win32_shell_execute_open);
+}
+
+// --- external URLs -------------------------------------------------------------------------------
+
+std::optional<std::wstring> win32_open_url_wide(std::string_view url) {
+    constexpr auto is_alpha = [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z');
+    };
+    for (const char c : url) {
+        if (static_cast<unsigned char>(c) < 0x20 || c == 0x7F) {
+            return std::nullopt;
+        }
+    }
+    std::size_t colon = 0;
+    while (colon < url.size() && url[colon] != ':') {
+        const char c = url[colon];
+        const bool ok = is_alpha(c) ||
+                        (colon > 0 && ((c >= '0' && c <= '9') || c == '+' || c == '-' || c == '.'));
+        if (!ok) {
+            return std::nullopt;
+        }
+        ++colon;
+    }
+    if (colon < 2 || colon + 1 >= url.size()) {
+        return std::nullopt;
+    }
+    std::string scheme(url.substr(0, colon));
+    for (char& c : scheme) {
+        c = static_cast<char>(c >= 'A' && c <= 'Z' ? c - 'A' + 'a' : c);
+    }
+    if (scheme == "file") {
+        return std::nullopt;
+    }
+    const int needed = ::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, url.data(),
+                                             static_cast<int>(url.size()), nullptr, 0);
+    if (needed <= 0) {
+        return std::nullopt;
+    }
+    std::wstring wide(static_cast<std::size_t>(needed), L'\0');
+    if (::MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, url.data(),
+                              static_cast<int>(url.size()), wide.data(), needed) <= 0) {
+        return std::nullopt;
+    }
+    return wide;
+}
+
+bool win32_shell_execute_open(const std::wstring& url) {
+    // ShellExecute asks for COM on the calling thread; an I/O worker has not initialised it.
+    const HRESULT com =
+        ::CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
+    const HINSTANCE result =
+        ::ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
+    if (SUCCEEDED(com)) {
+        ::CoUninitialize();
+    }
+    // The documented success threshold: a value above 32 is an instance handle.
+    return reinterpret_cast<INT_PTR>(result) > 32;
 }
 
 // --- section 3's external file drop, as `WM_DROPFILES` reports it -------------------------------
