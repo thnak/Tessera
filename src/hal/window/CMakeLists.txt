@@ -217,6 +217,9 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_shell.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_output.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_seat.cpp
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_text_input.cpp
+            # The pre-edit state machine is shared with the X11 IME (same normalized contract).
+            ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_ime_composition.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_input_translation.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_key_repeat.cpp
             ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_cursor.cpp
@@ -238,6 +241,13 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
                 ${TESSERA_TABLET_V2_SOURCE} ${TESSERA_CURSOR_SHAPE_SOURCE})
             target_compile_definitions(tessera_hal_window PRIVATE
                 TESSERA_HAS_WAYLAND_CURSOR_SHAPE=1)
+        endif()
+        if (EXISTS "${TESSERA_TEXT_INPUT_XML}")
+            tessera_add_wayland_client_protocol(
+                "${TESSERA_TEXT_INPUT_XML}" text-input-unstable-v3
+                TESSERA_TEXT_INPUT_HEADER TESSERA_TEXT_INPUT_SOURCE)
+            target_sources(tessera_hal_window PRIVATE ${TESSERA_TEXT_INPUT_SOURCE})
+            target_compile_definitions(tessera_hal_window PRIVATE TESSERA_HAS_WAYLAND_TEXT_INPUT=1)
         endif()
         target_include_directories(tessera_hal_window PRIVATE
             ${TESSERA_WAYLAND_GENERATED_DIR}

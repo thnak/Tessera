@@ -91,6 +91,36 @@ void apply_block_child_style(YGNodeRef node, const style::ComputedStyle& style) 
     }
 }
 
+ParentFill parent_fill_of(YGNodeRef parent, const style::ComputedStyle& style) {
+    if (is_keyword(style.find("display"), "block")) {
+        return ParentFill::Block;
+    }
+    const YGFlexDirection direction = YGNodeStyleGetFlexDirection(parent);
+    const bool column =
+        direction == YGFlexDirectionColumn || direction == YGFlexDirectionColumnReverse;
+    if (column && YGNodeStyleGetDisplay(parent) == YGDisplayFlex &&
+        YGNodeStyleGetAlignItems(parent) == YGAlignStretch) {
+        return ParentFill::FlexColumn;
+    }
+    return ParentFill::None;
+}
+
+void apply_parent_fill_style(YGNodeRef node, const style::ComputedStyle& style, ParentFill fill) {
+    if (fill == ParentFill::Block) {
+        apply_block_child_style(node, style);
+        return;
+    }
+    if (fill != ParentFill::FlexColumn || !contains_inline_size(style) || !has_auto_width(style)) {
+        return;
+    }
+    // The zero is for a shrink-to-fit box; a stretched flex item takes the column's width. A child
+    // whose own `align-self` is not auto or stretch stays shrink-to-fit.
+    const YGAlign self = YGNodeStyleGetAlignSelf(node);
+    if (self == YGAlignAuto || self == YGAlignStretch) {
+        YGNodeStyleSetWidthAuto(node);
+    }
+}
+
 float root_auto_margin_offset(YGNodeRef root, float available_width) {
     const bool auto_left = is_auto(YGNodeStyleGetMargin(root, YGEdgeLeft));
     const bool auto_right = is_auto(YGNodeStyleGetMargin(root, YGEdgeRight));

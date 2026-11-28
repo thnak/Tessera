@@ -78,8 +78,10 @@ int main() {
     ui::Node* volume = find_slider(root, "volume");
     ui::Node* free_slider = find_slider(root, "free");
     ui::Node* off = find_slider(root, "off");
-    check(volume != nullptr && free_slider != nullptr && off != nullptr, "three sliders exist");
-    if (volume == nullptr || free_slider == nullptr || off == nullptr) {
+    ui::Node* alias = find_slider(root, "alias");
+    check(volume != nullptr && free_slider != nullptr && off != nullptr && alias != nullptr,
+          "four sliders exist");
+    if (volume == nullptr || free_slider == nullptr || off == nullptr || alias == nullptr) {
         return 1;
     }
     check(aria(*volume, "aria-valuenow") == "2", "a controlled slider shows the caller's value");
@@ -93,6 +95,12 @@ int main() {
     check(has_text(root, "3"), "onChange(3) wrote the parent's state");
     check(aria(*volume, "aria-valuenow") == "3" || aria(*volume, "aria-valuenow") == "2",
           "the controlled slider follows the caller");
+
+    check(aria(*alias, "aria-valuenow") == "6", "the html alias shows its value");
+    press(*alias, ui::key::kArrowRight);
+    host.update();
+    check(has_text(root, "7"), "the html alias onChange(v) wrote the parent's state");
+    check(aria(*alias, "aria-valuenow") == "7", "the html alias is controlled");
 
     press(*free_slider, ui::key::kEnd);
     host.update();

@@ -1,7 +1,7 @@
 # Store and i18n shims v1 (`zustand`, `react-i18next`, `i18next`)
 
-Status: draft; coverage tables, typings and diagnostics are implemented, the lowering of the pending
-names is #1045 (store) and #1046 (i18n). Issue #550, ADR-058 section 5 step 3. Rationale:
+Status: draft; coverage tables, typings and diagnostics are implemented; the front end of the store
+shim (#1045) and the i18n lowering (#1046) are implemented, the generated C++ store service is not. Issue #550, ADR-058 section 5 step 3. Rationale:
 [`design/store-i18n-shims.md`](../design/store-i18n-shims.md). Package layout, the coverage-table format
 and the `TESSERA_SHIM_*` diagnostics are those of [`router-shim-v1.md`](router-shim-v1.md) sections 1 and 2.
 
@@ -21,17 +21,21 @@ the TSX subset (`TESSERA_JSX_SUBSET_IMPORT`).
 
 ## 2. Status of this version
 
-Every covered name is **pending**: the import is recognised, and using it is
-`TESSERA_SHIM_PENDING` with the form to write meanwhile. Nothing is emulated.
+Each name is **supported** (lowers today), **pending** (recognised; using it is
+`TESSERA_SHIM_PENDING` with the form to write meanwhile) or **unsupported**. Nothing is emulated.
+The `react-i18next`/`i18next` names of section 4 are **supported** (#1046). `create` is supported by the
+front end only: the lowering to IR is complete, the C++ class of the generated store service is not
+(design: [`store-i18n-shims.md`](../design/store-i18n-shims.md), "Store service"), so a project that
+compiles a store needs that class until #1102 lands.
 
 ## 3. `zustand` coverage table
 
 | Name | Status | Form | Lowering |
 |---|---|---|---|
-| `create` | pending (#1045) | `create<T>()((set, get) => ({ ... }))`, curried, `T` a record type; state fields and action fields | a generated store service over `Observable<T>` |
-| the hook `useX(selector)` | pending (#1045) | selector is `(s) => s.a.b`, a field path | render-time read of one field, dependency known at compile time |
-| `set(partial)`, `set((s) => partial)` | pending (#1045) | inside an action | record update on the observable |
-| `get()` | pending (#1045) | inside an action | read of the observable |
+| `create` | supported, front end (#1045) | `create<T>()((set, get) => ({ ... }))`, curried, `T` a record type; state fields and action fields | a generated store service over `Observable<T>` |
+| the hook `useX(selector)` | supported, front end (#1045) | selector is `(s) => s.a.b`, a field path | render-time read of one field, dependency known at compile time |
+| `set(partial)`, `set((s) => partial)` | supported, front end (#1045) | inside an action | record update on the observable |
+| `get()` | supported, front end (#1045) | inside an action | read of the observable |
 | `createStore`, `useStore` | unsupported | use `create` | none |
 | `shallow`, `useShallow` | unsupported | selectors compare by value | none |
 | `persist`, `devtools`, `immer`, `subscribeWithSelector` (any other export) | unsupported | Storage service; devtools protocol; none | none |
@@ -40,15 +44,46 @@ Every covered name is **pending**: the import is recognised, and using it is
 
 | Name | Status | Form | Lowering |
 |---|---|---|---|
-| `useTranslation` | pending (#1046) | `const { t } = useTranslation();`, no namespace argument | binds `t` to the locale service |
-| `t(key, values)` | pending (#1046) | `key` a string literal found in the catalog; `values` an object of scalars; `count` selects the plural | catalog read depending on the locale epoch; `{{name}}` is ICU `{name}` |
-| `changeLanguage(tag)` | pending (#1046) | a string; handler or effect only | `LocaleService::set_requests` as a service call |
+| `useTranslation` | supported | `const { t } = useTranslation();` (a rename `{ t: tr }` is fine), no namespace argument, once per component | binds the built-in `LocaleService` and reads its `epoch_changed` observable |
+| `t(key, values)` | supported | `key` a string literal; `values` an object literal of numbers and strings; `count` selects the plural; while rendering | the IR `message` expression ([`ir-v1-expr.md`](ir-v1-expr.md) section 4, [`message-format.md`](../design/message-format.md) section 5) depending on the locale epoch; `{{name}}` is ICU `{name}` |
+| `changeLanguage(tag)` | supported | one string; handler or effect only | `LocaleService::change_language` (`set_requests({tag})`) as a service call |
 | `Trans`, `withTranslation` | unsupported | `t()` with values | none |
 | `I18nextProvider`, `initReactI18next` | unsupported | the app root configures the service | none |
 | `init`, `use`, `createInstance` | unsupported | catalog is a build input (i18n-v1); plugins do not run (ADR-024) | none |
 
-A non-literal key, a missing catalog key and a namespace-prefixed key are `TESSERA_SHIM_FORM` once the
-lowering lands.
+A non-literal key, a namespace-prefixed key (`ns:key`), an empty key, a third argument (a default value or
+options), a values argument that is not an object literal of numbers and strings (a boolean, a nested
+object, a duplicate name), `t` or `changeLanguage` used as a value, `t` inside a handler or an effect,
+`changeLanguage` while rendering, an argument to `useTranslation` (a namespace), a pattern other than
+`{ t }` (`i18n`), and any of it inside a custom hook are `TESSERA_SHIM_FORM`.
+
+### 4.1 What the pass writes
+
+The shim pass (`shim_i18n.cpp`) rewrites each component that uses `t` or `changeLanguage` into ordinary
+subset code, so the rules, lowering and codegen see no new syntax except one call spelling:
+
+```tsx
+const i18nLocaleService = useService<LocaleService>();                  // built-in service, no manifest
+const i18nLocaleEpoch = useObservable(i18nLocaleService.epoch_changed); // only when `t` is used
+tesseraMessage("greeting", i18nLocaleEpoch, { name })                   // lowered to the IR `message`
+i18nLocaleService.change_language("fr")                                 // a `callService` action
+```
+
+`LocaleService` is a built-in interface like `RouterService` (`builtin_services.hpp`): `change_language`
+is the method, `epoch_changed` an `Observable<int>` that advances exactly when `LocaleService::epoch()`
+does. A locale change therefore marks the epoch's dirty bit and every `t` read of the component
+re-renders once; an unchanged request advances nothing and schedules nothing. The generated C++ reads
+`LocaleService::message(service, key, {args})`: catalog lookup through the fallback chain, then the ICU
+MessageFormat engine, and the visible key on a miss, a malformed pattern or a read before attach.
+
+### 4.2 Not covered yet
+
+- **Catalog membership.** The key is only checked to be a literal: the compiler has no catalog input
+  (catalogs are compiled to C++, i18n-v1 section 8.1), so a key missing from the catalog is a visible key
+  at run time and an unused-key finding of the catalog build, not a compile error.
+- **CLDR plural rules.** The built-in table of `message-format.md` section 3 decides the plural category; a language outside it has only `other` until the ICU data pack is wired in.
+- **The designer preview** shows the key of a message (the evaluator has no catalog).
+- `t` in a handler or an effect, `i18n.changeLanguage` from the hook's result, `i18n.language`, `Trans`.
 
 ## 5. Package manifest examples
 
@@ -58,7 +93,11 @@ and the `^` caret form are those of [`package-manifest-v1.md`](package-manifest-
 ## 6. Tests
 
 `tests/unit/shim_router_tests.cpp` (`test_the_coverage_table_diagnostics`) has one case per status for
-each package: `create` and `t` and `useTranslation` are pending, `persist`, `Trans` and `init` are
-unsupported, with the hint naming the replacement. The port-check class table lists the three
-specifiers as class B (`tools/port-check/port_check_tests.cpp`). Tests per covered API arrive with the
-lowering (#1045, #1046).
+each package: `persist`, `Trans` and `init` are unsupported, with the hint naming
+the replacement. The port-check class table lists the three specifiers as class B
+(`tools/port-check/port_check_tests.cpp`). `tests/unit/shim_i18n_tests.cpp` has one test per covered
+i18n API (`useTranslation`, `t` with values and `count`, aliases, `changeLanguage` in a handler and an
+effect, the IR validation, the evaluator and the generated base) and one case per rejected form;
+`codegen_i18n_tsx_runtime` compiles the generated base and switches a real `LocaleService`'s language.
+`tests/unit/shim_store_tests.cpp` covers the store declaration, both selector forms, the lowering to a
+service requirement and an observable, and every rejected form.

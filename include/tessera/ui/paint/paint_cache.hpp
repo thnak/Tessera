@@ -404,8 +404,7 @@ public:
     [[nodiscard]] PaintCacheStats stats() const;
 
     // Forwards every call to `target` and records it. Pops are forwarded but not recorded: the
-    // record stores pushed_transform/pushed_clip instead, so a replay can put the node's children
-    // between the prefix and the pops.
+    // record stores pushed_transform/pushed_clip instead, so a replay can nest the node's children.
     class Recorder final : public PaintSink {
     public:
         explicit Recorder(PaintSink& target, bool record_pops = false);
@@ -438,6 +437,7 @@ public:
         void draw_text(const TextDraw& run) override;
         void draw_vector(const VectorDraw& draw) override;
         void draw_image(const ImageDraw& draw) override;
+        void draw_texture(const TextureDraw& draw) override;
         void draw_backdrop(const BackdropDraw& draw) override;
 
         // Returns the captured record. The recorder must not be reused afterwards.

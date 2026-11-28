@@ -7,15 +7,22 @@
 //   navigate("/orders")                  ->  navigate.push("/orders")
 //   navigate(path, { replace: true })    ->  navigate.replace(path)
 //   navigate(-1)                         ->  navigate.back()
+//   <Link to="/orders">x</Link>          ->  <a href="/orders">x</a>     (also NavLink)
+//
+// The zustand `create` half lives in shim_store.cpp.
 //
 // The rewritten module is ordinary subset code: the service rules check the call (handler or effect
 // only, never while rendering), lowering emits the usual `callService` action and code generation
 // the typed accessor, so the shim adds no IR kind and no run-time cost.
 
+#include "shim_i18n.hpp"
+#include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <algorithm>
+#include <iterator>
+#include <map>
 #include <memory>
 #include <set>
 #include <string>
@@ -37,7 +44,12 @@ public:
 
     void run() {
         check_imports();
-        if (navigate_local_.empty()) {
+        shim::rewrite_i18n(module_, sink_, i18n_);
+        if (!create_local_.empty()) {
+            shim::extract_stores(module_, create_local_, sink_);
+            shim::rewrite_store_hooks(module_, sink_);
+        }
+        if (navigate_local_.empty() && link_locals_.empty()) {
             return;
         }
         for (ModuleItem& item : module_.items) {
@@ -77,7 +89,18 @@ private:
             if (package == "react-router-dom" || package == "react-router") {
                 if (row->name == shim::kNavigateHook) {
                     navigate_local_ = std::string(name.local());
+                } else if (row->name == "Link" || row->name == "NavLink") {
+                    link_locals_[std::string(name.local())] = std::string(row->name);
                 }
+            } else if (package == "zustand" && row->name == shim::kCreate) {
+                create_local_ = std::string(name.local());
+            }
+            if (package == shim::kReactI18nextPackage && row->name == shim::kUseTranslation) {
+                i18n_.use_translation = std::string(name.local());
+            } else if (package == shim::kI18nextPackage && row->name == shim::kTranslate) {
+                i18n_.t = std::string(name.local());
+            } else if (package == shim::kI18nextPackage && row->name == shim::kChangeLanguage) {
+                i18n_.change_language = std::string(name.local());
             }
             break;
         case shim::Status::Pending:
@@ -130,9 +153,6 @@ private:
             call.type_args.push_back(std::move(type));
             navigate_names_.insert(statement.names.front());
         }
-        if (navigate_names_.empty()) {
-            return;
-        }
         for (Statement& statement : item.body) {
             if (statement.init) {
                 rewrite_expr(*statement.init);
@@ -146,7 +166,72 @@ private:
         }
     }
 
+    // `<Link to="/p">` and `<NavLink to="/p">` become the `a href` of ADR-059 group B, so the
+    // internal path goes through `LinkRouter` (one behaviour for both spellings). Only what the
+    // anchor can honor is accepted; a router-only attribute is reported, never dropped.
+    void rewrite_link(JsxNode& node, const std::string& imported) {
+        static constexpr std::string_view kRouterOnly[] = {
+            "replace",       "state", "relative", "reloadDocument", "preventScrollReset",
+            "viewTransition"};
+        static constexpr std::string_view kActiveState[] = {"end", "caseSensitive"};
+        JsxAttribute* to = nullptr;
+        bool ok = true;
+        for (JsxAttribute& attribute : node.attributes) {
+            const bool router_only =
+                std::ranges::find(kRouterOnly, attribute.name) != std::end(kRouterOnly);
+            const bool active_state =
+                std::ranges::find(kActiveState, attribute.name) != std::end(kActiveState);
+            const bool callback_value =
+                attribute.kind == JsxAttrKind::Expression && attribute.expr &&
+                attribute.expr->kind == ExprKind::Arrow &&
+                (attribute.name == "className" || attribute.name == "style");
+            if (attribute.name == "to") {
+                to = &attribute;
+            } else if (router_only) {
+                sink_.error(kForm,
+                            "`" + attribute.name + "` of `" + imported + "` has no equivalent",
+                            attribute.span,
+                            "an internal link is a push; use navigate(path, { replace: true }) "
+                            "from a handler for replace");
+                ok = false;
+            } else if (active_state || callback_value) {
+                sink_.error(kForm,
+                            "the active state of `NavLink` (`" + attribute.name +
+                                "`) has no equivalent yet",
+                            attribute.span,
+                            "write a plain string className, or compare the route yourself");
+                ok = false;
+            }
+        }
+        const bool literal = to != nullptr && (to->kind == JsxAttrKind::String ||
+                                               (to->kind == JsxAttrKind::Expression && to->expr &&
+                                                to->expr->kind == ExprKind::String));
+        if (!literal) {
+            sink_.error(kForm, "`" + imported + "` takes `to` as a static string path",
+                        node.tag_span,
+                        "write to=\"/path\"; a computed path is a View with onClick={() => "
+                        "navigate(...)}");
+            ok = false;
+        }
+        if (!ok) {
+            return;
+        }
+        if (to->kind == JsxAttrKind::Expression) {
+            to->string_value = to->expr->text;
+            to->expr.reset();
+            to->kind = JsxAttrKind::String;
+        }
+        to->name = "href";
+        node.tag = "a";
+    }
+
     void rewrite_jsx(JsxNode& node) {
+        if (node.kind == JsxKind::Element) {
+            const auto link = link_locals_.find(node.tag);
+            if (link != link_locals_.end()) {
+                rewrite_link(node, link->second);
+            }
+        }
         for (JsxAttribute& attribute : node.attributes) {
             if (attribute.expr) {
                 rewrite_expr(*attribute.expr);
@@ -271,7 +356,10 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     std::string navigate_local_;
+    std::string create_local_;
+    shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;
+    std::map<std::string, std::string> link_locals_; // local name -> Link or NavLink
 };
 
 } // namespace

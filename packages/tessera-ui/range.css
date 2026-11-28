@@ -43,6 +43,11 @@
   background-color: var(--surface-raised);
 }
 
+.tsl-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
 .trng:hover .trng-thumb {
   opacity: 0.92;
 }

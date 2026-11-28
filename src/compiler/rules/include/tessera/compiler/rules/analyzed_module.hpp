@@ -4,7 +4,9 @@
 
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/rules/component_analysis.hpp"
+#include "tessera/compiler/services/manifest_types.hpp"
 
+#include <deque>
 #include <vector>
 
 namespace tessera::compiler::rules {
@@ -17,6 +19,10 @@ struct AnalyzedModule {
     // rejected one is a diagnostic and contributes no entry. Contexts are module facts, not
     // component facts: the provider tree walk and every consumer read them.
     std::vector<ContextInfo> contexts;
+    // The service interfaces of the module's zustand-shim stores (store_service.hpp), one per
+    // `Module::stores` entry. A deque so the `ServiceUseInfo::decl` pointers into it survive the
+    // move of this result.
+    std::deque<services::ManifestService> store_services;
     std::vector<jsx::Diagnostic> diagnostics;
 
     [[nodiscard]] bool has_errors() const;

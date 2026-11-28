@@ -129,7 +129,8 @@ ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
 }
 
 // Controls in page order: checkboxes 0-2 (terms, newsletter, locked), radios 3-5 (Free, Team,
-// Enterprise), ranges 6-7 (Volume, Brightness), summaries 8-9 (Shipping open, Returns closed).
+// Enterprise), ranges 6-9 (Volume, Brightness, Level controlled, Frozen disabled), summaries 10-11
+// (Shipping open, Returns closed).
 enum Index {
     kTerms,
     kNews,
@@ -139,6 +140,8 @@ enum Index {
     kEnterprise,
     kVolume,
     kBrightness,
+    kLevel,
+    kFrozen,
     kShipping,
     kReturns
 };
@@ -206,16 +209,16 @@ struct Fixture {
 
 int main() {
     Fixture f;
-    check(f.controls.size() == 10, "ten controls: " + std::to_string(f.controls.size()));
+    check(f.controls.size() == 12, "twelve controls: " + std::to_string(f.controls.size()));
     check(f.bars.size() == 6, "six progress and meter bars: " + std::to_string(f.bars.size()));
-    if (f.controls.size() != 10 || f.bars.size() != 6) {
+    if (f.controls.size() != 12 || f.bars.size() != 6) {
         return 1;
     }
     for (std::size_t i = 0; i < f.controls.size(); ++i) {
-        const std::string_view want = i < 3   ? "checkbox"
-                                      : i < 6 ? "radio"
-                                      : i < 8 ? "slider"
-                                              : "button";
+        const std::string_view want = i < 3    ? "checkbox"
+                                      : i < 6  ? "radio"
+                                      : i < 10 ? "slider"
+                                               : "button";
         check(f.at(i).role() == want,
               "control " + std::to_string(i) + " is a " + std::string(want));
         check(aria(f.at(i), "aria-label") != "<absent>" && !aria(f.at(i), "aria-label").empty(),
@@ -265,6 +268,17 @@ int main() {
     check(aria(f.at(kBrightness), "aria-valuenow") == "10" &&
               aria(f.at(kBrightness), "aria-valuemax") == "10",
           "Brightness starts at its max");
+
+    // Controlled range (#1072): `value` showed, the key reaches the page through `onChange(v)`, and
+    // the disabled one reports it.
+    check(aria(f.at(kLevel), "aria-valuenow") == "3",
+          "the controlled range shows the page's level");
+    f.router.focus_manager().request_focus(&f.at(kLevel));
+    f.press(key::kArrowRight);
+    check(aria(f.at(kLevel), "aria-valuenow") == "4", "ArrowRight wrote level 4 back to the page");
+    check(aria(f.at(kFrozen), "aria-valuenow") == "7" &&
+              aria(f.at(kFrozen), "aria-disabled") == "true",
+          "the disabled range shows its value and reports aria-disabled");
 
     // Progress and meter: the bounds and value are exposed, and they are not focusable.
     check(aria(*f.bars[0], "aria-valuenow") == "25" && aria(*f.bars[0], "aria-valuemax") == "100",

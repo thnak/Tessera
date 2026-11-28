@@ -16,6 +16,7 @@
 
 #pragma once
 
+#include "layout_style.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
@@ -60,8 +61,8 @@ struct RetainedNode {
     // derived facts below. Zero means "never built" (the digest maps zero to one, so a real digest
     // is never zero).
     std::uint64_t style_digest = 0;
-    // The parent's `display: block`, which decides `apply_block_child_style`.
-    bool block_parent = false;
+    // How the parent sizes this node's inline axis, which decides `apply_parent_fill_style`.
+    detail::ParentFill parent_fill = detail::ParentFill::None;
 
     // How this node is measured. A change is the only reason to touch the measure function, which
     // Yoga forbids on a node with children.
@@ -71,7 +72,8 @@ struct RetainedNode {
     // no computed-style map at all.
     bool grid = false;
     bool display_none = false;
-    bool block = false;
+    // How this node sizes its own children (the next level's `parent_fill`).
+    detail::ParentFill child_fill = detail::ParentFill::None;
     bool rtl = false;
     bool sizes_to_content = false;
     // CSS `order`, read once per style application instead of once per child per frame.
@@ -135,7 +137,7 @@ struct RetainedNode {
     std::uint64_t visited = 0;
     // `LayoutInput::subtree_signature` of the input this node's subtree was last synced from (zero:
     // unsigned or never synced). An input that arrives with the same signature, the same
-    // `block_parent` and an unchanged viewport is the subtree already in the tree, so the pass
+    // `parent_fill` and an unchanged viewport is the subtree already in the tree, so the pass
     // does not walk it.
     std::uint64_t subtree_signature = 0;
 };

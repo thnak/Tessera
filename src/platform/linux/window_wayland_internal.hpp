@@ -22,6 +22,7 @@
 
 #include "window_wayland_output.hpp"
 #include "window_wayland_seat.hpp"
+#include "window_wayland_text_input.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -114,6 +115,17 @@ public:
         return seat_;
     }
 
+    // The IME (zwp_text_input_v3); inert when the compositor does not advertise it.
+    [[nodiscard]] WaylandTextInput& text_input() noexcept {
+        return text_input_;
+    }
+
+    // Installs the application's queue on every input producer (seat and IME).
+    void set_input_queue(ui::InputQueue* queue) noexcept {
+        seat_.set_queue(queue);
+        text_input_.set_queue(queue);
+    }
+
     // Destroys the role stack and the globals in the documented teardown order (toplevel,
     // xdg_surface, wl_surface, compositor, wm_base, registry). Safe to call twice and safe on a
     // partially created stack.
@@ -138,6 +150,7 @@ private:
     xdg_toplevel* toplevel_ = nullptr;
     WaylandOutputs outputs_;
     WaylandSeat seat_;
+    WaylandTextInput text_input_;
     // The configure sequence being collected: xdg_toplevel.configure fills it, the following
     // xdg_surface.configure acks and publishes it into `state_`.
     WaylandConfigureState pending_;

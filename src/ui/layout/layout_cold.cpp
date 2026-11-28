@@ -24,10 +24,12 @@ namespace tessera::ui::layout::detail {
 namespace {
 
 using detail::apply_block_auto_margin_fill;
-using detail::apply_block_child_style;
+using detail::apply_parent_fill_style;
 using detail::apply_root_min_height;
 using detail::apply_style;
 using detail::is_keyword;
+using detail::parent_fill_of;
+using detail::ParentFill;
 using detail::root_auto_margin_offset;
 using detail::with_element_font_size;
 using style::ComputedStyle;
@@ -73,12 +75,11 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
                      text::TextMeasureCache& cache,
                      std::vector<std::unique_ptr<MeasureContext>>& measure_contexts,
                      std::vector<std::unique_ptr<GridContext>>& grid_contexts, bool as_grid_item,
-                     bool block_parent = false) {
+                     ParentFill parent_fill = ParentFill::None) {
     YGNodeRef node = YGNodeNewWithConfig(unrounded_config());
     apply_style(node, input.style, with_element_font_size(viewport, input.style));
-    if (block_parent) {
-        apply_block_child_style(node, input.style); // `margin: 0 auto` fill, no shrink (issue #611)
-    }
+    // Block: `margin: 0 auto` fill, no shrink (issue #611); flex column: stretch (issue #1028).
+    apply_parent_fill_style(node, input.style, parent_fill);
     if (as_grid_item) {
         // The grid engine already positions the item's border box and folds the margins into the
         // track sizes, so a root that re-applied them would double-count.
@@ -110,12 +111,12 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
     std::vector<std::size_t> order;
     std::vector<int> keys;
     const bool permuted = child_layout_order(input, order, keys);
+    const ParentFill child_fill = parent_fill_of(node, input.style);
     for (std::size_t i = 0; i < input.children.size(); ++i) {
         const std::size_t index = permuted ? order[i] : i;
         YGNodeInsertChild(node,
                           build_tree(input.children[index], viewport, cache, measure_contexts,
-                                     grid_contexts, false,
-                                     is_keyword(input.style.find("display"), "block")),
+                                     grid_contexts, false, child_fill),
                           i);
     }
     return node;

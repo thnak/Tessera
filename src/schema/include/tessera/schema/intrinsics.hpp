@@ -189,6 +189,9 @@ struct LibraryAttr {
     std::string_view rename;
     std::string_view ts_type;
     std::string_view suggestion;
+    // A callback attribute that carries one scalar (`onChange` of a range: `int`): the type an
+    // unannotated arrow parameter takes on the lowered component reference (#1072).
+    std::string_view callback_param = {};
 };
 
 // A tag (and, for `input`, a `type` literal) that resolves to a library component instead of an
@@ -201,6 +204,10 @@ struct LibraryLowering {
     std::string_view component;
     std::string_view import_path;
     std::span<const LibraryAttr> attrs;
+    // When the attribute `controlled_when` is written, the lowering also sets the boolean prop
+    // `controlled_prop` (a controlled `Range`: `value` implies `controlled`, #1072).
+    std::string_view controlled_when = {};
+    std::string_view controlled_prop = {};
 };
 
 struct DomType {

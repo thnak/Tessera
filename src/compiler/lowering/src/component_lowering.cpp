@@ -27,14 +27,18 @@ bool is_event_name(std::string_view name) {
     return name.size() > 2 && name[0] == 'o' && name[1] == 'n' && name[2] >= 'A' && name[2] <= 'Z';
 }
 
+// `implied_param` is the scalar type of an unannotated arrow parameter, known only for a callback
+// attribute of a library-lowered tag (`input type="range"` `onChange`, #1072).
 bool lower_component_event(NodeState& state, std::string_view name, const jsx::Expr& value,
-                           jsx::Span span, ir::Node& node) {
+                           jsx::Span span, ir::Node& node, std::string_view implied_param = {}) {
     if (value.kind == jsx::ExprKind::Arrow) {
         // The callee's prop types are not known here, so the one payload an arrow may take is
         // a scalar the caller annotates (`(v: int) => ...`, #1069); it must match the prop's
         // `callback<T>`, which the generated binding checks.
         std::vector<ir::Param> params;
-        if (value.params.size() > 1 || (value.params.size() == 1 &&
+        const bool implied = !implied_param.empty() && value.params.size() == 1 &&
+                             (value.param_types.empty() || !value.param_types[0]);
+        if (value.params.size() > 1 || (value.params.size() == 1 && !implied &&
                                         (value.param_types.size() != 1 || !value.param_types[0]))) {
             fail_node(state, "TESSERA_IR_UNSUPPORTED",
                       "a callback prop of a component reference takes no parameter, or one "
@@ -42,7 +46,9 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
                       span, "write `(v: int) => ...`");
             return false;
         }
-        if (value.params.size() == 1) {
+        if (implied) {
+            params.push_back(ir::Param{value.params[0], std::string(implied_param)});
+        } else if (value.params.size() == 1) {
             const std::optional<std::string> type = lower_written_type(*value.param_types[0]);
             if (!type || (*type != "int" && *type != "float" && *type != "bool")) {
                 fail_node(state, "TESSERA_IR_UNSUPPORTED",
@@ -130,7 +136,7 @@ bool check_prop_value(NodeState& state, const jsx::Expr& value, jsx::Span span) 
 }
 
 bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& value,
-                      jsx::Span span, ir::Node& node) {
+                      jsx::Span span, ir::Node& node, std::string_view implied_param = {}) {
     if (name == "children") {
         // Section 3.4: the slot is not an attribute; the caller writes it between the tags.
         fail_node(state, "TESSERA_IR_SLOT",
@@ -139,7 +145,7 @@ bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& 
         return false;
     }
     if (is_event_name(name)) {
-        return lower_component_event(state, name, value, span, node);
+        return lower_component_event(state, name, value, span, node, implied_param);
     }
     if (name == "key") {
         ir::ExprPtr key = lower_node_expression(state, value);
@@ -346,6 +352,7 @@ bool lower_component_attributes(NodeState& state, const jsx::JsxNode& element,
                                 const ElementInfo& info, ir::Node& node) {
     for (const jsx::JsxAttribute& attribute : element.attributes) {
         std::string_view name = attribute.name;
+        std::string_view implied_param;
         if (info.library != nullptr && attribute.kind != jsx::JsxAttrKind::Spread) {
             const std::optional<std::string_view> renamed =
                 library_attribute_name(state, info, attribute);
@@ -356,6 +363,11 @@ bool lower_component_attributes(NodeState& state, const jsx::JsxNode& element,
                 continue;
             }
             name = *renamed;
+            for (const schema::LibraryAttr& row : info.library->attrs) {
+                if (row.name == attribute.name) {
+                    implied_param = row.callback_param;
+                }
+            }
         }
         switch (attribute.kind) {
         case jsx::JsxAttrKind::Spread:
@@ -380,11 +392,17 @@ bool lower_component_attributes(NodeState& state, const jsx::JsxNode& element,
                           attribute.span);
                 return false;
             }
-            if (!apply_expression(state, name, *attribute.expr, attribute.span, node)) {
+            if (!apply_expression(state, name, *attribute.expr, attribute.span, node,
+                                  implied_param)) {
                 return false;
             }
             break;
         }
+    }
+    // A written `value` makes the lowered `Range` controlled (#1072).
+    if (info.library != nullptr && !info.library->controlled_when.empty() &&
+        node.props.count(std::string(info.library->controlled_when)) == 1) {
+        node.props[std::string(info.library->controlled_prop)] = ir::make_literal(true);
     }
     if (info.library != nullptr && info.library->tag == "details") {
         return lower_details_summary(state, element, node);

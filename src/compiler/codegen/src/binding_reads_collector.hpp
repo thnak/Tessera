@@ -23,6 +23,8 @@ public:
     // A null expression is malformed IR; it reads everything rather than nothing.
     void add(const ir::Expr* expr);
     void add_ref_id(const std::string& id);
+    // A catalog message depends on the locale epoch observable; all cells when there is none.
+    void add_locale_epoch();
     [[nodiscard]] ReadSet finish() const;
 
 private:

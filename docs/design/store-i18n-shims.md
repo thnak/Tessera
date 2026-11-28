@@ -59,17 +59,52 @@ The shim maps names to those and does not run i18next:
   `createInstance`, namespaces) is outside the table: the catalog is a build input and the app root
   configures the service in C++.
 
-This also needs two things Tessera does not have: an IR expression that reads a catalog message (the
-IR has no text-from-catalog kind) and the ICU MessageFormat slice of #195 (i18n-v1 section 2 is
-designed, not built). So `useTranslation`, `t` and `changeLanguage` are **pending** (#1046).
+The lowering needed two things Tessera did not have, and #1046 added both: the ICU MessageFormat slice of
+#195 (`i18n_message_format.hpp`) and an IR expression that reads a catalog message (`message`,
+[`ir-v1-expr.md`](../specs/ir-v1-expr.md) section 4; both landed in farm 31). The reactivity is not new machinery: the shim pass
+binds the built-in `LocaleService` and a `useObservable` read of its `epoch_changed` observable, and the
+`message` read depends on that observable (the read collector adds its bit), so the existing observable
+bit and `schedule_update()` repaint every `t` of the component once per locale change. `useTranslation`, `t` and
+`changeLanguage` are **supported**; what is not covered is listed in the spec
+([`store-i18n-shims-v1.md`](../specs/store-i18n-shims-v1.md) section 4.2).
+
+## Store service (#1045, front-end half)
+
+The shim pass (`src/compiler/analyzer/src/shim_store.cpp`) validates a module-level
+`const useCart = create<Cart>()(...)`, moves it out of the module items into `Module::stores`
+(`jsx/store_decl.hpp`) and rewrites the hook calls of the same file:
+
+| Written | Becomes |
+|---|---|
+| `const count = useCart((s) => s.count)` | `const store_cart = useService<CartStore>();` once, `const store_cart_state = useObservable(store_cart.state);` once, `const count = store_cart_state.count;` |
+| `const add = useCart((s) => s.add)` | the binding is dropped and `add(2)` becomes `store_cart.add(2)`; a bare `onClick={add}` of a parameterless action becomes `() => store_cart.add()`; no subscription |
+
+The service `CartStore` is derived, not listed in `ui/services.json`: one observable `state` of the
+record type and one `void` method per action (`rules/store_service.hpp`), visible to
+`useService` like the built-in router service. The rules, the IR and the evaluator see only
+service calls and `obs::` reads; **one dirty bit per store** (see
+[`observable-render-read.md`](observable-render-read.md) section 4), so a selector that reads one
+field still re-runs bindings that read any field of the store.
+
+Accepted `create` form: curried, `T` a record alias of the same file, the initializer an arrow
+returning one object literal; a field is a literal (or a literal object/array), an action is an arrow
+with plain-typed parameters whose body is a sequence of `set(partial)` / `set((s) => partial)` calls
+reading the state, the parameters and `get()`. Anything else is `TESSERA_SHIM_FORM`. A selector is a
+field path (`s.a.b`) or a whole action; the whole state, a computed selector, a store hook in a
+handler, an effect or a custom hook is `TESSERA_SHIM_FORM`.
+
+Not in this slice, tracked in the follow-up issue: the **C++ store service** (the class named by
+`tessera::store::CartStore` in `tessera_store/CartStore.hpp`: an `Observable<Cart>` seeded with the
+initial values and one method per action applying the `set` partials) needs an IR `stores` list,
+codegen and the evaluator seeding (`ir-v1.md` change); and a store used from another file than the
+one that declares it (the import must resolve to the store declaration).
 
 ## What this slice ships
 
 The coverage tables, the typed packages (`packages/zustand`, `packages/react-i18next`,
 `packages/i18next`), the import checks (`TESSERA_SHIM_PENDING` and `TESSERA_SHIM_UNSUPPORTED` with the
-form to use now), the port-check rows (class B), and the tests of each rejected form. The lowering of
-the covered APIs is #1045 and #1046; neither needs a new engine, but both need the observable read and,
-for i18n, the catalog-read IR expression and the MessageFormat slice.
+form to use now), the port-check rows (class B), and the tests of each rejected form. The i18n lowering
+landed with #1046 (section above); the store lowering is #1045 and needs the observable read.
 
 ## Open
 

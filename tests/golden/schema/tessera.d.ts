@@ -473,7 +473,7 @@ export interface buttonProps extends ButtonProps {
   type?: "button" | "submit" | "reset";
 }
 
-export interface inputProps extends Omit<TextInputProps, "defaultValue"> {
+export interface inputProps extends Omit<TextInputProps, "defaultValue" | "value" | "onChange"> {
   type?: "text" | "checkbox" | "radio" | "range" | "password" | "email" | "tel" | "url" | "search" | "number";
   autoComplete?: string;
   checked?: boolean;
@@ -481,6 +481,8 @@ export interface inputProps extends Omit<TextInputProps, "defaultValue"> {
   min?: number;
   max?: number;
   step?: number;
+  value?: string | number;
+  onChange?: ((e: TextChangeEvent) => void) | ((value: number) => void);
 }
 
 export interface textareaProps extends TextAreaProps {
