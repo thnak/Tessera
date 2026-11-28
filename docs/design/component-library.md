@@ -61,7 +61,7 @@ goldens, `gallery_tags_runtime` for keyboard and pointer through the real `Input
 | Component | Over | Look and contract |
 |---|---|---|
 | `Checkbox`, `Radio` | the `checkbox`/`radio` contract of the primitives (controlled `checked`/`selected`) | `checkbox.css`, `radio.css` (#240) |
-| `Range` | restates `primitives/Slider` (the primitive's value is not readable by children, #1072); controlled with `controlled` + `value` + `onChange(value: int)`, `disabled` | `range.css`: `slider`, keys, drag, fill and thumb by flex-grow |
+| `Range` | composes `primitives/Slider` controlled (the value lives in `Range` so the fill and thumb in the slot read it, #1072); controlled with `controlled` + `value` + `onChange(value: int)`, `disabled`; `input type="range"` with `value` sets `controlled` | `range.css`: `slider`, keys, drag, fill and thumb by flex-grow |
 | `ProgressBar`, `Meter` | composes `primitives/Progress` | `progress.css`: `progressbar` semantics; `Meter` colors the fill good/warn/bad against `low`, `high`, `optimum` |
 | `Details` | restates `primitives/Disclosure` (a component cannot forward `{children}` into another's slot) | `disclosure.css`: summary `button` with `aria-expanded`, body `display: none` while closed |
 

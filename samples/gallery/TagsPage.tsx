@@ -19,6 +19,7 @@ export function TagsPage() {
   const [terms, setTerms] = useState<boolean>(false);
   const [news, setNews] = useState<boolean>(true);
   const [plan, setPlan] = useState<int>(1);
+  const [level, setLevel] = useState<int>(3);
   return (
     <View className="g-page">
       <Text className="g-title">input, progress, meter, details</Text>
@@ -55,6 +56,15 @@ export function TagsPage() {
       </View>
       <input type="range" min={0} max={100} step={5} defaultValue={40} aria-label="Volume" />
       <input type="range" min={0} max={10} defaultValue={10} aria-label="Brightness" />
+      <input
+        type="range"
+        min={0}
+        max={10}
+        value={level}
+        aria-label="Level"
+        onChange={(v) => setLevel(v)}
+      />
+      <input type="range" min={0} max={10} value={7} disabled aria-label="Frozen" />
       <progress value={25} max={100} aria-label="Upload" />
       <progress value={70} max={100} aria-label="Download" />
       <progress value={100} max={100} aria-label="Done" />
@@ -69,7 +79,7 @@ export function TagsPage() {
         <summary>Returns</summary>
         <Text>Thirty days, unused.</Text>
       </details>
-      <Text className="g-note">Plan {plan}</Text>
+      <Text className="g-note">Plan {plan}, level {level}</Text>
     </View>
   );
 }

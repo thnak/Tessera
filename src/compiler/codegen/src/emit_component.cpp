@@ -162,14 +162,10 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line(member_name(env.id) + " = \"t\" + std::to_string(node_id_base_) + \"-\" + \"" +
                     env.name + "\";");
     }
-    if (has_props) {
-        // The declared props of every owned instance are assigned before any child build() runs, so
-        // the callee's build reads its prop members (docs/specs/component-model-v1.md section 3).
-        writer.line("apply_props();");
-    }
     // A state whose initial reads a prop starts at the caller's value: the member initializer ran
     // at construction, before the owner's apply_props() wrote the prop (issue #1055). Seeded once,
-    // so a rebuild never resets the state.
+    // so a rebuild never resets the state. It is seeded before this component's own apply_props()
+    // so a child instance whose prop reads the state gets the seeded value (#1072).
     for (const ir::State& state : component.state) {
         if (!state.initial || !reads_prop(*state.initial)) {
             continue;
@@ -184,6 +180,11 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         writer.line(member_name(state.id) + " = " + initial.text + ";");
         --writer.indent;
         writer.line("}");
+    }
+    if (has_props) {
+        // The declared props of every owned instance are assigned before any child build() runs, so
+        // the callee's build reads its prop members (docs/specs/component-model-v1.md section 3).
+        writer.line("apply_props();");
     }
     // Seed the form controller and resolve the Field props before any slot content is built.
     emit_form_build_calls(writer, forms);

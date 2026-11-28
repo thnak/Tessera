@@ -488,12 +488,12 @@
               "suggestion": "form and validation belong to library `Form`/`Field`"
             },
             {
-              "name": "value",
-              "suggestion": "the checked state is `checked`; a submitted value is a form rule"
-            },
-            {
               "name": "autoFocus",
               "suggestion": "use `autoFocus` on a focusable `View`"
+            },
+            {
+              "name": "value",
+              "suggestion": "the checked state is `checked`; a submitted value is a form rule"
             },
             {
               "name": "defaultChecked",
@@ -535,12 +535,12 @@
               "suggestion": "form and validation belong to library `Form`/`Field`"
             },
             {
-              "name": "value",
-              "suggestion": "the checked state is `checked`; a submitted value is a form rule"
-            },
-            {
               "name": "autoFocus",
               "suggestion": "use `autoFocus` on a focusable `View`"
+            },
+            {
+              "name": "value",
+              "suggestion": "the checked state is `checked`; a submitted value is a form rule"
             },
             {
               "name": "defaultChecked",
@@ -586,10 +586,6 @@
               "suggestion": "form and validation belong to library `Form`/`Field`"
             },
             {
-              "name": "value",
-              "suggestion": "the checked state is `checked`; a submitted value is a form rule"
-            },
-            {
               "name": "autoFocus",
               "suggestion": "use `autoFocus` on a focusable `View`"
             },
@@ -598,8 +594,12 @@
               "rename": "disabled"
             },
             {
+              "name": "value",
+              "rename": "value"
+            },
+            {
               "name": "onChange",
-              "suggestion": "the library `Range` takes `onChange(value: int)` as a component prop; the html alias for a controlled range is tracked in #1072"
+              "rename": "onChange"
             }
           ],
           "component": "Range",

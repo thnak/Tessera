@@ -4362,12 +4362,16 @@ prop packages/tessera-ui/primitives/Radio.tsx Radio.onSelect
 
 component packages/tessera-ui/primitives/Slider.tsx Slider
 prop packages/tessera-ui/primitives/Slider.tsx Slider.children
+prop packages/tessera-ui/primitives/Slider.tsx Slider.className
+prop packages/tessera-ui/primitives/Slider.tsx Slider.controlled
 prop packages/tessera-ui/primitives/Slider.tsx Slider.defaultValue
 prop packages/tessera-ui/primitives/Slider.tsx Slider.disabled
 prop packages/tessera-ui/primitives/Slider.tsx Slider.label
 prop packages/tessera-ui/primitives/Slider.tsx Slider.max
 prop packages/tessera-ui/primitives/Slider.tsx Slider.min
+prop packages/tessera-ui/primitives/Slider.tsx Slider.onChange
 prop packages/tessera-ui/primitives/Slider.tsx Slider.step
+prop packages/tessera-ui/primitives/Slider.tsx Slider.value
 
 component packages/tessera-ui/primitives/TextFieldState.tsx TextFieldState
 prop packages/tessera-ui/primitives/TextFieldState.tsx TextFieldState.defaultValue

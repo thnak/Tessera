@@ -7,6 +7,15 @@
 // `aria-disabled` (#1051); the runtime then skips the node for focus and input, like the styled
 // controls, so the handlers carry no guard of their own.
 //
+// Uncontrolled by default: the value starts at `defaultValue`. With `controlled` the caller owns it:
+// the slider shows `value` and every change goes out through `onChange(value: int)` (a scalar
+// callback prop, component-model-v1.md section 3, #1069), which is also called uncontrolled. It is
+// called only when the value changes, before the slider's own state moves (a handler's statements
+// run in order and the current value is read from that state). A styled component composes it
+// controlled: it keeps the value in its own state, so its children (a fill, a thumb) can read it
+// (#1072). `className` styles the slider node itself; the node also carries `tsl-disabled` or
+// `tsl-enabled` so a styled component can dim a disabled slider.
+//
 // Pointer drag (issue #982, on #532): `onSizeChange` stores the track width, a press starts a drag
 // and every move while it lasts maps the node-local `e.x` to a fraction of that width, snapped to
 // `step` and clamped to `[min, max]`. A press captures its pointer implicitly, so `e.x` going below
@@ -20,7 +29,11 @@ export type SliderProps = {
   max?: int;
   step?: int;
   defaultValue?: int;
+  value?: int;
+  controlled?: boolean;
   disabled?: boolean;
+  className?: string;
+  onChange?: (value: int) => void;
   children: Children;
 };
 
@@ -30,55 +43,66 @@ export function Slider({
   max = 100,
   step = 1,
   defaultValue = 0,
+  value = 0,
+  controlled = false,
   disabled = false,
+  className = "",
+  onChange,
   children,
 }: SliderProps) {
-  const [value, setValue] = useState<int>(defaultValue);
+  const [own, setOwn] = useState<int>(defaultValue);
   const [width, setWidth] = useState<float>(0);
   const [dragging, setDragging] = useState<boolean>(false);
+  const current = clamp(controlled ? value : own, min, max);
   return (
     <View
       role="slider"
       tabIndex={0}
       aria-label={label}
       aria-disabled={disabled}
-      aria-valuenow={value}
+      aria-valuenow={current}
       aria-valuemin={min}
       aria-valuemax={max}
+      className={`${className} ${disabled ? "tsl-disabled" : "tsl-enabled"}`}
       onSizeChange={(e: SizeChangeEvent) => setWidth(e.width)}
       onPointerDown={(e: PointerEvent) => {
         setDragging(true);
-        width > 0 &&
-          setValue(
-            clamp(
-              min + toInt(
-                round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
-              ) * step,
-              min,
-              max
-            )
-          );
+        const next = clamp(
+          min + toInt(
+            round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
+          ) * step,
+          min,
+          max
+        );
+        width > 0 && next !== current && onChange(next);
+        width > 0 && setOwn(next);
       }}
-      onPointerMove={(e: PointerEvent) =>
-        dragging &&
-          width > 0 &&
-          setValue(
-            clamp(
-              min + toInt(
-                round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
-              ) * step,
-              min,
-              max
-            )
-          )}
+      onPointerMove={(e: PointerEvent) => {
+        const next = clamp(
+          min + toInt(
+            round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
+          ) * step,
+          min,
+          max
+        );
+        dragging && width > 0 && next !== current && onChange(next);
+        dragging && width > 0 && setOwn(next);
+      }}
       onPointerUp={() => setDragging(false)}
       onKeyDown={(e: KeyEvent) => {
-        (e.key === "ArrowRight" || e.key === "ArrowUp") && setValue(clamp(value + step, min, max));
-        (e.key === "ArrowLeft" || e.key === "ArrowDown") && setValue(clamp(value - step, min, max));
-        e.key === "PageUp" && setValue(clamp(value + step * 10, min, max));
-        e.key === "PageDown" && setValue(clamp(value - step * 10, min, max));
-        e.key === "Home" && setValue(min);
-        e.key === "End" && setValue(max);
+        const next = e.key === "ArrowRight" ||
+          e.key === "ArrowUp" ? clamp(current + step, min, max) : e.key === "ArrowLeft" ||
+          e.key === "ArrowDown" ? clamp(current - step, min, max) : e.key === "PageUp" ? clamp(
+            current + step * 10,
+            min,
+            max
+          ) : e.key === "PageDown" ? clamp(
+            current - step * 10,
+            min,
+            max
+          ) : e.key === "Home" ? min : e.key === "End" ? max : current;
+        next !== current && onChange(next);
+        setOwn(next);
       }}
     >
       {children}
