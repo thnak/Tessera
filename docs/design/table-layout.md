@@ -114,9 +114,16 @@ earlier cell. A strip another one covers entirely is not painted, and the rest a
 first, so a partial overlap shows the winner. The table is never recorded in the per-node paint cache
 (its lines come after its children, like a mask) and the retained draw list holds them as ops.
 
-What this does not do: `border-style: hidden` suppressing a whole boundary, row, row-group and column
-borders (only the cells' and the table's own are resolved), and the corner join of unequal widths
-(a corner belongs to whichever strip is painted last).
+**Hidden, rows and corners** (#1073). A `border-style: hidden` edge is a segment with no width that
+beats every other border and paints nothing; it covers whatever it spans along its line, so it
+removes the whole boundary (the other side's border included). Rows and row groups take part
+with their own boxes, in the CSS source order: cell, row, row group, table (a wider row border wins
+over a cell border, an equal one loses to the cell). A vertical strip runs the full height of its box,
+so at a join of unequal widths the corner belongs to the wider border (strips are painted weakest
+first). Layout still overlaps cells by their own borders only, so a row border wider than its cells'
+borders paints over the cell padding instead of pushing the cells.
+
+What this does not do: column and column-group borders (a `col` has no box to paint on).
 
 ## 5. Captions, boxes and direction
 
@@ -162,9 +169,11 @@ The aliases inject `role="table"`, `"row"`, `"cell"`, `"columnheader"` and, on `
 | `rowgroup` | filler | Group | `TableRow` |
 
 The snapshot lists the nodes in tree order with their laid-out rectangles, and `aria-colspan`/
-`aria-rowspan` stay on the node as attributes. A row header is written `role="rowheader"` (the
-`scope` attribute itself is still rejected); the AT-SPI role numbers are those of `atspi-constants.h`.
-The table interfaces (row and column counts and indices) are not modelled yet.
+`aria-rowspan` stay on the node as attributes. A row header is `<th scope="row">` or
+`role="rowheader"`: `scope="row"` injects the role unless the author wrote one, `col`, `colgroup`,
+`rowgroup` and `auto` keep the column header, and any other value is `TESSERA_JSX_SUBSET_HTML_ATTR`.
+The AT-SPI role numbers are those of `atspi-constants.h`. The table interfaces (row and column
+counts and indices) are not modelled yet.
 
 ## 7. Tests
 
@@ -172,15 +181,18 @@ The table interfaces (row and column counts and indices) are not modelled yet.
 |---|---|
 | `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
 | `table_gap` | baseline alignment of cells (#1049) |
-| `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged |
+| `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged, `hidden` removes a boundary, a row border takes part |
+| `lowering_inline_span` | `th scope` values and the rejection of an unknown one |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
 | `a11y_table`, `a11y_atspi_mapping`, `a11y_uia_mapping` | roles in the snapshot and the platform maps |
-| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption, baseline alignment, a bordered table with its caption outside, stray cells in an anonymous table) |
+| gallery `tables_light`/`tables_dark` | lavapipe goldens of a real page (a data table, spans, a collapsed table, a fixed table, a caption, baseline alignment, a bordered table with its caption outside, a row border with a hidden cell border and row headers, stray cells in an anonymous table) |
 
 ## 8. Not done
 
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
 wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
-with #1066. Tracked in #1049: `th scope` (still rejected; `role="rowheader"` works) and the AT-SPI/UIA
-table interfaces. Tracked in #1073: `border-style: hidden` and row/group/column borders in the collapse
-resolution, a table `height` that excludes the captions, and a percentage padding in the caption width.
+with #1066; `border-style: hidden`, row and row-group borders, the corner join and `th scope` landed
+with #1073 and #1049. Still open: the AT-SPI/UIA table interfaces (counts, indices and spans need
+fields on `A11yNode` and the platform bridges, tracked in #1092); a table `height` that excludes the
+captions and a percentage padding in the caption width (both need the wrapper's size before Yoga
+resolves the leaf, so they need a seam change); column and column-group borders; all three tracked in #1093.

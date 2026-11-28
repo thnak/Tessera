@@ -907,9 +907,28 @@
           "rename": "aria-rowspan"
         },
         {
-          "kind": "reject",
+          "kind": "valueMap",
           "name": "scope",
-          "suggestion": "row headers are not modelled; `th` is a column header"
+          "note": "must be a string literal; `row` is `role=\"rowheader\"`",
+          "suggestion": "write scope=\"row\", \"col\", \"rowgroup\" or \"colgroup\"",
+          "values": [
+            {
+              "value": "col"
+            },
+            {
+              "replacement": "rowheader",
+              "value": "row"
+            },
+            {
+              "value": "colgroup"
+            },
+            {
+              "value": "rowgroup"
+            },
+            {
+              "value": "auto"
+            }
+          ]
         }
       ],
       "inject": [
@@ -918,7 +937,7 @@
           "value": "columnheader"
         }
       ],
-      "note": "as `td`, bold and centred by the user-agent sheet; `scope` is rejected",
+      "note": "as `td`, bold and centred by the user-agent sheet; `scope=\"row\"` is a row header",
       "status": "mapped",
       "tag": "th",
       "target": "View"
