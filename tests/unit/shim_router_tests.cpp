@@ -234,13 +234,10 @@ void test_the_coverage_table_diagnostics() {
                 "TESSERA_SHIM_PENDING");
     expect_code("zustand middleware", with("import { persist } from \"zustand\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
-    expect_code("useTranslation", with("import { useTranslation } from \"react-i18next\";"),
-                "TESSERA_SHIM_PENDING");
     expect_code("Trans", with("import { Trans } from \"react-i18next\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("i18next init", with("import { init } from \"i18next\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
-    expect_code("i18next t", with("import { t } from \"i18next\";"), "TESSERA_SHIM_PENDING");
 
     // The message names the supported form, never just "not supported".
     const ShimFile wrapper(with("import { BrowserRouter } from \"react-router-dom\";"));

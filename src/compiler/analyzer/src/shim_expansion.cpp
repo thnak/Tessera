@@ -13,6 +13,7 @@
 // only, never while rendering), lowering emits the usual `callService` action and code generation
 // the typed accessor, so the shim adds no IR kind and no run-time cost.
 
+#include "shim_i18n.hpp"
 #include "shim_table.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
@@ -40,6 +41,7 @@ public:
 
     void run() {
         check_imports();
+        shim::rewrite_i18n(module_, sink_, i18n_);
         if (navigate_local_.empty() && link_locals_.empty()) {
             return;
         }
@@ -83,6 +85,13 @@ private:
                 } else if (row->name == "Link" || row->name == "NavLink") {
                     link_locals_[std::string(name.local())] = std::string(row->name);
                 }
+            }
+            if (package == shim::kReactI18nextPackage && row->name == shim::kUseTranslation) {
+                i18n_.use_translation = std::string(name.local());
+            } else if (package == shim::kI18nextPackage && row->name == shim::kTranslate) {
+                i18n_.t = std::string(name.local());
+            } else if (package == shim::kI18nextPackage && row->name == shim::kChangeLanguage) {
+                i18n_.change_language = std::string(name.local());
             }
             break;
         case shim::Status::Pending:
@@ -338,6 +347,7 @@ private:
     Module& module_;
     DiagnosticSink& sink_;
     std::string navigate_local_;
+    shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;
     std::map<std::string, std::string> link_locals_; // local name -> Link or NavLink
 };

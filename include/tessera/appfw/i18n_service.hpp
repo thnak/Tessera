@@ -37,9 +37,11 @@
 #include "tessera/appfw/i18n_catalog.hpp"
 #include "tessera/appfw/i18n_locale.hpp"
 #include "tessera/appfw/observable.hpp"
+#include "tessera/appfw/service_id.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <cstdint>
+#include <initializer_list>
 #include <span>
 #include <string>
 #include <string_view>
@@ -76,6 +78,10 @@ struct I18nServiceConfig {
 // is part of the scheduler's state.
 class LocaleService {
 public:
+    // The registry id of the generated-code binding (`useService<LocaleService>()`, the
+    // `react-i18next` shim of docs/specs/store-i18n-shims-v1.md section 4).
+    static constexpr ServiceId kServiceId = service_id("tessera.locale");
+
     LocaleService(I18nServiceConfig config, ui::UpdateScheduler& scheduler);
 
     LocaleService(const LocaleService&) = delete;
@@ -95,6 +101,18 @@ public:
     [[nodiscard]] std::string_view window_override() const noexcept {
         return window_override_;
     }
+
+    // The shim entry (`changeLanguage(tag)`): the app-level request list becomes just `tag`. Same
+    // contract as `set_requests`; the snake_case spelling is the manifest's method name.
+    bool change_language(std::string_view tag);
+
+    // The formatted message for `id` in the current locale: catalog lookup through the fallback
+    // chain, then ICU MessageFormat with `args`. A miss or a malformed pattern returns the visible
+    // key, as `text` does. A null `service` (a component read before attach) also returns `id`.
+    // Generated code calls this form, with the braced argument list as one full-expression so the
+    // argument views outlive the call.
+    [[nodiscard]] static std::string message(const LocaleService* service, std::string_view id,
+                                             std::initializer_list<MessageArgument> args);
 
     // The message for `id` in the current locale, through the catalog's fallback chain. A miss
     // returns the visible key and records a bounded diagnostic - never empty text (section 8.1).
@@ -141,6 +159,12 @@ public:
         return changed_;
     }
 
+    // The locale epoch as an int observable: the dependency a generated `t()` read subscribes to
+    // (`useObservable(locale.epoch_changed)`). Advances exactly when `epoch()` does.
+    [[nodiscard]] Observable<int>& epoch_changed() noexcept {
+        return epoch_changed_;
+    }
+
 private:
     // The request list the table sees: the window override first (the most specific request the
     // spec defines), then the app-level list in the order the caller gave it.
@@ -165,6 +189,7 @@ private:
     // Constructed with the resolved snapshot, so the first value a subscriber sees is a supported
     // locale rather than an empty one.
     Observable<LocaleSnapshot> changed_;
+    Observable<int> epoch_changed_;
 };
 
 } // namespace tessera::appfw

@@ -141,6 +141,35 @@ void a_locale_change_leaves_the_request_list_intact() {
            "the app list's request list is still resolved the same way");
 }
 
+// The shim entry points of the `react-i18next` lowering (issue #1046): `change_language` is a
+// request-list change, `epoch_changed` an int observable that follows the epoch, and `message` the
+// formatted read generated code calls.
+void the_shim_entry_points_follow_the_epoch() {
+    Harness harness({"en"});
+    int notifications = 0;
+    auto subscription = harness.service.epoch_changed().subscribe(
+        [](void* context, const int&) { ++*static_cast<int*>(context); }, &notifications);
+    expect(harness.service.epoch_changed().get() == 0, "the epoch observable starts at the epoch");
+
+    expect(harness.service.change_language("de"), "a different language is a change");
+    harness.scheduler.flush();
+    expect(notifications == 1 && harness.service.epoch_changed().get() == 1 &&
+               harness.service.epoch() == 1,
+           "the epoch observable advances with the epoch and notifies once");
+    expect(LocaleService::message(&harness.service, "orders.title", {}) == "Bestellungen",
+           "message reads the current locale's text");
+
+    expect(!harness.service.change_language("de"), "the same language is not a change");
+    harness.scheduler.flush();
+    expect(notifications == 1, "an unchanged language notifies nothing");
+
+    expect(LocaleService::message(&harness.service, "no.such.key", {}) == "no.such.key",
+           "a missing key is the visible key");
+    expect(LocaleService::message(nullptr, "orders.title", {}) == "orders.title",
+           "a null service (before attach) is the visible key");
+    subscription.unsubscribe();
+}
+
 } // namespace
 
 int run_service_tests() {
@@ -153,6 +182,7 @@ int run_service_tests() {
     a_direction_flip_is_a_locale_change();
     the_snapshot_equality_is_the_resolved_locale();
     a_locale_change_leaves_the_request_list_intact();
+    the_shim_entry_points_follow_the_epoch();
     return g_failures - before;
 }
 

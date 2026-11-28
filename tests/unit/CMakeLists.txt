@@ -3841,6 +3841,16 @@ target_link_libraries(shim_router_tests PRIVATE tessera_lowering tessera_ir_eval
 
 add_test(NAME shim_router COMMAND shim_router_tests)
 
+# The `react-i18next`/`i18next` shim lowering (store-i18n-shims-v1.md sections 4 and 5, issue #1046):
+# `useTranslation`, `t` and `changeLanguage` to the built-in locale service and the IR `message`.
+add_executable(shim_i18n_tests
+    shim_i18n_tests.cpp)
+
+target_link_libraries(shim_i18n_tests PRIVATE
+    tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
+
+add_test(NAME shim_i18n COMMAND shim_i18n_tests)
+
 # `useObservable(svc.member)` from TSX (ADR-050 open question 6, docs/design/observable-render-read.md):
 # the rules, the lowering, the IR validation, the evaluator and the shape of the generated base.
 add_executable(observable_frontend_tests
