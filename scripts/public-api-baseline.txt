@@ -4041,6 +4041,9 @@ prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
 prop packages/tessera-ui/Details.tsx Details.summary
 
+component packages/tessera-ui/Divider.tsx Divider
+prop packages/tessera-ui/Divider.tsx Divider.vertical
+
 component packages/tessera-ui/Field.tsx Field
 prop packages/tessera-ui/Field.tsx Field.children
 prop packages/tessera-ui/Field.tsx Field.defaultValue
@@ -4058,6 +4061,10 @@ prop packages/tessera-ui/Form.tsx Form.children
 prop packages/tessera-ui/Form.tsx Form.initial
 prop packages/tessera-ui/Form.tsx Form.onSubmit
 prop packages/tessera-ui/Form.tsx Form.validate
+
+component packages/tessera-ui/Heading.tsx Heading
+prop packages/tessera-ui/Heading.tsx Heading.children
+prop packages/tessera-ui/Heading.tsx Heading.level
 
 component packages/tessera-ui/Icon.tsx Icon
 prop packages/tessera-ui/Icon.tsx Icon.label
@@ -4103,6 +4110,14 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.edges
 prop packages/tessera-ui/SafeArea.tsx SafeArea.minimum
 prop packages/tessera-ui/SafeArea.tsx SafeArea.mode
 prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
+
+component packages/tessera-ui/Spacer.tsx Spacer
+
+component packages/tessera-ui/Stack.tsx Stack
+prop packages/tessera-ui/Stack.tsx Stack.align
+prop packages/tessera-ui/Stack.tsx Stack.children
+prop packages/tessera-ui/Stack.tsx Stack.direction
+prop packages/tessera-ui/Stack.tsx Stack.gap
 
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked

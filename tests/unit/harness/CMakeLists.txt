@@ -119,6 +119,18 @@ target_link_libraries(new_project_tests PRIVATE tessera_generator)
 add_test(NAME new_project
     COMMAND new_project_tests ${CMAKE_CURRENT_BINARY_DIR}/new_project_tests-work)
 
+# Issue #1062: the `settings` template compiles through the codegen CLI (library staged as CMake
+# does). Skipped when cross-compiling, where the CLI is not a host tool.
+if (NOT CMAKE_CROSSCOMPILING AND TARGET tessera_codegen_cli)
+    add_executable(new_project_compile_tests
+        new_project_compile_tests.cpp)
+    target_link_libraries(new_project_compile_tests PRIVATE tessera_generator)
+    add_dependencies(new_project_compile_tests tessera_codegen_cli)
+    add_test(NAME new_project_compile
+        COMMAND new_project_compile_tests ${CMAKE_CURRENT_BINARY_DIR}/new_project_compile_tests-work
+                $<TARGET_FILE:tessera_codegen_cli> ${PROJECT_SOURCE_DIR}/packages)
+endif ()
+
 # Test-only fake HAL and the script runner/fake-HAL suites. `tessera_harness_testing` is built only
 # for tests: no shipping target links it, and `fake_hal.hpp` states that in its first paragraph.
 add_library(tessera_harness_testing STATIC
