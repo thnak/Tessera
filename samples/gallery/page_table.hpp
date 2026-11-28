@@ -67,15 +67,9 @@ template<typename Page> struct Scene {
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-<<<<<<< HEAD
-inline constexpr std::array<std::string_view, 15> kPageNames{
-    "buttons", "safe-area", "form",     "dash",    "swatch", "icons",       "lists",  "controls",
-    "tables",  "tags",      "settings", "display", "charts", "foundations", "widgets"};
-=======
-inline constexpr std::array<std::string_view, 14> kPageNames{
-    "buttons",  "safe-area", "form", "dash",     "swatch",  "icons",   "lists",
-    "controls", "tables",    "tags", "settings", "display", "widgets", "inputs"};
->>>>>>> worktree-agent-a1fe921fe400fe097
+inline constexpr std::array<std::string_view, 16> kPageNames{
+    "buttons", "safe-area", "form",     "dash",    "swatch", "icons",       "lists",   "controls",
+    "tables",  "tags",      "settings", "display", "charts", "foundations", "widgets", "inputs"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
