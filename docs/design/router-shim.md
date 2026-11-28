@@ -25,9 +25,9 @@ emulating a browser history:
 |---|---|
 | `navigate(to, { replace })` | `RouterService.push` / `replace`: the controller's request, committed at the frame boundary |
 | `navigate(-1)` | `RouterService.back`: the controller's back, in its section 10.1 priority |
-| `<Routes>`, `<Route>`, `<Outlet>` | the route table and a route-switched child (pending, #1044) |
-| `useParams`, `useLocation` | a render-time read of the route observable (pending, #1044) |
-| `<Link>`, `<NavLink>` | rewritten to `a href` (ADR-059 group B, #542): one behaviour for `a href` and `Link`; `NavLink` has no active state yet |
+| `<Routes>`, `<Route>` | a route-switched child over the pattern of the active route; `<Outlet>` is pending (#1118) |
+| `useLocation` | a render-time read of the route observables; `useParams` is pending (#1118) |
+| `<Link>`, `<NavLink>` | rewritten to `a href` (ADR-059 group B, #542): one behaviour for `a href` and `Link`; `NavLink` adds the active state (decision 8) |
 | `BrowserRouter` and the other providers | deleted: the app root provides the controller |
 
 ## Decisions
@@ -60,6 +60,20 @@ emulating a browser history:
    `navigate(2)` or a location object), `TESSERA_SHIM_PENDING` (in the table, lowering not landed, hint
    names the form to use now).
 
+7. **The app root owns the route table; `<Routes>` selects, it does not declare.** One `RouteTable`
+   and one `NavController` per window live in C++ (`navigation-v1.md` section 1, ADR-058 section 5),
+   which keeps deep links, restore, guards, typed params and the back stack in one place. A port's
+   `<Route path>` is therefore a reference to a table pattern, compared with the published pattern of
+   the active route (`RouterService::pattern()`), never a second declaration the compiler would have to
+   keep in step with C++. The cost is that a path with no table row is caught by the controller at run
+   time, not by the compiler; accepted, because the table is C++ the front end does not read.
+   Nesting and `Outlet` are left out until a layout slot exists (#1118).
+8. **`NavLink` is a `Link` plus a conditional class, folded at compile time.** `to` and `end` are
+   static, so the match (equal, or prefix at a `/` boundary) becomes an expression over the
+   `pathname` observable; there is no run-time matcher to test or to drift from react-router's rule.
+   Only `isActive` exists (no pending state: there is no route loader). A plain `NavLink` gets the
+   `active` class, because react-router ports style it by that name.
+
 ## Alternatives rejected
 
 - **A history API emulation** (`window.history`, hash routes): there is no DOM (ADR-058 class D) and
@@ -78,7 +92,9 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `Routes`/`Route`/`Outlet`, `useParams`/`useLocation`: #1044 remainder. The observable read has landed
-  (`observable-render-read.md`); what is left is a `RouterService` that exposes observables
-  (scalar `pathname`/`search`/`hash` for `useLocation`) and the route-table lowering for `Routes`.
+- `Outlet`/nested routes and `useParams` (#1119s): a layout slot, and a keyed or typed
+  param observable the service manifest can express.
+- Destructured arrow parameters (`({ isActive }) =>`) are not parsed, so the `NavLink` function is
+  written `(state) => state.isActive ? ...`; supporting the idiom is a parser change.
+- `aria-current="page"` on an active `NavLink`.
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.

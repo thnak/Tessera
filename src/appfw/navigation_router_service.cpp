@@ -54,6 +54,12 @@ std::string path_for(const RouteDef& route, const ParamMap& params) {
     return path.empty() ? "/" : path;
 }
 
+std::string initial_pattern(const NavController& controller) {
+    const NavEntry* entry = controller.active();
+    const RouteDef* route = entry == nullptr ? nullptr : controller.table().find(entry->route_id);
+    return route == nullptr ? std::string() : route->path;
+}
+
 std::string initial_path(const NavController& controller) {
     const NavEntry* entry = controller.active();
     const RouteDef* route = entry == nullptr ? nullptr : controller.table().find(entry->route_id);
@@ -67,6 +73,7 @@ NavRouterService::NavRouterService(NavController& controller, ui::UpdateSchedule
       pathname_(scheduler, initial_path(controller)),
       search_(scheduler, std::string()),
       hash_(scheduler, std::string()),
+      pattern_(scheduler, initial_pattern(controller)),
       route_subscription_(controller.route().subscribe(&NavRouterService::on_route, this)) {}
 
 void NavRouterService::on_route(void* context, const RouteSnapshot& snapshot) {
@@ -76,6 +83,7 @@ void NavRouterService::on_route(void* context, const RouteSnapshot& snapshot) {
 void NavRouterService::publish(const NavEntry& entry) {
     if (const RouteDef* route = controller_->table().find(entry.route_id); route != nullptr) {
         pathname_.set(path_for(*route, entry.params));
+        pattern_.set(route->path);
     }
 }
 
