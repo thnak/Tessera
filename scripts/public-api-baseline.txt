@@ -334,6 +334,7 @@ function include/tessera/appfw/net_url.hpp tessera::appfw::is_cleartext_scheme
 function include/tessera/appfw/net_url.hpp tessera::appfw::origin_of
 function include/tessera/appfw/net_url.hpp tessera::appfw::parse_url
 function include/tessera/appfw/net_url.hpp tessera::appfw::redacted_url
+function include/tessera/appfw/net_url.hpp tessera::appfw::resolve_reference
 function include/tessera/appfw/net_url.hpp tessera::appfw::url_string
 constant include/tessera/appfw/net_url.hpp tessera::appfw::kHttpDefaultPort
 constant include/tessera/appfw/net_url.hpp tessera::appfw::kHttpsDefaultPort
