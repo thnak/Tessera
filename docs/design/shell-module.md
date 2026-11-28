@@ -111,8 +111,12 @@ operation with no `begin`/`end` gate: it is not modal and several may be in flig
 (`appfw::LinkRouter`, an allow list that defaults to `https`, `http`, `mailto` and `tel`), because the shell cannot
 know whether `file:` is an attack or an app feature. `start_open_url` defaults to "refused", so a back end with no
 handler needs no code and the service reports `Unsupported`. `FakeShell` records the call and completes it on the
-next queue drain (`set_open_url_ok(false)` makes the platform fail it). No platform back end implements it yet
-(follow-up issue linked from #542), so the Win32 capability set does not claim `OpenUrl`.
+next queue drain (`set_open_url_ok(false)` makes the platform fail it). The Win32 back end implements it (issue #1040):
+`ShellExecuteW("open")` on the I/O executor, with COM initialised on the worker. Because that call would also
+run an executable path or open a `file:` URL, the back end keeps its own floor under the caller's policy
+(`win32_open_url_wide`): valid UTF-8, no control character, a scheme of at least two characters (so `C:\x.exe`
+is not one), and never `file`. A refused URL completes as a failure and never reaches the shell. The launcher is
+injectable, so `appfw_shell_win32` runs without a browser. Linux, Android and Wasm remain open on #1040.
 
 ## 6. The Win32 back end
 

@@ -589,6 +589,18 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_shell_tests PRIVATE tessera_appfw_shell tessera_runtime)
     add_test(NAME appfw_shell COMMAND appfw_shell_tests)
 
+    # The Win32 back end's external-URL path (issue #1040), with the launcher injected so no browser
+    # starts. Windows only: the back end does not exist elsewhere.
+    if (WIN32)
+        add_executable(appfw_shell_win32_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_shell_win32_tests.cpp)
+        target_include_directories(appfw_shell_win32_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/src/platform/windows)
+        target_link_libraries(appfw_shell_win32_tests PRIVATE
+            tessera_appfw_shell_win32 tessera_runtime)
+        add_test(NAME appfw_shell_win32 COMMAND appfw_shell_win32_tests)
+    endif()
+
     # `LinkRouter` (issue #542): internal href through NavController, external URL through the fake
     # shell, scheme policy. Deterministic like both suites it borrows fixtures from.
     add_executable(appfw_link_router_tests
