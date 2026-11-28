@@ -18,6 +18,8 @@
 
 #include "shim_i18n.hpp"
 #include "shim_location.hpp"
+#include "shim_navlink.hpp"
+#include "shim_routes.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
@@ -49,6 +51,7 @@ public:
         check_imports();
         shim::rewrite_i18n(module_, sink_, i18n_, catalog_);
         shim::rewrite_location(module_, sink_, location_local_);
+        shim::rewrite_routes(module_, sink_, route_locals_);
         if (!create_local_.empty()) {
             shim::extract_stores(module_, create_local_, sink_);
             shim::rewrite_store_hooks(module_, sink_);
@@ -93,6 +96,10 @@ private:
             if (package == "react-router-dom" || package == "react-router") {
                 if (row->name == shim::kNavigateHook) {
                     navigate_local_ = std::string(name.local());
+                } else if (row->name == "Routes") {
+                    route_locals_.routes = std::string(name.local());
+                } else if (row->name == "Route") {
+                    route_locals_.route = std::string(name.local());
                 } else if (row->name == "useLocation") {
                     location_local_ = std::string(name.local());
                 } else if (row->name == "Link" || row->name == "NavLink") {
@@ -167,8 +174,15 @@ private:
                 return navigate_names_.count(dependency.name) != 0;
             });
         }
+        uses_nav_path_ = false;
         if (item.returned) {
             rewrite_jsx(*item.returned);
+        }
+        if (uses_nav_path_) {
+            const Span span = item.returned->span;
+            std::vector<Statement> bindings = shim::navlink_bindings(span);
+            item.body.insert(item.body.begin(), std::make_move_iterator(bindings.begin()),
+                             std::make_move_iterator(bindings.end()));
         }
     }
 
@@ -179,16 +193,18 @@ private:
         static constexpr std::string_view kRouterOnly[] = {
             "replace",       "state", "relative", "reloadDocument", "preventScrollReset",
             "viewTransition"};
-        static constexpr std::string_view kActiveState[] = {"end", "caseSensitive"};
+        const bool nav = imported == "NavLink";
         JsxAttribute* to = nullptr;
         bool ok = true;
         for (JsxAttribute& attribute : node.attributes) {
             const bool router_only =
                 std::ranges::find(kRouterOnly, attribute.name) != std::end(kRouterOnly);
+            // A NavLink's `end` and function className/style are the active state, rewritten by
+            // shim_navlink.cpp; on a Link, and for `caseSensitive`, they have no meaning.
             const bool active_state =
-                std::ranges::find(kActiveState, attribute.name) != std::end(kActiveState);
+                attribute.name == "caseSensitive" || (!nav && attribute.name == "end");
             const bool callback_value =
-                attribute.kind == JsxAttrKind::Expression && attribute.expr &&
+                !nav && attribute.kind == JsxAttrKind::Expression && attribute.expr &&
                 attribute.expr->kind == ExprKind::Arrow &&
                 (attribute.name == "className" || attribute.name == "style");
             if (attribute.name == "to") {
@@ -201,11 +217,12 @@ private:
                             "from a handler for replace");
                 ok = false;
             } else if (active_state || callback_value) {
-                sink_.error(kForm,
-                            "the active state of `NavLink` (`" + attribute.name +
-                                "`) has no equivalent yet",
-                            attribute.span,
-                            "write a plain string className, or compare the route yourself");
+                sink_.error(
+                    kForm, "`" + attribute.name + "` of `" + imported + "` has no equivalent",
+                    attribute.span,
+                    nav ? "the match compares the published pathname as written; `caseSensitive` "
+                          "has no switch"
+                        : "only a NavLink has an active state");
                 ok = false;
             }
         }
@@ -226,6 +243,19 @@ private:
             to->string_value = to->expr->text;
             to->expr.reset();
             to->kind = JsxAttrKind::String;
+        }
+        if (nav) {
+            // A failed rewrite leaves the element a NavLink, as every other rejected form does.
+            if (!shim::rewrite_navlink_state(node, sink_, to->string_value)) {
+                return;
+            }
+            uses_nav_path_ = true;
+            to = nullptr; // the rewrite may have reallocated the attributes
+            for (JsxAttribute& attribute : node.attributes) {
+                if (attribute.name == "to") {
+                    to = &attribute;
+                }
+            }
         }
         to->name = "href";
         node.tag = "a";
@@ -364,6 +394,8 @@ private:
     std::string navigate_local_;
     std::string location_local_;
     std::string create_local_;
+    shim::RouteLocals route_locals_;
+    bool uses_nav_path_ = false; // the component being rewritten holds a NavLink
     const std::set<std::string>* catalog_;
     shim::I18nLocals i18n_;
     std::set<std::string> navigate_names_;

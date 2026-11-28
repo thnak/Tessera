@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: MIT
+
+// Small AST constructors shared by the shim rewrites that synthesise expressions
+// (shim_location.cpp, shim_routes.cpp). The spans are the span of the construct being replaced, so
+// a diagnostic on a synthesised node still points at the author's source.
+#pragma once
+
+#include "tessera/compiler/jsx/module_ast.hpp"
+
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace tessera::compiler::jsx::shim {
+
+[[nodiscard]] inline ExprPtr make_identifier(std::string name, const Span& span) {
+    auto expr = std::make_unique<Expr>();
+    expr->kind = ExprKind::Identifier;
+    expr->span = span;
+    expr->text = std::move(name);
+    return expr;
+}
+
+[[nodiscard]] inline ExprPtr make_call(std::string callee, const Span& span) {
+    auto call = std::make_unique<Expr>();
+    call->kind = ExprKind::Call;
+    call->span = span;
+    call->height = 3;
+    call->operands.push_back(make_identifier(std::move(callee), span));
+    return call;
+}
+
+[[nodiscard]] inline ExprPtr make_member(ExprPtr object, std::string name, const Span& span) {
+    auto member = std::make_unique<Expr>();
+    member->kind = ExprKind::Member;
+    member->span = span;
+    member->height = object->height + 1;
+    member->text = std::move(name);
+    member->operands.push_back(std::move(object));
+    return member;
+}
+
+[[nodiscard]] inline ExprPtr make_string(std::string value, const Span& span) {
+    auto expr = std::make_unique<Expr>();
+    expr->kind = ExprKind::String;
+    expr->span = span;
+    expr->text = std::move(value);
+    return expr;
+}
+
+[[nodiscard]] inline ExprPtr make_operator(ExprKind kind, std::string op,
+                                           std::vector<ExprPtr> operands, const Span& span) {
+    auto expr = std::make_unique<Expr>();
+    expr->kind = kind;
+    expr->span = span;
+    expr->text = std::move(op);
+    for (const ExprPtr& operand : operands) {
+        expr->height = std::max(expr->height, operand->height + 1);
+    }
+    expr->operands = std::move(operands);
+    return expr;
+}
+
+[[nodiscard]] inline Statement make_const(std::string name, ExprPtr init, const Span& span) {
+    Statement statement;
+    statement.kind = StatementKind::Const;
+    statement.span = span;
+    statement.names.push_back(std::move(name));
+    statement.init = std::move(init);
+    return statement;
+}
+
+// `const <name> = useService<RouterService>();`
+[[nodiscard]] inline Statement make_router_service_binding(std::string name, const Span& span) {
+    auto service = make_call("useService", span);
+    auto type = std::make_unique<TypeNode>();
+    type->kind = TypeKind::Name;
+    type->span = span;
+    type->text = "RouterService";
+    service->type_args.push_back(std::move(type));
+    return make_const(std::move(name), std::move(service), span);
+}
+
+// `const <name> = useObservable(<service>.<member>);`
+[[nodiscard]] inline Statement make_observable_read(std::string name, const std::string& service,
+                                                    std::string member, const Span& span) {
+    auto observe = make_call("useObservable", span);
+    observe->operands.push_back(
+        make_member(make_identifier(service, span), std::move(member), span));
+    return make_const(std::move(name), std::move(observe), span);
+}
+
+} // namespace tessera::compiler::jsx::shim

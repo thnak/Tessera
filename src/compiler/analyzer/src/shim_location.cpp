@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "shim_ast_build.hpp"
 #include "shim_location.hpp"
 
 #include <algorithm>
@@ -15,32 +16,6 @@ namespace {
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 constexpr std::string_view kBinding = "tesseraRouterLocation";
 constexpr std::string_view kMembers[] = {"pathname", "search", "hash"};
-
-ExprPtr identifier(std::string name, const Span& span) {
-    auto expr = std::make_unique<Expr>();
-    expr->kind = ExprKind::Identifier;
-    expr->span = span;
-    expr->text = std::move(name);
-    return expr;
-}
-
-ExprPtr call_of(std::string callee, const Span& span) {
-    auto call = std::make_unique<Expr>();
-    call->kind = ExprKind::Call;
-    call->span = span;
-    call->height = 3;
-    call->operands.push_back(identifier(std::move(callee), span));
-    return call;
-}
-
-Statement const_statement(std::string name, ExprPtr init, const Span& span) {
-    Statement statement;
-    statement.kind = StatementKind::Const;
-    statement.span = span;
-    statement.names.push_back(std::move(name));
-    statement.init = std::move(init);
-    return statement;
-}
 
 bool is_location_call(const Expr& expr, const std::string& local) {
     return expr.kind == ExprKind::Call && !expr.operands.empty() && expr.operands[0] &&
@@ -88,29 +63,15 @@ void rewrite_component(ModuleItem& item, DiagnosticSink& sink, const std::string
             first_span = statement.span;
         }
         for (const PatternBinding& binding : statement.object_pattern) {
-            auto member = std::make_unique<Expr>();
-            member->kind = ExprKind::Member;
-            member->span = binding.span;
-            member->height = 2;
-            member->text = binding.key;
-            member->operands.push_back(identifier(std::string(kBinding), binding.span));
-            auto observe = call_of("useObservable", binding.span);
-            observe->operands.push_back(std::move(member));
-            reads.push_back(const_statement(binding.local, std::move(observe), binding.span));
+            reads.push_back(make_observable_read(binding.local, std::string(kBinding), binding.key,
+                                                 binding.span));
         }
     }
     item.body = std::move(kept);
     if (reads.empty()) {
         return;
     }
-    auto service = call_of("useService", first_span);
-    auto type = std::make_unique<TypeNode>();
-    type->kind = TypeKind::Name;
-    type->span = first_span;
-    type->text = "RouterService";
-    service->type_args.push_back(std::move(type));
-    reads.insert(reads.begin(),
-                 const_statement(std::string(kBinding), std::move(service), first_span));
+    reads.insert(reads.begin(), make_router_service_binding(std::string(kBinding), first_span));
     item.body.insert(item.body.begin(), std::make_move_iterator(reads.begin()),
                      std::make_move_iterator(reads.end()));
 }

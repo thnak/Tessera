@@ -98,6 +98,19 @@ void location_observables_follow_the_published_route() {
     expect(router.pathname().get() == "/orders/42", "back restores the previous location");
 }
 
+void the_pattern_observable_names_the_active_route() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    expect(router.pattern().get().empty(), "no entry, no pattern: nothing is switched in");
+    router.push("/orders/42");
+    flush(harness);
+    expect(router.pattern().get() == "/orders/:id",
+           "the pattern keeps its params, so a Route path compares with the table's spelling");
+    router.replace("/search/books");
+    flush(harness);
+    expect(router.pattern().get() == "/search/:scope?", "an optional segment keeps its spelling");
+}
+
 void a_location_observer_hears_one_change_per_frame() {
     Harness harness;
     NavRouterService router(harness.controller, harness.scheduler);
@@ -133,6 +146,7 @@ void a_cold_deep_link_is_the_location_the_service_reports() {
 
 int main() {
     nav_test::location_observables_follow_the_published_route();
+    nav_test::the_pattern_observable_names_the_active_route();
     nav_test::a_location_observer_hears_one_change_per_frame();
     nav_test::a_param_value_is_percent_encoded_in_the_path();
     nav_test::a_cold_deep_link_is_the_location_the_service_reports();
