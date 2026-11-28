@@ -6,6 +6,7 @@
 #include "emit_events.hpp"
 #include "interpolation.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -14,6 +15,11 @@
 
 namespace tessera::compiler::codegen::internal {
 namespace {
+
+// Slots bind_text_input_events takes: Text, EditText, three composition events and KeyDown.
+constexpr std::size_t kTextInputBindingSlots = 6;
+// Mirrors tessera::ui::kMaxEventBindings (node_metadata.hpp); the compiler does not link the scene.
+constexpr std::size_t kNodeBindingSlots = 8;
 
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
@@ -73,6 +79,16 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
             input.runtime_member = suffix("input_", ordinal) + "runtime_";
             input.binding_member = suffix("input_", ordinal) + "change_binding_";
             input.adapter = "text_change_adapter_" + std::to_string(ordinal);
+            if (const ir::Expr* read_only = prop_of(node, "readOnly")) {
+                // Static literals are applied once at wiring; anything else is re-read by every
+                // apply_state() so a state-driven flag follows the component.
+                const ExprEmission emitted = emit_expr(*read_only, component);
+                if (!emitted.error.empty()) {
+                    return fail(error, "the `readOnly` of `" + node.id + "`: " + emitted.error);
+                }
+                input.read_only_cpp = emitted.text;
+                input.read_only_static = read_only->kind == ir::ExprKind::Literal;
+            }
             if (!printable_text_expression(*value, component, records)) {
                 return fail(error, "the `value` of `" + node.id +
                                        "` has no printable text type for a controlled field");
@@ -104,6 +120,28 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                                            "` must bind a TextChangeEvent payload; the runtime "
                                            "change adapter is the only supported form");
                 }
+            }
+            // The editor consumes six of the node's eight event-binding slots
+            // (bind_text_input_events) and the TextChange handler a seventh, so the remaining
+            // JSX events must fit in what is left; a dropped binding would be silent otherwise.
+            const std::size_t other_events =
+                node.events.size() - (node.events.contains("onChange") ? 1u : 0u);
+            const std::size_t free_slots = kNodeBindingSlots - kTextInputBindingSlots -
+                                           (node.events.contains("onChange") ? 1u : 0u);
+            if (node.events.contains("onSubmit")) {
+                return fail(error, "`onSubmit` on the controlled field `" + node.id +
+                                       "` is not supported: the runtime has no Enter-submits "
+                                       "event yet (it would bind EditText, which the editor "
+                                       "consumes); submit from a Button or a form instead");
+            }
+            if (other_events > free_slots) {
+                return fail(error, "the controlled field `" + node.id + "` binds " +
+                                       std::to_string(other_events) +
+                                       " event(s) besides onChange but only " +
+                                       std::to_string(free_slots) +
+                                       " event-binding slot(s) are free (the text editor uses " +
+                                       std::to_string(kTextInputBindingSlots) +
+                                       "); move the extra handlers to a wrapping element");
             }
             inputs.push_back(std::move(input));
         }
@@ -174,6 +212,10 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
         // Enter to insert a line break (EditCommand::InsertNewline).
         writer.line("this->" + input.editor_member + ".set_multiline(true);");
     }
+    if (input.read_only_static) {
+        writer.line("this->" + input.editor_member + ".set_read_only(" + input.read_only_cpp +
+                    ");");
+    }
     writer.line("this->" + input.runtime_member + ".attach(" + variable + ".get());");
     writer.line("tessera::ui::text::bind_text_input_events(*" + variable + ", this->" +
                 input.runtime_member + ");");
@@ -187,6 +229,9 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
 
 void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>& inputs) {
     for (const ControlledInput& input : inputs) {
+        if (!input.read_only_cpp.empty() && !input.read_only_static) {
+            writer.line(input.editor_member + ".set_read_only(" + input.read_only_cpp + ");");
+        }
         if (!input.dynamic) {
             continue;
         }
