@@ -239,9 +239,15 @@ GridItemLayout layout_grid_item(void* raw, const LayoutInput& item, float availa
     return layout;
 }
 
+void shrink_to_table_box(LayoutBox& box, const TableCaptions& captions) {
+    box.bounds.y += captions.top;
+    box.bounds.height = std::max(0.0f, box.bounds.height - captions.top - captions.bottom);
+}
+
 void run_grid(const LayoutInput& container, const LayoutViewport& viewport,
               const GridContentBox& content, text::TextMeasureCache& cache, float origin_x,
-              float origin_y, std::vector<LayoutBox>* boxes, float& out_width, float& out_height) {
+              float origin_y, std::vector<LayoutBox>* boxes, float& out_width, float& out_height,
+              TableCaptions* captions) {
     GridItemContext item_context{&viewport, &cache};
     const GridItemLayouter layouter{&layout_grid_item, &item_context};
     const auto run = [&](auto& engine) {
@@ -255,6 +261,10 @@ void run_grid(const LayoutInput& container, const LayoutViewport& viewport,
     if (is_table_container(container.style)) {
         TableEngine table(container, viewport, layouter);
         run(table);
+        if (captions != nullptr) {
+            captions->top = table.caption_top_height();
+            captions->bottom = table.caption_bottom_height();
+        }
         return;
     }
     GridEngine engine(container, viewport, layouter);

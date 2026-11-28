@@ -127,7 +127,7 @@ YGDirection root_direction(const LayoutInput& root) {
 }
 
 void collect_grid_items(YGNodeRef node, const LayoutInput& input, float x, float y,
-                        const LayoutContext& context, LayoutResult& result) {
+                        const LayoutContext& context, LayoutResult& result, std::size_t box_index) {
     const auto inset = [node](YGEdge edge) {
         return YGNodeLayoutGetPadding(node, edge) + YGNodeLayoutGetBorder(node, edge);
     };
@@ -146,8 +146,10 @@ void collect_grid_items(YGNodeRef node, const LayoutInput& input, float x, float
     content.height_definite = true;
     float out_width = 0.0f;
     float out_height = 0.0f;
+    TableCaptions captions;
     run_grid(input, *context.viewport, content, *context.cache, x + left, y + top, &result.boxes,
-             out_width, out_height);
+             out_width, out_height, &captions);
+    shrink_to_table_box(result.boxes[box_index], captions);
 }
 
 void collect_boxes(YGNodeRef node, const LayoutInput& input, float parent_x, float parent_y,
@@ -163,10 +165,11 @@ void collect_boxes(YGNodeRef node, const LayoutInput& input, float parent_x, flo
         input.id, rhi::Rect{x, y, YGNodeLayoutGetWidth(node), YGNodeLayoutGetHeight(node)},
         LayoutInsets{inset(YGEdgeLeft), inset(YGEdgeTop), inset(YGEdgeRight), inset(YGEdgeBottom)}};
     box.text_fit = measure_text_fit(input, box.bounds, *context.cache);
+    const std::size_t box_index = result.boxes.size();
     result.boxes.push_back(box);
 
     if (is_grid_container(input.style)) {
-        collect_grid_items(node, input, x, y, context, result);
+        collect_grid_items(node, input, x, y, context, result, box_index);
         return;
     }
 

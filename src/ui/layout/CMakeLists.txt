@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 
 add_library(tessera_layout STATIC
+    anonymous_table.cpp
     apply_layout.cpp
     container_query_tracker.cpp
     damage_pass.cpp

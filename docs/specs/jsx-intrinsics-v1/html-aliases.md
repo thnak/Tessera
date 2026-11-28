@@ -68,7 +68,7 @@ against it.
 | `hr` | `View` | - | mapped | Void. The user-agent sheet draws a zero-height box with a dark top and light bottom 1px edge and a `0.5em` margin, as Chrome's inset rule |
 | `pre` | `Text` | `style.white-space: pre`, `style.font-family: monospace` | mapped | The user-agent sheet makes it a block with a `1em` vertical margin. Newlines come from a string expression or a span's static text |
 | `blockquote` | `View` | - | mapped | The user-agent sheet gives it `margin: 1em 40px` |
-| `table` | `View` | `role="table"` | partial | The user-agent sheet makes it `display: table` (`border-spacing: 2px`, shrink-to-fit); a table engine lays out the tree below it ([`table-layout.md`](../../design/table-layout.md), ADR-079): auto and fixed layout, `border-spacing`, `border-collapse`, captions. Named gaps (section 3.9) are tracked in #1049 |
+| `table` | `View` | `role="table"` | mapped | The user-agent sheet makes it `display: table` (`border-spacing: 2px`, shrink-to-fit); a table engine lays out the tree below it ([`table-layout.md`](../../design/table-layout.md), ADR-079): auto and fixed layout, `border-spacing`, `border-collapse` with per-edge priority, captions outside the border, an anonymous table around stray `table-*` boxes. The table interfaces of the a11y bridges are tracked in #1049 |
 | `thead`, `tbody`, `tfoot` | `View` | - | mapped | `display: table-header-group`, `table-row-group`, `table-footer-group`; the first `thead` shows above and the first `tfoot` below every body |
 | `tr` | `View` | `role="row"` | mapped | `display: table-row` |
 | `td` | `View` | `role="cell"` | mapped | `display: table-cell`, 1px padding; `colSpan` and `rowSpan` become `aria-colspan` and `aria-rowspan` (section 3.9). Write text in a `span`, as for `li` |
@@ -214,8 +214,7 @@ Values are integers (the primitives are `int`): `progress` and `meter` have no f
 `td`/`th` `colSpan` and `rowSpan` and `col`/`colgroup` `span` rename to `aria-colspan` and
 `aria-rowspan` (`aria-colspan` for `span`). The value is a static integer literal or string; the layout
 reads it from the node, clamps it to 1000, and a `rowSpan` of 0 reaches the end of the row group. Anything
-else is `TESSERA_IR_UNSUPPORTED`. The named gaps of `table` (collapsed borders resolve by width only, a
-caption sits inside the table's border, no anonymous table wrapper for a bare `table-*` display) are in
+else is `TESSERA_IR_UNSUPPORTED`. What the table engine does not do is in
 [`table-layout.md`](../../design/table-layout.md) section 8.
 
 ## 4. DOM element types in `useRef`

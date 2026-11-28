@@ -110,8 +110,19 @@ struct GridItemContext {
                                               float available_width, float available_height,
                                               bool fill, std::vector<LayoutBox>* boxes);
 
+// The height of the captions a table lays out above and below its own box (zero for a grid).
+struct TableCaptions {
+    float top = 0.0f;
+    float bottom = 0.0f;
+};
+
 void run_grid(const LayoutInput& container, const LayoutViewport& viewport,
               const GridContentBox& content, text::TextMeasureCache& cache, float origin_x,
-              float origin_y, std::vector<LayoutBox>* boxes, float& out_width, float& out_height);
+              float origin_y, std::vector<LayoutBox>* boxes, float& out_width, float& out_height,
+              TableCaptions* captions = nullptr);
+
+// A table node is a wrapper box (caption outside the border, CSS 17.4): its Yoga box spans the
+// captions too, but the box reported for the node is the table box between them.
+void shrink_to_table_box(LayoutBox& box, const TableCaptions& captions);
 
 } // namespace tessera::ui::layout::detail

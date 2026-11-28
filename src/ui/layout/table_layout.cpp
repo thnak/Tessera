@@ -123,8 +123,10 @@ void TableEngine::size_rows(const GridContentBox& content) {
         }
     }
     for (Caption& caption : captions_) {
-        caption.height =
-            layouter_.layout(*caption.input, table_width_, -1.0f, nullptr, /*fill=*/true).height;
+        caption.height = layouter_
+                             .layout(*caption.input, table_width_ + inset_[0] + inset_[2], -1.0f,
+                                     nullptr, /*fill=*/true)
+                             .height;
     }
     if (content.height_definite && !rows_.empty()) {
         float captions = 0.0f;
@@ -152,6 +154,9 @@ void TableEngine::position() {
     }
     content_width_ = count == 0 ? table_width_ : std::max(table_width_, cursor);
     const float width = content_width_;
+    const float wrapper_width = width + inset_[0] + inset_[2];
+    caption_top_ = 0.0f;
+    caption_bottom_ = 0.0f;
     const auto mirror = [this, width](float x, float w) { return rtl_ ? width - x - w : x; };
 
     boxes_.clear();
@@ -160,10 +165,14 @@ void TableEngine::position() {
         if (caption.bottom) {
             continue;
         }
+        // A caption is a child of the wrapper box, outside the table box's border and padding, so
+        // it is as wide as the border box and starts above the content origin by the top inset.
         std::vector<LayoutBox> local;
-        (void)layouter_.layout(*caption.input, width, caption.height, &local, /*fill=*/true);
-        append_shifted(boxes_, local, 0.0f, y);
+        (void)layouter_.layout(*caption.input, wrapper_width, caption.height, &local,
+                               /*fill=*/true);
+        append_shifted(boxes_, local, -inset_[0], y - inset_[1]);
         y += caption.height;
+        caption_top_ += caption.height;
     }
     float row_cursor = y + (rows_.empty() ? 0.0f : (collapse_ ? -row_overlap_[0] : spacing_y_));
     for (std::size_t r = 0; r < rows_.size(); ++r) {
@@ -176,9 +185,11 @@ void TableEngine::position() {
             continue;
         }
         std::vector<LayoutBox> local;
-        (void)layouter_.layout(*caption.input, width, caption.height, &local, /*fill=*/true);
-        append_shifted(boxes_, local, 0.0f, y);
+        (void)layouter_.layout(*caption.input, wrapper_width, caption.height, &local,
+                               /*fill=*/true);
+        append_shifted(boxes_, local, -inset_[0], y + inset_[3]);
         y += caption.height;
+        caption_bottom_ += caption.height;
     }
     content_height_ = y;
 

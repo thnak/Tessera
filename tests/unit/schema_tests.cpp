@@ -303,7 +303,7 @@ void test_aliases() {
               type->values.size() == 3,
           "button type value map");
     const schema::AliasRow* table = schema::find_alias("table");
-    check(table != nullptr && table->status == schema::AliasStatus::Partial &&
+    check(table != nullptr && table->status == schema::AliasStatus::Mapped &&
               table->target == "View" && table->inject.size() == 1 &&
               table->inject[0].value == "table",
           "table maps to a View with role table");

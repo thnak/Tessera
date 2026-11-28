@@ -221,11 +221,40 @@ bool groups_and_captions() {
     };
     const LayoutResult top = run(captioned("top"));
     const LayoutResult bottom = run(captioned("bottom"));
-    return expect(box_is(top, 200, 0, 0, 100, 42), "caption table height") &&
+    return expect(box_is(top, 200, 0, 12, 100, 30), "table box sits below the caption") &&
            expect(box_is(top, 210, 0, 0, 100, 12), "caption on top") &&
            expect(box_is(top, 221, 0, 12, 100, 30), "grid under the caption") &&
            expect(box_is(bottom, 210, 0, 30, 100, 12), "caption on the bottom") &&
-           expect(box_is(bottom, 221, 0, 0, 100, 30), "grid above the caption");
+           expect(box_is(bottom, 221, 0, 0, 100, 30), "grid above the caption") &&
+           expect(box_is(bottom, 200, 0, 0, 100, 30), "table box above a bottom caption");
+}
+
+bool caption_outside_border() {
+    // The caption belongs to the wrapper box: it spans the table's border box, above the border,
+    // and the table node's own box is the bordered part below it.
+    LayoutInput table = node(200, {{"display", "table"},
+                                   {"padding-left", "3px"},
+                                   {"padding-right", "3px"},
+                                   {"padding-top", "3px"},
+                                   {"padding-bottom", "3px"},
+                                   {"border-left-width", "2px"},
+                                   {"border-left-style", "solid"},
+                                   {"border-right-width", "2px"},
+                                   {"border-right-style", "solid"},
+                                   {"border-top-width", "2px"},
+                                   {"border-top-style", "solid"},
+                                   {"border-bottom-width", "2px"},
+                                   {"border-bottom-style", "solid"}});
+    table.children.push_back(node(210, {{"display", "table-caption"}, {"height", "12px"}}));
+    table.children.push_back(
+        node(230, {{"display", "table-caption"}, {"height", "8px"}, {"caption-side", "bottom"}}));
+    table.children.push_back(row(220, {cell(221, "100px", "30px")}));
+    const LayoutResult result = run(wrap(std::move(table)));
+    // Border box 110 x 40 (cell 100x30 + 2 * (3 + 2)); wrapper 110 x 60.
+    return expect(box_is(result, 200, 0, 12, 110, 40), "table box excludes the captions") &&
+           expect(box_is(result, 210, 0, 0, 110, 12), "caption spans the border box, above it") &&
+           expect(box_is(result, 230, 0, 52, 110, 8), "bottom caption below the border") &&
+           expect(box_is(result, 221, 5, 17, 100, 30), "cell inside border and padding");
 }
 
 bool widths() {
@@ -361,6 +390,41 @@ bool structure() {
            expect(box_is(nested, 312, 0, 0, 40, 10), "nested cell");
 }
 
+bool anonymous_table_wrapper() {
+    // Stray table parts in a block container are wrapped in an anonymous table: consecutive ones
+    // share it, a block sibling ends it, and the wrapper has no box of its own.
+    LayoutInput first = row(10, {cell(11, "50px", "10px"), cell(12, "30px", "10px")});
+    LayoutInput second = row(13, {cell(14, "50px", "20px")});
+    LayoutInput third = row(30, {cell(31, "40px", "10px")});
+    std::vector<LayoutInput> children;
+    children.push_back(std::move(first));
+    children.push_back(std::move(second));
+    children.push_back(node(20, {{"height", "5px"}}));
+    children.push_back(std::move(third));
+    const LayoutInput page =
+        node(1, {{"display", "block"}, {"width", "400px"}}, std::move(children));
+    const LayoutEngine engine;
+    const LayoutViewport viewport{400.0f, 300.0f};
+    const auto check = [](const LayoutResult& result, const char* path) {
+        std::cerr << "  path " << path << "\n";
+        bool anonymous = false;
+        for (const LayoutBox& box : result.boxes) {
+            anonymous = anonymous || (box.id >> 63) != 0;
+        }
+        return expect(result.boxes.size() == 9, "one box per node, wrappers dropped") &&
+               expect(!anonymous, "no anonymous box is reported") &&
+               expect(box_is(result, 10, 0, 0, 80, 10), "row of the first wrapper") &&
+               expect(box_is(result, 14, 0, 10, 50, 20), "cell in the second row") &&
+               expect(box_is(result, 20, 0, 30, 400, 5), "block sibling follows the wrapper") &&
+               expect(box_is(result, 30, 0, 35, 40, 10), "second wrapper starts after it") &&
+               expect(box_is(result, 31, 0, 35, 40, 10), "cell of the second wrapper");
+    };
+    // Retained path twice (the second pass reuses the wrapper node), then the cold path.
+    return check(engine.layout(page, viewport), "retained") &&
+           check(engine.layout(page, viewport), "retained again") &&
+           check(engine.layout_subtree(page, 1, viewport), "cold");
+}
+
 bool signature_covers_spans() {
     const LayoutViewport viewport{400.0f, 300.0f};
     LayoutInput one = node(1, {{"display", "table-cell"}});
@@ -379,7 +443,8 @@ bool signature_covers_spans() {
 
 int main() {
     const bool ok = auto_layout_and_spacing() && spans() && groups_and_captions() && widths() &&
-                    fixed_layout() && collapse() && direction_and_alignment() && structure() &&
+                    fixed_layout() && caption_outside_border() && anonymous_table_wrapper() &&
+                    collapse() && direction_and_alignment() && structure() &&
                     signature_covers_spans();
     return ok ? 0 : 1;
 }

@@ -63,6 +63,12 @@ void TableEngine::read_style() {
     collapse_ = is_keyword(style.find("border-collapse"), "collapse");
     fixed_layout_ = is_keyword(style.find("table-layout"), "fixed");
     rtl_ = is_keyword(style.find("direction"), "rtl");
+    constexpr const char* paddings[] = {"padding-left", "padding-top", "padding-right",
+                                        "padding-bottom"};
+    for (int side = 0; side < 4; ++side) {
+        inset_[side] =
+            px_value(style, paddings[side], viewport_) + table_border_px(style, side, viewport_);
+    }
     if (!collapse_) {
         // `border-spacing`: one length for both axes, or horizontal then vertical.
         if (const std::string* value = style.find("border-spacing"); value != nullptr) {

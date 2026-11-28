@@ -237,7 +237,7 @@ constexpr AliasRow kAliases[] = {
           "the user-agent sheet gives it the 1em 40px margin"),
     // Tables (issue #543): `View` carriers; the user-agent sheet gives each its `display` value.
     // clang-format off
-    carrier("table", AliasStatus::Partial, rows(kInjectRoleTable), {},
+    carrier("table", AliasStatus::Mapped, rows(kInjectRoleTable), {},
             "the user-agent sheet makes it `display: table`; the layout engine lays out the tree below it"),
     carrier("thead", AliasStatus::Mapped, {}, {}, "`display: table-header-group`; shown above the body"),
     carrier("tbody", AliasStatus::Mapped, {}, {}, "`display: table-row-group`"),

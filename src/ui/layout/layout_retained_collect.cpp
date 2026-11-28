@@ -18,7 +18,8 @@ namespace tessera::ui::layout::detail {
 namespace {
 
 void collect_grid_items(const RetainedNode& retained, float x, float y,
-                        const RetainedTreeState& state, LayoutResult& result) {
+                        const RetainedTreeState& state, LayoutResult& result,
+                        std::size_t box_index) {
     YGNodeRef node = retained.node;
     const auto inset = [node](YGEdge edge) {
         return YGNodeLayoutGetPadding(node, edge) + YGNodeLayoutGetBorder(node, edge);
@@ -35,8 +36,10 @@ void collect_grid_items(const RetainedNode& retained, float x, float y,
     content.height_definite = true;
     float out_width = 0.0f;
     float out_height = 0.0f;
+    TableCaptions captions;
     run_grid(*retained.grid_input, state.viewport, content, *state.cache, x + left, y + top,
-             &result.boxes, out_width, out_height);
+             &result.boxes, out_width, out_height, &captions);
+    shrink_to_table_box(result.boxes[box_index], captions);
 }
 
 } // namespace
@@ -82,10 +85,11 @@ void collect_retained_boxes(const RetainedNode& retained, float parent_x, float 
         retained.fit_height = box.bounds.height;
         retained.fit_generation = generation;
     }
+    const std::size_t box_index = result.boxes.size();
     result.boxes.push_back(box);
 
     if (retained.grid) {
-        collect_grid_items(retained, x, y, state, result);
+        collect_grid_items(retained, x, y, state, result, box_index);
         return;
     }
     // `children` is already in layout order, so the Yoga child index and the retained child index
