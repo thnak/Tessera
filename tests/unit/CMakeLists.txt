@@ -1015,6 +1015,16 @@ if (TESSERA_WAYLAND_FOUND)
 
             add_test(NAME ${wl_test} COMMAND ${wl_test}_tests)
         endforeach()
+        # The text/layout/repeat cases compile their keymaps with libxkbcommon (issue #1075) and
+        # are compiled out when it is absent (the fallback cases still run).
+        if (TESSERA_XKB_FOUND)
+            target_compile_definitions(window_wayland_input_tests PRIVATE TESSERA_TEST_XKB=1)
+            target_include_directories(window_wayland_input_tests PRIVATE
+                ${TESSERA_XKBCOMMON_INCLUDE_DIRS})
+            target_link_directories(window_wayland_input_tests PRIVATE
+                ${TESSERA_XKBCOMMON_LIBRARY_DIRS})
+            target_link_libraries(window_wayland_input_tests PRIVATE ${TESSERA_XKBCOMMON_LIBRARIES})
+        endif()
     else()
         message(STATUS "libwayland-server not found: Wayland fake-compositor tests disabled")
     endif()
@@ -1033,6 +1043,30 @@ target_include_directories(wayland_input_translation_tests PRIVATE
     ${PROJECT_SOURCE_DIR}/src/platform/linux)
 
 add_test(NAME wayland_input_translation COMMAND wayland_input_translation_tests)
+
+# Client-side key repeat schedule (issue #1075): pure and clocked by argument, so it runs on every
+# platform.
+add_executable(wayland_key_repeat_tests
+    wayland_key_repeat_tests.cpp
+    ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_key_repeat.cpp)
+target_include_directories(wayland_key_repeat_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/platform/linux)
+add_test(NAME wayland_key_repeat COMMAND wayland_key_repeat_tests)
+
+# The xkbcommon wrapper (keymap, layout keys, text, Compose, modifiers) needs only libxkbcommon and
+# xkeyboard-config, not a compositor.
+if (TESSERA_XKB_FOUND)
+    add_executable(wayland_xkb_tests
+        wayland_xkb_tests.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/window_wayland_xkb.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/x11_input_translation.cpp)
+    target_compile_definitions(wayland_xkb_tests PRIVATE TESSERA_HAS_XKB=1)
+    target_include_directories(wayland_xkb_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/platform/linux ${TESSERA_XKBCOMMON_INCLUDE_DIRS})
+    target_link_directories(wayland_xkb_tests PRIVATE ${TESSERA_XKBCOMMON_LIBRARY_DIRS})
+    target_link_libraries(wayland_xkb_tests PRIVATE tessera_input ${TESSERA_XKBCOMMON_LIBRARIES})
+    add_test(NAME wayland_xkb COMMAND wayland_xkb_tests)
+endif()
 
 # The pure X11 keysym/button/modifier mapping has no Xlib dependency, so it runs on every platform.
 add_executable(x11_input_translation_tests

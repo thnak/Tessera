@@ -7,9 +7,8 @@
 // the wl_display*/wl_surface* pair the Vulkan KHR_wayland_surface path presents through, and close.
 //
 // Deliberately NOT in this slice (each is its own follow-up item):
-//  - input beyond pointer and keyboard keys: wl_seat pointer/keyboard are normalized by
-//    window_wayland_seat.cpp; wl_touch, key repeat, cursor shape and xkbcommon text/layout are
-//    follow-ups. No zwp_text_input_v3 / IME, so no Text/Composition events.
+//  - input beyond pointer and keyboard (keys, xkbcommon text, repeat): window_wayland_seat.cpp;
+//    wl_touch and cursor shape are follow-ups. No zwp_text_input_v3 / IME (no Composition).
 //  - fractional scale / wl_output: no wl_output is bound and no wp_fractional_scale_v1 /
 //    wp_viewporter is used. display_refresh_hz() stays kUnknownRefreshHz and dpi_scale stays 1.0;
 //    both are documented "unknown"/integer-scale answers, not guesses. Per-window scale-aware
@@ -37,6 +36,7 @@
 #include "window_wayland_dispatch.hpp"
 #include "window_wayland_internal.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
@@ -368,7 +368,10 @@ void WaylandWindow::pump() {
     // A lost connection is a Close: the caller must not keep polling a dead compositor.
     if (connection_.lost()) {
         request_close();
+        return;
     }
+    // Key repeat is client-side: due repeats are queued before pending input is checked.
+    shell_.seat().tick();
 }
 
 bool WaylandWindow::has_pending_events() const {
@@ -422,7 +425,8 @@ bool WaylandWindow::wait_for_events(double timeout_seconds) {
         if (seconds_until(steady_now_seconds(), deadline) <= 0.0) {
             return false;
         }
-        if (!wait_once(deadline)) {
+        // A held key repeats on its own schedule: wake for the next repeat too.
+        if (!wait_once(std::min(deadline, shell_.seat().repeat_deadline()))) {
             return has_pending_events();
         }
     }

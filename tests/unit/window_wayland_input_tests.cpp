@@ -9,14 +9,20 @@
 // or wall clock is involved beyond bounded polling of the socket.
 
 #include "harness/fake_wayland_compositor.hpp"
+#ifdef TESSERA_TEST_XKB
+#include "harness/xkb_test_keymap.hpp"
+#endif
 #include "tessera/hal/window.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"
 
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -51,7 +57,10 @@ constexpr std::uint32_t kShiftMask = 1;
 constexpr std::uint32_t kLockMask = 2;
 
 struct Fixture {
-    explicit Fixture(const char* label, std::uint32_t caps = 3)
+    // `keymap` is the xkb text the keyboard announces (empty: NO_KEYMAP); the repeat rate and delay
+    // are what wl_keyboard.repeat_info reports.
+    explicit Fixture(const char* label, std::uint32_t caps = 3, const std::string& keymap = {},
+                     std::int32_t repeat_rate = 25, std::int32_t repeat_delay_ms = 600)
         : socket("tessera-input-" + std::to_string(getpid()) + "-" + label),
           compositor(std::vector<std::uint32_t>{0}, -1, socket.c_str()),
           queue(64) {
@@ -60,6 +69,10 @@ struct Fixture {
             return;
         }
         compositor.seat().set_capabilities(caps);
+        if (!keymap.empty()) {
+            compositor.seat().set_keymap(keymap);
+        }
+        compositor.seat().set_repeat_info(repeat_rate, repeat_delay_ms);
         setenv("WAYLAND_DISPLAY", socket.c_str(), 1);
         tessera::hal::WindowDesc desc;
         desc.title = std::string("Tessera Wayland input ") + label;
@@ -235,6 +248,160 @@ void check_no_queue_is_safe() {
     expect(f.queue.empty(), "with no queue installed input is dropped, not buffered");
 }
 
+#ifdef TESSERA_TEST_XKB
+
+constexpr std::uint32_t kKeyY = 21;
+constexpr std::uint32_t kKeyLeftShift = 42;
+constexpr std::uint32_t kControlMask = 4;
+
+// With the queue empty each wait really blocks, so this spans several repeat intervals of the
+// 200 Hz tests; anything queued meanwhile is a repeat that should not have fired.
+void quiet_for_a_while(Fixture& f, const char* message) {
+    (void)f.pump_until([&] { return false; }, 25);
+    expect(f.queue.empty(), message);
+}
+
+std::vector<std::uint32_t> text_of(const std::vector<InputEvent>& events) {
+    std::vector<std::uint32_t> text;
+    for (const InputEvent& event : events) {
+        if (event.type == InputEventType::Text) {
+            text.push_back(event.text_codepoint);
+        }
+    }
+    return text;
+}
+
+void check_layout_and_text() {
+    // Repeat disabled (rate 0) so no repeat events interleave with the exact sequence.
+    Fixture f("text", 3, xkb_test::keymap_text("de", "nodeadkeys"), 0, 0);
+    if (f.window == nullptr || !f.ready(false, true)) {
+        expect(false, "text: window or devices not ready");
+        return;
+    }
+    f.compositor.seat().keyboard_enter();
+    f.compositor.seat().key(kKeyY, true);
+    f.compositor.seat().key(kKeyY, false);
+    f.compositor.seat().modifiers(kShiftMask, 0);
+    f.compositor.seat().key(kKeyY, true);
+    f.compositor.seat().key(kKeyY, false);
+    f.compositor.seat().modifiers(kControlMask, 0);
+    f.compositor.seat().key(kKeyY, true);
+    f.compositor.seat().key(kKeyY, false);
+    const auto events = f.collect(1 + 3 + 3 + 2);
+    if (events.size() != 9) {
+        expect(false, "text: expected 9 events, got " + std::to_string(events.size()));
+        return;
+    }
+    expect(events[1].type == InputEventType::KeyDown && events[1].key == 'Z',
+           "the Y position on a German layout is the logical key Z, not the QWERTY Y");
+    expect(events[2].type == InputEventType::Text && events[2].text_codepoint == 'z',
+           "and it types z");
+    expect(events[3].type == InputEventType::KeyUp && events[3].key == 'Z', "release is a KeyUp Z");
+    expect(events[4].type == InputEventType::KeyDown && events[5].type == InputEventType::Text &&
+               events[5].text_codepoint == 'Z' &&
+               (static_cast<int>(events[5].modifiers) & static_cast<int>(Modifier::Shift)) != 0,
+           "Shift+Y types Z and the Text event carries the modifiers from the keymap state");
+    expect(text_of(events).size() == 2, "Ctrl+Y is a shortcut chord: a KeyDown and no Text");
+}
+
+void check_layout_switch_at_runtime() {
+    Fixture f("switch", 3, xkb_test::keymap_text("us"), 0, 0);
+    if (f.window == nullptr || !f.ready(false, true)) {
+        expect(false, "switch: window or devices not ready");
+        return;
+    }
+    f.compositor.seat().key(kKeyY, true);
+    f.compositor.seat().key(kKeyY, false);
+    auto events = f.collect(3);
+    expect(events.size() == 3 && events[0].key == 'Y' && events[1].text_codepoint == 'y',
+           "us layout: the Y position types y");
+    f.compositor.seat().send_keymap(xkb_test::keymap_text("de", "nodeadkeys"));
+    f.compositor.seat().key(kKeyY, true);
+    f.compositor.seat().key(kKeyY, false);
+    events = f.collect(3);
+    expect(events.size() == 3 && events[0].key == 'Z' && events[1].text_codepoint == 'z',
+           "after a keymap event the same scancode follows the new layout");
+}
+
+void check_dead_key_compose() {
+    const std::string path = "window_wayland_compose_" + std::to_string(getpid()) + ".txt";
+    {
+        std::ofstream compose(path);
+        compose << "<dead_acute> <a> : \"\xc3\xa1\" aacute\n";
+    }
+    setenv("XCOMPOSEFILE", path.c_str(), 1);
+    Fixture f("compose", 3, xkb_test::keymap_text("de"), 0, 0);
+    unsetenv("XCOMPOSEFILE");
+    if (f.window == nullptr || !f.ready(false, true)) {
+        expect(false, "compose: window or devices not ready");
+        return;
+    }
+    f.compositor.seat().key(13, true); // dead acute
+    f.compositor.seat().key(13, false);
+    f.compositor.seat().key(kKeyA, true);
+    f.compositor.seat().key(kKeyA, false);
+    const auto events = f.collect(5); // dead down/up, a down, Text, a up
+    const auto text = text_of(events);
+    expect(events.size() == 5 && text.size() == 1 && text[0] == 0xE1,
+           "a dead key then a types the composed U+00E1 once, and the dead key types nothing");
+    std::remove(path.c_str());
+}
+
+void check_key_repeat() {
+    // 200 per second after 40 ms: fast enough for a quick test, slow enough to count.
+    Fixture f("repeat", 3, xkb_test::keymap_text("us"), 200, 40);
+    if (f.window == nullptr || !f.ready(false, true)) {
+        expect(false, "repeat: window or devices not ready");
+        return;
+    }
+    f.compositor.seat().key(kKeyA, true);
+    auto events = f.collect(2); // the press and its text
+    expect(events.size() >= 2 && !events[0].repeat, "the physical press is not a repeat");
+    // The wait itself must wake for the repeat deadline, with no other traffic on the socket.
+    const auto start = std::chrono::steady_clock::now();
+    const bool woke = f.window->wait_for_events(2.0);
+    const double waited =
+        std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    expect(woke && waited < 1.0, "wait_for_events wakes for the next key repeat");
+    events = f.collect(4);
+    bool repeats_ok = events.size() >= 4;
+    for (std::size_t i = 0; i + 1 < events.size(); i += 2) {
+        repeats_ok = repeats_ok && events[i].type == InputEventType::KeyDown && events[i].repeat &&
+                     events[i + 1].type == InputEventType::Text &&
+                     events[i + 1].text_codepoint == 'a';
+    }
+    expect(repeats_ok, "a held key repeats KeyDown(repeat) plus its Text");
+    f.compositor.seat().key(kKeyA, false);
+    // Release stops the repeat: once the KeyUp is consumed, a quiet queue stays quiet.
+    bool released = false;
+    (void)f.pump_until([&] {
+        InputEvent event;
+        while (f.queue.pop(event)) {
+            released = released || event.type == InputEventType::KeyUp;
+        }
+        return released;
+    });
+    expect(released, "the release reaches the application");
+    quiet_for_a_while(f, "releasing the key stops the repeat");
+}
+
+void check_modifier_and_leave_do_not_repeat() {
+    Fixture f("norepeat", 3, xkb_test::keymap_text("us"), 200, 20);
+    if (f.window == nullptr || !f.ready(false, true)) {
+        expect(false, "norepeat: window or devices not ready");
+        return;
+    }
+    f.compositor.seat().key(kKeyLeftShift, true);
+    expect(f.collect(1).size() == 1, "the modifier press arrives");
+    quiet_for_a_while(f, "a modifier key does not repeat");
+    f.compositor.seat().key(kKeyA, true);
+    f.compositor.seat().keyboard_leave();
+    (void)f.collect(3); // KeyDown, Text, Blur
+    quiet_for_a_while(f, "losing keyboard focus stops the repeat");
+}
+
+#endif // TESSERA_TEST_XKB
+
 } // namespace
 
 int main() {
@@ -244,6 +411,13 @@ int main() {
     check_wait_wakes_for_input();
     check_capability_removed();
     check_no_queue_is_safe();
+#ifdef TESSERA_TEST_XKB
+    check_layout_and_text();
+    check_layout_switch_at_runtime();
+    check_dead_key_compose();
+    check_key_repeat();
+    check_modifier_and_leave_do_not_repeat();
+#endif
     if (failures == 0) {
         std::cout << "window_wayland_input: ok\n";
     }
