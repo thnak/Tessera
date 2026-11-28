@@ -351,6 +351,14 @@ Outcome run_impl(const Options& options) {
             outcome.exit_code = 1;
             return outcome;
         }
+        // The shim and hook expansion's own diagnostics come first, as in diagnose.cpp: a rejected
+        // `t("key")` leaves the call in place and the rules would only say it is not a pure
+        // function.
+        if (source->expansion_sink != nullptr && !source->expansion_sink->diagnostics().empty()) {
+            report_diagnostic(outcome, source->path, source->expansion_sink->diagnostics().front());
+            outcome.exit_code = 1;
+            return outcome;
+        }
         if (source->analyzed.has_errors()) {
             if (!source->analyzed.diagnostics.empty()) {
                 report_diagnostic(outcome, source->path, source->analyzed.diagnostics.front());
