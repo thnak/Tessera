@@ -217,6 +217,7 @@ std::vector<DiagnosticRecord> collect_source_diagnostics(std::string_view text,
     // so the preview and the corpus measurement would disagree with the CLI about a file that
     // compiles.
     module.types = std::move(lowered_module.types);
+    module.stores = std::move(lowered_module.stores);
 
     // No salt in a browser: ids stay unassigned, exactly as in an unsalted CLI run.
     const std::vector<ir::IrDiagnostic> all = ir::validate(module);
@@ -308,6 +309,7 @@ std::string diagnose_project(const ProjectInput& project) {
     // so the preview and the corpus measurement would disagree with the CLI about a file that
     // compiles.
     module.types = std::move(lowered_module.types);
+    module.stores = std::move(lowered_module.stores);
 
     const std::vector<ir::IrDiagnostic> all = ir::validate(module);
     const auto first = std::find_if(all.begin(), all.end(), [](const ir::IrDiagnostic& diagnostic) {

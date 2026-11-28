@@ -72,6 +72,7 @@ struct LoweredModule {
     std::vector<ir::Binding> bindings;
     std::vector<ir::StylesheetRef> stylesheets; // sorted by path, one entry per file
     std::vector<ir::RecordType> types;          // sorted by name, empty when none is declared
+    std::vector<ir::Store> stores;              // issue #1102: zustand-shim stores, sorted by name
     // Issue #463: non-fatal findings of the project pass, sorted by file then class, for example
     // `TESSERA_CSS_MODULE_UNUSED_CLASS`. Empty when there is nothing to report. The file is
     // carried alongside because a `jsx::Diagnostic` span is relative to the file it was resolved

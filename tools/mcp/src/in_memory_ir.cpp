@@ -109,6 +109,7 @@ std::optional<std::string> lower_source_to_ir_json(std::string_view text, std::s
     module.bindings = std::move(lowered_module.bindings);
     module.stylesheets = std::move(lowered_module.stylesheets);
     module.types = std::move(lowered_module.types);
+    module.stores = std::move(lowered_module.stores);
 
     // Unassigned ids are recorded through the same test the errors are, so asking for IR never
     // circumnavigates a validation error the diagnostics tool would report.
