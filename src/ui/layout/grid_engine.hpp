@@ -43,6 +43,10 @@ enum class GridContentAlign : std::uint8_t {
 struct GridItemLayout {
     float width = 0.0f;
     float height = 0.0f;
+    // Distance from the border box top to the first line's baseline, for an item whose
+    // `vertical-align` is `baseline` and that has text; negative otherwise (a table cell then
+    // aligns to the top, docs/design/table-layout.md section 3).
+    float baseline = -1.0f;
 };
 
 // Lays out one item subtree in isolation with the item's border box at (0, 0). A negative

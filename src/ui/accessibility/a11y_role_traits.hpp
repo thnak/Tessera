@@ -256,6 +256,19 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .uia = UiaControlType::HeaderItem,
      .layer = AtspiLayer::Background,
      .textual = true},
+    // RowHeader (`th scope="row"`) and RowGroup (`thead`/`tbody`/`tfoot`): a row header is the
+    // header of its row, a row group a grouping container like a row.
+    {.name = "rowheader",
+     .atspi = AtspiRole::TableRowHeader,
+     .atspi_name = "table row header",
+     .uia = UiaControlType::HeaderItem,
+     .layer = AtspiLayer::Background,
+     .textual = true},
+    {.name = "rowgroup",
+     .atspi = AtspiRole::Filler,
+     .atspi_name = "row group",
+     .uia = UiaControlType::Group,
+     .layer = AtspiLayer::Background},
 }};
 
 static_assert(kRoleTable.size() == static_cast<std::size_t>(Role::kCount),

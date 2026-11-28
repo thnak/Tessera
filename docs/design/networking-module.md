@@ -67,7 +67,7 @@ section 7 leaves HTTP/3 to the platform); **WebSocket and server-sent events** (
 non-goals: a separate interface, after V1); **streamed response bodies** (`Request.stream` appears
 in the `Response` row of section 2's table and nowhere in its `Request` row, so the field does not
 exist; section 7's "response streaming to disk" is the same gap); **certificate pinning**, a cookie
-jar and an HTTP cache (section 1 non-goals); **relative redirect resolution** (section 7 below).
+jar and an HTTP cache (section 1 non-goals); relative redirect targets (resolved by `resolve_reference`).
 
 ## 2. Where the spec and the code disagreed, and which won
 
@@ -201,7 +201,7 @@ One executable, `appfw_net`, five groups, one TU each so a failure names the gro
 |---|---|
 | `appfw_net_state_tests` | every transition; a 4xx/5xx is `Done`; terminal is final; the kind→outcome mapping is total |
 | `appfw_net_error_tests` | timeout, cancel (explicit and token), a late completion dropped, offline ≠ connect, dns/connect/tls, too_large, the redirect loop, an unavailable back end, destruction mid-flight |
-| `appfw_net_redirect_tests` | 301/302/303 rewrite and 307/308 preserve, cross-origin drops `Authorization`, same-origin keeps it, https→http refused, `manual`, an unlisted 3xx, a relative target, the `User-Agent` rule, cleartext refusal, redaction, `bad_url` |
+| `appfw_net_redirect_tests` | 301/302/303 rewrite and 307/308 preserve, cross-origin drops `Authorization`, same-origin keeps it, https→http refused, `manual`, an unlisted 3xx, a relative target resolved per RFC 3986 section 5 (`resolve_reference`), the `User-Agent` rule, cleartext refusal, redaction, `bad_url` |
 | `appfw_net_thread_tests` | `submit` does no work, the three stages stay separate, a frame tick completes while a request is pending, zero presents for a pending request, the deadline is a timer the loop wakes on, the in-flight bound refuses |
 | `appfw_net_request_tests` | the section 2 defaults as values, header case-insensitivity, `send` through a coroutine (value, immediate result, cancellation, refusal), the record bound, `release`, the bounded redacted diagnostics ring |
 
@@ -223,7 +223,6 @@ timer to assert against `next_timer_wait_seconds() > 29.0`.
 | TLS / HTTP/2 / HTTP/3 | negotiated by the platform stack, which is the point of ADR-052 item 1 | `NetProtocol` reports what the stack chose; a TLS failure is the `tls` kind; no API here can disable validation (section 3 item 8) |
 | WebSocket / SSE | section 1 non-goals: a separate interface | a second interface over the same completion queue, not a change to `NetTransport` |
 | streamed bodies | section 2 never declares `Request.stream` (see section 2 above) | a streamed form needs a chunk callback in `NetTransport::Completion`; the seam is one class, so that is an additive change |
-| relative redirect targets | RFC 3986 reference resolution is not implemented; refused as `unsupported` | every real back end resolves references internally, so this affects the fake path only; a `resolve_reference(base, location)` function would sit beside `parse_url` |
 | proxy / PAC | the OS configuration belongs to the back end (ADR-052 item 5) | no field, because nothing above the seam may read system state (section 3 item 10) |
 | certificate pinning | section 1 non-goal for V1 | an interface-level option each back end implements (app-framework-open-questions.md section 5, "seams to leave now") |
 

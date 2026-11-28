@@ -44,7 +44,7 @@ bool name_role_and_state(AtspiBridge& bridge) {
             return false;
         }
         MessageReader reader(result.reply->body);
-        if (!expect(reader.read_uint32() == 42, "GetRole is push button")) {
+        if (!expect(reader.read_uint32() == 43, "GetRole is push button")) {
             return false;
         }
     }

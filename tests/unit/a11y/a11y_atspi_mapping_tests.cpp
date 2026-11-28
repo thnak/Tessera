@@ -67,8 +67,16 @@ bool roles() {
            expect(atspi_role(Role::ColumnHeader) == AtspiRole::TableColumnHeader,
                   "columnheader is table column header") &&
            expect(role_from_string("columnheader") == Role::ColumnHeader, "columnheader parses") &&
-           expect(static_cast<std::uint32_t>(AtspiRole::PushButton) == 42, "push button id") &&
-           expect(static_cast<std::uint32_t>(AtspiRole::Entry) == 76, "entry id") &&
+           expect(static_cast<std::uint32_t>(AtspiRole::PushButton) == 43, "push button id") &&
+           expect(static_cast<std::uint32_t>(AtspiRole::Entry) == 79, "entry id") &&
+           expect(static_cast<std::uint32_t>(AtspiRole::StatusBar) == 54 &&
+                      static_cast<std::uint32_t>(AtspiRole::Table) == 55 &&
+                      static_cast<std::uint32_t>(AtspiRole::TableCell) == 56 &&
+                      static_cast<std::uint32_t>(AtspiRole::TableColumnHeader) == 57 &&
+                      static_cast<std::uint32_t>(AtspiRole::TableRowHeader) == 58,
+                  "table role ids follow atspi-constants.h") &&
+           expect(atspi_role(Role::RowHeader) == AtspiRole::TableRowHeader, "rowheader role") &&
+           expect(role_from_string("rowgroup") == Role::RowGroup, "rowgroup parses") &&
            expect_equal(atspi_role_name(Role::Button), "push button", "role name") &&
            expect_equal(atspi_role_name(Role::Progress), "progress bar", "progress role name");
 }

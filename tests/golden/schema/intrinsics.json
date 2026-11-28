@@ -819,18 +819,36 @@
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "rowgroup"
+        }
+      ],
       "note": "`display: table-header-group`; shown above the body",
       "status": "mapped",
       "tag": "thead",
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "rowgroup"
+        }
+      ],
       "note": "`display: table-row-group`",
       "status": "mapped",
       "tag": "tbody",
       "target": "View"
     },
     {
+      "inject": [
+        {
+          "name": "role",
+          "value": "rowgroup"
+        }
+      ],
       "note": "`display: table-footer-group`; shown below the body",
       "status": "mapped",
       "tag": "tfoot",
@@ -3013,7 +3031,9 @@
     "table",
     "row",
     "cell",
-    "columnheader"
+    "columnheader",
+    "rowheader",
+    "rowgroup"
   ],
   "schemaVersion": 1,
   "style": [

@@ -11,8 +11,5 @@
 export type SkeletonProps = { shape?: string };
 
 export function Skeleton({ shape = "text" }: SkeletonProps) {
-  return (
-    <View role="presentation" aria-hidden={true} className={`tsk tsk-${shape}`}>
-    </View>
-  );
+  return <View role="presentation" aria-hidden={true} className={`tsk tsk-${shape}`}></View>;
 }
