@@ -1,0 +1,227 @@
+// SPDX-License-Identifier: MIT
+//
+// MessageFormat `date` and `time` styles from a CLDR subset (docs/design/message-format.md section
+// 8): month and weekday names plus the four standard patterns for en, de, fr and es; every other
+// language renders the CLDR root (ISO-like) patterns. The value is Unix seconds, rendered in UTC.
+
+#include "message_format_locale.hpp"
+
+#include <array>
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <string_view>
+
+namespace tessera::appfw::message_format_detail {
+namespace {
+
+struct DateData {
+    std::string_view language;
+    std::array<std::string_view, 12> months_abbr;
+    std::array<std::string_view, 12> months_wide;
+    std::array<std::string_view, 7> weekdays_wide; // Sunday first
+    std::array<std::string_view, 4> date_patterns; // short, medium, long, full
+    std::array<std::string_view, 4> time_patterns;
+};
+
+// CLDR 42+ en puts U+202F before AM/PM.
+constexpr DateData kDateData[] = {
+    {"en",
+     {"Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"},
+     {"January", "February", "March", "April", "May", "June", "July", "August", "September",
+      "October", "November", "December"},
+     {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"},
+     {"M/d/yy", "MMM d, y", "MMMM d, y", "EEEE, MMMM d, y"},
+     {"h:mm\u202fa", "h:mm:ss\u202fa", "h:mm:ss\u202fa 'UTC'", "h:mm:ss\u202fa 'UTC'"}},
+    {"de",
+     {"Jan.", "Feb.", "M\u00e4rz", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.",
+      "Dez."},
+     {"Januar", "Februar", "M\u00e4rz", "April", "Mai", "Juni", "Juli", "August", "September",
+      "Oktober", "November", "Dezember"},
+     {"Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"},
+     {"dd.MM.yy", "dd.MM.y", "d. MMMM y", "EEEE, d. MMMM y"},
+     {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}},
+    {"fr",
+     {"janv.", "f\u00e9vr.", "mars", "avr.", "mai", "juin", "juil.", "ao\u00fbt", "sept.", "oct.",
+      "nov.", "d\u00e9c."},
+     {"janvier", "f\u00e9vrier", "mars", "avril", "mai", "juin", "juillet", "ao\u00fbt",
+      "septembre", "octobre", "novembre", "d\u00e9cembre"},
+     {"dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"},
+     {"dd/MM/y", "d MMM y", "d MMMM y", "EEEE d MMMM y"},
+     {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}},
+    {"es",
+     {"ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"},
+     {"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+      "octubre", "noviembre", "diciembre"},
+     {"domingo", "lunes", "martes", "mi\u00e9rcoles", "jueves", "viernes", "s\u00e1bado"},
+     {"d/M/yy", "d MMM y", "d 'de' MMMM 'de' y", "EEEE, d 'de' MMMM 'de' y"},
+     {"H:mm", "H:mm:ss", "H:mm:ss 'UTC'", "H:mm:ss 'UTC'"}},
+};
+
+// CLDR root: used for languages without a table here. English names are never shown because the
+// root patterns are numeric.
+constexpr DateData kRoot = {"",
+                            {},
+                            {},
+                            {},
+                            {"y-MM-dd", "y-MM-dd", "y-MM-dd", "y-MM-dd"},
+                            {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}};
+
+struct Civil {
+    std::int64_t year;
+    unsigned month;   // 1..12
+    unsigned day;     // 1..31
+    unsigned weekday; // 0 = Sunday
+    unsigned hour;
+    unsigned minute;
+    unsigned second;
+};
+
+// Howard Hinnant's days-to-civil conversion (proleptic Gregorian).
+Civil civil_from_seconds(std::int64_t seconds) {
+    std::int64_t days = seconds / 86400;
+    std::int64_t rem = seconds % 86400;
+    if (rem < 0) {
+        rem += 86400;
+        --days;
+    }
+    Civil civil{};
+    civil.hour = static_cast<unsigned>(rem / 3600);
+    civil.minute = static_cast<unsigned>(rem % 3600 / 60);
+    civil.second = static_cast<unsigned>(rem % 60);
+    civil.weekday = static_cast<unsigned>(((days % 7) + 11) % 7); // 1970-01-01 was a Thursday
+    const std::int64_t z = days + 719468;
+    const std::int64_t era = (z >= 0 ? z : z - 146096) / 146097;
+    const auto doe = static_cast<unsigned>(z - era * 146097);
+    const unsigned yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
+    const std::int64_t y = static_cast<std::int64_t>(yoe) + era * 400;
+    const unsigned doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    const unsigned mp = (5 * doy + 2) / 153;
+    civil.day = doy - (153 * mp + 2) / 5 + 1;
+    civil.month = mp < 10 ? mp + 3 : mp - 9;
+    civil.year = y + (civil.month <= 2 ? 1 : 0);
+    return civil;
+}
+
+void append_padded(std::string& out, std::int64_t value, std::size_t width) {
+    std::string digits = std::to_string(value);
+    if (digits.size() < width) {
+        out.append(width - digits.size(), '0');
+    }
+    out += digits;
+}
+
+const DateData& data_for(std::string_view locale) {
+    std::string_view language = locale.substr(0, locale.find_first_of("-_"));
+    for (const DateData& data : kDateData) {
+        if (language.size() == data.language.size() && (language[0] | 0x20) == data.language[0] &&
+            (language[1] | 0x20) == data.language[1]) {
+            return data;
+        }
+    }
+    return kRoot;
+}
+
+// Runs of the CLDR pattern letters y M d E H h m s a; `'..'` quotes literal text, `''` is one
+// apostrophe.
+void render(std::string_view pattern, const DateData& data, const Civil& civil, std::string& out) {
+    std::size_t i = 0;
+    while (i < pattern.size()) {
+        const char c = pattern[i];
+        if (c == '\'') {
+            if (i + 1 < pattern.size() && pattern[i + 1] == '\'') {
+                out.push_back('\'');
+                i += 2;
+                continue;
+            }
+            for (++i; i < pattern.size() && pattern[i] != '\''; ++i) {
+                out.push_back(pattern[i]);
+            }
+            ++i;
+            continue;
+        }
+        std::size_t run = 1;
+        while (i + run < pattern.size() && pattern[i + run] == c) {
+            ++run;
+        }
+        i += run;
+        switch (c) {
+        case 'y':
+            append_padded(out, run == 2 ? civil.year % 100 : civil.year, run == 2 ? 2 : 1);
+            break;
+        case 'M':
+            if (run >= 4) {
+                out += data.months_wide[civil.month - 1];
+            } else if (run == 3) {
+                out += data.months_abbr[civil.month - 1];
+            } else {
+                append_padded(out, civil.month, run);
+            }
+            break;
+        case 'd':
+            append_padded(out, civil.day, run);
+            break;
+        case 'E':
+            out += data.weekdays_wide[civil.weekday];
+            break;
+        case 'H':
+            append_padded(out, civil.hour, run);
+            break;
+        case 'h':
+            append_padded(out, civil.hour % 12 == 0 ? 12 : civil.hour % 12, run);
+            break;
+        case 'm':
+            append_padded(out, civil.minute, run);
+            break;
+        case 's':
+            append_padded(out, civil.second, run);
+            break;
+        case 'a':
+            out += civil.hour < 12 ? "AM" : "PM";
+            break;
+        default:
+            out.append(run, c);
+            break;
+        }
+    }
+}
+
+} // namespace
+
+bool parse_date_length(std::string_view text, DateLength& length) noexcept {
+    while (!text.empty() && text.front() == ' ') {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && text.back() == ' ') {
+        text.remove_suffix(1);
+    }
+    if (text == "short") {
+        length = DateLength::Short;
+    } else if (text == "medium") {
+        length = DateLength::Medium;
+    } else if (text == "long") {
+        length = DateLength::Long;
+    } else if (text == "full") {
+        length = DateLength::Full;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+bool format_date_time(const DateTimeStyle& style, std::string_view locale, double seconds,
+                      std::string& out) {
+    constexpr double kMin = -62135596800.0; // 0001-01-01T00:00:00Z
+    constexpr double kMax = 253402300799.0; // 9999-12-31T23:59:59Z
+    if (!std::isfinite(seconds) || seconds < kMin || seconds > kMax) {
+        return false;
+    }
+    const DateData& data = data_for(locale);
+    const Civil civil = civil_from_seconds(static_cast<std::int64_t>(std::floor(seconds)));
+    const auto index = static_cast<std::size_t>(style.length);
+    render(style.time ? data.time_patterns[index] : data.date_patterns[index], data, civil, out);
+    return true;
+}
+
+} // namespace tessera::appfw::message_format_detail

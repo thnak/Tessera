@@ -17,13 +17,14 @@ a pure function of (pattern, locale language, arguments) and is therefore determ
 | Form | Supported |
 |---|---|
 | `{name}` | string, int, double (integers print as digits, doubles shortest round-trip, no grouping) |
-| `{n, number}` | same digits; a style (`percent`, skeletons) is rejected at parse time |
+| `{n, number}`, `{n, number, style}` | locale grouping and separators, at most 3 fraction digits (section 8); styles `integer`, `percent` and ICU skeletons `::percent`, `::currency/EUR`, `::.00`, `::.0##`, `::precision-integer`, `::group-off`; any other style is rejected at parse time |
+| `{t, date, style}`, `{t, time, style}` | `short`/`medium`/`long`/`full` (default `medium`); `t` is Unix seconds, rendered in UTC (section 8) |
 | `{n, plural, =N{} zero{} one{} two{} few{} many{} other{}}`, `offset:N`, `#` | yes; `=N` beats a keyword, `#` prints n - offset |
 | `{n, selectordinal, ...}` | yes; ordinal rules for `en` only, other languages are `other` |
 | `{g, select, a{} other{}}` | yes; the argument must be a string |
 | nesting | yes, depth <= 16, <= 1024 nodes, pattern <= 8 KiB |
 | apostrophes | ICU default mode: `''` is `'`; `'` before `{`, `}` (and `#` in a plural) quotes up to the next lone `'` |
-| `date`, `time`, `currency`, `duration` ... | rejected (`UnknownArgumentType`) until the ICU pack lands |
+| `duration`, `{n, number, <pattern>}`, date skeletons, `spellout` ... | rejected (`UnknownArgumentType`) until the ICU pack lands |
 
 `other` is required on every plural and select (parse error), so a missing category at run time always
 has a branch. Errors are values (`MessageError`), never exceptions.
@@ -78,8 +79,14 @@ Linking ICU's `MessageFormat` now: pulls the data pack and a C++ API that alloca
 default build. A `{{name}}` i18next interpolation engine: the shim maps `{{name}}` to ICU `{name}`
 at conversion time (shim design), so one engine suffices.
 
+## 8. Number and date/time data without an ICU pack (#1084)
+
+The styles read small CLDR-subset tables compiled in (`message_format_number.cpp`, `message_format_datetime.cpp`), so they are deterministic and need no data pack. Numbers: separators, minimum grouping digits (es and pl group from five digits), Indian 3;2 grouping (hi, `-IN`), percent gap (de/es `U+00A0`, fr `U+202F`, tr prefix) and currency layout (prefix, spaced prefix, suffix) for about 25 languages; an unknown language uses root (en) separators. Currencies carry a symbol and fraction digits (JPY/KRW/VND/CLP are 0); an unknown code prints as the code. Rounding is half-even on the binary value (ICU rounds the decimal; the two differ only on inexact halves). Dates: month/weekday names and the four CLDR patterns for en, de, fr and es; any other language gets the CLDR root numeric patterns (`y-MM-dd`, `HH:mm`). en times use `U+202F` before AM/PM (CLDR 42+). The time zone is always UTC, long and full time append `UTC`.
+
+Not covered, left for the data pack (#1084 stays open as a follow-up): compact and scientific notation, number patterns (`#,##0.00`), unit styles, date skeletons and field widths beyond the four styles, non-Gregorian calendars, local time zones, currency display names, per-locale currency symbols beyond the table, `de-CH`/`pt-PT` regional overrides, and non-Latin digits.
+
 ## 7. Tests
 
-`tests/unit/appfw_i18n_format_tests.cpp` (in `appfw_i18n`): arguments, plural/ordinal/select, offset,
+`tests/unit/appfw_i18n_data_tests.cpp` covers section 8; `tests/unit/appfw_i18n_format_tests.cpp` (in `appfw_i18n`): arguments, plural/ordinal/select, offset,
 exact-over-keyword, nesting, apostrophes, every parse error code, format errors, per-language
 categories, catalog and service wiring. IR: `test_message_read_validation` in `tests/unit/ir_construct_tests.cpp` and `test_message_expression` in `tests/unit/ir_json_tests.cpp`; the evaluator's key fallback and resolver in `tests/unit/ir_eval_tests.cpp`. The codegen refusal is a single `fail` in `emit_expr` and has no unit seam of its own (no existing test drives `emit_expr` for the sibling kinds either).
