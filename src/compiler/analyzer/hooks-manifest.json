@@ -103,8 +103,11 @@
             {
               "name": "onTrigger",
               "kind": "handler",
-              "ts": "(chord: string) => void",
-              "payload": [{ "name": "chord", "type": "string" }]
+              "ts": "(chord: string, event: KeyEvent) => void",
+              "payload": [
+                { "name": "chord", "type": "string" },
+                { "name": "event", "type": "KeyEvent" }
+              ]
             }
           ]
         }

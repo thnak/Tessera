@@ -42,7 +42,8 @@ constexpr std::size_t kMaxCallbackValues = 4;
 // values of the behavior's `CallbackPayload` (a local named `payload` in the dispatch), after a
 // kind check: a behavior whose payload does not carry that kind runs nothing rather than reading
 // a field of the wrong type. Each parameter takes the next value in order (#1178), up to the
-// engine's CallbackPayload::kMaxValues; a record parameter has no engine value to build it from.
+// engine's CallbackPayload::kMaxValues. A `KeyEvent`/`PointerEvent` parameter reads the record the
+// payload carries by value (#1188); any other record has no engine value to build it from.
 std::optional<std::vector<std::string>>
 callback_call(const ir::Component& component, const std::vector<const ir::Binding*>& bindings,
               const CallbackSlot& slot, std::string& error) {
@@ -107,9 +108,16 @@ callback_call(const ir::Component& component, const std::vector<const ir::Bindin
         } else if (type == "string") {
             kind = "String";
             value = "std::string(" + slot_value + ".text)";
+        } else if (type == "KeyEvent") {
+            kind = "KeyEvent";
+            value = slot_value + ".key_event";
+        } else if (type == "PointerEvent") {
+            kind = "PointerEvent";
+            value = slot_value + ".pointer_event";
         } else {
             error = where + ": handler `" + target + "` takes `" + type +
-                    "`, but a behavior callback carries only bool, int, float and string values";
+                    "`, but a behavior callback carries only bool, int, float, string, KeyEvent "
+                    "and PointerEvent values";
             return std::nullopt;
         }
         guard += " || " + slot_value + ".kind != tessera::ui::behavior::OutputValue::Kind::" + kind;
