@@ -125,9 +125,14 @@ production launcher is the JNI bridge `android/app/src/main/cpp/open_url_bridge.
 `TesseraUrlOpener.open` (an `ACTION_VIEW` intent with `CATEGORY_BROWSABLE`, started from the view's context,
 from the I/O worker: `startActivity` is a binder call that is legal off the main thread; no `<queries>` entry is
 needed because Android 11 restricts `resolveActivity`, not `startActivity`). The bridge is compiled only
-into the APK's native library and is **not exercised without a device or emulator**; nothing on the Android
-lane constructs a `ShellService` yet, so wiring `create_android_shell_backend(..., android_open_url)` into the
-app host is the remaining step.
+into the APK's native library and is **not exercised without a device or emulator**. The shell wires it in
+(#1160): `android/app/src/main/cpp/shell_services.hpp` owns a `CompletionQueue`, a `WorkerIoExecutor`, the back
+end over `android_open_url` and the `ShellService`, one struct so the destruction order (service, back end,
+executor, queue) is fixed and a leaked host can leak them together. `Shell::services` lives with the shell, not
+the host; `start_host` calls `WindowHost::attach_completions`, so the host's loop drains the queue each tick on
+the render thread and a worker's post wakes a parked loop, and `stop_host` detaches before the host dies. An
+app-side caller (`LinkRouter`) is the next consumer; the first on-device run (APK lane, a link tapped on an
+emulator) is still open (#1205).
 
 The Linux and Wasm back ends (#1123) share one floor, `check_open_url` (`shell_url.hpp`), run before anything
 launches: valid UTF-8, no C0/C1 control character, a scheme of two or more characters, and never
@@ -140,7 +145,10 @@ it), the URL being one argv element; `xdg-open` itself goes through the portal i
 in one write, the reply is matched by fixed serial, and one deadline bounds every read, so a silent bus
 cannot pin a worker. A method return (the portal accepted the request) is success; the user's later
 `Response` signal is not awaited, the same "handed to the handler" meaning `xdg-open` has. `appfw_shell_portal`
-drives it over the loopback bus; a live `org.freedesktop.portal.Desktop` is not exercised in CI. The Wasm back end (`src/platform/web/shell_web.*`, target
+drives it over the loopback bus; `appfw_shell_portal_live` (#1160) runs it against a real session bus
+(skip with none; under `dbus-run-session` the broker answers `ServiceUnknown`, which proves SASL, `Hello`
+and the refusal path against a live `dbus-daemon`; `TESSERA_LIVE_PORTAL_EXPECT=accept` pins a real
+portal). A live `org.freedesktop.portal.Desktop` is not exercised in CI. The Wasm back end (`src/platform/web/shell_web.*`, target
 `tessera_appfw_shell_web`) calls `window.open(url, '_blank', 'noopener,noreferrer')` on the UI
 thread; with `noopener` the call returns null either way, so a popup blocker cannot be detected and
 the hand-off reports success. Both take an injected launcher, tested by `appfw_shell_open_url`.

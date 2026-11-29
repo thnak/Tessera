@@ -288,9 +288,9 @@ struct WindowFrameStats {
 //
 // A static scene idles: the loop parks on the bounded platform wait for the pacer's next deadline
 // (clamped by app/idle_policy.hpp) and presents nothing until input, a resize or a scheduled update
-// asks for a frame that changed. `run(max_frames > 0)` forces that many frames (CI smoke) even when
-// nothing is dirty. The loop never waits on the GPU; teardown drains the submitted lists with a
-// bounded per-list poll, and a host can run() again (the input queue is reattached on entry).
+// asks for a changed frame. `run(max_frames > 0)` forces that many frames (CI smoke). The loop
+// never waits on the GPU; teardown drains submitted lists with a bounded per-list poll, and a host
+// can run() again (the input queue is reattached on entry).
 //
 // A window the platform reports as occluded or minimized is paused (docs/design/window-resize.md
 // section 8): no frame is begun, so nothing is acquired, painted or presented and the animation
@@ -302,15 +302,14 @@ struct WindowFrameStats {
 //
 // A lost device does not end the run: the driver releases the lost generation, lets the runtime's
 // DeviceRecoveryController attempt recovery, rebuilds the device when that is spent, and recreates
-// the swapchain, renderer, glyph atlas and sink for the current window metrics before repainting a
-// full frame. The attempt budget is app/recovery_policy.hpp; when it is spent (or the presentation
-// stack cannot be rebuilt) run() returns with stats.stalled and stats.device_state == Lost.
+// the swapchain, renderer, glyph atlas and sink before repainting a full frame. The attempt budget
+// is app/recovery_policy.hpp; when it is spent (or the stack cannot be rebuilt) run() returns with
+// stats.stalled and stats.device_state == Lost.
 //
 // The host owns the window's caret blink (docs/specs/text-editing-v1.md section 12): the app
 // expresses focus/editability/selection through set_caret_active(), a painter reads
-// caret_visible(), and each iteration of run()/pump_once() ticks the blink against the configured
-// clock. A flip requests exactly one frame; while the caret is inactive, or while the window is
-// paused, nothing ticks and the loop stays idle with no presents.
+// caret_visible(), and each run()/pump_once() iteration ticks the blink against the configured
+// clock. A flip requests one frame; an inactive caret or a paused window ticks nothing.
 //
 // One window per host (docs/design/app-host.md section 5). The host is single-threaded and must be
 // created, run and destroyed on the same thread as the window.
@@ -340,9 +339,8 @@ public:
     // The platform window the host owns (a borrow, invalid after the host is destroyed), or null.
     //
     // It exists for a platform whose input arrives through a callback the host does not own
-    // (Android's `onInputEvent`), so the shell can forward an event to the window's translator
-    // without the host having to expose the platform types. Every other platform pumps input from
-    // `run()`, so nothing else needs it.
+    // (Android's `onInputEvent`), so the shell can forward an event to the window's translator;
+    // every other platform pumps input from `run()`.
     [[nodiscard]] hal::Window* window() const;
 
     // Runs until the window closes. With max_frames > 0 it stops after that many presented frames,
@@ -364,6 +362,11 @@ public:
     // Queues one normalized input event as if the platform had produced it; the next run() pumps
     // it through the same InputPump/InputRouter path as real OS input (automation, tests).
     bool post_input(const ui::InputEvent& event);
+
+    // Drains `completions` on this host's loop each tick and wakes its park on a post (the
+    // single-window `WindowDevice::set_completion_wake`, #1160). Null detaches; do so before the
+    // queue dies.
+    void attach_completions(runtime::CompletionQueue* completions);
 
     // The focus manager the window's input router drives. Generated components that use
     // `ref.focus()`/`ref.blur()` take it through `set_focus_manager` (issue #226); lives as long as
@@ -405,15 +408,14 @@ public:
     // state: it keeps pumping events and input and its services keep running, but it acquires,
     // paints and presents nothing, so a hidden app costs no GPU work.
     //
-    // This is the runtime half of `WindowOptions::visible`, which only sets the creation state, and
-    // the two are deliberately different. A window created with `visible = false` is the
-    // offscreen/CI pattern - the app paints into a window the user never sees - so it keeps
-    // presenting. Hiding through this call is the app's own decision that the window is not on
-    // screen, so it stops presenting and no config switch can override it.
+    // This is the runtime half of `WindowOptions::visible`, which only sets the creation state. A
+    // window created with `visible = false` is the offscreen/CI pattern (it keeps presenting);
+    // hiding through this call is the app's decision that the window is not on screen, so it stops
+    // presenting and no config switch can override it.
     //
-    // Hiding is not closing: the window keeps its scene, its swapchain and its place in the group,
-    // so showing it again is one repaint rather than a rebuild. Showing latches a full repaint,
-    // because nothing painted while hidden can be trusted to describe the screen.
+    // Hiding is not closing: the window keeps its scene, swapchain and group place, so showing it
+    // again is one repaint. Showing latches a full repaint, because nothing painted while hidden
+    // can be trusted to describe the screen.
     void set_visible(bool visible);
 
     // Whether the app has this window on screen: false after `set_visible(false)`, and false for a
@@ -428,12 +430,10 @@ public:
 
     // The app's one focus/editability/selection input for the caret: pass `focused && !read_only &&
     // !has_selection` (EditController::caret_blink_active). Deactivating hides the caret and stops
-    // ticking, so a focused-out window requests no frames at all; activating shows it immediately
-    // and restarts the cycle at the clock's current time, requesting one frame for the showing.
+    // ticking (no frames); activating shows it, restarts the cycle and requests one frame.
     void set_caret_active(bool active);
 
-    // What a painter reads: the caret's current visibility (false while inactive). Paint itself
-    // stays timer-free; the driver is the only owner of the blink state.
+    // What a painter reads: the caret's visibility (false while inactive).
     [[nodiscard]] bool caret_visible() const;
 
     [[nodiscard]] const WindowFrameStats& stats() const;

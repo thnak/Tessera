@@ -106,6 +106,10 @@ bool portal_open_uri(dbus::Transport& transport, const dbus::BusAddress& address
     if (!transport.write_all(out)) {
         return false;
     }
+    // Written once: a second send of the AUTH line is answered with an `ERROR` line that arrives
+    // after BEGIN, where the binary parser reads it as a hostile header and stalls until the
+    // deadline. The loopback suite cannot see that; a live `dbus-daemon` did (issue #1160).
+    out.clear();
 
     dbus::MessageHeader hello;
     hello.type = dbus::MessageType::MethodCall;

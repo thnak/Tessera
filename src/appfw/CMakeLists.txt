@@ -704,6 +704,14 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(appfw_shell_portal_tests PRIVATE
             tessera_appfw_shell_linux tessera_dbus tessera_runtime)
         add_test(NAME appfw_shell_portal COMMAND appfw_shell_portal_tests)
+
+        # The same launcher against a real session bus (issue #1160). Skips with no bus; see the
+        # file for TESSERA_LIVE_PORTAL_EXPECT and how to run it under dbus-run-session.
+        add_executable(appfw_shell_portal_live_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_shell_portal_live_tests.cpp)
+        target_link_libraries(appfw_shell_portal_live_tests PRIVATE
+            tessera_appfw_shell_linux tessera_dbus tessera_runtime)
+        add_test(NAME appfw_shell_portal_live COMMAND appfw_shell_portal_live_tests)
     endif()
 
     # `LinkRouter` (issue #542): internal href through NavController, external URL through the fake
