@@ -479,6 +479,7 @@ if (TESSERA_BUILD_VULKAN)
         if (NOT CMAKE_CROSSCOMPILING)
             add_subdirectory(samples/click-demo)
             add_subdirectory(samples/gallery)
+            add_subdirectory(tools/bench/tessera)
         endif()
     endif()
     # The Android app shell (issue #189): the native library Gradle packages into an APK. It is

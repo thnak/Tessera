@@ -31,6 +31,10 @@ struct Args {
     bool rtl = false;
     bool hidden = false;
     int frames = 0;
+    // Benchmark report (docs/design/benchmark-vs-qt.md): the JSON line goes to this file ("-" =
+    // stdout); main_start is the steady-clock stamp taken at the top of main.
+    std::string bench_out;
+    double main_start = -1.0;
     std::string page = "buttons";
     std::string device = "none";
     int width = 0;

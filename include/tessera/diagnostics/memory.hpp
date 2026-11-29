@@ -26,6 +26,14 @@ struct ProcessMemory {
 // per frame.
 [[nodiscard]] ProcessMemory sample_process_memory() noexcept;
 
+// Milliseconds since the OS created this process (kernel creation time on Windows, /proc start time
+// on Linux), or a negative value where the platform gives none. Used for time-to-first-frame in
+// the benchmark harness; one or two syscalls, never on the per-frame path.
+[[nodiscard]] double process_age_ms() noexcept;
+
+// The stable name of GPU memory category `index` ("vertex", "texture", ...), or "" out of range.
+[[nodiscard]] const char* gpu_category_name(std::size_t index) noexcept;
+
 // Publishes the sample as gauges `memory.rss_bytes` and `memory.rss_peak_bytes` in a registry, so
 // the overlay and devtools read them like any other metric. Registration allocates once;
 // `sample` does not.

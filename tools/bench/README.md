@@ -9,6 +9,7 @@ Qt Quick apps; nothing touches the Tessera runtime.
 | `size.py` | raw / stripped-equivalent bytes, imported DLLs, deployed-folder sum, gzip -9 |
 | `sample_process.py` | spawn a command, sample RSS / private bytes / CPU every 100 ms, VRAM best effort |
 | `qt/hello`, `qt/list1000` | Qt Quick reference apps (time to first frame, frame-time percentiles) |
+| `tessera/hello`, `tessera/list1000` | Tessera twins of the Qt apps, same flags and JSON schema (slice 2) |
 
 Results are never committed. Write them under `build/` (git-ignored) or a scratch directory.
 
@@ -69,6 +70,22 @@ usable from the sampler; an in-process reporter is planned (design note, slice 3
 Frame times are `frameSwapped` intervals stamped on the render thread, so with vsync they show
 pacing, not cost; read CPU seconds from the sampler for cost. Select a backend with
 `QSG_RHI_BACKEND=vulkan|d3d11|d3d12` (default d3d11 on Windows).
+
+## Tessera twins
+
+`tessera_bench_hello` and `tessera_bench_list1000` are built with the windowed samples
+(`TESSERA_BUILD_POC`, Vulkan; `cmake --build --preset vs2026-release --target tessera_bench_list1000`).
+Flags: `--frames N` (measured frames, default 300), `--bench-out FILE` (default `-`, stdout),
+`--vsync 0|1`, `--hidden`, `--font PATH`. The JSON line has the Qt keys
+(`first_frame_ms_since_main`, `first_frame_ms_since_process_start`, `frames`, `warmup`, `frame_ms`)
+plus `painted`, `presented`, `idle_waits`, `process_memory` and `gpu_memory` (RHI allocator bytes
+by category). Intervals are present-to-present, taken after the present call returned. The list is
+not virtualized, unlike Qt's `ListView` (see the design note). `samples/gallery` accepts the same
+`--bench-out`; its `--frames N` is the total forced frames.
+
+```powershell
+python tools/bench/sample_process.py --out run.json -- build/vs2026/tools/bench/tessera/Release/tessera_bench_list1000.exe --frames 300
+```
 
 The kit is `msvc2022_64` built with the VS 2026 toolset (MSVC 14.52); see the design note for the
 compatibility result.

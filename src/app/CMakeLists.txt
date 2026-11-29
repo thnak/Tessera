@@ -60,6 +60,10 @@ add_library(tessera_app STATIC
     # window driver) and a null-device test drives them.
     frame_time_probe.cpp
     frame_time_probe.hpp
+    # Present-interval percentiles for the benchmark report (docs/design/benchmark-vs-qt.md).
+    frame_times.cpp
+    # The benchmark JSON line (`--bench-out`), in the schema of tools/bench/qt.
+    bench_report.cpp
     scaled_targets.cpp
     scaled_targets.hpp)
 
