@@ -7,7 +7,7 @@ rest of the way a new user does: scaffold, configure against a Tessera checkout 
 -DTESSERA_SOURCE_DIR), build the app, run `--capture` (one windowless frame, lavapipe in CI) and
 compare the PNG with tests/golden/new_project/settings.png. Goldens come from lavapipe only.
 
-    python3 -B scripts/ci/new_project_capture.py --tessera build/ci/src/harness/tessera \
+    python3 -B scripts/ci/new_project_capture.py --tessera build/ci/src/harness/tessera_harness_cli \
         --work build/new-project-lane [--update] [--allow-skip]
 
 Exit 0 on a match (or on an app-reported skip with --allow-skip), 1 on any failure.
@@ -97,7 +97,7 @@ def run(cmd: list[str], cwd: Path | None = None) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--tessera", required=True, help="the tessera CLI (tessera_harness_cli)")
+    parser.add_argument("--tessera", required=True, help="the tessera CLI binary (tessera_harness_cli)")
     parser.add_argument("--work", required=True, help="scratch directory (removed first)")
     parser.add_argument("--update", action="store_true", help="write the golden instead of comparing")
     parser.add_argument("--allow-skip", action="store_true", help="exit 0 when no Vulkan device exists")
@@ -118,7 +118,8 @@ def main() -> int:
     build = project / "build"
     run(["cmake", "-S", str(project), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
          f"-DTESSERA_SOURCE_DIR={ROOT}"])
-    run(["cmake", "--build", str(build), "-j", args.jobs])
+    # Only the app: the framework checkout also carries samples and tools this lane does not need.
+    run(["cmake", "--build", str(build), "--target", "settings-app", "-j", args.jobs])
 
     exe = next((p for p in (build / "settings-app", build / "settings-app.exe") if p.exists()), None)
     if exe is None:

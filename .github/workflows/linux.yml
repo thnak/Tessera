@@ -381,7 +381,7 @@ jobs:
       - name: Scaffold, build and capture the settings template
         run: |
           python3 -B scripts/ci/new_project_capture.py \
-            --tessera "$(find build/ci -type f -name tessera -perm -u+x | head -n1)" \
+            --tessera "$(find build/ci -type f -name tessera_harness_cli -perm -u+x | head -n1)" \
             --work build/new-project-lane --jobs "$(nproc)"
 
       - name: Upload capture
