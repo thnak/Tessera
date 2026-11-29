@@ -1104,6 +1104,18 @@
       "description": "Restore the newest earlier version of the active file as one undoable edit",
       "enabled": "project.open",
       "status": "live"
+    },
+    {
+      "id": "file.newFolder",
+      "title": "New Folder",
+      "category": "File",
+      "description": "Add an empty folder to the tree; it is session only until a file is created in it",
+      "enabled": "!project.busy",
+      "services": [
+        "project-io"
+      ],
+      "note": "an empty folder is never written to disk or to a zip (#963)",
+      "status": "live"
     }
   ]
 }

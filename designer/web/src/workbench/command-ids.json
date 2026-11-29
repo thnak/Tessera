@@ -79,5 +79,6 @@
   "view.theme",
   "view.openKeybindings",
   "view.openSettings",
-  "history.restorePrevious"
+  "history.restorePrevious",
+  "file.newFolder"
 ]
