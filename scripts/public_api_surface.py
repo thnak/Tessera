@@ -83,19 +83,19 @@ _EXTENSION_MARKER_RE = re.compile(r"^[ \t]*//[ \t]*tessera:[ \t]*extension[ \t]*
 # Within one path's block the order is stable and readable: the file, then its types, then values.
 KIND_ORDER: Dict[str, int] = {
     HEADER: 0,
-    EXTENSION: 0,
-    COMPONENT: 1,
-    PROP: 2,
-    PART: 3,
-    "class": 4,
-    "struct": 5,
-    "union": 6,
-    "enum": 7,
-    "alias": 8,
-    "concept": 9,
-    "function": 10,
-    "constant": 11,
-    "variable": 12,
+    EXTENSION: 1,
+    COMPONENT: 2,
+    PROP: 3,
+    PART: 4,
+    "class": 5,
+    "struct": 6,
+    "union": 7,
+    "enum": 8,
+    "alias": 9,
+    "concept": 10,
+    "function": 11,
+    "constant": 12,
+    "variable": 13,
 }
 
 _COMPONENT_RE = re.compile(r"\bexport\s+function\s+([A-Za-z_]\w*)\s*\(")

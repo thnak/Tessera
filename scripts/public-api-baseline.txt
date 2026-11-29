@@ -888,8 +888,8 @@ enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TracePhase
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_chrome_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::trace_category_name
 
-extension include/tessera/extension/version.hpp
 header include/tessera/extension/version.hpp
+extension include/tessera/extension/version.hpp
 constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersion
 constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersionMajor
 constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersionMinor
