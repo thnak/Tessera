@@ -268,6 +268,91 @@ void test_an_effect_may_depend_on_an_observable() {
     expect_code("an unlisted observable", missing, kRoot, "TESSERA_REACT_EFFECT_DEPS", &manifest);
 }
 
+// A field of a record observable is an effect dependency (#1228): the effect re-runs when that
+// field changes, however many other fields its body reads.
+void test_an_effect_may_depend_on_an_observable_field() {
+    const services::ServicesManifest manifest = make_manifest();
+    const std::string route = std::string(kBody) + "  const route = useObservable(nav.route);\n";
+    const std::string body = route +
+                             "  // Note: bind::sync\n"
+                             "  useEffect(() => { remember(route.title); }, [route.depth]);\n";
+    const ObservableFile file(component(body, kRoot), &manifest);
+    check(!file.analyzed.has_errors(), "a field dependency analyses: " + file.first_code());
+    lowering::ModuleLoweringResult lowered = lower(file);
+    check(lowered.has_value(), first_message(lowered));
+    if (lowered) {
+        const ir::Component* header = find_component(*lowered, "Header");
+        check(header != nullptr && header->effects.size() == 1 &&
+                  header->effects.front().deps == std::vector<std::string>{"obs::route.depth"},
+              "the field dependency lowers to the observable's field id");
+        const ir::IrModule module = to_module(lowered);
+        const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+        check(generated.has_value() && !generated->empty() &&
+                  generated->front().text.find("component.obs_route_value().depth") !=
+                      std::string::npos,
+              "the generated hash reads that field through the accessor");
+    }
+
+    // The body must still read the observable, and a field the record lacks is rejected.
+    expect_code("an unread observable field",
+                std::string(kBody) + route +
+                    "  // Note: bind::sync\n  useEffect(() => { remember(title); }, [title, "
+                    "route.depth]);\n",
+                kRoot, "TESSERA_REACT_EFFECT_DEPS", &manifest);
+    expect_code(
+        "a dotted dependency of a scalar",
+        std::string(kBody) +
+            "  // Note: bind::sync\n  useEffect(() => { remember(title); }, [title.size]);\n",
+        kRoot, "TESSERA_REACT_EFFECT_DEPS", &manifest);
+    {
+        const std::string unknown =
+            route + "  // Note: bind::sync\n"
+                    "  useEffect(() => { remember(route.title); }, [route.nope]);\n";
+        const ObservableFile bad(component(unknown, kRoot), &manifest);
+        lowering::ModuleLoweringResult bad_lowered = lower(bad);
+        bool rejected = !bad.analyzed.has_errors() && bad_lowered.has_value();
+        if (rejected) {
+            const ir::IrModule module = to_module(bad_lowered);
+            rejected = !codegen::generate(module, {}, std::nullopt).has_value();
+        }
+        check(rejected || bad.analyzed.has_errors() || !bad_lowered.has_value(),
+              "a field the record lacks is rejected before any C++ is emitted");
+    }
+}
+
+// An effect made of setter and service calls needs no `bind::` region (#1228): its body lowers
+// to an inline handler the generated update_effects() calls.
+void test_an_inline_effect_body() {
+    const services::ServicesManifest manifest = make_manifest();
+    const std::string route = std::string(kBody) + "  const route = useObservable(nav.route);\n";
+    const std::string body = route + "  useEffect(() => { nav.push(title); }, [title]);\n";
+    const ObservableFile file(component(body, kRoot), &manifest);
+    check(!file.analyzed.has_errors(), "an inline effect analyses: " + file.first_code());
+    lowering::ModuleLoweringResult lowered = lower(file);
+    check(lowered.has_value(), first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* header = find_component(*lowered, "Header");
+    check(header != nullptr && header->effects.size() == 1 &&
+              header->effects.front().handler.rfind("handler::", 0) == 0 &&
+              lowered->bindings.empty(),
+          "the effect runs an inline handler and owns no binding");
+    const ir::IrModule module = to_module(lowered);
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value() && !generated->empty() &&
+              generated->front().text.find("(tessera::ui::Event{});") != std::string::npos,
+          "the generated update_effects() calls the inline handler");
+
+    // A body that is not setter and service calls still needs its native region.
+    const std::string native =
+        std::string(kBody) + "  useEffect(() => { remember(title); }, [title]);\n";
+    const ObservableFile unbound(component(native, kRoot), &manifest);
+    lowering::ModuleLoweringResult rejected = lower(unbound);
+    check(!rejected.has_value() && rejected.error().front().code == "TESSERA_IR_BINDING",
+          "an unannotated native effect body is still rejected");
+}
+
 // A `list<T>` observable is a list template's source, read through its accessor (#1138).
 void test_a_list_observable_is_a_list_source() {
     const services::ServicesManifest manifest = make_manifest();
@@ -334,6 +419,8 @@ int main() {
     test_the_evaluator_reads_the_scope();
     test_the_generated_base_subscribes_at_mount();
     test_an_effect_may_depend_on_an_observable();
+    test_an_effect_may_depend_on_an_observable_field();
+    test_an_inline_effect_body();
     test_a_list_observable_is_a_list_source();
     test_every_diagnostic_has_its_code();
     if (failures == 0) {

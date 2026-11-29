@@ -25,34 +25,6 @@ std::string prefixed(std::string_view prefix, const std::string& name) {
     return std::string(prefix) + name;
 }
 
-std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysis,
-                                         const std::string& name) {
-    // `feed.status` of a `useResource` binding (pending-ui-v1.md section 3.1).
-    if (const std::size_t dot = name.find('.'); dot != std::string::npos) {
-        const rules::Symbol* base = analysis.find(name.substr(0, dot));
-        if (base != nullptr && base->kind == rules::SymbolKind::Resource) {
-            return prefixed("res::", name);
-        }
-        return std::nullopt;
-    }
-    const rules::Symbol* symbol = analysis.find(name);
-    if (symbol == nullptr) {
-        return std::nullopt;
-    }
-    switch (symbol->kind) {
-    case rules::SymbolKind::Prop:
-        return prefixed("prop::", name);
-    case rules::SymbolKind::State:
-        return prefixed("state::", name);
-    case rules::SymbolKind::AnimatedValue:
-        return prefixed("anim::", name);
-    case rules::SymbolKind::Observable:
-        return prefixed("obs::", name);
-    default:
-        return std::nullopt;
-    }
-}
-
 // A manifest default as the IR literal it denotes. The manifest writes the default as text
 // (`true`, `false`, a number, or a closed token), so the IR type decides how to read it: a `bool`
 // field's default is `true`/`false`, a `number` field's is a number, and anything else is a string
@@ -122,66 +94,6 @@ void lower_pending_callbacks(HookState& state, LoweredHooks& out) {
         out.behaviors[pending.behavior].args[pending.arg].handler = id;
     }
     state.pending_callbacks.clear();
-}
-
-void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {
-    const HookLoweringContext& context = state.context;
-    const jsx::Statement& statement = context.component.body[index];
-    const rules::EffectInfo* info = nullptr;
-    for (const rules::EffectInfo& candidate : context.analysis.effects) {
-        if (candidate.statement == index) {
-            info = &candidate;
-            break;
-        }
-    }
-    if (info == nullptr || info->body == nullptr) {
-        fail_hook(state, "TESSERA_IR_MALFORMED", "the analysis did not classify this `useEffect`",
-                  statement.span);
-        return;
-    }
-    // Every effect body is developer code in a protected region (docs/specs/ir-v1.md section 2
-    // requires `handler` to be a binding id), and the only stable region id comes from the
-    // annotation. A generated position-based id would break across edits (decision 5).
-    if (statement.bind_id.empty()) {
-        fail_hook(state, "TESSERA_IR_BINDING",
-                  "a `useEffect` needs a `// Note: bind::<id>` annotation: its body is a protected "
-                  "region in generated C++",
-                  statement.span, "add `// Note: bind::<id>` on the line before it");
-        return;
-    }
-    ir::Effect effect;
-    effect.id = prefixed("effect::", statement.bind_id);
-    effect.handler = prefixed("bind::", statement.bind_id);
-    effect.source = to_source_span(context.source_map, statement.span, context.file);
-    for (const std::string& dependency : info->dependencies) {
-        const std::optional<std::string> id = dependency_id(context.analysis, dependency);
-        if (!id) {
-            fail_hook(state, "TESSERA_IR_UNRESOLVED",
-                      "effect dependency `" + dependency +
-                          "` is not a prop, state variable or animated value",
-                      statement.span);
-            return;
-        }
-        effect.deps.push_back(*id);
-    }
-    ir::Binding binding;
-    binding.id = effect.handler;
-    binding.component = out.component_id;
-    binding.kind = ir::BindingKind::Effect;
-    binding.source = to_source_span(context.source_map, statement.bind_span, context.file);
-    binding.region = statement.bind_id;
-    if (info->cleanup != nullptr) {
-        effect.cleanup = prefixed("bind::", statement.bind_id + "_cleanup");
-        ir::Binding cleanup;
-        cleanup.id = effect.cleanup;
-        cleanup.component = out.component_id;
-        cleanup.kind = ir::BindingKind::Effect;
-        cleanup.source = to_source_span(context.source_map, info->cleanup->span, context.file);
-        cleanup.region = statement.bind_id + "_cleanup";
-        out.bindings.push_back(std::move(cleanup));
-    }
-    out.bindings.push_back(std::move(binding));
-    out.effects.push_back(std::move(effect));
 }
 
 void lower_declared_arrow_hook(HookState& state, std::size_t index, LoweredHooks& out) {

@@ -71,6 +71,18 @@ std::string file_text(const std::vector<codegen::GeneratedFile>& files, std::str
     return {};
 }
 
+ir::Node* find_list_instance(ir::Node& node) {
+    if (node.kind == ir::NodeKind::Component && node.loop) {
+        return &node;
+    }
+    for (ir::Node& child : node.children) {
+        if (ir::Node* found = find_list_instance(child)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
 void test_fixture_is_valid() {
     std::string codes;
     for (const ir::IrDiagnostic& diagnostic :
@@ -294,6 +306,23 @@ void test_lifted_and_deferred_forms() {
         nested.key = instances_fixture::ref("inner");
         module.components[0].root.children[0].children.push_back(std::move(nested));
         check(!generate(module).has_value(), "a nested list template is deferred");
+    }
+    {
+        // #1220: a component prop named `id` on a per-item instance is that component's prop, not
+        // the node's metadata, so the list template accepts a dynamic value for it.
+        ir::IrModule module = instances_fixture::make_instances_module();
+        module.components[1].props.push_back({"id", "string", nullptr, false});
+        ir::Node* rows = find_list_instance(module.components[0].root);
+        check(rows != nullptr, "the fixture has a keyed instance template");
+        if (rows != nullptr) {
+            rows->props.emplace("id", instances_fixture::ref("entry"));
+            const auto result = generate(module);
+            check(result.has_value(), "a dynamic `id` prop of a per-item instance generates");
+            if (result) {
+                check(contains(file_text(*result, "Page.g.hpp"), "prop_id_ = entry;"),
+                      "the `id` prop is assigned like any other component prop");
+            }
+        }
     }
     {
         // A `useRef` target on a per-item instance cannot name one item's instance: the target is

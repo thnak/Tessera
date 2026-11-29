@@ -237,6 +237,8 @@ void classify_effects(Context& ctx) {
         add_arrow(ctx, *effect.body, ArrowRole::Effect, effect.bind_id);
         EffectReturnChecker checker(ctx, *effect.body);
         effect.cleanup = checker.find_cleanup();
+        effect.inline_body = effect.bind_id.empty() && effect.cleanup == nullptr &&
+                             is_setter_only(ctx, *effect.body);
         if (effect.cleanup != nullptr) {
             add_arrow(ctx, *effect.cleanup, ArrowRole::Cleanup,
                       effect.bind_id.empty() ? std::string() : effect.bind_id + "_cleanup");
