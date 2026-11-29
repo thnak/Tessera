@@ -255,3 +255,21 @@ dependency; the CRC-32 is the one the zip container already computes).
 `node scripts/ci/preview_project_package.mjs` covers the round trip with times, byte determinism, a plain zip,
 a newer version, unknown keys, a changed size, a changed checksum, a malformed manifest and the stale advice
 end to end.
+
+## 6. The byte plane for assets (#1144)
+
+`designer/web/project-io-bytes.js` is the only other writer besides `writeFiles`, and it is narrower: the
+`asset` kind only (fonts and images, by `tessera.json` `assets` or extension), every path re-confined and
+resolved from the root, an 8 MiB per-asset cap (`MAX_ASSET_BYTES`, above the 1 MiB text cap).
+
+- **Read.** An asset entry from `loadDirectory` or `loadZip` carries a lazy `readBytes()`; nothing is read at
+  load. `readBytes(root, path)` re-reads one from the folder.
+- **Write.** `applyBinaryChanges(root, changes, baseline, context)` takes `write` (replace or add), `rename`
+  (move; an existing target is a `duplicate` refusal) and `delete`. It validates the whole list and runs
+  `findConflicts` first: a file changed on disk since load returns `conflicts` and nothing is written.
+  `loadDirectory`'s baseline now includes assets for that check.
+- **Zip.** The bytes are in memory, so the page applies the same change list to its model.
+
+Not wired yet (tracked in #1144's follow-up): the workspace's pending binary changes, the Assets panel
+preview, replace and rename actions (with `renamePlan` reference edits), and the Playwright case.
+Verification: `node scripts/ci/preview_project_bytes.mjs` (9 cases, no browser).

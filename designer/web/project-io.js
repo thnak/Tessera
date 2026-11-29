@@ -52,6 +52,37 @@ const OPAQUE_DIRS = new Set(['node_modules', '.git', 'build', 'dist', 'out', '.v
 
 const decoder = new TextDecoder('utf-8');
 
+/** Largest asset (font, image) the byte plane reads or writes: 8 MiB, beyond the 1 MiB text cap. */
+export const MAX_ASSET_BYTES = 8 * 1024 * 1024;
+
+function assetTooLarge(size) {
+  return new ProjectIoError(
+    'limit',
+    `An asset is larger than ${MAX_ASSET_BYTES} bytes (${size} bytes).`,
+    'maxAssetBytes',
+  );
+}
+
+/**
+ * Reads the bytes of an asset for preview or replace. Only called on demand, so a project full of fonts
+ * costs nothing at load; the cap is checked from the size before a byte is read.
+ *
+ * @param {number} size
+ * @param {() => Promise<Uint8Array>} read
+ */
+async function readAssetBytes(size, read) {
+  if (size > MAX_ASSET_BYTES) {
+    throw assetTooLarge(size);
+  }
+  const bytes = await read();
+  if (bytes.length > MAX_ASSET_BYTES) {
+    throw assetTooLarge(bytes.length);
+  }
+  return bytes;
+}
+
+export { assetTooLarge };
+
 /** `tessera.json`'s declared assets, which decide what the accepted-file rule means for a path. */
 function contextOf(text) {
   try {
@@ -105,7 +136,8 @@ export async function readViewOnly(size, read) {
 
 /**
  * @typedef {{path: string, kind: string, text: string, size: number, lastModified: number,
- *   readView?: () => Promise<ViewRead>}} ProjectEntry `readView` exists only for a view-only kind; `text`
+ *   readView?: () => Promise<ViewRead>, readBytes?: () => Promise<Uint8Array>}} ProjectEntry `readView`
+ *   exists only for a view-only kind and `readBytes` only for an asset; `text`
  *   stays empty for every locked file, so nothing reads a locked file's bytes by accident.
  */
 
@@ -177,6 +209,8 @@ export async function buildProject(raw) {
       size: entry.size,
       lastModified: entry.lastModified ?? 0,
       ...(isViewOnlyKind(kind) ? { readView: () => readViewOnly(entry.size, entry.read) } : {}),
+      // An asset's bytes are read only when the Assets panel previews or replaces it.
+      ...(kind === FILE_KIND.asset ? { readBytes: () => readAssetBytes(entry.size, entry.read) } : {}),
     });
   }
   return { entries, context };
@@ -221,7 +255,8 @@ export async function loadDirectory(root) {
   const project = await buildProject(raw);
   const baseline = new Map();
   for (const entry of project.entries) {
-    if (isTextKind(entry.kind)) {
+    // Assets are included so the byte plane's conflict check has a time to compare (project-io-bytes.js).
+    if (isTextKind(entry.kind) || entry.kind === FILE_KIND.asset) {
       baseline.set(entry.path, entry.lastModified);
     }
   }
@@ -270,7 +305,7 @@ export async function loadZip(bytes) {
 // --- save ---------------------------------------------------------------------------------------
 
 /** Walks to the file handle of `path` under `root`; `null` when it (or a directory above it) is absent. */
-async function fileHandleAt(root, path, create) {
+export async function fileHandleAt(root, path, create) {
   const segments = confinePath(path).split('/');
   let directory = root;
   for (const segment of segments.slice(0, -1)) {
