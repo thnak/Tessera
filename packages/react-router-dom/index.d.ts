@@ -14,8 +14,13 @@ export function useNavigate(): NavigateFunction;
 
 /** @status supported. Destructure only: `const { id } = useParams();`, strings, one keyed read per name. */
 export function useParams(): Record<string, string>;
-/** @status pending. Pass the layout's data through a service or a prop. */
-export function useOutletContext(): unknown;
+/**
+ * @status supported. `const ctx = useOutletContext<Row>();` in a screen; `Row` is declared in the
+ * same file and the layout passes `<Outlet context={ctx} />` with `const ctx: Row = ...`.
+ */
+export function useOutletContext<T>(): T;
+/** @status pending. Write `<Outlet />` where the child route shows (#1186). */
+export function useOutlet(): unknown;
 /** @status supported. Destructure only: `const { pathname, search, hash } = useLocation();`. */
 export function useLocation(): { pathname: string; search: string; hash: string };
 /** @status supported. Holds only `Route` elements; the app root owns the RouteTable. */
@@ -31,8 +36,11 @@ export function Route(props: {
   element: unknown;
   children?: unknown;
 }): unknown;
-/** @status supported. In a layout component that declares `children: Children`; no props. */
-export function Outlet(): unknown;
+/**
+ * @status supported. In an element of a layout component that declares `children: Children`; the
+ * only prop is `context={name}`, a typed const of the layout (see `useOutletContext`).
+ */
+export function Outlet(props?: { context?: unknown }): unknown;
 /** @status supported. Lowers to `a href`; `to` is a static string, no `replace`/`state`. */
 export function Link(props: { to: string; className?: string; children?: unknown }): unknown;
 /** @status supported. `isActive` is the only state; the function is one expression. */

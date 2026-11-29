@@ -988,6 +988,7 @@ if (TESSERA_BUILD_TESTS)
                 add_custom_command(
                     OUTPUT ${_tessera_router_shim_dir}/Shell.g.hpp
                         ${_tessera_router_shim_dir}/Frame.g.hpp
+                        ${_tessera_router_shim_dir}/Detail.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_router_shim_dir}
                     COMMAND codegen_router_shim_emit ${_tessera_router_shim_dir}
                     DEPENDS codegen_router_shim_emit
@@ -995,7 +996,8 @@ if (TESSERA_BUILD_TESTS)
                 add_executable(codegen_router_shim_runtime_tests
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_router_shim_runtime_tests.cpp
                     ${_tessera_router_shim_dir}/Shell.g.hpp
-                    ${_tessera_router_shim_dir}/Frame.g.hpp)
+                    ${_tessera_router_shim_dir}/Frame.g.hpp
+                    ${_tessera_router_shim_dir}/Detail.g.hpp)
                 target_include_directories(codegen_router_shim_runtime_tests PRIVATE
                     ${_tessera_router_shim_dir}
                     ${_tessera_codegen_base_dev_dir}/router_shim)

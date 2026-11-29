@@ -131,8 +131,9 @@ int main() {
     check(nav_class(view) == "nav active", "the NavLink is active on its path");
 
     go("/orders/42");
-    check(texts(view) == "/orders/42|id=42|Orders|frame|detail",
-          "the :id route replaces the index in the same layout, and useParams reads 42");
+    check(texts(view) == "/orders/42|id=42|Orders|frame|ctx=/orders/42",
+          "the :id route replaces the index in the same layout, useParams reads 42, and the screen "
+          "reads\n          the layout's outlet context");
     check(nav_class(view) == "nav active", "the NavLink stays active below its path");
 
     go("/");
@@ -143,7 +144,7 @@ int main() {
     router.push("/orders/7");
     (void)controller.commit();
     (void)scheduler.flush();
-    check(texts(view) == "/orders/7|id=7|Orders|frame|detail",
+    check(texts(view) == "/orders/7|id=7|Orders|frame|ctx=/orders/7",
           "requests of one frame show the final route");
 
     shell.unmount();
@@ -151,7 +152,8 @@ int main() {
               router.param("id").observer_count() == 0,
           "unmount released every subscription");
     go("/orders/9");
-    check(texts(view) == "/orders/7|id=7|Orders|frame|detail", "an unmounted tree is not updated");
+    check(texts(view) == "/orders/7|id=7|Orders|frame|ctx=/orders/7",
+          "an unmounted tree is not updated");
     shell.detach_scheduler(scheduler);
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

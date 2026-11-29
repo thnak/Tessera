@@ -3,6 +3,7 @@
 #pragma once
 
 #include "codegen_internal.hpp"
+#include "emit_dirty.hpp"
 
 #include <string>
 
@@ -25,7 +26,8 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
 
 // The setter and accessor definitions.
 [[nodiscard]] bool emit_environment_definitions(CppWriter& writer, const ir::Component& component,
-                                                const ir::IrModule& module, std::string& error);
+                                                const ir::IrModule& module, const DirtyPlan& dirty,
+                                                std::string& error);
 
 // The C++ type of one environment value (`std::string` for the size class and the theme, `bool` for
 // a media query). ADR-066 item 5 (issue #802): a `context:` provider's type is the context's, which

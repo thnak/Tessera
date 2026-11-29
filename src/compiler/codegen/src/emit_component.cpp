@@ -75,10 +75,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const FormPlan& forms, const std::vector<ComponentInstance>& instances,
                  GeneratedFile& file, std::string& error) {
     const bool has_interpolation = !dynamic_text.empty() || !dynamic_metadata.empty();
-    bool has_props = false;
+    bool has_props = needs_apply_props(component, instances);
     bool has_callbacks = false;
     for (const ComponentInstance& instance : instances) {
-        has_props = has_props || !instance.props.empty();
         for (const PropBinding& binding : instance.props) {
             has_callbacks = has_callbacks || binding.is_callback();
         }
@@ -237,7 +236,11 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     // `environment` hook values (issue #692): the equality-gated setters the host calls.
-    if (!emit_environment_definitions(writer, component, module, error)) {
+    if (!emit_environment_definitions(writer, component, module, plan.dirty, error)) {
+        return false;
+    }
+    if (!emit_slot_context_definitions(writer, component, slot_contexts(component, module),
+                                       error)) {
         return false;
     }
     emit_snapshot_definition(writer, component);

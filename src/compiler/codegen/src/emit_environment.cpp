@@ -186,7 +186,8 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
 }
 
 bool emit_environment_definitions(CppWriter& writer, const ir::Component& component,
-                                  const ir::IrModule& module, std::string& error) {
+                                  const ir::IrModule& module, const DirtyPlan& dirty,
+                                  std::string& error) {
     if (!has_environment(component)) {
         return true;
     }
@@ -248,7 +249,18 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
                 writer.close("");
             }
             writer.line(member_name(env.id) + " = std::move(value);");
-            writer.line("dirty_.set(kBit_" + member_name(env.id) + ");");
+            // A record cell has one bit per read leaf (`env::crumb.title`), a primitive one bit
+            // for the cell; a value no binding reads has no bit, so everything is marked.
+            bool marked = false;
+            for (const std::string& cell : dirty.cells) {
+                if (cell == env.id || cell.rfind(env.id + ".", 0) == 0) {
+                    writer.line("dirty_.set(" + dirty_bit_name(cell) + ");");
+                    marked = true;
+                }
+            }
+            if (!marked) {
+                writer.line("mark_all_dirty();");
+            }
             writer.line("schedule_update();");
             writer.close("");
             writer.line("");

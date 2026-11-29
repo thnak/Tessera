@@ -82,7 +82,7 @@ emulating a browser history:
    element's children. Nothing new is needed in the IR or the compiler core: the slot, conditional
    children and composition already exist, and the rewrite is local to the shim pass. The cost is that
    an `Outlet` and its layout are tied by the component declaring the slot, not by a route context
-   (`useOutletContext` stays pending, decision 11).
+   (`useOutletContext` is decision 11).
 10. **`useParams` is a keyed observable, not a record.** The route's params differ per row, so no
     fixed member or hand-written record type can carry them. The services manifest gains one
     additive field, `observables[].keyed`: the accessor takes a string key and TSX reads
@@ -93,7 +93,7 @@ emulating a browser history:
     key keeps the manifest shape (no dynamic subscription, no record) and the change is additive in
     services-manifest-v1 and ir-v1 (an optional `key`), so neither needs a new version.
 
-11. **`useOutletContext` will be a synthesized static context, not a prop and not a store.** React
+11. **`useOutletContext` is a synthesized static context, not a prop and not a store.** React
     Router's `<Outlet context={v} />` hands a layout-local value (the layout's props, state or hooks)
     to whichever screen renders under it, and the screen reads it with `useOutletContext<T>()`. Three
     ways were weighed:
@@ -114,8 +114,20 @@ emulating a browser history:
     codegen slice is therefore a push through the slot (the slot content's instances get the provider
     chain of the component that renders the slot, as they get its place in the tree), plus a default for
     `T` (a `useOutletContext` read with no provider needs the record's zero value) and the
-    `TESSERA_SHIM_FORM` rules (one `Outlet context` per layout, `T` a record or scalar V1 type, no
-    `useOutletContext` outside a routed screen). Until then the row stays `TESSERA_SHIM_PENDING`.
+    `TESSERA_SHIM_FORM` rules.
+
+    *Landed (#1170).* Three concrete choices. (1) `<Outlet context={ctx} />` names a typed const of the
+    layout (`const ctx: Row = { ... };`): a JSX attribute has no type, and the provider value has to be
+    a record literal, so the shim copies the const's initializer into the provider and takes `Row` from
+    the annotation. (2) The default is the zero value of `T` (`""`, `0`, `false`, a record of those),
+    which needs `T` declared in the file that reads it and only required `bool`/`int`/`float`/`string`
+    members; anything else is `TESSERA_SHIM_FORM`. (3) Delivery is a sink registry, not a runtime
+    walk: a component whose provider wraps its own `{children}` slot gets `on_slot_context_<Ctx>(sink)`;
+    the caller, which owns the slot content and so knows its consumer instances, registers one sink per
+    context that calls their `set_environment_<name>`. The sink runs once at registration and on each
+    of the layout's `apply_props()` after that; a nested layout of the same context shadows the outer one
+    for its own slot content. A consumer reached only through an intermediate component's own children
+    is not pushed (the provider reaches instances the caller of the layout owns).
 
 ## Alternatives rejected
 
@@ -135,9 +147,8 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `useOutletContext` (pending, #1162): designed in decision 11, blocked on pushing a provider's value into
-  slot-content instances. A bare conditional or list directly in slot content is still deferred by codegen
-  (the shim wraps the matching route in one `View`).
+- `useOutlet` (pending, #1186): the hook form of `Outlet`.
+- Outlet context across files, nested consumers and wider defaults (#1187): `T` must be declared where it is read.
 - A relative top-level `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
 - `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an
   accessibility-tree effect first.

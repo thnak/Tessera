@@ -13,6 +13,7 @@
 #include "emit_base.hpp"
 #include "emit_base_accessors.hpp"
 #include "emit_behaviors.hpp"
+#include "emit_environment.hpp"
 #include "emit_events.hpp"
 #include "emit_observables.hpp"
 #include "emit_props.hpp"
@@ -289,7 +290,11 @@ bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
         if (!claim(env.name)) {
             return false;
         }
-        writer.line("[[nodiscard]] const std::string& " + env.name + "() const { return " +
+        // A `useContext` value has the context's own type (ADR-066 item 5), a record for one.
+        const std::string type = env.provider.rfind("context:", 0) == 0
+                                     ? environment_cpp_type(env, module.types)
+                                     : "std::string";
+        writer.line("[[nodiscard]] const " + type + "& " + env.name + "() const { return " +
                     member_name(env.id) + "; }");
     }
     // A component instance the caller owns is a generated member the caller's developer code has to

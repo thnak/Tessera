@@ -30,6 +30,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_i18n.cpp
     src/shim_location.cpp
     src/shim_navlink.cpp
+    src/shim_outlet_context.cpp
     src/shim_routes.cpp
     src/shim_unify.cpp
     src/shim_table.cpp

@@ -130,10 +130,82 @@ void test_consumer_surface_and_default() {
           "the provider's apply_props pushes its value into the consumer instance");
 }
 
+// Issue #1170: a provider around the component's own `{children}` slot. The consumer lives in the
+// caller's slot content, so the provider exposes a sink registry and the caller registers one sink
+// that moves its consumer.
+ir::IrModule make_slot_module() {
+    ir::IrModule module = make_module();
+    ir::Component layout;
+    layout.id = "comp::Layout";
+    layout.component_id = "83";
+    layout.name = "Layout";
+    layout.source = span(0, 1);
+    ir::Prop accent_prop;
+    accent_prop.name = "accent";
+    accent_prop.type = "string";
+    layout.props.push_back(std::move(accent_prop));
+    ir::Prop children_prop;
+    children_prop.name = "children";
+    children_prop.type = "children";
+    layout.props.push_back(std::move(children_prop));
+    layout.root = node_of(ir::NodeKind::View, "node::5", "805", 80);
+    ir::Node provider_node = node_of(ir::NodeKind::View, "node::6", "806", 90);
+    provider_node.provider = "ThemeContext";
+    std::vector<ir::RecordField> provider_fields;
+    provider_fields.push_back(ir::RecordField{"accent", ir::make_ref("prop::accent")});
+    provider_node.provider_value = ir::make_record("Theme", std::move(provider_fields));
+    provider_node.children.push_back(node_of(ir::NodeKind::Slot, "node::7", "807", 100));
+    layout.root.children.push_back(std::move(provider_node));
+    module.components.push_back(std::move(layout));
+
+    ir::Component app;
+    app.id = "comp::App";
+    app.component_id = "84";
+    app.name = "App";
+    app.source = span(0, 1);
+    app.root = node_of(ir::NodeKind::View, "node::8", "808", 110);
+    ir::Node host = node_of(ir::NodeKind::Component, "node::9", "809", 120);
+    host.component = "comp::Layout";
+    ir::Node consumer = node_of(ir::NodeKind::Component, "node::10", "810", 130);
+    consumer.component = "comp::AccentLabel";
+    host.children.push_back(std::move(consumer));
+    app.root.children.push_back(std::move(host));
+    module.components.push_back(std::move(app));
+    return module;
+}
+
+void test_provider_over_slot_content() {
+    ir::IrModule module = make_slot_module();
+    const auto result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), result ? std::string() : result.error().front());
+    if (!result) {
+        return;
+    }
+    std::string all;
+    for (const codegen::GeneratedFile& file : *result) {
+        all += file.text;
+    }
+    check(all.find("void on_slot_context_ThemeContext(std::function<void(const Theme&)> sink);") !=
+              std::string::npos,
+          "the layout exposes a sink registry for the context it provides over its slot");
+    check(all.find("slot_context_ThemeContext_sinks_.push_back(std::move(sink));") !=
+              std::string::npos,
+          "registration stores the sink");
+    check(all.find("for (const auto& sink : slot_context_ThemeContext_sinks_)") !=
+              std::string::npos,
+          "apply_props delivers the provider value to the registered sinks");
+    check(all.find(".on_slot_context_ThemeContext([this](const Theme& value) {") !=
+              std::string::npos,
+          "the caller registers one sink for its slot content");
+    check(all.find("this->child_3_.set_environment_theme(value);") != std::string::npos,
+          "the sink moves the consumer instance in the caller's slot content");
+}
+
 } // namespace
 
 int main() {
     test_consumer_surface_and_default();
+    test_provider_over_slot_content();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

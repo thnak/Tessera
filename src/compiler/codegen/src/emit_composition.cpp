@@ -459,6 +459,9 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
                 " * tessera::ui::kNodeIdBaseStride;");
     if (takes) {
         writer.line("this->" + member + ".build(*" + variable + ", std::move(" + slot + "));");
+        // The callee's provider over its slot reaches this slot content through one sink per
+        // context (issue #1170); the first delivery happens at registration.
+        emit_slot_context_hookup(writer, *state.module, node, ordinal, *target);
     } else {
         writer.line("this->" + member + ".build(*" + variable + ");");
     }
