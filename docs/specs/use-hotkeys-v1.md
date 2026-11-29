@@ -132,8 +132,10 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
 - `onTrigger` is a manifest `handler` field (issue #1161): the analyzer checks it and the lowering writes
   the callback arg. A callback handler takes the chord string (#1169, #1178); a record
   parameter is rejected by codegen and the preview.
-- It does not reach a native window yet: the preview and the canvas session run the callback, but no
-  window host surfaces the router's fired binding to the generated base (#1189).
+- It runs wherever an owner binds the component: the native window (`bind_behaviors(WindowHost&, ...)`,
+  #1189), the Wasm web driver (`bind_behaviors(WebAppDriver&, ...)`, #1200; the page cancels the
+  browser default for a registered chord, acceptance `scripts/ci/web_hotkey_browser.mjs` on the
+  gallery's `?page=hotkeys`), the preview and the canvas session.
 - It does not implement scopes beyond the window. "Most specific scope wins" needs a scope stack the
   engine does not have; a component that needs it registers a chord and checks its own state.
 - It does not report conflicts between two components' chords. The registry's rule is "first

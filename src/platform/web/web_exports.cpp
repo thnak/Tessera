@@ -85,10 +85,12 @@ EMSCRIPTEN_KEEPALIVE void tessera_web_wheel(float x, float y, float dx, float dy
     web::g_host->on_wheel(sample);
 }
 
-EMSCRIPTEN_KEEPALIVE void tessera_web_key(int down, const char* key, unsigned modifiers, int repeat,
-                                          double timestamp_ms) {
+// Returns 1 when the app's accelerator table claims the chord, so the page cancels the browser's
+// default (Ctrl+S would otherwise open the save dialog).
+EMSCRIPTEN_KEEPALIVE int tessera_web_key(int down, const char* key, unsigned modifiers, int repeat,
+                                         double timestamp_ms) {
     if (web::g_host == nullptr || key == nullptr) {
-        return;
+        return 0;
     }
     web::DomKeySample sample;
     sample.down = down != 0;
@@ -96,7 +98,7 @@ EMSCRIPTEN_KEEPALIVE void tessera_web_key(int down, const char* key, unsigned mo
     sample.modifiers = modifiers;
     sample.repeat = repeat != 0;
     sample.timestamp_ms = timestamp_ms;
-    web::g_host->on_key(sample);
+    return web::g_host->on_key(sample) ? 1 : 0;
 }
 
 EMSCRIPTEN_KEEPALIVE void tessera_web_focus(int focused, double timestamp_ms) {

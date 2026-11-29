@@ -135,5 +135,30 @@ int main() {
     }
     expect(small.dropped_events() > 0, "overflow is counted");
 
+    WebHost claims(callbacks_for(page));
+    // The app's accelerator table decides which chords the page keeps from the browser.
+    struct Claim {
+        int asked = 0;
+    } claim;
+    claims.set_key_claim(
+        [](void* user, const ui::InputEvent& event) {
+            ++static_cast<Claim*>(user)->asked;
+            return event.key == static_cast<ui::KeyCode>('S') &&
+                   (event.modifiers & ui::Modifier::Control) == ui::Modifier::Control;
+        },
+        &claim);
+    DomKeySample save;
+    save.key = "s";
+    save.modifiers = kModControl;
+    expect(claims.on_key(save), "a chord the app registered is claimed");
+    save.key = "x";
+    expect(!claims.on_key(save), "another chord is not claimed");
+    save.down = false;
+    save.key = "s";
+    expect(!claims.on_key(save) && claim.asked == 2, "a key-up is never claimed or asked about");
+    claims.set_key_claim(nullptr, nullptr);
+    save.down = true;
+    expect(!claims.on_key(save), "with no claim function nothing is claimed");
+
     return g_failures == 0 ? 0 : 1;
 }

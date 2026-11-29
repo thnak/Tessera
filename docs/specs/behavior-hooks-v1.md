@@ -279,6 +279,7 @@ owners call the triple on the root component through `tessera/ui/scene/behavior_
 | Owner | How |
 |---|---|
 | window driver and generated apps, the gallery and click-demo | `auto behaviors = tessera::app::bind_behaviors(host, component)` (`tessera/app/behavior_host.hpp`) after `build()` and the `WindowHost`; it installs `WindowHost::set_input_hook`, which `InputPump` runs once per consumed batch with the accelerators that fired (`InputPump::fired_accelerators`, bounded, allocation-free), and detaches on scope exit |
+| the Wasm web driver (`WebAppDriver`, `src/app/web_driver.hpp`, #1200) | the same `bind_behaviors(driver, component)` overload over `HostBehaviorBinding` (`tessera/app/behavior_binding.hpp`, the host-neutral protocol `WindowHost` shares); `WebAppDriver::set_input_hook` is the pump's post-dispatch hook. The driver also registers a key claim on `WebHost`: `tessera_web_key` returns 1 when `InputRouter::accelerators().matches` owns the chord, and the page then cancels the browser default (Ctrl+S's save dialog) synchronously, since the event itself dispatches one frame later. A Ctrl/Meta chord nothing registered stays with the browser |
 | `tessera::testing::TestApp` | `mount(component)` attaches to the app's router and every pumped input refreshes and dispatches |
 | the preview session | its own slot list (section 10) |
 

@@ -122,10 +122,11 @@ assert.deepEqual(canvasPoint({ clientX: 110, clientY: 70 }, { left: 100, top: 50
   const canvas = { ...target(), getBoundingClientRect: () => ({ left: 10, top: 20 }), setPointerCapture() {} };
   const doc = { ...target(), visibilityState: 'hidden' };
   const calls = [];
+  let claimChord = false;
   const exports = {
     pointer: (...a) => calls.push(['pointer', ...a]),
     wheel: (...a) => calls.push(['wheel', ...a]),
-    key: (...a) => calls.push(['key', ...a]),
+    key: (...a) => { calls.push(['key', ...a]); return claimChord ? 1 : 0; },
     focus: (...a) => calls.push(['focus', ...a]),
     visibility: (...a) => calls.push(['visibility', ...a]),
   };
@@ -148,6 +149,11 @@ assert.deepEqual(canvasPoint({ clientX: 110, clientY: 70 }, { left: 100, top: 50
   assert.deepEqual(calls.pop(), ['key', 1, 'Enter', 0, 0, 2]);
   listeners.get('keydown')({ key: 'c', ctrlKey: true, repeat: false, timeStamp: 3, preventDefault });
   assert.equal(prevented, 4, 'ctrl chords stay with the browser (no preventDefault)');
+  // A chord the app registered (useHotkeys) is the app's: the page cancels the browser default.
+  claimChord = true;
+  listeners.get('keydown')({ key: 's', ctrlKey: true, repeat: false, timeStamp: 4, preventDefault });
+  assert.equal(prevented, 5, 'a claimed ctrl chord is prevented');
+  claimChord = false;
   calls.length = 0;
   listeners.get('visibilitychange')();
   assert.deepEqual(calls.pop(), ['visibility', 0]);
