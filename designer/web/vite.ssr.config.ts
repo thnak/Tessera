@@ -51,6 +51,8 @@ export default defineConfig({
         "analysis-hub": "src/editor/analysis-hub.ts",
         // The project search client and the replace history (#580), so `scripts/ci/preview_search_client.mjs` drives what ships.
         "search-client": "src/lib/search-client.ts",
+        // The asset editor's client (#581), so `scripts/ci/preview_asset_client.mjs` drives what ships.
+        "asset-client": "src/lib/asset-client.ts",
         "search-replace": "src/lib/search-replace.ts",
         // The version history model (#583), so `scripts/ci/preview_history_model.mjs` drives what ships.
         "history-model": "src/lib/history-model.ts",
