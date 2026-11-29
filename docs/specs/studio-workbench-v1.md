@@ -310,7 +310,7 @@ Run
   ------
   Picker                        *run.togglePicker       (checked)
   Inspector                     *run.toggleInspector    (checked)
-  Component >                   *run.component         (dynamic: only when the project has more than one)
+  Component > / Preview Locale > *run.component, *run.locale (dynamic: only with more than one component / catalog locale, #1197)
 Device
   Device Profile >              P:E3 device.profile     (dynamic: #447 profiles as data)
   Skin >                        *device.setSkin         None, Generic Desktop ..., Generic Phone ... (radio)

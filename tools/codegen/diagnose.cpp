@@ -20,6 +20,7 @@
 //     `TESSERA_IR_STYLESHEET_MISSING` at the import span, which is what the CLI reports for a
 //     stylesheet that does not exist.
 
+#include "catalog_usage.hpp"
 #include "diagnose.hpp"
 #include "diagnostic_record.hpp"
 #include "diagnostics_json.hpp"
@@ -324,6 +325,12 @@ std::string diagnose_project(const ProjectInput& project) {
     });
     if (first != all.end()) {
         records.push_back(to_record(*first));
+        return write_diagnostics_json(entry, records);
+    }
+    // Only a project that compiles is judged for unused keys: with an error in the entry the
+    // reads may be incomplete, and the error is what the author must act on first (#1197).
+    for (DiagnosticRecord& record : internal::unused_catalog_key_records(project)) {
+        records.push_back(std::move(record));
     }
     return write_diagnostics_json(entry, records);
 }

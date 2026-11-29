@@ -90,6 +90,10 @@ export interface ThemeHandover {
 export interface CatalogHandover {
   text: string;
   locale: string;
+  /** The catalog's project path: the diagnostics report unused keys on it (#1197). */
+  path?: string;
+  /** The catalog of the locale picked in the preview when it is not the default (#1197). */
+  preview?: { text: string; locale: string };
 }
 
 /** What a module is staged with before it previews a project: see `ProjectSnapshot` in `views.ts`. */
@@ -149,6 +153,13 @@ export function stageProject(module: WasmModule, project: StagedProject): void {
   }
   if (project.catalog) {
     callVoid(module, "_tessera_project_set_catalog", [project.catalog.text, project.catalog.locale]);
+    // Older modules lack these two exports; the preview then shows the default locale and lists no unused keys.
+    if (project.catalog.path && typeof module._tessera_project_set_catalog_path === "function") {
+      callVoid(module, "_tessera_project_set_catalog_path", [project.catalog.path]);
+    }
+    if (project.catalog.preview && typeof module._tessera_project_set_preview_catalog === "function") {
+      callVoid(module, "_tessera_project_set_preview_catalog", [project.catalog.preview.text, project.catalog.preview.locale]);
+    }
   }
   if (project.theme && typeof module._tessera_project_set_theme === "function") {
     callVoid(module, "_tessera_project_set_theme", [project.theme.text, project.theme.themeId]);

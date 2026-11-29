@@ -69,4 +69,19 @@ EMSCRIPTEN_KEEPALIVE void tessera_project_set_theme(const char* text, const char
     tessera::compiler::codegen::cli::project_stage().set_theme(view_of(text), view_of(theme_id));
 }
 
+// Stages the project path of the default-locale catalog (#1197): the diagnostics then report each
+// catalog key no `t()` of the project reads as a `TESSERA_I18N_UNUSED_KEY` warning on that file.
+EMSCRIPTEN_KEEPALIVE void tessera_project_set_catalog_path(const char* path) {
+    tessera::compiler::codegen::cli::project_stage().set_catalog_path(view_of(path));
+}
+
+// Stages the catalog of the locale the preview formats with when it is not the default (#1197), and
+// its locale tag. The default catalog stays staged for the key check; a key this one lacks falls
+// back to it.
+EMSCRIPTEN_KEEPALIVE void tessera_project_set_preview_catalog(const char* text,
+                                                              const char* locale) {
+    tessera::compiler::codegen::cli::project_stage().set_preview_catalog(view_of(text),
+                                                                         view_of(locale));
+}
+
 } // extern "C"

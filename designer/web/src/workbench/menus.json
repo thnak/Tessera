@@ -104,7 +104,9 @@
         { "command": "run.togglePicker", "group": "tools@1" },
         { "command": "run.toggleInspector", "group": "tools@2" },
         { "submenu": "run.component", "title": "Component", "group": "component@1",
-          "items": [ { "dynamic": "components", "command": "run.component" } ] }
+          "items": [ { "dynamic": "components", "command": "run.component" } ] },
+        { "submenu": "run.locale", "title": "Preview Locale", "group": "component@2",
+          "items": [ { "dynamic": "locales", "command": "run.locale" } ] }
       ]
     },
     {

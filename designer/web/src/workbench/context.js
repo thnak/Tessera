@@ -39,6 +39,7 @@ export const CONTEXT_KEYS = Object.freeze([
   // Additions (W1): the page's own state a toggle or radio reads, and the tree's focus.
   "tree.focus",
   "project.multiComponent",
+  "project.multiLocale",
   "device.profile",
   "device.skin",
   "device.viewport",
@@ -50,6 +51,7 @@ export const CONTEXT_KEYS = Object.freeze([
   "run.inspector",
   "run.enabled",
   "run.component",
+  "run.locale",
   // Undo/Redo routing (issue #585, rule D3): the history the focus targets and what it would undo.
   "edit.target",
   "edit.canUndo",

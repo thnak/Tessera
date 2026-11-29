@@ -130,6 +130,18 @@ evaluate_project(const ProjectInput& input, std::string_view salt, std::string_v
                 EvaluateError(EvaluateErrorCode::File, "catalog: " + messages.error(), "catalog"));
         }
         evaluated.messages = std::move(*messages);
+        if (!input.preview_catalog.empty()) {
+            // The picked locale (#1197): its own patterns, the default's for what it lacks.
+            auto picked = PreviewMessages::create(input.preview_catalog, input.preview_locale,
+                                                  evaluated.messages);
+            if (!picked) {
+                return std::unexpected(EvaluateError(
+                    EvaluateErrorCode::File,
+                    "catalog (" + std::string(input.preview_locale) + "): " + picked.error(),
+                    "catalog"));
+            }
+            evaluated.messages = std::move(*picked);
+        }
     }
 
     if (!salt.empty()) {
