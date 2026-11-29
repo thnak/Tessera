@@ -495,7 +495,7 @@
             },
             {
               "name": "defaultChecked",
-              "suggestion": "the library `Checkbox` is controlled: keep `checked` in state"
+              "rename": "defaultChecked"
             }
           ],
           "component": "Checkbox",
