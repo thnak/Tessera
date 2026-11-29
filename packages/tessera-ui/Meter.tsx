@@ -6,7 +6,7 @@
 // the value (below low, between, above high) is compared with the region of `optimum`, the same
 // region means `tmtr-good`, the neighbouring one `tmtr-warn` and the far one `tmtr-bad`. All values
 // are integers; `low`, `high` and `optimum` default to 0, 100 and 50, so set them with a `min`
-// or `max` that is not 0..100. Parts: `tmtr`, `tmtr-track`, `tmtr-fill`, `tmtr-rest`, from
+// or `max` that is not 0..100. Parts: `tmtr`, `tmtr-box`, `tmtr-track`, `tmtr-fill`, `tmtr-rest`, from
 // `progress.css`.
 
 import { Progress } from "./primitives/Progress";
@@ -34,7 +34,7 @@ export function Meter({
     optimum < low ? 0 : optimum > high ? 2 : 1
   );
   return (
-    <Progress label={label} value={value} min={min} max={max}>
+    <Progress label={label} value={value} min={min} max={max} className="tmtr-box">
       <View className={gap === 0 ? "tmtr tmtr-good" : gap === 1 ||
         gap === -1 ? "tmtr tmtr-warn" : "tmtr tmtr-bad"}>
         <View className="tmtr-track">

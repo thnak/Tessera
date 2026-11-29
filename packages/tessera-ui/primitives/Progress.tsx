@@ -4,7 +4,8 @@
 // nothing: one `progressbar` View that exposes the caller's value and bounds as `aria-valuenow`,
 // `aria-valuemin` and `aria-valuemax`, the contract `progress` and `meter` share. The value is a
 // prop, not state, because progress is reported by whoever does the work; the children slot is
-// where the styled component draws the fill, sized from the same value. It is not focusable.
+// where the styled component draws the fill, sized from the same value. An optional `className`
+// lets the styled component size the node (the fluid bars of #1167). It is not focusable.
 
 import { Children } from "tessera";
 
@@ -13,10 +14,18 @@ export type ProgressProps = {
   value?: int;
   min?: int;
   max?: int;
+  className?: string;
   children: Children;
 };
 
-export function Progress({ label, value = 0, min = 0, max = 100, children }: ProgressProps) {
+export function Progress({
+  label,
+  value = 0,
+  min = 0,
+  max = 100,
+  className = "",
+  children,
+}: ProgressProps) {
   return (
     <View
       role="progressbar"
@@ -24,6 +33,7 @@ export function Progress({ label, value = 0, min = 0, max = 100, children }: Pro
       aria-valuenow={clamp(value, min, max)}
       aria-valuemin={min}
       aria-valuemax={max}
+      className={className}
     >
       {children}
     </View>

@@ -46,7 +46,9 @@ constexpr LibraryAttr kRadioAttrs[] = {
     {"onChange", "onSelect", "() => void", ""},
     {"aria-label", "label", "string", ""},
     TESSERA_INPUT_COMMON_REJECTS,
-    {"defaultChecked", "", "", "the library `Radio` is controlled: keep the selection in state"},
+    {"defaultChecked", "", "",
+     "the library `Radio` is controlled: keep the selection in state, or use `RadioOptions` for a "
+     "group that owns it"},
 };
 
 constexpr LibraryAttr kRangeAttrs[] = {

@@ -4,12 +4,13 @@
 // and `"range"`, `progress`, `meter` and `details`/`summary`, written as lowercase tags. Each tag
 // lowers onto the library component the file imports (docs/specs/jsx-intrinsics-v1/html-aliases.md
 // section 3.8), so the page shows the same Checkbox, Radio, Range, ProgressBar, Meter and Details
-// the library ships, in every state. The page keeps the state a caller keeps; the host switches
+// the library ships, in every state, plus the group-owned uncontrolled `RadioOptions` (#1166). The page keeps the state a caller keeps; the host switches
 // theme and direction, and the page holds no appearance logic.
 
 import { useState } from "tessera";
 import { Checkbox } from "./Checkbox";
 import { Radio } from "./Radio";
+import { RadioOptions } from "./RadioOptions";
 import { Range } from "./Range";
 import { ProgressBar } from "./ProgressBar";
 import { Meter } from "./Meter";
@@ -79,6 +80,7 @@ export function TagsPage() {
         <summary>Returns</summary>
         <Text>Thirty days, unused.</Text>
       </details>
+      <RadioOptions label="Billing" options={["Monthly", "Yearly", "Never"]} defaultValue={1} />
       <Text className="g-note">Plan {plan}, level {level}</Text>
     </View>
   );
