@@ -1491,6 +1491,31 @@ if (TESSERA_BUILD_TESTS)
         tessera_style)
     add_test(NAME scene_catalog COMMAND scene_catalog_tests)
 
+    # A store imported from another file in the whole-project diagnostics (#1121, #1113): the walk
+    # binds it before the importer's hooks are rewritten. Same plumbing as `scene_catalog`.
+    add_executable(scene_store_import_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_store_import_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_store_import_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_store_import_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(scene_store_import_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_codegen
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME scene_store_import COMMAND scene_store_import_tests)
+
     # Behaviors in the preview (ADR-064 item 7, spike #658; behavior-hooks-v1.md section 10): the
     # session builds the same registry `Instance` the generated base does, attaches it to the node
     # the hook's `ref` resolved to, and drives it with the session's own normalized input. Registered

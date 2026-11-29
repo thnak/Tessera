@@ -101,11 +101,18 @@ void start_host(Shell& shell) {
         shell.scene->root, tessera::android_shell::shell_stylesheet(), options,
         &shell.scene->scheduler);
     shell.window = shell.host->window();
+    // The shell service's completions drain on this host's loop, and a worker's post wakes the
+    // loop's park. A host with no usable device ignores the call, which is the same "no frame"
+    // state the check below reports.
+    shell.host->attach_completions(&shell.services->completions);
     if (!shell.host->available()) {
         log_info("the window host is unavailable; no frame will be presented");
         return;
     }
     log_info("window host started");
+    if (shell.services->service.capabilities().usable(tessera::appfw::ShellCapability::OpenUrl)) {
+        log_info("shell service: open-url is usable");
+    }
 
     // The frame loop. `run(0)` blocks until the window closes, which is what a render thread wants:
     // it owns the host and the pacer, and the Java thread only signals it to stop. `pump_once`
@@ -163,13 +170,20 @@ void stop_host(Shell& shell) {
         }
         if (!shell.running.load()) {
             shell.render_thread.join();
+            shell.host->attach_completions(
+                nullptr); // the queue outlives the host, but detach anyway
             shell.host.reset();
         } else {
             log_info("render thread did not stop; detaching (leaked host)");
             shell.render_thread.detach();
             (void)shell.host.release();
+            // The leaked host's loop still points at the completion queue and its wake, so the
+            // services leak with it rather than dangle; a fresh set serves the next host.
+            (void)shell.services.release();
+            shell.services = std::make_unique<ShellServices>();
         }
     } else {
+        shell.host->attach_completions(nullptr);
         shell.host.reset();
     }
     shell.window = nullptr;

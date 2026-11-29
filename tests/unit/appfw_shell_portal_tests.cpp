@@ -100,6 +100,15 @@ void test_exchange() {
     expect(contains(good.written, appfw::build_portal_open_uri_call(2, "https://a.test/")),
            "the exact OpenURI call is sent");
     expect(contains(good.written, bytes_of("Hello")), "Hello is sent");
+    // A second AUTH line makes a real dbus-daemon answer `ERROR` after BEGIN, which the binary
+    // parser cannot read (found by appfw_shell_portal_live, issue #1160).
+    const std::string wire(good.written.begin(), good.written.end());
+    std::size_t auth_lines = 0;
+    for (std::size_t at = wire.find("AUTH EXTERNAL"); at != std::string::npos;
+         at = wire.find("AUTH EXTERNAL", at + 1)) {
+        ++auth_lines;
+    }
+    expect(auth_lines == 1, "the AUTH line is written exactly once");
 
     std::vector<std::uint8_t> refused = bytes_of("OK 0123456789abcdef\r\n");
     append(refused, reply(dbus::MessageType::MethodReturn, 1));

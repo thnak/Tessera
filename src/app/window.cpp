@@ -300,6 +300,21 @@ WindowFrameStats WindowHost::run(std::uint32_t max_frames) {
     return impl_->run(max_frames);
 }
 
+void WindowHost::attach_completions(runtime::CompletionQueue* completions) {
+    if (!impl_->available || impl_->group == nullptr || !impl_->group->available()) {
+        return;
+    }
+    WindowDevice& group = *impl_->group;
+    if (completions == nullptr) {
+        // The wake first: it names the queue's wake source, which must not outlive the detach.
+        group.set_completion_wake(nullptr);
+        group.loop().set_completion_queue(nullptr);
+        return;
+    }
+    group.loop().set_completion_queue(completions);
+    group.set_completion_wake(completions);
+}
+
 ui::FocusManager& WindowHost::focus_manager() {
     return impl_->pump.router().focus_manager();
 }

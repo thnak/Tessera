@@ -7,11 +7,13 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/jsx/shim_expansion.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 
 #include <cstddef>
+#include <map>
 #include <memory>
 #include <optional>
 #include <set>
@@ -250,6 +252,17 @@ private:
             return nullptr;
         }
         unit->map = std::make_unique<jsx::SourceMap>(file.text);
+        // The imports as written: the expansion drops a store import from the tree (its names are
+        // rewritten into service calls), but the declaring file is still part of the project and
+        // has to be walked, or its record type and its `stores` entry never reach the lowering.
+        std::vector<ImportRef> imports;
+        for (const jsx::ModuleItem& item : unit->parsed.root->items) {
+            if (item.kind == jsx::ItemKind::Import || item.kind == jsx::ItemKind::ReExport) {
+                imports.push_back(ImportRef{item.kind, item.source, item.side_effect,
+                                            !item.css_module_binding.empty()});
+            }
+        }
+        bind_store_imports(*unit, path);
         jsx::DiagnosticSink expansion_sink(*unit->map, jsx::Limits{});
         jsx::FrontEndOptions expansion_options;
         expansion_options.catalog_keys = catalog_keys_ ? &*catalog_keys_ : nullptr;
@@ -275,16 +288,12 @@ private:
         }
         WalkUnit* raw = unit.get();
         units_.push_back(std::move(unit));
-        for (const jsx::ModuleItem& item : raw->parsed.root->items) {
-            if (item.kind != jsx::ItemKind::Import && item.kind != jsx::ItemKind::ReExport) {
-                continue;
-            }
+        for (const ImportRef& item : imports) {
             if (item.source.empty() || !is_relative(item.source)) {
                 continue; // `tessera`, `react`, `tessera-ui`: built in, not project files
             }
             const std::string key = lowering::join_project_path(directory_of(path), item.source);
-            if (item.kind == jsx::ItemKind::Import &&
-                (item.side_effect || !item.css_module_binding.empty())) {
+            if (item.kind == jsx::ItemKind::Import && (item.side_effect || item.css_module)) {
                 if (!add_sheet(key, path)) {
                     return nullptr;
                 }
@@ -301,6 +310,73 @@ private:
             }
         }
         return raw;
+    }
+
+    // One import or re-export of a file, as written, for the walk after the expansion.
+    struct ImportRef {
+        tessera::compiler::jsx::ItemKind kind;
+        std::string source;
+        bool side_effect;
+        bool css_module;
+    };
+
+    // A project file parsed and expanded only so another file can import its stores (#1121).
+    struct Declaring {
+        tessera::compiler::jsx::ModuleParseResult parsed;
+        std::unique_ptr<tessera::compiler::jsx::SourceMap> map;
+        std::unique_ptr<tessera::compiler::jsx::DiagnosticSink> sink;
+    };
+
+    // The declaring module of the project file `target`, parsed and expanded once. Its expansion
+    // is what records the file's `StoreDecl`s; its diagnostics are not reported from here (the walk
+    // reports them when it visits the file as a unit), and a file that does not parse binds
+    // nothing. It is separate from the unit on purpose: the units keep the walk's pre-order, which
+    // the order of the stylesheets (and so the cascade) follows, while a declaration must be
+    // expanded BEFORE its importer, so the two cannot be one walk.
+    const Declaring* declaring_of(const ProjectFile& target) {
+        namespace jsx = tessera::compiler::jsx;
+        const std::string key = normalize_project_path(target.path);
+        if (const auto known = declaring_.find(key); known != declaring_.end()) {
+            return known->second.get();
+        }
+        auto declaring = std::make_unique<Declaring>();
+        declaring->parsed = jsx::parse_module(target.text);
+        if (declaring->parsed.root != nullptr && !declaring->parsed.has_errors()) {
+            declaring->map = std::make_unique<jsx::SourceMap>(target.text);
+            declaring->sink = std::make_unique<jsx::DiagnosticSink>(*declaring->map, jsx::Limits{});
+            jsx::FrontEndOptions options;
+            options.catalog_keys = catalog_keys_ ? &*catalog_keys_ : nullptr;
+            (void)jsx::expand_custom_hooks(*declaring->parsed.root, *declaring->map, options,
+                                           *declaring->sink);
+        }
+        return declaring_.emplace(key, std::move(declaring)).first->second.get();
+    }
+
+    // #1121: a store declared in another file is bound before this file's expansion rewrites its
+    // hook calls: `import_stores` records the declaring module's stores under the import's local
+    // names, in import order, as the driver's `finish_one` does. The importer is not told about
+    // a target that is missing or does not parse; the import loop in `visit` and the walk of that
+    // file report those. A cycle needs no guard here: a declaring module is expanded on its own and
+    // binds nothing itself.
+    void bind_store_imports(WalkUnit& unit, const std::string& path) {
+        namespace jsx = tessera::compiler::jsx;
+        for (const jsx::ModuleItem& item : unit.parsed.root->items) {
+            if (item.kind != jsx::ItemKind::Import || item.side_effect ||
+                !item.css_module_binding.empty() || item.source.empty() ||
+                !is_relative(item.source)) {
+                continue;
+            }
+            const std::string key =
+                tessera::compiler::lowering::join_project_path(directory_of(path), item.source);
+            const ProjectFile* target = find_import_target(input_.sources, key);
+            if (target == nullptr || normalize_project_path(target->path) == path) {
+                continue;
+            }
+            const Declaring* declaring = declaring_of(*target);
+            if (declaring->parsed.root != nullptr && declaring->map != nullptr) {
+                jsx::import_stores(*unit.parsed.root, *declaring->parsed.root, item.source);
+            }
+        }
     }
 
     bool add_sheet(const std::string& key, const std::string& importer) {
@@ -323,6 +399,9 @@ private:
     // Declared before `units_`: each unit's analysis points into it, so it is destroyed last.
     std::optional<tessera::compiler::services::ServicesManifest> services_;
     std::optional<std::set<std::string>> catalog_keys_;
+    // Declared before `units_`: a unit's imported stores point into these, so they are destroyed
+    // last.
+    std::map<std::string, std::unique_ptr<Declaring>> declaring_;
     std::vector<std::unique_ptr<WalkUnit>> units_;
     std::vector<SheetUse> sheets_;
     std::unique_ptr<WalkUnit> failed_;

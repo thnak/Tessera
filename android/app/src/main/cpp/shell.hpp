@@ -12,6 +12,7 @@
 #include "android_motion_translation.hpp"
 #include "android_selection_gesture.hpp"
 #include "scene.hpp"
+#include "shell_services.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/clipboard.hpp"
 #include "tessera/hal/window.hpp"
@@ -93,6 +94,11 @@ struct Shell {
     // a cache the UI thread refreshes; the engine never waits on the UI thread. Created with the
     // shell because a paste can arrive before the first frame.
     std::unique_ptr<tessera::hal::Clipboard> clipboard = tessera::hal::create_native_clipboard();
+    // The app-framework shell (issue #1160): `OpenUrl` through an `ACTION_VIEW` intent. Created
+    // with the shell, not the host, so it survives a surface being recreated; `start_host` hands
+    // its completion queue to each new host's loop, which drains it on the render thread, so every
+    // `submit_open_url` callback runs there and never on a worker or the Java UI thread.
+    std::unique_ptr<ShellServices> services = std::make_unique<ShellServices>();
 };
 
 // The shell behind a Java `long` handle, or null for a zero handle.
