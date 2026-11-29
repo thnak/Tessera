@@ -114,7 +114,10 @@ the layout through context keys (`layout.sideBar`, `layout.panelArea`, `layout.s
 change" notification action; it is valid exactly while the layout is still the object the preset produced.
 Zen mode is `shell.zen`: the dock shows the editor alone as a view of the layout (`maximized` and
 `collapsed` untouched), the toolbar and status line are not drawn, and panels stay mounted but report
-hidden. `view.toggleActivityBar` stays reserved (there is no activity bar). On a phone, toggles reveal or
+hidden. The activity bar (`regions/ActivityBar.tsx`, #561) is the icon column of the side bar group's live views (reserved
+panels are never in the layout, so never drawn): clicking the shown view hides the side bar, clicking another shows it,
+`view.toggleActivityBar` flips the persisted `shell.activityBar`, and zen and the phone layout do not draw it. It is a
+labelled group of toggle buttons with a roving tabindex (arrow keys, Home, End). On a phone, toggles reveal or
 leave a panel instead of collapsing a group.
 
 Entering zen mode raises one notification, "Zen mode: press Esc twice or F1 and choose Exit Zen Mode to leave", with an

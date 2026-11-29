@@ -401,6 +401,46 @@ await page.close();
   await ph.context.close();
 }
 
+// Activity bar and side bar shell (#561): the icon column chooses the side bar view.
+{
+  const ab = await open(1440, 900);
+  const p = ab.page;
+  const views = () => p.evaluate(() => [...document.querySelectorAll('#activity-bar button[data-view]')].map((b) => b.dataset.view));
+  const side = () => p.evaluate(() => window.__tesseraWorkbench.context()['layout.sideBar']);
+  const activeView = () => p.evaluate(() => document.querySelector('#activity-bar button[aria-pressed=true]')?.dataset.view ?? null);
+  const found = await views();
+  check('the activity bar lists the live side bar views and no reserved one', found.join() === 'project,search,assets,history,theme', found.join());
+  check('the bar is a labelled group with exactly one tab stop (roving tabindex)', (await p.locator('#activity-bar[role=group][aria-label]').count()) === 1 && (await p.locator('#activity-bar button[tabindex="0"]').count()) === 1 && (await p.locator('#activity-bar button[tabindex="-1"]').count()) === found.length - 1);
+  check('the shown view is pressed', (await activeView()) === 'project');
+  await p.click('#activity-bar button[data-view=search]');
+  await p.waitForTimeout(250);
+  check('clicking Search shows the Search view in the side bar', (await activeView()) === 'search' && (await p.locator('#search-query').isVisible()));
+  await p.click('#activity-bar button[data-view=search]');
+  await p.waitForTimeout(250);
+  check('clicking the shown view hides the side bar', (await side()) === false && (await activeView()) === null);
+  await p.click('#activity-bar button[data-view=theme]');
+  await p.waitForTimeout(250);
+  check('clicking another view shows the side bar again, on that view', (await side()) === true && (await activeView()) === 'theme');
+  await p.focus('#activity-bar button[tabindex="0"]');
+  await p.keyboard.press('ArrowDown');
+  const afterArrow = await p.evaluate(() => document.activeElement?.dataset.view);
+  await p.keyboard.press('End');
+  const afterEnd = await p.evaluate(() => document.activeElement?.dataset.view);
+  check('arrow keys and End move focus between the icons', afterArrow !== undefined && afterEnd === 'theme', afterArrow + ' ' + afterEnd);
+  await p.evaluate(() => window.__tesseraWorkbench.run('view.toggleActivityBar'));
+  await p.waitForTimeout(250);
+  check('Toggle Activity Bar hides the column and persists the flag', (await p.locator('#activity-bar').count()) === 0 && (await p.evaluate(() => window.__tesseraWorkbench.layout().shell.activityBar)) === false);
+  await p.evaluate(() => window.__tesseraWorkbench.run('view.toggleActivityBar'));
+  await p.waitForTimeout(250);
+  check('a second Toggle Activity Bar brings it back', (await p.locator('#activity-bar').count()) === 1);
+  await p.keyboard.press('Control+k');
+  await p.keyboard.press('z');
+  await p.waitForTimeout(250);
+  check('zen mode hides the activity bar without changing the flag', (await p.locator('#activity-bar').count()) === 0 && (await p.evaluate(() => window.__tesseraWorkbench.layout().shell.activityBar)) === true);
+  check('activity bar: no page errors', ab.errors.length === 0, ab.errors.join(' | '));
+  await ab.context.close();
+}
+
 // Dark.
 {
   const dk = await open(1440, 900, { dark: true });
