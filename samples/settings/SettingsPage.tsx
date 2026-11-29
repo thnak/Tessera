@@ -2,7 +2,7 @@
 
 // The Settings starter template (issues #240 and #527, docs/design/component-library.md section 8,
 // stage 1). It is built only from public library components (Switch, Checkbox, RadioGroup, Radio,
-// ProgressBar, Details, Button) and the intrinsic View and Text, so the screen measures what a real
+// ProgressBar, Details, TextField, Button) and the intrinsic View and Text, so the screen measures what a real
 // settings page needs today. What it had to fake with plain Views is the gap list in README.md.
 //
 // The page keeps the state; every control is the controlled contract the library documents. The
@@ -16,6 +16,7 @@ import { RadioGroup } from "./RadioGroup";
 import { Radio } from "./Radio";
 import { ProgressBar } from "./ProgressBar";
 import { Details } from "./Details";
+import { TextField } from "./TextField";
 
 export function SettingsPage() {
   const [email, setEmail] = useState<boolean>(true);
@@ -33,6 +34,18 @@ export function SettingsPage() {
           <Text className="s-title">Settings</Text>
           <Text className="s-sub">Changes apply when you save.</Text>
         </View>
+
+        <View className="s-section">
+          <Text className="s-heading">Profile</Text>
+          <TextField
+            label="Display name"
+            defaultValue="Ada Lovelace"
+            helper="Shown to other people."
+            onChange={() => setEdits(edits + 1)}
+          />
+        </View>
+
+        <View className="s-rule" />
 
         <View className="s-section">
           <Text className="s-heading">Notifications</Text>
