@@ -92,11 +92,9 @@ and the status line so the rule is observable rather than asserted. `#stat-state
 evaluation's cells, which is how a developer sees a carried `count` -- and sees it go back to its
 initializer after **Restart app**.
 
-`scripts/ci/preview_browser_live_edit.mjs` is the developer-run acceptance probe for those six sentences
-(one frame per burst, zero when static, state carried, syntax error keeps the frame, Restart resets it,
-all three panes from one edit). `scripts/ci/preview_browser_css_live_edit.mjs` adds the case that belongs to
-neither feature alone: with the author sheet applied (section 3.4), a source edit keeps the author's
-styling, because the sheet travels on `tessera_canvas_apply` rather than on `tessera_canvas_draw`.
+`scripts/ci/preview_browser_live_edit.mjs` probes those six sentences, and `preview_browser_css_live_edit.mjs` the case
+neither feature owns: with the author sheet applied (section 3.4) an edit keeps the styling, because the sheet travels
+on `tessera_canvas_apply`, not `tessera_canvas_draw`.
 
 **Device and orientation changes are layout inputs, not re-evaluations (issue #436).** The Viewport and
 DPR selects do not make the Canvas view re-run the source: the session calls
@@ -382,17 +380,20 @@ exists in the HTML" check no longer proves anything -- the shipped `index.html` 
 - `.github/workflows/pages.yml` runs `npm ci` + `npm run build` in `designer/web` and assembles the site from
   `dist/` plus the three Wasm modules and the build id (no samples: they open from a clone).
 - `tests/golden/perf/preview_budget.json`: `download_gzip_bytes` re-recorded (section 6).
-- **Browser verification** is the acceptance bar for a layout change, and almost all of it is
-  developer-run: `scripts/ci/workbench_dock.mjs` (W5's drags, keyboard docking, Shift+Home collapse on a sash, persistence), `workbench_commands_dock.mjs` (menus, Open Sample, welcome), `scripts/ci/preview_browser_editor_tabs.mjs` (#562: the italic preview tab, pinning, breadcrumbs),
-  `scripts/ci/preview_browser_live_edit.mjs` (#444's six acceptance clauses: an edit applies with no click,
-  the count survives it, a syntax error keeps the frame, Restart app resets it, a static scene draws zero
-  frames, and a burst is one frame), `scripts/ci/preview_browser_author_css.mjs` (#390's acceptance: the
-  built-in look on an empty sheet, author CSS replacing it, `var()`, and a bad rule reported while the frame
-  still paints), and `scripts/ci/preview_browser_css_live_edit.mjs` (**the combined case, and the one neither
-  feature's own probe covers**: with author CSS applied, a source edit must keep the author's styling -- a
-  sheet dropped from `tessera_canvas_apply` repaints the built-in dark, so the colour is read after a
-  keystroke, not after a button). These are Playwright scripts, resolved from `scripts/ci/package.json`
-  (`npm ci --prefix scripts/ci`; run `node scripts/ci/<name>.mjs designer/web/dist`, the WebGPU ones against `build/pages`); Playwright is tooling and never ships. #590 retired the pre-workbench `preview_browser_check/verify/workbench` (replaced by the `workbench_*` gates and `preview_studio_smoke`).
+- **Browser verification** is the acceptance bar for a layout change. The dock probes run against `designer/web/dist`:
+  `workbench_dock.mjs`, `workbench_commands_dock.mjs`, `preview_browser_editor_tabs.mjs` (#562). The WebGPU probes run against `build/pages`
+  and are one Pages-lane step, `scripts/ci/run_webgpu_browser_gates.sh` (#1080): `preview_browser_layout.mjs` (the nine
+  dock assertions, #563), `_live_edit` (#444's six clauses), `_author_css` (#390), `_css_live_edit` (**the combined
+  case**: a source edit must keep the author sheet, which travels on `tessera_canvas_apply`), `_canvas_pointer`,
+  `_editor`, `_viewport`. `_override_commit` and `_project_io` are stale (#1163); `_shadow` was deleted (a pixel
+  probe a headless page cannot answer; the geometry has CPU and lavapipe goldens). Playwright: `npm ci --prefix scripts/ci`.
+- **WebGPU in headless Chromium on Linux (#1020).** The box has an adapter; the earlier "none" was a probe on `about:blank`,
+  where `navigator.gpu` is undefined (insecure context); `scripts/ci/webgpu_adapter_probe.mjs` serves a page on 127.0.0.1. Launch through `launchGpuBrowser` (`browser_gpu.mjs`): full Chromium (`channel: 'chromium'`,
+  headless=new, no xvfb), its SwiftShader flags (`GPU_ARGS`), and no `VK_ICD_FILENAMES` (Chromium's own ICD; lavapipe via `--use-angle=vulkan --use-vulkan=native` also works). The adapter is `google/swiftshader`:
+  frames, handover and style are real, pixels are not.
+- **The Canvas is on demand, so a frame assertion must owe a frame (#563).** An idle canvas presents nothing (the idle
+  rule), so a counter that "keeps increasing" never moves. Read `#stat-frame` as the `#N` group of `320x240 (#3, c1)`,
+  edit the source to owe one, and assert it is painted after a move (`acquired` unchanged) and, while hidden, not until shown.
 - **How a probe drives the page** (#849). Nothing ran these for a while, so two drifts went unnoticed:
   the dock renamed `#tab-<view>` to `#flexlayout-tabbutton-<panel>`, and #391 removed the boot project.
   Both are `studio_project.mjs`'s business now: `tab()` owns the id, `ensureProject()` opens a project
