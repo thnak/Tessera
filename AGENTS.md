@@ -893,16 +893,16 @@ functions and #944's retained layers.
       integer workload alongside the compile and reports the ratio (1.04x spread idle and under
       contention, against 1.06x/1.08x raw). Evidence: `scripts/check_preview_budget.py`,
       `tests/golden/perf/preview_budget.json` (PR #438).
-- [ ] #396: `tessera-mcp`: the last three unimplemented tools and the #350 spec decisions. Five of
+- [ ] #396: `tessera-mcp`: the last two unimplemented tools and the #350 spec decisions. Six of
       the eight declared tools have landed — `list_files` (#406), `set_viewport` (with the fold
-      posture, #408), `snapshot`, `query_style` and `pick` — all `implemented` in
-      `tools/mcp/schema/tools.json`, over the same preview engine the studio uses.
-      Remaining: `apply_edits` (deterministic in-memory first, `write: true` behind the shared file
-      policy), `screenshot` (needs the native headless renderer / GPU decision, spec open question 4)
+      posture, #408), `snapshot`, `query_style`, `pick` and `apply_edits` (pending overlay,
+      `write: true` behind the shared file policy; `mcp_apply_edits`, spec section 6) — all
+      `implemented` in `tools/mcp/schema/tools.json`, over the same preview engine the studio uses.
+      Remaining: `screenshot` (needs the native headless renderer / GPU decision, spec open question 4)
       and `run_script` (needs the harness document). The three spec decisions are settled:
       `TESSERA_MCP_*` is a row in `error-model-v1.md` §3, `tools.json` + `toolSurfaceVersion` ship
       (`tools/mcp/schema/tools.json`, reported by `initialize`, gated byte-for-byte by `mcp_tools`),
-      and `open_project` reads nothing (section 8). Take `apply_edits` first.
+      and `open_project` reads nothing (section 8).
 - [x] #406: `tessera-mcp`: project root from the agent's workdir (`roots/list`, else the working
       directory), `list_files` and folder-wide `diagnostics` / `get_ir`. Done: `tools/mcp/src/
       project_files.cpp` and `project_tools.cpp`, the shared file policy `src/schema/src/

@@ -468,7 +468,7 @@ there is no third protocol to keep in sync.
 | `diagnostics` | `diagnostic` events | Compile errors with file/line/column |
 | `get_ir` | `project.state` + IR access | The lowered IR for a component (early mode) |
 | `generate` | codegen driver (`tessera_codegen`) | C++ of the folder: dry run by default, `write: true` regenerates the bases ([mcp-server-v1.md](mcp-server-v1.md) section 4) |
-| `apply_edits` | `source.patch` TextEdits | Apply edits in memory by default; `write: true` writes them to the project directory |
+| `apply_edits` | `source.patch` TextEdits | Apply edits in memory by default; `write: true` writes them to the project directory ([mcp-server-v1.md](mcp-server-v1.md) section 6) |
 | `set_viewport` | `viewport.set` | Device size, DPR, theme, locale, safe areas, fold |
 | `snapshot` | harness `snapshot` | Node tree, bounds, roles, text, focus |
 | `query_style` | `style.inspect` | Computed style, matched rules, layout box ([mcp-server-v1.md](mcp-server-v1.md) section 5) |

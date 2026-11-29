@@ -60,9 +60,9 @@ void test_surface_is_declared() {
     // and since issue #408 the preview pair (`set_viewport` and `snapshot`), which share the scene
     // driver the browser module and the native preview CLI call, and since issue #396 the two
     // read-only inspection queries (`query_style` and `pick`).
-    const std::string_view implemented[] = {"open_project", "list_files",   "diagnostics",
-                                            "get_ir",       "set_viewport", "snapshot",
-                                            "generate",     "query_style",  "pick"};
+    const std::string_view implemented[] = {
+        "open_project", "list_files", "diagnostics", "get_ir", "set_viewport",
+        "snapshot",     "generate",   "query_style", "pick",   "apply_edits"};
     for (const mcp::ToolDefinition& tool : tools) {
         bool should_be_implemented = false;
         for (const std::string_view name : implemented) {

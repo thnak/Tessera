@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "apply_edits_tools.hpp"
 #include "compile_tools.hpp"
 #include "mcp_protocol.hpp"
 #include "project_tools.hpp"
@@ -280,7 +281,41 @@ std::expected<JsonValue, RpcError> McpSession::call_tool(const JsonValue& params
             state_, write, path == nullptr ? std::string_view() : *path->as_string()));
     }
 
+    if (name == "apply_edits") {
+        const JsonValue* list = (*arguments)->find("edits");
+        std::optional<std::vector<TextEdit>> edits;
+        if (list != nullptr) {
+            edits = parse_text_edits(*list);
+        }
+        if (!edits) {
+            return std::unexpected(
+                RpcError{RpcErrorCode::InvalidParams,
+                         "`edits` must be an array of {file, offset, length?, newText}",
+                         kInvalidParamsCode});
+        }
+        bool write = false;
+        if (const JsonValue* flag = (*arguments)->find("write"); flag != nullptr) {
+            const std::optional<bool> value = flag->as_bool();
+            if (!value) {
+                return std::unexpected(RpcError{RpcErrorCode::InvalidParams,
+                                                "`write` must be a boolean", kInvalidParamsCode});
+            }
+            write = *value;
+        }
+        return tool_result_json(run_apply_edits_tool(state_, *edits, write));
+    }
+
     if ((name == "diagnostics" || name == "get_ir") && (*arguments)->find("source") == nullptr) {
+        // Text `apply_edits` changed and has not written yet is what `file` means here.
+        const std::string pending_name = normalize_project_path(string_member(**arguments, "file"));
+        if (const auto pending = state_.pending_edits().find(pending_name);
+            !pending_name.empty() && pending != state_.pending_edits().end()) {
+            const std::string services = read_project_services_manifest(state_);
+            return tool_result_json(
+                name == "diagnostics"
+                    ? run_diagnostics_tool(pending->second, pending_name, services)
+                    : run_get_ir_tool(pending->second, pending_name, services));
+        }
         // No `source`: the call is about the opened project folder, compiled as a whole the way the
         // native driver does. A call that sends `source` keeps the in-memory behaviour below.
         return tool_result_json(name == "diagnostics" ? run_project_diagnostics_tool(state_)

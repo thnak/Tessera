@@ -15,6 +15,7 @@
 # holds no `main`. It reads the open project folder (read-only, `project_files.cpp`), judged by the
 # shared policy of `tessera_schema` that the Wasm module links as well.
 add_library(tessera_mcp_core STATIC
+    src/apply_edits_tools.cpp
     src/compile_tools.cpp
     src/in_memory_ir.cpp
     src/jsonrpc.cpp
@@ -243,6 +244,21 @@ if (TESSERA_BUILD_TESTS)
             COMMAND mcp_project_tests $<TARGET_FILE:tessera_mcp>
                     ${CMAKE_CURRENT_BINARY_DIR}/mcp_project-work)
     endif ()
+
+    # `apply_edits` (issue #396): in-memory edits, the write flush and the named refusals.
+    add_executable(mcp_apply_edits_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/mcp/apply_edits_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/mcp/project_test_support.cpp)
+
+    target_include_directories(mcp_apply_edits_tests
+        PRIVATE
+            ${PROJECT_SOURCE_DIR}/tools/codegen
+            ${PROJECT_SOURCE_DIR}/tools/mcp/src)
+
+    target_link_libraries(mcp_apply_edits_tests PRIVATE tessera_mcp_core tessera_schema)
+
+    add_test(NAME mcp_apply_edits
+        COMMAND mcp_apply_edits_tests ${CMAKE_CURRENT_BINARY_DIR}/mcp_apply_edits-work)
 
     if (NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
         add_test(NAME mcp_process
