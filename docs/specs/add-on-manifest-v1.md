@@ -1,8 +1,9 @@
 # Add-on manifest `tessera-package.json` v1
 
 Status: V1, ADR-082 slice 1 ([ADR-082](../../decisions/ADR-082-add-on-packages-and-extension-api.md)
-sections 2 and 3). This slice reads and validates the fields below; nothing is merged into a compiler
-registry yet (see [Implementation status](#implementation-status)). Terms (add-on, contribution) are
+sections 2 and 3). It reads and validates the fields below and merges `services` and `elements` into the
+project registries (see [Merging](#merging-services-and-elements) and
+[Implementation status](#implementation-status)). Terms (add-on, contribution) are
 defined in the ADR; IR is in the [glossary](../reference/glossary.md).
 
 An **add-on** is a package ([`package-manifest-v1.md`](package-manifest-v1.md)) whose manifest also
@@ -84,9 +85,33 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | `TESSERA_PACKAGE_CONTRIBUTION_MISSING` | A `contributes` path does not exist under the package root |
 | `TESSERA_PACKAGE_NATIVE` | `native` is not an object, has an unknown key, or `sources`/`include` is not an array of paths |
 | `TESSERA_PACKAGE_CAPABILITY` | `capabilities` is not an array of lowercase names |
+| `TESSERA_PACKAGE_COLLISION` | A service id or name, or an element id, is declared twice across the application and its add-ons |
+| `TESSERA_PACKAGE_RESERVED_ID` | An add-on service id starts with `tessera.` |
+| `TESSERA_ELEMENT_MANIFEST_SYNTAX`, `_VERSION`, `_TYPE`, `_DUPLICATE` | An `elements.json` is malformed, has `elementsVersion` other than 1, an unknown prop or payload type, or repeats an id, prop or event name |
 
 `TESSERA_PACKAGE_VERSION` stays the code of package-manifest-v1 (a `packages[].version` requirement
 that is malformed or unmet).
+
+## Merging services and elements
+
+After the add-on manifests are read, the driver builds the registries one run compiles against: the
+project's `ui/services.json` and `ui/elements.json` first, then each add-on's `contributes.services`
+and `contributes.elements` in `packages` order. There is one registry per kind, not one per package, so
+`useService<T>()` in the application resolves `T` against an add-on's service exactly as against its own.
+
+| Rule | Result |
+|---|---|
+| A service `id` or `name`, or an element `id`, already declared by the application or an earlier add-on | `TESSERA_PACKAGE_COLLISION`, naming both providers (`the application` or `package \`name\``); there is no override order |
+| An add-on service `id` under `tessera.` | `TESSERA_PACKAGE_RESERVED_ID`; the namespace belongs to the framework |
+| A contributed manifest that does not read or parse | the reader's own code (`TESSERA_SVC_MANIFEST_*`, `TESSERA_ELEMENT_MANIFEST_*`) with the project-relative file |
+
+`services.d.ts` is generated from the merged services manifest. `elements.d.ts` is generated from the
+merged elements: one props interface per element (a prop without a `default` is required, an event
+`select` is `onSelect`) and one `CustomElement` declaration that checks `element` against them. It is
+written only when at least one element exists. The elements reader (`elements_manifest.*`) checks the
+id, `cppClass`, `source`, and the types of props and payloads; pipeline, render and shader fields are
+left to the custom-element compiler slice. A service `cpp.header` of an add-on is emitted as written:
+making the add-on's `native.include` reachable is slice 4.
 
 ## Implementation status
 
@@ -94,7 +119,7 @@ that is malformed or unmet).
 |---|---|
 | Parse and validate the fields above (`tools/codegen/add_on_manifest.*`, `add_on_load.*`) | Landed (slice 1); the typed result is `LoadedAddOn` |
 | `requires` ranges compared with the compiler and Extension API versions | Not yet: the grammar is checked; the comparison needs the `kExtensionApiVersion*` header (slice 5) |
-| Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace | Not yet (slice 3) |
+| Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
 | Stylesheets, assets, shaders; native sources | Not yet (slice 4 and later) |
 | `capabilities` against `tessera.json` grants | Not yet (slice 6) |
 
@@ -103,7 +128,9 @@ that is malformed or unmet).
 `tests/unit/add_on_manifest_tests.cpp` covers the parser: a full manifest, a plain package, and one
 case per code. `tests/unit/add_on_manifest_cli_tests.cpp` runs the driver over a fixture package:
 no manifest, a plain manifest, a valid add-on, a missing contribution, an unknown kind, a path escape,
-a malformed range and a name mismatch.
+a malformed range and a name mismatch. `tests/unit/elements_manifest_tests.cpp` covers the elements
+reader and typings; `tests/unit/add_on_merge_cli_tests.cpp` runs a fixture add-on with a service and an
+element end to end (TSX use, both `.d.ts` files, determinism, each collision and error code).
 
 ## Versioning
 
