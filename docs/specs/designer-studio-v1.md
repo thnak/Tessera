@@ -555,7 +555,7 @@ there is no third protocol to keep in sync.
 | D-S6 | MCP compile-only server (`open_project`, `diagnostics`, `get_ir`) | agent can validate TSX from stdio |
 | D-S7 | MCP snapshot/style/pick/screenshot; harness script tool | deterministic results on the corpus |
 | D-S8 | Remaining simulation controls (multi-window, PiP, animation timeline) | as decided |
-| D-S9 | Startup-phase preview: freeze at P0/P2/P4, render framework chrome and the loading subtree, startup diagnostics in the panel | stage freeze + loading-screen golden; needs startup S3/S5 and D-S3 |
+| D-S9 | Startup-phase preview: freeze at P0/P2/P4, render framework chrome and the loading subtree, startup diagnostics in the panel | stage freeze + loading-screen golden; needs startup S3/S5 and D-S3; the stage machine (ids, layers per stage, snapshot) is `designer/web/startup-phase.js`, gated by `scripts/ci/studio_startup_phase.mjs` |
 
 Prerequisites: D-S2 to D-S9 need the Wasm engine build, the WebGPU backend and the IR evaluator
 (Big Step D items that do not exist yet: `designer/web` and `rendering/backend/webgpu` are

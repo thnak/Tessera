@@ -468,6 +468,9 @@ jobs:
       - name: Studio theme editor (token round trip, WCAG vectors)
         run: node scripts/ci/studio_theme.mjs
 
+      - name: Studio startup-phase stage machine (P0/P2/P4, spec ids)
+        run: node scripts/ci/studio_startup_phase.mjs
+
       - name: Studio notifications (queue, dedupe, history, do not disturb)
         run: node scripts/ci/preview_workbench_notifications.mjs
 
