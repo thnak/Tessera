@@ -137,7 +137,7 @@ target_link_libraries(tessera_theme PRIVATE tessera_style)
 if (EMSCRIPTEN)
     add_executable(tessera_theme_wasm ${CMAKE_CURRENT_SOURCE_DIR}/theme_generate_entry.cpp)
     target_link_libraries(tessera_theme_wasm PRIVATE tessera_style)
-    set_target_properties(tessera_theme_wasm PROPERTIES OUTPUT_NAME tessera_theme)
+    set_target_properties(tessera_theme_wasm PROPERTIES OUTPUT_NAME tessera_theme_gen)
     target_link_options(tessera_theme_wasm PRIVATE
         --no-entry
         -sMODULARIZE=1

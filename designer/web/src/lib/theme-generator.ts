@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The page's side of the theme generator (#1017): `tessera_theme.wasm`, built from the very function behind
+// The page's side of the theme generator (#1017): `tessera_theme_gen.wasm`, built from the very function behind
 // `tessera theme --seed`, loaded lazily on the first seed action. Generation is microseconds, so it runs on the
 // main thread through `callExport` like the other preview modules; a site without the module answers an error
 // sentence instead of a result.
@@ -15,7 +15,7 @@ type ThemeModule = WasmModule & { _tessera_theme_last_error(): number };
 let loading: Promise<ThemeModule> | null = null;
 
 async function load(): Promise<ThemeModule> {
-  const imported = (await import(/* @vite-ignore */ wasmModuleUrl("tessera_theme.js"))) as {
+  const imported = (await import(/* @vite-ignore */ wasmModuleUrl("tessera_theme_gen.js"))) as {
     default?: () => Promise<ThemeModule>;
   };
   if (typeof imported.default !== "function") {

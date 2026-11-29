@@ -3,7 +3,7 @@
 #pragma once
 
 // The C ABI of the studio's theme generator (issue #1017, docs/specs/theme-generation-v1.md): the
-// Wasm module `tessera_theme.wasm` exports these, and the native parity test links the same
+// Wasm module `tessera_theme_gen.wasm` exports these, and the native parity test links the same
 // functions, so the seed action in the Theme panel receives exactly what `tessera theme --seed`
 // writes. Strings are NUL-terminated UTF-8. Nothing here touches a file.
 //

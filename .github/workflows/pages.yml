@@ -597,8 +597,8 @@ jobs:
           cp build/wasm-webgpu/src/compiler/analysis/tessera_analysis.js "$site/"
           cp build/wasm-webgpu/src/compiler/analysis/tessera_analysis.wasm "$site/"
           # The theme generator's module (#1017): lazy on the first seed action.
-          cp build/wasm-webgpu/src/ui/style/tessera_theme.js "$site/"
-          cp build/wasm-webgpu/src/ui/style/tessera_theme.wasm "$site/"
+          cp build/wasm-webgpu/src/ui/style/tessera_theme_gen.js "$site/"
+          cp build/wasm-webgpu/src/ui/style/tessera_theme_gen.wasm "$site/"
           # The build id the page displays (D-S5 acceptance: the URL serves the current build).
           printf '%s\n' "${GITHUB_SHA}" > "$site/build-id.txt"
           # A static host resolves the directory to index.html; make the intent explicit and fail loudly
