@@ -159,6 +159,20 @@ JsonValue alias_json(const AliasRow& alias) {
         json.set("target", JsonValue::string(std::string(alias.target)));
     }
     json.set("status", JsonValue::string(std::string(to_string(alias.status))));
+    if (const AliasRewrite* rewrite = find_alias_rewrite(alias.tag); rewrite != nullptr) {
+        json.set("kind", JsonValue::string(std::string(to_string(rewrite->kind))));
+        JsonValue props = JsonValue::array();
+        for (const AliasRewriteProp& prop : rewrite->props) {
+            JsonValue entry = JsonValue::object();
+            entry.set("name", JsonValue::string(std::string(prop.name)));
+            entry.set("type", JsonValue::string(std::string(prop.ts_type)));
+            if (prop.required) {
+                entry.set("required", JsonValue::boolean(true));
+            }
+            props.push(std::move(entry));
+        }
+        json.set("rewriteProps", std::move(props));
+    }
     if (!alias.inject.empty()) {
         json.set("inject", inject_json(alias.inject));
     }

@@ -359,6 +359,30 @@ void test_aliases() {
               schema::find_alias("summary")->status == schema::AliasStatus::Mapped,
           "summary is mapped (as a child of details)");
 
+    // Issue #1159: the svg tags are rewrite rows with their own typed attributes.
+    for (const char* tag :
+         {"svg", "g", "path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}) {
+        const schema::AliasRow* row = schema::find_alias(tag);
+        const schema::AliasRewrite* rewrite = schema::find_alias_rewrite(tag);
+        check(row != nullptr && row->status == schema::AliasStatus::Partial && rewrite != nullptr &&
+                  rewrite->kind == (std::string_view(tag) == "svg" ? schema::AliasKind::RewriteRoot
+                                                                   : schema::AliasKind::Rewrite) &&
+                  !rewrite->props.empty(),
+              "an svg tag is a partial rewrite row with typed attributes");
+    }
+    const schema::AliasRewrite* circle = schema::find_alias_rewrite("circle");
+    bool radius_required = false;
+    if (circle != nullptr) {
+        for (const schema::AliasRewriteProp& prop : circle->props) {
+            radius_required = radius_required || (prop.name == "r" && prop.required);
+        }
+    }
+    check(radius_required, "a circle requires its radius");
+    check(schema::find_alias("text")->status == schema::AliasStatus::Unsupported,
+          "svg text stays unsupported");
+    check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 9,
+          "only the nine svg tags have rewrite typings");
+
     for (const schema::AliasRow& alias : schema::aliases()) {
         if (alias.status == schema::AliasStatus::Unsupported) {
             check(alias.target.empty() && !alias.alternative.empty(),

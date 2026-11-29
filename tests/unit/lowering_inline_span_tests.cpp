@@ -224,6 +224,17 @@ void test_unmapped_tag_diagnostic() {
     check_eq(std::string(unsupported.code), "TESSERA_JSX_SUBSET_HTML_TAG", "the section-5 code");
     check_eq(unsupported.suggestion, "`CustomElement`", "the row's Alternative is the suggestion");
     check_eq(std::string(section_five->map.slice(unsupported.span.span)), "iframe", "the span");
+
+    // Issue #1159: an svg shape tag is a typed rewrite row, but outside an `<svg>` nothing folds it
+    // onto a Path, so lowering still refuses it and names the fix.
+    const auto shape = parse(component("", "<circle/>", "props: P"));
+    const auto shape_result = lower(*shape);
+    check(!shape_result.has_value(), "a shape tag outside an svg is refused");
+    if (shape_result || shape_result.error().empty()) {
+        return;
+    }
+    check_eq(std::string(shape_result.error().front().code), "TESSERA_JSX_SUBSET_HTML_TAG",
+             "the shape-outside-svg code");
 }
 
 // Issue #592 acceptance: every mapped tag of html-aliases.md section 2 compiles to its carrier, the

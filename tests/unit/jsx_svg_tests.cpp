@@ -102,13 +102,51 @@ void test_groups() {
          "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"red\" />", "a shape's own paint wins");
     rejects(
         "<svg viewBox=\"0 0 24 24\"><path d=\"M0 0h1\" fill=\"red\" /><path d=\"M2 2h1\" /></svg>",
-        kSvg, "shapes with different paint cannot share one Path");
+        kSvg, "shapes of several paints need a size to lay the layers out");
     same("<svg viewBox=\"0 0 24 24\">{/* the glyph */}<path d=\"M0 0h1\" /></svg>",
          "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" />",
          "a comment child is nothing");
     same("<div>{ok && <svg viewBox=\"0 0 8 8\"><path d=\"M0 0h1\" /></svg>}</div>",
          "<div>{ok && <Path d=\"M0 0h1\" viewBox=\"0 0 8 8\" fill=\"#000000\" />}</div>",
          "an svg inside a conditional is rewritten too");
+}
+
+constexpr std::string_view kFillBox =
+    "style={{ position: \"absolute\", left: 0, top: 0, width: \"100%\", height: \"100%\" }}";
+
+void test_multi_paint() {
+    const std::string layers = "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"red\" " +
+                               std::string(kFillBox) +
+                               " /><Path d=\"M2 2h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" " +
+                               std::string(kFillBox) + " />";
+    same("<svg viewBox=\"0 0 24 24\" width={24} height={24}><path d=\"M0 0h1\" fill=\"red\" />"
+         "<path d=\"M2 2h1\" /></svg>",
+         "<View style={{ width: 24, height: 24 }}>" + layers + "</View>",
+         "two paints become a View of two Path layers");
+    same("<svg viewBox=\"0 0 24 24\" className=\"icon\"><path d=\"M0 0h1\" fill=\"red\" />"
+         "<path d=\"M2 2h1\" /></svg>",
+         "<View className=\"icon\">" + layers + "</View>", "a className sizes the view");
+    same("<svg viewBox=\"0 0 24 24\" width={8} height={8}><path d=\"M0 0h1\" fill=\"red\" />"
+         "<path d=\"M1 0h1\" fill=\"red\" /><path d=\"M2 2h1\" /></svg>",
+         "<View style={{ width: 8, height: 8 }}><Path d=\"M0 0h1 M1 0h1\" viewBox=\"0 0 24 24\" "
+         "fill=\"red\" " +
+             std::string(kFillBox) +
+             " /><Path d=\"M2 2h1\" viewBox=\"0 0 24 24\" "
+             "fill=\"#000000\" " +
+             std::string(kFillBox) + " /></View>",
+         "a run of one paint shares a layer");
+    same("<svg viewBox=\"0 0 24 24\" width={8} height={8}><path d=\"M0 0h1\" fill=\"red\" />"
+         "<path d=\"M2 2h1\" /><path d=\"M4 4h1\" fill=\"red\" /></svg>",
+         "<View style={{ width: 8, height: 8 }}>"
+         "<Path d=\"M0 0h1\" viewBox=\"0 0 24 24\" fill=\"red\" " +
+             std::string(kFillBox) +
+             " />"
+             "<Path d=\"M2 2h1\" viewBox=\"0 0 24 24\" fill=\"#000000\" " +
+             std::string(kFillBox) +
+             " />"
+             "<Path d=\"M4 4h1\" viewBox=\"0 0 24 24\" fill=\"red\" " +
+             std::string(kFillBox) + " /></View>",
+         "paint order is stacking order, so a repeated paint is a new layer");
 }
 
 void test_rejections() {
@@ -155,6 +193,7 @@ void test_picture() {
 int main() {
     test_shapes();
     test_groups();
+    test_multi_paint();
     test_rejections();
     test_picture();
     return finish("jsx svg tests");

@@ -7,7 +7,9 @@
 
 #include "tables.hpp"
 
+#include <array>
 #include <cstddef>
+#include <iterator>
 #include <span>
 
 namespace tessera::schema::internal::alias_data {
@@ -226,5 +228,86 @@ inline constexpr AliasAttr kAnchorAttrs[] = {
 inline constexpr AliasAttr kLabelAttrs[] = {
     {"htmlFor", AliasAttrKind::Rename, "aria-for", "", {}, "a static string naming a control's id"},
 };
+
+// --- svg rewrite typings (html-aliases.md section 5.1, issue #1159) ----------------------------
+// The attributes the svg rewrite pass reads. A paint attribute is read from the `svg`, each `g`
+// and each shape; a geometry attribute must be a plain number literal.
+
+inline constexpr AliasRewriteProp kSvgPaint[] = {
+    {"fill", "string", false},
+    {"stroke", "string", false},
+    {"strokeWidth", "number | string", false},
+    {"strokeLinecap", "\"butt\" | \"round\" | \"square\"", false},
+    {"strokeLinejoin", "\"miter\" | \"round\" | \"bevel\"", false},
+    {"fillRule", "\"nonzero\" | \"evenodd\"", false},
+};
+
+inline constexpr AliasRewriteProp kSvgRootProps[] = {
+    {"viewBox", "string", true},          {"width", "number | string", false},
+    {"height", "number | string", false}, {"xmlns", "string", false},
+    {"version", "string", false},         {"focusable", "boolean | string", false},
+};
+
+inline constexpr AliasRewriteProp kSvgGroupProps[] = {
+    {"key", "string | number", false},
+    {"id", "string", false},
+};
+
+inline constexpr AliasRewriteProp kSvgPathProps[] = {{"d", "string", true}};
+inline constexpr AliasRewriteProp kSvgRectProps[] = {
+    {"x", "number | string", false},    {"y", "number | string", false},
+    {"width", "number | string", true}, {"height", "number | string", true},
+    {"rx", "number | string", false},   {"ry", "number | string", false}};
+inline constexpr AliasRewriteProp kSvgCircleProps[] = {{"cx", "number | string", false},
+                                                       {"cy", "number | string", false},
+                                                       {"r", "number | string", true}};
+inline constexpr AliasRewriteProp kSvgEllipseProps[] = {{"cx", "number | string", false},
+                                                        {"cy", "number | string", false},
+                                                        {"rx", "number | string", true},
+                                                        {"ry", "number | string", true}};
+inline constexpr AliasRewriteProp kSvgLineProps[] = {{"x1", "number | string", false},
+                                                     {"y1", "number | string", false},
+                                                     {"x2", "number | string", false},
+                                                     {"y2", "number | string", false}};
+inline constexpr AliasRewriteProp kSvgPointsProps[] = {{"points", "string", true}};
+
+template<std::size_t A, std::size_t B>
+constexpr std::array<AliasRewriteProp, A + B> join(const AliasRewriteProp (&a)[A],
+                                                   const AliasRewriteProp (&b)[B]) {
+    std::array<AliasRewriteProp, A + B> out{};
+    for (std::size_t i = 0; i < A; ++i) {
+        out[i] = a[i];
+    }
+    for (std::size_t i = 0; i < B; ++i) {
+        out[A + i] = b[i];
+    }
+    return out;
+}
+
+// Every shape carries its geometry, `key`, `id` and the paint; `svg` and `g` the paint only.
+template<std::size_t N> constexpr auto shape_props(const AliasRewriteProp (&geometry)[N]) {
+    constexpr std::size_t kIdentity = std::size(kSvgGroupProps);
+    std::array<AliasRewriteProp, N + kIdentity + std::size(kSvgPaint)> out{};
+    std::size_t at = 0;
+    for (const AliasRewriteProp& prop : geometry) {
+        out[at++] = prop;
+    }
+    for (const AliasRewriteProp& prop : kSvgGroupProps) {
+        out[at++] = prop;
+    }
+    for (const AliasRewriteProp& prop : kSvgPaint) {
+        out[at++] = prop;
+    }
+    return out;
+}
+
+inline constexpr auto kSvgRoot = join(kSvgRootProps, kSvgPaint);
+inline constexpr auto kSvgGroup = join(kSvgGroupProps, kSvgPaint);
+inline constexpr auto kSvgPath = shape_props(kSvgPathProps);
+inline constexpr auto kSvgRect = shape_props(kSvgRectProps);
+inline constexpr auto kSvgCircle = shape_props(kSvgCircleProps);
+inline constexpr auto kSvgEllipse = shape_props(kSvgEllipseProps);
+inline constexpr auto kSvgLine = shape_props(kSvgLineProps);
+inline constexpr auto kSvgPoints = shape_props(kSvgPointsProps);
 
 } // namespace tessera::schema::internal::alias_data

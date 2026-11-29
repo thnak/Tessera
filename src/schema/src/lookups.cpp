@@ -87,6 +87,18 @@ std::string_view to_string(AliasStatus status) {
     return "unsupported";
 }
 
+std::string_view to_string(AliasKind kind) {
+    switch (kind) {
+    case AliasKind::Element:
+        return "element";
+    case AliasKind::Rewrite:
+        return "rewrite";
+    case AliasKind::RewriteRoot:
+        return "rewriteRoot";
+    }
+    return "element";
+}
+
 std::string_view to_string(AliasAttrKind kind) {
     switch (kind) {
     case AliasAttrKind::Keep:
@@ -191,6 +203,17 @@ const AliasRow* find_alias(std::string_view tag) {
     const std::span<const AliasRow> table = internal::alias_table();
     const auto found = std::find_if(table.begin(), table.end(),
                                     [&](const AliasRow& row) { return row.tag == tag; });
+    return found == table.end() ? nullptr : &*found;
+}
+
+std::span<const AliasRewrite> alias_rewrites() {
+    return internal::alias_rewrite_table();
+}
+
+const AliasRewrite* find_alias_rewrite(std::string_view tag) {
+    const std::span<const AliasRewrite> table = internal::alias_rewrite_table();
+    const auto found = std::find_if(table.begin(), table.end(),
+                                    [&](const AliasRewrite& row) { return row.tag == tag; });
     return found == table.end() ? nullptr : &*found;
 }
 

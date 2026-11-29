@@ -135,7 +135,7 @@ even when it does not evaluate it.
 - **Typings.** `tessera_schema_dump --dts` emits, per element, an interface of its props (`value` kinds
   `expr` as the TS type, `literal` as the literal type or union, `handler` as `(e: Payload) => void`,
   `element` as `JSX.Element`), the event payload interfaces from `types`, the type aliases `int` and
-  `float` (subset 5), `JSX.IntrinsicElements` entries for the capitalized names and for every `mapped`
+  `float` (subset 5), `JSX.IntrinsicElements` entries for the capitalized names and for every `mapped` or `partial`
   alias tag with its rewritten attribute set (the HTML spelling, so `input` accepts `type` and
   `autoComplete`), the `HTML*Element` names of [`html-aliases.md`](html-aliases.md) section 4, and
   `ref` typed to the element. Unsupported tags are omitted so the editor underlines them. Per-project
@@ -191,6 +191,7 @@ Rows that needed a decision, all resolved in the least committal way:
 3. **Alias attribute rewrites** are rows with `aliasAttrKind` `keep`/`rename`/`reject`/`toStyle`/
    `valueMap`, plus `inject` (defaults) and `typeMap` (the `input type` rewrite, closed so an
    unlisted literal is rejected). Attributes that follow the intrinsic table unchanged have no row.
+3a. **Rewrite aliases.** The nine svg tags (`svg`, `g`, `path`, `rect`, `circle`, `ellipse`, `line`, `polyline`, `polygon`) are `partial` rows with `target` `Path` and a `kind` of `rewrite` (`rewriteRoot` for `svg`, which also takes the common props) with `rewriteProps` (`name`, TypeScript `type`, `required`). A front-end pass folds them onto `Path`, so the typings emit the interface from `rewriteProps` instead of extending the target (`Path` requires `d`); lowering still refuses one outside an `<svg>`.
 4. **`ref` value class.** The common table writes the value class of `ref` as `name`; the schema has
    the fifth `ValueKind::Name` for it (the closed list in section 3 names only L/E/H/N).
 5. **`default`** is stored as spec text without the source quotes (`text`, `contain`, `caret`,

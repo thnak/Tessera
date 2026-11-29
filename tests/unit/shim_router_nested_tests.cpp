@@ -253,6 +253,23 @@ void test_outlet_context_lowers_to_a_synthesized_context() {
     check(!json.empty(), "the app root lowers beside it");
 }
 
+// #1187: a color is transparent, a length is 0 and an optional member is absent in the default.
+void test_outlet_context_default_covers_color_length_and_optional() {
+    const Lowered lowered(
+        "import { Routes, Route, Outlet, useOutletContext } from \"react-router-dom\";\n"
+        "import { Children } from \"tessera\";\n"
+        "export type Row = { id: string; tint: color; gap: length; note?: string; badge?: int };\n"
+        "export type LayoutProps = { children: Children };\n"
+        "export function Layout({ children }: LayoutProps) {\n"
+        "  const ctx: Row = { id: \"a\", tint: \"#ff0000\", gap: 4 };\n"
+        "  return <View><Outlet context={ctx} /></View>;\n}\n"
+        "export function Screen() {\n  const row = useOutletContext<Row>();\n"
+        "  return <Text>{row.id}</Text>;\n}\n"
+        "export function Nav() {\n  return <Routes><Route path=\"/o\" element={<Layout />}>"
+        "<Route index element={<Screen />} /></Route></Routes>;\n}\n");
+    check(lowered.nav != nullptr, "a color, a length and optional members have a default");
+}
+
 void test_rejected_outlet_context_forms() {
     const std::string read = "  const row = useOutletContext<Row>();\n";
     expect_code("a context value that is not a typed const of the layout",
@@ -272,7 +289,7 @@ void test_rejected_outlet_context_forms() {
                 "TESSERA_SHIM_FORM");
     expect_code("a context type with no zero value",
                 std::string("import { useOutletContext } from \"react-router-dom\";\n"
-                            "export type Row = { tint: color };\n"
+                            "export type Row = { tint: list<int> };\n"
                             "export function Screen() {\n  const row = useOutletContext<Row>();\n"
                             "  return <Text>x</Text>;\n}\n"),
                 "TESSERA_SHIM_FORM");
@@ -287,6 +304,7 @@ void test_rejected_outlet_context_forms() {
 
 int main() {
     test_outlet_context_lowers_to_a_synthesized_context();
+    test_outlet_context_default_covers_color_length_and_optional();
     test_rejected_outlet_context_forms();
     test_use_params_reads_a_keyed_observable_per_name();
     test_use_params_with_location();

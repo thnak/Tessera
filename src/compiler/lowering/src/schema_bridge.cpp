@@ -264,6 +264,14 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
                       element.tag_span, alias->alternative);
             return std::nullopt;
         }
+        // An svg rewrite tag is folded onto `Path` by the front end; one that reaches lowering was
+        // written outside an `<svg viewBox>` (html-aliases.md section 5.1).
+        if (schema::find_alias_rewrite(alias->tag) != nullptr) {
+            fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG",
+                      "`<" + std::string(element.tag) + ">` is only supported inside an `<svg>`",
+                      element.tag_span, "wrap it in `<svg viewBox=\"0 0 24 24\">` or use `Path`");
+            return std::nullopt;
+        }
         // Issue #592 / ADR-039: an alias resolves wherever it is written, inside a `Text` span or
         // as a node of its own; only a `Text` child becomes an inline run (html-aliases.md 3.6).
         const schema::ElementRow* row = schema::find_element(alias->target);

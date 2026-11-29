@@ -116,7 +116,27 @@ void append_element_interface(std::string& out, const ElementRow& element) {
     out += "}\n\n";
 }
 
+// The typings of an svg rewrite tag: the row's own attributes, since the `Path` it folds onto
+// requires `d` and does not describe a `circle` (#1159).
+void append_rewrite_interface(std::string& out, const AliasRow& alias,
+                              const AliasRewrite& rewrite) {
+    out += "export interface " + std::string(alias.tag) + "Props";
+    if (rewrite.kind == AliasKind::RewriteRoot) {
+        out += " extends CommonProps";
+    }
+    out += " {\n";
+    for (const AliasRewriteProp& prop : rewrite.props) {
+        out += "  " + std::string(prop.name) + (prop.required ? ": " : "?: ") +
+               std::string(prop.ts_type) + ";\n";
+    }
+    out += "}\n\n";
+}
+
 void append_alias_interface(std::string& out, const AliasRow& alias) {
+    if (const AliasRewrite* rewrite = find_alias_rewrite(alias.tag); rewrite != nullptr) {
+        append_rewrite_interface(out, alias, *rewrite);
+        return;
+    }
     const ElementRow* target = find_element(alias.target);
     if (target == nullptr) {
         return;
