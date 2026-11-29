@@ -24,6 +24,7 @@ export type PreviewRefs = Pick<
   | "diagEmpty"
   | "sceneStatus"
   | "nodes"
+  | "sceneBoxes"
   | "sceneEmpty"
   | "script"
   | "inputStatus"
@@ -68,6 +69,7 @@ export function ScenePanel({ refs }: { refs: PreviewRefs }) {
     <ScenePane
       statusRef={refs.sceneStatus}
       nodesRef={refs.nodes}
+      boxesRef={refs.sceneBoxes}
       emptyRef={refs.sceneEmpty}
       scriptRef={refs.script}
       inputStatusRef={refs.inputStatus}

@@ -110,6 +110,7 @@ const VIEW_IDS = {
   diagnostics: ["diag-status", "diagnostics", "diag-empty"],
   scene: [
     "scene-status",
+    "scene-boxes",
     "nodes",
     "scene-empty",
     "scene-hint",
