@@ -360,6 +360,9 @@ struct WindowHost::Impl {
     // presents through it. `device`/`loop`/`pacer`/`recovery` below are views into it, kept as
     // members so the frame path reads them without a second indirection.
     WindowDevice* group = nullptr;
+    // The queue `attach_completions` installed. Its wake points at the group's wake source, so a
+    // detach has to clear that too, or a later post fires into a freed source.
+    runtime::CompletionQueue* attached_completions = nullptr;
     // The public host this Impl belongs to (issue #180). Borrowed and never null: the group's
     // window list holds it, so a walk drives the host rather than this private type.
     WindowHost* owner = nullptr;
