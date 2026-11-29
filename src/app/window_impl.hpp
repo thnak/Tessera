@@ -126,6 +126,9 @@ struct WindowHost::Impl {
     // inside the OS call that invoked this.
     void live_resize_frame();
     void live_resize_frame_body();
+    // The last live frame was dropped (busy slot, skipped acquire): retried from the next timer
+    // tick.
+    bool live_retry_ = false;
 
     // --- the shared caches (issue #228) ------------------------------------------------------
     // These are views into `group`, never owned here. They are accessors rather than members so the

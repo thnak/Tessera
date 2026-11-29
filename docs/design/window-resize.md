@@ -258,7 +258,7 @@ monitor-derived ladder step above, not on `renderScale`.
   `WM_DPICHANGED`, `WM_SETTINGCHANGE`, `WM_THEMECHANGED`, `WM_ACTIVATEAPP`,
   `WM_SHOWWINDOW`, `WM_POWERBROADCAST`.
 - Modal resize loop (implemented): between `WM_ENTERSIZEMOVE`/`WM_EXITSIZEMOVE` the thread is parked in
-  `DefWindowProc`, so each `WM_SIZE` calls `Window::set_live_frame_callback`'s frame (one frame at that size; the swapchain recreates at the frame boundary on `OutOfDate`, with the target re-derived from the new extent).
+  `DefWindowProc`, so each `WM_SIZE` calls `Window::set_live_frame_callback`'s frame (one frame at that size; the swapchain recreates at the frame boundary on `OutOfDate`, with the target re-derived from the new extent). The callback drains the queued events before it checks the pause (a drag through a zero area would otherwise stay paused with no frames until release), a ~16 ms `WM_TIMER` re-drives it so a dropped live frame retries while the pointer holds still, and `WM_EXITSIZEMOVE` queues one Resize for the final repaint. A strip of black beyond the last presented image for about one frame while a window grows is the compositor's, not the engine's: `VK_KHR_swapchain_maintenance1` stretch scaling did not change it on the RTX 4060 driver. `scripts/ci/win_resize_chaos.ps1` is the torture tool.
 - Per-monitor DPI awareness v2 (`SetProcessDpiAwarenessContext`); use
   `AdjustWindowRectExForDpi` for non-client sizing; honor the suggested rect in `WM_DPICHANGED`.
 - Honor system minimum/maximum track sizes; do not fight the shell.

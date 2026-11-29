@@ -349,6 +349,10 @@ bool WindowHost::pump_once() {
     return impl_->pump_once(true);
 }
 
+void WindowHost::pump_live_frame() {
+    impl_->live_resize_frame();
+}
+
 bool WindowHost::pump_once(const runtime::RuntimeTick& tick, bool advance_pacer) {
     return impl_->pump_once(tick, advance_pacer);
 }

@@ -98,6 +98,7 @@ SettingsPage {
 }
 
 .search {
+  box-sizing: border-box;
   height: 34px;
   flex-grow: 1;
   margin-right: var(--space-2);
