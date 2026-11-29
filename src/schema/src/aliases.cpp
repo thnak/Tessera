@@ -89,7 +89,8 @@ constexpr AliasStyle kAliasStyles[] = {
 constexpr std::string_view kAltForm =
     "No `form` in V1: `TextInput` `onSubmit` plus `Button` `onClick`; library `Form`/`Field` "
     "after V1";
-constexpr std::string_view kAltSelect = "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s";
+constexpr std::string_view kAltSelect =
+    "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s";
 constexpr std::string_view kAltSvg = "`Path` with `d` and `viewBox`";
 constexpr std::string_view kAltMedia = "`CustomElement`";
 constexpr std::string_view kAltOverlay = "Overlay service and library components";
