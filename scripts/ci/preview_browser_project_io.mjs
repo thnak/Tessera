@@ -12,7 +12,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
+import { launchGpuBrowser } from './browser_gpu.mjs';
 import { writeZip, readZip } from '../../designer/web/studio-zip.js';
 import { tab } from './studio_project.mjs';
 
@@ -45,9 +45,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch({
-  args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader'],
-});
+const browser = await launchGpuBrowser();
 const page = await (await browser.newContext({ acceptDownloads: true })).newPage();
 
 // Issue #557: the loose buttons are menu items now, so this script drives the same commands the menus run.
@@ -146,19 +144,20 @@ export function Settings(): Node {
 }
 `,
 };
+// The component picker is the `run.component` menu item since the workbench (#557): its choices come from the
+// compiler's component list, so a two-component project makes the command runnable and a one-component one does not.
+const chosenComponent = () => page.evaluate(() => window.__tesseraWorkbench.context()['run.component']);
 await open(TWO);
-await page.waitForSelector('#component-select');
+await page.waitForFunction(() => window.__tesseraWorkbench.context()['run.component'] === 'Home', null, { timeout: 20000 });
 await page.waitForTimeout(2500);
-const options = await page.locator('#component-select option').allTextContents();
-check('the dropdown lists the entry components in source order', options.join(',') === 'Home,Settings', options.join(','));
-check('the first component is previewed by default', (await page.locator('#component-select').inputValue()) === 'Home');
+check('the first component of the entry is previewed by default', (await chosenComponent()) === 'Home', String(await chosenComponent()));
 const homeNodes = (await page.locator('#stat-nodes').textContent())?.trim();
-await page.locator('#component-select').selectOption('Settings');
+await command('run.component', { name: 'Settings' });
 await page.waitForFunction((before) => document.getElementById('stat-nodes')?.textContent?.trim() !== before, homeNodes);
-check('picking a component previews it', (await page.locator('#stat-nodes').textContent())?.trim() !== homeNodes, `${homeNodes} -> ${(await page.locator('#stat-nodes').textContent())?.trim()}`);
+check('picking a component previews it', (await chosenComponent()) === 'Settings' && (await page.locator('#stat-nodes').textContent())?.trim() !== homeNodes, `${homeNodes} -> ${(await page.locator('#stat-nodes').textContent())?.trim()}`);
 await open(PROJECT);
-await page.waitForFunction(() => document.getElementById('component-select') === null);
-check('a one-component project shows no dropdown', true);
+await page.waitForFunction(() => window.__tesseraWorkbench.context()['run.component'] !== 'Settings', null, { timeout: 20000 });
+check('opening another project drops the previous component choice', (await chosenComponent()) !== 'Settings', String(await chosenComponent()));
 await page.waitForTimeout(2000);
 
 // --- 2. edit, then Download keeps the edit and writes a package manifest -------------------------------------
@@ -331,6 +330,14 @@ check('nothing is left unsaved after Save', (await page.locator('.tree-dirty').c
 // Folder operations (#391, #963): an empty folder is session only, a folder with files renames and deletes
 // as a set. Everything made here is removed again, so the later steps see the project as it was.
 const row = (path) => page.locator(`.tree-row[data-path="${path}"]`);
+// A directory row can be collapsed (aria-expanded=false), which hides its children: open every ancestor first.
+const reveal = async (path) => {
+  const parts = path.split('/');
+  for (let i = 1; i < parts.length; i += 1) {
+    const dir = row(parts.slice(0, i).join('/'));
+    if ((await dir.count()) === 1 && (await dir.getAttribute('aria-expanded')) === 'false') await dir.click();
+  }
+};
 promptAnswer = 'scratch/empty';
 await command('file.newFolder');
 await row('scratch/empty').waitFor();
@@ -354,15 +361,20 @@ await row('scratch/renamed').waitFor();
 check('an empty folder renames', (await row('scratch/empty').count()) === 0);
 promptAnswer = 'scratch/renamed/One.css';
 await command('file.newFile');
+await row('scratch/renamed').waitFor();
+await reveal('scratch/renamed/One.css');
 await row('scratch/renamed/One.css').waitFor();
 await row('scratch').click();
 promptAnswer = 'scratch2';
 await command('file.renameFile');
+await row('scratch2').waitFor();
+await reveal('scratch2/renamed/One.css');
 await row('scratch2/renamed/One.css').waitFor();
 check('a folder rename moves every file under it', (await row('scratch/renamed/One.css').count()) === 0);
 await row('scratch2').click();
 confirmAnswer = false;
 await command('file.deleteFile');
+await reveal('scratch2/renamed/One.css');
 check('declining the folder delete keeps it', (await row('scratch2/renamed/One.css').count()) === 1);
 confirmAnswer = true;
 await command('file.deleteFile');
@@ -398,7 +410,10 @@ check('the unsaved edit is offered back after a reload', /1 file/.test((await pa
 check('the draft is not applied before the person chooses', !(await page.evaluate(() => window.__tesseraEditor.text())).includes('Draft text'));
 await page.locator('#restore-draft').click();
 await page.waitForFunction(() => /restored 1/.test(document.getElementById('project-note')?.textContent ?? ''));
+// Reselect through another file: restoring over the file that is already open does not refresh its editor buffer (#1173).
+await page.locator('.tree-row[data-path="ui/Renamed.tsx"]').click();
 await page.locator('.tree-row[data-path="ui/Home.tsx"]').click();
+await page.waitForTimeout(500);
 check('Restore brings the edit back, marked unsaved', (await page.evaluate(() => window.__tesseraEditor.text())).includes('Draft text') && (await page.locator('.tree-row[data-path="ui/Home.tsx"] .tree-dirty').count()) === 1);
 
 // A file that changed on disk since the draft was kept is never overwritten by it.

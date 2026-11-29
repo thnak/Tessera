@@ -385,7 +385,7 @@ exists in the HTML" check no longer proves anything -- the shipped `index.html` 
   and are one Pages-lane step, `scripts/ci/run_webgpu_browser_gates.sh` (#1080): `preview_browser_layout.mjs` (the nine
   dock assertions, #563), `_live_edit` (#444's six clauses), `_author_css` (#390), `_css_live_edit` (**the combined
   case**: a source edit must keep the author sheet, which travels on `tessera_canvas_apply`), `_canvas_pointer`,
-  `_editor`, `_viewport`. `_override_commit` and `_project_io` are stale (#1163); `_shadow` was deleted (a pixel
+  `_editor`, `_viewport`, `_override_commit` (inspector override, commit and undo routing) and `_project_io` (zip/folder open, save, drafts; both ported in #1163 to `ensureProject`, `uiIdAt`/`computedStyle` and `run.component`); `_shadow` was deleted (a pixel
   probe a headless page cannot answer; the geometry has CPU and lavapipe goldens). Playwright: `npm ci --prefix scripts/ci`.
 - **WebGPU in headless Chromium on Linux (#1020).** The box has an adapter; the earlier "none" was a probe on `about:blank`,
   where `navigator.gpu` is undefined (insecure context); `scripts/ci/webgpu_adapter_probe.mjs` serves a page on 127.0.0.1. Launch through `launchGpuBrowser` (`browser_gpu.mjs`): full Chromium (`channel: 'chromium'`,

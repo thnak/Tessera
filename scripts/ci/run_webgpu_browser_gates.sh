@@ -15,8 +15,8 @@
 set -u
 site="${1:-build/pages}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# Scripts that run green against build/pages. override_commit and project_io are stale (see studio-page.md).
-gates="${GATES:-layout live_edit author_css css_live_edit canvas_pointer editor viewport}"
+# Every script here runs against build/pages (#1080, #1163).
+gates="${GATES:-layout live_edit author_css css_live_edit canvas_pointer editor viewport override_commit project_io}"
 
 node "$here/webgpu_adapter_probe.mjs" || { echo "no WebGPU adapter on this host; nothing was run"; exit 2; }
 
