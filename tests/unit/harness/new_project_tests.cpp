@@ -292,8 +292,8 @@ void check_settings_template() {
     check_portable(settings);
 
     const std::string json = read_file(settings / "tessera.json");
-    check(contains(json, "\"packages\": [{ \"name\": \"tessera-ui\", \"root\": "
-                         "\"packages/tessera-ui\" }]"),
+    check(contains(json, "\"packages\": [\n    {\n      \"name\": \"tessera-ui\",\n      \"root\": "
+                         "\"packages/tessera-ui\"\n    }\n  ]"),
           "tessera.json: the tessera-ui package root is project-relative");
     check(contains(read_file(settings / ".gitignore"), "packages/"),
           ".gitignore: the staged library is not committed");

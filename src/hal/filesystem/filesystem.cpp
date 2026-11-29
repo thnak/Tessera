@@ -82,6 +82,77 @@ FileResult NativeFileSystem::write(std::string_view path, std::string_view data)
     return {};
 }
 
+FileResult NativeFileSystem::append(std::string_view path, std::string_view data) {
+    std::error_code code;
+    const std::filesystem::path target{std::string(path)};
+    if (target.has_parent_path()) {
+        std::filesystem::create_directories(target.parent_path(), code);
+        if (code && code != std::errc::file_exists) {
+            return std::unexpected(error_from("append", code));
+        }
+    }
+    std::ofstream stream(target, std::ios::binary | std::ios::app);
+    if (!stream) {
+        return std::unexpected(FileError{FileErrorCode::Io, "append", 0});
+    }
+    stream.write(data.data(), static_cast<std::streamsize>(data.size()));
+    stream.flush();
+    if (!stream) {
+        return std::unexpected(FileError{FileErrorCode::Io, "append", 0});
+    }
+    return {};
+}
+
+FileResult NativeFileSystem::write_at(std::string_view path, std::uint64_t offset,
+                                      std::string_view data) {
+    std::error_code code;
+    const std::filesystem::path target{std::string(path)};
+    const std::uint64_t current = std::filesystem::file_size(target, code);
+    if (code) {
+        return std::unexpected(error_from("write-at", code));
+    }
+    if (offset > current || data.size() > current - offset) {
+        return std::unexpected(FileError{FileErrorCode::Io, "write-at", 0});
+    }
+    // `in | out` opens an existing file without truncating it.
+    std::fstream stream(target, std::ios::binary | std::ios::in | std::ios::out);
+    if (!stream) {
+        return std::unexpected(FileError{FileErrorCode::Io, "write-at", 0});
+    }
+    stream.seekp(static_cast<std::streamoff>(offset));
+    stream.write(data.data(), static_cast<std::streamsize>(data.size()));
+    stream.flush();
+    if (!stream) {
+        return std::unexpected(FileError{FileErrorCode::Io, "write-at", 0});
+    }
+    return {};
+}
+
+FileReadResult NativeFileSystem::read_at(std::string_view path, std::uint64_t offset,
+                                         std::size_t max_bytes) {
+    std::error_code code;
+    const std::filesystem::path target{std::string(path)};
+    const std::uint64_t current = std::filesystem::file_size(target, code);
+    if (code) {
+        return std::unexpected(error_from("read-at", code));
+    }
+    if (offset >= current || max_bytes == 0) {
+        return std::string();
+    }
+    std::ifstream stream(target, std::ios::binary);
+    if (!stream) {
+        return std::unexpected(FileError{FileErrorCode::Io, "read-at", 0});
+    }
+    std::string bytes;
+    bytes.resize(static_cast<std::size_t>(std::min<std::uint64_t>(max_bytes, current - offset)));
+    stream.seekg(static_cast<std::streamoff>(offset));
+    stream.read(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    if (static_cast<std::size_t>(stream.gcount()) != bytes.size()) {
+        return std::unexpected(FileError{FileErrorCode::Io, "read-at", 0});
+    }
+    return bytes;
+}
+
 FileResult NativeFileSystem::flush(std::string_view path) {
     return detail::platform_flush(path);
 }

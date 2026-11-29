@@ -89,6 +89,38 @@ public:
     // Creates `path` (and its parent directories) and replaces its content with `data`.
     [[nodiscard]] virtual FileResult write(std::string_view path, std::string_view data) = 0;
 
+    // Streaming primitives (issue #1047). They have defaults that report `Unsupported`, so a file
+    // system that only does whole-buffer I/O stays a legal implementation; the storage module's
+    // streaming entry points surface that as `Unsupported`.
+    //
+    // `append` adds `data` to the end of `path`, creating the file (and its parent directories)
+    // when it is absent.
+    [[nodiscard]] virtual FileResult append(std::string_view path, std::string_view data) {
+        (void)path;
+        (void)data;
+        return std::unexpected(FileError{FileErrorCode::Unsupported, "append", 0});
+    }
+
+    // `write_at` overwrites bytes that already exist: `offset + data.size()` must not pass the
+    // current end of the file, so it can patch a reserved header but never grow or sparsify a file.
+    [[nodiscard]] virtual FileResult write_at(std::string_view path, std::uint64_t offset,
+                                              std::string_view data) {
+        (void)path;
+        (void)offset;
+        (void)data;
+        return std::unexpected(FileError{FileErrorCode::Unsupported, "write-at", 0});
+    }
+
+    // `read_at` returns up to `max_bytes` starting at `offset`. A short result means the end of
+    // the file; an offset at or past the end returns an empty string.
+    [[nodiscard]] virtual FileReadResult read_at(std::string_view path, std::uint64_t offset,
+                                                 std::size_t max_bytes) {
+        (void)path;
+        (void)offset;
+        (void)max_bytes;
+        return std::unexpected(FileError{FileErrorCode::Unsupported, "read-at", 0});
+    }
+
     [[nodiscard]] virtual FileResult flush(std::string_view path) = 0;
     [[nodiscard]] virtual FileResult flush_directory(std::string_view path) = 0;
 
@@ -116,6 +148,11 @@ public:
 
     [[nodiscard]] FileReadResult read(std::string_view path, std::size_t max_bytes) override;
     [[nodiscard]] FileResult write(std::string_view path, std::string_view data) override;
+    [[nodiscard]] FileResult append(std::string_view path, std::string_view data) override;
+    [[nodiscard]] FileResult write_at(std::string_view path, std::uint64_t offset,
+                                      std::string_view data) override;
+    [[nodiscard]] FileReadResult read_at(std::string_view path, std::uint64_t offset,
+                                         std::size_t max_bytes) override;
     [[nodiscard]] FileResult flush(std::string_view path) override;
     [[nodiscard]] FileResult flush_directory(std::string_view path) override;
     [[nodiscard]] FileResult replace(std::string_view from, std::string_view to) override;

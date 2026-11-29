@@ -41,5 +41,7 @@ void run_css_json_tests();
 void run_recover_tests();
 // Defined in source_format_cli_tests.cpp.
 void run_cli_tests();
+// Defined in source_format_templates_tests.cpp.
+void run_templates_tests();
 
 } // namespace source_format_test

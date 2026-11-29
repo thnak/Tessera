@@ -50,43 +50,63 @@ std::expected<std::string, StorageError> encode_envelope(EnvelopeKind kind, std:
     if (payload.size() > max_payload) {
         return std::unexpected(StorageError{StorageErrorCode::TooLarge, "encode-size"});
     }
-    std::string bytes;
+    std::string bytes = encode_envelope_header(EnvelopeHeader{
+        kind, version, static_cast<std::uint64_t>(payload.size()), envelope_checksum(payload)});
     bytes.reserve(kEnvelopeHeaderBytes + payload.size());
-    bytes.append(kEnvelopeMagic);
-    put_u16(bytes, static_cast<std::uint16_t>(version));
-    put_u16(bytes, static_cast<std::uint16_t>(kind));
-    put_u64(bytes, static_cast<std::uint64_t>(payload.size()));
-    put_u64(bytes, envelope_checksum(payload));
     bytes.append(payload);
     return bytes;
+}
+
+std::string encode_envelope_header(const EnvelopeHeader& header) {
+    std::string bytes;
+    bytes.reserve(kEnvelopeHeaderBytes);
+    bytes.append(kEnvelopeMagic);
+    put_u16(bytes, static_cast<std::uint16_t>(header.version));
+    put_u16(bytes, static_cast<std::uint16_t>(header.kind));
+    put_u64(bytes, header.length);
+    put_u64(bytes, header.checksum);
+    return bytes;
+}
+
+std::expected<EnvelopeHeader, StorageError> parse_envelope_header(std::string_view bytes,
+                                                                  EnvelopeKind expected_kind,
+                                                                  std::uint32_t max_version) {
+    // A file shorter than the header cannot even be a valid empty entry: a truncated write (the
+    // failure the temp-file sequence is designed to prevent) lands here.
+    if (bytes.size() < kEnvelopeHeaderBytes) {
+        return corrupted<EnvelopeHeader>("header-short");
+    }
+    if (bytes.substr(0, kEnvelopeMagic.size()) != kEnvelopeMagic) {
+        return corrupted<EnvelopeHeader>("header-magic");
+    }
+    EnvelopeHeader header;
+    header.version = static_cast<std::uint32_t>(read_u16(bytes, 4));
+    header.kind = static_cast<EnvelopeKind>(read_u16(bytes, 6));
+    header.length = read_u64(bytes, 8);
+    header.checksum = read_u64(bytes, 16);
+    if (header.kind != expected_kind) {
+        return corrupted<EnvelopeHeader>("header-kind");
+    }
+    if (header.version == 0 || header.version > max_version) {
+        // A newer format version is not "corrupt", but it is not readable either: report it as
+        // Corrupted so the caller falls back rather than mis-parsing a future layout.
+        return corrupted<EnvelopeHeader>("header-version");
+    }
+    return header;
 }
 
 std::expected<DecodedEnvelope, StorageError> decode_envelope(std::string_view bytes,
                                                              EnvelopeKind expected_kind,
                                                              std::uint32_t max_version,
                                                              std::size_t max_payload) {
-    // A file shorter than the header cannot even be a valid empty entry: a truncated write (the
-    // failure the temp-file sequence is designed to prevent) lands here.
-    if (bytes.size() < kEnvelopeHeaderBytes) {
-        return corrupted<DecodedEnvelope>("header-short");
+    const auto header = parse_envelope_header(bytes, expected_kind, max_version);
+    if (!header) {
+        return std::unexpected(header.error());
     }
-    if (bytes.substr(0, kEnvelopeMagic.size()) != kEnvelopeMagic) {
-        return corrupted<DecodedEnvelope>("header-magic");
-    }
-
-    const auto version = static_cast<std::uint32_t>(read_u16(bytes, 4));
-    const auto kind = static_cast<EnvelopeKind>(read_u16(bytes, 6));
-    const std::uint64_t declared = read_u64(bytes, 8);
-    const std::uint64_t checksum = read_u64(bytes, 16);
-
-    if (kind != expected_kind) {
-        return corrupted<DecodedEnvelope>("header-kind");
-    }
-    if (version == 0 || version > max_version) {
-        // A newer format version is not "corrupt", but it is not readable either: report it as
-        // Corrupted so the caller falls back rather than mis-parsing a future layout.
-        return corrupted<DecodedEnvelope>("header-version");
-    }
+    const std::uint64_t declared = header->length;
+    const std::uint64_t checksum = header->checksum;
+    const std::uint32_t version = header->version;
+    const EnvelopeKind kind = header->kind;
 
     const std::string_view payload = bytes.substr(kEnvelopeHeaderBytes);
     if (declared != payload.size()) {

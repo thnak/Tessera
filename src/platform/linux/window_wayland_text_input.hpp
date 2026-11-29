@@ -15,14 +15,17 @@
 // focused" call (only set_text_input_rect), so the input is enabled whenever the compositor gives
 // the surface text-input focus (`enter`) and disabled on `leave`.
 //
-// Not supported, by design: delete_surrounding_text is accepted and dropped because the backend
-// never sends set_surrounding_text (the input method has no text to delete from); a normalized
-// delete event and a surrounding-text seam are tracked as a follow-up.
+// Surrounding text (issue #1095): the window publishes the focused field's text around the caret
+// and its purpose, sent on the next commit (and replayed on enable). An input method's
+// delete_surrounding_text becomes InputEventType::DeleteSurrounding (bytes before/after the caret),
+// delivered before the commit_string of the same `done`, as the protocol orders them. The change
+// cause tells the compositor whether the text changed because of the input method or not.
 //
 // Everything runs on the window's owning thread, like the seat.
 
 #pragma once
 
+#include "tessera/hal/text_input.hpp"
 #include "tessera/ui/input.hpp"
 #include "x11_ime_composition.hpp"
 
@@ -58,6 +61,13 @@ public:
     // enabled, and replayed on every enable (enable resets the compositor-side state).
     void set_cursor_rect(float x, float y, float width, float height);
 
+    // Text around the caret, truncated to the protocol's 4000 bytes on character boundaries around
+    // the caret. Sent on the next commit while enabled; replayed on every enable.
+    void set_surrounding(const std::string& text, std::uint32_t cursor, std::uint32_t anchor);
+
+    // Content type of the focused field (password, number, ...). Replayed on every enable.
+    void set_purpose(hal::TextInputPurpose purpose);
+
     // True between the compositor's enter and leave (the input is enabled).
     [[nodiscard]] bool enabled() const noexcept {
         return enabled_;
@@ -85,10 +95,13 @@ private:
     void on_leave();
     void on_preedit(const char* text, std::int32_t cursor_begin);
     void on_commit(const char* text);
+    void on_delete(std::uint32_t before, std::uint32_t after);
     void on_done();
 
     void send_enable();
     void send_cursor_rect();
+    void send_content_type();
+    bool send_surrounding();
     void push(ui::InputEvent event) const;
     void push_all(const hal::x11::CompositionOutput& output) const;
     void push_committed(const std::string& text) const;
@@ -101,6 +114,20 @@ private:
     std::string pending_preedit_;
     std::string pending_commit_;
     std::int32_t pending_cursor_begin_ = -1;
+    std::uint32_t pending_delete_before_ = 0;
+    std::uint32_t pending_delete_after_ = 0;
+    std::string surrounding_;
+    std::uint32_t surrounding_cursor_ = 0;
+    std::uint32_t surrounding_anchor_ = 0;
+    std::string sent_surrounding_;
+    std::uint32_t sent_cursor_ = 0;
+    std::uint32_t sent_anchor_ = 0;
+    bool has_surrounding_ = false;
+    bool surrounding_sent_ = false;
+    // Set when the last `done` changed the text (commit or delete), consumed by the next
+    // surrounding publish as the change cause.
+    bool input_method_edit_ = false;
+    hal::TextInputPurpose purpose_ = hal::TextInputPurpose::Normal;
     Rect rect_;
     Rect sent_rect_;
     bool has_rect_ = false;

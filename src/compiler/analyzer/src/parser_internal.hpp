@@ -120,9 +120,15 @@ private:
     // parser_primary.cpp
     ExprPtr parse_primary();
     ExprPtr parse_parenthesized_or_arrow();
+    // A `({ a, b: c }) =>` parameter is accepted only as the value of a JSX attribute (the
+    // NavLink state, router-shim-v1.md section 4.2); the shim consumes it, any other use is
+    // an unresolved name downstream. Set by the attribute parser, taken by the first paren.
+    bool allow_param_pattern_ = false;
+    bool parse_param_pattern(std::vector<ParamBinding>& pattern);
     struct ArrowSignature {
         std::vector<std::string> params;
         std::vector<TypePtr> types;
+        std::vector<ParamBinding> pattern;
         TypePtr return_type;
     };
     ExprPtr parse_arrow(std::uint32_t begin, ArrowSignature signature);
