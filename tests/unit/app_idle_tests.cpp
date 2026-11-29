@@ -29,6 +29,7 @@ using tessera::app::kMaxIdleWaitSeconds;
 using tessera::app::pacer_wait_seconds;
 using tessera::app::present_needs_repaint;
 using tessera::app::should_present;
+using tessera::app::viewport_has_area;
 using tessera::rendering::rhi::Color;
 using tessera::rendering::rhi::Rect;
 using tessera::runtime::FramePacer;
@@ -315,6 +316,17 @@ int main() {
         !expect(!present_needs_repaint(false, false, 800, 600, 1024, 768),
                 "a successful present is never stale")) {
         return 18;
+    }
+
+    // A window needs a pixel in every dimension, physical and logical, to be a frame target.
+    if (!expect(viewport_has_area(1, 1, 1, 1), "a one pixel window has an area") ||
+        !expect(!viewport_has_area(0, 0, 0, 0), "a 0x0 window has no area") ||
+        !expect(!viewport_has_area(0, 200, 0, 200), "a zero width has no area") ||
+        !expect(!viewport_has_area(200, 0, 200, 0), "a zero height has no area") ||
+        !expect(!viewport_has_area(1, 1, 0, 1), "a zero logical width has no area") ||
+        !expect(!viewport_has_area(1, 1, 1, 0), "a zero logical height has no area") ||
+        !expect(viewport_has_area(65535, 65535, 65535, 65535), "a huge window has an area")) {
+        return 19;
     }
 
     std::cout << "app_idle: ok\n";

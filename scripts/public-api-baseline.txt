@@ -48,6 +48,7 @@ function include/tessera/app/idle_policy.hpp tessera::app::idle_wait_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::pacer_wait_seconds
 function include/tessera/app/idle_policy.hpp tessera::app::present_needs_repaint
 function include/tessera/app/idle_policy.hpp tessera::app::should_present
+function include/tessera/app/idle_policy.hpp tessera::app::viewport_has_area
 constant include/tessera/app/idle_policy.hpp tessera::app::kFrameRetryWaitSeconds
 constant include/tessera/app/idle_policy.hpp tessera::app::kMaxIdleWaitSeconds
 

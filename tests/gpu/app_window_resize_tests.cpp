@@ -109,6 +109,45 @@ int main() {
         }
     }
 
+    // A window sized to nothing (not minimized) pauses instead of throwing from the zero-sized
+    // relayout or touching a zero swapchain extent (the notes crash on a tiny window). Degenerate
+    // snapshots in every shape must neither throw nor present; the next real size repaints in full.
+    const std::uint32_t tiny[][2] = {{0, 0},   {1, 1},   {0, 200}, {200, 0},
+                                     {1, 500}, {500, 1}, {3, 2}};
+    for (const auto& size : tiny) {
+        try {
+            host.apply_metrics(resized(host, size[0], size[1]));
+            (void)host.pump_once();
+        } catch (...) {
+            std::cerr << "app_window_resize: a tiny window threw\n";
+            return 4;
+        }
+    }
+    host.apply_metrics(resized(host, 0, 0));
+    const std::uint32_t presented_at_zero = stats.presented;
+    for (int i = 0; i < 5; ++i) {
+        if (!expect(!host.pump_once(), "a zero-area window presents nothing")) {
+            return 5;
+        }
+    }
+    if (!expect(stats.presented == presented_at_zero, "no present while the area is zero")) {
+        return 6;
+    }
+    // A high-DPI window whose logical size rounds to zero is a zero area too.
+    WindowMetrics high_dpi = resized(host, 1, 1);
+    high_dpi.logical_width = 0;
+    high_dpi.dpi_scale = 2.0f;
+    host.apply_metrics(high_dpi);
+    if (!expect(!host.pump_once(), "a zero-logical window presents nothing")) {
+        return 7;
+    }
+    const std::uint32_t before_restore = stats.full_repaints;
+    host.apply_metrics(resized(host, 400, 260));
+    if (!expect(pump_until_presented(host), "the first real size after a zero area presents") ||
+        !expect(stats.full_repaints > before_restore, "and repaints in full")) {
+        return 8;
+    }
+
     std::cout << "app_window_resize: ok\n";
     return 0;
 }

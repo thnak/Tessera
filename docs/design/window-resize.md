@@ -174,8 +174,8 @@ Rules:
 4. **No re-entrancy.** Do not run user code or block inside the platform callback.
 5. **Old swapchain.** Keep the old swapchain alive until the new one is created and in-flight
    frames using it are retired. Never destroy in-use resources.
-6. **Zero-size/minimized.** Skip target creation and rendering; keep the scene tree intact.
-   Restore marks the root dirty and renders one frame.
+6. **Zero-size/minimized.** Skip target creation and rendering (a window with no physical or
+   logical pixel pauses too, `viewport_has_area`); keep the scene tree. Restore renders one frame.
 7. **Failure.** Out-of-date/suboptimal -> recreate; device loss -> full device/resource rebuild;
    OOM -> reduce scale/quality and report; never crash in the resize path.
 
@@ -520,7 +520,8 @@ presentation work. Implemented in the `WindowHost` driver
   frame: no style/layout/paint work, no animation or spring tick, and no acquire, submit or
   present. Nothing adds a GPU wait (ADR-021); close, resize, metrics and input still wake the loop.
   A metrics snapshot that reports the window as paused skips the target resize and re-layout
-  (a minimized window can report a zero client area) and keeps the scene tree intact (§2 rule 6).
+  (a minimized window, or one sized to nothing, reports a zero client area) and keeps the scene
+  tree intact (§2 rule 6). The window procedure catches every exception (none crosses Win32).
 - **On resume** (a pause -> resume edge) the driver calls `AppHost::request_full_repaint()`, which
   latches a full-target damage plan for the next frame and wakes the on-demand loop. The first
   frame after a pause therefore covers every pixel instead of trusting damage accumulated before

@@ -176,7 +176,15 @@ LRESULT CALLBACK Win32Window::window_proc(HWND window, UINT message, WPARAM wpar
     if (instance == nullptr) {
         return DefWindowProcW(window, message, wparam, lparam);
     }
-    return instance->handle_message(window, message, wparam, lparam);
+    // An exception must never cross the Win32 callback boundary: unwinding through user32 frames
+    // ends the process with a fast-fail (0xc0000409). A failed handler degrades to the default
+    // behaviour for that one message; the next message and the next frame start clean.
+    try {
+        return instance->handle_message(window, message, wparam, lparam);
+    } catch (...) {
+        instance->in_live_frame_ = false;
+        return DefWindowProcW(window, message, wparam, lparam);
+    }
 }
 
 bool Win32Window::create(const WindowDesc& desc) {

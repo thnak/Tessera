@@ -15,6 +15,7 @@
 // It lives in its own file so `window_lifecycle.cpp` (the pause state machine and the bounded
 // single-iteration seam) stays inside its size budget.
 
+#include "tessera/app/idle_policy.hpp"
 #include "window_impl.hpp"
 
 namespace tessera::app {
@@ -46,6 +47,11 @@ void WindowHost::Impl::forward_lifecycle(const hal::WindowEvent& event) const {
 // 0x0.
 void WindowHost::Impl::apply_metrics_lifecycle(const hal::WindowMetrics& metrics) {
     metrics_paused_ = pause_policy.pauses(metrics.occluded, metrics.minimized);
+    // A minimized Win32 window also reports a zero client area; that stays the policy's call, so
+    // only a zero area on a window that is not minimized counts here.
+    zero_area_ =
+        !metrics.minimized && !viewport_has_area(metrics.physical_width, metrics.physical_height,
+                                                 metrics.logical_width, metrics.logical_height);
     update_pause_state();
     forward_metrics_lifecycle(metrics);
     // Accessibility bounds follow the client area, so a metrics snapshot is a semantics change even
