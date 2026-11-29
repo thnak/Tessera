@@ -141,7 +141,7 @@ spelling works on either.
   print therefore fails the build (the refusal is `TESSERA_FMT_UNSUPPORTED` or `..._VERIFY`).
 - `ctest -R fmt_check_samples` (`scripts/check_fmt_canonical.py`) runs `tessera_fmt --check` over
   `samples/` and `packages/tessera-ui/` as a ratchet: `tools/fmt/fmt-baseline.txt` lists files known not to be canonical (empty since #1008, when
-  the last 20 were formatted and the committed library IR regenerated); every other file must be canonical. Generated templates are not covered yet.
+  the last 20 were formatted and the committed library IR regenerated); every other file must be canonical. `source_format` also formats the files `tessera new` scaffolds (every template, in process) and requires them to be canonical, so a fresh project starts with no formatter diff (#1021).
 - A port (ADR-058) runs `tessera fmt` once after translation so the project starts canonical.
 
 ## 10. Known limits of slice 1

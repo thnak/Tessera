@@ -311,11 +311,7 @@ std::string blank_tsx() {
 // src/App.hpp. Change the tree here, then rebuild.
 
 export function App() {
-  return (
-    <View className="app">
-      <Text className="app-title">Hello, Tessera</Text>
-    </View>
-  );
+  return <View className="app"><Text className="app-title">Hello, Tessera</Text></View>;
 }
 )TSX";
 }

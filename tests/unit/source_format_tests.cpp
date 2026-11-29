@@ -234,5 +234,6 @@ int main() {
     run_css_json_tests();
     run_recover_tests();
     run_cli_tests();
+    run_templates_tests();
     return failures() == 0 ? 0 : 1;
 }
