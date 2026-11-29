@@ -182,13 +182,9 @@ private:
             return false;
         }
         layout.children.clear();
-        // Slot content cannot be a bare conditional (codegen defers it), so the matching child
-        // sits in one View, which is what `<Outlet />` renders.
-        auto outlet = std::make_unique<JsxNode>();
-        outlet->kind = JsxKind::Element;
-        outlet->tag = "View";
-        outlet->span = route.span;
-        outlet->tag_span = route.tag_span;
+        // The matching branch is a bare conditional directly in slot content (#1171): the layout's
+        // `<Outlet />` (`{children}`) shows whichever one holds. A layout whose Slot has a dynamic
+        // sibling is reported by codegen (#1180).
         bool ok = true;
         for (JsxPtr& child : route.children) {
             if (child && child->kind == JsxKind::Text) {
@@ -202,14 +198,12 @@ private:
                 continue;
             }
             if (JsxPtr branch = route_branch(*child, full, true, covered)) {
-                outlet->children.push_back(std::move(branch));
+                layout.height = std::max(layout.height, branch->height + 1);
+                layout.children.push_back(std::move(branch));
             } else {
                 ok = false;
             }
         }
-        outlet->height = 2;
-        layout.height = std::max(layout.height, outlet->height + 1);
-        layout.children.push_back(std::move(outlet));
         layout.self_closing = false;
         return ok;
     }

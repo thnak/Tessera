@@ -72,6 +72,8 @@ RouteTable make_table() {
         RouteDef{"home", "/", {}, Presentation::Page, false, DuplicatePolicy::Ignore});
     config.routes.push_back(
         RouteDef{"orders", "/orders", {}, Presentation::Page, false, DuplicatePolicy::Ignore});
+    config.routes.push_back(
+        RouteDef{"plain", "/plain", {}, Presentation::Page, false, DuplicatePolicy::Ignore});
     RouteDef detail;
     detail.id = "orders.detail";
     detail.path = "/orders/:id";
@@ -129,6 +131,10 @@ int main() {
     check(texts(view) == "/orders|id=|Orders|frame|list",
           "the layout wraps its index route, which the Outlet shows");
     check(nav_class(view) == "nav active", "the NavLink is active on its path");
+
+    go("/plain");
+    check(texts(view) == "/plain|id=|Orders|plain|p-index",
+          "a plain layout shows its index route through a bare conditional in the slot");
 
     go("/orders/42");
     check(texts(view) == "/orders/42|id=42|Orders|frame|ctx=/orders/42",
