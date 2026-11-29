@@ -297,7 +297,10 @@ InputRunResult run_input_script(std::string_view text, const ScenePreviewOptions
                                                 : options.file);
     const std::array<ProjectFile, 1> sources{{{file, text}}};
     const std::array<ProjectFile, 1> sheets{{{options.stylesheet_file, options.stylesheet}}};
-    return run_input_script(ProjectInput{sources, sheets, file}, options, component, script);
+    ProjectInput project{sources, sheets, file};
+    project.theme_asset = options.theme_asset;
+    project.theme_id = options.theme_id;
+    return run_input_script(project, options, component, script);
 }
 
 InputRunResult run_input_script(const ProjectInput& project, const ScenePreviewOptions& options,
@@ -326,11 +329,11 @@ InputRunResult run_input_script(const ProjectInput& project, const ScenePreviewO
     environment_metrics.dpi_scale = options.dpi_scale;
     environment_metrics.posture = options.posture;
     const ui::style::StyleEnvironment environment = preview_environment(environment_metrics);
-    const ui::style::CompiledStyleSheet sheet =
-        prepare_preview_sheets(evaluated->sheets)
-            .prepared.resolve(preview_media_context(options.width, options.height,
-                                                    options.dpi_scale, options.posture),
-                              &environment);
+    PreviewSheets prepared_sheets = prepare_preview_sheets(evaluated->sheets);
+    apply_project_theme(prepared_sheets.prepared, project);
+    const ui::style::CompiledStyleSheet sheet = prepared_sheets.prepared.resolve(
+        preview_media_context(options.width, options.height, options.dpi_scale, options.posture),
+        &environment);
     PreviewSession::Options session_options;
     session_options.width = options.width;
     session_options.height = options.height;

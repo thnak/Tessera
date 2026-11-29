@@ -114,6 +114,7 @@ async function tesseraCompile(project) {
   for (const s of project.stylesheets) tesseraStage(m, '_tessera_project_add_stylesheet', [s.path, s.text]);
   if (project.servicesManifest) tesseraStage(m, '_tessera_project_set_services', [project.servicesManifest]);
   if (project.catalog) tesseraStage(m, '_tessera_project_set_catalog', [project.catalog.text, project.catalog.locale]);
+  if (project.theme && typeof m._tessera_project_set_theme === 'function') tesseraStage(m, '_tessera_project_set_theme', [project.theme.text, project.theme.themeId]);
   if (project.entry !== null) tesseraStage(m, '_tessera_project_set_entry', [project.entry]);
   if (typeof m._tessera_diagnostics_json !== 'function') throw new Error('the module does not export _tessera_diagnostics_json');
   const out = m._tessera_diagnostics_json();

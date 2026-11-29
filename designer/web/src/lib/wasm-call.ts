@@ -101,6 +101,11 @@ export interface StagedProject {
   servicesManifest?: string | null;
   /** The default-locale catalog; omitted or null for a project with none. */
   catalog?: CatalogHandover | null;
+  /**
+   * The project's theme asset (#1193): handed to the scene module so it resolves `var(--token)` as the canvas
+   * does. Omitted or null for a project with none; a module built before the export is left as it is.
+   */
+  theme?: ThemeHandover | null;
 }
 
 function callVoid(module: WasmModule, name: string, strings: string[]): void {
@@ -144,6 +149,9 @@ export function stageProject(module: WasmModule, project: StagedProject): void {
   }
   if (project.catalog) {
     callVoid(module, "_tessera_project_set_catalog", [project.catalog.text, project.catalog.locale]);
+  }
+  if (project.theme && typeof module._tessera_project_set_theme === "function") {
+    callVoid(module, "_tessera_project_set_theme", [project.theme.text, project.theme.themeId]);
   }
   if (project.entry !== null) {
     callVoid(module, "_tessera_project_set_entry", [project.entry]);

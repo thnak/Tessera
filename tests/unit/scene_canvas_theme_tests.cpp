@@ -18,10 +18,16 @@
 //     is picked up by it.
 //  7. Empty text clears the theme.
 //  8. The report the page parses.
+//  9. The one-shot scene (`prepare_scene`, the scene snapshot module and the native CLI) applies
+//  the
+//     same asset from `ScenePreviewOptions` / `ProjectInput` (issue #1193), so a computed style
+//     there resolves `var(--token)` as the canvas does.
 
 #include "scene_canvas_test_support.hpp"
 #include "scene_canvas_theme.hpp"
+#include "scene_prepare.hpp"
 
+#include <array>
 #include <string>
 #include <string_view>
 
@@ -154,6 +160,57 @@ void test_theme_staged_before_the_first_evaluation() {
     expect(!red.empty() && red != "<no card>", "the first evaluation already has the theme");
 }
 
+std::string prepared_background(const cli::PreparedScene& scene) {
+    const ui::Node* card = scene.root ? find_class(*scene.root, "card") : nullptr;
+    if (card == nullptr || !scene.sheet.has_value()) {
+        return "<no card>";
+    }
+    ui::style::SceneStyleTree tree(*scene.root);
+    const ui::style::ComputedStyle style = tree.compute(*scene.sheet, *card);
+    const std::string* value = style.find("background-color");
+    return value != nullptr ? *value : std::string();
+}
+
+void test_one_shot_scene_applies_the_theme() {
+    cli::ScenePreviewOptions options;
+    options.file = "ui/Card.tsx";
+    options.stylesheet = kCss;
+    options.stylesheet_file = "ui/Preview.css";
+    const cli::PreparedScene none = cli::prepare_scene(kCard, options);
+    expect(none.error.empty(), "the card prepares without a theme: " + none.error);
+    const std::string unthemed = prepared_background(none);
+
+    const std::string red = asset("#ff0000", "#0000ff");
+    options.theme_asset = red;
+    options.theme_id = "light";
+    const std::string light = prepared_background(cli::prepare_scene(kCard, options));
+    expect(!light.empty() && light != unthemed && light != "<no card>",
+           "var(--accent) resolves from the theme, got `" + light + "`");
+
+    // The active theme id picks the theme, and an unknown id falls back to the asset's start.
+    options.theme_id = "dark";
+    const std::string dark = prepared_background(cli::prepare_scene(kCard, options));
+    expect(!dark.empty() && dark != light, "the dark theme resolves to another colour");
+    options.theme_id = "missing";
+    expect(prepared_background(cli::prepare_scene(kCard, options)) == light,
+           "an unknown id falls back to the start theme");
+
+    // Text that does not parse is ignored: the scene is the unthemed one, not a failure.
+    options.theme_asset = "{ not json";
+    const cli::PreparedScene refused = cli::prepare_scene(kCard, options);
+    expect(refused.error.empty() && prepared_background(refused) == unthemed,
+           "a refused asset leaves the scene unthemed");
+
+    // The same asset through the whole-project overload (what the Wasm stage hands over).
+    const std::array<cli::ProjectFile, 1> sources{{{"ui/Card.tsx", kCard}}};
+    const std::array<cli::ProjectFile, 1> sheets{{{"ui/Preview.css", kCss}}};
+    cli::ProjectInput project{sources, sheets, "ui/Card.tsx"};
+    project.theme_asset = red;
+    project.theme_id = "light";
+    expect(prepared_background(cli::prepare_scene(project, cli::ScenePreviewOptions{})) == light,
+           "the project overload agrees with the single-file one");
+}
+
 void test_report() {
     cli::ThemeStageResult result;
     result.changed = true;
@@ -176,6 +233,7 @@ void test_report() {
 int main() {
     test_staged_theme_resolves_and_owes_a_frame();
     test_theme_staged_before_the_first_evaluation();
+    test_one_shot_scene_applies_the_theme();
     test_report();
     return failures() == 0 ? 0 : 1;
 }

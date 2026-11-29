@@ -71,6 +71,10 @@ constexpr std::string_view kUsage =
     "fallback.\n"
     "                     This is the native half of author CSS: the same text the page sends to\n"
     "                     `tessera_scene_json_styled` produces the same document here.\n"
+    "  --theme FILE       the project theme asset (assets.theme, issue #1193): the active theme's\n"
+    "                     tokens apply as the theme origin, so var(--token) resolves as in the\n"
+    "                     canvas. Native half of the scene module's staged theme.\n"
+    "  --theme-id ID      the active theme (default: the asset's start theme)\n"
     "\n"
     "Exit codes: 0 document written; 1 no scene (an empty `nodes` array); 2 usage/setup.\n";
 
@@ -132,6 +136,8 @@ int main(int argc, char** argv) {
     std::string component;
     std::string project_file;
     std::string stylesheet_path;
+    std::string theme_path;
+    std::string theme_id;
     std::string salt = "preview";
     float width = 320.0f;
     float height = 240.0f;
@@ -146,7 +152,7 @@ int main(int argc, char** argv) {
         }
         if (arg == "--scene-json" || arg == "--input-json" || arg == "--script" ||
             arg == "--component" || arg == "--salt" || arg == "--size" || arg == "--file" ||
-            arg == "--fold" || arg == "--stylesheet") {
+            arg == "--fold" || arg == "--stylesheet" || arg == "--theme" || arg == "--theme-id") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -163,6 +169,10 @@ int main(int argc, char** argv) {
                 project_file = value;
             } else if (arg == "--stylesheet") {
                 stylesheet_path = value;
+            } else if (arg == "--theme") {
+                theme_path = value;
+            } else if (arg == "--theme-id") {
+                theme_id = value;
             } else if (arg == "--salt") {
                 salt = value;
             } else if (arg == "--fold") {
@@ -217,6 +227,13 @@ int main(int argc, char** argv) {
         return 2;
     }
     options.stylesheet = stylesheet;
+    std::string theme_asset;
+    if (!theme_path.empty() && !read_file(theme_path, theme_asset)) {
+        std::cerr << "tessera_scene_preview: cannot read '" << theme_path << "'\n";
+        return 2;
+    }
+    options.theme_asset = theme_asset;
+    options.theme_id = theme_id;
 
     std::string document;
     if (!input_output.empty()) {

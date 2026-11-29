@@ -190,6 +190,26 @@ await test("store: project rows reach the counts and a republish replaces them (
   assert.equal(store.get().problems.length, 0, "a closed project clears both sources");
 });
 
+await test("store: a refused theme asset is one error row on the asset file, cleared when it parses again (#1192)", () => {
+  const store = problems.createProblemsStore();
+  store.publish([]);
+  store.publishTheme({ path: "theme/theme.json", message: "line 2: expected a value" });
+  const [theme] = store.get().problems;
+  assert.equal(store.get().errors, 1);
+  assert.equal(theme.code, "TESSERA_THEME_REFUSED");
+  assert.equal(theme.file, "theme/theme.json");
+  assert.match(theme.message, /expected a value/);
+  store.publishProject([row("ui/Other.tsx", 1, 1, "TESSERA_JSX_X")]);
+  assert.equal(store.get().problems.length, 2, "project rows republish without dropping the theme row");
+  assert.deepEqual(store.get().problems.map((entry) => entry.key), [0, 1]);
+  store.publishTheme(null);
+  assert.equal(store.get().problems.length, 1);
+  store.reset();
+  store.publishTheme({ path: "t.json", message: "m" });
+  store.reset();
+  assert.equal(store.get().problems.length, 0, "a closed project clears the theme row too");
+});
+
 process.stdout.write(failures === 0 ? "\nproblems model: all passed\n" : `\nproblems model: ${failures} failed\n`);
 if (failures > 0) {
   process.exitCode = 1;

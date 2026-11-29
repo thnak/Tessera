@@ -6,7 +6,6 @@
 // without a restart (and `reload_theme_asset` has a preview-side twin).
 
 #include "scene_canvas_session.hpp"
-#include "tessera/ui/style/theme_asset.hpp"
 
 #include <optional>
 #include <string>
@@ -16,19 +15,6 @@ namespace tessera::compiler::codegen::cli {
 namespace {
 
 namespace style = tessera::ui::style;
-
-// The tokens of `theme` in asset order. Two assets that differ only in whitespace or in another
-// theme's tokens have the same key, because only the active theme is injected.
-std::string key_of(const style::Theme& theme) {
-    std::string key = theme.id;
-    for (const style::ThemeToken& token : theme.tokens) {
-        key += '\n';
-        key += token.name;
-        key += ':';
-        key += token.value;
-    }
-    return key;
-}
 
 void append_json_string(std::string& out, std::string_view text) {
     out += '"';
@@ -84,25 +70,15 @@ ThemeStageResult CanvasSceneSession::set_theme_asset(std::string file, std::stri
     theme_text_ = std::move(text);
     theme_id_ = std::move(theme_id);
 
-    std::optional<style::PreparedStyleSheet> sheet;
-    std::string key;
-    if (!theme_text_.empty()) {
-        const auto parsed = style::parse_theme_asset(theme_text_);
-        if (!parsed) {
-            // Refused text keeps the last good theme: a half-typed token never blanks the canvas.
-            result.accepted = false;
-            result.error = parsed.error().message;
-            return result;
-        }
-        const style::Theme* theme = parsed->find(theme_id_);
-        if (theme == nullptr) {
-            theme = parsed->find(parsed->start);
-        }
-        if (theme != nullptr) {
-            key = key_of(*theme);
-            sheet = style::prepare_theme_stylesheet(*parsed, theme->id);
-        }
+    PreviewTheme parsed = prepare_preview_theme(theme_text_, theme_id_);
+    if (!parsed.accepted) {
+        // Refused text keeps the last good theme: a half-typed token never blanks the canvas.
+        result.accepted = false;
+        result.error = std::move(parsed.error);
+        return result;
     }
+    std::optional<style::PreparedStyleSheet> sheet = std::move(parsed.sheet);
+    std::string key = std::move(parsed.key);
     if (key == applied_theme_.key && sheet.has_value() == applied_theme_.sheet.has_value()) {
         return result;
     }

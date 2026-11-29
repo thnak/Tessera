@@ -161,6 +161,23 @@ private:
     bool author_ = false;
 };
 
+// The theme asset parsed for the preview (#1182, #1193): the active theme's :root sheet, and a
+// key of its tokens so a re-staging that changes no token is recognised.
+struct PreviewTheme {
+    std::optional<tessera::ui::style::PreparedStyleSheet> sheet;
+    std::string key;
+    // False when text is non-empty and does not parse; error is the parser's message.
+    bool accepted = true;
+    std::string error;
+};
+
+// Parses text and prepares the theme id (the asset's start theme when id names none).
+// Empty text is accepted and yields no sheet.
+[[nodiscard]] PreviewTheme prepare_preview_theme(std::string_view text, std::string_view id);
+
+// Adds the project's staged theme asset (ProjectInput::theme_asset) to sheets, if it parses.
+void apply_project_theme(PreparedPreviewSheets& sheets, const ProjectInput& project);
+
 // The prepared sheets and what is wrong with them, from one pass: a diagnostic describes a rule the
 // sheet resolved from this same preparation, so the pane cannot report one sheet's problems beside
 // another sheet's pixels. `diagnostics` is bounded by `limit` across all sheets, in sheet order.

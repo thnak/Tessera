@@ -104,7 +104,7 @@ export function ThemePanel({ theme, visible }: { theme: ThemeHandle; visible: bo
         <button type="button" className="theme-undo" disabled={!theme.canUndo} onClick={theme.undo}>Undo token edit</button>
       </header>
       <p className="theme-status" role="status" aria-live="polite">
-        {theme.problem !== "" ? theme.problem : theme.notice !== "" ? theme.notice : failing === 0 ? "Every checked contrast pair passes." : failing + " contrast pair" + (failing === 1 ? "" : "s") + " fail."}
+        {theme.refused !== "" ? "The preview kept the previous theme: " + theme.refused : theme.problem !== "" ? theme.problem : theme.notice !== "" ? theme.notice : failing === 0 ? "Every checked contrast pair passes." : failing + " contrast pair" + (failing === 1 ? "" : "s") + " fail."}
       </p>
       <div className="theme-scroll">
         <table className="theme-table" aria-label="Tokens by variant">
