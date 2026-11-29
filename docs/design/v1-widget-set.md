@@ -68,8 +68,12 @@ definition of done and the parity page from the farm plan.
 
 - Components: `Switch`, `Checkbox`, `Radio`, `RadioGroup` in `packages/tessera-ui/`, with
   `switch.css`, `checkbox.css` and `radio.css` (theme tokens only).
-- Contract: controlled, because a callback prop carries no payload today: the caller owns the value
-  and flips it in `onToggle` or `onSelect`. Keyboard activation is the runtime's: `ClickSynthesizer`
+- Contract: controlled when first built (a callback prop carried no payload). Since #1048 `Switch` and
+  `Checkbox` are uncontrolled by default (`defaultChecked`, own state) and controlled with
+  `controlled` plus `checked`; both report `onChange(checked: bool)` (scalar payload, #1069) and the
+  payload-free `onToggle`. `<input type="checkbox">` sets `controlled` when `checked` is written and
+  takes `defaultChecked`. `Radio` stays controlled (`onSelect`): a group value needs state shared by
+  siblings. Keyboard activation is the runtime's: `ClickSynthesizer`
   clicks a focused `switch` (Space, Enter), `checkbox` and `radio` (Space) as it does a `button`
   (#1035), so the components carry no `onKeyDown`.
 - Gallery: the `controls` page with goldens per theme and right-to-left
@@ -103,8 +107,9 @@ definition of done and the parity page from the farm plan.
 
 - `VisuallyHidden` (`visually-hidden.css`, part `tvh`): a 1 px clipped, transparent box that keeps its
   text in the accessibility tree (no role, not hidden, not focusable). Heading, Spacer and Stack are
-  #1063's (`layout.css`); this slice adds Heading and Stack to the gallery. Spacer is left off the page: in a Stack its
-  `flex-grow` does not push siblings (the component host box sizes to its content), tracked in #1083.
+  #1063's (`layout.css`); this slice adds Heading and Stack to the gallery. Spacer was left off the page until the
+  host box fix (`Spacer`/`Stack` type selectors in `layout.css`, #1083): the host sizes to its content, so the
+  inner `flex-grow` never reached the Stack. The Settings starter now uses it (footer row).
 - Text decision: a library `Text` would shadow the intrinsic `<Text>` in every TSX file, so `Text`
   stays the intrinsic and typography is `Heading` levels plus the theme's body and label tokens.
 - Gallery: the `foundations` page, goldens per theme and right-to-left

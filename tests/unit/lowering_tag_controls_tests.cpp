@@ -17,8 +17,9 @@ using namespace lowering_module_test;
 constexpr std::string_view kLibrary =
     "import { Children } from \"tessera\";\n"
     "export type CheckboxProps = { label: string; checked?: boolean; onToggle: () => void;\n"
-    "  disabled?: boolean; children: Children };\n"
-    "export function Checkbox({ label, checked = false, onToggle, disabled = false, children }:\n"
+    "  defaultChecked?: boolean; controlled?: boolean; disabled?: boolean; children: Children };\n"
+    "export function Checkbox({ label, checked = false, onToggle, defaultChecked = false,\n"
+    "  controlled = false, disabled = false, children }:\n"
     "  CheckboxProps) { return <View role=\"checkbox\" tabIndex={0} aria-label={label}>{children}"
     "</View>; }\n"
     "export type RadioProps = { label: string; selected?: boolean; onSelect: () => void;\n"
@@ -104,6 +105,18 @@ void test_checkbox() {
           "onChange is onToggle");
     check(node.props.count("type") == 0, "type is dropped");
     check(node.props.count("className") == 1, "className is kept");
+    check_eq(prop(node, "controlled"), "{\"kind\":\"literal\",\"value\":true}",
+             "a written checked injects controlled");
+    const auto free_box =
+        lower_page(kAllImports, "<input type=\"checkbox\" defaultChecked aria-label=\"Free\" />");
+    check(free_box->result.has_value(),
+          "an uncontrolled checkbox lowers: " + first_message(free_box->result));
+    if (free_box->root == nullptr || free_box->root->children.size() != 1) {
+        return;
+    }
+    const ir::Node& free_node = free_box->root->children[0];
+    check(free_node.props.count("defaultChecked") == 1, "defaultChecked is kept");
+    check_eq(prop(free_node, "controlled"), "<absent>", "no checked, no controlled");
 }
 
 void test_radio() {
@@ -268,10 +281,6 @@ void test_rejected_attributes() {
     const auto name =
         lower_page(kAllImports, "<input type=\"checkbox\" name=\"n\" aria-label=\"x\" />");
     check_eq(first_code(name->result), "TESSERA_JSX_SUBSET_HTML_ATTR", "name is rejected");
-    const auto uncontrolled =
-        lower_page(kAllImports, "<input type=\"checkbox\" defaultChecked aria-label=\"x\" />");
-    check_eq(first_code(uncontrolled->result), "TESSERA_JSX_SUBSET_HTML_ATTR",
-             "defaultChecked is rejected");
     const auto checkbox_value =
         lower_page(kAllImports, "<input type=\"checkbox\" value={3} aria-label=\"x\" />");
     check_eq(first_code(checkbox_value->result), "TESSERA_JSX_SUBSET_HTML_ATTR",

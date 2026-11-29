@@ -96,6 +96,8 @@ export interface WorkbenchCommands {
   /** Zen mode and the status bar are shell flags: transient and persisted respectively. */
   setZen(zen: boolean): Result;
   setStatusBar(visible: boolean): Result;
+  /** The activity bar (icon column choosing the side bar view) is a persisted shell flag. */
+  setActivityBar(visible: boolean): Result;
   resetLayout(): Result;
   isDefault(): boolean;
 }
@@ -148,6 +150,7 @@ export function createCommands(store: LayoutStore, ctx: Context = defaultContext
     movePanelToGroup: (panelId, groupId) => run({ kind: "move", panelId, target: { group: groupId } }),
     setZen: (zen) => run({ kind: "shell", patch: { zen } }),
     setStatusBar: (visible) => run({ kind: "shell", patch: { statusBar: visible } }),
+    setActivityBar: (visible) => run({ kind: "shell", patch: { activityBar: visible } }),
     layoutPreset: (presetId) => run({ kind: "preset", presetId }),
     resetLayout: () => run({ kind: "reset" }),
     isDefault: () => JSON.stringify(store.get()) === JSON.stringify(resetLayout(store.get(), ctx).layout),

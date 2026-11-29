@@ -71,6 +71,7 @@ export function layoutContext(dock: Dock, undo: LayoutUndo | null): ContextRecor
     "layout.sideBar": dock.phone ? dock.visible.has("project") : sideBarOpen(layout),
     "layout.panelArea": dock.phone ? dock.visible.has("diagnostics") : panelAreaOpen(layout),
     "layout.statusBar": layout.shell.statusBar,
+    "layout.activityBar": layout.shell.activityBar,
     "layout.zen": layout.shell.zen,
     "layout.maximized": layout.maximized !== null,
     "layout.isDefault": dock.commands.isDefault(),
@@ -169,6 +170,10 @@ export function layoutHandlers(host: LayoutHost): Record<string, (args: CommandA
     "view.toggleStatusBar": () => {
       const d = dock();
       return d.commands.setStatusBar(!d.layout.shell.statusBar);
+    },
+    "view.toggleActivityBar": () => {
+      const d = dock();
+      return d.commands.setActivityBar(!d.layout.shell.activityBar);
     },
     "view.zenMode": () => {
       const d = dock();

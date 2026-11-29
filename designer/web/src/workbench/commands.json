@@ -414,8 +414,9 @@
       "id": "view.toggleActivityBar",
       "title": "Toggle Activity Bar",
       "category": "View",
-      "note": "reserved: no activity bar until the side bar shell (W5b)",
-      "status": "reserved"
+      "status": "live",
+      "description": "Show or hide the activity bar (the icon column that chooses the side bar view)",
+      "checked": "layout.activityBar"
     },
     {
       "id": "view.zenMode",

@@ -35,7 +35,9 @@ constexpr LibraryAttr kCheckboxAttrs[] = {
     {"onChange", "onToggle", "() => void", ""},
     {"aria-label", "label", "string", ""},
     TESSERA_INPUT_COMMON_REJECTS,
-    {"defaultChecked", "", "", "the library `Checkbox` is controlled: keep `checked` in state"},
+    // A written `checked` also sets `controlled` (controlled_when below); without it the Checkbox
+    // is uncontrolled and starts at `defaultChecked` (#1048).
+    {"defaultChecked", "defaultChecked", "boolean", ""},
 };
 
 constexpr LibraryAttr kRadioAttrs[] = {
@@ -94,7 +96,8 @@ constexpr LibraryAttr kFormAttrs[] = {
 #undef TESSERA_INPUT_FORM_REJECTS
 
 constexpr LibraryLowering kLowerings[] = {
-    {"input", "checkbox", "Checkbox", "tessera-ui/Checkbox", rows(kCheckboxAttrs)},
+    {"input", "checkbox", "Checkbox", "tessera-ui/Checkbox", rows(kCheckboxAttrs), "checked",
+     "controlled"},
     {"input", "radio", "Radio", "tessera-ui/Radio", rows(kRadioAttrs)},
     {"input", "range", "Range", "tessera-ui/Range", rows(kRangeAttrs), "value", "controlled"},
     {"progress", "", "ProgressBar", "tessera-ui/ProgressBar", rows(kProgressAttrs)},

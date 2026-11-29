@@ -205,6 +205,13 @@ public:
     virtual void detach() = 0;
     // The current outputs, in manifest order.
     [[nodiscard]] virtual std::span<const OutputValue> outputs() const = 0;
+    // The callback-option handler id this behavior bound to the accelerator binding `fired`
+    // (`InputDispatchResult::accelerator_fired`), or 0 when it holds no such binding or has no
+    // callback for it. The behavior only reports the id; the owner (the generated base or the
+    // preview session) resolves it and runs the handler, because a behavior never invokes one.
+    [[nodiscard]] virtual std::uint32_t handler_for_binding(std::uint32_t /*fired*/) const {
+        return 0;
+    }
 
 protected:
     Behavior() = default;

@@ -477,6 +477,7 @@ export interface inputProps extends Omit<TextInputProps, "defaultValue" | "value
   type?: "text" | "checkbox" | "radio" | "range" | "password" | "email" | "tel" | "url" | "search" | "number";
   autoComplete?: string;
   checked?: boolean;
+  defaultChecked?: boolean;
   defaultValue?: string | number;
   min?: number;
   max?: number;

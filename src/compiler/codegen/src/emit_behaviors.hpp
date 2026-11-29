@@ -60,7 +60,16 @@ namespace tessera::compiler::codegen::internal {
 // The router is the one service a behavior needs: it owns the scene's `FocusManager` and its
 // `KeyBindingRegistry`, so a focus, keyboard or press behavior reads everything through it and
 // never sees a window handle (ADR-020).
+//
+// A callback option (`ir::BehaviorArg::handler`) is passed as a 1-based handler id; the component
+// then also gets `dispatch_behavior_accelerator(fired)`, which maps a fired accelerator binding to
+// its handler id through the behavior and runs the handler. `bindings` resolves a `bind::` target.
 [[nodiscard]] bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
+                                        const std::vector<const ir::Binding*>& bindings,
                                         std::string& error);
+
+// Whether any behavior of the component carries a callback option, which is what adds the
+// `dispatch_behavior_accelerator` member.
+[[nodiscard]] bool has_behavior_callbacks(const ir::Component& component);
 
 } // namespace tessera::compiler::codegen::internal

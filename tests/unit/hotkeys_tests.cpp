@@ -230,9 +230,36 @@ void test_destructor_removes() {
     expect(scene.router.accelerators().size() == 0, "the destructor removes the chord");
 }
 
+// A callback option reaches the owner as an id: the behavior never invokes it (spec rule 11), it
+// only maps the fired binding back to the handler id it was given.
+void test_fired_binding_maps_to_handler() {
+    Scene scene;
+    Hotkeys hotkeys;
+    auto base = options("ctrl+s,escape");
+    std::array<ArgValue, 4> args{base[0], base[1], base[2],
+                                 tessera::ui::behavior::make_handler_arg(7)};
+    hotkeys.attach(Targets{}, Services{&scene.router}, ArgsView{args});
+    const auto result = scene.router.dispatch(scene.root, key_down('S', Modifier::Control));
+    expect(hotkeys.handler_for_binding(result.accelerator_fired) == 7,
+           "a fired chord maps to the onTrigger handler id");
+    const auto other = scene.router.dispatch(scene.root, key_down(tessera::ui::key::kEscape));
+    expect(hotkeys.handler_for_binding(other.accelerator_fired) == 7,
+           "every chord of the hook shares the one callback");
+    expect(hotkeys.handler_for_binding(tessera::ui::kInvalidBindingId) == 0,
+           "no fired binding maps to no handler");
+    expect(hotkeys.handler_for_binding(result.accelerator_fired + 100) == 0,
+           "a binding the behavior does not own maps to no handler");
+    auto plain = options("ctrl+s");
+    hotkeys.update(ArgsView{plain});
+    const auto again = scene.router.dispatch(scene.root, key_down('S', Modifier::Control));
+    expect(hotkeys.handler_for_binding(again.accelerator_fired) == 0,
+           "a build without the callback option has no handler");
+}
+
 } // namespace
 
 int main() {
+    test_fired_binding_maps_to_handler();
     test_parse_chord();
     test_attach_registers();
     test_chord_fires();

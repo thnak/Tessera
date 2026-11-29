@@ -131,7 +131,8 @@ headless contract above and the budgets, including `data_gzip`. In Chromium with
 backing-store size, that Tab (the canvas is focusable, `tabindex="0"`) repaints the focus ring, that a
 pointer sweep repaints hovers and a settled page repaints nothing, no page error, and zero
 `requestAnimationFrame` while idle; the icons page (the vector stack) draws its first frame without
-error. Two defects only this run could find are fixed with it: the WebGPU backend rejected a pipeline
+error, and `--query page=settings` (the Settings starter, #1065) passes the same Tab, hover, idle and
+no-error checks. Two defects only this run could find are fixed with it: the WebGPU backend rejected a pipeline
 with no vertex buffer and did not register `glass_blur` (so no glass pipeline could be built), and a DOM
 mouse carried Chrome's pointer id 1, which the router does not treat as primary, so nothing hovered
 before the first click (a mouse is now pointer 0, like the native one).

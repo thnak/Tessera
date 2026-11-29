@@ -21,30 +21,52 @@ export function ControlsPage() {
     <View className="g-page">
       <Text className="g-title">Switch, Checkbox, Radio</Text>
       <View className="g-row">
-        <Switch label="Wi-Fi" checked={wifi} onToggle={() => setWifi(!wifi)}>
+        <Switch label="Wi-Fi" controlled={true} checked={wifi} onToggle={() => setWifi(!wifi)}>
           <Text>Wi-Fi</Text>
         </Switch>
-        <Switch label="Sound" checked={sound} onToggle={() => setSound(!sound)}>
+        <Switch label="Sound" controlled={true} checked={sound} onToggle={() => setSound(!sound)}>
           <Text>Sound</Text>
         </Switch>
         <Switch label="Locked off" disabled={true} onToggle={() => setWifi(!wifi)}>
           <Text>Locked off</Text>
         </Switch>
-        <Switch label="Locked on" checked={true} disabled={true} onToggle={() => setWifi(!wifi)}>
+        <Switch
+          label="Locked on"
+          controlled={true}
+          checked={true}
+          disabled={true}
+          onToggle={() => setWifi(!wifi)}
+        >
           <Text>Locked on</Text>
         </Switch>
       </View>
       <View className="g-row">
-        <Checkbox label="Accept terms" checked={terms} onToggle={() => setTerms(!terms)}>
+        <Checkbox
+          label="Accept terms"
+          controlled={true}
+          checked={terms}
+          onToggle={() => setTerms(!terms)}
+        >
           <Text>Accept terms</Text>
         </Checkbox>
-        <Checkbox label="Newsletter" checked={news} onToggle={() => setNews(!news)}>
+        <Checkbox
+          label="Newsletter"
+          controlled={true}
+          checked={news}
+          onToggle={() => setNews(!news)}
+        >
           <Text>Newsletter</Text>
         </Checkbox>
         <Checkbox label="Select all" indeterminate={true} onToggle={() => setNews(!news)}>
           <Text>Select all</Text>
         </Checkbox>
-        <Checkbox label="Locked" checked={true} disabled={true} onToggle={() => setNews(!news)}>
+        <Checkbox
+          label="Locked"
+          controlled={true}
+          checked={true}
+          disabled={true}
+          onToggle={() => setNews(!news)}
+        >
           <Text>Locked</Text>
         </Checkbox>
       </View>

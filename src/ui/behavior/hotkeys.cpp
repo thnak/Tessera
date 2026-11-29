@@ -12,8 +12,9 @@
 namespace tessera::ui::behavior {
 namespace {
 
-// The manifest's option order: `chords`, `allowInTextInput`, `repeat`.
-constexpr std::string_view kOptionNames[] = {"chords", "allowInTextInput", "repeat"};
+// The manifest's option order: `chords`, `allowInTextInput`, `repeat`, `onTrigger` (a callback,
+// optional: a build that passes only the first three has no handler).
+constexpr std::string_view kOptionNames[] = {"chords", "allowInTextInput", "repeat", "onTrigger"};
 
 // The accelerator callback the registry invokes. It does nothing: the behavior's job is to make the
 // chord *fire*, and the component's handler is what runs. A behavior may not invoke a callback
@@ -166,6 +167,18 @@ std::span<const OutputValue> Hotkeys::outputs() const {
     return outputs_;
 }
 
+std::uint32_t Hotkeys::handler_for_binding(std::uint32_t fired) const {
+    if (fired == kInvalidBindingId) {
+        return 0;
+    }
+    for (std::size_t i = 0; i < count_; ++i) {
+        if (ids_[i] == fired) {
+            return handler_;
+        }
+    }
+    return 0;
+}
+
 void Hotkeys::release() {
     if (router_ == nullptr) {
         count_ = 0;
@@ -190,6 +203,10 @@ void Hotkeys::apply(const ArgsView& args) {
     const ArgValue* chords = args.find("chords", kOptionNames);
     const ArgValue* repeat = args.find("repeat", kOptionNames);
     const ArgValue* allow_in_text = args.find("allowInTextInput", kOptionNames);
+    const ArgValue* on_trigger = args.find("onTrigger", kOptionNames);
+    handler_ = on_trigger != nullptr && on_trigger->kind == ArgValue::Kind::Handler
+                   ? on_trigger->handler
+                   : 0;
     const bool allow_repeat =
         repeat != nullptr && repeat->kind == ArgValue::Kind::Bool && repeat->boolean;
     const bool text_ok = allow_in_text != nullptr && allow_in_text->kind == ArgValue::Kind::Bool &&

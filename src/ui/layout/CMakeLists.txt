@@ -68,6 +68,11 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(table_gap_tests PRIVATE tessera_layout)
     add_test(NAME table_gap COMMAND table_gap_tests)
 
+    add_executable(table_row_border_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/table_row_border_tests.cpp)
+    target_link_libraries(table_row_border_tests PRIVATE tessera_layout)
+    add_test(NAME table_row_border COMMAND table_row_border_tests)
+
     add_executable(grid_signature_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_signature_tests.cpp)
     target_link_libraries(grid_signature_tests PRIVATE tessera_layout)

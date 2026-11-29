@@ -146,6 +146,26 @@ void test_a_pathless_layout_and_absolute_nested_paths() {
     check(deep.nav != nullptr, "layouts nest two deep");
 }
 
+// react-router resolves a relative path against the parent route of `Routes`; at the top there is
+// none, so it is the absolute path (#1136).
+void test_a_relative_top_level_path() {
+    const Lowered plain(
+        nested("<Routes><Route path=\"orders\" element={<Text>O</Text>} /></Routes>"));
+    check(plain.nav != nullptr, "a relative top-level path lowers");
+    if (plain.nav != nullptr) {
+        check(ir::to_text(ir::to_json(*plain.nav)).find("\"/orders\"") != std::string::npos,
+              "it matches the pattern /orders");
+    }
+    const Lowered under_layout(
+        nested("<Routes><Route element={<Layout />}><Route path=\"a\" element={<Text>A</Text>} />"
+               "</Route></Routes>"));
+    check(under_layout.nav != nullptr, "a relative path under a pathless top-level layout lowers");
+    if (under_layout.nav != nullptr) {
+        check(ir::to_text(ir::to_json(*under_layout.nav)).find("\"/a\"") != std::string::npos,
+              "it matches the pattern /a");
+    }
+}
+
 void test_rejected_nested_forms() {
     const auto routes = [](std::string_view inner) {
         return nested("<Routes>" + std::string(inner) + "</Routes>");
@@ -204,6 +224,7 @@ int main() {
     test_rejected_params_forms();
     test_nested_routes_and_outlet_lower();
     test_a_pathless_layout_and_absolute_nested_paths();
+    test_a_relative_top_level_path();
     test_rejected_nested_forms();
     return finish("shim_router_nested");
 }

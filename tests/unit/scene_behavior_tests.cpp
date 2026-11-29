@@ -286,9 +286,59 @@ void test_no_behavior_means_no_instance() {
     expect(!session->behavior_attached(0), "there is no behavior 0 to be attached");
 }
 
+// A hotkeys hook with a callback option (issue #1145). The manifest has no callback field yet, so
+// the option is added to the IR the way a lowering would write it; the preview must run the handler
+// when the chord fires, which is what the generated base's `dispatch_behavior_accelerator` does.
+inline constexpr std::string_view kHotkeys = R"(export function Keys(): Node {
+  const [count, setCount] = useState(0);
+  const keys = useHotkeys({ chords: "ctrl+s" });
+  return (
+    <View>
+      <Button automationId="7" onClick={() => setCount(count + 1)}>
+        {count > 0 ? "Saved" : "Idle"}
+      </Button>
+    </View>
+  );
+}
+)";
+
+void test_accelerator_runs_the_callback() {
+    cli::PreparedScene scene = cli::prepare_scene(kHotkeys, options_for("ui/Keys.tsx"));
+    if (!scene.error.empty()) {
+        expect(false, "the hotkeys component prepares: " + scene.error);
+        return;
+    }
+    tessera::compiler::ir::Component& component = scene.module.components.back();
+    if (component.behaviors.size() != 1 || component.handlers.empty()) {
+        expect(false, "the hotkeys component lowers one behavior and one handler");
+        return;
+    }
+    tessera::compiler::ir::BehaviorArg callback;
+    callback.name = "onTrigger";
+    callback.handler = component.handlers.front().id;
+    component.behaviors.front().args.push_back(std::move(callback));
+    const auto session = session_for(scene);
+    if (!session || session->behavior_count() != 1) {
+        return;
+    }
+    expect(session->behavior_attached(0), "an untargeted hotkeys behavior attaches in the preview");
+    expect(painted(*session, "Idle"), "idle before the chord");
+    cli::PreviewInput other;
+    other.kind = cli::PreviewInput::Kind::KeyDown;
+    other.key = 'S';
+    other.modifiers = static_cast<std::uint32_t>(ui::Modifier::Shift);
+    session->dispatch(other);
+    expect(painted(*session, "Idle"), "a chord that is not registered runs nothing");
+    cli::PreviewInput chord = other;
+    chord.modifiers = static_cast<std::uint32_t>(ui::Modifier::Control);
+    session->dispatch(chord);
+    expect(painted(*session, "Saved"), "the registered chord runs the callback handler");
+}
+
 } // namespace
 
 int main() {
+    test_accelerator_runs_the_callback();
     test_behavior_attaches();
     test_press_reaches_the_behavior();
     test_held_press_paints_in_the_tree();

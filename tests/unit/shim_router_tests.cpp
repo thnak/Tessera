@@ -297,7 +297,9 @@ void test_rejected_routes_forms() {
     };
     expect_code("a catch-all", routes("<Route path=\"*\" element={<View />} />"),
                 "TESSERA_SHIM_FORM");
-    expect_code("a relative path", routes("<Route path=\"orders\" element={<View />} />"),
+    expect_code("a dotted relative path", routes("<Route path=\"./orders\" element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a parent-relative path", routes("<Route path=\"../orders\" element={<View />} />"),
                 "TESSERA_SHIM_FORM");
     expect_code("an index route", routes("<Route index element={<View />} />"),
                 "TESSERA_SHIM_FORM");
