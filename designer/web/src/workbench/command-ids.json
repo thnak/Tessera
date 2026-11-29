@@ -76,8 +76,10 @@
   "edit.undoRename",
   "edit.toggleFormatOnSave",
   "view.history",
+  "view.assets",
   "view.theme",
   "view.openKeybindings",
   "view.openSettings",
-  "history.restorePrevious"
+  "history.restorePrevious",
+  "file.newFolder"
 ]

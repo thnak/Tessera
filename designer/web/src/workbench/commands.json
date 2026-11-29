@@ -1071,6 +1071,13 @@
       "status": "live"
     },
     {
+      "id": "view.assets",
+      "title": "Assets",
+      "category": "View",
+      "description": "Show the project's images and fonts, their references and a rename dry run",
+      "status": "live"
+    },
+    {
       "id": "view.theme",
       "title": "Theme Tokens",
       "category": "View",
@@ -1103,6 +1110,18 @@
       "category": "Edit",
       "description": "Restore the newest earlier version of the active file as one undoable edit",
       "enabled": "project.open",
+      "status": "live"
+    },
+    {
+      "id": "file.newFolder",
+      "title": "New Folder",
+      "category": "File",
+      "description": "Add an empty folder to the tree; it is session only until a file is created in it",
+      "enabled": "!project.busy",
+      "services": [
+        "project-io"
+      ],
+      "note": "an empty folder is never written to disk or to a zip (#963)",
       "status": "live"
     }
   ]

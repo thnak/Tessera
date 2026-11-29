@@ -40,9 +40,21 @@ section 6. A derived value stays a C++ concern (`Computed<T>` is deferred by the
   (`{note ?? "none"}`, `{owner?.name ?? "nobody"}`; a bare `a?.b` prints the zero value when
   absent, #1139). `services.d.ts` types the member as `readonly` and declares
   `useObservable<T>(source: T): T`, so an editor checks the same shape.
-- **Not covered yet** (no test, so no promise): an observable in an effect's dependency list (the
-  dependency check rejects it today), a read inside a list item template, and a Studio mock of an observable (the evaluator reads any
-  `obs::` id from its scope, so a host only has to put one there).
+- **Effect and memo dependencies (#1057).** `[title]` is a plain-name dependency like state: the
+  exact-list rule applies (an effect that reads the observable must list it), lowering gives the
+  effect `obs::title`, and the generated dependency hash reads the live value through
+  `obs_title_value()` (a record uses its generated `hash_value`). The observable's notification
+  schedules the component, so `update_effects()` re-runs the effect only when the hash changed.
+- **Item templates.** A read inside a `.map` item template works and is pinned by the runtime test:
+  every item shows the live value and re-renders on a change.
+- **Preview.** The canvas preview has no service. A store observable is seeded with the store's
+  initial record (#1102); any other observable reads the zero value of its type (the accessor's
+  value before attach), so a component that renders one still builds. A host that wants real values
+  puts them under the `obs::` id in the scope.
+- **Lists and optionals (#1138, #1139).** A `list<T>` observable is a list template's source
+  (`tags.map(...)`): the plan reads it through `obs_<name>_value()`. An `optional<T>` one prints
+  through a coalesce (`{note ?? "none"}`, `{owner?.name ?? "nobody"}`); a bare `a?.b` prints the
+  zero value when absent.
 
 ## 3. Pipeline
 

@@ -468,7 +468,7 @@ there is no third protocol to keep in sync.
 | `diagnostics` | `diagnostic` events | Compile errors with file/line/column |
 | `get_ir` | `project.state` + IR access | The lowered IR for a component (early mode) |
 | `generate` | codegen driver (`tessera_codegen`) | C++ of the folder: dry run by default, `write: true` regenerates the bases ([mcp-server-v1.md](mcp-server-v1.md) section 4) |
-| `apply_edits` | `source.patch` TextEdits | Apply edits in memory by default; `write: true` writes them to the project directory |
+| `apply_edits` | `source.patch` TextEdits | Apply edits in memory by default; `write: true` writes them to the project directory ([mcp-server-v1.md](mcp-server-v1.md) section 6) |
 | `set_viewport` | `viewport.set` | Device size, DPR, theme, locale, safe areas, fold |
 | `snapshot` | harness `snapshot` | Node tree, bounds, roles, text, focus |
 | `query_style` | `style.inspect` | Computed style, matched rules, layout box ([mcp-server-v1.md](mcp-server-v1.md) section 5) |
@@ -555,7 +555,7 @@ there is no third protocol to keep in sync.
 | D-S6 | MCP compile-only server (`open_project`, `diagnostics`, `get_ir`) | agent can validate TSX from stdio |
 | D-S7 | MCP snapshot/style/pick/screenshot; harness script tool | deterministic results on the corpus |
 | D-S8 | Remaining simulation controls (multi-window, PiP, animation timeline) | as decided |
-| D-S9 | Startup-phase preview: freeze at P0/P2/P4, render framework chrome and the loading subtree, startup diagnostics in the panel | stage freeze + loading-screen golden; needs startup S3/S5 and D-S3 |
+| D-S9 | Startup-phase preview: freeze at P0/P2/P4, render framework chrome and the loading subtree, startup diagnostics in the panel | stage freeze + loading-screen golden; needs startup S3/S5 and D-S3; the stage machine (ids, layers per stage, snapshot) is `designer/web/startup-phase.js`, gated by `scripts/ci/studio_startup_phase.mjs` |
 
 Prerequisites: D-S2 to D-S9 need the Wasm engine build, the WebGPU backend and the IR evaluator
 (Big Step D items that do not exist yet: `designer/web` and `rendering/backend/webgpu` are

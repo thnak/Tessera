@@ -392,7 +392,7 @@ private:
     void detach_behaviors();
     // Writes the outputs into the scope (`beh::<name>.<output>`); true when any value changed.
     bool sync_behavior_outputs();
-    // Rebuilds (bounded) until the tree's outputs match the live behaviors; replays the pointer.
+    // Rebuilds (bounded) until the tree's outputs match the behaviors; replays pointer and press.
     void settle_behavior_outputs();
     static void on_scene_event(void* context, const ui::Event& event);
     void run_handler(const std::string& handler_id, const std::vector<ir::Action>* actions,
@@ -465,13 +465,13 @@ private:
     std::vector<BehaviorSlot> behaviors_;
     // Last pointer position, replayed after an output-driven rebuild.
     bool has_pointer_ = false;
-    float pointer_x_ = 0.0f;
-    float pointer_y_ = 0.0f;
+    float pointer_x_ = 0.0f, pointer_y_ = 0.0f;
+    // The PointerDown still held, replayed after a rebuild so `:active` and capture survive it.
+    std::optional<PreviewInput> held_press_;
     // Why a behavior could not attach, in declaration order. Reported rather than swallowed: a
     // manifest entry the registry lacks is a build-tool error a person should see.
     std::vector<std::string> behavior_errors_;
-    std::vector<std::string> ran_;
-    std::vector<std::string> unrun_;
+    std::vector<std::string> ran_, unrun_;
     // The IR spans of the live tree, keyed by scene node id (issue #171's `source.patch` slice).
     // Replaced by every `rebuild()`, so it never describes a tree that is gone.
     std::vector<SceneBuildResult::SceneNodeSource> node_sources_;

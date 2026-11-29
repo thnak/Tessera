@@ -143,6 +143,16 @@ enum Index {
     kSave
 };
 
+void collect_text_inputs(ui::Node& node, std::vector<ui::Node*>& out) {
+    // The role is the intrinsic's by kind, not an explicit attribute (inputs_runtime_tests.cpp).
+    if (node.element_kind() == "TextInput") {
+        out.push_back(&node);
+    }
+    for (const auto& child : node.children()) {
+        collect_text_inputs(*child, out);
+    }
+}
+
 void collect_bars(ui::Node& node, std::vector<ui::Node*>& out) {
     if (node.role() == "progressbar") {
         out.push_back(&node);
@@ -160,6 +170,7 @@ struct Fixture {
         scheduler.flush();
         collect_controls(root, controls);
         collect_bars(root, bars);
+        collect_text_inputs(root, fields);
         cover(root, rhi::Rect{0, 0, 400, 900});
         float y = 10.0f;
         for (ui::Node* control : controls) {
@@ -195,6 +206,7 @@ struct Fixture {
     gallery::SettingsPage page;
     std::vector<ui::Node*> controls;
     std::vector<ui::Node*> bars;
+    std::vector<ui::Node*> fields;
     ui::InputRouter router;
 };
 
@@ -217,6 +229,16 @@ int main() {
     check(aria(f.at(kEmail), "aria-label") == "Email notifications", "the label is the name");
     check(aria(*f.bars[0], "aria-valuenow") == "62" && aria(*f.bars[0], "aria-valuemax") == "100",
           "storage exposes 62 of 100");
+
+    // The Profile section's display name is the library TextField (issue #1064): one focusable
+    // textbox named by its label, outside the nine toggle/button controls above.
+    check(f.fields.size() == 1, "one text field: " + std::to_string(f.fields.size()));
+    if (f.fields.size() == 1) {
+        check(f.fields[0]->focusable(), "the display name takes focus");
+        check(aria(*f.fields[0], "aria-label") == "Display name", "the label names the textbox");
+        f.router.focus_manager().request_focus(f.fields[0]);
+        check(f.router.focus_manager().focused() == f.fields[0], "focus moves to the textbox");
+    }
 
     // Initial state, as the page declares it.
     check(aria(f.at(kEmail), "aria-checked") == "true", "email starts on");

@@ -3,6 +3,8 @@
     "defaultLocation": { "group": "project" }, "minSize": { "w": 160, "h": 120 } },
   { "id": "search", "title": "Search", "icon": "search", "singleton": true, "closable": true,
     "defaultLocation": { "group": "project" }, "minSize": { "w": 160, "h": 120 } },
+  { "id": "assets", "title": "Assets", "icon": "image", "singleton": true, "closable": true,
+    "defaultLocation": { "group": "project" }, "minSize": { "w": 160, "h": 120 } },
   { "id": "history", "title": "History", "icon": "history", "singleton": true, "closable": true,
     "defaultLocation": { "group": "project" }, "minSize": { "w": 160, "h": 120 } },
   { "id": "theme", "title": "Theme", "icon": "palette", "singleton": true, "closable": true,

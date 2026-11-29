@@ -127,7 +127,8 @@ void emit_observable_attach(CppWriter& writer, const ir::Component& component) {
             continue; // resolve() reported it when the fields were emitted
         }
         writer.line(observable_stem(observable) + " = &std::get<" + service->type +
-                    "*>(services_)->" + observable.member + "();");
+                    "*>(services_)->" + observable.member + "(" +
+                    (observable.keyed ? escape_string(observable.key) : std::string()) + ");");
     }
 }
 

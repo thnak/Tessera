@@ -86,6 +86,15 @@ public:
     [[nodiscard]] bool supports_cursor() const noexcept override {
         return cursor_supported_;
     }
+    // Pointer capture (issue #1096): resolved synchronously into the metrics; a scripted refusal
+    // (`set_pointer_capture_supported(false)`) models a platform with no capture mechanism.
+    bool set_pointer_capture(hal::PointerCaptureMode mode) override;
+    [[nodiscard]] bool supports_pointer_capture() const noexcept override {
+        return pointer_capture_supported_;
+    }
+    void set_pointer_capture_supported(bool supported) noexcept {
+        pointer_capture_supported_ = supported;
+    }
     // Accessibility root seam (issues #185/#186): the fake stores the installed answer and reports
     // a non-null opaque host token, so an app-level accessibility test can drive the real wiring
     // without an OS window. A scripted null token (`set_accessibility_host_handle({})`) models a
@@ -193,6 +202,7 @@ private:
     bool closed_ = false;
     bool fullscreen_supported_ = true;
     bool cursor_supported_ = true;
+    bool pointer_capture_supported_ = true;
     std::size_t cursor_requests_ = 0;
     std::size_t text_input_rect_requests_ = 0;
     hal::TextInputRect last_text_input_rect_{};

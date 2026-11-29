@@ -45,12 +45,12 @@ against it.
 | `p` | `Text` | `role="paragraph"` | mapped | the role lets the user-agent sheet give it a margin ([`ua-audit.md`](../../reference/ua-audit.md)) |
 | `li` | `View` | `role="listitem"` | mapped | Draws the inherited `list-style-type` marker outside its box, or inside the first line of its first `Text` for `list-style-position: inside` ([`list-style-inside.md`](../../design/list-style-inside.md)); numbered by position among the list's items, moved by `ol start`/`reversed` and reset by `value` (section 3.7) |
 | `span`, `figcaption` | `Text` | - | mapped | As a child of `Text`, `span` is an inline span ([`elements-basic.md`](elements-basic.md) section 2.1) |
-| `label` | `Text` | - | mapped | `htmlFor` (a string or an expression) becomes `aria-for`: a click focuses the control with that `id` and activates it (section 3.5). As an inline span `htmlFor` is `TESSERA_JSX_SPAN_ATTRIBUTE` until spans have an activation target |
+| `label` | `Text` | - | mapped | `htmlFor` (a string or an expression) becomes `aria-for`: a click focuses the control with that `id` and activates it (section 3.5). As an inline span it forwards the same way (section 3.5) |
 | `b`, `strong` | `Text` | `style.font-weight: 700` | mapped | Inline span inside `Text`; the injected weight is a default, not a wrapper style |
 | `i`, `em` | `Text` | `style.font-style: italic` | mapped | Inline span inside `Text`; default style as for `b` |
 | `code` | `Text` | `style.font-family: monospace` | mapped | Inline span inside `Text`; the V1 text stack paints one app face, so the family is recorded but changes no metrics (no font selection yet) |
 | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` | `Text` | `role="heading"`, `aria-level="1"`-`"6"` | mapped | The level is `aria-level`; the user-agent sheet sizes it ([ua-audit.md](../../reference/ua-audit.md)); not an inline span |
-| `a` | `Text` | `role="link"` | mapped | `href` is an absolute route path or a URL (section 3.5). As a child of `Text` it is an inline span: `onClick` works, `href` is not supported there yet |
+| `a` | `Text` | `role="link"` | mapped | `href` is an absolute route path or a URL (section 3.5). As a child of `Text` it is an inline span: `onClick` and a static `href` work (section 3.5) |
 | `button` | `Button` | - | mapped | `type` rule in section 3.1 |
 | `input` | `TextInput` | by `type` | mapped | Section 3.2; `type="checkbox"`, `"radio"` and `"range"` lower onto library components (section 3.8) |
 | `textarea` | `TextArea` | - | mapped | Section 3.3 |
@@ -98,7 +98,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `accessKey`, `title`, `lang`, `dir`, `draggable`, `contentEditable`, `data-*` | `HTML_ATTR`: no V1 meaning; `title` is not a tooltip (use the overlay service or `aria-label`) |
 | `hidden` | `HTML_ATTR`: use `{cond && <X />}` or `style={{ display: "none" }}` |
 | `button type="button"` | accepted, dropped |
-| `button type="submit"` or `"reset"` | `HTML_ATTR`: V1 has no `form` element; use `onClick` |
+| `button type="submit"` or `"reset"` | the click runs the enclosing `form`'s submit or reset (section 3.8); outside a `form` it is a codegen error, with `onClick` beside it `TESSERA_IR_UNSUPPORTED`; any other `type` is `HTML_ATTR` |
 | `disabled` | unchanged (`props.disabled`) |
 
 ### 3.2 `input` (to `TextInput`)
@@ -145,7 +145,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 
 | Attribute | Result |
 |---|---|
-| `href` | a non-empty string literal of at most 128 bytes (a longer one would be truncated by the aria pair, so it is `TESSERA_IR_UNSUPPORTED`), renamed `aria-href`. The node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
+| `href` | a non-empty string literal of at most 2048 bytes (`kMaxShellUrlBytes`; the `aria-href` pair is the one aria value with that cap, every other pair keeps 128, and a longer href is `TESSERA_IR_UNSUPPORTED`, never truncated), renamed `aria-href`. A node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
 | `target` | `"_self"` and `"_blank"` are accepted and dropped (an external URL always opens through the shell service); any other value is `HTML_ATTR` |
 | `rel` | `noopener`, `noreferrer`, `noopener noreferrer`, `nofollow`, `external` are accepted and dropped; any other value is `HTML_ATTR` |
 | `download` | `HTML_ATTR` |
@@ -170,8 +170,10 @@ accessibility click source; a text field only takes focus. A missing id or a lab
 nothing, and a forwarded click never forwards again.
 
 As a child of `Text`, `a` is an inline span: the injected `role="link"` plus `onClick` make the run a
-clickable, accessible link. `href` and `htmlFor` on a span are `TESSERA_JSX_SPAN_ATTRIBUTE`: a span is not a
-node, so it has no activation target (tracked in the follow-up issue linked from #542).
+clickable, accessible link. `href` and `htmlFor` on a span are accepted: a span is a child scene node with its own run bounds, so a click on the run
+resolves to it and the default action walks up from there. `href` becomes `aria-href` without a Tab stop (a span has
+no focus order, so a keyboard user reaches the link through the accessibility click, not Tab), and `htmlFor` forwards to
+the control as on a node. A dynamic `href={url}` stays refused (tracked in the dynamic-href follow-up).
 
 ### 3.6 Inline spans (`span`, `b`, `strong`, `i`, `em`, `code`, `a`, `u`, `s`, `small`, `mark`, `kbd`, `sub`, `sup`, `abbr`, `cite`, `q`, `br` inside `Text`)
 
@@ -196,7 +198,7 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 
 ### 3.8 Tags that lower onto library components (issue #1041, ADR-059 group E)
 
-`input type="checkbox"|"radio"|"range"`, `progress`, `meter` and `details` resolve to a component of the library instead of an intrinsic ([`library_lowering.cpp`](../../../src/schema/src/library_lowering.cpp), `schema::find_library_lowering`). The file **imports the component under its library name** (`import { Checkbox } from "tessera-ui/Checkbox"`); a file without the import is `TESSERA_IR_UNRESOLVED` and the suggestion is the import line. The import is also how a project picks the styled component or its own. The `type` literal is dropped; every attribute below is rewritten onto a prop, and any other attribute (except `className`, `key`, `ref`, `automationId`) is `TESSERA_JSX_SUBSET_HTML_ATTR`.
+`input type="checkbox"|"radio"|"range"`, `progress`, `meter`, `details` and `form` (#1134) resolve to a component of the library instead of an intrinsic ([`library_lowering.cpp`](../../../src/schema/src/library_lowering.cpp), `schema::find_library_lowering`). The file **imports the component under its library name** (`import { Checkbox } from "tessera-ui/Checkbox"`); a file without the import is `TESSERA_IR_UNRESOLVED` and the suggestion is the import line. The import is also how a project picks the styled component or its own. The `type` literal is dropped; every attribute below is rewritten onto a prop, and any other attribute (except `className`, `key`, `ref`, `automationId`) is `TESSERA_JSX_SUBSET_HTML_ATTR`.
 
 | Tag | Component | Rewrites | Rejected |
 |---|---|---|---|
@@ -206,8 +208,9 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
 | `meter` | `Meter` | `value`, `min`, `max`, `low`, `high`, `optimum`; `aria-label` to `label` | anything else |
 | `details` | `Details` | `open` to `defaultOpen`; the first `<summary>` child is the `summary` prop | `name`, `onToggle` |
+| `form` | `Form` | `onSubmit` (a handler with no parameter; it runs after a successful submit) | `action`, `method`, `noValidate`, `name`, and the props of the library `Form` that are not HTML (`initial`, `validate`): use the TSX `Form` for those |
 
-Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
+Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. `form` and its `type="submit"|"reset"` buttons are specified in [`forms-and-validation-v1.md`](../forms-and-validation-v1.md) section 5.3. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
 
 ### 3.9 Table spans
 
@@ -240,8 +243,7 @@ All of these are `TESSERA_JSX_SUBSET_HTML_TAG`; the suggestion is the Alternativ
 
 | Tags | Alternative |
 |---|---|
-| `form` | **Planned** (#544). Until then `TextInput` `onSubmit` plus `Button` `onClick`; the library `Form` and `Field` |
-| `select`, `option`, `optgroup`, `datalist` | **Planned** (#544). Until then library `Select` |
+| `select`, `option`, `optgroup`, `datalist` | **Planned** (#1042; the popup waits for the overlay element of ADR-081). Until then `RadioGroup` with `Radio`s |
 | `svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `text`, `defs`, `use`, `path` | `Path` with `d` and `viewBox` ([Q17] for an automatic single-path rewrite) |
 | `video`, `audio`, `picture`, `source`, `track`, `canvas` | **Planned** (#545). Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog`, `menu`, `popover` | **Planned** for `dialog` (#1052). Until then the overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |

@@ -263,7 +263,7 @@ This page is the map and reading order for the framework.
 - [`design/shell-design-preview.md`](design/shell-design-preview.md) — mock captures of the startup P0/P2/P4 frames and the system vs framework window chrome, rendered through the real style/layout/paint path
 - [`design/dirty-rendering.md`](design/dirty-rendering.md) — invalidation, caches, damage, multi-frame execution, render-side damage present-loop evidence (`damage_min`/`damage_present`); retained draw list per clean subtree in [`design/retained-draw-list.md`](design/retained-draw-list.md)
 - [`design/performance.md`](design/performance.md) — power-aware defaults, budgets, adaptive
-  quality, hardware utilization; [`performance-cpu-benchmark.md`](design/performance-cpu-benchmark.md) holds the 12k-node CPU benchmark, its current numbers and the allocation ratchet (section 9.1); [`cache-lines.md`](design/cache-lines.md) covers false sharing and the `ui::Node` locality layout; [`perf-735-baseline.md`](design/perf-735-baseline.md) has the measured probe rows
+  quality, hardware utilization; [`performance-cpu-benchmark.md`](design/performance-cpu-benchmark.md) holds the 12k-node CPU benchmark, its current numbers and the allocation ratchet (section 9.1); [`benchmark-vs-qt.md`](design/benchmark-vs-qt.md) fixes the rules for the Tessera vs Qt size/performance/RAM/VRAM comparison (harness in [`tools/bench/`](../tools/bench/README.md)); [`cache-lines.md`](design/cache-lines.md) covers false sharing and the `ui::Node` locality layout; [`perf-735-baseline.md`](design/perf-735-baseline.md) has the measured probe rows
 - [`design/window-resize.md`](design/window-resize.md) — resize/DPI/lifecycle, declarative vs
   infrastructure, OS compliance, present-path hardening (`--msaa 4`, `--simulate-loss`);
   [`design/hal.md`](design/hal.md) — window/display/input/power/lifecycle abstraction;
@@ -345,7 +345,7 @@ This page is the map and reading order for the framework.
   eQuantic.UI (C# web + native GPU engine): architecture, maturity, lessons, playground slice plan
 - [`design/security.md`](design/security.md) — threat model, compiler/runtime/designer,
   supply chain, privacy
-- [`design/testing.md`](design/testing.md) — test pyramid, determinism, goldens, CI
+- [`design/testing.md`](design/testing.md) — test pyramid, determinism, goldens, CI; [`app-testing-tsx.md`](design/app-testing-tsx.md) framework adoption, JUnit, TSX/typed-locator app tests
 - [`design/build-and-packaging.md`](design/build-and-packaging.md) — CMake, static linking,
   assets, notices, SBOM (software bill of materials), release
 - [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527)

@@ -51,7 +51,7 @@ export function renderBootChrome(): string {
 /** The three views' panes' ids, by view: the contract `preview_page_checks.mjs` checks per pane. */
 export const VIEW_IDS = {
   diagnostics: ["diag-status", "diagnostics", "diag-empty"],
-  scene: ["scene-status", "nodes", "scene-empty", "scene-hint", "script", "run-input", "input-status", "cells"],
+  scene: ["scene-status", "scene-boxes", "nodes", "scene-empty", "scene-hint", "script", "run-input", "input-status", "cells"],
   canvas: [
     "canvas-status",
     "unsupported",

@@ -190,7 +190,7 @@ constexpr PropRow kCommonProps[] = {
      {},
      tags(kHiddenExcept),
      "where a link goes: an absolute route path or a URL; `a href` is rewritten to it (a static "
-     "string of at most 128 bytes)"},
+     "string of at most 2048 bytes)"},
     {"aria-for",
      "string",
      ValueKind::Expression,

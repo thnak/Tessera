@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "add_on_resources.hpp"
+#include "elements_manifest.hpp"
+#include "project_identity.hpp"
+#include "tessera/compiler/services/manifest_types.hpp"
+
+#include <optional>
+#include <vector>
+
+// The registries one run compiles against: the project's own manifests plus what the add-ons of
+// `tessera.json` `packages` contribute (ADR-082 section 3, docs/specs/add-on-manifest-v1.md).
+namespace tessera::compiler::codegen::cli::internal {
+
+struct ProjectContributions {
+    // `ui/services.json` followed by each add-on's `contributes.services`; empty when the project
+    // and its add-ons declare no services file at all.
+    std::optional<tessera::compiler::services::ServicesManifest> services;
+    // `ui/elements.json` followed by each add-on's `contributes.elements`, in `packages` order.
+    std::vector<ElementEntry> elements;
+    // The stylesheets, assets, shaders and native paths of the add-ons (ADR-082 slice 4).
+    AddOnResources resources;
+};
+
+// Reads the add-on manifests (load_add_on_manifests) and merges their services and elements with
+// the project's, then the add-ons' stylesheets, assets and shaders (merge_add_on_resources). Ids
+// are unique across the project: a repeated service id or name, or element id, is
+// `TESSERA_PACKAGE_COLLISION` naming both providers, and an add-on service id under `tessera.` is
+// `TESSERA_PACKAGE_RESERVED_ID`. A manifest that does not parse reports the reader's own code. On
+// the first problem it reports one message, sets exit code 1 and returns false.
+[[nodiscard]] bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcome,
+                                              ProjectContributions& out);
+
+} // namespace tessera::compiler::codegen::cli::internal

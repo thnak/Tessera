@@ -20,12 +20,14 @@ template<typename Row, std::size_t N> constexpr std::span<const Row> rows(const 
 
 inline constexpr AliasValue kButtonTypeValues[] = {
     {"button", "", false, ""},
-    {"submit", "", true, "V1 has no form element; use `onClick`"},
-    {"reset", "", true, "V1 has no form element; use `onClick`"},
+    // submit/reset lower to the `form::submit`/`form::reset` click action of the enclosing
+    // `form` (#1134); a button outside a form is a codegen error.
+    {"submit", "form::submit", false, ""},
+    {"reset", "form::reset", false, ""},
 };
 
 inline constexpr AliasAttr kButtonAttrs[] = {
-    {"type", AliasAttrKind::ValueMap, "", "V1 has no form element; use `onClick`",
+    {"type", AliasAttrKind::ValueMap, "", "use `type=\"button\"`, `\"submit\"` or `\"reset\"`",
      rows(kButtonTypeValues), "must be a string literal"},
 };
 
@@ -207,7 +209,7 @@ inline constexpr AliasValue kAnchorRelValues[] = {
 };
 
 inline constexpr AliasAttr kAnchorAttrs[] = {
-    {"href", AliasAttrKind::Rename, "aria-href", "", {}, "a static string of at most 128 bytes"},
+    {"href", AliasAttrKind::Rename, "aria-href", "", {}, "a static string of at most 2048 bytes"},
     {"target", AliasAttrKind::ValueMap, "",
      "an external URL always opens through the shell service", rows(kAnchorTargetValues),
      "must be a string literal"},

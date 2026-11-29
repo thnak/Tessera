@@ -53,6 +53,11 @@ std::string write_services_typings(const ServicesManifest& manifest) {
             out += "): " + manifest_type_to_ts(method.returns) + ";\n";
         }
         for (const ManifestObservable& observable : service.observables) {
+            if (observable.keyed) {
+                out += "  " + observable.name +
+                       "(key: string): " + manifest_type_to_ts(observable.type) + ";\n";
+                continue;
+            }
             out += "  readonly " + observable.name + ": " + manifest_type_to_ts(observable.type) +
                    ";\n";
         }

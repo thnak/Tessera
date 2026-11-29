@@ -195,7 +195,9 @@ Real-GPU runs are local/nightly smoke only, never golden baselines.
 - GPU tests: `tests/gpu/<area>/`, registered in `tests/gpu/CMakeLists.txt`; see
   [`gpu/testing.md`](gpu/testing.md).
 - Tests return nonzero on failure and print a clear message.
-- No test framework is used in B1; whether to adopt one has no decision yet.
+- No test framework is used in B1; whether app tests adopt one is an owner decision framed in
+  [`app-testing-tsx.md`](app-testing-tsx.md) (#839). JUnit XML output exists regardless
+  (`tessera/testing/junit.hpp`).
 - Fixtures live in `tests/fixtures/` (GPU: `tests/fixtures/gpu/`); golden baselines in
   `tests/golden/` (GPU: `tests/golden/gpu/`).
 - Do not commit generated artifacts or machine-specific paths.

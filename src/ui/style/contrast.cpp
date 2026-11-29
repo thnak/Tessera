@@ -44,6 +44,12 @@ struct PairRow {
 //   non-text    (3:1, 4.5:1 high contrast)  focus ring, strong border and the three status colors
 //                                          where they are used as fills and indicators
 //                                          (WCAG 2.2 SC 1.4.11).
+// The state, subtle and data roles of issue #618 are listed as data in the arrays above
+// (kStateFills and the ones after it): a filled state carries its ink at the text floor and clears
+// the non-text floor on every surface, the neutral state surfaces and subtle backgrounds carry
+// `--on-surface` at the text floor, the role-colored text on a subtle background clears the text
+// floor, and each data color clears the non-text floor on every surface (SC 1.4.11, graphical
+// objects).
 // `--border` is deliberately absent: it is a hairline divider, not a component boundary, and WCAG
 // 1.4.11 does not require 3:1 for it (the shipped Instrument asset sits at 1.6:1 by design).
 constexpr std::array<PairRow, 29> kPairTable{{
@@ -82,6 +88,37 @@ constexpr std::array<PairRow, 29> kPairTable{{
     {"--warning", "--surface-raised", ContrastRequirement::NonText},
     {"--warning", "--surface-sunken", ContrastRequirement::NonText},
 }};
+
+// Roles derived from the primary ones (issue #618). They are listed as data and expanded in
+// `instrument_contrast_pairs()` so every state is checked on every surface it can sit on.
+struct StateFill {
+    std::string_view fill;
+    std::string_view ink;
+};
+constexpr std::array<StateFill, 8> kStateFills{{
+    {"--accent-hover", "--on-accent"},
+    {"--accent-pressed", "--on-accent"},
+    {"--danger-hover", "--on-danger"},
+    {"--danger-pressed", "--on-danger"},
+    {"--success-hover", "--on-success"},
+    {"--success-pressed", "--on-success"},
+    {"--warning-hover", "--on-warning"},
+    {"--warning-pressed", "--on-warning"},
+}};
+// `--on-surface` must stay readable on the neutral state surfaces and on every subtle background;
+// the role-colored text has its own pair. `--on-surface-muted` is not promised on these.
+constexpr std::array<std::string_view, 3> kNeutralStates{"--surface-hover", "--surface-pressed",
+                                                         "--surface-selected"};
+constexpr std::array<StateFill, 4> kSubtleBackgrounds{{
+    {"--accent-subtle", "--on-accent-subtle"},
+    {"--danger-subtle", "--on-danger-subtle"},
+    {"--success-subtle", "--on-success-subtle"},
+    {"--warning-subtle", "--on-warning-subtle"},
+}};
+constexpr std::array<std::string_view, 8> kDataColors{
+    "--data-1", "--data-2", "--data-3", "--data-4", "--data-5", "--data-6", "--data-7", "--data-8"};
+constexpr std::array<std::string_view, 3> kSurfaceNames{"--surface", "--surface-raised",
+                                                        "--surface-sunken"};
 
 std::optional<ColorRgba> token_color(const Theme& theme, std::string_view name) {
     const ThemeToken* token = theme.find(name);
@@ -128,6 +165,25 @@ const std::vector<ContrastPair>& instrument_contrast_pairs() {
         rows.reserve(kPairTable.size());
         for (const PairRow& row : kPairTable) {
             rows.push_back(ContrastPair{row.foreground, row.background, row.requirement});
+        }
+        for (const StateFill& state : kStateFills) {
+            rows.push_back(ContrastPair{state.ink, state.fill, ContrastRequirement::NormalText});
+            for (const std::string_view surface : kSurfaceNames) {
+                rows.push_back(ContrastPair{state.fill, surface, ContrastRequirement::NonText});
+            }
+        }
+        for (const std::string_view surface : kNeutralStates) {
+            rows.push_back(ContrastPair{"--on-surface", surface, ContrastRequirement::NormalText});
+        }
+        for (const StateFill& subtle : kSubtleBackgrounds) {
+            rows.push_back(
+                ContrastPair{"--on-surface", subtle.fill, ContrastRequirement::NormalText});
+            rows.push_back(ContrastPair{subtle.ink, subtle.fill, ContrastRequirement::NormalText});
+        }
+        for (const std::string_view data : kDataColors) {
+            for (const std::string_view surface : kSurfaceNames) {
+                rows.push_back(ContrastPair{data, surface, ContrastRequirement::NonText});
+            }
         }
         return rows;
     }();

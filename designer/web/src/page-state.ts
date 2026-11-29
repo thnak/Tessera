@@ -44,6 +44,7 @@ export interface PaneRefs {  /**
   diagEmpty: React.RefObject<HTMLDivElement | null>;
   sceneStatus: React.RefObject<HTMLDivElement | null>;
   nodes: React.RefObject<HTMLOListElement | null>;
+  sceneBoxes: React.RefObject<HTMLDivElement | null>;
   sceneEmpty: React.RefObject<HTMLDivElement | null>;
   script: React.RefObject<HTMLTextAreaElement | null>;
   inputStatus: React.RefObject<HTMLDivElement | null>;
@@ -107,6 +108,7 @@ export function usePaneRefs(): PaneRefs {
     diagEmpty: useRef<HTMLDivElement>(null),
     sceneStatus: useRef<HTMLDivElement>(null),
     nodes: useRef<HTMLOListElement>(null),
+    sceneBoxes: useRef<HTMLDivElement>(null),
     sceneEmpty: useRef<HTMLDivElement>(null),
     script: useRef<HTMLTextAreaElement>(null),
     inputStatus: useRef<HTMLDivElement>(null),

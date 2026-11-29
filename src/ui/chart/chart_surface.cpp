@@ -4,10 +4,13 @@
 #include "tessera/ui/chart/chart_surface.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <exception>
 #include <format>
+#include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace tessera::ui::chart {
 
@@ -16,12 +19,16 @@ namespace rhi = tessera::rendering::rhi;
 class ChartSurface::Source {
 public:
     virtual ~Source() = default;
-    [[nodiscard]] virtual ChartRasterUpdate update(const ChartSeriesRing& ring) = 0;
+    [[nodiscard]] virtual ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) = 0;
     virtual void invalidate() noexcept = 0;
     [[nodiscard]] virtual const std::uint8_t* pixels() const noexcept = 0;
     [[nodiscard]] virtual std::uint32_t width() const noexcept = 0;
     [[nodiscard]] virtual std::uint32_t height() const noexcept = 0;
     [[nodiscard]] virtual ChartRasterQuads quads() const noexcept = 0;
+    // Source-specific accessibility value text; empty falls back to the per-series summary.
+    [[nodiscard]] virtual std::string describe(std::span<const ChartSeriesRing>) const {
+        return {};
+    }
 };
 
 namespace {
@@ -30,8 +37,8 @@ class SparklineSource final : public ChartSurface::Source {
 public:
     SparklineSource(path::PathRasterizer& rasterizer, const SparklineConfig& config)
         : raster_(rasterizer, config) {}
-    ChartRasterUpdate update(const ChartSeriesRing& ring) override {
-        return raster_.update(ring);
+    ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
+        return raster_.update(rings.front());
     }
     void invalidate() noexcept override {
         raster_.invalidate();
@@ -57,8 +64,8 @@ class LineSource final : public ChartSurface::Source {
 public:
     LineSource(path::PathRasterizer& rasterizer, const LineChartConfig& config)
         : raster_(rasterizer, config) {}
-    ChartRasterUpdate update(const ChartSeriesRing& ring) override {
-        return raster_.update(ring);
+    ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
+        return raster_.update(rings);
     }
     void invalidate() noexcept override {
         raster_.invalidate();
@@ -80,11 +87,75 @@ private:
     LineChartRaster raster_;
 };
 
+class PieSource final : public ChartSurface::Source {
+public:
+    PieSource(path::PathRasterizer& rasterizer, const PieChartConfig& config)
+        : raster_(rasterizer, config),
+          values_(config.colors.size(), 0.0f) {}
+    ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
+        read(rings);
+        return raster_.update(values_);
+    }
+    void invalidate() noexcept override {
+        raster_.invalidate();
+    }
+    const std::uint8_t* pixels() const noexcept override {
+        return raster_.pixels().data();
+    }
+    std::uint32_t width() const noexcept override {
+        return raster_.width();
+    }
+    std::uint32_t height() const noexcept override {
+        return raster_.height();
+    }
+    ChartRasterQuads quads() const noexcept override {
+        return make_chart_raster_quads(raster_.width(), 0);
+    }
+    std::string describe(std::span<const ChartSeriesRing> rings) const override {
+        std::vector<float> values(rings.size(), 0.0f);
+        double total = 0.0;
+        for (std::size_t i = 0; i < rings.size(); ++i) {
+            const float v = rings[i].empty() ? 0.0f : rings[i].newest().value;
+            values[i] = (std::isfinite(v) && v > 0.0f) ? v : 0.0f;
+            total += values[i];
+        }
+        if (!(total > 0.0)) {
+            return "no data";
+        }
+        const auto& labels = raster_.config().labels;
+        std::string text;
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            if (!text.empty()) {
+                text += "; ";
+            }
+            const std::string name = i < labels.size() && !labels[i].empty()
+                                         ? labels[i]
+                                         : std::format("slice {}", i + 1);
+            text += std::format("{}: {:g} ({:.0f}%)", name, values[i], 100.0 * values[i] / total);
+        }
+        return text;
+    }
+
+private:
+    void read(std::span<const ChartSeriesRing> rings) noexcept {
+        for (std::size_t i = 0; i < rings.size() && i < values_.size(); ++i) {
+            values_[i] = rings[i].empty() ? 0.0f : rings[i].newest().value;
+        }
+    }
+
+    PieChartRaster raster_;
+    std::vector<float> values_;
+};
+
 } // namespace
 
-ChartSurface::ChartSurface(std::size_t series_capacity, std::string label)
-    : ring_(series_capacity),
-      label_(std::move(label)) {}
+ChartSurface::ChartSurface(std::size_t series_capacity, std::size_t series_count, std::string label)
+    : label_(std::move(label)) {
+    rings_.reserve(series_count);
+    for (std::size_t i = 0; i < series_count; ++i) {
+        rings_.emplace_back(series_capacity); // reserve() first: a ring is move-only
+    }
+}
 
 ChartSurface::~ChartSurface() = default;
 
@@ -93,7 +164,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_sparkline(rhi::Device& device,
                                                            const SparklineConfig& config,
                                                            std::size_t series_capacity,
                                                            std::string label) {
-    std::unique_ptr<ChartSurface> surface(new ChartSurface(series_capacity, std::move(label)));
+    std::unique_ptr<ChartSurface> surface(new ChartSurface(series_capacity, 1, std::move(label)));
     surface->source_ = std::make_unique<SparklineSource>(rasterizer, config);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
@@ -106,7 +177,8 @@ std::unique_ptr<ChartSurface> ChartSurface::make_line(rhi::Device& device,
                                                       const LineChartConfig& config,
                                                       std::size_t series_capacity,
                                                       std::string label) {
-    std::unique_ptr<ChartSurface> surface(new ChartSurface(series_capacity, std::move(label)));
+    std::unique_ptr<ChartSurface> surface(
+        new ChartSurface(series_capacity, 1 + config.extra_series.size(), std::move(label)));
     surface->source_ = std::make_unique<LineSource>(rasterizer, config);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
@@ -122,6 +194,27 @@ ChartSurface::make_area(rhi::Device& device, path::PathRasterizer& rasterizer,
             path::Rgba8{config.stroke.color.r, config.stroke.color.g, config.stroke.color.b, 64};
     }
     return make_line(device, rasterizer, config, series_capacity, std::move(label));
+}
+
+std::unique_ptr<ChartSurface> ChartSurface::make_pie(rhi::Device& device,
+                                                     path::PathRasterizer& rasterizer,
+                                                     const PieChartConfig& config,
+                                                     std::string label) {
+    std::unique_ptr<ChartSurface> surface(
+        new ChartSurface(1, config.colors.size(), std::move(label)));
+    surface->source_ = std::make_unique<PieSource>(rasterizer, config);
+    if (!surface->create_texture(device)) {
+        throw std::runtime_error("ChartSurface: the device refused the chart texture");
+    }
+    return surface;
+}
+
+bool ChartSurface::set_value(std::size_t index, float value) noexcept {
+    if (index >= rings_.size()) {
+        return false;
+    }
+    value_clock_ += 1.0;
+    return rings_[index].append({value_clock_, value});
 }
 
 bool ChartSurface::create_texture(rhi::Device& device) noexcept {
@@ -159,7 +252,7 @@ ChartSurfaceUpdate ChartSurface::update() noexcept {
     }
     ChartRasterUpdate raster;
     try {
-        raster = source_->update(ring_);
+        raster = source_->update(rings_);
         result.changed = raster.changed;
         result.failed = raster.failed;
         if (!raster.failed && raster.changed) {
@@ -198,18 +291,33 @@ std::uint32_t ChartSurface::height() const noexcept {
 ChartSurfaceAccessibility ChartSurface::accessibility() const {
     ChartSurfaceAccessibility a;
     a.label = label_;
-    if (ring_.empty()) {
-        a.value = "no data";
+    a.value = source_->describe(rings_);
+    if (!a.value.empty()) {
         return a;
     }
-    float lo = ring_.oldest().value;
-    float hi = lo;
-    for (const ChartSample& sample : ring_) {
-        lo = std::min(lo, sample.value);
-        hi = std::max(hi, sample.value);
+    for (std::size_t i = 0; i < rings_.size(); ++i) {
+        const ChartSeriesRing& ring = rings_[i];
+        if (ring.empty()) {
+            continue;
+        }
+        float lo = ring.oldest().value;
+        float hi = lo;
+        for (const ChartSample& sample : ring) {
+            lo = std::min(lo, sample.value);
+            hi = std::max(hi, sample.value);
+        }
+        if (!a.value.empty()) {
+            a.value += "; ";
+        }
+        if (rings_.size() > 1) {
+            a.value += std::format("series {}: ", i + 1);
+        }
+        a.value += std::format("latest {:g}, range {:g} to {:g}, {} samples", ring.newest().value,
+                               lo, hi, ring.size());
     }
-    a.value = std::format("latest {:g}, range {:g} to {:g}, {} samples", ring_.newest().value, lo,
-                          hi, ring_.size());
+    if (a.value.empty()) {
+        a.value = "no data";
+    }
     return a;
 }
 

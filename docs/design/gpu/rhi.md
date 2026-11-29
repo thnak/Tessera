@@ -102,6 +102,12 @@ RHI versioning and capabilities (ADR-049):
   1.20 adds `Device::supports_analytic_gradients()` (non-pure, default false; true on Vulkan with storage
   buffers, null and WebGPU): the renderer draws a gradient as one quad evaluated per fragment, else bands
   ([gradients.md](gradients.md), ADR-076).
+  1.23 adds `HeapBudget`, `HeapBudgets` and `DeviceMemoryStats::heaps`: per-heap usage and OS budget for
+  reporting (benchmark VRAM, [benchmark-vs-qt.md](../benchmark-vs-qt.md) slice 3). Vulkan enables
+  `VK_EXT_memory_budget` when present and reads `vmaGetHeapBudgets` (`driver_reported` says whether the
+  numbers are the driver's or VMA's estimate); null reports zero heaps. Machine-dependent, so never a
+  deterministic budget row. The field is appended with a zero default: additive, but `DeviceMemoryStats`
+  grew (ABI).
   All later versions are additive compatible changes.
 - `RhiCapabilities { Backend backend; std::uint32_t rhi_version; GpuTimestampCapability timestamps; }`
   is reported by `Device::capabilities()` (default: current backend, `kRhiVersion`,

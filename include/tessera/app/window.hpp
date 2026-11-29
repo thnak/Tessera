@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/app/frame_times.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/lifecycle_sink.hpp"
 #include "tessera/app/window_device.hpp"
@@ -270,12 +271,11 @@ struct WindowFrameStats {
     // at all.
     float content_scale_x = 1.0f;
     float content_scale_y = 1.0f;
-    // MSAA sample count the presentation stack was created with (1 or 4). 1 is the byte-identical
-    // default path; 4 means the scene rendered into a 4x offscreen target whose resolved image was
-    // presented through the single-sample present pass (docs/design/display-aware-rendering.md
-    // section 4, S8). Resolved once per presentation generation from the AA policy, so a metrics
-    // change that crosses `kMsaaMaxScale` keeps the current count until the stack is recreated.
+    // MSAA sample count of the presentation stack (1 or 4; display-aware-rendering.md section 4,
+    // S8), resolved once per presentation generation.
     std::uint32_t sample_count = 1;
+    // Present intervals of run() with the first warmup drop (kBenchWarmupFrames); bench_report.hpp.
+    FrameTimeSummary frame_times;
 };
 
 // The production window driver: owns the platform window, the Vulkan device + swapchain, the

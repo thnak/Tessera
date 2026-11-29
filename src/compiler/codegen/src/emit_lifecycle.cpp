@@ -85,8 +85,22 @@ bool dep_member(const ir::Component& component, const ir::IrModule& module, std:
             return true;
         }
     }
+    for (const ir::Observable& observable : component.observables) {
+        if (observable.id != dep) {
+            continue;
+        }
+        const std::optional<std::string> mapped = cpp_type(observable.type, module.types);
+        if (!mapped) {
+            return fail(error, "effect dep `" + std::string(dep) + "` has a type with no C++ form");
+        }
+        // The live value through the generated accessor (the zero value before attach).
+        member = observable_accessor_name(observable) + "()";
+        type = *mapped;
+        is_record = resolve_record(observable.type);
+        return true;
+    }
     return fail(error, "effect dep `" + std::string(dep) +
-                           "` is not a state, prop or animated value reference");
+                           "` is not a state, prop, animated value or observable reference");
 }
 
 // A resource field as the value an effect hashes: the generated public accessors of the component

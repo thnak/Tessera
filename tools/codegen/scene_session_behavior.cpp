@@ -173,12 +173,19 @@ void PreviewSession::settle_behavior_outputs() {
         if (!sync_behavior_outputs()) {
             return;
         }
-        // A pointer is down: a rebuild would reset the router and drop the press that produced the
-        // output. The scope keeps the new value and the next rebuild reads it.
-        if (router_.active() != nullptr) {
-            return;
-        }
         rebuild();
+        // The rebuild reset the router, which dropped the press that produced the output, so a
+        // held press is put back on the new tree (same automation ids) before the pointer is
+        // replayed: `press.pressed` then reads true in the tree while the button is down. Only the
+        // router sees these events; the slots they reach are not run, so no handler fires twice.
+        if (held_press_) {
+            PreviewInput hover = *held_press_;
+            hover.kind = PreviewInput::Kind::PointerMove;
+            router_.dispatch(*root_, to_input_event(hover, next_timestamp_s_));
+            next_timestamp_s_ += kEventStepSeconds;
+            router_.dispatch(*root_, to_input_event(*held_press_, next_timestamp_s_));
+            next_timestamp_s_ += kEventStepSeconds;
+        }
         if (has_pointer_) {
             PreviewInput move;
             move.kind = PreviewInput::Kind::PointerMove;

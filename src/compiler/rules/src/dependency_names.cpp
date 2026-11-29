@@ -33,7 +33,10 @@ bool is_resource_read(const Context& ctx, std::string_view name) {
 
 bool is_dependency_kind(SymbolKind kind) {
     return kind == SymbolKind::Prop || kind == SymbolKind::State ||
-           kind == SymbolKind::AnimatedValue;
+           kind == SymbolKind::AnimatedValue ||
+           // A `useObservable` read is a value like state: an effect or memo that reads it lists it
+           // (#1057), and the effect hashes the live value.
+           kind == SymbolKind::Observable;
 }
 
 // Adds what a read of `name` requires. Locals are inlined by lowering (decision 8), so a read of

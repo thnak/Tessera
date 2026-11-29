@@ -88,18 +88,22 @@ bool lower_link_reference(NodeState& state, const ElementInfo& element, std::str
         put_prop(node, target, std::move(lowered));
         return true;
     }
-    constexpr std::size_t kMaxBytes = 128; // ui::kMaxAriaValueBytes
-    if (!text || text->empty() || text->size() > kMaxBytes) {
+    // ui::kMaxAriaValueBytes for an id, ui::kMaxAriaHrefBytes (the shell URL cap) for a URL.
+    const std::size_t max_bytes = target == "aria-href" ? 2048 : 128;
+    if (!text || text->empty() || text->size() > max_bytes) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "`" + std::string(attribute.name) + "` on `<" + std::string(element.alias_tag) +
-                      ">` takes a non-empty string literal of at most 128 bytes",
+                      ">` takes a non-empty string literal of at most " +
+                      std::to_string(max_bytes) + " bytes",
                   attribute.span,
                   target == "aria-href" ? "write an absolute route path (`/settings`) or a URL"
                                         : "write the id of the control");
         return false;
     }
     put_prop(node, target, ir::make_literal(std::move(*text)));
-    if (target == "aria-href" && node.props.find("tabIndex") == node.props.end()) {
+    // A span has no focus order (html-aliases.md section 3.6), so only a node is a Tab stop.
+    if (target == "aria-href" && state.span_depth == 0 &&
+        node.props.find("tabIndex") == node.props.end()) {
         put_prop(node, "tabIndex", ir::make_literal(std::int64_t{0}));
     }
     return true;
@@ -136,6 +140,38 @@ bool lower_header_scope(NodeState& state, const ElementInfo& element,
     return false;
 }
 
+// `button type` (html-aliases.md section 3.3, issue #1134): `"button"` is dropped; `"submit"` and
+// `"reset"` bind the click to the enclosing `form`'s controller as the `form::submit` /
+// `form::reset` action, which codegen resolves (a button outside a form is its error). A button
+// that also writes `onClick` would have two meanings for one click, so it is refused.
+bool lower_button_type(NodeState& state, const ElementInfo& element,
+                       const schema::AliasAttr& rewrite, const jsx::JsxAttribute& attribute,
+                       ir::Node& node) {
+    std::optional<std::string> text;
+    if (attribute.kind == jsx::JsxAttrKind::String) {
+        text = attribute.string_value;
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::String) {
+        text = attribute.expr->text;
+    }
+    if (text) {
+        for (const schema::AliasValue& accepted : rewrite.values) {
+            if (accepted.rejected || accepted.value != *text) {
+                continue;
+            }
+            if (!accepted.replacement.empty()) {
+                node.events["onClick"] = std::string(accepted.replacement);
+            }
+            return true;
+        }
+    }
+    fail_node(state, "TESSERA_JSX_SUBSET_HTML_ATTR",
+              "`type` on `<" + std::string(element.alias_tag) +
+                  ">` takes the literal \"button\", \"submit\" or \"reset\"",
+              attribute.span, std::string(rewrite.suggestion));
+    return false;
+}
+
 } // namespace
 
 // `ol start`, `ol reversed` and `li value` (html-aliases.md section 3.7): the alias row renames
@@ -156,6 +192,10 @@ std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& e
         if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
             element.alias_tag == "a") {
             return drop_alias_value(state, element, rewrite, attribute);
+        }
+        if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
+            element.alias_tag == "button") {
+            return lower_button_type(state, element, rewrite, attribute, node);
         }
         if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
             element.alias_tag == "th") {

@@ -183,6 +183,11 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             // (emit_virtual_scroll.cpp), not through a scene EventType adapter.
             continue;
         }
+        if (starts_with(target, "form::")) {
+            // The click action of a `<button type="submit"|"reset">`: append_form_button_adapters
+            // binds it to the enclosing Form's controller.
+            continue;
+        }
         if (controlled && jsx_name == "onChange") {
             // Bound through TextChangeBinding by emit_controlled_wiring, not the generic adapter.
             continue;

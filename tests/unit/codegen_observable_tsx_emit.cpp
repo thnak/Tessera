@@ -30,7 +30,7 @@ namespace rules = tessera::compiler::rules;
 namespace services = tessera::compiler::services;
 
 constexpr const char* kSource =
-    "import { useService, useObservable } from \"tessera\";\n"
+    "import { useState, useService, useObservable, useEffect } from \"tessera\";\n"
     "type Person = { name: string; age: int };\n"
     "export function Header() {\n"
     "  const nav = useService<Navigator>();\n"
@@ -39,7 +39,12 @@ constexpr const char* kSource =
     "  const tags = useObservable(nav.tags);\n"
     "  const note = useObservable(nav.note);\n"
     "  const person = useObservable(nav.person);\n"
+    "  // Note: bind::sync\n"
+    "  useEffect(() => { remember(title); }, [title]);\n"
+    "  const [items, setItems] = useState<string[]>([\"a\", \"b\"]);\n"
     "  return <View><Text>{title}</Text><Text>{`${unread} new`}</Text>\n"
+    "    <View>{items.map((item) => <Text key={item}>{`${item}: "
+    "${title}`}</Text>)}</View>\n"
     "    <Text>{note ?? \"none\"}</Text><Text>{person?.name ?? \"nobody\"}</Text>\n"
     "    <Text>{person?.age}</Text>\n"
     "    {tags.map((tag) => <Text key={tag}>{tag}</Text>)}</View>;\n"

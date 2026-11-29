@@ -58,6 +58,7 @@ on:
       - 'scripts/ci/preview_canvas_pane_states.mjs'
       - 'scripts/ci/preview_canvas_zoom.mjs'
       - 'scripts/ci/preview_canvas_text.mjs'
+      - 'scripts/ci/preview_scene_boxes.mjs'
       - 'scripts/ci/preview_canvas_resize.mjs'
       - 'scripts/ci/preview_canvas_motion.mjs'
       - 'scripts/ci/preview_viewport_limits.mjs'
@@ -81,6 +82,9 @@ on:
       - 'scripts/ci/preview_format_service.mjs'
       - 'scripts/ci/preview_search_service.mjs'
       - 'scripts/ci/preview_asset_info.mjs'
+      - 'scripts/ci/preview_asset_service.mjs'
+      - 'scripts/ci/preview_asset_client.mjs'
+      - 'designer/web/services/asset-service.js'
       - 'scripts/ci/preview_editor_groups.mjs'
       - 'designer/web/asset-info.js'
       - 'designer/web/editor-groups.js'
@@ -129,6 +133,7 @@ on:
       - 'scripts/ci/preview_canvas_pane_states.mjs'
       - 'scripts/ci/preview_canvas_zoom.mjs'
       - 'scripts/ci/preview_canvas_text.mjs'
+      - 'scripts/ci/preview_scene_boxes.mjs'
       - 'scripts/ci/preview_canvas_resize.mjs'
       - 'scripts/ci/preview_canvas_motion.mjs'
       - 'scripts/ci/preview_viewport_limits.mjs'
@@ -152,6 +157,9 @@ on:
       - 'scripts/ci/preview_format_service.mjs'
       - 'scripts/ci/preview_search_service.mjs'
       - 'scripts/ci/preview_asset_info.mjs'
+      - 'scripts/ci/preview_asset_service.mjs'
+      - 'scripts/ci/preview_asset_client.mjs'
+      - 'designer/web/services/asset-service.js'
       - 'scripts/ci/preview_editor_groups.mjs'
       - 'designer/web/asset-info.js'
       - 'designer/web/editor-groups.js'
@@ -351,6 +359,9 @@ jobs:
       - name: Project search client and replace history
         run: node scripts/ci/preview_search_client.mjs
 
+      - name: Asset editor client (#581)
+        run: node scripts/ci/preview_asset_client.mjs
+
       - name: Editor code intelligence wiring (F12, Shift+F12, hover, completion, rename; #984 #988)
         run: node scripts/ci/preview_analysis_wiring.mjs
         env:
@@ -410,6 +421,9 @@ jobs:
       - name: Asset info and rename plans (no browser)
         run: node scripts/ci/preview_asset_info.mjs
 
+      - name: Assets service worker (references, rename and replace plans, #581)
+        run: node scripts/ci/preview_asset_service.mjs
+
       - name: Editor groups model (#1025, no browser)
         run: node scripts/ci/preview_editor_groups.mjs
 
@@ -454,6 +468,9 @@ jobs:
       - name: Studio theme editor (token round trip, WCAG vectors)
         run: node scripts/ci/studio_theme.mjs
 
+      - name: Studio startup-phase stage machine (P0/P2/P4, spec ids)
+        run: node scripts/ci/studio_startup_phase.mjs
+
       - name: Studio notifications (queue, dedupe, history, do not disturb)
         run: node scripts/ci/preview_workbench_notifications.mjs
 
@@ -468,6 +485,9 @@ jobs:
 
       - name: Canvas pane states (not applied, nothing to draw; never a silent blank)
         run: node scripts/ci/preview_canvas_pane_states.mjs
+
+      - name: Scene box picture (one rect per painted node, tied to the snapshot JSON; fake DOM)
+        run: node scripts/ci/preview_scene_boxes.mjs
 
       - name: Canvas zoom (fit, steps, anchored wheel zoom; never an input to the app)
         run: node scripts/ci/preview_canvas_zoom.mjs

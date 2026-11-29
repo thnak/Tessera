@@ -136,7 +136,7 @@ int main() {
         if (theme == nullptr) {
             continue;
         }
-        check(theme->version == "1.0.0", id + " is version 1.0.0");
+        check(theme->version == "1.1.0", id + " is version 1.1.0");
         check(style::theme_version_satisfies_pin(theme->version, "1"), id + " satisfies pin 1");
         const bool high_contrast = id == "instrument-high-contrast";
         check_pairs(*theme, kTextPairs, high_contrast ? 7.0 : 4.5,
@@ -154,6 +154,46 @@ int main() {
             }
         } else {
             check(false, id + " has the same token count as instrument-light");
+        }
+
+        // The roles added by issue #618 exist, and a state is visibly different from its fill.
+        for (const std::string_view name : {"--accent-hover",
+                                            "--accent-pressed",
+                                            "--danger-hover",
+                                            "--danger-pressed",
+                                            "--surface-hover",
+                                            "--surface-pressed",
+                                            "--surface-selected",
+                                            "--accent-subtle",
+                                            "--on-accent-subtle",
+                                            "--data-1",
+                                            "--data-8",
+                                            "--space-0-5",
+                                            "--space-5",
+                                            "--space-10",
+                                            "--space-12",
+                                            "--font-weight-semibold",
+                                            "--font-size-display",
+                                            "--motion-easing-standard",
+                                            "--opacity-disabled",
+                                            "--focus-ring-offset",
+                                            "--size-checkbox",
+                                            "--size-app-bar",
+                                            "--backdrop-color"}) {
+            check(theme->find(name) != nullptr, id + " defines " + std::string(name));
+        }
+        {
+            style::ColorRgba fill;
+            style::ColorRgba hover;
+            style::ColorRgba pressed;
+            if (color_of(*theme, "--accent", fill) && color_of(*theme, "--accent-hover", hover) &&
+                color_of(*theme, "--accent-pressed", pressed)) {
+                check(std::abs(luminance(hover) - luminance(fill)) > 0.01,
+                      id + " --accent-hover differs from --accent");
+                check(std::abs(luminance(pressed) - luminance(fill)) >
+                          std::abs(luminance(hover) - luminance(fill)),
+                      id + " --accent-pressed is further from --accent than hover");
+            }
         }
 
         // Spacing stays on the 4 px grid and radii in the 2 to 8 px range (ADR-047 item 5).

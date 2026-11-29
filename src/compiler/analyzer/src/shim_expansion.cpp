@@ -22,6 +22,7 @@
 #include "shim_routes.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
+#include "shim_unify.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <algorithm>
@@ -50,9 +51,17 @@ public:
           used_(used) {}
 
     void run() {
+        run_passes();
+        shim::unify_router_bindings(module_);
+    }
+
+private:
+    void run_passes() {
         check_imports();
         shim::rewrite_i18n(module_, sink_, i18n_, catalog_, used_);
         shim::rewrite_location(module_, sink_, location_local_);
+        shim::rewrite_params(module_, sink_, params_local_);
+        shim::rewrite_outlets(module_, sink_, outlet_local_);
         shim::rewrite_routes(module_, sink_, route_locals_);
         if (!create_local_.empty()) {
             shim::extract_stores(module_, create_local_, sink_);
@@ -71,7 +80,6 @@ public:
         }
     }
 
-private:
     // An imported store hook is rewritten away, so its import binds nothing the lowering could
     // resolve (issue #1113); the names go, and an import left empty goes with them.
     void drop_store_imports() {
@@ -127,6 +135,10 @@ private:
                     route_locals_.route = std::string(name.local());
                 } else if (row->name == "useLocation") {
                     location_local_ = std::string(name.local());
+                } else if (row->name == "Outlet") {
+                    outlet_local_ = std::string(name.local());
+                } else if (row->name == "useParams") {
+                    params_local_ = std::string(name.local());
                 } else if (row->name == "Link" || row->name == "NavLink") {
                     link_locals_[std::string(name.local())] = std::string(row->name);
                 }
@@ -418,6 +430,8 @@ private:
     DiagnosticSink& sink_;
     std::string navigate_local_;
     std::string location_local_;
+    std::string params_local_;
+    std::string outlet_local_;
     std::string create_local_;
     shim::RouteLocals route_locals_;
     bool uses_nav_path_ = false; // the component being rewritten holds a NavLink

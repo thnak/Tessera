@@ -393,6 +393,12 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
     } else if (input.kind == PreviewInput::Kind::PointerCancel) {
         has_pointer_ = false;
     }
+    if (input.kind == PreviewInput::Kind::PointerDown) {
+        held_press_ = input;
+    } else if (input.kind == PreviewInput::Kind::PointerUp ||
+               input.kind == PreviewInput::Kind::PointerCancel) {
+        held_press_.reset();
+    }
     const ui::InputDispatchResult result = router_.dispatch(*root_, event);
     for (const auto& slot : slots_) {
         if (!slot->reached) {

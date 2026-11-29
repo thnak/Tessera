@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/device_status.hpp"
+#include "tessera/rendering/rhi/heap_budget.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/rendering/rhi/texture_region.hpp"
 #include "tessera/rendering/rhi/timestamp.hpp"
@@ -348,6 +349,8 @@ struct DeviceMemoryStats {
     // Indexed by `static_cast<std::size_t>(MemoryCategory)`. All zero on backends that do not
     // track categories.
     std::array<MemoryCategoryStats, kMemoryCategoryCount> categories{};
+    // RHI 1.23: per-heap usage/budget for reporting; zero heaps on backends without it.
+    HeapBudgets heaps{};
 };
 
 // Static and runtime capabilities a backend reports (ADR-049). `rhi_version` is the RHI contract

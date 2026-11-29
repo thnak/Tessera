@@ -15,6 +15,7 @@ namespace {
 
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 constexpr std::string_view kBinding = "tesseraRouterLocation";
+constexpr std::string_view kParamsBinding = "tesseraRouterParams";
 constexpr std::string_view kMembers[] = {"pathname", "search", "hash"};
 
 bool is_location_call(const Expr& expr, const std::string& local) {
@@ -76,7 +77,65 @@ void rewrite_component(ModuleItem& item, DiagnosticSink& sink, const std::string
                      std::make_move_iterator(reads.end()));
 }
 
+// `const { id } = useParams();`: one keyed read of the router's `param` observable per name.
+void rewrite_params_component(ModuleItem& item, DiagnosticSink& sink, const std::string& local) {
+    std::vector<Statement> kept;
+    std::vector<Statement> reads;
+    Span first_span;
+    kept.reserve(item.body.size());
+    for (Statement& statement : item.body) {
+        if (!statement.init || !is_location_call(*statement.init, local)) {
+            kept.push_back(std::move(statement));
+            continue;
+        }
+        const Expr& call = *statement.init;
+        const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
+                           !statement.object_pattern.empty() && call.operands.size() == 1 &&
+                           call.type_args.empty();
+        if (!plain) {
+            sink.error(kForm, "`useParams` is not written in its accepted form", statement.span,
+                       "write `const { id } = useParams();`; the params object itself has no "
+                       "form, destructure the names the route declares");
+            continue;
+        }
+        if (first_span.length == 0) {
+            first_span = statement.span;
+        }
+        for (const PatternBinding& binding : statement.object_pattern) {
+            reads.push_back(make_keyed_observable_read(binding.local, std::string(kParamsBinding),
+                                                       "param", binding.key, binding.span));
+        }
+    }
+    item.body = std::move(kept);
+    if (reads.empty()) {
+        return;
+    }
+    reads.insert(reads.begin(),
+                 make_router_service_binding(std::string(kParamsBinding), first_span));
+    item.body.insert(item.body.begin(), std::make_move_iterator(reads.begin()),
+                     std::make_move_iterator(reads.end()));
+}
+
 } // namespace
+
+void rewrite_params(Module& module, DiagnosticSink& sink, const std::string& local) {
+    if (local.empty()) {
+        return;
+    }
+    for (ModuleItem& item : module.items) {
+        if (item.kind == ItemKind::Component) {
+            rewrite_params_component(item, sink, local);
+        } else if (item.kind == ItemKind::Hook) {
+            for (const Statement& statement : item.body) {
+                if (statement.init && is_location_call(*statement.init, local)) {
+                    sink.error(kForm, "`useParams` is not accepted inside a custom hook",
+                               statement.span,
+                               "call `useParams` in the component and pass the value to the hook");
+                }
+            }
+        }
+    }
+}
 
 void rewrite_location(Module& module, DiagnosticSink& sink, const std::string& local) {
     if (local.empty()) {

@@ -12,15 +12,26 @@ export type NavigateFunction = {
 /** @status supported. Lowers to `useService<RouterService>()`. */
 export function useNavigate(): NavigateFunction;
 
-/** @status pending (#1118). */
+/** @status supported. Destructure only: `const { id } = useParams();`, strings, one keyed read per name. */
 export function useParams(): Record<string, string>;
+/** @status pending. Pass the layout's data through a service or a prop. */
+export function useOutletContext(): unknown;
 /** @status supported. Destructure only: `const { pathname, search, hash } = useLocation();`. */
 export function useLocation(): { pathname: string; search: string; hash: string };
 /** @status supported. Holds only `Route` elements; the app root owns the RouteTable. */
 export function Routes(props: { children: unknown }): unknown;
-/** @status supported. `path` is a static absolute pattern of the table; no index, no nesting. */
-export function Route(props: { path: string; element: unknown }): unknown;
-/** @status pending (#1118). */
+/**
+ * @status supported. `path` is a static pattern of the table (absolute at the top, relative or
+ * absolute-under-parent when nested); `index` marks a parent's own pattern; a Route holding Routes
+ * is a layout whose element declares `children: Children` and places `<Outlet />`.
+ */
+export function Route(props: {
+  path?: string;
+  index?: boolean;
+  element: unknown;
+  children?: unknown;
+}): unknown;
+/** @status supported. In a layout component that declares `children: Children`; no props. */
 export function Outlet(): unknown;
 /** @status supported. Lowers to `a href`; `to` is a static string, no `replace`/`state`. */
 export function Link(props: { to: string; className?: string; children?: unknown }): unknown;

@@ -256,6 +256,7 @@ export function useWorkbench(api: WorkbenchApi): Workbench {
       // Open Sample: the person's clone, not a bundled list; a folder with several samples offers them.
       "file.samples": () => (a().io.state.choices.length > 0 ? paletteRef.current?.open("", "samples") : a().io.openFolder()),
       "file.newFile": () => a().io.newFile(),
+      "file.newFolder": () => a().io.newFolder(),
       "file.renameFile": () => a().io.renameFile(),
       "file.deleteFile": () => a().io.deleteFile(),
       "file.save": async () => {

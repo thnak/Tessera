@@ -10,8 +10,9 @@
           "items": [ { "dynamic": "recent", "command": "file.openRecent" } ] },
         { "command": "file.samples", "title": "Open Sample...", "group": "open@4" },
         { "command": "file.newFile", "group": "save@1" },
-        { "command": "file.save", "group": "save@2" },
-        { "command": "file.download", "group": "save@3" },
+        { "command": "file.newFolder", "group": "save@2" },
+        { "command": "file.save", "group": "save@3" },
+        { "command": "file.download", "group": "save@4" },
         { "command": "file.renameFile", "group": "file@1" },
         { "command": "file.deleteFile", "group": "file@2" },
         { "command": "file.closeProject", "group": "close@1" }
@@ -45,6 +46,7 @@
         { "command": "view.explorer", "group": "views@1" },
         { "command": "view.search", "group": "views@2" },
         { "command": "view.history", "group": "views@3" },
+        { "command": "view.assets", "group": "views@3" },
         { "command": "view.theme", "group": "views@3" },
         { "command": "view.sourceControl", "group": "views@3" },
         { "command": "view.problems", "group": "views@4" },
@@ -142,6 +144,7 @@
   "contexts": {
     "tree.item": [
       { "command": "file.newFile", "group": "new@1" },
+      { "command": "file.newFolder", "group": "new@2" },
       { "command": "file.renameFile", "group": "edit@1" },
       { "command": "file.deleteFile", "group": "edit@2" }
     ],

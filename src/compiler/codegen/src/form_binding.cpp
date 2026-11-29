@@ -303,6 +303,16 @@ bool FormWalk::walk(const ir::Node& node) {
             current->fields.push_back(std::move(field));
         }
     }
+    if (node.kind == ir::NodeKind::Button) {
+        const auto click = node.events.find("onClick");
+        if (click != node.events.end() && click->second.rfind("form::", 0) == 0) {
+            if (current == nullptr) {
+                return fail(error, "the `" + click->second.substr(6) + "` button `" + node.id +
+                                       "` is outside a `<form>`; it has no controller to run");
+            }
+            current->buttons.push_back({self, click->second == "form::reset"});
+        }
+    }
     FormBinding* const saved = current;
     current = enclosing;
     for (const ir::Node& child : node.children) {

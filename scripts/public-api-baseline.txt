@@ -7,15 +7,25 @@
 # A line is `kind path name`. A diff of this file IS the API diff: an added line is
 # additive, a removed or renamed line is breaking. --update records additions and REFUSES
 # to drop a line, so a removal must be a hand edit here in a reviewed change; the deleted
-# line is then the record of the break. Kinds: header, class, struct, union, enum, alias,
+# line is then the record of the break. Kinds: header, extension (a header marked
+# `// tessera: extension`, the Extension API surface), class, struct, union, enum, alias,
 # concept, function, constant, variable, component, prop, part.
 #
 # Declaration-level only: no signatures, no class members, no default values, no prop
 # types. See the module docstring of scripts/public_api_surface.py for the exact limits.
 
+header include/tessera/app/bench_report.hpp
+function include/tessera/app/bench_report.hpp tessera::app::format_bench_json
+function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
+
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
+
+header include/tessera/app/frame_times.hpp
+class include/tessera/app/frame_times.hpp tessera::app::PresentRecorder
+struct include/tessera/app/frame_times.hpp tessera::app::FrameTimeSummary
+constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
@@ -850,7 +860,10 @@ struct include/tessera/diagnostics/memory.hpp tessera::diagnostics::CacheStats
 struct include/tessera/diagnostics/memory.hpp tessera::diagnostics::GpuMemory
 struct include/tessera/diagnostics/memory.hpp tessera::diagnostics::ProcessMemory
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::format_memory_report
+function include/tessera/diagnostics/memory.hpp tessera::diagnostics::gpu_category_name
+function include/tessera/diagnostics/memory.hpp tessera::diagnostics::process_age_ms
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::sample_process_memory
+constant include/tessera/diagnostics/memory.hpp tessera::diagnostics::kGpuHeapSlots
 constant include/tessera/diagnostics/memory.hpp tessera::diagnostics::kGpuMemoryCategoryCount
 
 header include/tessera/diagnostics/metrics.hpp
@@ -874,6 +887,15 @@ enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceCategory
 enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TracePhase
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_chrome_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::trace_category_name
+
+header include/tessera/extension/version.hpp
+extension include/tessera/extension/version.hpp
+constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersion
+constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersionMajor
+constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersionMinor
+constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionMajor
+constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionMinor
+constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionPatch
 
 header include/tessera/hal/appearance.hpp
 struct include/tessera/hal/appearance.hpp tessera::hal::AppearancePreference
@@ -1011,6 +1033,10 @@ function include/tessera/hal/os_event.hpp tessera::hal::to_os_event
 function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_is_known
 function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_name
 constant include/tessera/hal/os_event.hpp tessera::hal::kOsEventTypeCount
+
+header include/tessera/hal/pointer_capture.hpp
+enum include/tessera/hal/pointer_capture.hpp tessera::hal::PointerCaptureMode
+function include/tessera/hal/pointer_capture.hpp tessera::hal::to_string
 
 header include/tessera/hal/portal_appearance.hpp
 struct include/tessera/hal/portal_appearance.hpp tessera::hal::GtkSettingsAnswer
@@ -1749,6 +1775,11 @@ header include/tessera/rendering/rhi/device_status.hpp
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceRecoveryError
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceStatus
 
+header include/tessera/rendering/rhi/heap_budget.hpp
+struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudget
+struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudgets
+constant include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::kMaxHeapBudgets
+
 header include/tessera/rendering/rhi/swapchain.hpp
 class include/tessera/rendering/rhi/swapchain.hpp tessera::rendering::rhi::RenderTarget
 class include/tessera/rendering/rhi/swapchain.hpp tessera::rendering::rhi::Swapchain
@@ -2040,7 +2071,14 @@ function include/tessera/testing/expect.hpp tessera::testing::expect_eq
 function include/tessera/testing/expect.hpp tessera::testing::failures
 function include/tessera/testing/expect.hpp tessera::testing::note_case
 function include/tessera/testing/expect.hpp tessera::testing::print_value
+function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
+variable include/tessera/testing/expect.hpp tessera::testing::g_messages
+
+header include/tessera/testing/junit.hpp
+class include/tessera/testing/junit.hpp tessera::testing::JunitReport
+struct include/tessera/testing/junit.hpp tessera::testing::JunitCase
+function include/tessera/testing/junit.hpp tessera::testing::xml_escape
 
 header include/tessera/testing/test_app.hpp
 class include/tessera/testing/test_app.hpp tessera::appfw::FakeNet
@@ -2732,6 +2770,11 @@ function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::re
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
+struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineSeriesStyle
+
+header include/tessera/ui/chart/pie_chart.hpp
+class include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartRaster
+struct include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartConfig
 
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
@@ -3326,6 +3369,7 @@ struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::InlineStyleDeclar
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::StyleWrite
 alias include/tessera/ui/scene/node_metadata.hpp tessera::ui::BoundEventHandler
+constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaHrefBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaNameBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaPairs
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaValueBytes
@@ -4219,6 +4263,10 @@ prop packages/tessera-ui/Details.tsx Details.summary
 component packages/tessera-ui/Divider.tsx Divider
 prop packages/tessera-ui/Divider.tsx Divider.orientation
 
+component packages/tessera-ui/DonutChart.tsx DonutChart
+prop packages/tessera-ui/DonutChart.tsx DonutChart.id
+prop packages/tessera-ui/DonutChart.tsx DonutChart.label
+
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
 prop packages/tessera-ui/EmptyState.tsx EmptyState.icon
@@ -4288,6 +4336,10 @@ prop packages/tessera-ui/Meter.tsx Meter.max
 prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
+
+component packages/tessera-ui/PieChart.tsx PieChart
+prop packages/tessera-ui/PieChart.tsx PieChart.id
+prop packages/tessera-ui/PieChart.tsx PieChart.label
 
 component packages/tessera-ui/ProgressBar.tsx ProgressBar
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.label

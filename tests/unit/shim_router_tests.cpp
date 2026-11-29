@@ -5,7 +5,7 @@
 // diagnostic of every form outside a coverage table. One test per covered form and one per rejected
 // form, as the specs promise.
 
-#include "lowering_module_test_util.hpp"
+#include "shim_router_test_support.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
@@ -16,83 +16,12 @@
 
 namespace {
 
-using namespace lowering_module_test;
+using namespace shim_test;
 namespace eval = tessera::compiler::eval;
-
-// Parse, run the shim pass (through the hook-expansion entry the driver calls), analyse.
-struct ShimFile {
-    explicit ShimFile(std::string text)
-        : source(std::move(text)),
-          parsed(jsx::parse_module(source)),
-          map(source),
-          sink(map, jsx::Limits{}) {
-        if (parsed.root != nullptr) {
-            metrics = jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
-            analyzed = rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr,
-                                             &metrics.call_sites);
-        }
-    }
-    ShimFile(const ShimFile&) = delete;
-    ShimFile& operator=(const ShimFile&) = delete;
-
-    // The first error of the shim pass, else of the rules, else empty.
-    [[nodiscard]] std::string first_code() const {
-        for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
-            if (diagnostic.severity == jsx::Severity::Error) {
-                return std::string(diagnostic.code);
-            }
-        }
-        for (const jsx::Diagnostic& diagnostic : analyzed.diagnostics) {
-            if (diagnostic.severity == jsx::Severity::Error) {
-                return std::string(diagnostic.code);
-            }
-        }
-        return {};
-    }
-    [[nodiscard]] std::string first_suggestion() const {
-        for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
-            return diagnostic.suggestion;
-        }
-        return {};
-    }
-    [[nodiscard]] lowering::ModuleSource module_source() const {
-        return lowering::ModuleSource{"ui/Nav.tsx", parsed.root.get(), &analyzed, &map};
-    }
-
-    std::string source;
-    jsx::ModuleParseResult parsed;
-    jsx::SourceMap map;
-    jsx::DiagnosticSink sink;
-    jsx::ExpansionMetrics metrics;
-    rules::AnalyzedModule analyzed;
-};
-
-std::string app(std::string_view imports, std::string_view body, std::string_view root) {
-    return std::string(imports) + "\nexport function Nav({ id }: { id: string }) {\n" +
-           std::string(body) + "  return " + std::string(root) + ";\n}\n";
-}
 
 constexpr std::string_view kImport = "import { useNavigate } from \"react-router-dom\";\nimport { "
                                      "useState, useEffect } from \"tessera\";";
 constexpr std::string_view kBody = "  const navigate = useNavigate();\n";
-
-// The IR component of a clean file, or null after reporting.
-struct Lowered {
-    explicit Lowered(std::string text)
-        : file(std::move(text)) {
-        check(file.parsed.ok(), "parses: " + codes(file.parsed));
-        check(file.first_code().empty(), "no error: " + file.first_code());
-        const std::vector<lowering::ModuleSource> sources{file.module_source()};
-        result = lowering::lower_project(sources, "nav");
-        check(result.has_value(), first_message(result));
-        if (result) {
-            nav = find_component(*result, "Nav");
-        }
-    }
-    ShimFile file;
-    lowering::ModuleLoweringResult result = std::unexpected(lowering::NodeLoweringErrors{});
-    const ir::Component* nav = nullptr;
-};
 
 const ir::Action* first_call(const Lowered& lowered, std::size_t handler) {
     if (lowered.nav == nullptr || lowered.nav->handlers.size() <= handler ||
@@ -187,8 +116,6 @@ void test_the_evaluator_reaches_the_sink() {
           "the preview sees push with the evaluated path");
 }
 
-void expect_code(std::string_view what, const std::string& text, std::string_view code);
-
 void test_use_location_lowers_to_router_observables() {
     Lowered lowered(app("import { useLocation as useLoc } from \"react-router\";",
                         "  const { pathname, search: query } = useLoc();\n",
@@ -233,12 +160,6 @@ void test_rejected_location_forms() {
                 "TESSERA_SHIM_FORM");
 }
 
-void expect_code(std::string_view what, const std::string& text, std::string_view code) {
-    const ShimFile file(text);
-    check(file.first_code() == code,
-          std::string(what) + ": expected " + std::string(code) + ", got " + file.first_code());
-}
-
 void test_rejected_router_forms() {
     const auto click = [](std::string_view call) {
         return app(kImport, kBody, "<View onClick={() => " + std::string(call) + "} />");
@@ -273,9 +194,11 @@ void test_the_coverage_table_diagnostics() {
                 with("import { useRoutes } from \"react-router-dom\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("a covered name whose lowering is pending",
-                with("import { useParams } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
-    expect_code("Outlet", with("import { Outlet } from \"react-router-dom\";"),
+                with("import { useOutletContext } from \"react-router-dom\";"),
                 "TESSERA_SHIM_PENDING");
+    expect_code("useParams is covered", with("import { useParams } from \"react-router-dom\";"),
+                "");
+    expect_code("Outlet is covered", with("import { Outlet } from \"react-router-dom\";"), "");
     expect_code("zustand create is covered", with("import { create } from \"zustand\";"), "");
     expect_code("zustand createStore", with("import { createStore } from \"zustand\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
@@ -290,7 +213,7 @@ void test_the_coverage_table_diagnostics() {
     const ShimFile wrapper(with("import { BrowserRouter } from \"react-router-dom\";"));
     check(wrapper.first_suggestion().find("NavController") != std::string::npos,
           "the hint names the replacement: " + wrapper.first_suggestion());
-    const ShimFile pending(with("import { useParams } from \"react-router-dom\";"));
+    const ShimFile pending(with("import { useOutletContext } from \"react-router-dom\";"));
     check(!pending.first_suggestion().empty(), "a pending name's hint names a form");
 }
 
@@ -314,12 +237,6 @@ void test_link_and_navlink_lower_to_an_anchor() {
             check(lowered.nav->services.empty(), "a Link needs no service requirement");
         }
     }
-}
-
-std::string_view first_observable(const Lowered& lowered) {
-    return lowered.nav == nullptr || lowered.nav->observables.empty()
-               ? std::string_view()
-               : std::string_view(lowered.nav->observables[0].member);
 }
 
 void test_navlink_active_state_reads_the_pathname() {
@@ -385,7 +302,7 @@ void test_rejected_routes_forms() {
     expect_code("an index route", routes("<Route index element={<View />} />"),
                 "TESSERA_SHIM_FORM");
     expect_code("no element", routes("<Route path=\"/a\" />"), "TESSERA_SHIM_FORM");
-    expect_code("a nested route",
+    expect_code("a nested route outside its parent",
                 routes("<Route path=\"/a\" element={<View />}><Route path=\"/b\" "
                        "element={<View />} /></Route>"),
                 "TESSERA_SHIM_FORM");

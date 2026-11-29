@@ -56,7 +56,9 @@ export function MockConsolePanel({ mocks, hasMockFiles }: { mocks: MockConsole; 
       </p>
       <p className="dock-manifest">
         {mocks.manifest === null
-          ? "Service manifest: none. ui/services.json has no spec yet, so no interface can bind and every mock is unbound."
+          ? mocks.manifestDiagnostics.length > 0
+            ? `Service manifest unreadable: ${mocks.manifestDiagnostics[0].code}, ${mocks.manifestDiagnostics[0].message} Every mock is unbound.`
+            : "Service manifest: none. Add ui/services.json so a mock can bind to an interface; until then every mock is unbound."
           : `Service manifest: ${manifestCount} interface${manifestCount === 1 ? "" : "s"}.`}
       </p>
       {!hasMockFiles ? (

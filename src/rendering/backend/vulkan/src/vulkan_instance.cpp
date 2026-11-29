@@ -60,7 +60,6 @@ bool has_layer(const char* name) {
     return false;
 }
 
-#if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)
 bool has_device_extension(VkPhysicalDevice device, const char* name) {
     std::uint32_t count = 0;
     if (vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr) != VK_SUCCESS) {
@@ -78,7 +77,6 @@ bool has_device_extension(VkPhysicalDevice device, const char* name) {
     }
     return false;
 }
-#endif // TESSERA_VULKAN_HAS_PRESENT_SURFACE
 
 } // namespace
 
@@ -386,6 +384,13 @@ void VulkanDevice::create_device() {
         swapchain_extension_enabled_ = true;
     }
 #endif
+    // Heap budgets from the driver (RHI 1.23); optional, so a driver without it keeps VMA's
+    // estimate.
+    memory_budget_enabled_ =
+        has_device_extension(physical_device_, VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+    if (memory_budget_enabled_) {
+        device_extensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
+    }
 
     VkDeviceCreateInfo create_info{};
     create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
@@ -420,24 +425,6 @@ void VulkanDevice::create_device() {
     probe_timestamp_capability(properties);
 
     probe_compute_capabilities(properties.limits);
-}
-
-void VulkanDevice::create_allocator() {
-    VmaVulkanFunctions functions{};
-    VmaAllocatorCreateInfo create_info{};
-    create_info.instance = instance_;
-    create_info.physicalDevice = physical_device_;
-    create_info.device = device_;
-    create_info.vulkanApiVersion = VK_API_VERSION_1_3;
-    // The default (a fraction of a heap, 32 MiB on the first block of a large heap) is sized for
-    // games. A host-visible block is pinned system memory on most drivers, so a window with a few
-    // MiB of live resources held ~68 MiB of it (measured on a two-button demo). 16 MiB keeps the
-    // first blocks at 2 MiB and larger resources get dedicated or doubled blocks.
-    create_info.preferredLargeHeapBlockSize = 16ULL * 1024ULL * 1024ULL;
-    check_vk(vmaImportVulkanFunctionsFromVolk(&create_info, &functions),
-             "vmaImportVulkanFunctionsFromVolk");
-    create_info.pVulkanFunctions = &functions;
-    check_vk(vmaCreateAllocator(&create_info, &allocator_), "vmaCreateAllocator");
 }
 
 void VulkanDevice::create_descriptor_layout() {

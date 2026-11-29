@@ -77,6 +77,20 @@ A part name a library component does not declare is a `TESSERA_CSS_UNDECLARED_PA
 ([`stylesheet-v1.md`](stylesheet-v1.md) section 15) emitted by the codegen CLI. App components are
 never diagnosed, because only a library component publishes its parts.
 
+## 6.1 Naming rule (issue #618)
+
+Part names are public API (ADR-047 item 3), so they follow one rule, and a name that breaks it is a
+review finding before the component lands:
+
+- A part is a **noun for a painted region**: `label`, `icon`, `track`, `thumb`, `fill`, `indicator`,
+  `header`, `body`. Lowercase kebab-case, no component prefix (the host already qualifies it), no digits.
+- **Variant, size and state are never parts.** They are class suffixes on the element (`tbtn-primary`,
+  `tbtn-sm`, `tbtn-pressed`) or pseudo-classes, so `::part(primary)` and `::part(pressed)` do not exist;
+  a part name that could be read as an adjective or a verb is a state in disguise.
+- A region that only exists in one state is still a part (`error`, `description`) and is present or absent,
+  not renamed per state.
+- Renaming or removing a part is a SemVer-major change of the library, like removing a prop.
+
 ## 7. Not in v1
 
 Shadow DOM, slots, `::slotted()`, `:host`/`:host-context()`, `exportparts`, and a `part` prop that
