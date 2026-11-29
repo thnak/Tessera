@@ -132,9 +132,74 @@ void test_options_must_be_an_object() {
     check(fixture->analyzed.has_errors(), "a non-object options argument is rejected");
 }
 
+// A callback option (issue #1161): an inline setter arrow becomes a `handler::N` that follows every
+// declared handler, and the name of a declared handler resolves to its own id. An omitted callback
+// writes no arg at all.
+void test_callback_options_lower() {
+    const auto inline_arrow = parse(component(
+        "  const [n, setN] = useState<int>(0);\n"
+        "  const keys = useHotkeys({ chords: \"ctrl+s\", onTrigger: () => setN(n + 1) });\n"));
+    const auto lowered = lower(*inline_arrow);
+    if (!lowered || lowered->behaviors.size() != 1) {
+        check(false,
+              "the inline callback fixture lowers: " + lowering_hooks_test::first_code(lowered));
+        return;
+    }
+    const auto& args = lowered->behaviors.front().args;
+    check(args.size() == 4 && args.back().name == "onTrigger" &&
+              args.back().handler == "handler::1",
+          "an inline arrow becomes handler::1");
+    check(lowered->handlers.size() == 1, "the arrow is one inline handler record");
+
+    const auto named =
+        parse(component("  const [n, setN] = useState<int>(0);\n"
+                        "  const save = () => setN(n + 1);\n"
+                        "  const keys = useHotkeys({ chords: \"ctrl+s\", onTrigger: save });\n"));
+    const auto named_lowered = lower(*named);
+    if (!named_lowered || named_lowered->behaviors.empty()) {
+        check(false, "the named callback fixture lowers: " +
+                         lowering_hooks_test::first_code(named_lowered));
+        return;
+    }
+    const auto& named_args = named_lowered->behaviors.front().args;
+    check(named_args.size() == 4 && named_args.back().handler == "handler::1",
+          "a declared handler name resolves to its own id");
+    check(named_lowered->handlers.size() == 1, "naming a handler adds no second record");
+
+    const auto omitted = parse(component("  const keys = useHotkeys({ chords: \"ctrl+s\" });\n"));
+    const auto omitted_lowered = lower(*omitted);
+    check(omitted_lowered && omitted_lowered->behaviors.size() == 1 &&
+              omitted_lowered->behaviors.front().args.size() == 3,
+          "an omitted callback writes no arg");
+}
+
+// The analysis checks a callback option against the manifest: a non-callable, an arrow where a
+// value is declared and an arrow with more parameters than the payload are all
+// `TESSERA_REACT_HOOK_ARG`.
+void test_callback_options_are_checked() {
+    const auto number =
+        parse_raw(component("  const keys = useHotkeys({ chords: \"x\", onTrigger: 3 });\n"));
+    check(number->analyzed.has_errors(), "a callback option must be an arrow or a handler name");
+    const auto value_arrow =
+        parse_raw(component("  const keys = useHotkeys({ chords: () => {} });\n"));
+    check(value_arrow->analyzed.has_errors(), "an arrow is not a value option");
+    const auto too_many = parse_raw(component(
+        "  const [n, setN] = useState<int>(0);\n"
+        "  const keys = useHotkeys({ chords: \"x\", onTrigger: (e) => setN(n + 1) });\n"));
+    check(too_many->analyzed.has_errors(),
+          "an arrow may not take more parameters than the payload");
+    const auto unknown =
+        parse(component("  const keys = useHotkeys({ chords: \"x\", onTrigger: missing });\n"));
+    const auto lowered = lower(*unknown);
+    check(!lowered && lowering_hooks_test::first_code(lowered) == "TESSERA_IR_UNRESOLVED",
+          "an undeclared handler name is TESSERA_IR_UNRESOLVED");
+}
+
 } // namespace
 
 int main() {
+    test_callback_options_lower();
+    test_callback_options_are_checked();
     test_press_feedback_lowers();
     test_focus_trap_lowers();
     test_no_behavior_writes_no_field();

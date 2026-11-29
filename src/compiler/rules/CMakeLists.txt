@@ -10,6 +10,7 @@ add_library(tessera_react_rules STATIC
     src/effect_deps.cpp
     src/expr_walk.cpp
     src/hook_placement.cpp
+    src/behavior_option.cpp
     src/hooks.cpp
     src/memo_deps.cpp
     src/reducer.cpp

@@ -286,12 +286,12 @@ void test_no_behavior_means_no_instance() {
     expect(!session->behavior_attached(0), "there is no behavior 0 to be attached");
 }
 
-// A hotkeys hook with a callback option (issue #1145). The manifest has no callback field yet, so
-// the option is added to the IR the way a lowering would write it; the preview must run the handler
-// when the chord fires, which is what the generated base's `dispatch_behavior_accelerator` does.
+// A hotkeys hook with a callback option (issues #1145, #1161). The TSX writes `onTrigger` as an
+// inline arrow, which the lowering turns into a handler; the preview must run it when the chord
+// fires, which is what the generated base's `dispatch_behavior_accelerator` does.
 inline constexpr std::string_view kHotkeys = R"(export function Keys(): Node {
   const [count, setCount] = useState(0);
-  const keys = useHotkeys({ chords: "ctrl+s" });
+  const keys = useHotkeys({ chords: "ctrl+s", onTrigger: () => setCount(count + 1) });
   return (
     <View>
       <Button automationId="7" onClick={() => setCount(count + 1)}>
@@ -308,15 +308,16 @@ void test_accelerator_runs_the_callback() {
         expect(false, "the hotkeys component prepares: " + scene.error);
         return;
     }
-    tessera::compiler::ir::Component& component = scene.module.components.back();
+    const tessera::compiler::ir::Component& component = scene.module.components.back();
     if (component.behaviors.size() != 1 || component.handlers.empty()) {
         expect(false, "the hotkeys component lowers one behavior and one handler");
         return;
     }
-    tessera::compiler::ir::BehaviorArg callback;
-    callback.name = "onTrigger";
-    callback.handler = component.handlers.front().id;
-    component.behaviors.front().args.push_back(std::move(callback));
+    const auto& args = component.behaviors.front().args;
+    if (args.size() != 4 || args.back().name != "onTrigger" || args.back().handler.empty()) {
+        expect(false, "the TSX callback option lowers to a handler arg");
+        return;
+    }
     const auto session = session_for(scene);
     if (!session || session->behavior_count() != 1) {
         return;

@@ -14,10 +14,24 @@
 // installed; only src/compiler/lowering includes it.
 namespace tessera::compiler::lowering::internal {
 
+// An inline arrow written as a behavior callback option. It is lowered after the body pass so its
+// `handler::N` follows every declared handler, which `declared_inline_handler_id` relies on.
+struct PendingCallback {
+    std::size_t behavior = 0; // index into LoweredHooks::behaviors
+    std::size_t arg = 0;      // index into that behavior's args
+    const jsx::Expr* arrow = nullptr;
+    std::vector<ir::Param>
+        params; // the arrow's own parameter names with the manifest payload types
+};
+
 struct HookState {
     const HookLoweringContext& context;
     std::optional<jsx::Diagnostic> error; // the first error; later reports are ignored
+    std::vector<PendingCallback> pending_callbacks{};
 };
+
+// Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.
+void lower_pending_callbacks(HookState& state, LoweredHooks& out);
 
 // Reports a TESSERA_IR_* error at `span` unless one was already reported. The diagnostic keeps a
 // string_view code, so `code` must point at a string literal.
