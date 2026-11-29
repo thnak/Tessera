@@ -106,7 +106,7 @@ void dates_and_times() {
     expect(when("{t, date, full}", "fr", kT) == "mardi 14 novembre 2023", "fr full");
     expect(when("{t, date, long}", "es", kT) == "14 de noviembre de 2023", "es long");
     expect(when("{t, date, full}", "es", kT) == "martes, 14 de noviembre de 2023", "es full");
-    expect(when("{t, date, short}", "ja", kT) == "2023-11-14", "root numeric date");
+    expect(when("{t, date, short}", "xx", kT) == "2023-11-14", "root numeric date");
     expect(when("{t, date, full}", "en", -86400) == "Wednesday, December 31, 1969",
            "before the epoch");
     expect(when("{t, date, short}", "en", 951782400) == "2/29/00", "leap day");
@@ -122,6 +122,74 @@ void dates_and_times() {
            "inside a larger message");
 }
 
+void patterns_and_notations() {
+    expect(num("{n, number, #,##0.00}", "en", 1234.5) == "1,234.50", "pattern grouping and zeros");
+    expect(num("{n, number, #,##0.00}", "de", 1234.5) == "1.234,50", "pattern uses locale symbols");
+    expect(num("{n, number, 0.0#}", "en", 3.14159) == "3.14", "optional fraction digit");
+    expect(num("{n, number, 000}", "en", 7.0) == "007", "minimum integer digits");
+    expect(num("{n, number, #.##}", "en", 0.5) == ".5", "no integer digit when min is zero");
+    expect(num("{n, number, #}", "en", 0.4) == "0", "bare hash rounds");
+    expect(num("{n, number, 0000.0}", "en", 12.0) == "0012.0", "padded with fraction");
+    expect(num("{n, number, #,##0.0%}", "en", 0.1234) == "12.3%", "percent in a pattern");
+    expect(num("{n, number, #,##0%}", "de", 0.5) == "50\u00a0%", "pattern percent uses locale gap");
+    expect(num("{n, number, 0.0 kg}", "en", 2.0) == "2.0 kg", "literal suffix");
+    expect(num("{n, number, #,##0.00}", "en", -5.0) == "-5.00", "sign before the digits");
+    expect(num("{n, number, ::compact-short}", "en", 999.0) == "999", "compact below 1000");
+    expect(num("{n, number, ::compact-short}", "en", 1234.0) == "1.2K", "compact K");
+    expect(num("{n, number, ::compact-short}", "en", 12345.0) == "12K", "compact two digits");
+    expect(num("{n, number, ::compact-short}", "en", 999999.0) == "1M", "compact carries");
+    expect(num("{n, number, ::compact-short}", "en", 2500000.0) == "2.5M", "compact M");
+    expect(num("{n, number, ::compact-short}", "en", 3.2e9) == "3.2B", "compact B");
+    expect(num("{n, number, ::compact-short}", "en", 1.5e12) == "1.5T", "compact T");
+    expect(num("{n, number, ::compact-short}", "en", 0.0) == "0", "compact zero");
+    expect(num("{n, number, ::compact-short}", "en", 0.123) == "0.12", "compact below one");
+    expect(num("{n, number, ::compact-short}", "en", -1500.0) == "-1.5K", "compact negative");
+    expect(num("{n, number, ::compact-long}", "en", 1500.0) == "1.5 thousand", "en long");
+    expect(num("{n, number, ::compact-long}", "en", 2e6) == "2 million", "en long million");
+    expect(num("{n, number, ::compact-short}", "de", 12345.0) == "12.345", "de has no thousand");
+    expect(num("{n, number, ::compact-short}", "de", 2.5e6) == "2,5\u00a0Mio.", "de Mio.");
+    expect(num("{n, number, ::compact-short}", "fr", 1500.0) == "1,5\u00a0k", "fr k");
+    expect(num("{n, number, ::compact-short}", "es", 3000.0) == "3\u00a0mil", "es mil");
+    expect(num("{n, number, ::compact-short}", "xx", 4000.0) == "4K", "root K");
+    expect(num("{n, number, ::compact-short currency/USD}", "en", 1500.0) == "$1.5K",
+           "compact currency");
+    expect(num("{n, number, ::scientific}", "en", 123456.0) == "1.235E5", "scientific");
+    expect(num("{n, number, ::scientific}", "de", 0.00123) == "1,23E-3", "scientific negative exp");
+    expect(num("{n, number, ::scientific}", "en", 0.0) == "0E0", "scientific zero");
+    expect(num("{n, number, ::scientific}", "en", 9.9999) == "1E1", "scientific carry");
+    expect(num("{n, number}", "de-CH", 1234567.5) == "1\u2019234\u2019567.5", "de-CH separators");
+    expect(num("{n, number, ::currency/CHF}", "de-CH", 1234.5) == "CHF\u00a01\u2019234.50",
+           "de-CH currency");
+    expect(num("{n, number, percent}", "de-CH", 0.5) == "50%", "de-CH percent");
+    expect(num("{n, number}", "de-AT", 1234.5) == "1\u00a0234,5", "de-AT separators");
+    expect(num("{n, number}", "pt-PT", 1234.0) == "1234", "pt-PT minimum grouping");
+    expect(num("{n, number}", "pt-PT", 12345.0) == "12\u00a0345", "pt-PT group");
+    expect(num("{n, number, ::currency/EUR}", "pt-PT", 12.5) == "12,50\u00a0\u20ac",
+           "pt-PT currency suffix");
+    expect(num("{n, number}", "pt-BR", 1234.5) == "1.234,5", "pt-BR keeps the language row");
+    expect(num("{n, number}", "es-MX", 1234.5) == "1,234.5", "es-MX separators");
+}
+
+void more_date_locales() {
+    constexpr std::int64_t kT = 1700000000; // 2023-11-14T22:13:20Z
+    expect(when("{t, date, full}", "it", kT) == "marted\u00ec 14 novembre 2023", "it full");
+    expect(when("{t, date, medium}", "it", kT) == "14 nov 2023", "it medium");
+    expect(when("{t, date, short}", "pt", kT) == "14/11/2023", "pt short");
+    expect(when("{t, date, long}", "pt-PT", kT) == "14 de novembro de 2023", "pt long");
+    expect(when("{t, date, full}", "pt", kT) == "ter\u00e7a-feira, 14 de novembro de 2023",
+           "pt full");
+    expect(when("{t, date, medium}", "nl", kT) == "14 nov 2023", "nl medium");
+    expect(when("{t, date, full}", "nl", kT) == "dinsdag 14 november 2023", "nl full");
+    expect(when("{t, date, short}", "ja", kT) == "2023/11/14", "ja short");
+    expect(when("{t, date, full}", "ja", kT) == "2023\u5e7411\u670814\u65e5\u706b\u66dc\u65e5",
+           "ja full");
+    expect(when("{t, date, long}", "zh", kT) == "2023\u5e7411\u670814\u65e5", "zh long");
+    expect(when("{t, date, full}", "zh-Hans", kT) == "2023\u5e7411\u670814\u65e5\u661f\u671f\u4e8c",
+           "zh full");
+    expect(when("{t, time, short}", "ja", kT) == "22:13", "ja time");
+    expect(when("{t, time, medium}", "it", kT) == "22:13:20", "it time");
+}
+
 void errors() {
     auto code = [](std::string_view pattern) {
         auto parsed = ParsedMessage::parse(pattern);
@@ -130,6 +198,11 @@ void errors() {
     expect(code("{n, number, bogus}") == MessageErrorCode::UnknownArgumentType, "number style");
     expect(code("{n, number, ::currency/eur}") == MessageErrorCode::UnknownArgumentType,
            "lower-case currency");
+    expect(code("{n, number, #,##0.0#0}") == MessageErrorCode::UnknownArgumentType,
+           "optional before required fraction digit");
+    expect(code("{n, number, #0#}") == MessageErrorCode::UnknownArgumentType, "bad integer part");
+    expect(code("{n, number, 0;-0}") == MessageErrorCode::UnknownArgumentType, "subpattern");
+    expect(code("{n, number, 0E0}") == MessageErrorCode::UnknownArgumentType, "exponent pattern");
     expect(code("{n, number, ::.#0}") == MessageErrorCode::UnknownArgumentType, "bad precision");
     expect(code("{t, date, bogus}") == MessageErrorCode::UnknownArgumentType, "date style");
     expect(code("{t, time, ::hm}") == MessageErrorCode::UnknownArgumentType, "time skeleton");
@@ -152,6 +225,8 @@ int run_data_tests() {
     percent_and_precision();
     currency();
     dates_and_times();
+    patterns_and_notations();
+    more_date_locales();
     errors();
     return 0;
 }

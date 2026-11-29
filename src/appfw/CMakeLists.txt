@@ -82,6 +82,7 @@ add_library(tessera_appfw_i18n STATIC
     i18n_text.cpp
     message_format.cpp
     message_format_apply.cpp
+    message_format_compact.cpp
     message_format_datetime.cpp
     message_format_number.cpp
     plural_rules.cpp)
