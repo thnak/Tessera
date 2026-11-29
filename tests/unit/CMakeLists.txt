@@ -3840,6 +3840,16 @@ target_link_libraries(add_on_manifest_tests PRIVATE tessera_harness)
 
 add_test(NAME add_on_manifest COMMAND add_on_manifest_tests)
 
+# The elements manifest reader and `elements.d.ts` (ADR-082 slice 3).
+add_executable(elements_manifest_tests
+    elements_manifest_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp)
+
+target_include_directories(elements_manifest_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(elements_manifest_tests PRIVATE tessera_harness)
+
+add_test(NAME elements_manifest COMMAND elements_manifest_tests)
+
 # `useService<T>()` from TSX (ADR-050 section 3.1, docs/specs/services-manifest-v1.md, issue #177):
 # the rules, the lowering and the evaluator half.
 add_executable(services_frontend_tests

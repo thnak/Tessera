@@ -84,7 +84,7 @@ int main(int argc, char** argv) {
                R"("packages":[{"name":"acme.charts","root":"packages/acme"}]})");
     write_file(package / "src" / "Chart.tsx", "function Chart() { return <View />; }\n");
     write_file(package / "style" / "charts.css", ".chart { color: red; }\n");
-    write_file(package / "ui" / "services.json", "{}");
+    write_file(package / "ui" / "services.json", R"({"version":1,"services":[]})");
 
     int count = 0;
     const auto run = [&] {

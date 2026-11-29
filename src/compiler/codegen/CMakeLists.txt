@@ -98,6 +98,8 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
@@ -2424,6 +2426,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
@@ -2490,6 +2494,13 @@ if (TESSERA_BUILD_TESTS)
 
         add_test(NAME add_on_manifest_cli
             COMMAND add_on_manifest_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
+
+        # Add-on services and elements merged into the project registries (ADR-082 slice 3).
+        add_executable(add_on_merge_cli_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/add_on_merge_cli_tests.cpp)
+
+        add_test(NAME add_on_merge_cli
+            COMMAND add_on_merge_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
     endif ()
 
     # The demo target only exists on host builds (see the cross-compiling guard above).

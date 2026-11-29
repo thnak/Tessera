@@ -5,6 +5,7 @@
 // generated `<Component>.g.hpp` base is rewritten wholesale and the developer
 // `<Component>.hpp/.cpp` files are scaffolded once and never edited.
 
+#include "add_on_merge.hpp"
 #include "diagnostic_record.hpp"
 #include "emit_library_components.hpp"
 #include "package_manifest.hpp"
@@ -250,19 +251,15 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
 
-    // ADR-050 section 3.1 item 1 (issue #177): `ui/services.json`, when the project has one.
-    // Without it `useService<T>()` has no interface to resolve `T` against and is rejected.
-    const auto services_manifest = services::load_services_manifest(identity->root);
-    if (!services_manifest) {
-        report(outcome, true,
-               "ui/services.json: " + services_manifest.error().code + ": " +
-                   services_manifest.error().message + " (at " + services_manifest.error().pointer +
-                   ")");
-        outcome.exit_code = 1;
+    // ADR-050 section 3.1 item 1 (issue #177): `ui/services.json` plus the services and elements
+    // of the add-ons (ADR-082). Without a service entry `useService<T>()` has no interface to
+    // resolve `T` against and is rejected.
+    internal::ProjectContributions contributions;
+    if (!internal::load_project_contributions(*identity, outcome, contributions)) {
         return outcome;
     }
     const services::ServicesManifest* const services_ptr =
-        services_manifest->has_value() ? &**services_manifest : nullptr;
+        contributions.services ? &*contributions.services : nullptr;
     // The default-locale catalog: `--catalog`, else the tessera.json location (#1108).
     internal::CatalogInput catalog;
     if (!internal::load_catalog_input(options, *identity, outcome, catalog)) {
@@ -537,6 +534,10 @@ Outcome run_impl(const Options& options) {
         // The editor typings for the services TSX may name (spec section 3 item 4); generated,
         // covered by --check.
         files.push_back({"services.d.ts", services::write_services_typings(*services_ptr)});
+    }
+    if (!contributions.elements.empty()) {
+        files.push_back(
+            {"elements.d.ts", internal::write_elements_typings(contributions.elements)});
     }
 
     if (!identity->salt.empty()) {

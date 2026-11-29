@@ -2,7 +2,6 @@
 
 // Package version check (issue #234); see package_manifest.hpp.
 
-#include "add_on_load.hpp"
 #include "package_manifest.hpp"
 #include "tessera/harness/json_parse.hpp"
 
@@ -76,10 +75,7 @@ bool check_package_versions(const ProjectIdentity& identity, Outcome& outcome) {
                             path + "` provides " + format(*installed));
         }
     }
-    // The add-on fields (ADR-082) are validated in the same early stage. The parsed add-ons are not
-    // used yet: the registry merge (slice 3) will take them from here.
-    std::vector<LoadedAddOn> add_ons;
-    return load_add_on_manifests(identity, outcome, add_ons);
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::cli::internal
