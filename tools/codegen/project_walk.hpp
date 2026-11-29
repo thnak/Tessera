@@ -177,6 +177,35 @@ private:
         }
     }
 
+    // #1034: a name read as `Color.Red` that a project file declares as an enum or `as const`
+    // object is only known once that file is parsed, so the importer is parsed again with it. A
+    // file that reads no imported name as a namespace costs nothing.
+    void seed_imported_namespaces(const ProjectFile& file, const std::string& path,
+                                  tessera::compiler::jsx::ModuleParseResult& parsed) const {
+        namespace jsx = tessera::compiler::jsx;
+        jsx::NamespaceTable table;
+        for (const jsx::ModuleItem& item : parsed.root->items) {
+            if (!jsx::reads_imported_namespace(*parsed.root, item) || !is_relative(item.source)) {
+                continue;
+            }
+            const std::string key =
+                tessera::compiler::lowering::join_project_path(directory_of(path), item.source);
+            const ProjectFile* target = find_import_target(input_.sources, key);
+            if (target == nullptr) {
+                continue;
+            }
+            const jsx::ModuleParseResult declaring = jsx::parse_module(target->text);
+            if (declaring.root != nullptr) {
+                jsx::collect_imported_namespaces(*parsed.root, *declaring.root, item.source, table);
+            }
+        }
+        if (!table.empty()) {
+            jsx::FrontEndOptions options;
+            options.imported_namespaces = &table;
+            parsed = jsx::parse_module(file.text, jsx::Limits{}, options);
+        }
+    }
+
     WalkUnit* visit(const ProjectFile& file) {
         namespace jsx = tessera::compiler::jsx;
         namespace lowering = tessera::compiler::lowering;
@@ -190,6 +219,9 @@ private:
         auto unit = std::make_unique<WalkUnit>();
         unit->path = path;
         unit->parsed = jsx::parse_module(file.text);
+        if (unit->parsed.root != nullptr) {
+            seed_imported_namespaces(file, path, unit->parsed);
+        }
         if (unit->parsed.root == nullptr || unit->parsed.has_errors()) {
             fail(WalkFailure::Kind::Parse, path, path + " does not parse");
             failed_ = std::move(unit);

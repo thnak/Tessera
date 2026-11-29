@@ -54,6 +54,16 @@ using ModuleParseResult = ParseResult<Module>;
 ModuleParseResult parse_module(std::string_view source, const Limits& limits = {},
                                const FrontEndOptions& options = {});
 
+// #1034: seeds `table` with the value namespaces `importer` imports from `declaring` through the
+// import of `import_source`, keyed by the local name. Only names the importer read before they were
+// known (`Module::unresolved_namespace_reads`) and `declaring` exports as a namespace are added.
+void collect_imported_namespaces(const Module& importer, const Module& declaring,
+                                 std::string_view import_source, NamespaceTable& table);
+
+// True when some name of `import_item` was read as a namespace member, so the file that declares it
+// is worth parsing to look for a namespace.
+[[nodiscard]] bool reads_imported_namespace(const Module& importer, const ModuleItem& import_item);
+
 // Type expression (spec section 5), used by the type tests.
 using TypeParseResult = ParseResult<TypeNode>;
 TypeParseResult parse_type(std::string_view source, const Limits& limits = {});

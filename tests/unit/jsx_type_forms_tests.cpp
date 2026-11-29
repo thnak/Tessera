@@ -86,9 +86,48 @@ void test_forms() {
              "only as const is accepted as an assertion");
 }
 
+// #1034: a namespace is known to the whole file, whatever the order of the declarations.
+void test_declared_after_use() {
+    check_eq(dump_module("const k = Color.Blue;\nenum Color { Red = \"red\", Blue = \"blue\" }"),
+             dump_module("const k = \"blue\";\ntype Color = \"red\" | \"blue\";"),
+             "an enum read before its declaration still lowers to the literal");
+    check_eq(
+        dump_module(
+            "type Theme = typeof T[keyof typeof T];\nconst T = { a: \"x\", b: \"y\" } as const;"),
+        dump_module("type Theme = \"x\" | \"y\";\nconst T = { a: \"x\", b: \"y\" };"),
+        "typeof NS[keyof typeof NS] may come before the object");
+    check_eq(codes(parse_module("const k = Color.Blue;\nenum Color { Red = \"red\" }")),
+             "TESSERA_JSX_TYPE_ENUM;", "an unknown member of a later enum is still rejected");
+    // Seeded from an import: the namespace of another file, keyed by the local name.
+    const auto declaring =
+        parse_module("export enum Color { Red = \"red\" }\nconst T = { a: \"x\" };");
+    check(declaring.root != nullptr && declaring.root->namespaces.size() == 2,
+          "a module lists the namespaces it declares");
+    check(declaring.root->namespaces[0].exported && !declaring.root->namespaces[1].exported,
+          "the export flag is recorded");
+    const auto importer =
+        parse_module("import { Color as C, T } from \"./c\";\nconst k = C.Red;\nconst t = T.a;");
+    check(importer.root->unresolved_namespace_reads.contains("C"),
+          "an imported name read as a member is recorded");
+    NamespaceTable table;
+    collect_imported_namespaces(*importer.root, *declaring.root, "./c", table);
+    check(table.size() == 1 && table.contains("C"), "only an exported namespace is imported");
+    FrontEndOptions options;
+    options.imported_namespaces = &table;
+    check_eq(dump(*parse_module("import { Color as C } from \"./c\";\nconst k = C.Red;\n"
+                                "type X = typeof C[keyof typeof C];",
+                                Limits{}, options)
+                       .root),
+             dump(*parse_module("import { Color as C } from \"./c\";\nconst k = \"red\";\n"
+                                "type X = \"red\";")
+                       .root),
+             "an imported namespace resolves reads and typeof types");
+}
+
 } // namespace
 
 int main() {
     test_forms();
+    test_declared_after_use();
     return finish("jsx type forms tests");
 }

@@ -300,14 +300,17 @@ int main(int argc, char** argv) {
           "the unknown-package diagnostic names the specifier's problem");
 
     // A store declared in one file and used from another (issue #1113): the driver follows the
-    // import, finishes the declaring file first and binds the store to the importing file.
+    // import, finishes the declaring file first and binds the store to the importing file. An
+    // imported enum (#1034) resolves `Mode.Dark` to its literal.
     write_file(packaged / "ui" / "cart.tsx",
                "import { create } from \"zustand\";\ntype Cart = { count: int };\n"
                "export const useCart = create<Cart>()((set) => ({ count: 0,\n"
-               "  add: () => set((s) => ({ count: s.count + 1 })) }));\n");
+               "  add: () => set((s) => ({ count: s.count + 1 })) }));\nexport enum Mode { Dark = "
+               "\"dark\" }\n");
     write_file(packaged / "ui" / "App.tsx",
-               "import { useCart } from \"./cart\";\nfunction App() {\n"
-               "  const count = useCart((s) => s.count);\n  return <Text>{count}</Text>;\n}\n");
+               "import { useCart, Mode } from \"./cart\";\nfunction App() {\n"
+               "  const count = useCart((s) => s.count);\n  return "
+               "<View><Text>{count}</Text><Text>{Mode.Dark}</Text></View>;\n}\n");
     check(run_packaged(work / "pkg-e") == 0, "a store imported from another file generates");
 
     // Package versions (issue #234, project-config-v1.md `packages`): a declared `version` is

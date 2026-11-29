@@ -208,6 +208,9 @@ TypePtr Parser::parse_typeof_values(std::uint32_t begin) {
     advance(LexMode::Code);
     const auto space = value_namespaces_.find(name);
     const bool indexed = at_punct("[");
+    if (space == value_namespaces_.end()) {
+        unresolved_member_reads_.insert(name);
+    }
     if (!indexed || space == value_namespaces_.end()) {
         return reject("`typeof` types are only supported as `typeof X[keyof typeof X]` over an `as "
                       "const` object declared earlier",
