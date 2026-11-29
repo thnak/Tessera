@@ -3854,7 +3854,8 @@ add_executable(add_on_capabilities_tests
     add_on_capabilities_tests.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp)
 
-target_include_directories(add_on_capabilities_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_include_directories(add_on_capabilities_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
+    ${PROJECT_SOURCE_DIR}/src/compiler/analyzer/include)
 target_link_libraries(add_on_capabilities_tests PRIVATE tessera_harness)
 
 add_test(NAME add_on_capabilities COMMAND add_on_capabilities_tests)
