@@ -290,6 +290,7 @@ set(_tessera_canvas_session_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_override_report.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_query.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_theme.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_inline.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_class.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_token.cpp)
@@ -1485,13 +1486,16 @@ if (TESSERA_BUILD_TESTS)
     #   scene_canvas_motion   the preview animates (issue #603): @keyframes and `:hover` transitions
     #                         advance with the page's frame timestamps, idle is zero frames, reduced
     #                         motion settles at once, state survives the animation's frames
+    #   scene_canvas_theme    the project's theme asset applied in the preview (issue #1182): a staged
+    #                         token resolves, an edit restyles in place, a bad asset keeps the last one
     #   scene_canvas_size_change  `onSizeChange` in the preview (issue #694): the callback fires on
     #                         the first layout and after a viewport change, with the real box in its
     #                         `SizeChangeEvent` payload
     foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
             scene_canvas_style scene_canvas_patch scene_canvas_patch_session scene_canvas_override
             scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change
-            scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store)
+            scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store
+            scene_canvas_theme)
         add_executable(${_canvas_test}_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp

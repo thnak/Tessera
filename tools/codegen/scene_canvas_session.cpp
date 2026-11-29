@@ -125,6 +125,9 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     const ui::style::MediaContext media =
         preview_media_context(source.width, source.height, dpi, source.posture);
     PreviewSheets prepared_sheets = prepare_preview_sheets(evaluated->sheets);
+    if (applied_theme_.sheet.has_value()) {
+        prepared_sheets.prepared.set_theme(*applied_theme_.sheet);
+    }
     sheet_ = prepared_sheets.prepared.resolve(media);
     css_diagnostics_ = std::move(prepared_sheets.diagnostics);
     std::optional<PreparedPreviewSheets> prepared(std::move(prepared_sheets.prepared));

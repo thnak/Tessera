@@ -104,6 +104,37 @@ await test("a stylesheet edit applies; the config restarts", async () => {
   assert.equal(calls.run, 1);
 });
 
+await test("the theme asset the config names applies in place; another theme file restarts (#1182)", async () => {
+  const box = { files: [], active: "" };
+  const calls = { apply: 0, run: 0 };
+  const session = { apply: async () => void calls.apply++, run: async () => void calls.run++ };
+  const timers = clock();
+  const live = createLiveEdit(
+    {
+      sessions: () => ({ canvas: session }),
+      currentView: () => "canvas",
+      editedFile: () => box.active,
+      kindOf: liveEditKindOf(
+        () => box.files,
+        () => "theme/app.theme.json",
+      ),
+    },
+    timers,
+  );
+  box.files = [
+    { path: "theme/app.theme.json", kind: "theme" },
+    { path: "theme/other.theme.json", kind: "theme" },
+  ];
+  box.active = "theme/app.theme.json";
+  live.schedule();
+  await timers.fire();
+  assert.deepEqual(calls, { apply: 1, run: 0 }, "the named asset is a live apply");
+  box.active = "theme/other.theme.json";
+  live.schedule();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(calls.run, 1, "a theme file the config does not name is a restart");
+});
+
 await test("the reader sees the files at call time, and an unknown path is other", () => {
   const box = { files: [] };
   const kindOf = liveEditKindOf(() => box.files);

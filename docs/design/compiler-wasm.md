@@ -572,7 +572,7 @@ unchanged — the difference between "the toggle is wired" and "the toggle re-re
 `theme` is carried in the link and persisted locally, but it is **not applied**: the null-RHI
 snapshot path has no theme asset, so a themed preview would be a claim the module cannot keep — a
 spec-level gap, recorded rather than papered over. A non-positive size means the
-320×240 / DPR 1 default the parity gate pins (`tools/codegen/wasm_scene_entry.cpp`).
+320×240 / DPR 1 default the parity gate pins (`tools/codegen/wasm_scene_entry.cpp`). The *project's* theme asset is a different input: the canvas module applies it as `Origin::Theme` since #1182 (`tessera_canvas_set_theme` restyles the running tree in place; [`designer-protocol-v1.md`](../specs/designer-protocol-v1.md) section 10), the snapshot modules still have none.
 
 ### 10.3 Verification and status
 

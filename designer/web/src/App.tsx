@@ -21,7 +21,7 @@
 
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { projectSnapshot } from "./lib/project-snapshot";
+import { projectSnapshot, themePathOf } from "./lib/project-snapshot";
 import {
   DEFAULT_VIEW,
   resolveView,
@@ -231,7 +231,11 @@ export function App() {
       // edit; the config (it names the entry) and the other kinds restart instead.
       // Read through `filesRef`, never `workspace.state.files`: this runs once, so a captured list is the
       // empty one the page booted with and every keystroke would restart the app (#865, live-edit-kind.js).
-      kindOf: liveEditKindOf(() => filesRef.current),
+      // The theme asset `assets.theme` names is applied in place too (#1182), so it is read the same way.
+      kindOf: liveEditKindOf(
+        () => filesRef.current,
+        () => themePathOf(filesRef.current, textOfRef.current),
+      ),
       onStateChange: (next) => state_.setApplying(next.applying),
     });
   }

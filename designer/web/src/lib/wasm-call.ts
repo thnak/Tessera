@@ -136,17 +136,32 @@ export function stageProject(module: WasmModule, project: StagedProject): void {
 }
 
 /**
- * Hands the theme asset to the canvas module (`tessera_canvas_set_theme`), or clears the hand-over
- * with `null`. Without it a `token` commit answers `not_token_bound`.
- *
- * Called right before a commit rather than once per Run: the module holds the text the offsets of a
- * patch are measured in, so it must be the buffer the editor holds now, and a session reset drops the
- * module's copy. A module built without the export (an older build) is left as it is and the commit
- * keeps its `not_token_bound` answer, which is the honest one.
+ * What the module did with a hand-over (`tessera_canvas_set_theme`, issue #1182). `ok` is "a session took
+ * it"; `accepted` is "the text parsed (or was empty)"; `changed` is "the running tree was restyled, so a
+ * frame is owed"; `error` says why a refused asset was refused (the previous theme stays in force).
  */
-export function handOverTheme(module: WasmModule, theme: ThemeHandover | null): boolean {
+export interface ThemeHandoverReport {
+  ok: boolean;
+  accepted: boolean;
+  changed: boolean;
+  error: string;
+}
+
+/**
+ * Hands the theme asset to the canvas module (`tessera_canvas_set_theme`), or clears the hand-over
+ * with `null`. The module both applies the asset to the running tree (the project's tokens resolve
+ * in the author's CSS, issue #1182) and keeps its text for `token` commits, which answer
+ * `not_token_bound` without it.
+ *
+ * Called after every apply and right before a commit rather than once per Run: the module holds the
+ * text the offsets of a patch are measured in, so it must be the buffer the editor holds now, and a
+ * session reset drops the module's copy. An identical hand-over is a no-op in the module, so calling
+ * it on every apply costs no restyle and no frame. A module built without the export (an older build)
+ * is left as it is: `null`, and a commit keeps its `not_token_bound` answer, which is the honest one.
+ */
+export function handOverTheme(module: WasmModule, theme: ThemeHandover | null): ThemeHandoverReport | null {
   if (typeof module._tessera_canvas_set_theme !== "function") {
-    return false;
+    return null;
   }
   const report = JSON.parse(
     callExport(
@@ -154,8 +169,14 @@ export function handOverTheme(module: WasmModule, theme: ThemeHandover | null): 
       "_tessera_canvas_set_theme",
       theme === null ? ["", "", ""] : [theme.path, theme.text, theme.themeId],
     ),
-  ) as { ok?: boolean };
-  return report.ok === true;
+  ) as { ok?: boolean; accepted?: boolean; changed?: boolean; error?: string };
+  // A module from before #1182 answers `{"ok":true}` and applies nothing: that is "accepted, nothing changed".
+  return {
+    ok: report.ok === true,
+    accepted: report.accepted !== false,
+    changed: report.changed === true,
+    error: report.error ?? "",
+  };
 }
 
 /**

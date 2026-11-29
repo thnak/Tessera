@@ -127,7 +127,8 @@ Editing source applies automatically; the developer does not press Run.
   never goes blank while typing.
 - **What is kept:** state cells whose keys still match, hover, focus and scroll where the node survives.
   **What resets:** a structural change that removes the node, and a project-file change that is not a
-  source file (config, theme), which restarts.
+  source file (config, a theme file the config does not name), which restarts; the `assets.theme` asset and
+  stylesheets apply live (#1182).
 - This is the **browser** live edit. The native app's hot reload is a separate, blocked item
   ([devtools-protocol-v1.md](devtools-protocol-v1.md) section 8) and is not changed here.
 

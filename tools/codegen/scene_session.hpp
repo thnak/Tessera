@@ -198,31 +198,31 @@ public:
     // One pass for both layout inputs; the two setters above are its narrow spellings.
     bool relayout_at(float width, float height, float dpi_scale, tessera::hal::FoldPosture posture);
 
-    // The same pass with the skin's safe area (issue #171): size, DPI, posture, insets and cutouts
-    // move together in ONE layout pass; insets are part of the "did anything move?" test.
+    // The same pass with the skin's safe area (issue #171): every layout input moves in ONE pass.
     bool relayout_at(float width, float height, float dpi_scale, tessera::hal::FoldPosture posture,
                      const tessera::hal::WindowInsets& insets,
                      const tessera::hal::CutoutInfo& cutouts);
+
+    // Swaps the theme sheet (`Origin::Theme`, #1182) in place: restyle, no re-evaluation; empty
+    // removes.
+    bool set_theme(std::optional<ui::style::PreparedStyleSheet> theme);
 
     // Brings the live tree in line with the override layer (designer-protocol-v1 sections 9.2-9.4):
     // overrides are taken off, the layer's entries put on, and the tree laid out again - a restyle,
     // never a re-evaluation. A frame is owed afterwards. False when the session built no tree.
     bool resync_overrides();
 
-    // How many times the cascade has been resolved: 1 at construction, +1 per breakpoint crossing
-    // in `set_viewport` (issue #436).
+    // How many times the cascade has been resolved: 1 at construction, +1 per re-resolve (#436).
     [[nodiscard]] std::uint64_t cascade_generation() const noexcept {
         return cascade_generation_;
     }
 
-    // The sheet the tree is CURRENTLY laid out with; after `set_viewport` crosses a breakpoint it
-    // is a different sheet, so a painter reads it here rather than keeping a copy.
+    // The sheet the tree is CURRENTLY laid out with; a painter reads it here, never keeps a copy.
     [[nodiscard]] const ui::style::CompiledStyleSheet& sheet() const noexcept {
         return sheet_;
     }
 
-    // The ADR-041 settle loop (issue #693), shared with `AppHost` and driven from `rebuild()` and
-    // `relayout()`, so a crossed `@container` condition has re-styled before the caller paints.
+    // The ADR-041 settle loop (#693), shared with `AppHost`: a crossed `@container` has re-styled.
     [[nodiscard]] const ui::layout::LayoutSettle& settle() const noexcept {
         return settle_;
     }

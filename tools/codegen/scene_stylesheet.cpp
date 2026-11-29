@@ -211,7 +211,7 @@ style::CompiledStyleSheet
 PreparedPreviewSheets::resolve(const style::MediaContext& media,
                                const style::StyleEnvironment* environment) const {
     std::vector<style::StylesheetSource> sources;
-    sources.reserve(sheets_.size() + 1);
+    sources.reserve(sheets_.size() + 2);
     // The user-agent defaults first, the same sheet the app host appends: the preview and a native
     // build must agree about what an unstyled control looks like.
     sources.push_back(style::StylesheetSource{"user-agent", &style::ua_prepared_stylesheet(),
@@ -219,6 +219,9 @@ PreparedPreviewSheets::resolve(const style::MediaContext& media,
     for (std::size_t index = 0; index < sheets_.size(); ++index) {
         sources.push_back(
             style::StylesheetSource{paths_[index], &sheets_[index], style::Origin::Author, false});
+    }
+    if (theme_.has_value()) {
+        sources.push_back(style::StylesheetSource{"theme", &*theme_, style::Origin::Theme, false});
     }
     style::CompiledStyleSheet compiled(std::span<const style::StylesheetSource>(sources), {},
                                        media);

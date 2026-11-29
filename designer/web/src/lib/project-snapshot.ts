@@ -47,6 +47,25 @@ export function entryOf(
 }
 
 /**
+ * The project path `tessera.json` `assets.theme` names, or `null` when there is no config, no `assets.theme`,
+ * or a path that is not a project file. The asset's content is not judged here: the live edit uses this to
+ * tell a theme-asset keystroke (applied in place, #1182) from any other non-source file (a restart), and a
+ * half-typed asset is still the theme asset.
+ */
+export function themePathOf(files: readonly ProjectFile[], textOf: (path: string) => string): string | null {
+  if (files.find((file) => file.path === "tessera.json") === undefined) {
+    return null;
+  }
+  let path: unknown;
+  try {
+    path = (JSON.parse(textOf("tessera.json")) as { assets?: { theme?: unknown } }).assets?.theme;
+  } catch {
+    return null;
+  }
+  return typeof path === "string" && files.find((file) => file.path === path) !== undefined ? path : null;
+}
+
+/**
  * The theme asset `tessera.json` `assets.theme` names, for `token` commits, or `null` when there is
  * none to edit: no config, no `assets.theme`, a path that is not a project file, or a document that is
  * not a theme asset (`themes` object).
@@ -60,16 +79,8 @@ export function themeOf(
   files: readonly ProjectFile[],
   textOf: (path: string) => string,
 ): ThemeHandover | null {
-  if (files.find((file) => file.path === "tessera.json") === undefined) {
-    return null;
-  }
-  let path: unknown;
-  try {
-    path = (JSON.parse(textOf("tessera.json")) as { assets?: { theme?: unknown } }).assets?.theme;
-  } catch {
-    return null;
-  }
-  if (typeof path !== "string" || files.find((file) => file.path === path) === undefined) {
+  const path = themePathOf(files, textOf);
+  if (path === null) {
     return null;
   }
   const text = textOf(path);

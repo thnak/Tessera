@@ -4,6 +4,7 @@
 
 #include "scene_canvas_inspect.hpp"
 #include "scene_canvas_patch.hpp"
+#include "scene_canvas_theme.hpp"
 #include "scene_evaluate.hpp"
 #include "scene_frame.hpp"
 #include "scene_platform.hpp"
@@ -404,12 +405,10 @@ public:
         return project_;
     }
 
-    // Stages the theme asset (`assets.theme`, stylesheet-v1 section 9.1) a `token` commit edits:
-    // its project-relative path, its bytes and the id of the active theme. The preview never
-    // compiles the asset, so the session holds the bytes only to measure a token edit's offsets in
-    // (issue #536). Without it a `token` commit is `not_token_bound`. It belongs to the session,
-    // not to an evaluation, so a re-evaluation keeps it; staging again replaces it.
-    void set_theme_asset(std::string file, std::string text, std::string theme_id);
+    // Stages the theme asset (`assets.theme`, stylesheet-v1 9.1): path, bytes, active theme id.
+    // The bytes measure a `token` commit's offsets (#536) and are applied as `Origin::Theme` with a
+    // restyle, no re-evaluation (#1182). A re-evaluation keeps it; empty text clears it.
+    ThemeStageResult set_theme_asset(std::string file, std::string text, std::string theme_id);
 
     // The patch for one style commit (issue #171, designer-protocol-v1 section 10.2): the minimal
     // edit list and the base versions, or the spec's reason there is none.
@@ -450,6 +449,7 @@ private:
     std::string theme_file_;
     std::string theme_text_;
     std::string theme_id_;
+    AppliedTheme applied_theme_;
     EvaluatedScene evaluated_;
     ui::style::CompiledStyleSheet sheet_;
     std::unique_ptr<PreviewSession> session_;

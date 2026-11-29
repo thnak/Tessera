@@ -251,14 +251,16 @@ tokens of a `*.theme.json` asset or of `:root` custom properties in a stylesheet
 and shows the section 4 contrast table per variant (the high-contrast floors apply to ids containing
 `high-contrast`). A write replaces exactly one value span, so comments, order and layout survive, and it is
 dispatched as one editor transaction (Ctrl+Z, format and diff apply). A stylesheet edit repaints the Canvas
-as a live apply; an asset edit is read at start, so it takes the restart path until the host reloads
-assets live. Node gate: `scripts/ci/studio_theme.mjs`; browser gate: `scripts/ci/workbench_theme.mjs`.
+as a live apply, and so does an edit of the asset `assets.theme` names (#1182): the canvas module applies the
+asset text as the `Theme` origin and restyles the running tree in place, with no restart and the state kept
+(`tessera_canvas_set_theme`, [`compiler-wasm.md`](../design/compiler-wasm.md) section 10.2). A theme file the config
+does not name still takes the restart path. Node gate: `scripts/ci/studio_theme.mjs`; browser gate: `scripts/ci/workbench_theme.mjs`.
 
 For a JSON asset the panel also has a seed action (#1017): a seed colour regenerates the whole file through
 `tessera_theme_gen.wasm` (`src/ui/style/theme_generate_entry.*`, the same `generate_instrument_theme` and
 `format_theme_asset` as the CLI; `designer/web/theme-seed.js`). The theme-id prefix of the open file is kept, the
 write is one editor transaction (Ctrl+Z), and a site without the module shows a sentence. Live reload of an
-edited asset in the running preview is still open in #1017.
+edited asset in the running preview is #1182 (above).
 
 ## 10. Open questions
 

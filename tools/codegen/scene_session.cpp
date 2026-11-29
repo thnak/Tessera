@@ -282,6 +282,23 @@ bool PreviewSession::set_posture(hal::FoldPosture posture) {
                        posture, layout_metrics_.insets, layout_metrics_.cutouts);
 }
 
+bool PreviewSession::set_theme(std::optional<ui::style::PreparedStyleSheet> theme) {
+    if (!built_ || !options_.prepared.has_value()) {
+        return false;
+    }
+    if (theme.has_value()) {
+        options_.prepared->set_theme(std::move(*theme));
+    } else {
+        options_.prepared->clear_theme();
+    }
+    sheet_ = options_.prepared->resolve(media_, &style_environment_);
+    if (!relayout()) {
+        return false;
+    }
+    ++cascade_generation_;
+    return true;
+}
+
 bool PreviewSession::set_viewport(float width, float height, float dpi_scale) {
     return relayout_at(width, height, dpi_scale, layout_metrics_.posture, layout_metrics_.insets,
                        layout_metrics_.cutouts);
