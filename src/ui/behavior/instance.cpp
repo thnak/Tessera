@@ -43,6 +43,11 @@ std::uint64_t hash_outputs(std::span<const OutputValue> outputs) {
                 mix(hash, static_cast<std::uint64_t>(static_cast<unsigned char>(character)));
             }
             break;
+        case OutputValue::Kind::KeyEvent:
+        case OutputValue::Kind::PointerEvent:
+            // Callback payload records, never a state output a binding reads, so only the kind
+            // above counts toward "did anything move".
+            break;
         }
     }
     return hash;
