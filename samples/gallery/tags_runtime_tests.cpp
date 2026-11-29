@@ -130,7 +130,8 @@ ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
 
 // Controls in page order: checkboxes 0-2 (terms, newsletter, locked), radios 3-5 (Free, Team,
 // Enterprise), ranges 6-9 (Volume, Brightness, Level controlled, Frozen disabled), summaries 10-11
-// (Shipping open, Returns closed).
+// (Shipping open, Returns closed), then the group-owned RadioOptions radios 12-14 (Monthly,
+// Yearly, Never; #1166).
 enum Index {
     kTerms,
     kNews,
@@ -143,7 +144,10 @@ enum Index {
     kLevel,
     kFrozen,
     kShipping,
-    kReturns
+    kReturns,
+    kMonthly,
+    kYearly,
+    kNever
 };
 
 void collect_bars(ui::Node& node, std::vector<ui::Node*>& out) {
@@ -209,16 +213,17 @@ struct Fixture {
 
 int main() {
     Fixture f;
-    check(f.controls.size() == 12, "twelve controls: " + std::to_string(f.controls.size()));
+    check(f.controls.size() == 15, "fifteen controls: " + std::to_string(f.controls.size()));
     check(f.bars.size() == 6, "six progress and meter bars: " + std::to_string(f.bars.size()));
-    if (f.controls.size() != 12 || f.bars.size() != 6) {
+    if (f.controls.size() != 15 || f.bars.size() != 6) {
         return 1;
     }
     for (std::size_t i = 0; i < f.controls.size(); ++i) {
         const std::string_view want = i < 3    ? "checkbox"
                                       : i < 6  ? "radio"
                                       : i < 10 ? "slider"
-                                               : "button";
+                                      : i < 12 ? "button"
+                                               : "radio";
         check(f.at(i).role() == want,
               "control " + std::to_string(i) + " is a " + std::string(want));
         check(aria(f.at(i), "aria-label") != "<absent>" && !aria(f.at(i), "aria-label").empty(),
@@ -296,6 +301,28 @@ int main() {
     f.router.focus_manager().request_focus(&f.at(kReturns));
     f.press(key::kEnter);
     check(aria(f.at(kReturns), "aria-expanded") == "true", "Enter opens the focused summary");
+
+    // RadioOptions (#1166): the group owns the selection (no state on the page). defaultValue 1
+    // (the first option) selects Monthly; Space on a focused radio and an arrow that lands on one
+    // move it.
+    check(aria(f.at(kMonthly), "aria-checked") == "true" &&
+              aria(f.at(kYearly), "aria-checked") == "false" &&
+              aria(f.at(kNever), "aria-checked") == "false",
+          "the group-owned radios start at defaultValue");
+    check(aria(f.at(kYearly), "aria-label") == "Yearly", "an option string is the radio's name");
+    f.router.focus_manager().request_focus(&f.at(kNever));
+    f.press(key::kSpace);
+    check(aria(f.at(kNever), "aria-checked") == "true" &&
+              aria(f.at(kMonthly), "aria-checked") == "false",
+          "Space selects Never and unselects Monthly without page state");
+    f.router.focus_manager().request_focus(&f.at(kYearly));
+    f.press(key::kSpace);
+    check(aria(f.at(kYearly), "aria-checked") == "true" &&
+              aria(f.at(kNever), "aria-checked") == "false",
+          "selecting Yearly moves the group's value");
+    f.press(key::kSpace);
+    check(aria(f.at(kYearly), "aria-checked") == "true",
+          "selecting the selected radio keeps it selected");
 
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

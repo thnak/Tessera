@@ -4371,6 +4371,22 @@ component packages/tessera-ui/RadioGroup.tsx RadioGroup
 prop packages/tessera-ui/RadioGroup.tsx RadioGroup.children
 prop packages/tessera-ui/RadioGroup.tsx RadioGroup.label
 
+component packages/tessera-ui/RadioOption.tsx RadioOption
+prop packages/tessera-ui/RadioOption.tsx RadioOption.disabled
+prop packages/tessera-ui/RadioOption.tsx RadioOption.index
+prop packages/tessera-ui/RadioOption.tsx RadioOption.label
+prop packages/tessera-ui/RadioOption.tsx RadioOption.onPick
+prop packages/tessera-ui/RadioOption.tsx RadioOption.selected
+
+component packages/tessera-ui/RadioOptions.tsx RadioOptions
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.controlled
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.defaultValue
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.disabled
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.label
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.onChange
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.options
+prop packages/tessera-ui/RadioOptions.tsx RadioOptions.value
+
 component packages/tessera-ui/Range.tsx Range
 prop packages/tessera-ui/Range.tsx Range.controlled
 prop packages/tessera-ui/Range.tsx Range.defaultValue
@@ -4483,6 +4499,7 @@ prop packages/tessera-ui/primitives/Press.tsx Press.onPress
 
 component packages/tessera-ui/primitives/Progress.tsx Progress
 prop packages/tessera-ui/primitives/Progress.tsx Progress.children
+prop packages/tessera-ui/primitives/Progress.tsx Progress.className
 prop packages/tessera-ui/primitives/Progress.tsx Progress.label
 prop packages/tessera-ui/primitives/Progress.tsx Progress.max
 prop packages/tessera-ui/primitives/Progress.tsx Progress.min

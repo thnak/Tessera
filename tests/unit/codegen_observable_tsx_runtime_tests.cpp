@@ -97,15 +97,15 @@ int main() {
     check(text_of(view, 3) == "none", "clearing the optional prints the fallback again");
 
     // #1138: a list<T> observable is a list template's source; a write re-diffs the items.
-    check(view.children().size() == 8, "the list template realized one item per element");
+    check(view.children().size() == 9, "the list template realized one item per element");
     check(text_of(view, 6) == "a" && text_of(view, 7) == "b", "items show the initial elements");
     navigator.tags().set(std::vector<std::string>{"x", "y", "z"});
     (void)scheduler.flush();
-    check(view.children().size() == 9, "a longer list adds an item");
+    check(view.children().size() == 10, "a longer list adds an item");
     check(text_of(view, 6) == "x" && text_of(view, 8) == "z", "items follow the new elements");
     navigator.tags().set(std::vector<std::string>{"y"});
     (void)scheduler.flush();
-    check(view.children().size() == 7 && text_of(view, 6) == "y", "a shorter list removes items");
+    check(view.children().size() == 8 && text_of(view, 6) == "y", "a shorter list removes items");
 
     navigator.title().set("Drafts");
     (void)scheduler.flush();
@@ -121,6 +121,21 @@ int main() {
     (void)scheduler.flush();
     check(text_of(list, 0) == "a: Sent" && text_of(list, 1) == "b: Sent",
           "a change of the observable re-renders every item");
+    navigator.title().set("Drafts");
+    (void)scheduler.flush();
+
+    // A read inside a virtual item template (#1057): the realized window shows the live value and
+    // follows a change, because the item text is emitted in the component's own member function.
+    const tessera::ui::Node& virtual_list = *view.children().back();
+    header.apply_virtual_10(0, 2);
+    check(virtual_list.children().size() == 2 && text_of(virtual_list, 0) == "a/Drafts" &&
+              text_of(virtual_list, 1) == "b/Drafts",
+          "a virtual item template reads the live observable value");
+    navigator.title().set("Sent");
+    (void)scheduler.flush();
+    header.apply_virtual_10(0, 2);
+    check(text_of(virtual_list, 0) == "a/Sent" && text_of(virtual_list, 1) == "b/Sent",
+          "a change of the observable re-renders the realized virtual items");
     navigator.title().set("Drafts");
     (void)scheduler.flush();
 

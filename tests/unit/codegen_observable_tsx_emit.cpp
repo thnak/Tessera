@@ -47,7 +47,10 @@ constexpr const char* kSource =
     "${title}`}</Text>)}</View>\n"
     "    <Text>{note ?? \"none\"}</Text><Text>{person?.name ?? \"nobody\"}</Text>\n"
     "    <Text>{person?.age}</Text>\n"
-    "    {tags.map((tag) => <Text key={tag}>{tag}</Text>)}</View>;\n"
+    "    {tags.map((tag) => <Text key={tag}>{tag}</Text>)}\n"
+    "    <VirtualList itemSize={20}>{items.map((row) => <Text "
+    "key={row}>{`${row}/${title}`}</Text>)}"
+    "</VirtualList></View>;\n"
     "}\n";
 
 } // namespace

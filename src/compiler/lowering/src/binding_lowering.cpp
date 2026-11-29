@@ -11,6 +11,7 @@
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 
+#include <cstddef>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -73,7 +74,55 @@ ir::ExprPtr default_literal(const jsx::HookParam& field) {
     return expr;
 }
 
+// One callback option (docs/specs/behavior-hooks-v1.md section 4): the name of a declared handler
+// resolves now; an inline arrow is queued and lowered after the body pass. False after reporting.
+bool lower_callback_option(HookState& state, const jsx::HookParam& field, const jsx::Expr& value,
+                           LoweredHooks& out, std::size_t arg_index, ir::BehaviorArg& arg) {
+    if (value.kind == jsx::ExprKind::Identifier) {
+        const HandlerRef* handler = out.find_handler(value.text);
+        if (handler == nullptr) {
+            fail_hook(state, "TESSERA_IR_UNRESOLVED",
+                      "`" + value.text + "` is not a declared handler of this component",
+                      value.span, "declare it with `const " + value.text + " = () => ...` first");
+            return false;
+        }
+        arg.handler = handler->id;
+        return true;
+    }
+    PendingCallback pending;
+    pending.behavior = out.behaviors.size();
+    pending.arg = arg_index;
+    pending.arrow = &value;
+    for (std::size_t i = 0; i < value.params.size() && i < field.payload.size(); ++i) {
+        pending.params.push_back(ir::Param{value.params[i], field.payload[i].type});
+    }
+    // The handler id is filled in later; a placeholder keeps the arg a callback until then.
+    arg.handler = "handler::0";
+    state.pending_callbacks.push_back(std::move(pending));
+    return true;
+}
+
 } // namespace
+
+void lower_pending_callbacks(HookState& state, LoweredHooks& out) {
+    for (const PendingCallback& pending : state.pending_callbacks) {
+        const jsx::Expr& arrow = *pending.arrow;
+        std::vector<ir::Action> actions = lower_actions(state, arrow);
+        if (state.error) {
+            return;
+        }
+        if (const std::optional<jsx::Diagnostic> violation =
+                check_callback_calls(state.context, pending.params, actions, arrow.span)) {
+            state.error = violation;
+            return;
+        }
+        const std::string id = out.add_handler(
+            pending.params, std::move(actions),
+            to_source_span(state.context.source_map, arrow.span, state.context.file));
+        out.behaviors[pending.behavior].args[pending.arg].handler = id;
+    }
+    state.pending_callbacks.clear();
+}
 
 void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {
     const HookLoweringContext& context = state.context;
@@ -251,7 +300,30 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
                 continue;
             }
             for (const jsx::HookParam& field : param.fields) {
-                ir::BehaviorArg arg;
+                if (field.kind == "handler") {
+                    ir::BehaviorArg callback_arg{};
+                    callback_arg.name = field.name;
+                    // A callback is the last field and an omitted one is not written at all (the
+                    // behavior reads no handler), so the positional arg list stays aligned.
+                    const jsx::ObjectProperty* callback = nullptr;
+                    if (info->options != nullptr) {
+                        for (const jsx::ObjectProperty& property : info->options->properties) {
+                            if (property.key == field.name && property.value != nullptr) {
+                                callback = &property;
+                            }
+                        }
+                    }
+                    if (callback != nullptr &&
+                        !lower_callback_option(state, field, *callback->value, out,
+                                               behavior.args.size(), callback_arg)) {
+                        return;
+                    }
+                    if (callback != nullptr) {
+                        behavior.args.push_back(std::move(callback_arg));
+                    }
+                    continue;
+                }
+                ir::BehaviorArg arg{};
                 arg.name = field.name;
                 const jsx::ObjectProperty* written = nullptr;
                 if (info->options != nullptr) {

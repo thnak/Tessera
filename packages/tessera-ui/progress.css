@@ -1,14 +1,22 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The ProgressBar and Meter looks (issue #1041, ADR-047 item 5): a 240 x 8 px rounded track with a fill
-   and a rest that share the width by flex-grow. A Meter colours its fill by region: good is the
+/* The ProgressBar and Meter looks (issue #1041, ADR-047 item 5; fluid width #1167): an 8 px high rounded
+   track that fills its container (width 100% down the wrapper chain) with a fill and a rest that share the width by flex-grow. A Meter colours its fill by region: good is the
    success token, warn the warning token, bad the danger token. Theme tokens only. */
+
+.tprg,
+.tmtr-box,
+.tmtr {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
 
 .tprg-track,
 .tmtr-track {
   display: flex;
   flex-direction: row;
-  width: 240px;
+  width: 100%;
   height: 8px;
   margin-bottom: var(--space-3);
   border-radius: 4px;

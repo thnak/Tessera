@@ -402,7 +402,7 @@ jobs:
 
       # The project load and save, against an in-memory folder handle: a folder and its zip are the same
       # project, every limit refuses before a byte is read, a locked file is never read, and Save notices a
-      # file that changed on disk. The browser half is `preview_browser_project_io.mjs`, run by hand.
+      # file that changed on disk. The browser half is `preview_browser_project_io.mjs`, run by `run_webgpu_browser_gates.sh`.
       - name: Project load and save (limits, locked files, conflicts)
         run: node scripts/ci/preview_project_load.mjs
 

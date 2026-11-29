@@ -86,6 +86,25 @@ std::optional<HookParam> parse_param(const Value& value, std::string_view hook,
     param.ir = string_or_empty(value.find("ir"));
     param.kind = string_or_empty(value.find("kind"));
     param.default_text = default_text(value.find("default"));
+    if (const Value* payload = value.find("payload"); payload != nullptr) {
+        const Value::Array* entries = payload->as_array();
+        if (entries == nullptr || param.kind != "handler") {
+            fail(error, ManifestError::Code::MissingParamName, std::string(hook),
+                 "`" + param.name + "` has a `payload` that is not an array on a `handler` field");
+            return std::nullopt;
+        }
+        for (const Value& entry : *entries) {
+            HookPayloadField field;
+            field.name = string_or_empty(entry.find("name"));
+            field.type = string_or_empty(entry.find("type"));
+            if (field.name.empty() || field.type.empty()) {
+                fail(error, ManifestError::Code::MissingParamName, std::string(hook),
+                     "a `payload` entry of `" + param.name + "` needs a `name` and a `type`");
+                return std::nullopt;
+            }
+            param.payload.push_back(std::move(field));
+        }
+    }
     // An `options` parameter declares its fields, which is what lets the analyzer reject an unknown
     // key and require a field with no default. A field is parsed by the same function, so a nested
     // field cannot have a shape a top-level parameter could not.
@@ -99,6 +118,14 @@ std::optional<HookParam> parse_param(const Value& value, std::string_view hook,
         for (const Value& entry : *entries) {
             std::optional<HookParam> field = parse_param(entry, hook, error);
             if (!field) {
+                return std::nullopt;
+            }
+            // A callback field is last: an omitted callback is dropped from the IR arg list, so a
+            // value field after it would shift position.
+            if (!param.fields.empty() && param.fields.back().kind == "handler" &&
+                field->kind != "handler") {
+                fail(error, ManifestError::Code::MissingParamName, std::string(hook),
+                     "a `handler` field must come after every value field of `" + param.name + "`");
                 return std::nullopt;
             }
             param.fields.push_back(std::move(*field));
