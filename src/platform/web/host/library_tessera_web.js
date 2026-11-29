@@ -10,6 +10,13 @@ mergeInto(LibraryManager.library, {
   tessera_js_has_gpu_device: function () {
     return Module.preinitializedWebGPUDevice ? 1 : 0;
   },
+  // The Wasm shell back end's OpenUrl (issue #1123). noopener,noreferrer: the opened page gets no
+  // window.opener and no referrer. With noopener the call always returns null, so a popup blocked
+  // for lack of a user gesture cannot be told from a success; the hand-off is reported as accepted.
+  tessera_js_open_url: function (urlPtr) {
+    window.open(UTF8ToString(urlPtr), '_blank', 'noopener,noreferrer');
+    return 1;
+  },
   tessera_js_wake_after: function (milliseconds) {
     Module.tesseraBridge.wakeAfter(milliseconds);
   },

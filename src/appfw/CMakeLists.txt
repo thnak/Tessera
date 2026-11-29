@@ -234,7 +234,8 @@ add_library(tessera_appfw_shell STATIC
     shell_fake.cpp
     shell_impl.cpp
     shell_impl_requests.cpp
-    shell_path.cpp)
+    shell_path.cpp
+    shell_url.cpp)
 
 target_include_directories(tessera_appfw_shell PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -276,6 +277,25 @@ if (WIN32)
         PUBLIC tessera_appfw_shell
         PRIVATE tessera_hal_clipboard comdlg32 ole32 shell32 user32)
 endif()
+
+# The Linux and Wasm OpenUrl back ends (issue #1123). Both are pure C++ over an injected launcher or
+# opener, so they build and are tested on every non-Windows lane; the only platform call is
+# `posix_spawnp` (Linux) or the `tessera_js_open_url` import (Emscripten, host/library_tessera_web.js).
+if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
+    add_library(tessera_appfw_shell_linux STATIC
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/shell_linux.cpp)
+    target_include_directories(tessera_appfw_shell_linux PUBLIC
+        ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/linux)
+    target_compile_features(tessera_appfw_shell_linux PUBLIC cxx_std_23)
+    target_link_libraries(tessera_appfw_shell_linux PUBLIC tessera_appfw_shell)
+endif()
+
+add_library(tessera_appfw_shell_web STATIC
+    ${PROJECT_SOURCE_DIR}/src/platform/web/shell_web.cpp)
+target_include_directories(tessera_appfw_shell_web PUBLIC
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/web)
+target_compile_features(tessera_appfw_shell_web PUBLIC cxx_std_23)
+target_link_libraries(tessera_appfw_shell_web PUBLIC tessera_appfw_shell)
 
 # ADR-050 layer 1 module: `tessera_appfw_permission` (issue #451, docs/specs/permissions-v1.md). A
 # separate static library for the same reason as storage, i18n, navigation, net and shell: an app that
@@ -602,6 +622,20 @@ if (TESSERA_BUILD_TESTS)
             tessera_appfw_shell_win32 tessera_runtime)
         add_test(NAME appfw_shell_win32 COMMAND appfw_shell_win32_tests)
     endif()
+
+    # The OpenUrl refusal floor and the Linux/Wasm back ends over injected launchers (issue #1123).
+    # The one real-process case spawns `/bin/true`/`/bin/false`, POSIX only.
+    add_executable(appfw_shell_open_url_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_shell_open_url_tests.cpp)
+    target_include_directories(appfw_shell_open_url_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_shell_open_url_tests PRIVATE
+        tessera_appfw_shell_web tessera_runtime)
+    if (TARGET tessera_appfw_shell_linux)
+        target_link_libraries(appfw_shell_open_url_tests PRIVATE tessera_appfw_shell_linux)
+        target_compile_definitions(appfw_shell_open_url_tests PRIVATE TESSERA_TEST_LINUX_SHELL=1)
+    endif()
+    add_test(NAME appfw_shell_open_url COMMAND appfw_shell_open_url_tests)
 
     # `LinkRouter` (issue #542): internal href through NavController, external URL through the fake
     # shell, scheme policy. Deterministic like both suites it borrows fixtures from.
