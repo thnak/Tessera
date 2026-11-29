@@ -238,6 +238,29 @@ series 2: ...` when there is more than one. Verified by `chart_surface` (two-ser
 incremental == fresh on the column rasterizer) and `chart_area_golden` (ThorVG incremental ==
 fresh over 900 steps, `multi_scrolled` golden, two runs byte-identical).
 
+### Pie and Donut (issue #1076)
+
+`PieChartRaster` fills the slices of [`chart_pie.hpp`](../../include/tessera/ui/chart/chart_pie.hpp) into a retained
+RGBA8 image through the path seam: `PieChartConfig` gives the raster size, the `inner_ratio` (0 is a
+pie, above 0 a donut), the gap, start angle and direction, a background, and one colour and optional
+name per slice (the slice count is `colors.size()`). The circle is centred and inset one pixel from the
+smaller side. There is no column ring: a pie is a function of its values, so `update(values)` redraws
+the whole image (one rasterize call per non-empty slice) when a cleaned value changed, after
+`invalidate()` and on the first call, and otherwise reports nothing. Negative, NaN and infinite values
+count as zero (compared after cleaning, so a NaN does not redraw every call); a zero-sweep slice
+draws nothing. `slice_at(point)` is the geometry's hit test on the last drawn values.
+
+`ChartSurface::make_pie(device, rasterizer, config, label)` hosts it: a slice is a series, so the surface
+has one `ChartSeriesRing` per slice and a slice's value is the newest sample of its ring, set with
+`set_value(i, v)` (an internal clock supplies the strictly increasing timestamps). Texture,
+`ChartSurfaceHost` attach, in-pass paint, device-loss restore and band uploads (always one full-width band)
+are the line chart's. `accessibility()` reads `EU: 30 (20%); US: 70 (47%); slice 3: 50 (33%)`, or
+`no data` while the values sum to zero. TSX: `PieChart` and `DonutChart`
+([`chart-components-v1.md`](chart-components-v1.md) section 5). Verified by `chart_pie_surface` (redraw
+only on change, hit test, uploads, accessibility text, failure retry, validation) and
+`chart_pie_golden` (ThorVG: exact slice colours at mid-angles, empty hole and corners, two runs
+byte-identical, `pie_donut` golden).
+
 ### Area chart (issue #1110)
 
 `LineChartConfig::fill` (optional `Rgba8`) turns the line raster into an area raster: each chunk
@@ -279,7 +302,8 @@ linked through a deferred CMake call: `tessera_rhi_vulkan` is defined by a direc
   [`chart-components-v1.md`](chart-components-v1.md) section 5); the scene paint path and
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
-- Pie/Donut: the geometry is built (`chart_pie.hpp`: slice angles with gap and direction, one closed cubic-arc `Path` per slice, even-odd, a pie is inner radius 0, and a hit test where gaps are not dead zones; verified by `chart_pie` against analytic sector areas and radius error). Still open: a raster/texture component over it, labels and the TSX part (#1076).
+- Pie/Donut: geometry (`chart_pie.hpp`), raster and surface (section 9) and the TSX boxes are built.
+  Still open: on-chart labels and a crosshair/tooltip (#1076).
 - Auto-fit y for the Line chart and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a

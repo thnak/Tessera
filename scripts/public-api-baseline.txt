@@ -2721,6 +2721,10 @@ class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaste
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineSeriesStyle
 
+header include/tessera/ui/chart/pie_chart.hpp
+class include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartRaster
+struct include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartConfig
+
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
 struct include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineConfig
@@ -4204,6 +4208,10 @@ prop packages/tessera-ui/Details.tsx Details.summary
 component packages/tessera-ui/Divider.tsx Divider
 prop packages/tessera-ui/Divider.tsx Divider.orientation
 
+component packages/tessera-ui/DonutChart.tsx DonutChart
+prop packages/tessera-ui/DonutChart.tsx DonutChart.id
+prop packages/tessera-ui/DonutChart.tsx DonutChart.label
+
 component packages/tessera-ui/EmptyState.tsx EmptyState
 prop packages/tessera-ui/EmptyState.tsx EmptyState.children
 prop packages/tessera-ui/EmptyState.tsx EmptyState.icon
@@ -4273,6 +4281,10 @@ prop packages/tessera-ui/Meter.tsx Meter.max
 prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
+
+component packages/tessera-ui/PieChart.tsx PieChart
+prop packages/tessera-ui/PieChart.tsx PieChart.id
+prop packages/tessera-ui/PieChart.tsx PieChart.label
 
 component packages/tessera-ui/ProgressBar.tsx ProgressBar
 prop packages/tessera-ui/ProgressBar.tsx ProgressBar.label

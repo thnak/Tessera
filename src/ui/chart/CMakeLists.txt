@@ -10,6 +10,7 @@ add_library(tessera_chart STATIC
     chart_raster.cpp
     chart_surface.cpp
     line_chart.cpp
+    pie_chart.cpp
     sparkline.cpp)
 
 target_include_directories(tessera_chart PUBLIC
@@ -51,6 +52,13 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(chart_surface_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(chart_surface_tests PRIVATE tessera_chart tessera_rhi_null)
     add_test(NAME chart_surface COMMAND chart_surface_tests)
+
+    # Pie and Donut raster and surface (#1076).
+    add_executable(chart_pie_surface_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_pie_surface_tests.cpp)
+    target_include_directories(chart_pie_surface_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_pie_surface_tests PRIVATE tessera_chart tessera_rhi_null)
+    add_test(NAME chart_pie_surface COMMAND chart_pie_surface_tests)
 
     # Scene hookup (#1086): draw_texture quads, accessibility-tree mapping, device-loss restore.
     add_executable(chart_surface_scene_tests
@@ -101,6 +109,17 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(chart_area_golden_tests PRIVATE
         tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
     add_test(NAME chart_area_golden COMMAND chart_area_golden_tests)
+
+    # Pie and Donut pixels (#1076): analytic colours, determinism, ThorVG golden.
+    add_executable(chart_pie_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_pie_golden_tests.cpp)
+    target_include_directories(chart_pie_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_pie_golden_tests PRIVATE
+        TESSERA_PIE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_pie")
+    target_link_libraries(chart_pie_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME chart_pie_golden COMMAND chart_pie_golden_tests)
+    set_tests_properties(chart_pie_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-pie-golden: skipped")
 
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests

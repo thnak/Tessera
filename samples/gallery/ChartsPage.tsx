@@ -5,6 +5,8 @@
 // the page holds no appearance logic.
 
 import { BarChart, Bar } from "./BarChart";
+import { DonutChart } from "./DonutChart";
+import { PieChart } from "./PieChart";
 import { AreaChart } from "./AreaChart";
 import { ChartAxisX } from "./ChartAxisX";
 import { ChartLegend, LegendItem } from "./ChartLegend";
@@ -35,6 +37,9 @@ export function ChartsPage() {
       <LineChart label="CPU load" id="cpu-chart" min={0} max={100} />
       <AreaChart label="Memory use" id="mem-chart" min={0} max={100} />
       <Sparkline label="Requests trend" id="requests-spark" />
+      <Text className="g-title">PieChart and DonutChart (surfaces, filled by ChartSurfaceHost)</Text>
+      <PieChart label="Traffic share" id="share-pie" />
+      <DonutChart label="Storage share" id="share-donut" />
     </View>
   );
 }

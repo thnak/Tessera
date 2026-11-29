@@ -26,6 +26,8 @@ set(_gallery_display
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx)
 set(_gallery_charts
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/AreaChart.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/DonutChart.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/PieChart.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/BarChart.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisX.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ChartAxisY.tsx
@@ -118,6 +120,8 @@ set(_gallery_outputs
     ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp
     ${_gallery_gen}/ChartsPage.g.hpp ${_gallery_gen}/ChartsPage.hpp ${_gallery_gen}/ChartsPage.cpp
     ${_gallery_gen}/AreaChart.g.hpp ${_gallery_gen}/AreaChart.hpp ${_gallery_gen}/AreaChart.cpp
+    ${_gallery_gen}/DonutChart.g.hpp ${_gallery_gen}/DonutChart.hpp ${_gallery_gen}/DonutChart.cpp
+    ${_gallery_gen}/PieChart.g.hpp ${_gallery_gen}/PieChart.hpp ${_gallery_gen}/PieChart.cpp
     ${_gallery_gen}/BarChart.g.hpp ${_gallery_gen}/BarChart.hpp ${_gallery_gen}/BarChart.cpp
     ${_gallery_gen}/ChartAxisX.g.hpp ${_gallery_gen}/ChartAxisX.hpp ${_gallery_gen}/ChartAxisX.cpp
     ${_gallery_gen}/ChartAxisY.g.hpp ${_gallery_gen}/ChartAxisY.hpp ${_gallery_gen}/ChartAxisY.cpp
@@ -185,6 +189,7 @@ add_custom_command(
             ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
             ${_gallery_gen}/src/ChartsPage.tsx ${_gallery_gen}/src/AreaChart.tsx ${_gallery_gen}/src/BarChart.tsx
+            ${_gallery_gen}/src/DonutChart.tsx ${_gallery_gen}/src/PieChart.tsx
             ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
@@ -543,9 +548,9 @@ if (TESSERA_BUILD_TESTS)
     foreach (_theme light dark high_contrast)
         string(REPLACE "_" "-" _theme_id "${_theme}")
         list(APPEND _gallery_cases
-            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 520")
+            "charts_${_theme}|--page charts --theme instrument-${_theme_id} --width 640 --height 900")
     endforeach ()
-    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 520")
+    list(APPEND _gallery_cases "charts_rtl|--page charts --rtl --width 640 --height 900")
     list(APPEND _gallery_cases "tags_rtl|--page tags --rtl --width 640 --height 520")
     foreach (_device notch gesture keyboard fold)
         foreach (_theme light dark)

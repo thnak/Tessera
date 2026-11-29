@@ -115,12 +115,17 @@ int main() {
     check(count_class(nodes, "tlinechart") == 1 && count_class(nodes, "tareachart") == 1 &&
               count_class(nodes, "tchart-surface") == 2 && count_class(nodes, "tspark") == 1,
           "a LineChart and an AreaChart surface box and a Sparkline box");
+    check(count_class(nodes, "tpiechart") == 1 && count_class(nodes, "tdonutchart") == 1 &&
+              count_class(nodes, "tpie-surface") == 2,
+          "a PieChart and a DonutChart surface box");
     for (const ui::Node* node : nodes) {
-        if (has_class(*node, "tchart-surface") || has_class(*node, "tspark")) {
+        if (has_class(*node, "tchart-surface") || has_class(*node, "tspark") ||
+            has_class(*node, "tpie-surface")) {
             check(node->role() == "img" && !aria(*node, "aria-label").empty(),
                   "a surface box is a named img");
             check(node->element_id() == "cpu-chart" || node->element_id() == "mem-chart" ||
-                      node->element_id() == "requests-spark",
+                      node->element_id() == "requests-spark" || node->element_id() == "share-pie" ||
+                      node->element_id() == "share-donut",
                   "the surface box carries the id the host attaches by");
         }
     }

@@ -16,6 +16,7 @@
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_series.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
+#include "tessera/ui/chart/pie_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 
 #include <cstddef>
@@ -67,6 +68,14 @@ public:
     make_area(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
               LineChartConfig config, std::size_t series_capacity, std::string label = {});
 
+    // A pie (or, with `inner_ratio` > 0, donut) of `config.colors.size()` slices (issue #1076). A
+    // slice is a series: its value is the newest sample of `series(i)`, set with set_value(), and
+    // the image redraws only when a value changed. The surface has no time axis.
+    [[nodiscard]] static std::unique_ptr<ChartSurface> make_pie(rendering::rhi::Device& device,
+                                                                path::PathRasterizer& rasterizer,
+                                                                const PieChartConfig& config,
+                                                                std::string label = {});
+
     ~ChartSurface();
     ChartSurface(const ChartSurface&) = delete;
     ChartSurface& operator=(const ChartSurface&) = delete;
@@ -83,6 +92,9 @@ public:
     [[nodiscard]] std::size_t series_count() const noexcept {
         return rings_.size();
     }
+    // Sets series `index` to a single current value by appending it on an internal clock (a pie
+    // slice's value). False for an index out of range.
+    bool set_value(std::size_t index, float value) noexcept;
 
     // Brings the raster and texture up to date with the series. Never throws: a failure is
     // reported and retried next call.
@@ -125,6 +137,7 @@ private:
     bool create_texture(rendering::rhi::Device& device) noexcept;
 
     std::vector<ChartSeriesRing> rings_;
+    double value_clock_ = 0.0;
     std::string label_;
     std::unique_ptr<Source> source_;
     std::unique_ptr<rendering::rhi::Texture> texture_;
