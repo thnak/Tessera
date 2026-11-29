@@ -34,9 +34,14 @@ constexpr Row kRows[] = {
      "<NavLink to=\"/path\" end className={(s) => s.isActive ? \"on\" : \"off\"}>text</NavLink>"},
     {kRouter, "useParams", Supported,
      "const { id } = useParams(); (destructured, the names the route's pattern declares)"},
-    {kRouter, "useOutletContext", Pending,
-     "pass the layout's data to the screens through a service or a prop; an outlet context has "
-     "no lowering yet (designed in router-shim.md decision 11, #1162)"},
+    {kRouter, "useOutletContext", Supported,
+     "const ctx = useOutletContext<Row>(); with <Outlet context={ctx} /> in the layout, ctx a "
+     "typed "
+     "const (a synthesized static context per value type)"},
+    {kRouter, "useOutlet", Pending,
+     "write <Outlet /> where the child route shows; the hook form (a value to place or test) has "
+     "no "
+     "lowering yet (#1186)"},
     {kRouter, "useLocation", Supported,
      "const { pathname, search, hash } = useLocation(); (destructured, three members only)"},
     {kRouter, "BrowserRouter", Unsupported, kRootHint},

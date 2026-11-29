@@ -22,6 +22,7 @@
 #include "form_binding.hpp"
 #include "interpolation.hpp"
 
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -65,10 +66,10 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
                            std::string& error) {
     const std::string ns = module.name;
     const std::vector<std::string> includes = component_includes(module, component);
-    bool has_props = false;
+    const std::vector<SlotContext> slot_ctx = slot_contexts(component, module);
+    bool has_props = needs_apply_props(component, instances);
     bool has_callback_props = false;
     for (const ComponentInstance& instance : instances) {
-        has_props = has_props || !instance.props.empty();
         for (const PropBinding& binding : instance.props) {
             has_callback_props = has_callback_props || binding.is_callback();
         }
@@ -112,6 +113,10 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // include cost stays down). Emitting the include here keeps every generated header
     // self-sufficient instead of relying on a transitive include.
     writer.line("#include \"tessera/ui/scene/paint_data.hpp\"");
+    if (!slot_ctx.empty()) {
+        writer.line("#include <functional>");
+        writer.line("#include <vector>");
+    }
     if (!instances.empty()) {
         writer.line("#include \"tessera/ui/scene/node_ids.hpp\"");
     }
@@ -124,7 +129,9 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // ADR-051 slice 4: a component that names a declared record includes the module's aggregate
     // struct header. A module without records emits no such file, so no existing golden gains a
     // line.
-    if (uses_record_types(component, module)) {
+    const bool slot_record =
+        std::ranges::any_of(slot_ctx, [](const SlotContext& context) { return context.record; });
+    if (uses_record_types(component, module) || slot_record) {
         writer.line("#include \"" + module.name + "_types.hpp\"");
     }
     // ADR-050 section 3.1 (AF5): a component that declares a `useService` requirement includes the
@@ -416,6 +423,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             "// Refresh the declared props of the component instances this component owns.");
         writer.line("void apply_props();");
     }
+    emit_slot_context_declarations(writer, slot_ctx);
     writer.line(
         "// A hand call: marks every cell dirty, then runs flush_update() (headless tests).");
     writer.line("void update();");

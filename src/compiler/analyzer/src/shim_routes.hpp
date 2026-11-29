@@ -32,6 +32,7 @@
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/module_ast.hpp"
 
+#include <set>
 #include <string>
 #include <string_view>
 
@@ -46,7 +47,9 @@ struct RouteLocals {
 };
 
 // `<Outlet />` of a layout component -> its `{children}` slot (issue #1118).
-void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& outlet);
+// An `<Outlet context={ctx} />` also records its value type in `context_types` (decision 11).
+void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& outlet,
+                     std::set<std::string>& context_types);
 
 void rewrite_routes(Module& module, DiagnosticSink& sink, const RouteLocals& locals);
 

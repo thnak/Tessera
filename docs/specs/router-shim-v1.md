@@ -40,8 +40,9 @@ spec and that file are the same facts and the shim tests name every row.
 | `navigate(to, { replace })` | supported | `replace` as a boolean literal, no other option | `.replace(to)` or `.push(to)` |
 | `navigate(-1)` | supported | exactly `-1`, no options | `navigate.back()` |
 | `Routes`, `Route` | supported | `<Routes>` holding `<Route path="/p" element={<X />} />`, `path` a static pattern of the app root's `RouteTable` (relative or absolute; a relative one resolves against the parent route, and at the top against `/`; absolute-under-parent when nested), `element` a JSX element; `<Route index element>` and `<Route path element>` with nested `Route` children (a layout, `path` optional) | a `Fragment` (a `View` when `Routes` is the root or sits in an expression) of `tesseraRoutePattern === "/p" && <X />` children over `useObservable(router.pattern)`; a layout shows for every pattern beneath it and receives the matching child as its children (section 4.1) |
-| `Outlet` | supported | `<Outlet />` inside an element of a layout component that declares `children: Children`; no props | the layout's `{children}` slot (section 4.1) |
-| `useOutletContext` | pending | pass the layout's data to the screens through a service or a prop | an outlet context has no lowering yet (designed in [`router-shim.md`](../design/router-shim.md) decision 11, #1170) |
+| `Outlet` | supported | `<Outlet />` inside an element of a layout component that declares `children: Children`; the one prop is `context={ctx}` (see `useOutletContext`) | the layout's `{children}` slot (section 4.1) |
+| `useOutletContext` | supported | `const ctx = useOutletContext<T>();` in a screen, with `<Outlet context={ctx} />` in the layout where `ctx` is a `const ctx: T = { ... };` of the layout body; `T` a scalar or a record of required `bool`/`int`/`float`/`string` members declared in the file that reads it | the layout's `<OutletContext_T.Provider value={...}>{children}</...>` and the screen's `useContext(OutletContext_T)` over one synthesized `createContext<T>(zero value)` per `T` (decision 11); a read under no provider sees the zero value |
+| `useOutlet` | pending | write `<Outlet />` where the child route shows | the hook form has no lowering yet (#1186) |
 | `useLocation` | supported | `const { pathname, search, hash } = useLocation();`, destructured, those three members only | `useService<RouterService>()` plus `useObservable(router.pathname)` per name |
 | `useParams` | supported | `const { id, slug: s } = useParams();`, destructured; each name is a param the route's pattern declares (strings, as in react-router) | `useService<RouterService>()` plus `useObservable(router.param("id"))` per name, a keyed observable (section 4.3) |
 | `Link` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
@@ -103,7 +104,7 @@ parent's pattern joined with its relative `path` (or its absolute `path`, which 
 parent's), an `index` route is its parent's own pattern, and a pathless layout shares its parent's
 pattern. A route with children is a layout: it lowers to `(p === "/a" || p === "/a/:id") && <Layout>
 {children}</Layout>`, shown for its own pattern (when it has a `path`) and every pattern beneath it, and
-the matching child, inside one `View` (slot content cannot be a bare conditional), is the layout element's children. `<Outlet />` in the layout component lowers to its
+each matching child is a bare conditional directly in the layout element's children (#1181; the layout's Slot must have only static siblings, #1180). `<Outlet />` in the layout component lowers to its
 `{children}` slot ([`jsx-subset-v1.md`](jsx-subset-v1.md) section on `Children`), so the layout is an
 ordinary component with `children: Children`; a pattern no row names shows nothing in the slot.
 
