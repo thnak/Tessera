@@ -9,6 +9,7 @@
 #include "tessera/hal/event_reason.hpp"
 #include "tessera/hal/geometry.hpp"
 #include "tessera/hal/refresh_rate.hpp"
+#include "tessera/hal/text_input.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window_backdrop.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
@@ -257,14 +258,6 @@ struct AccessibilityRoot {
 
 // Platform window seam. Implementations live under src/platform/<os>/ and own every OS handle;
 // this header stays OS-free so UI and rendering code can depend on it.
-// Caret rectangle of the focused text input, in logical window pixels (top-left origin).
-struct TextInputRect {
-    float x = 0.0F;
-    float y = 0.0F;
-    float width = 0.0F;
-    float height = 0.0F;
-};
-
 class Window {
 public:
     virtual ~Window() = default;
@@ -456,6 +449,10 @@ public:
     virtual void set_text_input_rect(const TextInputRect& rect) {
         (void)rect;
     }
+
+    // Text around the caret and the field's kind for input methods (issue #1095). Default: ignored.
+    virtual void set_text_input_surrounding(const TextInputSurrounding&) {}
+    virtual void set_text_input_purpose(TextInputPurpose) {}
 
     // False when the pointer shape cannot be requested at all on this platform, so a caller can
     // report the unsupported path once instead of calling set_cursor() and re-reading the metrics.

@@ -10,6 +10,7 @@
 //   * appfw_storage_executor_tests.cpp   - the executor seam and the settings entry point
 //   * appfw_storage_migration_tests.cpp  - the migration chain and load_migrated (#411)
 //   * appfw_storage_cache_tests.cpp      - the bounded LRU cache store (#411)
+//   * appfw_storage_stream_tests.cpp     - streaming reads and writes (#1047)
 //
 // Every group is deterministic: `ManualIoExecutor`, a fake `FileSystem`, no wall clock, no sleep
 // and no thread. The one real-thread case is in `appfw_storage_executor_tests.cpp` and exists only
@@ -27,6 +28,7 @@ int run_corruption_tests();
 int run_executor_tests();
 int run_migration_tests();
 int run_cache_tests();
+int run_stream_tests();
 
 } // namespace storage_test
 
@@ -37,6 +39,7 @@ int main() {
     const int executor = storage_test::run_executor_tests();
     const int migration = storage_test::run_migration_tests();
     const int cache = storage_test::run_cache_tests();
+    (void)storage_test::run_stream_tests();
     (void)migration;
     (void)cache;
     (void)atomic;

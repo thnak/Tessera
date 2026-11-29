@@ -3,22 +3,15 @@
 // Wayland window backend: xdg-shell toplevel behind hal::Window (issue #155).
 //
 // Scope of this slice: create a toplevel, follow the configure/ack handshake, report the compositor
-// owned size through WindowMetrics, normalize the documented lifecycle and resize events, expose
-// the wl_display*/wl_surface* pair the Vulkan KHR_wayland_surface path presents through, and close.
+// owned size through WindowMetrics, normalize lifecycle and resize events, expose the
+// wl_display*/wl_surface* pair Vulkan presents through, and close.
 //
 // Deliberately NOT in this slice (each is its own follow-up item):
 //  - input: pointer, keyboard, touch and the cursor shape live in window_wayland_seat.cpp. IME is
 //    window_wayland_text_input.cpp; no pointer constraints yet.
-//  - fractional scale: no wp_fractional_scale_v1 / wp_viewporter. display_refresh_hz() stays
-//    kUnknownRefreshHz and dpi_scale stays 1.0 (documented "unknown"/integer-scale answers).
-//  - server-side decorations (xdg-decoration) and popups (xdg_popup): the window is a plain
-//    xdg_toplevel; a compositor draws its own frame when it wants one.
-//  - full-screen requests: supports_fullscreen() stays false and set_fullscreen() keeps the base
-//    no-op. A compositor that puts the toplevel in fullscreen on its own is still reported through
-//    WindowMetrics::fullscreen, because that field is the resolved state, not the last request.
-//  - wl_shm: never bound. The first presented Vulkan image is the surface's buffer
-//    (VK_KHR_wayland_surface), so show()/hide() only track logical visibility; hide() unmaps with
-//    a null-buffer attach. No placeholder buffer is allocated.
+//  - fractional scale (dpi_scale stays 1.0), xdg-decoration and xdg_popup: a plain xdg_toplevel.
+//  - full-screen requests: supports_fullscreen() stays false; a compositor-initiated fullscreen is
+//    still reported through WindowMetrics::fullscreen.
 //
 // window_wayland_shell.cpp owns the xdg-shell role stack, window_wayland_dispatch.cpp the bounded
 // libwayland read loop; this file owns the hal::Window shape (metrics, events, visibility, close).
@@ -111,6 +104,13 @@ public:
     }
     void set_text_input_rect(const TextInputRect& rect) override {
         shell_.text_input().set_cursor_rect(rect.x, rect.y, rect.width, rect.height);
+    }
+    void set_text_input_surrounding(const TextInputSurrounding& surrounding) override {
+        shell_.text_input().set_surrounding(surrounding.text, surrounding.cursor,
+                                            surrounding.anchor);
+    }
+    void set_text_input_purpose(TextInputPurpose purpose) override {
+        shell_.text_input().set_purpose(purpose);
     }
 
 private:

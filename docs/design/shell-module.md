@@ -116,7 +116,17 @@ next queue drain (`set_open_url_ok(false)` makes the platform fail it). The Win3
 run an executable path or open a `file:` URL, the back end keeps its own floor under the caller's policy
 (`win32_open_url_wide`): valid UTF-8, no control character, a scheme of at least two characters (so `C:\x.exe`
 is not one), and never `file`. A refused URL completes as a failure and never reaches the shell. The launcher is
-injectable, so `appfw_shell_win32` runs without a browser. Linux, Android and Wasm remain open on #1040.
+injectable, so `appfw_shell_win32` runs without a browser. Android remains open on #1040.
+
+The Linux and Wasm back ends (#1123) share one floor, `check_open_url` (`shell_url.hpp`), run before anything
+launches: valid UTF-8, no C0/C1 control character, a scheme of two or more characters, and never
+`file:`. The Linux back end (`src/platform/linux/shell_linux.*`, target `tessera_appfw_shell_linux`)
+runs `xdg-open <url>` on the I/O executor with a 10 s bound (the process is killed and reaped past
+it), the URL being one argv element; `xdg-open` itself goes through the portal in a sandbox, so no
+D-Bus client is linked. The Wasm back end (`src/platform/web/shell_web.*`, target
+`tessera_appfw_shell_web`) calls `window.open(url, '_blank', 'noopener,noreferrer')` on the UI
+thread; with `noopener` the call returns null either way, so a popup blocker cannot be detected and
+the hand-off reports success. Both take an injected launcher, tested by `appfw_shell_open_url`.
 
 ## 6. The Win32 back end
 
@@ -147,8 +157,8 @@ Named so the next slice does not have to rediscover it:
 - **OLE drag-and-drop with a drag image** - the `WM_DROPFILES` path is the V1 mechanism; an
   `IDropTarget` would add OLE registration to every window for a drag image the engine can draw
   itself.
-- **Every non-Windows back end** - Linux/X11, macOS, Android and iOS. The seam is ready for them; the
-  contract suite is what they will be measured against.
+- **Most non-Windows back ends** - Linux and Wasm serve `OpenUrl` only (section 5.1); the Linux
+  clipboard, dialogs and drop, macOS, Android and iOS are not written. The seam is ready for them.
 - **The `useClipboard` hook and the text-editing commands** - `use-clipboard-v1.md` and
   `text-editing-v1.md` section 12 own those; they consume this service.
 

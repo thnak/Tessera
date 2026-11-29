@@ -49,6 +49,11 @@ enum class ExprKind : std::uint8_t {
     Switch,
 };
 
+struct ParamBinding {
+    std::string key;   // the member read
+    std::string local; // the name it is bound to
+};
+
 struct ObjectProperty {
     std::string key; // decoded
     bool key_is_string = false;
@@ -71,6 +76,9 @@ struct Expr {
     std::vector<std::string> template_strings;
     std::vector<ObjectProperty> properties;
     std::vector<std::string> params;
+    // `({ key, key: local }) =>`: the one destructured parameter, which then reads "{}" in
+    // `params`. Only the NavLink shim consumes it.
+    std::vector<ParamBinding> param_pattern;
     std::vector<TypePtr> param_types; // one per param; null when the parameter is untyped
     TypePtr return_type;              // optional `): T =>` annotation
     std::vector<TypePtr> type_args;

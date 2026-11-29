@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// The widgets gallery page (issue #240, ADR-047 item 10): Tabs, IconButton, Link, Chip, Banner and
+// The widgets gallery page (issue #240, ADR-047 item 10): Tabs, IconButton, Link, Chip (one removable), Banner and
 // EmptyState. The page keeps the state a caller keeps (selected tab, chip flags, counters, whether
 // the banner shows), so the controlled contract the library documents is the one the golden and the
 // runtime test exercise. The host switches theme, density and direction; the page holds no
@@ -23,6 +23,7 @@ export function WidgetsPage() {
   const [follows, setFollows] = useState<int>(0);
   const [bug, setBug] = useState<boolean>(true);
   const [idea, setIdea] = useState<boolean>(false);
+  const [tag, setTag] = useState<boolean>(true);
   const [open, setOpen] = useState<boolean>(true);
   return (
     <View className="g-page">
@@ -71,6 +72,18 @@ export function WidgetsPage() {
         <Chip label="Locked" selected={true} disabled={true} onToggle={() => setIdea(!idea)}>
           <Text>Locked</Text>
         </Chip>
+        {tag && (
+          <Chip
+            label="Tag"
+            selected={true}
+            removable={true}
+            removeLabel="Remove Tag"
+            onToggle={() => setIdea(!idea)}
+            onRemove={() => setTag(false)}
+          >
+            <Text>Tag</Text>
+          </Chip>
+        )}
       </View>
       {open && (
         <Banner

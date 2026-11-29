@@ -29,6 +29,14 @@ using tessera::hal::WindowEvent;
 using tessera::ui::InputEvent;
 using tessera::ui::InputEventType;
 
+// text-input-unstable-v3 enum values; the protocol fixes them.
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD = 0;
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER = 1;
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE = 0;
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA = 0x80;
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL = 6;
+constexpr std::uint32_t ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD = 8;
+
 int failures = 0;
 
 void expect(bool condition, const std::string& message) {
@@ -124,7 +132,7 @@ void check_enable_and_rect() {
     expect(seen.purpose == 0 && seen.hint == 0, "content type is normal text, no hint");
     expect(seen.x == 10 && seen.y == 20 && seen.width == 3 && seen.height == 19,
            "the remembered rect is replayed on enable (floor origin, ceil far edge)");
-    expect(seen.surrounding_requests == 0, "no surrounding text is sent");
+    expect(seen.surrounding_requests == 0, "no surrounding text is sent until published");
 
     f.window->set_text_input_rect({100.0F, 50.0F, 1.0F, 20.0F});
     expect(f.wait_commits(2), "a moved caret commits");
@@ -223,19 +231,106 @@ void check_commit_without_composition() {
     expect(events.size() == 1 && events[0].type == InputEventType::CompositionEnd,
            "an empty batch closes the composition");
 
-    // delete_surrounding_text is accepted and dropped (no surrounding text was ever sent).
+    // delete_surrounding_text becomes DeleteSurrounding, delivered before the same batch's commit.
     f.compositor.text_input().delete_surrounding_text(2, 1);
     f.compositor.text_input().commit_string("y");
     f.compositor.text_input().done();
-    events = f.collect(1);
-    expect(events.size() == 1 && text_of(events[0]) == "y", "delete_surrounding does not disturb");
-    expect(f.quiet(), "delete_surrounding emits nothing");
+    events = f.collect(2);
+    expect(events.size() == 2 && events[0].type == InputEventType::DeleteSurrounding &&
+               events[0].selection_start == 2 && events[0].selection_end == 1 &&
+               events[1].type == InputEventType::EditText && text_of(events[1]) == "y",
+           "delete (2 before, 1 after) precedes the commit");
+    expect(f.quiet(), "nothing else follows the delete");
 
     // A done whose serial is stale still delivers the text (dropping it would lose input).
     f.compositor.text_input().commit_string("z");
     f.compositor.text_input().done_with_serial(999);
     events = f.collect(1);
     expect(events.size() == 1 && text_of(events[0]) == "z", "a stale serial still applies");
+}
+
+void check_surrounding_and_purpose() {
+    Fixture f("surround");
+    if (f.window == nullptr) {
+        return;
+    }
+    using tessera::hal::TextInputPurpose;
+    using tessera::hal::TextInputSurrounding;
+    // Published before the focus arrives: remembered, not sent.
+    f.window->set_text_input_surrounding({"h\xC3\xA9llo", 3, 3});
+    f.compositor.text_input().enter();
+    expect(f.wait_commits(1), "enter");
+    auto seen = f.compositor.text_input().observed();
+    expect(seen.surrounding == "h\xC3\xA9llo" && seen.cursor == 3 && seen.anchor == 3,
+           "the remembered surrounding text is replayed on enable");
+    expect(seen.cause == ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER, "an app edit is cause other");
+
+    f.window->set_text_input_surrounding({"h\xC3\xA9llo", 3, 3});
+    expect(!f.pump_until([&] { return f.compositor.text_input().observed().commits >= 2; }, 20),
+           "unchanged surrounding text sends nothing");
+    f.window->set_text_input_surrounding({"h\xC3\xA9llo!", 3, 7});
+    expect(f.wait_commits(2), "a changed selection commits");
+    seen = f.compositor.text_input().observed();
+    expect(seen.surrounding == "h\xC3\xA9llo!" && seen.cursor == 3 && seen.anchor == 7,
+           "cursor and anchor are byte offsets");
+
+    // The surrounding update that follows an input-method edit is flagged as the input method's.
+    f.compositor.text_input().delete_surrounding_text(1, 0);
+    f.compositor.text_input().done();
+    expect(f.collect(1).size() == 1, "delete delivered");
+    f.window->set_text_input_surrounding({"\xC3\xA9llo!", 0, 0});
+    expect(f.wait_commits(3), "the post-delete text commits");
+    seen = f.compositor.text_input().observed();
+    expect(seen.cause == ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD, "cause is input method");
+    f.window->set_text_input_surrounding({"\xC3\xA9llo", 0, 0});
+    expect(f.wait_commits(4), "the next edit commits");
+    expect(f.compositor.text_input().observed().cause == ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER,
+           "cause returns to other");
+
+    // Content type follows the focused field.
+    f.window->set_text_input_purpose(TextInputPurpose::Password);
+    expect(f.wait_commits(5), "purpose commits");
+    seen = f.compositor.text_input().observed();
+    expect(seen.purpose == ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD &&
+               seen.hint == ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA,
+           "a password field is sensitive");
+    f.window->set_text_input_purpose(TextInputPurpose::Email);
+    expect(f.wait_commits(6), "purpose change commits");
+    seen = f.compositor.text_input().observed();
+    expect(seen.purpose == ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL &&
+               seen.hint == ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE,
+           "email purpose, no hint");
+
+    // Focus loss and return replays text and purpose (enable resets compositor-side state).
+    const int before = f.compositor.text_input().observed().surrounding_requests;
+    f.compositor.text_input().leave();
+    expect(f.wait_commits(7), "leave");
+    f.compositor.text_input().enter();
+    expect(f.wait_commits(8), "re-enter");
+    seen = f.compositor.text_input().observed();
+    expect(seen.surrounding_requests == before + 1 && seen.surrounding == "\xC3\xA9llo" &&
+               seen.purpose == ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL,
+           "re-enable replays surrounding text and purpose");
+}
+
+void check_surrounding_is_bounded() {
+    Fixture f("bounded");
+    if (f.window == nullptr) {
+        return;
+    }
+    f.compositor.text_input().enter();
+    expect(f.wait_commits(1), "enter");
+    std::string text;
+    for (int index = 0; index < 2000; ++index) {
+        text += "\xE4\xBD\xA0"; // 6000 bytes of three-byte characters
+    }
+    f.window->set_text_input_surrounding({text, 3000, 3000});
+    expect(f.wait_commits(2), "oversized surrounding text still commits");
+    const auto seen = f.compositor.text_input().observed();
+    expect(!seen.surrounding.empty() && seen.surrounding.size() <= 4000 &&
+               seen.surrounding.size() % 3 == 0,
+           "cut to at most 4000 bytes on a character boundary");
+    expect(seen.cursor == 1998 && seen.anchor == 1998, "cursor is relative to the window");
 }
 
 void check_long_commit_is_split() {
@@ -300,6 +395,8 @@ int main() {
     check_enable_and_rect();
     check_composition();
     check_commit_without_composition();
+    check_surrounding_and_purpose();
+    check_surrounding_is_bounded();
     check_long_commit_is_split();
     check_leave_ends_composition();
     check_no_queue_is_safe();
