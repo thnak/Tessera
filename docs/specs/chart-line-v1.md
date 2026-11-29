@@ -243,7 +243,8 @@ construction validation.
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
 - Pie/Donut: the geometry is built (`chart_pie.hpp`: slice angles with gap and direction, one closed cubic-arc `Path` per slice, even-odd, a pie is inner radius 0, and a hit test where gaps are not dead zones; verified by `chart_pie` against analytic sector areas and radius error). Still open: a raster/texture component over it, labels and the TSX part (#1076).
-- Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
+- Probing (`chart_probe.hpp`, #1128, verified by `chart_probe`): `probe_nearest_sample` maps a plot-space pointer to the nearest finite sample and the pixel the raster drew it at (crosshair/tooltip anchor, optional max distance), `pie_label_anchor` gives a slice's label point, and `fit_value_range` computes an auto-fit y domain (padding, minimum span) to feed `set_value_range`. Still open: the crosshair/tooltip overlay and pie legend as drawn parts, and wiring auto-fit into `ChartSurface`.
+- Multi-series sharing one raster, and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a
   last-value-exact line end.

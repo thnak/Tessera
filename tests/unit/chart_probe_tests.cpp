@@ -50,8 +50,9 @@ bool nearest_sample() {
                  "left_column shifts pointer and result");
     ok &= expect(!probe_nearest_sample(f.ring, f.columns, f.y_map, 0, {20.0f, 90.0f}, 5.0f),
                  "a max distance rejects a far pointer");
-    ok &= expect(probe_nearest_sample(f.ring, f.columns, f.y_map, 0, {20.0f, 3.0f}, 5.0f),
-                 "and accepts a near one");
+    ok &=
+        expect(probe_nearest_sample(f.ring, f.columns, f.y_map, 0, {20.0f, 3.0f}, 5.0f).has_value(),
+               "and accepts a near one");
     ChartSeriesRing empty(4);
     ok &= expect(!probe_nearest_sample(empty, f.columns, f.y_map, 0, {0.0f, 0.0f}),
                  "empty ring has no hit");
