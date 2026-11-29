@@ -75,13 +75,6 @@ bool PlanWalk::validate_template_node(const ir::Node& node, bool is_template_roo
                                ") is deferred: a per-item edit controller needs per-item runtime "
                                "storage");
     }
-    if (node.kind == ir::NodeKind::Component && current_list < plan.lists.size() &&
-        plan.lists[current_list].is_virtual) {
-        return fail(error,
-                    "a component instance (`" + node.id +
-                        "`) inside a virtual item template is deferred; use an eager list or "
-                        "wrap the list in an element");
-    }
     if (node.condition && current_list < plan.lists.size() && plan.lists[current_list].is_virtual) {
         // A virtual collection recycles item records by absolute index, so per-item presence inside
         // its template needs the presence state machine (element-transitions-v1, post-V1).
@@ -323,8 +316,9 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         // Composition itself is emitted elsewhere. A conditional instance rides the branch-slot
         // path like any other conditional child (docs/design/compiler-node-state.md section 2); an
         // instance inside a template is owned by the item record (section 3). A `Component` node
-        // that *carries* the loop is the template root, not a nested list.
-        if (node.loop && in_template) {
+        // that *carries* the loop is the template root, not a nested list (a virtual item
+        // template is walked in template mode already, so its root is told apart by the flag).
+        if (node.loop && in_template && !is_virtual_template_root) {
             return fail(error, "a nested list template (`" + node.id +
                                    "`) is deferred (#1191); v1 generates one list level per "
                                    "template. Move the inner list into an element outside the "

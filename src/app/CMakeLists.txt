@@ -89,6 +89,9 @@ target_link_libraries(tessera_app PUBLIC
     tessera_scale
     tessera_style
     tessera_scene
+    # A generated VirtualList uses `ItemGeometry` (and the host realizes its rows after layout), so
+    # every app target links the geometry runtime instead of each app adding it (issue #1218).
+    tessera_virtual
     # The window size classes and the environment consumer set (issue #692).
     tessera_responsive
     tessera_runtime)

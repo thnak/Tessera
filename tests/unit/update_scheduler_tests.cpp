@@ -274,7 +274,48 @@ bool reduced_motion_reaches_tickets() {
     return ok;
 }
 
+// sync_layout() (issue #1218): runs only tickets with a sync hook, in attach order, reports whether
+// any window changed, and skips a detached ticket.
+bool sync_layout_runs_sync_hooks() {
+    struct Syncer {
+        UpdateTicket ticket;
+        int calls = 0;
+        bool changed = false;
+    };
+    const auto make = [](Syncer& syncer) {
+        syncer.ticket.context = &syncer;
+        syncer.ticket.sync = [](void* context) {
+            auto* self = static_cast<Syncer*>(context);
+            ++self->calls;
+            return self->changed;
+        };
+    };
+    UpdateScheduler scheduler;
+    Syncer first;
+    Syncer second;
+    make(first);
+    make(second);
+    UpdateTicket plain;
+    scheduler.attach(plain);
+    scheduler.attach(first.ticket);
+    scheduler.attach(second.ticket);
+
+    bool ok = expect(!scheduler.sync_layout(), "no window changed: false");
+    ok = expect(first.calls == 1 && second.calls == 1, "every hook ran once") && ok;
+    second.changed = true;
+    ok = expect(scheduler.sync_layout(), "one changed window reports true") && ok;
+    ok = expect(first.calls == 2 && second.calls == 2, "a true result does not skip later hooks") &&
+         ok;
+    scheduler.detach(second.ticket);
+    ok = expect(!scheduler.sync_layout() && second.calls == 2, "a detached ticket is not synced") &&
+         ok;
+    return ok;
+}
+
 int main() {
+    if (!sync_layout_runs_sync_hooks()) {
+        return 10;
+    }
     if (!reduced_motion_reaches_tickets()) {
         return 8;
     }

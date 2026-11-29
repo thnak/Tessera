@@ -245,6 +245,17 @@ void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::s
 // True when the plan owns at least one per-item component instance.
 [[nodiscard]] bool plan_has_item_instances(const DynamicPlan& plan);
 
+// Emits the teardown of the item records a reconcile dropped (`tessera_old_items` slots not marked
+// in `tessera_reused`): unmount, behavior detach and scheduler detach of their component
+// instances before the subtree dies. Shared by the eager and the virtual reconcile; emits nothing
+// for a template without component instances.
+void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
+                        const std::vector<ComponentInstance>& instances);
+
+// True when the plan holds a VirtualList/VirtualGrid collection: the component then gets a
+// `sync_virtual_lists()` the host's UpdateScheduler calls after layout (issue #1218).
+[[nodiscard]] bool plan_has_virtual_lists(const DynamicPlan& plan);
+
 // The generated member name for one conditional branch slot (`branch_7_owned_`).
 [[nodiscard]] std::string branch_member(unsigned ordinal, std::string_view suffix);
 

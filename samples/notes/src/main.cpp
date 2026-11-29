@@ -199,7 +199,6 @@ int main(int argc, char** argv) {
             app_root.router().push(route);
         }
         (void)scheduler.flush();
-        app.child_3().sync_rows(root);
         tessera::app::CaptureOptions shot;
         shot.width = options.width;
         shot.height = options.height;
@@ -236,7 +235,6 @@ int main(int argc, char** argv) {
     }
     app_root.router().push(route);
     (void)scheduler.flush();
-    app.child_3().sync_rows(root);
 
     // Persistence: Storage runs its file work on a worker; the completion queue hands each result
     // back to the UI thread, where the window loop drains it every tick.
@@ -280,13 +278,11 @@ int main(int argc, char** argv) {
             state.root->locale().change_language(prefs.lang);
         },
         &applied);
-    // What bind_behaviors does (attach the hotkeys of the tree, run their handlers on each input
-    // batch) plus the one thing a VirtualList needs from the host: after every batch and whenever
-    // the rows change, realize the rows that fit the viewport.
+    // What bind_behaviors does: attach the hotkeys of the tree and run their handlers on each input
+    // batch. The VirtualList rows need nothing from this app: the window host realizes them after
+    // layout (issue #1218).
     struct Binding {
         notes::App* app;
-        tessera::ui::Node* root;
-        tessera::app::WindowHost* host;
         static void on_input(void* user, tessera::ui::InputRouter&,
                              std::span<const tessera::ui::BindingId> fired) {
             auto& self = *static_cast<Binding*>(user);
@@ -294,16 +290,10 @@ int main(int argc, char** argv) {
                 (void)tessera::ui::dispatch_behavior_accelerator_of(*self.app, id);
             }
             tessera::ui::refresh_behaviors_of(*self.app);
-            self.app->child_3().sync_rows(*self.root);
         }
-        static void on_rows(void* user, const std::vector<notes::Note>&) {
-            auto& self = *static_cast<Binding*>(user);
-            self.app->child_3().sync_rows(*self.root);
-        }
-    } binding{&app, &root, &host};
+    } binding{&app};
     tessera::ui::attach_behaviors_of(app, host.input_router());
     host.set_input_hook(&Binding::on_input, &binding);
-    const auto rows = app_root.notes().items().subscribe(&Binding::on_rows, &binding);
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(frames));
     std::cout << "notes: frames=" << stats.frames << " presented=" << stats.presented << "\n";
     host.set_input_hook(nullptr);

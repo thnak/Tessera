@@ -30,7 +30,7 @@ cmake --build --preset dev
 1. Declare the data as a service (`services.json`) and keep the rules in C++; TSX reads observables.
 2. Build the composition root once and hand its `ServiceContext` to the generated root.
 3. Put every `useHotkeys` on the root component (see #1217) and guard by route in the service.
-4. Drive virtual lists from the host (see #1218).
+4. Let the host drive virtual lists: the window driver and `TestApp` realize the rows after layout (#1218), and a row can be a component (#1219).
 5. Persist through `Storage`; deliver results with the completion queue.
 6. Test with `TestApp` and capture goldens from lavapipe only, never by hand.
 
@@ -42,8 +42,10 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | --- | --- |
 | Child components never receive the `ServiceContext` (the sample attaches each child by hand) | [#1216](https://github.com/thnak/Tessera/issues/1216) |
 | `useHotkeys` in a child component never fires | [#1217](https://github.com/thnak/Tessera/issues/1217) |
-| `VirtualList` is not driven by the host or `TestApp`; `tessera_app_window` does not link `tessera_virtual` | [#1218](https://github.com/thnak/Tessera/issues/1218) |
-| `VirtualList` rows cannot be interactive or carry per-item state | [#1219](https://github.com/thnak/Tessera/issues/1219) |
+| A handler or callback prop in a list item template cannot read a loop record (the sample passes the row id) | [#1239](https://github.com/thnak/Tessera/issues/1239) |
+| A list item template cannot take a dynamic `className`, `aria-label` or `id` (the sample prints a marker) | [#1240](https://github.com/thnak/Tessera/issues/1240) |
+| Automation ids repeat across list rows that hold a component instance (the sample taps by bounds) | [#1241](https://github.com/thnak/Tessera/issues/1241) |
+| A service call cannot take an event payload (`e.value`) | [#1221](https://github.com/thnak/Tessera/issues/1221) |
 | Handler argument papercuts (template literal, ternary, `boolean` vs `bool`) | [#1222](https://github.com/thnak/Tessera/issues/1222) |
 | Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
 | Multi-component layout: developer classes live in `--out`, host boxes need `display: contents` | [#1224](https://github.com/thnak/Tessera/issues/1224) |
@@ -51,6 +53,10 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | No runtime loader or generator for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
 | Library `TextField` string payload | [#1091](https://github.com/thnak/Tessera/issues/1091) |
+
+Fixed since: the window host and `TestApp` drive `VirtualList` (the generated `sync_virtual_lists()`
+is an `UpdateTicket::sync` hook the host calls after layout, and `tessera_app` links `tessera_virtual`,
+#1218); a `VirtualList` item template takes a component instance (#1219).
 
 Fixed directly while building the sample:
 
@@ -66,6 +72,6 @@ Fixed directly while building the sample:
 
 ## What a complete-app author still cannot do
 
-- Make list rows interactive, or give them a dynamic class (#1219); selection is keyboard-driven.
+- Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240); a row is a component with an id callback, and the selection marker is a character.
 - Use hotkeys, services or `t()` in nested components without the manual attach (#1216, #1217).
 - Load a locale or persist a store without hand-written glue (#1226, #1227).

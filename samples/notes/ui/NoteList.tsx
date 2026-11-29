@@ -5,15 +5,15 @@
 // service (`search`, through a native handler: a service call cannot take an event payload) and to
 // the store, which remembers it across launches.
 //
-// A virtual item template cannot hold a component or a handler that reads the item (both are
-// deferred in codegen), so a row cannot be clicked. The list is driven from the keyboard instead:
-// Up and Down move the selection (the `marker`), Enter opens it, and the Open button does the same
-// (the chords are declared on the root, ui/App.tsx).
+// A row is a NoteRow component (ui/NoteRow.tsx), so the pointer opens a note: its `onOpen` callback
+// gets the row's id. The keyboard works too: Up and Down move the selection (the `marker`), Enter
+// opens it, and the Open button does the same (the chords are declared on the root, ui/App.tsx).
 
 import { TextChangeEvent, useService, useObservable } from "tessera";
 import { Note } from "./note";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
+import { NoteRow } from "./NoteRow";
 import { useNotesUi } from "./store";
 
 export function NoteList() {
@@ -44,11 +44,14 @@ export function NoteList() {
       {count === 0 && <Text className="empty">{t("list.empty")}</Text>}
       <VirtualList className="rows" itemSize={56} gap={6}>
         {items.map((n) => (
-          <View key={n.id} className="row" role="listitem">
-            <Text className="row-mark">{n.marker}</Text>
-            <Text className="row-title">{n.title}</Text>
-            <Text className="row-meta">{n.updated}</Text>
-          </View>
+          <NoteRow
+            key={n.id}
+            noteId={n.id}
+            title={n.title}
+            updated={n.updated}
+            marker={n.marker}
+            onOpen={(id: int) => notes.open(id)}
+          />
         ))}
       </VirtualList>
     </View>

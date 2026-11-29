@@ -243,6 +243,56 @@ bool collect_virtual_events(const ir::Component& component,
     return true;
 }
 
+void emit_virtual_sync(CppWriter& writer, const ir::Component& component, const DynamicPlan& plan) {
+    if (!plan_has_virtual_lists(plan)) {
+        return;
+    }
+    writer.open("bool " + component.name + "::sync_virtual_lists()");
+    writer.line("bool tessera_changed = false;");
+    for (const ListTemplate& list : plan.lists) {
+        if (!list.is_virtual) {
+            continue;
+        }
+        const std::string table = item_table_prefix(list);
+        const std::string ordinal = std::to_string(list.container_ordinal);
+        const std::string base = "virtual_" + ordinal + "_";
+        writer.open("if (" + table + "_ != nullptr)");
+        writer.line("const bool tessera_h = " + base + "horizontal_;");
+        writer.line("float tessera_scroll = tessera_h ? " + table + "_->scroll_x() : " + table +
+                    "_->scroll_y();");
+        writer.line("const float tessera_viewport =");
+        writer.line("    tessera_h ? " + table + "_->bounds().width : " + table +
+                    "_->bounds().height;");
+        writer.open("if (virtual_sync_stale_ || tessera_scroll != " + base +
+                    "sync_scroll_ || tessera_viewport != " + base + "sync_viewport_)");
+        writer.line("const std::size_t tessera_first = " + table + "_first_;");
+        writer.line("const std::size_t tessera_count = " + table + "_count_;");
+        writer.line("const std::uint64_t tessera_order = " + table + "_order_hash_;");
+        writer.line("const float tessera_before = tessera_scroll;");
+        writer.line("(void)scroll_virtual_" + ordinal + "(tessera_scroll, tessera_viewport);");
+        writer.open("if (tessera_scroll != tessera_before)");
+        writer.line(
+            "// A re-anchor moved the offset: write it back so the scroll container agrees.");
+        writer.line(table + "_->set_scroll_offset(tessera_h ? tessera_scroll : " + table +
+                    "_->scroll_x(),");
+        writer.line("    tessera_h ? " + table + "_->scroll_y() : tessera_scroll);");
+        writer.close("");
+        writer.line(base + "sync_scroll_ = tessera_h ? " + table + "_->scroll_x() : " + table +
+                    "_->scroll_y();");
+        writer.line(base + "sync_viewport_ = tessera_viewport;");
+        writer.line("tessera_changed = tessera_changed || tessera_first != " + table +
+                    "_first_ || tessera_count != " + table + "_count_ ||");
+        writer.line("    tessera_order != " + table + "_order_hash_;");
+        writer.close("");
+        writer.close("");
+    }
+    writer.line("// A window that changed leaves new rows whose measures the next pass refines.");
+    writer.line("virtual_sync_stale_ = tessera_changed;");
+    writer.line("return tessera_changed;");
+    writer.close("");
+    writer.line("");
+}
+
 bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
                          const ListTemplate& collection, std::string& error) {
     const ir::Node& node = *collection.container;

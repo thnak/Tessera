@@ -59,6 +59,12 @@ and handed over as `build(host, std::move(slot_<ordinal>))`: the nodes belong to
 variables read in them land in the item's text sites. A size-observing callee, forms and refs inside a
 template are rejected loudly (deferred), matching section 6.
 
+A **virtual item template** (`VirtualList`/`VirtualGrid`, #1219) holds instances the same way: the item
+record of the realized window owns them (`virtual_<n>_items_`), `apply_virtual_<n>()` moves a reused
+record, and a record that leaves the window is unmounted and detached from the scheduler and the
+behavior router before its subtree dies (the shared `emit_item_teardown`). The scheduler and
+behavior teardown loops walk the virtual table of such a collection like an eager list's.
+
 A **conditional directly in slot content** (`<Frame>{open && <Text/>}</Frame>`, #1171), for a static
 or a per-item instance, is a branch slot of the caller, not an entry of the slot vector. The callee
 only reparents the nodes it is given, so it also records where it placed its Slot

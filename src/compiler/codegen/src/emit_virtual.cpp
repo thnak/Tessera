@@ -68,7 +68,7 @@ std::string item_table_prefix(const ListTemplate& list) {
 
 bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
                         std::span<const ir::RecordType> records, const ListTemplate& collection,
-                        std::string& error) {
+                        const std::vector<ComponentInstance>& instances, std::string& error) {
     const std::string ordinal = std::to_string(collection.ordinal);
     const std::string container_ordinal = std::to_string(collection.container_ordinal);
     const std::string table = item_table_prefix(collection);
@@ -163,7 +163,11 @@ bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
     writer.open("if (tessera_match != tessera_old_count)");
     writer.line("// Reuse: the subtree, its text pointers and its content hash move to the new "
                 "slot.");
-    writer.line("tessera_next_items[tessera_next] = tessera_old_items[tessera_match];");
+    // A record that owns component instances (unique_ptr members) moves; a plain one copies.
+    writer.line(std::string("tessera_next_items[tessera_next] = ") +
+                (collection.instance_ordinals.empty()
+                     ? "tessera_old_items[tessera_match];"
+                     : "std::move(tessera_old_items[tessera_match]);"));
     writer.line("tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];");
     writer.line("tessera_next_set[tessera_next] = tessera_old_set[tessera_match];");
     writer.line(table + "_->insert_child(tessera_next, "
@@ -184,6 +188,7 @@ bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
     writer.line("tessera_next_keys[tessera_next] = std::move(tessera_key);");
     writer.line("++tessera_next;");
     writer.close("");
+    emit_item_teardown(writer, collection, instances);
     writer.line("// Publish the new window; vector sizes track the live count, so no stale slot "
                 "can match a removed key.");
     writer.line(table + "_items_ = std::move(tessera_next_items);");

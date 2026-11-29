@@ -308,30 +308,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("tessera_next_keys[tessera_next] = std::move(tessera_key);");
     writer.line("++tessera_next;");
     writer.close("");
-    // A removed key drops its record: unmount its component instances (cleanups) and leave the
-    // owner's scheduler before the subtree dies (docs/design/compiler-node-state.md section 3).
-    if (!list.instance_ordinals.empty()) {
-        writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
-                    "++tessera_slot)");
-        writer.open("if (tessera_reused[tessera_slot])");
-        writer.line("continue;");
-        writer.close("");
-        for (const unsigned instance_ordinal : list.instance_ordinals) {
-            const std::string field =
-                "tessera_old_items[tessera_slot].child_" + std::to_string(instance_ordinal);
-            writer.open("if (" + field + " != nullptr)");
-            if (instance_has_behaviors(instances, instance_ordinal)) {
-                writer.line("if (behavior_router_ != nullptr) { " + field +
-                            "->detach_behaviors(); }");
-            }
-            writer.line("if (mounted_) { " + field + "->unmount(); }");
-            writer.line("if (scheduler_ != nullptr) { " + field +
-                        "->detach_scheduler(*scheduler_); "
-                        "}");
-            writer.close("");
-        }
-        writer.close("");
-    }
+    emit_item_teardown(writer, list, instances);
     writer.line("// Publish the new table; vector sizes track the live count, so no stale slot "
                 "can match a removed key.");
     writer.line("list_" + ordinal + "_items_ = std::move(tessera_next_items);");
@@ -373,7 +350,7 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
             return false;
         }
         if (list.is_virtual) {
-            if (!emit_apply_virtual(writer, component, module.types, list, error)) {
+            if (!emit_apply_virtual(writer, component, module.types, list, instances, error)) {
                 return false;
             }
             emit_update_virtual_geometry(writer, component, list);
@@ -386,6 +363,7 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
             return false;
         }
     }
+    emit_virtual_sync(writer, component, plan);
     return true;
 }
 
@@ -411,6 +389,15 @@ bool emit_dynamic_sources(CppWriter& writer, const ir::Component& component,
                              dynamic_metadata, controlled_inputs, instances, error);
 }
 
+bool plan_has_virtual_lists(const DynamicPlan& plan) {
+    for (const ListTemplate& list : plan.lists) {
+        if (list.is_virtual) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool plan_has_item_instances(const DynamicPlan& plan) {
     for (const ListTemplate& list : plan.lists) {
         if (!list.instance_ordinals.empty()) {
@@ -429,11 +416,39 @@ bool instance_has_behaviors(const std::vector<ComponentInstance>& instances, uns
     return false;
 }
 
+void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
+                        const std::vector<ComponentInstance>& instances) {
+    // A removed key drops its record: unmount its component instances (cleanups) and leave the
+    // owner's scheduler before the subtree dies (docs/design/compiler-node-state.md section 3).
+    if (list.instance_ordinals.empty()) {
+        return;
+    }
+    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                "++tessera_slot)");
+    writer.open("if (tessera_reused[tessera_slot])");
+    writer.line("continue;");
+    writer.close("");
+    for (const unsigned instance_ordinal : list.instance_ordinals) {
+        const std::string field =
+            "tessera_old_items[tessera_slot].child_" + std::to_string(instance_ordinal);
+        writer.open("if (" + field + " != nullptr)");
+        if (instance_has_behaviors(instances, instance_ordinal)) {
+            writer.line("if (behavior_router_ != nullptr) { " + field + "->detach_behaviors(); }");
+        }
+        writer.line("if (mounted_) { " + field + "->unmount(); }");
+        writer.line("if (scheduler_ != nullptr) { " + field +
+                    "->detach_scheduler(*scheduler_); "
+                    "}");
+        writer.close("");
+    }
+    writer.close("");
+}
+
 void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::string_view method,
                               std::string_view argument, bool reverse,
                               const std::vector<ComponentInstance>* only_behaviors) {
     for (const ListTemplate& list : plan.lists) {
-        const std::string table = "list_" + std::to_string(list.ordinal) + "_items_";
+        const std::string table = item_table_prefix(list) + "_items_";
         for (const unsigned ordinal : list.instance_ordinals) {
             if (only_behaviors != nullptr && !instance_has_behaviors(*only_behaviors, ordinal)) {
                 continue;
