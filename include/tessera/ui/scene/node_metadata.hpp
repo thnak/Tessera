@@ -46,6 +46,9 @@ inline constexpr std::size_t kMaxMetadataBytes = 256;
 inline constexpr std::size_t kMaxAriaPairs = 16;
 inline constexpr std::size_t kMaxAriaNameBytes = 32;
 inline constexpr std::size_t kMaxAriaValueBytes = 128;
+// `aria-href` (the lowering of `a href`) is a URL a click navigates to, so a truncated value would
+// go somewhere else. It is the one pair with a longer cap, equal to `kMaxShellUrlBytes`.
+inline constexpr std::size_t kMaxAriaHrefBytes = 2048;
 inline constexpr std::size_t kMaxInlineStyleDeclarations = 16;
 inline constexpr std::size_t kMaxInlineStyleNameBytes = 64;
 inline constexpr std::size_t kMaxInlineStyleValueBytes = 256;

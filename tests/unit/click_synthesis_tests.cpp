@@ -361,6 +361,39 @@ bool click_at(InputRouter& router, Node& root, float x, float y) {
     return true;
 }
 
+// An inline span is a child scene node with its own run bounds (issue #1039): a click on the run
+// resolves to the span, and the default action follows its aria-href or forwards its aria-for.
+bool span_links_and_labels() {
+    LinkScene scene;
+    Node& paragraph = scene.add(20, 200, 10, "Text");
+    auto link_span = std::make_unique<Node>(21);
+    link_span->set_element_kind("Text");
+    link_span->set_role("link");
+    const std::string long_href = "https://example.com/" + std::string(300, 'a');
+    link_span->set_aria("aria-href", long_href);
+    link_span->set_span_bounds({210, 10, 20, 20});
+    paragraph.add_child(std::move(link_span));
+    auto label_span = std::make_unique<Node>(22);
+    label_span->set_element_kind("Text");
+    label_span->set_aria("aria-for", "agree");
+    label_span->set_span_bounds({240, 10, 20, 20});
+    paragraph.add_child(std::move(label_span));
+
+    InputRouter router;
+    router.focus_manager().set_root(scene.root);
+    router.set_link_handler(
+        [&scene](Node&, std::string_view href) { scene.followed.emplace_back(href); });
+    click_at(router, scene.root, 215, 20);
+    if (!expect(scene.followed.size() == 1 && scene.followed[0].size() == long_href.size(),
+                "a click on a link span follows its href without truncation")) {
+        return false;
+    }
+    click_at(router, scene.root, 245, 20);
+    return expect(router.focus_manager().focused() == scene.checkbox &&
+                      scene.checkbox_clicks.clicks == 1,
+                  "a label span focuses and activates its control");
+}
+
 bool links_and_labels() {
     LinkScene scene;
     InputRouter router;
@@ -440,6 +473,9 @@ int main() {
     }
     if (!links_and_labels()) {
         return 4;
+    }
+    if (!span_links_and_labels()) {
+        return 5;
     }
     std::cout << "click_synthesis: ok\n";
     return 0;

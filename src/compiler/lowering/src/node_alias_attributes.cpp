@@ -88,18 +88,22 @@ bool lower_link_reference(NodeState& state, const ElementInfo& element, std::str
         put_prop(node, target, std::move(lowered));
         return true;
     }
-    constexpr std::size_t kMaxBytes = 128; // ui::kMaxAriaValueBytes
-    if (!text || text->empty() || text->size() > kMaxBytes) {
+    // ui::kMaxAriaValueBytes for an id, ui::kMaxAriaHrefBytes (the shell URL cap) for a URL.
+    const std::size_t max_bytes = target == "aria-href" ? 2048 : 128;
+    if (!text || text->empty() || text->size() > max_bytes) {
         fail_node(state, "TESSERA_IR_UNSUPPORTED",
                   "`" + std::string(attribute.name) + "` on `<" + std::string(element.alias_tag) +
-                      ">` takes a non-empty string literal of at most 128 bytes",
+                      ">` takes a non-empty string literal of at most " +
+                      std::to_string(max_bytes) + " bytes",
                   attribute.span,
                   target == "aria-href" ? "write an absolute route path (`/settings`) or a URL"
                                         : "write the id of the control");
         return false;
     }
     put_prop(node, target, ir::make_literal(std::move(*text)));
-    if (target == "aria-href" && node.props.find("tabIndex") == node.props.end()) {
+    // A span has no focus order (html-aliases.md section 3.6), so only a node is a Tab stop.
+    if (target == "aria-href" && state.span_depth == 0 &&
+        node.props.find("tabIndex") == node.props.end()) {
         put_prop(node, "tabIndex", ir::make_literal(std::int64_t{0}));
     }
     return true;

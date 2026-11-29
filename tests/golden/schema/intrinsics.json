@@ -271,7 +271,7 @@
         {
           "kind": "rename",
           "name": "href",
-          "note": "a static string of at most 128 bytes",
+          "note": "a static string of at most 2048 bytes",
           "rename": "aria-href"
         },
         {
@@ -1491,7 +1491,7 @@
         "ErrorBoundary",
         "Suspense"
       ],
-      "note": "where a link goes: an absolute route path or a URL; `a href` is rewritten to it (a static string of at most 128 bytes)",
+      "note": "where a link goes: an absolute route path or a URL; `a href` is rewritten to it (a static string of at most 2048 bytes)",
       "type": "string",
       "value": "expr"
     },
