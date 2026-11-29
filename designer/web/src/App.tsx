@@ -50,6 +50,9 @@ import { useTheme } from "./page-theme";
 import { useProjectProblems } from "./page-project-problems";
 import { useAnalysisHub } from "./page-analysis";
 import { WorkbenchSurface } from "./page-workbench";
+import { ActivityBar } from "./regions/ActivityBar";
+import { PANELS } from "./workbench/layout";
+import { sideBarGroup, sideBarOpen } from "./workbench/store";
 import { WorkbenchChrome } from "./regions/WorkbenchChrome";
 import { useWorkbench as useCommands } from "./page-commands";
 import { useEditRouting } from "./page-edit-routing";
@@ -475,6 +478,23 @@ export function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectIo.state.choices]);
 
+  const showView = (panelId: string): void => {
+    const group = sideBarGroup(workbench.layout);
+    if (group !== null && workbench.layout.collapsed.includes(group)) {
+      workbench.dispatch({ kind: "collapse", groupId: group, collapsed: false });
+    }
+    workbench.dispatch({ kind: "activate", panelId });
+  };
+  const activityBar = (
+    <ActivityBar
+      layout={workbench.layout}
+      defs={PANELS}
+      open={sideBarOpen(workbench.layout)}
+      onShow={showView}
+      onHide={() => workbench.commands.toggleSideBar()}
+    />
+  );
+
   return (
     <>
       <WorkbenchChrome workbench={commandHost} zen={workbench.layout.shell.zen} />
@@ -496,6 +516,8 @@ export function App() {
           }
         }}
       >
+        {workbench.layout.shell.activityBar && !workbench.layout.shell.zen && !workbench.phone && workbench.layout.shell.sideBar === "left" ? activityBar : null}
+        <div className="dock-area">
         <WorkbenchSurface
           workbench={workbench}
           workspace={workspace}
@@ -546,6 +568,8 @@ export function App() {
             ) : null
           }
         />
+        </div>
+        {workbench.layout.shell.activityBar && !workbench.layout.shell.zen && !workbench.phone && workbench.layout.shell.sideBar === "right" ? activityBar : null}
       </main>
 
       <StatusLine

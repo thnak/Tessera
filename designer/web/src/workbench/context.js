@@ -28,6 +28,7 @@ export const CONTEXT_KEYS = Object.freeze([
   "layout.sideBar",
   "layout.panelArea",
   "layout.statusBar",
+  "layout.activityBar",
   "layout.zen",
   "layout.maximized",
   "layout.canUndo",
