@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/compiler/jsx/value_namespace.hpp"
+
 #include <set>
 #include <string>
 
@@ -27,6 +29,10 @@ struct FrontEndOptions {
     // Optional output: every key a `t("key")` literal read, added by the shim pass. A caller that
     // compiles a whole project reports the catalog keys that never show up here (#1105).
     std::set<std::string>* used_catalog_keys = nullptr;
+
+    // Value namespaces the file imports from other project files, keyed by the local name (#1034).
+    // Owned by the caller; null when there are none. `collect_imported_namespaces` builds it.
+    const NamespaceTable* imported_namespaces = nullptr;
 };
 
 } // namespace tessera::compiler::jsx

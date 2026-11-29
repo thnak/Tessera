@@ -240,13 +240,9 @@ private:
     // declared so far in the file. `Color.Red` is replaced by the literal at parse time, so the
     // rules, lowering and IR only ever see a literal. A name declared after its use is not known
     // yet, which is the same order TypeScript needs for an `enum` at module scope.
-    struct NamespaceMember {
-        std::string name;
-        ExprKind kind = ExprKind::String;
-        std::string text;
-        double number = 0.0;
-    };
-    std::map<std::string, std::vector<NamespaceMember>> value_namespaces_;
+    NamespaceTable value_namespaces_;
+    std::set<std::string> declared_namespaces_; // the ones this file declares (#1034)
+    std::set<std::string> unresolved_member_reads_;
     // Local names of the zustand `create` import that may carry a type argument (issue #1115).
     std::set<std::string> generic_callees_;
     std::size_t conditional_then_depth_ = 0; // > 0 while parsing the then-branch of `?:`

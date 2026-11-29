@@ -244,11 +244,24 @@ All of these are `TESSERA_JSX_SUBSET_HTML_TAG`; the suggestion is the Alternativ
 | Tags | Alternative |
 |---|---|
 | `select`, `option`, `optgroup`, `datalist` | **Planned** (#1042; the popup waits for the overlay element of ADR-081). Until then `RadioGroup` with `Radio`s |
-| `svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `text`, `defs`, `use`, `path` | `Path` with `d` and `viewBox` ([Q17] for an automatic single-path rewrite) |
-| `video`, `audio`, `picture`, `source`, `track`, `canvas` | **Planned** (#545). Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
+| `svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `path` | Written inside an `<svg viewBox>` they fold onto one `Path` (section 5.1, #545); the tag table still lists them as unsupported until the group is complete (#1159). `text`, `defs`, `use` and the other SVG elements stay `TESSERA_JSX_SUBSET_SVG` |
+| `picture`, `source` | `picture` is rewritten to its `img` (section 5.1); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG`; source selection is #1159 |
+| `video`, `audio`, `track`, `canvas` | **Planned** (#1158, the media ADR question). Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog`, `menu`, `popover` | **Planned** for `dialog` (#1052). Until then the overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
 | `html`, `head`, `body`, `title`, `meta`, `link`, `style`, `base`, `noscript`, `template`, `slot` | None: the app shell, `tessera.json` and `import "./file.css"` replace them |
 | `iframe`, `embed`, `object`, `script` | **Will not be done** (ADR-059 owner answer 5): they need a web engine or a JS runtime (ADR-024, ADR-036 item 6). Permanent `TESSERA_JSX_SUBSET_HTML_TAG` with the reason; the `dangerouslySetInnerHTML` prop is on the same list and keeps its own `TESSERA_JSX_SUBSET_DOM` |
+
+### 5.1 `svg` and `picture` rewrite (ADR-059 group F, #545)
+
+A front-end pass runs before the rules, so the IR never sees an `svg` (it is a source rewrite like the shims, [react-compat.md](react-compat.md) section 4). An `<svg viewBox="0 0 24 24">` becomes one `Path`:
+
+- Shapes: `path` (`d`), `rect` (`x`, `y`, `width`, `height`, `rx`, `ry`), `circle`, `ellipse`, `line`, `polyline`, `polygon` (`points`), and `g` for grouping. Every geometry value is a plain number literal (no unit, no percent); each shape becomes path data (a circle is two arcs) and the shapes are joined into one `d`.
+- Paint: `fill`, `stroke`, `strokeWidth`, `strokeLinecap`, `strokeLinejoin`, `fillRule` are read from the `svg`, each `g` and each shape, the nearest winning, and must be literals (`currentColor` is kept). With no `fill` anywhere the fill is `#000000`, as in SVG. Shapes of one `svg` must end with the same paint, because a `Path` has one: otherwise write one `svg` per paint.
+- `viewBox` is required and literal. `width`/`height` (plain numbers) become `style={{ width, height }}`; with an explicit `style` they are an error. `className`, `style`, `id`, `key` and `aria-*` go to the `Path`; `xmlns`, `version`, `focusable` are dropped.
+- Not supported, each `TESSERA_JSX_SUBSET_SVG` naming the feature: `transform`, opacity, dash arrays, `clipPath`/`mask`/`filter`, paint servers (`url(#g)`), `defs`, `use`, `text`, nested `svg`, dynamic children and spreads.
+- `<picture>` holds `<source>` elements and one `<img>`: it is rewritten to the `img`, and dropped sources report the warning `TESSERA_JSX_PICTURE_SOURCE` (selection by media query or type is #1159).
+
+`video`, `audio`, `track` and `canvas` stay planned (#1158).
 
 ## 6. Diagnostics
 
@@ -258,6 +271,8 @@ All of these are `TESSERA_JSX_SUBSET_HTML_TAG`; the suggestion is the Alternativ
 | `TESSERA_JSX_SUBSET_HTML_ATTR` | An attribute with no V1 meaning on an alias or any intrinsic (new code) | error |
 | `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `input type` outside section 3.2 (new code) | error |
 | `TESSERA_JSX_PROP_CONFLICT` | `img width` with `style.width` and similar | error |
+| `TESSERA_JSX_SUBSET_SVG` | An SVG feature a `Path` cannot carry, or a shape that is not literal (section 5.1) | error |
+| `TESSERA_JSX_PICTURE_SOURCE` | A `picture` `source` was dropped for the `img` fallback (section 5.1) | warning |
 
 Both new codes carry a suggestion text with one text edit where the fix is mechanical (`class` to
 `className`, `onMouseDown` to `onPointerDown`).

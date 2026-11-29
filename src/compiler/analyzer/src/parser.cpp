@@ -11,7 +11,11 @@ Parser::Parser(std::string_view source, const Limits& limits, const FrontEndOpti
       map_(source),
       sink_(map_, limits_),
       lexer_(source, sink_, limits_),
-      custom_hooks_(options.custom_hooks) {}
+      custom_hooks_(options.custom_hooks) {
+    if (options.imported_namespaces != nullptr) {
+        value_namespaces_ = *options.imported_namespaces;
+    }
+}
 
 void Parser::advance(LexMode mode) {
     if (cur_.kind == TokenKind::Punct) {
@@ -88,7 +92,60 @@ ModuleParseResult parse_module(std::string_view source, const Limits& limits,
                                const FrontEndOptions& options) {
     Parser parser(source, limits, options);
     auto root = parser.parse_module_root();
-    return parser.finish(std::move(root));
+    // #1034: a namespace is resolved while parsing, in declaration order. A name read before its
+    // declaration is left as a plain member read, so the file is parsed once more with every
+    // namespace it declares already known. Only a file that needs it pays for the second parse.
+    NamespaceTable known;
+    if (root != nullptr) {
+        for (const ValueNamespace& space : root->namespaces) {
+            if (root->unresolved_namespace_reads.contains(space.name)) {
+                known[space.name] = space.members;
+            }
+        }
+    }
+    if (known.empty()) {
+        return parser.finish(std::move(root));
+    }
+    if (options.imported_namespaces != nullptr) {
+        known.insert(options.imported_namespaces->begin(), options.imported_namespaces->end());
+    }
+    for (const ValueNamespace& space : root->namespaces) {
+        known.try_emplace(space.name, space.members);
+    }
+    FrontEndOptions seeded = options;
+    seeded.imported_namespaces = &known;
+    Parser second(source, limits, seeded);
+    auto again = second.parse_module_root();
+    return second.finish(std::move(again));
+}
+
+void collect_imported_namespaces(const Module& importer, const Module& declaring,
+                                 std::string_view import_source, NamespaceTable& table) {
+    for (const ModuleItem& item : importer.items) {
+        if (item.kind != ItemKind::Import || item.side_effect || item.source != import_source) {
+            continue;
+        }
+        for (const ImportName& name : item.names) {
+            const std::string local(name.local());
+            if (!importer.unresolved_namespace_reads.contains(local)) {
+                continue;
+            }
+            for (const ValueNamespace& space : declaring.namespaces) {
+                if (space.exported && space.name == name.name) {
+                    table[local] = space.members;
+                }
+            }
+        }
+    }
+}
+
+bool reads_imported_namespace(const Module& importer, const ModuleItem& import_item) {
+    if (import_item.kind != ItemKind::Import || import_item.side_effect) {
+        return false;
+    }
+    return std::ranges::any_of(import_item.names, [&](const ImportName& name) {
+        return importer.unresolved_namespace_reads.contains(std::string(name.local()));
+    });
 }
 
 TypeParseResult parse_type(std::string_view source, const Limits& limits) {

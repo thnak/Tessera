@@ -5,7 +5,9 @@
 
 #include <algorithm>
 #include <set>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::codegen::cli::detail {
 
@@ -20,6 +22,12 @@ SourceFile::SourceFile(std::string file_path, std::string file_text, const jsx::
         return;
     }
     finish(limits, options, services);
+}
+
+void SourceFile::reparse(const jsx::Limits& limits, const jsx::FrontEndOptions& options) {
+    if (!finished_) {
+        parsed = jsx::parse_module(text, limits, options);
+    }
 }
 
 void SourceFile::finish(const jsx::Limits& limits, const jsx::FrontEndOptions& options,
@@ -60,6 +68,10 @@ void finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
         return;
     }
     if (file.parsed.root != nullptr) {
+        // The imports bound to a declaring file, as (index, import specifier): the importer is
+        // parsed again between the two loops, so nothing may point into the first parse.
+        std::vector<std::pair<std::size_t, std::string>> bound;
+        jsx::NamespaceTable namespaces;
         for (const jsx::ModuleItem& item : file.parsed.root->items) {
             if (item.kind != jsx::ItemKind::Import || item.side_effect) {
                 continue;
@@ -78,8 +90,22 @@ void finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
             }
             const auto at = static_cast<std::size_t>(found - sources.begin());
             finish_one(sources, at, identity, options, services, visiting);
+            if ((*found)->parsed.root != nullptr) {
+                jsx::collect_imported_namespaces(*file.parsed.root, *(*found)->parsed.root,
+                                                 item.source, namespaces);
+            }
             if ((*found)->finished() && (*found)->parsed.root != nullptr) {
-                jsx::import_stores(*file.parsed.root, *(*found)->parsed.root, item.source);
+                bound.emplace_back(at, item.source);
+            }
+        }
+        if (!namespaces.empty()) {
+            jsx::FrontEndOptions seeded = options;
+            seeded.imported_namespaces = &namespaces;
+            file.reparse(identity.limits, seeded);
+        }
+        if (file.parsed.root != nullptr) {
+            for (const auto& [at, source] : bound) {
+                jsx::import_stores(*file.parsed.root, *sources[at]->parsed.root, source);
             }
         }
     }

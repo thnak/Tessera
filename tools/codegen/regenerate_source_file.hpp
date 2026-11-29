@@ -37,6 +37,9 @@ struct SourceFile {
     // parses every file, binds the imports, then finishes them in dependency order.
     void finish(const jsx::Limits& limits, const jsx::FrontEndOptions& options,
                 const services::ServicesManifest* services);
+    // Parses the text again with the value namespaces the file imports (#1034). Only before
+    // finish().
+    void reparse(const jsx::Limits& limits, const jsx::FrontEndOptions& options);
     [[nodiscard]] bool finished() const noexcept {
         return finished_;
     }
