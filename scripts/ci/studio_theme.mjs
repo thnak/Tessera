@@ -9,6 +9,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { checkVariant, contrastRatio, floorFor } from '../../designer/web/theme-contrast.js';
 import { formatOf, readTokens, setToken } from '../../designer/web/theme-tokens.js';
+import { prefixOf, regenerate } from '../../designer/web/theme-seed.js';
 
 let failures = 0;
 function check(name, fn) {
@@ -133,6 +134,52 @@ check('CSS: an edit keeps comments, a commented-out declaration, and every other
 });
 check('CSS: the commented-out declaration is not a token', () => {
   assert.equal(readTokens(css, 'css').variants[0].tokens.some((token) => token.name === '--old'), false);
+});
+
+// ---- seed-colour regeneration (#1017) -----------------------------------------------------------------------
+const blueGolden = await readFile('tests/golden/theme/blue.theme.json', 'utf8');
+async function acheck(name, fn) {
+  try {
+    await fn();
+    console.log('ok   ' + name);
+  } catch (error) {
+    failures += 1;
+    console.log('FAIL ' + name + ': ' + error.message);
+  }
+}
+check('the prefix is kept from the first -light theme id, else instrument', () => {
+  assert.equal(prefixOf('{"themes":{"brand-dark":{},"brand-light":{}}}'), 'brand');
+  assert.equal(prefixOf(asset), 'instrument');
+  assert.equal(prefixOf('not json'), 'instrument');
+  assert.equal(prefixOf('{"themes":{"x":{}}}'), 'instrument');
+});
+await acheck('regenerate passes the trimmed seed and the file prefix to the generator', async () => {
+  const calls = [];
+  const result = await regenerate((seed, prefix) => { calls.push([seed, prefix]); return { ok: true, text: blueGolden }; }, '  #0000ff ', '{"themes":{"brand-light":{}}}');
+  assert.deepEqual(calls, [['#0000ff', 'brand']]);
+  assert.equal(result.ok, true);
+  assert.equal(result.prefix, 'brand');
+});
+await acheck('the generator golden reads as tokens and clears every contrast floor in all variants', async () => {
+  const result = await regenerate(() => ({ ok: true, text: blueGolden }), '#0000ff', asset);
+  const read = readTokens(result.text, 'json');
+  assert.ok(read.ok);
+  assert.equal(read.variants.length, 3);
+  for (const variant of read.variants) {
+    const rows = checkVariant(Object.fromEntries(variant.tokens.map((token) => [token.name, token.value])), variant.id);
+    assert.deepEqual(rows.filter((row) => row.pass === false), [], variant.id);
+  }
+});
+await acheck('an empty seed, a refusal and a missing module are sentences, not throws', async () => {
+  let called = false;
+  const empty = await regenerate(() => { called = true; return { ok: true, text: '' }; }, '   ', asset);
+  assert.equal(empty.ok, false);
+  assert.equal(called, false);
+  const refused = await regenerate(() => ({ ok: false, message: 'TESSERA_THEME_SEED: bad' }), 'zzz', asset);
+  assert.deepEqual(refused, { ok: false, message: 'TESSERA_THEME_SEED: bad' });
+  const missing = await regenerate(async () => { throw new Error('404'); }, '#fff', asset);
+  assert.equal(missing.ok, false);
+  assert.match(missing.message, /not available on this site: 404/);
 });
 
 if (failures > 0) {

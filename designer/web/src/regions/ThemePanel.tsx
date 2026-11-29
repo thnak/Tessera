@@ -49,6 +49,37 @@ function TokenField({ label, value, onCommit }: { label: string; value: string; 
   );
 }
 
+function SeedForm({ theme }: { theme: ThemeHandle }): ReactNode {
+  const [color, setColor] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = (): void => {
+    setBusy(true);
+    void theme.seed(color).finally(() => setBusy(false));
+  };
+  return (
+    <span className="theme-seed">
+      <input
+        className="theme-input theme-seed-input"
+        type="text"
+        spellCheck={false}
+        placeholder="Seed colour, e.g. #3c5fad"
+        aria-label="Seed colour"
+        value={color}
+        onChange={(event) => setColor(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            run();
+          }
+        }}
+      />
+      <button type="button" className="theme-generate" disabled={busy || color.trim() === ""} onClick={run}>
+        Generate from seed
+      </button>
+    </span>
+  );
+}
+
 export function ThemePanel({ theme, visible }: { theme: ThemeHandle; visible: boolean }): ReactNode {
   if (!visible) {
     return <section className="theme" id="theme-panel" hidden />;
@@ -69,6 +100,7 @@ export function ThemePanel({ theme, visible }: { theme: ThemeHandle; visible: bo
             <option key={file} value={file}>{file}</option>
           ))}
         </select>
+        {theme.canSeed && <SeedForm theme={theme} />}
         <button type="button" className="theme-undo" disabled={!theme.canUndo} onClick={theme.undo}>Undo token edit</button>
       </header>
       <p className="theme-status" role="status" aria-live="polite">

@@ -217,6 +217,12 @@ dispatched as one editor transaction (Ctrl+Z, format and diff apply). A styleshe
 as a live apply; an asset edit is read at start, so it takes the restart path until the host reloads
 assets live. Node gate: `scripts/ci/studio_theme.mjs`; browser gate: `scripts/ci/workbench_theme.mjs`.
 
+For a JSON asset the panel also has a seed action (#1017): a seed colour regenerates the whole file through
+`tessera_theme_gen.wasm` (`src/ui/style/theme_generate_entry.*`, the same `generate_instrument_theme` and
+`format_theme_asset` as the CLI; `designer/web/theme-seed.js`). The theme-id prefix of the open file is kept, the
+write is one editor transaction (Ctrl+Z), and a site without the module shows a sentence. Live reload of an
+edited asset in the running preview is still open in #1017.
+
 ## 10. Open questions
 
 - The static design tokens (`--space-*`, `--radius-*`, typography, motion) are emitted from a table

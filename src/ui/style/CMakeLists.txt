@@ -131,6 +131,24 @@ target_link_libraries(tessera_theme PRIVATE tessera_style)
 # Glass style surface (issue #244): grammar, UnsupportedValue, initial value, alias and @supports.
 # Registered here, not in the shared tests/unit registry, so a lane adding tests never edits a file
 # another lane is working in.
+# The Studio's theme generator module (issue #1017): the seed action of the Theme panel. ES6
+# modularized with no entry point, like tessera_format (tools/fmt/CMakeLists.txt). Only the Wasm lane
+# links it; the host lanes build the same entry into theme_generate_entry_tests below.
+if (EMSCRIPTEN)
+    add_executable(tessera_theme_wasm ${CMAKE_CURRENT_SOURCE_DIR}/theme_generate_entry.cpp)
+    target_link_libraries(tessera_theme_wasm PRIVATE tessera_style)
+    set_target_properties(tessera_theme_wasm PROPERTIES OUTPUT_NAME tessera_theme_gen)
+    target_link_options(tessera_theme_wasm PRIVATE
+        --no-entry
+        -sMODULARIZE=1
+        -sEXPORT_ES6=1
+        -sEXPORT_NAME=createTesseraTheme
+        -sENVIRONMENT=web,worker,node
+        -sALLOW_MEMORY_GROWTH=1
+        -sEXPORTED_FUNCTIONS=["_tessera_theme_generate","_tessera_theme_last_error","_tessera_free","_malloc","_free"]
+        -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
+endif ()
+
 if (TESSERA_BUILD_TESTS)
     enable_testing()
 
@@ -217,6 +235,16 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(theme_golden_tests PRIVATE
         TESSERA_THEME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/theme")
     add_test(NAME theme_golden COMMAND theme_golden_tests)
+
+    # The generator's C ABI, the same functions the Studio's Wasm module exports (issue #1017).
+    add_executable(theme_generate_entry_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/theme_generate_entry_tests.cpp
+        theme_generate_entry.cpp)
+    target_include_directories(theme_generate_entry_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(theme_generate_entry_tests PRIVATE tessera_style)
+    target_compile_definitions(theme_generate_entry_tests PRIVATE
+        TESSERA_THEME_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/theme")
+    add_test(NAME theme_generate_entry COMMAND theme_generate_entry_tests)
 
     # The theme source build (spike #662, ADR-064 item 6): a role-token source compiles to plain
     # CSS custom properties inside `@layer`, and the engine's own cascade resolves the result in

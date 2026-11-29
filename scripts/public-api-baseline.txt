@@ -2665,6 +2665,15 @@ struct include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartSeriesSt
 alias include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartImmediateFn
 alias include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::paint
 
+header include/tessera/ui/chart/chart_pie.hpp
+struct include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::PieGeometry
+struct include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::PieSlice
+alias include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::build_pie_slice_path
+function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::compute_pie_slices
+function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::pie_slice_at
+constant include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::kPieTwoPi
+
 header include/tessera/ui/chart/chart_raster.hpp
 struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartColumnBand
 struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterQuad
