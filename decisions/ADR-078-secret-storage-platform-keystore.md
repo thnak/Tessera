@@ -1,7 +1,7 @@
 # ADR-078: Secret storage: a SecretStore over the platform keystore, no insecure fallback
 
 - Status: Proposed (2026-11-28). Spike evidence landed (fake store, Windows Credential Manager);
-  nothing is Accepted and no platform back end beyond the Windows spike exists.
+  nothing is Accepted. Windows Credential Manager and Linux Secret Service back ends exist as spikes.
 - Date: 2026-11-28
 - Related: [security.md](../docs/design/security.md) (section 6 requires secrets in the platform
   keystore; section 11 lists this as open), [ADR-012](ADR-012-static-linking.md) (static linking, no
@@ -100,6 +100,11 @@ itself.
 | Android | Android Keystore wrapping key | Post-V1. The Keystore holds keys, not arbitrary bytes: a non-exportable AES-GCM key encrypts the secret and the ciphertext goes in app-private storage. |
 | Wasm | **None** | `available()` is false; every call is `Unavailable`. Never `localStorage`, `IndexedDB` or a cookie: any script on the origin reads them. |
 
+**Secret Service transfer.** The back end uses the `plain` algorithm. The bus is a per-user,
+UID-checked socket, the same trust the keyring extends to every client of that user, and the DH
+algorithm adds nothing against the only attacker in scope (same-user malware) while needing
+big-number code. Revisit only if a keyring refuses `plain`.
+
 **Large secrets.** A secret over the keystore's cap (Credential Manager 2560 bytes) uses the
 **wrapped-key form**: a random 256-bit key goes in the keystore and the payload is AES-GCM encrypted
 into `storage`. This is post-V1 and is the same shape Android needs, so it is built once. The store
@@ -135,18 +140,40 @@ headless run and the Studio emulator share one definition).
 ## Evidence required before Accepted
 
 1. Windows: a Credential Manager round trip, erase, overwrite, absent key. **Done** (spike:
-   `appfw_secret_wincred`, real vault, unique key, erased after). Open: behavior under a different
-   logon (service accounts, CI with no profile).
+   `appfw_secret_wincred`, real vault, unique key, erased after; now also a blob at the 2560-byte
+   cap). `available()` is a non-prompting probe read, so a logon with no vault
+   (`ERROR_NO_SUCH_LOGON_SESSION`, access denied) reports `Unavailable` through the store instead of
+   a late `AccessDenied`. **Open:** an actual run under a service account or a CI logon with no
+   profile; it needs a Windows runner we do not have (a Windows service or scheduled task as
+   `LocalService`), so the mapping is unit-reasoned, not observed.
 2. The fake and the async contract with redaction checks. **Done** (`appfw_secret`: round trip,
    NotFound, Unavailable with nothing stored, scripted AccessDenied, cancellation before the body,
    key validation, size caps, executor-full refusal, no value in error text or log lines).
 3. Linux: a Secret Service `CreateItem`/`GetSecret` round trip on `tessera::dbus` against
    gnome-keyring or KWallet in CI, including the locked-collection prompt, and the "no service on the
-   bus" path reporting `Unavailable`. **Open.**
+   bus" path reporting `Unavailable`. **Partly done.** `SecretServiceBackend`
+   (`secret_store_secretservice.hpp`, `plain` session, attributes `service`/`account`, `replace` on
+   write) is proved against a scripted in-process service (`appfw_secret_service`: round trip,
+   overwrite replaces, key isolation, 9000-byte binary value, locked collection and locked item
+   through the prompt accepted and dismissed, no service on the bus, no bus, a silent peer ending in
+   bounded polls, the async `SecretStore` on top) on Linux (GCC, -Werror) and Windows, and against a
+   real `dbus-daemon` session bus with the real UNIX-socket transport and SASL for the
+   no-service path (`appfw_secret_service_bus`, under `dbus-run-session`). **Open:** a run against
+   a real gnome-keyring or KWallet (no keyring is installed on the dev box or in CI; the scripted
+   service encodes the spec, not a vendor's quirks, so a real keyring may still disagree) and the
+   DH transfer algorithm, which is deliberately not implemented (see section 5 note below).
 4. Crash-report gate: a crash raised during a secret operation produces a payload with no value
    (`contains_unredacted` extended to the `<secret` marker is not needed: the value is never
    formatted; the test proves it). **Open.**
-5. The wrapped-key form: payload encrypt/decrypt with a keystore-held key, size limits. **Open.**
+5. The wrapped-key form: payload encrypt/decrypt with a keystore-held key, size limits. **Open, and
+   blocked on a decision, not on time:** it needs an AEAD (AES-GCM or ChaCha20-Poly1305) and the repo
+   has none, so it needs a vetted static, permissively licensed library (libsodium or the platform
+   primitives: CNG on Windows, CommonCrypto, Android Keystore) recorded in
+   `docs/specs/dependencies.md`. Hand-written crypto is rejected. Proposal: a `WrappedSecretBackend`
+   decorator over any `SecretBackend` that stores a random 256-bit key in the keystore under
+   `<account>#key` and the nonce+ciphertext+tag in `Storage` (atomic write), lifting
+   `max_value_bytes`; a lost keystore entry makes the payload unrecoverable (`NotFound`), which is
+   the intended failure.
 
 ## Follow-up
 

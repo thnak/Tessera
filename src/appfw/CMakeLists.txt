@@ -355,7 +355,9 @@ target_link_libraries(tessera_appfw_notification
 # layer-0 executor and cancellation seams.
 add_library(tessera_appfw_secret STATIC
     secret_store.cpp
+    secret_service_bus.cpp
     secret_store_fake.cpp
+    secret_store_secretservice.cpp
     secret_store_wincred.cpp)
 
 target_include_directories(tessera_appfw_secret PUBLIC
@@ -363,8 +365,9 @@ target_include_directories(tessera_appfw_secret PUBLIC
 
 target_compile_features(tessera_appfw_secret PUBLIC cxx_std_23)
 
+# The Secret Service back end speaks D-Bus through the in-tree client (no libsecret, ADR-012).
 target_link_libraries(tessera_appfw_secret
-    PUBLIC tessera_appfw_core tessera_runtime)
+    PUBLIC tessera_appfw_core tessera_runtime tessera_dbus)
 if (WIN32)
     target_link_libraries(tessera_appfw_secret PRIVATE advapi32)
 endif()
@@ -379,6 +382,30 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_secret_tests PRIVATE tessera_appfw_secret tessera_runtime
         tessera_diagnostics)
     add_test(NAME appfw_secret COMMAND appfw_secret_tests)
+
+    # The Secret Service back end against a scripted in-process service (ADR-078, issue #841).
+    add_executable(appfw_secret_service_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_secret_service_tests.cpp)
+    target_include_directories(appfw_secret_service_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_secret_service_tests PRIVATE tessera_appfw_secret tessera_runtime)
+    add_test(NAME appfw_secret_service COMMAND appfw_secret_service_tests)
+    if (UNIX AND NOT APPLE AND NOT EMSCRIPTEN)
+        # The real UNIX-socket transport and SASL against a real session bus with no Secret Service
+        # on it: the "Unavailable" path end to end. Skips (77) without a bus; wrapped in
+        # dbus-run-session when installed so a headless lane still has one.
+        add_executable(appfw_secret_service_bus_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_secret_service_bus_tests.cpp)
+        target_link_libraries(appfw_secret_service_bus_tests PRIVATE tessera_appfw_secret)
+        find_program(TESSERA_DBUS_RUN_SESSION dbus-run-session)
+        if (TESSERA_DBUS_RUN_SESSION)
+            add_test(NAME appfw_secret_service_bus
+                COMMAND ${TESSERA_DBUS_RUN_SESSION} -- $<TARGET_FILE:appfw_secret_service_bus_tests>)
+        else()
+            add_test(NAME appfw_secret_service_bus COMMAND appfw_secret_service_bus_tests)
+        endif()
+        set_tests_properties(appfw_secret_service_bus PROPERTIES SKIP_RETURN_CODE 77)
+    endif()
     if (WIN32)
         # Real Credential Manager round trip (unique key, erased after). Windows only.
         add_executable(appfw_secret_wincred_tests

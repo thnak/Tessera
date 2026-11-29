@@ -6,7 +6,10 @@
 #include "tessera/appfw/secret_store.hpp"
 #include "tessera/appfw/secret_store_wincred.hpp"
 
+#include <algorithm>
+#include <cstddef>
 #include <iostream>
+#include <vector>
 
 int main() {
     using namespace tessera::appfw;
@@ -19,6 +22,7 @@ int main() {
             ++failures;
         }
     };
+    check(backend.available(), "the vault of an interactive logon is available");
     check(backend.erase(key).has_value(), "pre-clean erase");
     check(backend.get(key).error().code == SecretErrorCode::NotFound, "absent is NotFound");
     const bool wrote = backend.set(key, SecretBytes::from_text("round-trip-value")).has_value();
@@ -30,6 +34,16 @@ int main() {
     check(backend.set(key, SecretBytes::from_text("v2")).has_value(), "overwrite");
     auto second = backend.get(key);
     check(second.has_value() && second->size() == 2, "overwrite is visible");
+    // The documented cap (CRED_MAX_CREDENTIAL_BLOB_SIZE) round trips exactly, binary included.
+    std::vector<std::byte> cap(backend.max_value_bytes());
+    for (std::size_t i = 0; i < cap.size(); ++i) {
+        cap[i] = static_cast<std::byte>(i % 253);
+    }
+    check(backend.set(key, SecretBytes(cap)).has_value(), "set at the cap");
+    auto at_cap = backend.get(key);
+    check(at_cap.has_value() && at_cap->size() == cap.size() &&
+              std::equal(at_cap->bytes().begin(), at_cap->bytes().end(), cap.begin()),
+          "a blob at the cap round trips exactly");
     check(backend.erase(key).has_value(), "erase");
     check(backend.get(key).error().code == SecretErrorCode::NotFound, "erased is NotFound");
     check(backend.erase(key).has_value(), "erase twice is idempotent");
