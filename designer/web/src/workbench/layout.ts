@@ -75,6 +75,7 @@ export {
   visibleLayout,
   visiblePanels,
 } from "./tree";
+export { setSideBar } from "./sidebar";
 export { createPanelRuntime, type Disposable, type PanelHost, type PanelRuntime } from "./panel-host";
 export type { DockAdapterHandle, DockAdapterOptions, LayoutCodec } from "./adapter";
 export {

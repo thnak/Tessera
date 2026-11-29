@@ -419,6 +419,26 @@
       "checked": "layout.activityBar"
     },
     {
+      "id": "view.moveSideBar",
+      "title": "Move Side Bar",
+      "category": "View",
+      "args": {
+        "type": "object",
+        "properties": {
+          "side": {
+            "type": "string",
+            "enum": [
+              "left",
+              "right"
+            ]
+          }
+        }
+      },
+      "status": "live",
+      "description": "Move the side bar group (and the activity bar beside it) to the left or right edge; without a side it flips",
+      "enabled": "!layout.phone"
+    },
+    {
       "id": "view.zenMode",
       "title": "Zen Mode",
       "category": "View",

@@ -847,5 +847,26 @@ test("presets: a blocked store lists nothing and refuses a save without throwing
   assert.deepEqual(wb.listUserPresets(storage), [], "entries that do not validate are dropped");
 });
 
+test("sideBar operation: the side bar group moves to the right edge and back, keeping id, tabs, width and validity (#1165)", () => {
+  const right = wb.applyOperation(dflt(), { kind: "sideBar", side: "right" }).layout;
+  assertValid(right, "right");
+  assert.equal(right.shell.sideBar, "right");
+  assert.equal(right.root.type, "split");
+  assert.equal(right.root.dir, "row");
+  const last = right.root.children[right.root.children.length - 1];
+  assert.equal(last.id, "g-project");
+  assert.deepEqual(last.panels, dflt().root.children[0].panels);
+  assert.equal(right.root.sizes[right.root.sizes.length - 1], 0.18);
+  assert.equal(wb.applyOperation(right, { kind: "sideBar", side: "right" }).layout, right, "already there is a no-op");
+  const left = wb.applyOperation(right, { kind: "sideBar", side: "left" }).layout;
+  assertValid(left, "left");
+  assert.deepEqual(left, dflt());
+  const collapsed = wb.applyOperation(wb.applyOperation(dflt(), { kind: "collapse", groupId: "g-project", collapsed: true }).layout, { kind: "sideBar", side: "right" }).layout;
+  assert.ok(collapsed.collapsed.includes("g-project"), "a collapsed side bar stays collapsed on the other side");
+  const onlyFlag = dflt();
+  onlyFlag.shell.sideBar = "right";
+  assert.equal(wb.applyOperation(onlyFlag, { kind: "sideBar", side: "right" }).layout.root.children.at(-1).id, "g-project", "a stored right flag over a left tree is repaired");
+});
+
 process.stdout.write(`workbench_layout: ${passed} passed, ${failures} failed\n`);
 process.exit(failures === 0 ? 0 : 1);
