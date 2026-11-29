@@ -141,11 +141,40 @@ int main() {
     if (!expect(!host.pump_once(), "a zero-logical window presents nothing")) {
         return 7;
     }
+    // The live-resize path (the modal drag loop and its timer) must follow the same rules: a
+    // zero-area window presents nothing from it, and a held static window presents nothing from
+    // timer ticks.
+    host.apply_metrics(resized(host, 0, 0));
+    const std::uint32_t live_zero = stats.presented;
+    for (int i = 0; i < 3; ++i) {
+        host.pump_live_frame();
+    }
+    if (!expect(stats.presented == live_zero, "the live path presents nothing at zero area")) {
+        return 9;
+    }
     const std::uint32_t before_restore = stats.full_repaints;
     host.apply_metrics(resized(host, 400, 260));
     if (!expect(pump_until_presented(host), "the first real size after a zero area presents") ||
         !expect(stats.full_repaints > before_restore, "and repaints in full")) {
         return 8;
+    }
+    // Timer ticks of a held drag: nothing is dirty, so the live path presents nothing.
+    const std::uint32_t held = stats.presented;
+    for (int i = 0; i < 5; ++i) {
+        host.pump_live_frame();
+    }
+    if (!expect(stats.presented == held, "held-drag timer ticks present nothing when static")) {
+        return 10;
+    }
+    // A size change seen by the live path presents once at the new size, then settles.
+    host.apply_metrics(resized(host, 520, 330));
+    host.pump_live_frame();
+    if (!expect(stats.presented == held + 1, "a live frame after a size change presents once")) {
+        return 11;
+    }
+    host.pump_live_frame();
+    if (!expect(stats.presented == held + 1, "and the next timer tick presents nothing")) {
+        return 12;
     }
 
     std::cout << "app_window_resize: ok\n";

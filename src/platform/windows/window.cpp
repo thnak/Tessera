@@ -25,6 +25,7 @@
 #include "window_event_queue.hpp"
 #include "window_fullscreen_win.hpp"
 #include "window_guard_win.hpp"
+#include "window_live_frame_win.hpp"
 #include "window_wait_win.hpp"
 
 #include <algorithm>
@@ -94,9 +95,7 @@ public:
         return true;
     }
     void set_caption_regions(std::span<const CaptionRegion> regions) override;
-    // Pointer shape (issue #191, window-chrome-v1.md section 8.5). The shape is stored and
-    // installed immediately; WM_SETCURSOR re-installs it whenever Windows re-asserts the cursor,
-    // which is what keeps it from snapping back to the class arrow after a non-client transition.
+    // Pointer shape (issue #191, window-chrome-v1.md section 8.5); WM_SETCURSOR re-installs it.
     void set_cursor(CursorShape shape) override;
     [[nodiscard]] bool supports_cursor() const noexcept override {
         return true;
@@ -284,11 +283,9 @@ WindowMetrics Win32Window::metrics() const {
     metrics.caption_region_count = caption_.count;
     metrics.caption_regions = caption_.regions;
     metrics.cursor = cursor_;
-    // Display capabilities (docs/specs/os-events-v1.md section 4): the monitor's id, refresh, work
-    // area, orientation and subpixel geometry, each with its assumption flag set when the OS could
-    // not answer. This is the per-event snapshot, not a topology query: a DisplayAdded/Removed
-    // event tells the loop the list is stale and it re-reads `displays()` then. The ClearType
-    // geometry is desktop-wide rather than per-monitor (see query_win32_pixel_geometry).
+    // Display capabilities (docs/specs/os-events-v1.md section 4): the per-event monitor snapshot
+    // (assumption flags set when the OS could not answer), not a topology query; DisplayAdded or
+    // Removed tells the loop to re-read `displays()`. ClearType geometry is desktop-wide.
     detail::fill_win32_display_capabilities(hwnd_, metrics);
     return metrics;
 }
@@ -299,10 +296,8 @@ double Win32Window::display_refresh_hz() const noexcept {
     return detail::query_win32_display_refresh_hz(hwnd_);
 }
 
-// OS appearance preferences (issue #187): the same `SPI_GETCLIENTAREAANIMATION` the existing
-// reduced-motion path used, plus the `AppsUseLightTheme` value for the color scheme. Both are plain
-// preference reads and are cheap enough to call when an event says the settings moved; the
-// implementation lives in window_appearance_win.cpp with the other Windows-only reads.
+// OS appearance preferences (issue #187): reduced motion plus `AppsUseLightTheme`; cheap reads,
+// implemented in window_appearance_win.cpp.
 AppearancePreference Win32Window::appearance() const noexcept {
     return detail::query_win32_appearance();
 }
@@ -448,10 +443,8 @@ void Win32Window::set_caption_regions(std::span<const CaptionRegion> regions) {
 }
 
 void Win32Window::set_cursor(CursorShape shape) {
-    // Store first: the metrics answer the resolved request even while the window is still being
-    // created, and WM_SETCURSOR reads the stored value. A repeated shape still re-applies it (the
-    // app only calls on a change, and a re-assert after another client moved the pointer is exactly
-    // when the OS may have reset it), but it never blocks.
+    // Store first: the metrics answer it while the window is still being created and WM_SETCURSOR
+    // reads it. A repeated shape still re-applies (another client may have reset the cursor).
     cursor_ = shape;
     detail::win32_apply_cursor(hwnd_, shape);
 }
@@ -462,10 +455,8 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
         return input_result;
     }
     switch (message) {
-    // The custom title bar's whole non-client contract is one forwarding call (issue #232,
-    // window-chrome-v1.md section 8.1): the HAL answers WM_NCCALCSIZE, WM_NCHITTEST and a caption
-    // button's WM_NCLBUTTONDOWN, and returns false for everything DefWindowProcW still owns (the
-    // system frame, caption drag, double-click maximize, snap, the window menu).
+    // The custom title bar's non-client contract is one forwarding call (issue #232,
+    // window-chrome-v1.md section 8.1); false leaves the message to DefWindowProcW.
     case WM_NCCALCSIZE:
     case WM_NCHITTEST:
     case WM_NCLBUTTONDOWN: {
@@ -500,10 +491,20 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
     }
     case WM_ENTERSIZEMOVE:
         in_size_move_ = true;
+        detail::win32_live_frame_timer(window, true);
         return DefWindowProcW(window, message, wparam, lparam);
     case WM_EXITSIZEMOVE:
         in_size_move_ = false;
+        detail::win32_live_frame_timer(window, false);
+        // The drag may end on a size no live frame presented: one Resize repaints the final size.
+        enqueue(WindowEventType::Resize, EventReason::User);
         return DefWindowProcW(window, message, wparam, lparam);
+    case WM_TIMER:
+        if (!detail::win32_is_live_frame_timer(wparam)) {
+            return DefWindowProcW(window, message, wparam, lparam);
+        }
+        run_live_frame();
+        return 0;
     case WM_DPICHANGED: {
         const auto* suggested = reinterpret_cast<const RECT*>(lparam);
         if (suggested != nullptr) {
@@ -556,10 +557,9 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
         request_close();
         return 0;
     case WM_GETOBJECT: {
-        // UI Automation asks for the root provider. The answer is a pointer the bridge thread
-        // published before it became visible; the window thread never waits on COM. When no root
-        // is ready (starting, failed, stopped, or a non-UIA object id) DefWindowProc keeps the
-        // default MSAA bridge instead of answering with an empty provider.
+        // UIA asks for the root provider: a pointer the bridge thread published earlier (the window
+        // thread never waits on COM). With no root ready DefWindowProc keeps the default MSAA
+        // bridge.
         const auto answered = detail::answer_accessibility_get_object(
             window, static_cast<std::uintptr_t>(wparam), static_cast<std::intptr_t>(lparam),
             accessibility_root_);

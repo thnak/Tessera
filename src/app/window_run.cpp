@@ -225,9 +225,13 @@ void WindowHost::Impl::live_resize_frame() {
 }
 
 void WindowHost::Impl::live_resize_frame_body() {
-    if (!available || paused()) {
+    if (!available) {
         return;
     }
+    // Events first: a window dragged down to a zero area is paused, and the Resize that makes it
+    // non-empty again is one of these events. Checking the pause before draining them left the
+    // pause latched for the rest of the drag (no frame, black client area, until the button came
+    // up).
     std::array<hal::WindowEvent, detail::kMaxWindowEvents> events{};
     const std::size_t event_count = window->poll_events(events);
     for (std::size_t index = 0; index < event_count; ++index) {
@@ -238,8 +242,16 @@ void WindowHost::Impl::live_resize_frame_body() {
         }
         (void)handle_window_event(events[index]);
     }
+    if (paused()) {
+        return;
+    }
     pump_input();
-    loop->mark_render_dirty();
+    // A size change, or a previous live frame that never reached the screen, forces a frame. The
+    // platform also calls this from a ~16 ms timer while the pointer holds still; then only a real
+    // frame cause (animation, caret) renders, so a held static window still presents nothing.
+    if (event_count > 0 || live_retry_) {
+        loop->mark_render_dirty();
+    }
     const runtime::RuntimeTick tick = loop->tick();
     if (!tick.should_render) {
         return;
@@ -248,10 +260,14 @@ void WindowHost::Impl::live_resize_frame_body() {
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
-    if (render_and_present(true) != FrameResult::Presented) {
-        // Busy or skipped: the next size message (or the main loop after the drag) retries.
+    const FrameResult live_outcome = render_and_present(true);
+    if (live_outcome != FrameResult::Presented) {
+        // Busy or skipped: the platform timer retries at the next tick instead of waiting for a
+        // size message that may never come while the pointer holds still.
+        live_retry_ = true;
         return;
     }
+    live_retry_ = false;
     pacer->present(hal::steady_now_seconds());
     host->end_frame();
     loop->clear_render_dirty();

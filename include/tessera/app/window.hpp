@@ -297,8 +297,7 @@ struct WindowFrameStats {
 // runtime does not tick, while the loop keeps pumping events/input and parking on the bounded wait.
 // Focus/blur alone never pauses. The pause is cleared by the platform's restore/visible event or a
 // `WindowMetrics` snapshot whose `occluded` and `minimized` are both false; the resume edge
-// requests a full repaint. A paused window makes `run(max_frames)` wait for it to become visible
-// again (or to close): the pause wins over the forced-frame path.
+// requests a full repaint. A paused window makes `run(max_frames)` wait to become visible or close.
 //
 // A lost device does not end the run: the driver releases the lost generation, lets the runtime's
 // DeviceRecoveryController attempt recovery, rebuilds the device when that is spent, and recreates
@@ -306,10 +305,9 @@ struct WindowFrameStats {
 // is app/recovery_policy.hpp; when it is spent (or the stack cannot be rebuilt) run() returns with
 // stats.stalled and stats.device_state == Lost.
 //
-// The host owns the window's caret blink (docs/specs/text-editing-v1.md section 12): the app
-// expresses focus/editability/selection through set_caret_active(), a painter reads
-// caret_visible(), and each run()/pump_once() iteration ticks the blink against the configured
-// clock. A flip requests one frame; an inactive caret or a paused window ticks nothing.
+// The host owns the window's caret blink (docs/specs/text-editing-v1.md section 12): the app sets
+// set_caret_active(), a painter reads caret_visible(), and each run()/pump_once() iteration ticks
+// the blink. A flip requests one frame; an inactive caret or a paused window ticks nothing.
 //
 // One window per host (docs/design/app-host.md section 5). The host is single-threaded and must be
 // created, run and destroyed on the same thread as the window.
@@ -359,6 +357,8 @@ public:
     // paused_iterations and return false.
     bool pump_once();
 
+    // One live-resize frame as the Windows modal drag loop and its timer drive it (test seam).
+    void pump_live_frame();
     // Queues one normalized input event as if the platform had produced it; the next run() pumps
     // it through the same InputPump/InputRouter path as real OS input (automation, tests).
     bool post_input(const ui::InputEvent& event);

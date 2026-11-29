@@ -332,10 +332,17 @@ int main() {
                 "each size change inside a drag runs one live frame, not nested")) {
         return 12;
     }
+    // The modal loop owns the thread while the pointer holds still, so the window ticks a timer
+    // (id 0x7E55) that drives the same callback; outside a drag it does nothing.
+    SendMessageW(hwnd, WM_TIMER, 0x7E55, 0);
+    if (!expect(live_frames == 3, "the live-frame timer runs the callback inside a drag")) {
+        return 14;
+    }
     SendMessageW(hwnd, WM_EXITSIZEMOVE, 0, 0);
+    SendMessageW(hwnd, WM_TIMER, 0x7E55, 0);
     SendMessageW(hwnd, WM_SIZE, SIZE_RESTORED, point(330, 210));
     window->set_live_frame_callback({});
-    if (!expect(live_frames == 2, "no live frame after the drag ends")) {
+    if (!expect(live_frames == 3, "no live frame after the drag ends")) {
         return 13;
     }
 
