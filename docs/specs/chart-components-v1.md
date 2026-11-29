@@ -57,7 +57,7 @@ children.
 
 ## 4. Non-goals of this step
 
-- Area, Pie/Donut, crosshair and tooltip.
+- Crosshair and tooltip (Area and Pie/Donut are in section 5).
 - Negative values, a non-zero axis origin, stacked or grouped bars, more than four series colors.
 - A dynamic number of grid lines or ticks (the subset has no loop over a numeric range).
 
@@ -74,14 +74,16 @@ paints and restores it per frame and sets the box's `img` name and value text.
 | --- | --- | --- |
 | `LineChart` | `label`, `id`, `min`, `max` (axis labels only; must equal the surface's range) | `tlinechart`, `tchart-body`, `tchart-plot`, `tchart-surface`, shared axis and grid |
 | `AreaChart` (#1110) | as `LineChart`; the surface is `ChartSurface::make_area` | `tareachart` (shares the `tlinechart` rules), the same body, plot, surface, axis and grid |
+| `PieChart`, `DonutChart` (#1076) | `label`, `id`; the surface is `ChartSurface::make_pie` (`inner_ratio` > 0 for the donut) | `tpiechart` / `tdonutchart` (160 px square), `tpie-surface` |
 | `Sparkline` | `label`, `id` | `tspark` (120 by 32 px) |
 
-Accessibility: `LineChart` is a `group` named by `label`; the surface box and `Sparkline` are `img`s;
+Accessibility: `LineChart` is a `group` named by `label`; the surface box and `Sparkline` are `img`s (a pie's
+value text lists every slice with its value and share);
 axis and grid are hidden. Size the raster to the box. Checked by `gallery_charts_runtime`.
 
 ## 6. Not built
 
-- **`samples/stream_dashboard` move** (#1111). That sample is a C++ scene on `ChartNode` boxes, not a TSX
-  app; moving its panels needs the sample rebuilt on the host plus a lavapipe re-baseline, and first a
-  multi-series surface and a lavapipe harness (#1117).
-- Pie/Donut, crosshair and tooltip stay as in section 4.
+- **`samples/stream_dashboard`** is a C++ scene, not a TSX app. `HostedStreamDashboard` (#1111, #1117) is
+  its ChartSurface-hosted twin with lavapipe goldens; the box-segment scene stays for the CPU goldens,
+  the allocation proof and the `--frames` CLI ([`chart-line-v1.md`](chart-line-v1.md) section 9).
+- Crosshair, tooltip and on-chart pie labels stay as in section 4.
