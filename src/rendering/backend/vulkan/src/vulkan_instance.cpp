@@ -60,7 +60,6 @@ bool has_layer(const char* name) {
     return false;
 }
 
-#if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)
 bool has_device_extension(VkPhysicalDevice device, const char* name) {
     std::uint32_t count = 0;
     if (vkEnumerateDeviceExtensionProperties(device, nullptr, &count, nullptr) != VK_SUCCESS) {
@@ -78,7 +77,6 @@ bool has_device_extension(VkPhysicalDevice device, const char* name) {
     }
     return false;
 }
-#endif // TESSERA_VULKAN_HAS_PRESENT_SURFACE
 
 } // namespace
 
