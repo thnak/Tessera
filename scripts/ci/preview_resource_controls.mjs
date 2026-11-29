@@ -341,11 +341,47 @@ await check("the project snapshot carries the default-locale catalog and its loc
     "i18n/de.json": CATALOG,
   };
   const snapshot = projectSnapshot(files, (path) => texts[path] ?? "", "ui/App.tsx");
-  assert.deepEqual(snapshot.catalog, { text: CATALOG, locale: "de" });
+  assert.deepEqual(snapshot.catalog, { text: CATALOG, locale: "de", path: "i18n/de.json" });
   const without = projectSnapshot(files.slice(0, 2), (path) => texts[path] ?? "", "ui/App.tsx");
   assert.equal("catalog" in without, false);
   const blank = projectSnapshot(files, (path) => (path === "i18n/de.json" ? " \n" : (texts[path] ?? "")), "ui/App.tsx");
   assert.equal("catalog" in blank, false);
+});
+
+// The preview's locale picker (#1197): the project's catalogs are listed, and a picked one rides along as
+// `preview` while the default catalog stays the key check's.
+await check("the locale picker lists the project's catalogs and hands over the picked one", async () => {
+  const { projectSnapshot, catalogLocalesOf } = await import(
+    pathToFileURL(resolve(HERE, "..", "..", "designer", "web", "src", "lib", "project-snapshot.ts")).href
+  );
+  const file = (path, kind) => ({ path, name: path, kind, text: "", editable: true });
+  const files = [
+    file("tessera.json", "config"),
+    file("ui/App.tsx", "source"),
+    file("locales/en-US.json", "catalog"),
+    file("locales/vi.json", "catalog"),
+    file("locales/de.json", "catalog"),
+    file("locales/nested/fr.json", "catalog"),
+    file("other/ja.json", "catalog"),
+  ];
+  const texts = {
+    "tessera.json": '{"app":{"entry":"ui/App.tsx"}}',
+    "ui/App.tsx": "x",
+    "locales/en-US.json": '{"hi":"Hello"}',
+    "locales/vi.json": '{"hi":"Xin chao"}',
+    "locales/de.json": '{"hi":"Hallo"}',
+  };
+  const read = (path) => texts[path] ?? "";
+  assert.deepEqual(catalogLocalesOf(files, read).map((entry) => entry.locale), ["en-US", "de", "vi"]);
+  assert.deepEqual(catalogLocalesOf(files.slice(1), read), [], "no config, no locales");
+  assert.equal(projectSnapshot(files, read, "ui/App.tsx").catalog.preview, undefined, "the default is the preview");
+  const vi = projectSnapshot(files, read, "ui/App.tsx", "vi").catalog;
+  assert.deepEqual(vi.preview, { text: '{"hi":"Xin chao"}', locale: "vi" });
+  assert.equal(vi.text, '{"hi":"Hello"}', "the key check keeps reading the default catalog");
+  assert.equal(projectSnapshot(files, read, "ui/App.tsx", "en-US").catalog.preview, undefined);
+  assert.equal(projectSnapshot(files, read, "ui/App.tsx", "xx").catalog.preview, undefined, "an unknown pick is the default");
+  const blank = projectSnapshot(files, (path) => (path === "locales/vi.json" ? " " : read(path)), "ui/App.tsx", "vi");
+  assert.equal(blank.catalog.preview, undefined, "a blank picked catalog is the default");
 });
 
 const canvasModule = option("--canvas-module");

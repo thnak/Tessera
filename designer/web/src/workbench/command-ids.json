@@ -57,6 +57,7 @@
   "run.togglePicker",
   "run.toggleInspector",
   "run.component",
+  "run.locale",
   "run.replay",
   "device.profile",
   "device.setSkin",

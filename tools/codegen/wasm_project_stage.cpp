@@ -17,6 +17,18 @@ void ProjectStage::begin() {
     catalog_locale_.clear();
     theme_asset_.clear();
     theme_id_.clear();
+    catalog_path_.clear();
+    preview_catalog_.clear();
+    preview_locale_.clear();
+}
+
+void ProjectStage::set_catalog_path(std::string_view path) {
+    catalog_path_ = std::string(path);
+}
+
+void ProjectStage::set_preview_catalog(std::string_view text, std::string_view locale) {
+    preview_catalog_ = std::string(text);
+    preview_locale_ = std::string(locale);
 }
 
 void ProjectStage::set_theme(std::string_view text, std::string_view theme_id) {
@@ -68,8 +80,9 @@ ProjectInput ProjectStage::input() const {
     for (const Entry& entry : stylesheets_) {
         stylesheet_views_.push_back(ProjectFile{entry.path, entry.text});
     }
-    return ProjectInput{source_views_, stylesheet_views_, entry_,       services_manifest_,
-                        catalog_,      catalog_locale_,   theme_asset_, theme_id_};
+    return ProjectInput{source_views_, stylesheet_views_, entry_,         services_manifest_,
+                        catalog_,      catalog_locale_,   theme_asset_,   theme_id_,
+                        catalog_path_, preview_catalog_,  preview_locale_};
 }
 
 ProjectStage& project_stage() {

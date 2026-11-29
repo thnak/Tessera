@@ -71,6 +71,8 @@ export interface WorkbenchApi {
   profiles: readonly { id: string; name: string }[];
   profileId: string;
   components: { names: readonly string[]; chosen: string };
+  /** The project's catalog locales and the one the preview formats in (#1197); `chosen` is `""` for the default. */
+  locales: { names: readonly string[]; chosen: string };
   runEnabled: boolean;
   /** A sample entry of the picked folder, chosen from the welcome view or the quick pick, becomes the project. */
   pickSample: (entry: string) => void;
@@ -81,6 +83,7 @@ export interface WorkbenchApi {
   setControl: (name: keyof ControlValues, value: string) => void;
   setCustomSize: (width: number, height: number) => void;
   pickComponent: (name: string) => void;
+  pickLocale: (locale: string) => void;
   /** The project's files, for Quick Open, and the page's way to open one in the editor. */
   files: readonly { path: string }[];
   openFile: (path: string) => void;
@@ -154,6 +157,7 @@ function computeContext(api: WorkbenchApi, extra: ContextRecord): ContextRecord 
     "project.hasRecent": api.io.recents.length > 0,
     "project.folderSupported": api.io.folderSupported,
     "project.multiComponent": api.components.names.length > 1,
+    "project.multiLocale": api.locales.names.length > 1,
     "canvas.available": typeof navigator !== "undefined" && "gpu" in navigator,
     "device.profile": api.profileId === "" ? "custom" : api.profileId,
     "device.skin": controls.skin === "" ? "none" : controls.skin,
@@ -164,6 +168,7 @@ function computeContext(api: WorkbenchApi, extra: ContextRecord): ContextRecord 
     "ui.theme": controls.theme,
     "run.enabled": api.runEnabled,
     "run.component": api.components.chosen,
+    "run.locale": api.locales.chosen === "" ? (api.locales.names[0] ?? "") : api.locales.chosen,
     // The history Undo/Redo target at the focus right now (issue #585, `lib/edit-routing.ts`).
     ...api.editing.context(),
     ...extra,
@@ -281,6 +286,7 @@ export function useWorkbench(api: WorkbenchApi): Workbench {
       "run.togglePicker": () => a().refs.pickToggle.current?.click(),
       "run.toggleInspector": () => a().refs.inspectToggle.current?.click(),
       "run.component": (args) => a().pickComponent(String(args.name)),
+      "run.locale": (args) => a().pickLocale(String(args.locale)),
       "device.profile": (args) => a().setControl("profile", args.id === "custom" ? "" : String(args.id)),
       "device.setSkin": (args) => a().setControl("skin", args.value === "none" ? "" : String(args.value)),
       "device.setViewport": (args) => a().setControl("viewport", String(args.value)),
@@ -452,6 +458,7 @@ export function useWorkbench(api: WorkbenchApi): Workbench {
         args: { index },
       })),
     components: () => api.components.names.map((name) => ({ label: name, args: { name } })),
+    locales: () => api.locales.names.map((locale) => ({ label: locale, args: { locale } })),
     profiles: () => [{ label: "Custom size", args: { id: "custom" } }, ...api.profiles.map((entry) => ({ label: entry.name, args: { id: entry.id } }))],
     skins: () => [{ label: "None", args: { value: "none" } }, ...api.skins.map((skin) => ({ label: skin.name, args: { value: skin.id } }))],
     viewports: () => VIEWPORTS.map(([width, height, label]) => ({ label, args: { value: `${width}x${height}` } })),

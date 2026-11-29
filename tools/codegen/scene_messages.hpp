@@ -31,8 +31,12 @@ public:
     // id does, and is listed in `rejected()`. Invalid JSON or a non-string member is an error with
     // a short reason.
     [[nodiscard]] static std::expected<std::shared_ptr<const PreviewMessages>, std::string>
-    create(std::string_view catalog_json, std::string_view locale);
+    create(std::string_view catalog_json, std::string_view locale,
+           std::shared_ptr<const PreviewMessages> fallback = nullptr);
 
+    // `fallback` answers an id this catalog does not hold, formatted in its own locale: a locale
+    // picked in the preview shows the default text for a message it has not translated yet.
+    //
     // The formatted text of `id`, or nothing for an unknown id or a pattern that failed to format
     // (a missing argument, a plural over a string): the evaluator then shows the visible id.
     [[nodiscard]] std::optional<std::string>
@@ -54,6 +58,7 @@ private:
     std::map<std::string, appfw::ParsedMessage, std::less<>> messages_;
     std::set<std::string> rejected_;
     std::string locale_;
+    std::shared_ptr<const PreviewMessages> fallback_;
 };
 
 // The ids of a catalog, for the `t("key")` check that does not need the patterns

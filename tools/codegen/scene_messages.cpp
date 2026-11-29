@@ -35,7 +35,8 @@ std::optional<std::string> resolve(void* context, const std::string& id,
 } // namespace
 
 std::expected<std::shared_ptr<const PreviewMessages>, std::string>
-PreviewMessages::create(std::string_view catalog_json, std::string_view locale) {
+PreviewMessages::create(std::string_view catalog_json, std::string_view locale,
+                        std::shared_ptr<const PreviewMessages> fallback) {
     const auto parsed = harness::parse_json(catalog_json);
     if (!parsed) {
         return std::unexpected("not valid JSON (offset " + std::to_string(parsed.error().offset) +
@@ -46,6 +47,7 @@ PreviewMessages::create(std::string_view catalog_json, std::string_view locale) 
         return std::unexpected("a catalog is one JSON object of message id -> pattern");
     }
     std::shared_ptr<PreviewMessages> out(new PreviewMessages());
+    out->fallback_ = std::move(fallback);
     out->locale_ = std::string(locale.empty() ? std::string_view("en") : locale);
     for (const auto& member : *members) {
         const std::optional<std::string_view> pattern = member.second.as_string();
@@ -66,7 +68,7 @@ std::optional<std::string>
 PreviewMessages::format(const std::string& id, const std::vector<eval::MessageArg>& args) const {
     const auto found = messages_.find(id);
     if (found == messages_.end()) {
-        return std::nullopt;
+        return fallback_ != nullptr ? fallback_->format(id, args) : std::nullopt;
     }
     std::vector<appfw::MessageArgument> arguments;
     arguments.reserve(args.size());
