@@ -229,8 +229,12 @@ void emit_dynamic_group_parent(NodeEmitContext& context) {
     if (context.state.plan == nullptr) {
         return;
     }
-    if (context.state.plan->group(context.ordinal) == nullptr) {
+    const DynamicGroup* group = context.state.plan->group(context.ordinal);
+    if (group == nullptr) {
         return;
+    }
+    if (group->slot_host) {
+        return; // emit_component_node assigns it once the callee has built (#1171)
     }
     if (context.state.item_out.empty()) {
         context.writer.line("this->children_parent_" + std::to_string(context.ordinal) +

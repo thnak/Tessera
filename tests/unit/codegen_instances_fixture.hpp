@@ -167,6 +167,57 @@ inline ir::Component make_page_component() {
     return page;
 }
 
+// `Frame` declares the slot and places it after its own text; every sibling of its Slot is static,
+// which a conditional slot child requires (#1171).
+inline ir::Component make_frame_component() {
+    ir::Component frame;
+    frame.id = "comp::Frame";
+    frame.component_id = "9003";
+    frame.name = "Frame";
+    frame.source = span(300, 60);
+    frame.source.file = "ui/Slots.tsx"; // sorts after ui/Instances.tsx (ir-v1 section 2)
+    frame.props.push_back({"children", "children", nullptr, false});
+    frame.root = node_of(ir::NodeKind::View, "node::1", "1301", 310);
+    frame.root.children.push_back(text_node("node::2", "1302", 320, text("frame")));
+    frame.root.children.push_back(node_of(ir::NodeKind::Slot, "node::3", "1303", 330));
+    return frame;
+}
+
+// `Gate` puts dynamic slot content in two places:
+//   <Frame>{open && <Text>shown</Text>}<Text>tail</Text></Frame>            // static instance
+//   {names.map((name) => <Frame key={name}><Text>{name}</Text>{open && <Text>open</Text>}</Frame>)}
+inline ir::Component make_gate_component() {
+    ir::Component gate;
+    gate.id = "comp::Gate";
+    gate.component_id = "9004";
+    gate.name = "Gate";
+    gate.source = span(400, 160);
+    gate.source.file = "ui/Slots.tsx";
+    gate.state.push_back({"state::open", "open", "bool", ir::make_literal(false)});
+    gate.state.push_back({"state::names", "names", "list<string>", string_array({"a", "b"})});
+    gate.root = node_of(ir::NodeKind::View, "node::1", "1401", 410);
+
+    ir::Node fixed = node_of(ir::NodeKind::Component, "node::2", "1402", 420);
+    fixed.component = "comp::Frame";
+    ir::Node shown = text_node("node::3", "1403", 430, text("shown"));
+    shown.condition = ref("state::open");
+    fixed.children.push_back(std::move(shown));
+    fixed.children.push_back(text_node("node::4", "1404", 440, text("tail")));
+    gate.root.children.push_back(std::move(fixed));
+
+    ir::Node per_item = node_of(ir::NodeKind::Component, "node::5", "1405", 450);
+    per_item.component = "comp::Frame";
+    per_item.automation_id = "1405";
+    per_item.loop = ir::Loop{"name", std::string(), ref("state::names")};
+    per_item.key = ref("name");
+    per_item.children.push_back(text_node("node::6", "1406", 460, ref("name")));
+    ir::Node open_text = text_node("node::7", "1407", 470, text("open"));
+    open_text.condition = ref("state::open");
+    per_item.children.push_back(std::move(open_text));
+    gate.root.children.push_back(std::move(per_item));
+    return gate;
+}
+
 inline ir::IrModule make_instances_module() {
     ir::IrModule module;
     module.name = "demo";
@@ -175,6 +226,9 @@ inline ir::IrModule make_instances_module() {
     module.components.push_back(std::move(page));
     ir::Component row = make_row_component();
     module.components.push_back(std::move(row));
+    // Appended, so the Page/Row component indices the other tests use stay put.
+    module.components.push_back(make_frame_component());
+    module.components.push_back(make_gate_component());
     return module;
 }
 

@@ -42,6 +42,10 @@ struct DynamicGroup {
     // the item record's own branch slots and group parent, not over the component's members
     // (docs/design/compiler-node-state.md section 4).
     unsigned template_ordinal = 0;
+    // The group's parent is a `Component` instance: its children are the caller's slot content,
+    // which the callee reparents, so the walk resolves the live parent and start position through
+    // the callee's slot accessors instead of the host node (#1171).
+    bool slot_host = false;
 
     [[nodiscard]] bool in_template() const {
         return template_ordinal != 0;

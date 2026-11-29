@@ -7,6 +7,7 @@
 // instance keeps its own state, so a referenced component is never inlined.
 
 #include "codegen_internal.hpp"
+#include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_node.hpp"
@@ -27,6 +28,39 @@ namespace {
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
+}
+
+// True when no child of the node that holds the callee's Slot is conditional or a list, so the
+// Slot's index among its siblings is fixed and a caller can position conditional slot content by it
+// (#1171). A tree without a Slot is accepted here; emit_node reports that.
+bool slot_siblings_static(const ir::Node& node) {
+    for (const ir::Node& child : node.children) {
+        if (child.kind == ir::NodeKind::Slot) {
+            return std::none_of(
+                node.children.begin(), node.children.end(),
+                [](const ir::Node& sibling) { return sibling.condition || sibling.loop; });
+        }
+    }
+    return std::all_of(node.children.begin(), node.children.end(),
+                       [](const ir::Node& child) { return slot_siblings_static(child); });
+}
+
+bool has_conditional_child(const ir::Node& node) {
+    return std::any_of(node.children.begin(), node.children.end(),
+                       [](const ir::Node& child) { return child.condition != nullptr; });
+}
+
+bool targets_with_conditional_slot(const ir::Node& node, std::string_view id) {
+    if (node.kind == ir::NodeKind::Component && node.component == id &&
+        has_conditional_child(node)) {
+        return true;
+    }
+    const auto nested = [&](const ir::Node& child) {
+        return targets_with_conditional_slot(child, id);
+    };
+    return std::any_of(node.children.begin(), node.children.end(), nested) ||
+           (node.fallback && nested(*node.fallback)) ||
+           (node.item_template && nested(*node.item_template));
 }
 
 const ir::Component* find_component(const ir::IrModule& module, std::string_view id) {
@@ -71,11 +105,6 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
                                    "` names unknown component `" + node.component + "`");
         }
         const bool in_template = template_ordinal != 0;
-        if (in_template && !node.children.empty()) {
-            return fail(error, "slot children of a component instance (`" + node.id +
-                                   "`) inside a list template are deferred; wrap the content in an "
-                                   "element");
-        }
         if (in_template && observes_size(*target, module)) {
             return fail(error, "the component instance `" + node.id +
                                    "` observes its size (`onSizeChange`) and is inside a list "
@@ -100,9 +129,14 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
                                    node.component + "` does not declare a `children` prop");
         }
         for (const ir::Node& child : node.children) {
-            if (child.condition || child.loop) {
-                return fail(error, "a conditional or list node directly in slot content (`" +
-                                       child.id + "`) is deferred; wrap the content in an element");
+            if (child.loop) {
+                return fail(error, "a list node directly in slot content (`" + child.id +
+                                       "`) is deferred; wrap the list in an element");
+            }
+            if (child.condition && !slot_siblings_static(target->root)) {
+                return fail(error, "a conditional node directly in the slot content of `" +
+                                       node.component + "` (`" + child.id +
+                                       "`) needs the callee's Slot to have only static siblings");
             }
         }
     }
@@ -198,6 +232,13 @@ bool component_takes_children(const ir::Component& component) {
     return declares_children(component);
 }
 
+bool component_needs_slot_position(const ir::IrModule& module, const ir::Component& component) {
+    return std::any_of(module.components.begin(), module.components.end(),
+                       [&](const ir::Component& owner) {
+                           return targets_with_conditional_slot(owner.root, component.id);
+                       });
+}
+
 std::string instance_member(unsigned ordinal) {
     return "child_" + std::to_string(ordinal) + "_";
 }
@@ -226,6 +267,47 @@ bool reject_component_cycle(const ir::IrModule& module, std::string& error) {
     }
     return false;
 }
+
+namespace {
+
+// One caller-owned slot child. A conditional child is stored in its branch ownership slot (the
+// owner's apply walk attaches it inside the callee's Slot parent, #1171); any other child joins the
+// slot vector the callee's build() attaches.
+bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& state,
+                     unsigned host_ordinal, const std::string& slot, const FormFieldBinding* form,
+                     bool& first_child, std::string& error) {
+    const unsigned child_ordinal = state.next_id;
+    const DynamicChildKind kind = state.plan != nullptr
+                                      ? state.plan->child_kind(host_ordinal, child_ordinal)
+                                      : DynamicChildKind::Static;
+    std::string child_variable;
+    if (!emit_node(writer, child, state, child_variable, error)) {
+        return false;
+    }
+    if (form != nullptr && first_child) {
+        first_child = false;
+        writer.line("this->" + form_field_member(form->form_ordinal, form->symbol, "widget") +
+                    " = " + child_variable + ".get();");
+        if (form->text_widget) {
+            writer.line(child_variable + "->bind_event(tessera::ui::EventType::TextChange, &" +
+                        form_field_adapter(form->form_ordinal, form->symbol) + ", this);");
+        }
+    }
+    if (kind == DynamicChildKind::Conditional) {
+        if (state.item_out.empty()) {
+            writer.line("this->" + branch_member(child_ordinal, "owned_") + " = std::move(" +
+                        child_variable + ");");
+        } else {
+            writer.line(state.item_out + ".branch_" + std::to_string(child_ordinal) +
+                        "_owned = std::move(" + child_variable + ");");
+        }
+        return true;
+    }
+    writer.line(slot + ".push_back(std::move(" + child_variable + "));");
+    return true;
+}
+
+} // namespace
 
 bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state,
                          std::string& variable, std::string& error) {
@@ -317,7 +399,29 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         // Distinct ids per item and per instance, as for a static instance (issue #295); the host
         // id includes the item index.
         writer.line(field + "->node_id_base_ = " + id + " * tessera::ui::kNodeIdBaseStride;");
-        writer.line(field + "->build(*" + variable + ");");
+        // The caller's slot content for this item (#1176): nodes built in item mode, so text that
+        // reads the loop variables lands in the item record's text sites, handed to the callee's
+        // build() exactly like a static instance's slot.
+        if (takes) {
+            const std::string item_slot = "slot_" + std::to_string(ordinal);
+            writer.line("std::vector<std::unique_ptr<tessera::ui::Node>> " + item_slot + ";");
+            bool no_form = false;
+            for (const ir::Node& child : node.children) {
+                if (!emit_slot_child(writer, child, state, ordinal, item_slot, nullptr, no_form,
+                                     error)) {
+                    return false;
+                }
+            }
+            writer.line(field + "->build(*" + variable + ", std::move(" + item_slot + "));");
+            if (const DynamicGroup* group =
+                    state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
+                group != nullptr && group->slot_host) {
+                writer.line(state.item_out + ".group_parent_" + std::to_string(ordinal) + " = " +
+                            field + "->slot_parent();");
+            }
+        } else {
+            writer.line(field + "->build(*" + variable + ");");
+        }
         // Lifecycle and the update scheduler follow the owner: an item created after the owner was
         // mounted starts mounted, and its ticket joins the scheduler the owner was given.
         writer.line("if (this->mounted_) {");
@@ -342,22 +446,9 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         state.forms == nullptr ? nullptr : state.forms->field(ordinal);
     bool first_child = true;
     for (const ir::Node& child : node.children) {
-        std::string child_variable;
-        if (!emit_node(writer, child, state, child_variable, error)) {
+        if (!emit_slot_child(writer, child, state, ordinal, slot, form_field, first_child, error)) {
             return false;
         }
-        if (form_field != nullptr && first_child) {
-            first_child = false;
-            writer.line("this->" +
-                        form_field_member(form_field->form_ordinal, form_field->symbol, "widget") +
-                        " = " + child_variable + ".get();");
-            if (form_field->text_widget) {
-                writer.line(child_variable + "->bind_event(tessera::ui::EventType::TextChange, &" +
-                            form_field_adapter(form_field->form_ordinal, form_field->symbol) +
-                            ", this);");
-            }
-        }
-        writer.line(slot + ".push_back(std::move(" + child_variable + "));");
     }
     const std::string member = instance_member(ordinal);
     // Every instance of one component would build the same baked NodeIds, and focus, capture and
@@ -370,6 +461,11 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         writer.line("this->" + member + ".build(*" + variable + ", std::move(" + slot + "));");
     } else {
         writer.line("this->" + member + ".build(*" + variable + ");");
+    }
+    if (const DynamicGroup* group = state.plan != nullptr ? state.plan->group(ordinal) : nullptr;
+        group != nullptr && group->slot_host) {
+        writer.line("this->children_parent_" + std::to_string(ordinal) + "_ = this->" + member +
+                    ".slot_parent();");
     }
     return true;
 }

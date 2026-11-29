@@ -2061,6 +2061,18 @@ if (TESSERA_BUILD_TESTS)
 
         add_test(NAME codegen_instances_runtime COMMAND codegen_instances_runtime_tests)
 
+        # #1171/#1176: dynamic slot content over the committed Frame/Gate bases.
+        add_executable(codegen_slot_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_slot_runtime_tests.cpp)
+
+        target_include_directories(codegen_slot_runtime_tests PRIVATE
+            ${_tessera_codegen_instances_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/instances)
+        target_link_libraries(codegen_slot_runtime_tests PRIVATE tessera_scene)
+        target_compile_features(codegen_slot_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME codegen_slot_runtime COMMAND codegen_slot_runtime_tests)
+
         # #440: how many update() calls one state change costs. The same committed Page/Row bases
         # under a counting developer class for Row (fixtures/update_count).
         add_executable(codegen_update_fanout_tests
