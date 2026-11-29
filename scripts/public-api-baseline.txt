@@ -2719,6 +2719,7 @@ function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::re
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
+struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineSeriesStyle
 
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster

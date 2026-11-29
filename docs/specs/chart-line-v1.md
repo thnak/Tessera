@@ -220,6 +220,24 @@ equals the CPU line of `panel_scrolled` within 3 levels). The in-pass route is v
 re-record, restore) and `chart_area_golden` (a covering sibling paints over a hosted chart on
 lavapipe).
 
+### Multi-series (issue #1117)
+
+`LineChartConfig::extra_series` (one `LineSeriesStyle` stroke and optional fill per series after the
+first) makes one raster carry several series. They share the value domain, the time scale, the
+column ring, the decimation buffer and the texture, so bands, uploads and the accessibility text
+describe one chart. `ChartSurface` then owns one `ChartSeriesRing` per series (`series(i)`,
+`series_count()`); `LineChartRaster::update` takes a span of rings, one per series. Each chunk is
+rasterized once per series, in series order, over the same scratch image (a later series paints
+over an earlier one; a rasterize call takes a contiguous shape list and a gathered list would copy
+and allocate). Change detection is per series: the raster tracks each series' newest/oldest
+timestamps, rewrites from the earliest column any changed series reaches, and redraws everything
+when a series appears, empties or rewinds. The y inset and the stroke reach use the widest stroke.
+The heap budget grows by one path per extra series. A single-series config behaves exactly as
+before (`area_scrolled` is unchanged). `accessibility()` reads `series 1: latest ..., range ...;
+series 2: ...` when there is more than one. Verified by `chart_surface` (two-series upload and
+incremental == fresh on the column rasterizer) and `chart_area_golden` (ThorVG incremental ==
+fresh over 900 steps, `multi_scrolled` golden, two runs byte-identical).
+
 ### Area chart (issue #1110)
 
 `LineChartConfig::fill` (optional `Rgba8`) turns the line raster into an area raster: each chunk
@@ -243,7 +261,7 @@ construction validation.
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
 - Pie/Donut: the geometry is built (`chart_pie.hpp`: slice angles with gap and direction, one closed cubic-arc `Path` per slice, even-odd, a pie is inner radius 0, and a hit test where gaps are not dead zones; verified by `chart_pie` against analytic sector areas and radius error). Still open: a raster/texture component over it, labels and the TSX part (#1076).
-- Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
+- Auto-fit y for the Line chart and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a
   last-value-exact line end.

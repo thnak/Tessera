@@ -8,6 +8,7 @@
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
 
+#include <algorithm>
 #include <string>
 
 namespace {
@@ -136,6 +137,65 @@ bool sparkline_surface_and_accessibility() {
     return ok;
 }
 
+chart::LineChartConfig two_series_config() {
+    chart::LineChartConfig c = line_config();
+    c.extra_series.push_back(chart::LineSeriesStyle{});
+    return c;
+}
+
+bool multi_series_is_one_surface() {
+    auto device = null_device();
+    ColumnRasterizer fake;
+    auto surface = chart::ChartSurface::make_line(*device, fake, two_series_config(), 4096, "two");
+    bool ok = expect(surface->series_count() == 2, "extra_series adds a ring");
+    std::uint64_t a = 0;
+    std::uint64_t b = 7;
+    for (int step = 0; step < 100; ++step) {
+        feed(surface->series(0), a, 1, 0.0625);
+        feed(surface->series(1), b, 1, 0.0625);
+        const auto update = surface->update();
+        ok = expect(!update.failed && update.changed, "a multi-series update succeeds") && ok;
+    }
+    // Only the second series moving still redraws.
+    feed(surface->series(1), b, 3, 0.0625);
+    ok = expect(surface->update().changed, "a change in any series redraws") && ok;
+    ok = expect(!surface->update().changed, "unchanged series upload nothing") && ok;
+    const auto a11y = surface->accessibility();
+    ok = expect(a11y.value.find("series 1: latest") == 0 &&
+                    a11y.value.find("; series 2: latest") != std::string::npos,
+                a11y.value.c_str()) &&
+         ok;
+    return ok;
+}
+
+// The incremental multi-series raster must equal one drawn from scratch from the same rings.
+bool multi_series_incremental_is_exact() {
+    ColumnRasterizer fake;
+    chart::ChartSeriesRing rings[2] = {chart::ChartSeriesRing(4096), chart::ChartSeriesRing(4096)};
+    chart::LineChartRaster live(fake, two_series_config());
+    std::uint64_t a = 0;
+    std::uint64_t b = 7;
+    bool ok = true;
+    for (int step = 0; step < 400 && ok; ++step) {
+        // Series 1 trails series 0 by a sample half the time, so they change independently.
+        feed(rings[0], a, step % 7 == 0 ? 11 : 1, 0.0625);
+        if (step % 2 == 0) {
+            feed(rings[1], b, 1, 0.0625);
+        }
+        (void)live.update(rings);
+        if (step % 13 != 0) {
+            continue;
+        }
+        chart::LineChartRaster fresh(fake, two_series_config());
+        (void)fresh.update(rings);
+        const auto p = live.pixels();
+        const auto q = fresh.pixels();
+        ok = expect(std::equal(p.begin(), p.end(), q.begin(), q.end()),
+                    "incremental two-series raster equals a fresh one");
+    }
+    return ok;
+}
+
 bool construction_is_validated() {
     auto device = null_device();
     NoopRasterizer noop;
@@ -162,6 +222,8 @@ int main() {
     ok = invalidate_and_device_loss() && ok;
     ok = failure_is_retried() && ok;
     ok = sparkline_surface_and_accessibility() && ok;
+    ok = multi_series_is_one_surface() && ok;
+    ok = multi_series_incremental_is_exact() && ok;
     ok = construction_is_validated() && ok;
     return ok ? 0 : 1;
 }

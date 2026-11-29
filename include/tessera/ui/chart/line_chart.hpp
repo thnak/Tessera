@@ -25,7 +25,6 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 
-#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -33,6 +32,14 @@
 #include <vector>
 
 namespace tessera::ui::chart {
+
+// Style of one series after the first (issue #1117). The first series uses LineChartConfig::stroke
+// and ::fill; every series shares the value domain, the time scale and the raster.
+struct LineSeriesStyle {
+    path::StrokeStyle stroke{path::Rgba8{250, 160, 90, 255}, 2.0f, path::LineCap::round,
+                             path::LineJoin::round, 4.0f};
+    std::optional<path::Rgba8> fill;
+};
 
 struct LineChartConfig {
     std::uint32_t width = 0;  // plot width in pixels = columns kept
@@ -49,6 +56,10 @@ struct LineChartConfig {
     // guarantee, because the fill's vertical edges sit at the first and last decimated point, which
     // are always outside a chunk's kept columns (they lie `reach` columns beyond its margin).
     std::optional<path::Rgba8> fill;
+    // Multi-series (issue #1117): one entry per series after the first. All series share one
+    // raster, one decimation buffer and the same column ring; each is stroked (and filled) in
+    // series order, so a later series paints over an earlier one.
+    std::vector<LineSeriesStyle> extra_series;
 };
 
 class LineChartRaster final {
@@ -71,6 +82,12 @@ public:
     // `ring` should hold at least the visible window's samples; a ring that dropped samples still
     // visible forces a full redraw (counted in Stats::truncation_rasters).
     [[nodiscard]] ChartRasterUpdate update(const ChartSeriesRing& ring);
+    // Multi-series form: `rings[i]` is series i (config stroke first, then extra_series), so
+    // rings.size() must equal series_count(). A ring that is empty draws nothing.
+    [[nodiscard]] ChartRasterUpdate update(std::span<const ChartSeriesRing> rings);
+    [[nodiscard]] std::size_t series_count() const noexcept {
+        return styles_.size();
+    }
 
     // The next update() redraws every column.
     void invalidate() noexcept {
@@ -119,9 +136,9 @@ private:
     void clear_columns(std::uint32_t x, std::uint32_t count) noexcept;
     void fill_scratch() noexcept;
     void raster_columns(std::int64_t first, std::int64_t end, ChartRasterUpdate& update,
-                        const ChartSeriesRing& ring);
-    void raster_physical(const ChartSeriesRing& ring, std::int64_t abs_start, std::uint32_t x,
-                         std::uint32_t count, ChartRasterUpdate& update);
+                        std::span<const ChartSeriesRing> rings);
+    void raster_physical(std::span<const ChartSeriesRing> rings, std::int64_t abs_start,
+                         std::uint32_t x, std::uint32_t count, ChartRasterUpdate& update);
 
     path::PathRasterizer* rasterizer_;
     LineChartConfig config_;
@@ -131,12 +148,18 @@ private:
     std::vector<std::uint8_t> pixels_;
     std::vector<std::uint8_t> scratch_; // one chunk plus its edge margins, rasterized then copied
     std::vector<DecimatedPoint> points_;
-    std::array<path::PathShape, 2> shapes_; // [0] the area fill (unused without one), [1] the line
+    std::vector<LineSeriesStyle> styles_; // series 0 first
+    std::vector<path::PathShape> shapes_; // per series: [2i] the area fill, [2i + 1] the line
+    // What each series looked like at the last draw, to tell which ones changed.
+    struct Rendered {
+        bool present = false;
+        std::int64_t newest_column = 0;
+        double newest_ts = 0.0;
+        double oldest_ts = 0.0;
+    };
+    std::vector<Rendered> rendered_series_;
     Stats stats_;
     std::int64_t left_ = 0;
-    std::int64_t rendered_newest_column_ = 0;
-    double rendered_newest_ts_ = 0.0;
-    double rendered_oldest_ts_ = 0.0;
     bool rendered_ = false;
     bool invalid_ = false;
 };
