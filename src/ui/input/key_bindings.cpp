@@ -79,6 +79,26 @@ void KeyBindingRegistry::clear() {
     count_ = 0;
 }
 
+bool KeyBindingRegistry::matches(const InputEvent& event) const {
+    if (event.type != InputEventType::KeyDown || event.key == 0) {
+        return false;
+    }
+    const Modifier event_modifiers = normalize_chord_modifiers(event.modifiers);
+    for (std::size_t i = 0; i < count_; ++i) {
+        const Entry& entry = entries_[i];
+        if (entry.chord.key != event.key || (event.repeat && !entry.repeat)) {
+            continue;
+        }
+        const bool exact = !entry.allow_superset && entry.chord.modifiers == event_modifiers;
+        const bool broad = entry.allow_superset &&
+                           (event_modifiers & entry.chord.modifiers) == entry.chord.modifiers;
+        if (exact || broad) {
+            return true;
+        }
+    }
+    return false;
+}
+
 BindingId KeyBindingRegistry::dispatch(const InputEvent& event) {
     if (event.type != InputEventType::KeyDown || event.key == 0) {
         return kInvalidBindingId;

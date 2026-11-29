@@ -137,6 +137,16 @@ with no vertex buffer and did not register `glass_blur` (so no glass pipeline co
 mouse carried Chrome's pointer id 1, which the router does not treat as primary, so nothing hovered
 before the first click (a mouse is now pointer 0, like the native one).
 
+The behavior route on the web (issue #1200): `gallery_web` binds its page with `bind_behaviors(driver,
+page)`, so a library Button or a `useHotkeys` callback is live in the Wasm app. A DOM key event
+cannot wait for the frame that dispatches it to learn whether the app owns the chord, so
+`tessera_web_key` returns the claim synchronously (the router's accelerator table,
+`KeyBindingRegistry::matches`) and the page cancels the browser default only for a claimed chord;
+other Control/Meta shortcuts stay with the browser. `scripts/ci/web_hotkey_browser.mjs <app dir>`
+loads `?page=hotkeys` (one `useHotkeys` Ctrl+S bumping a counter) in Chromium and checks Ctrl+S is
+default-prevented and repaints once, Ctrl+K is neither, and an idle page repaints nothing. Run by
+hand (software WebGPU, thnak-server); like `run_web_app.mjs` it needs an adapter CI lacks.
+
 ## 6. Not done
 
 - Pixels on a real GPU: `run_web_app.mjs --pixels` (for the gallery it checks the canvas is not one

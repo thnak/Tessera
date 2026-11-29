@@ -18,6 +18,7 @@
 #include "diagnose.hpp"
 #include "scene_dynamic_test_support.hpp"
 #include "scene_project.hpp"
+#include "tessera/compiler/jsx/parser.hpp"
 #include "wasm_project_stage.hpp"
 
 #include <array>
@@ -230,6 +231,32 @@ void test_a_read_in_a_file_the_entry_does_not_reach_counts() {
            "a source that does not parse suppresses the report");
 }
 
+// A source that reads an imported enum does not parse alone (#1034); the report parses it the way
+// the walk does, so it stays on for such a project (#1202).
+void test_an_imported_namespace_does_not_switch_the_report_off() {
+    constexpr std::string_view shared = "export enum Tone { Warm = \"warm\" }\n";
+    constexpr std::string_view reader = R"tsx(import { useTranslation } from "react-i18next";
+import { Tone } from "./Shared";
+
+type Warm = typeof Tone[keyof typeof Tone];
+
+export function Reader(): Node {
+  const { t } = useTranslation();
+  return <View><Text>{t("greeting", { name: "Ada" })}</Text></View>;
+}
+)tsx";
+    expect(!tessera::compiler::jsx::parse_module(reader).ok(),
+           "the reader does not parse without the seeded namespace");
+    const std::array<cli::ProjectFile, 3> sources{
+        {{"ui/App.tsx", kApp}, {"ui/Reader.tsx", reader}, {"ui/Shared.tsx", shared}}};
+    const std::array<cli::ProjectFile, 0> sheets{};
+    cli::ProjectInput input{sources, sheets, "ui/App.tsx", {}, kCatalogWithOrphan, "en-US"};
+    input.catalog_path = "locales/en-US.json";
+    const std::string document = cli::diagnose_project(input);
+    expect(contains(document, "TESSERA_I18N_UNUSED_KEY") && contains(document, "orphan"),
+           "the unused key is still reported: " + document);
+}
+
 void test_a_picked_locale_formats_with_its_own_patterns() {
     constexpr std::string_view german = R"json({
       "greeting": "Hallo, {name}!",
@@ -276,6 +303,7 @@ void test_the_stage_carries_the_unused_key_and_preview_inputs() {
 int main() {
     test_unused_keys_are_warnings_on_the_catalog_file();
     test_a_read_in_a_file_the_entry_does_not_reach_counts();
+    test_an_imported_namespace_does_not_switch_the_report_off();
     test_a_picked_locale_formats_with_its_own_patterns();
     test_the_stage_carries_the_unused_key_and_preview_inputs();
     test_a_catalog_shows_the_default_locale_text();

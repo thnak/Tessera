@@ -48,7 +48,14 @@ public:
     void on_pointer(const DomPointerSample& sample);
     void on_wheel(const DomWheelSample& sample);
     // A key-down pushes a KeyDown and, when it types, a Text event; a key-up pushes a KeyUp.
-    void on_key(const DomKeySample& sample);
+    // Returns true when the app claimed the chord (see `set_key_claim`): the page then cancels the
+    // browser's default for it, which it must decide synchronously, before the frame dispatches the
+    // queued event.
+    bool on_key(const DomKeySample& sample);
+    // The app's answer to "does a KeyDown with this chord belong to the app?" (its accelerator
+    // table). Null (the default) claims nothing.
+    using KeyClaimFn = bool (*)(void* user, const ui::InputEvent& key_down);
+    void set_key_claim(KeyClaimFn fn, void* user);
     void on_focus(bool focused, double timestamp_ms);
     void on_resize(const WebSurfaceMetrics& metrics);
     void on_visibility(bool visible);
@@ -82,6 +89,8 @@ private:
     WebHostCallbacks callbacks_;
     FrameCallbackScheduler scheduler_;
     ui::InputQueue queue_;
+    KeyClaimFn key_claim_ = nullptr;
+    void* key_claim_user_ = nullptr;
     WebFrameFn frame_fn_ = nullptr;
     void* frame_user_ = nullptr;
     WebSurfaceMetrics metrics_;

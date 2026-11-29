@@ -94,8 +94,35 @@ closure, then finishes them in import order. For each import it calls `import_st
 dropped import names all follow. The IR `stores` entry is still emitted once, from the declaring
 file. The state record type is not imported by the component (the rewrite never names it); the
 driver resolves the import, so the declaring file must be part of the run (a project root or
-package root, as for every other import). Tools that analyse one source in isolation (the browser
-diagnostics, the MCP in-memory path) do not bind imports yet. `create` under an alias (`import {
+package root, as for every other import). Single-source tools are covered in the next section.
+
+### Single-source tools and multi-file input (#1121)
+
+Three paths parse one text and resolve no import. They are not the same problem:
+
+| Path | State |
+|---|---|
+| `diagnose_source` (`tools/codegen/diagnose.cpp`) | stays one text by contract (a one-buffer page); the multi-file form is `diagnose_project`, which walks the entry's import closure (`ProjectWalk`) |
+| `diagnose_project`, the scene preview and the CSS report (`tools/codegen/project_walk.hpp`) | **binds store imports** (this slice): see below |
+| MCP `lower_source_to_ir_json` (`tools/mcp/src/in_memory_ir.cpp`) | takes one text and does not even run `expand_custom_hooks`, so no shim form lowers there; needs the multi-file input and the expansion together (#1204) |
+| `index_file` (`src/compiler/analysis/src/file_indexer.cpp`) | out of scope on purpose: it indexes the source as written (spans, symbols, references), never the rewritten tree, so there is nothing to bind |
+
+The rule for a multi-file input is the driver's, not a new one: `import_stores` once per
+value import that names a project file, in import order, on the importer **before** its
+`expand_custom_hooks`, with the declaring file already expanded. `ProjectWalk::visit` keeps its
+pre-order over units (the order of the stylesheets, and so the cascade, follows it), so it cannot
+finish a declaration first by walking; instead `bind_store_imports` parses and expands each declaring
+file once into a side cache (`declaring_of`, destroyed after the units whose analysis points into it),
+and binds from that. The file is still visited as a unit later, which is where its own parse, expansion
+and analysis failures are reported; a target that is missing or does not parse binds nothing here, so the store hook stays unknown (the
+analysis error of a file that does not import it) and a parse failure is reported by that file's own visit. A declaring file
+binds nothing itself, so an import cycle needs no guard. The resolution of a specifier to a file is the
+walk's, which mirrors the lowering's (`find_project_file`: the path without its extension), so the
+walk, the binding and the lowering agree on which file an import means.
+
+For a tool that takes a list of companion sources next to one text (the MCP path), the same walk is
+the implementation: build a `ProjectInput` from the text and the companions and run `ProjectWalk`,
+rather than a second resolver. `create` under an alias (`import {
 create as makeStore }`, #1115): the parser records the local name of the `zustand` `create` import
 and accepts type arguments on a call of it.
 
@@ -130,9 +157,7 @@ The preview has no service, so `seed_component_scope` evaluates the store's seed
 component's `obs::` entry for the `state` observable; the first frame shows the initial state, and an
 action in the preview is a service call the host mocks, as for any service.
 
-Still open, each its own issue: a store used from another file than the one that declares it (the
-import must resolve to the store declaration, #1113), field-level selectors (#1114) and the
-aliased `create` import (#1115).
+Still open: the MCP in-memory path does not expand shims or bind imports (#1204).
 
 ## What this slice ships
 

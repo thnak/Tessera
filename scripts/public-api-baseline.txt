@@ -14,6 +14,9 @@
 # Declaration-level only: no signatures, no class members, no default values, no prop
 # types. See the module docstring of scripts/public_api_surface.py for the exact limits.
 
+header include/tessera/app/behavior_binding.hpp
+class include/tessera/app/behavior_binding.hpp tessera::app::HostBehaviorBinding
+
 header include/tessera/app/behavior_host.hpp
 class include/tessera/app/behavior_host.hpp tessera::app::BehaviorBinding
 function include/tessera/app/behavior_host.hpp tessera::app::bind_behaviors

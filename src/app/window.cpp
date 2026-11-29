@@ -286,7 +286,13 @@ WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, Wind
         std::make_unique<Impl>(root, std::move(sheet), std::move(options), scheduler, group, *this);
 }
 
-WindowHost::~WindowHost() = default;
+WindowHost::~WindowHost() {
+    // The queue outlives the host (a shell's services do), and its wake names a source the host's
+    // group frees, so a host destroyed while attached detaches first.
+    if (impl_ != nullptr && impl_->attached_completions != nullptr) {
+        attach_completions(nullptr);
+    }
+}
 
 bool WindowHost::available() const {
     return impl_->available;
@@ -298,6 +304,26 @@ hal::Window* WindowHost::window() const {
 
 WindowFrameStats WindowHost::run(std::uint32_t max_frames) {
     return impl_->run(max_frames);
+}
+
+void WindowHost::attach_completions(runtime::CompletionQueue* completions) {
+    if (!impl_->available || impl_->group == nullptr || !impl_->group->available()) {
+        return;
+    }
+    WindowDevice& group = *impl_->group;
+    // The previous queue's wake names the group's wake source, which `set_completion_wake` frees or
+    // replaces: clear it first, or a later post from a worker fires into the freed source.
+    if (impl_->attached_completions != nullptr) {
+        impl_->attached_completions->set_wake(nullptr, nullptr);
+    }
+    impl_->attached_completions = completions;
+    if (completions == nullptr) {
+        group.set_completion_wake(nullptr);
+        group.loop().set_completion_queue(nullptr);
+        return;
+    }
+    group.loop().set_completion_queue(completions);
+    group.set_completion_wake(completions);
 }
 
 ui::FocusManager& WindowHost::focus_manager() {

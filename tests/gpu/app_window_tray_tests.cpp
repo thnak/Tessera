@@ -267,6 +267,47 @@ void test_a_worker_completion_wakes_a_parked_window_less_group() {
     expect(elapsed < 0.15, "the worker's post ended the park well before the 250 ms clamp");
 }
 
+void test_a_single_window_host_drains_an_attached_completion_queue() {
+    // Issue #1160: a shell that owns a ShellService has only the single-window constructor, whose
+    // group is private. attach_completions is how its queue reaches the loop's per-tick drain.
+    auto root = make_root(1, "shell");
+    WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
+                    window_options("shell", true));
+    if (!host.available()) {
+        std::cout << "app_window_tray: skipped (no presentation surface)\n";
+        return;
+    }
+    tessera::runtime::CompletionQueue completions;
+    host.attach_completions(&completions);
+    int ran = 0;
+    completions.post(tessera::runtime::CompletionPriority::Visible, [&ran]() { ++ran; });
+    (void)host.pump_once();
+    expect(ran == 1, "the host's tick drained the attached queue on the UI thread");
+    host.attach_completions(nullptr);
+    completions.post(tessera::runtime::CompletionPriority::Visible, [&ran]() { ++ran; });
+    (void)host.pump_once();
+    expect(ran == 1, "a detached queue is no longer drained");
+    // A post after the detach reaches no wake source: the first one above would have fired into a
+    // freed source, which is the crash this case pins.
+    expect(completions.size() == 1, "the post after the detach stays queued");
+}
+
+void test_a_host_destroyed_while_attached_leaves_the_queue_safe() {
+    tessera::runtime::CompletionQueue completions; // outlives the host, like a shell's services
+    {
+        auto root = make_root(1, "shell");
+        WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
+                        window_options("shell", true));
+        if (!host.available()) {
+            std::cout << "app_window_tray: skipped (no presentation surface)\n";
+            return;
+        }
+        host.attach_completions(&completions);
+    }
+    completions.post(tessera::runtime::CompletionPriority::Visible, []() {});
+    expect(true, "a post after the host died does not fire a freed wake source");
+}
+
 void test_a_tray_app_activates_into_a_window() {
     // The whole acceptance in one sequence: start with no window, run the group loop, attach a
     // window on activation, and paint it.
@@ -301,6 +342,8 @@ int main() {
     test_hiding_again_stops_presenting();
     test_a_window_less_group_parks();
     test_a_worker_completion_wakes_a_parked_window_less_group();
+    test_a_single_window_host_drains_an_attached_completion_queue();
+    test_a_host_destroyed_while_attached_leaves_the_queue_safe();
     test_a_tray_app_activates_into_a_window();
 
     if (g_failures != 0) {

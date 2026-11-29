@@ -114,13 +114,15 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   scene evaluation apply the key check above; a catalog that is not a flat JSON object is one error
   naming it, and a pattern that does not parse keeps showing its key. No staged catalog means no
   key check and the visible key. The studio classifies `<i18n.catalogDir>/<i18n.defaultLocale>.json`
-  as the `catalog` file kind (text, editable). An unknown key stops the walk with the expansion's own
+  and every other `<i18n.catalogDir>/<locale>.json` as the `catalog` file kind (text, editable, #1202; a
+  keystroke in one restarts the preview, which re-reads the picked locale's buffer). An unknown key stops the walk with the expansion's own
   record in the diagnostics document (its `TESSERA_SHIM_*` code and span, #1194), as `tessera_codegen` prints it.
   **Unused keys in the designer (#1197).** With `ProjectInput::catalog_path` staged
   (`tessera_project_set_catalog_path(path)`, from `ProjectSnapshot.catalog.path`), `diagnose_project` of a
   project that otherwise compiles parses EVERY staged source (not only the entry's reachable files) with
   `FrontEndOptions::used_catalog_keys` and reports each catalog key no source reads as a `TESSERA_I18N_UNUSED_KEY`
-  warning spanned at the key's member of the catalog file. A source that does not parse suppresses the report
+  warning spanned at the key's member of the catalog file. Each source is parsed as the walk parses it (imported
+  enum and `as const` namespaces seeded, #1202). A source that does not parse even so suppresses the report
   until it parses again, and with no `catalog_path`, an error elsewhere, or every key used the document is what
   it was before.
 - **Locale picker (#1197).** The studio lists every `<i18n.catalogDir>/<locale>.json` (`catalogLocalesOf`) in
@@ -129,7 +131,9 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   `PreviewMessages::create(catalog, locale, fallback)` formats with the picked locale's patterns and plural
   rules and falls back to the default catalog's text for a key it lacks (the runtime's fallback chain). The key
   check and the unused-key report always read the default catalog, so a partial translation is not an error.
-  The pick is page state, reset when another project is loaded.
+  The pick is page state, reset when another project is loaded. `scripts/ci/workbench_i18n.mjs` drives all of it in
+  a real browser (the pattern text in the Scene view, the menu, the unused-key row, the key-error row that jumps to
+  the `t()` call); it is developer-run like the other `workbench_*` probes and skips without the Wasm modules.
 - `Trans` and `withTranslation` stay unsupported.
 
 ## 5. Package manifest examples

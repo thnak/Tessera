@@ -67,6 +67,11 @@ public:
     // the focused node's handler ran and only when the event was not consumed.
     BindingId dispatch(const InputEvent& event);
 
+    // Whether `dispatch(event)` would fire a binding, without firing it and without any side
+    // effect. A host that must answer "will the app take this chord?" before the event is queued
+    // (the web page, to cancel the browser's default for Ctrl+S) asks this.
+    [[nodiscard]] bool matches(const InputEvent& event) const;
+
 private:
     struct Entry {
         BindingId id = 0;

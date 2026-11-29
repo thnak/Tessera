@@ -24,14 +24,16 @@
 namespace tessera::compiler::codegen::cli::internal {
 
 // The ids of `keys` that no `t("key")` literal of any source reads, in key order. Nothing when a
-// source does not parse: a half-typed file may hide a read, and a warning that is wrong while the
-// author types is worse than none until the file parses again.
+// source does not parse even so: a half-typed file may hide a read, and a warning that is wrong
+// while the author types is worse than none until the file parses again.
 [[nodiscard]] inline std::vector<std::string>
 unused_catalog_keys(const ProjectInput& project, const std::set<std::string>& keys) {
     namespace jsx = tessera::compiler::jsx;
     std::set<std::string> used;
     for (const ProjectFile& file : project.sources) {
-        jsx::ModuleParseResult parsed = jsx::parse_module(file.text);
+        // Parsed as the walk parses it (imported namespaces seeded), so a source reading an
+        // imported enum does not switch the whole report off (#1202).
+        jsx::ModuleParseResult parsed = ProjectWalk::parse_source(project.sources, file);
         if (parsed.root == nullptr || parsed.has_errors()) {
             return {};
         }

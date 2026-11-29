@@ -3228,6 +3228,13 @@ target_link_libraries(input_accelerator_tests PRIVATE tessera_scene)
 
 add_test(NAME input_accelerator COMMAND input_accelerator_tests)
 
+add_executable(key_binding_matches_tests
+    key_binding_matches_tests.cpp)
+
+target_link_libraries(key_binding_matches_tests PRIVATE tessera_scene)
+
+add_test(NAME key_binding_matches COMMAND key_binding_matches_tests)
+
 add_executable(scroll_tests
     scroll_tests.cpp)
 

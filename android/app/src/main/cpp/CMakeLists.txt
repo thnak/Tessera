@@ -27,12 +27,14 @@ target_link_libraries(tessera_android_app PRIVATE
     tessera_accessibility
     tessera_app_window
     tessera_app
+    tessera_appfw_shell_android
     tessera_hal_window
+    tessera_runtime
     tessera_paint
     tessera_text_edit)
 
 # The bridge includes android_motion_translation.hpp and android_a11y_mapping.hpp, which live with
-# the other Android pure rules.
+# the other Android pure rules (shell_android.hpp is the shell back end's, issue #1160).
 target_include_directories(tessera_android_app PRIVATE
     ${PROJECT_SOURCE_DIR}/src/platform/android)
 
