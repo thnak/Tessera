@@ -40,6 +40,10 @@ enum class InputEventType : std::uint8_t {
     // `volume_direction`.
     BackRequested,
     VolumeKey,
+    // An input method asks to delete text around the caret (Wayland delete_surrounding_text):
+    // `selection_start` UTF-8 bytes before the caret and `selection_end` bytes after it, in the
+    // unit of the surrounding text the window published. Carries no payload.
+    DeleteSurrounding,
 };
 
 enum class VolumeDirection : std::uint8_t {

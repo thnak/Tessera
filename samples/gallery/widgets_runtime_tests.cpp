@@ -138,7 +138,8 @@ ui::InputEvent pointer(ui::InputEventType type, float x, float y) {
 
 // Controls in page order: tabs 0-2 (General, Network, disabled Archived), icon buttons 3-6 (Delete,
 // Search, Confirm, disabled Home), links 7-8 (Read the docs, disabled Archived notes), chips 9-11
-// (Bug, Idea, disabled Locked), the Banner's Dismiss button 12 and the EmptyState's button 13.
+// (Bug, Idea, disabled Locked), the removable Tag chip 12 and its Remove button 13, the Banner's
+// Dismiss button 14 and the EmptyState's button 15.
 enum Index {
     kGeneral,
     kNetwork,
@@ -152,6 +153,8 @@ enum Index {
     kBug,
     kIdea,
     kLocked,
+    kTag,
+    kTagRemove,
     kDismiss,
     kClear
 };
@@ -165,12 +168,23 @@ struct Fixture {
         collect_controls(root, controls);
         cover(root, rhi::Rect{0, 0, 400, 700});
         float y = 10.0f;
+        float host_y = 0.0f;
+        ui::Node* last_host = nullptr;
         for (ui::Node* control : controls) {
             // The Component host wraps each control's root; both cover exactly the control.
+            // Two controls can share one parent (a removable Chip's checkbox and remove button):
+            // the first positions it, the next sits at its own row inside it.
+            float offset = 0.0f;
             if (ui::Node* host = control->parent()) {
-                host->set_bounds({10, y, 160, 32});
+                if (host == last_host) {
+                    offset = y - host_y;
+                } else {
+                    host->set_bounds({10, y, 160, 32});
+                    last_host = host;
+                    host_y = y;
+                }
             }
-            cover(*control, rhi::Rect{0, 0, 160, 32});
+            cover(*control, rhi::Rect{0, offset, 160, 32});
             y += 40.0f;
         }
         fit(root);
@@ -217,15 +231,15 @@ struct Fixture {
 
 int main() {
     Fixture f;
-    check(f.controls.size() == 14, "fourteen controls: " + std::to_string(f.controls.size()));
-    if (f.controls.size() != 14) {
+    check(f.controls.size() == 16, "sixteen controls: " + std::to_string(f.controls.size()));
+    if (f.controls.size() != 16) {
         return 1;
     }
     for (std::size_t i = 0; i < f.controls.size(); ++i) {
         const std::string_view want = i < 3    ? "tab"
                                       : i < 7  ? "button"
                                       : i < 9  ? "link"
-                                      : i < 12 ? "checkbox"
+                                      : i < 13 ? "checkbox"
                                                : "button";
         check(f.at(i).role() == want,
               "control " + std::to_string(i) + " is a " + std::string(want));
@@ -314,6 +328,18 @@ int main() {
     f.click(kLocked);
     check(f.page.idea() && aria(f.at(kLocked), "aria-checked") == "true",
           "a disabled Chip never calls onToggle");
+
+    // Removable Chip: the remove button is its own named control beside the checkbox; a click
+    // calls onRemove and the Chip leaves the tree, a toggle never removes it.
+    check(aria(f.at(kTagRemove), "aria-label") == "Remove Tag", "the remove button is named");
+    check(aria(f.at(kTag), "aria-label") == "Tag", "the checkbox keeps the Chip's name");
+    f.click(kTag);
+    check(f.page.tag() && !f.page.idea(),
+          "toggling the Chip calls onToggle and does not remove it");
+    f.focus(kTagRemove);
+    f.press(key::kEnter);
+    check(!f.page.tag(), "Enter on the remove button calls onRemove");
+    check(count_role(f.root, "checkbox") == 3, "the removed Chip leaves the tree");
 
     // Banner: Dismiss removes the warning Banner (the caller owns whether it renders).
     check(f.page.open(), "the Banner starts shown");

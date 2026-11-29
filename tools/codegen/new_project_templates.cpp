@@ -58,29 +58,50 @@ std::string tessera_json(const Options& options, std::vector<std::string> hooks,
     text += "    \"targets\": [\"windows\", \"linux\"],\n";
     text += "    \"renderer\": \"vulkan\"\n";
     text += "  },\n";
-    text += "  \"window\": { \"title\": \"" + options.title +
-            "\", \"width\": 900, \"height\": 620 },\n";
+    text += "  \"window\": {\n";
+    text += "    \"title\": \"" + options.title + "\",\n";
+    text += "    \"width\": 900,\n";
+    text += "    \"height\": 620\n";
+    text += "  },\n";
     if (library) {
         // A package root is project-relative by contract (project-config-v1.md); CMake stages the
         // library there from the Tessera checkout.
-        text +=
-            "  \"packages\": [{ \"name\": \"tessera-ui\", \"root\": \"packages/tessera-ui\" }],\n";
+        text += "  \"packages\": [\n";
+        text += "    {\n";
+        text += "      \"name\": \"tessera-ui\",\n";
+        text += "      \"root\": \"packages/tessera-ui\"\n";
+        text += "    }\n";
+        text += "  ],\n";
     }
     text += "  \"ui\": {\n";
     text += "    \"sourceDirs\": [\"ui\"],\n";
     text += "    \"include\": [\"**/*.tsx\"],\n";
-    text += "    \"hooks\": { \"allowed\": [" + allowed + "], \"strict\": true },\n";
-    text += "    \"bindings\": { \"annotation\": \"// Note: bind::\", \"manifest\": "
-            "\"generated/bindings.json\" }\n";
+    text += "    \"hooks\": {\n";
+    text += "      \"allowed\": [" + allowed + "],\n";
+    text += "      \"strict\": true\n";
+    text += "    },\n";
+    text += "    \"bindings\": {\n";
+    text += "      \"annotation\": \"// Note: bind::\",\n";
+    text += "      \"manifest\": \"generated/bindings.json\"\n";
+    text += "    }\n";
     text += "  },\n";
     text += "  \"codegen\": {\n";
     text += "    \"outDir\": \"generated\",\n";
     text += "    \"namespace\": \"" + options.ns + "::gen\",\n";
     text += "    \"deterministic\": true\n";
     text += "  },\n";
-    text += "  \"build\": { \"preset\": \"dev\", \"staticRuntime\": true },\n";
-    text += "  \"runtime\": { \"fixedTimestepHz\": 60, \"renderOnDemand\": true },\n";
-    text += "  \"diagnostics\": { \"level\": \"info\", \"telemetry\": false }\n";
+    text += "  \"build\": {\n";
+    text += "    \"preset\": \"dev\",\n";
+    text += "    \"staticRuntime\": true\n";
+    text += "  },\n";
+    text += "  \"runtime\": {\n";
+    text += "    \"fixedTimestepHz\": 60,\n";
+    text += "    \"renderOnDemand\": true\n";
+    text += "  },\n";
+    text += "  \"diagnostics\": {\n";
+    text += "    \"level\": \"info\",\n";
+    text += "    \"telemetry\": false\n";
+    text += "  }\n";
     text += "}\n";
     return text;
 }

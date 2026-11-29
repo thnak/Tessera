@@ -145,6 +145,19 @@ struct StoredValue {
 
 using Settings = std::vector<std::pair<std::string, std::string>>;
 
+// Streaming (issue #1047, docs/design/storage-module.md section 11). Both callbacks run on the I/O
+// worker, never on the UI thread, so a source may read another file or a socket and a sink may
+// write somewhere else without blocking the UI.
+struct StreamChunk {
+    std::string data;
+    // True on the final chunk (which may be empty). A source that never reports `last` is bounded
+    // by `StorageConfig::max_stream_bytes`, which fails the write with `TooLarge`.
+    bool last = false;
+};
+using ChunkSource = std::function<std::expected<StreamChunk, StorageError>()>;
+// Receives each verified-so-far chunk; return false to stop (reported as `Cancelled`, step "sink").
+using ChunkSink = std::function<bool(std::string_view)>;
+
 // How the module is wired. Everything is explicit (docs/design/services/common-contract.md
 // section 1: "no environment-variable magic in production").
 struct StorageConfig {
@@ -159,6 +172,10 @@ struct StorageConfig {
     std::uint32_t format_version = 1;
     // How many failures the diagnostics ring keeps. 0 disables the ring but keeps the counters.
     std::size_t diagnostic_capacity = 16;
+    // Streaming (issue #1047): the largest payload `save_stream`/`load_stream` accept, and the
+    // size of each `read_at` a `load_stream` makes. Memory use is one chunk, not the payload.
+    std::uint64_t max_stream_bytes = std::uint64_t{1} << 30;
+    std::size_t stream_chunk_bytes = 64 * 1024;
 };
 
 // What the atomic-replace sequence actually did. Returned through `atomic_replace` so a test can
@@ -207,6 +224,24 @@ public:
     bool save(std::string name, std::string data, runtime::CancellationToken token,
               StatusCallback completion);
 
+    // Streaming write (issue #1047). Pulls chunks from `source` on the I/O worker and appends them
+    // to the same-directory temp file, then patches the header (length and checksum are only known
+    // at the end) and replaces the target once, so the atomicity guarantee is the one `save` gives.
+    // A source error, cancellation, `TooLarge` or I/O failure removes the temp file and leaves the
+    // target untouched. The result is an ordinary document entry: `load` reads it when it fits
+    // `max_entry_bytes`. Needs a file system with `append`/`write_at`; otherwise the completion
+    // reports `Unsupported`.
+    bool save_stream(std::string name, ChunkSource source, runtime::CancellationToken token,
+                     StatusCallback completion);
+
+    // Streaming read. Delivers the payload to `sink` in `stream_chunk_bytes` pieces without holding
+    // it in memory. The checksum can only be checked after the last chunk, so the sink receives
+    // bytes *before* they are verified: treat them as provisional until the completion reports
+    // success, and discard them on `Corrupted`. The length field is checked against the file size
+    // before the first chunk, so a truncated file fails without delivering anything.
+    bool load_stream(std::string name, ChunkSink sink, runtime::CancellationToken token,
+                     StatusCallback completion);
+
     // Removes an entry. Removing an absent entry succeeds: a delete is idempotent, and a caller
     // that races two deletes should not see a failure for the one that lost.
     bool remove(std::string name, runtime::CancellationToken token, StatusCallback completion);
@@ -224,8 +259,11 @@ public:
     [[nodiscard]] const StorageConfig& config() const noexcept;
     [[nodiscard]] StorageDiagnostics diagnostics() const;
 
-private:
+    // Internal: defined in `src/appfw/storage_impl.hpp`, public only so the implementation's helper
+    // functions can name it.
     struct Impl;
+
+private:
     std::shared_ptr<Impl> impl_;
 };
 

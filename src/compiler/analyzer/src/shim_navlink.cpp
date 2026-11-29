@@ -65,8 +65,8 @@ ExprPtr conditional(ExprPtr test, ExprPtr then_value, ExprPtr else_value, const 
 
 // Replaces every `<param>.isActive` in `expr` with the active expression. Any other read of the
 // parameter has no equivalent: the shim computes the one member react-router calls `isActive`.
-bool substitute(ExprPtr& expr, const std::string& param, const std::string& to, bool end,
-                DiagnosticSink& sink) {
+bool substitute(ExprPtr& expr, const std::string& param, const std::vector<std::string>& locals,
+                const std::string& to, bool end, DiagnosticSink& sink) {
     if (!expr) {
         return true;
     }
@@ -80,6 +80,11 @@ bool substitute(ExprPtr& expr, const std::string& param, const std::string& to, 
         expr = active_expression(to, end, expr->span);
         return true;
     }
+    if (expr->kind == ExprKind::Identifier &&
+        std::ranges::find(locals, expr->text) != locals.end()) {
+        expr = active_expression(to, end, expr->span); // `({ isActive }) =>`
+        return true;
+    }
     if (expr->kind == ExprKind::Identifier && expr->text == param) {
         sink.error(kForm, "the NavLink state is read only as `" + param + ".isActive`", expr->span,
                    "write `(state) => state.isActive ? \"on\" : \"off\"`");
@@ -87,10 +92,10 @@ bool substitute(ExprPtr& expr, const std::string& param, const std::string& to, 
     }
     bool ok = true;
     for (ExprPtr& operand : expr->operands) {
-        ok = substitute(operand, param, to, end, sink) && ok;
+        ok = substitute(operand, param, locals, to, end, sink) && ok;
     }
     for (ObjectProperty& property : expr->properties) {
-        ok = substitute(property.value, param, to, end, sink) && ok;
+        ok = substitute(property.value, param, locals, to, end, sink) && ok;
     }
     return ok;
 }
@@ -141,8 +146,20 @@ bool rewrite_navlink_state(JsxNode& node, DiagnosticSink& sink, const std::strin
             return false;
         }
         ExprPtr body = std::move(arrow.operands[0]);
-        const std::string param = arrow.params.empty() ? std::string() : arrow.params[0];
-        if (!substitute(body, param, to, end, sink)) {
+        std::vector<std::string> locals;
+        for (const ParamBinding& binding : arrow.param_pattern) {
+            if (binding.key != "isActive") {
+                sink.error(kForm, "`" + binding.key + "` of the NavLink state has no equivalent",
+                           arrow.span,
+                           "only `isActive` is computed; pending state has no route read");
+                arrow.operands[0] = std::move(body);
+                return false;
+            }
+            locals.push_back(binding.local);
+        }
+        const std::string param =
+            arrow.params.empty() || !arrow.param_pattern.empty() ? std::string() : arrow.params[0];
+        if (!substitute(body, param, locals, to, end, sink)) {
             arrow.operands[0] = std::move(body); // the element stays as written
             return false;
         }
