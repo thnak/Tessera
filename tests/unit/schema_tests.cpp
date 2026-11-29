@@ -313,8 +313,8 @@ void test_aliases() {
               find_attr(*cell, "rowSpan")->rename == "aria-rowspan",
           "td spans are renamed to aria-colspan and aria-rowspan");
     const schema::AliasRow* select = schema::find_alias("select");
-    check(select != nullptr && select->status == schema::AliasStatus::Unsupported &&
-              !select->alternative.empty(),
+    check(select != nullptr && select->status == schema::AliasStatus::Planned &&
+              select->issue == 1132 && !select->alternative.empty(),
           "select has no mapping and an alternative");
     const schema::AliasRow* form = schema::find_alias("form");
     check(form != nullptr && form->status == schema::AliasStatus::Mapped &&
@@ -378,15 +378,18 @@ void test_aliases() {
         }
     }
     check(radius_required, "a circle requires its radius");
-    check(schema::find_alias("text")->status == schema::AliasStatus::Unsupported,
-          "svg text stays unsupported");
+    check(schema::find_alias("text")->status == schema::AliasStatus::Planned,
+          "svg text stays planned");
+    check(schema::find_alias("iframe")->status == schema::AliasStatus::Rejected,
+          "iframe is rejected, not planned");
     check(schema::find_alias_rewrite("div") == nullptr && schema::alias_rewrites().size() == 9,
           "only the nine svg tags have rewrite typings");
 
     for (const schema::AliasRow& alias : schema::aliases()) {
-        if (alias.status == schema::AliasStatus::Unsupported) {
+        if (alias.status == schema::AliasStatus::Planned ||
+            alias.status == schema::AliasStatus::Rejected) {
             check(alias.target.empty() && !alias.alternative.empty(),
-                  "an unsupported alias has no target and an alternative");
+                  "a planned or rejected alias has no target and an alternative");
             continue;
         }
         const schema::ElementRow* target = schema::find_element(alias.target);

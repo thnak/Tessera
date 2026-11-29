@@ -256,11 +256,17 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
         return std::nullopt;
     }
     if (const schema::AliasRow* alias = schema::find_alias(element.tag); alias != nullptr) {
-        // ADR-039 decision 3, html-aliases.md section 6: an unsupported row (the ADR-059 `planned`
-        // and `rejected` tags) keeps TESSERA_JSX_SUBSET_HTML_TAG with the alternative of its row.
-        if (alias->status == schema::AliasStatus::Unsupported) {
-            fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG",
-                      "HTML tag `<" + std::string(element.tag) + ">` is not supported",
+        // ADR-039 decision 3, ADR-059 section 1, html-aliases.md section 6: a `planned` or
+        // `rejected` row keeps TESSERA_JSX_SUBSET_HTML_TAG with the alternative of its row; the
+        // message names the issue of a planned tag and the reason of a rejected one.
+        if (alias->status == schema::AliasStatus::Planned ||
+            alias->status == schema::AliasStatus::Rejected) {
+            const std::string tag = std::string(element.tag);
+            const std::string detail =
+                alias->status == schema::AliasStatus::Planned
+                    ? " is not supported yet (planned, #" + std::to_string(alias->issue) + ")"
+                    : " is not supported: " + std::string(alias->note);
+            fail_node(state, "TESSERA_JSX_SUBSET_HTML_TAG", "HTML tag `<" + tag + ">`" + detail,
                       element.tag_span, alias->alternative);
             return std::nullopt;
         }

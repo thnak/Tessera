@@ -33,8 +33,7 @@ bool is_span_tag(std::string_view tag) {
         return true;
     }
     const schema::AliasRow* alias = schema::find_alias(tag);
-    return alias != nullptr && alias->status != schema::AliasStatus::Unsupported &&
-           alias->target == "Text";
+    return alias != nullptr && alias->target == "Text";
 }
 
 // A span may not change glyph advances or line boxes; the parent's measurement stays exact.

@@ -239,17 +239,27 @@ and every other member are rejected by subset section 9 ([Q6]).
 
 ## 5. Tags with no mapping
 
-All of these are `TESSERA_JSX_SUBSET_HTML_TAG`; the suggestion is the Alternative.
+Every tag has one of the four statuses of [ADR-059](../../../decisions/ADR-059-html-tags-supported-not-rejected.md)
+section 1. Section 2 lists the `mapped` tags and the `partial` (approximated) ones; this section lists the
+rest, each tag `planned` with the issue that implements it or `rejected` with its reason. All of them are
+`TESSERA_JSX_SUBSET_HTML_TAG`; the message names the issue or the reason and the suggestion is the Alternative.
+The table is checked against the schema rows (`schema_alias_status`): a planned tag has a real issue, a
+rejected tag has none, and the two lists agree.
 
-| Tags | Alternative |
-|---|---|
-| `select`, `option`, `optgroup`, `datalist` | **Planned** (#1042; the popup waits for the overlay element of ADR-081). Until then `RadioGroup` with `Radio`s |
-| `svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `path` | Written inside an `<svg viewBox>` they fold onto one `Path` (section 5.1, #545); the tag table lists them as `partial` rewrite rows that carry their own typed attributes (section 5.1), and one outside an `<svg>` stays `TESSERA_JSX_SUBSET_HTML_TAG`. `text`, `defs`, `use` and the other SVG elements stay `TESSERA_JSX_SUBSET_SVG` |
-| `picture`, `source` | `picture` is rewritten to its `img` (section 5.1); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG`; source selection is #1159 |
-| `video`, `audio`, `track`, `canvas` | **Planned** (#1158, the media ADR question). Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
-| `dialog`, `menu`, `popover` | **Planned** for `dialog` (#1052). Until then the overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
-| `html`, `head`, `body`, `title`, `meta`, `link`, `style`, `base`, `noscript`, `template`, `slot` | None: the app shell, `tessera.json` and `import "./file.css"` replace them |
-| `iframe`, `embed`, `object`, `script` | **Will not be done** (ADR-059 owner answer 5): they need a web engine or a JS runtime (ADR-024, ADR-036 item 6). Permanent `TESSERA_JSX_SUBSET_HTML_TAG` with the reason; the `dangerouslySetInnerHTML` prop is on the same list and keeps its own `TESSERA_JSX_SUBSET_DOM` |
+| Tags | Status | Issue | Alternative |
+|---|---|---|---|
+| `select`, `option`, `optgroup`, `datalist` | planned | #1132 | The popup waits for the overlay element of ADR-081. Until then `RadioGroup` with `Radio`s |
+| `text`, `defs`, `use` | planned | #1159 | `Path` with `d` and `viewBox`; they stay `TESSERA_JSX_SUBSET_SVG` inside an `<svg>` |
+| `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG`; source selection is #1159 |
+| `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
+| `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
+| `menu`, `popover` | planned | #1210 | The overlay service and library components |
+| `html`, `head`, `body`, `meta`, `link`, `base`, `title`, `style`, `noscript`, `template`, `slot` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them |
+| `iframe`, `embed`, `object`, `script` | rejected | - | They need a web engine or a JavaScript runtime (ADR-024, ADR-059 owner answer 5). Permanent; the `dangerouslySetInnerHTML` prop is on the same list and keeps its own `TESSERA_JSX_SUBSET_DOM` |
+
+The nine svg tags (`svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `path`) are `partial`
+rows of section 2: written inside an `<svg viewBox>` they fold onto one `Path` (section 5.1, #545), and one
+outside an `<svg>` stays `TESSERA_JSX_SUBSET_HTML_TAG`.
 
 ### 5.1 `svg` and `picture` rewrite (ADR-059 group F, #545)
 

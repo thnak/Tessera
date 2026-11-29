@@ -51,7 +51,10 @@ enum class ConstraintKind : std::uint8_t {
     Custom,        // a rule the analysis pass implements; `note` and `code` name it
 };
 
-enum class AliasStatus : std::uint8_t { Mapped, Partial, Unsupported };
+// ADR-059 section 1. `Partial` is the ADR's "approximated". `Planned` and `Rejected` both have no
+// target and keep TESSERA_JSX_SUBSET_HTML_TAG; a planned tag names its issue, a rejected one its
+// reason.
+enum class AliasStatus : std::uint8_t { Mapped, Partial, Planned, Rejected };
 
 // How a lowercase tag reaches its `target`. `Element` rows resolve in lowering as the target
 // intrinsic. `Rewrite` rows (the svg shapes and `g`) are folded onto `Path` by a front-end pass
@@ -182,19 +185,20 @@ struct AliasRewriteProp {
     bool required = false;
 };
 
-// One lowercase tag. A tag with no mapping has status Unsupported, an empty `target` and the
-// `alternative` text of html-aliases.md section 5. Section 5 groups are expanded to one row per
+// One lowercase tag. A tag with no mapping has status Planned or Rejected, an empty `target` and
+// the `alternative` text of html-aliases.md section 5. Section 5 groups are expanded to one row per
 // tag so machines need no group lookup.
 struct AliasRow {
     std::string_view tag;
     std::string_view target; // intrinsic tag; empty when unsupported
-    AliasStatus status = AliasStatus::Unsupported;
+    AliasStatus status = AliasStatus::Rejected;
     std::span<const AliasInject> inject;
     std::span<const AliasAttr> attrs;
     std::span<const AliasTypeMap> type_map;
     bool type_map_closed = false; // an unlisted `type` literal is rejected
     std::string_view alternative;
-    std::string_view note;
+    std::string_view note;   // a Rejected row's reason (ADR-059 section 1)
+    std::uint16_t issue = 0; // the issue that implements a Planned tag; 0 for every other status
 };
 
 // The typings of a tag the front end rewrites (a row of kind Rewrite or RewriteRoot), kept apart

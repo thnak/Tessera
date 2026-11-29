@@ -3297,6 +3297,16 @@ target_compile_definitions(schema_layering_tests PRIVATE
 
 add_test(NAME schema_layering COMMAND schema_layering_tests)
 
+add_executable(schema_alias_status_tests
+    schema_alias_status_tests.cpp)
+
+target_link_libraries(schema_alias_status_tests PRIVATE tessera_schema)
+
+target_compile_definitions(schema_alias_status_tests PRIVATE
+    TESSERA_ALIASES_DOC="${PROJECT_SOURCE_DIR}/docs/specs/jsx-intrinsics-v1/html-aliases.md")
+
+add_test(NAME schema_alias_status COMMAND schema_alias_status_tests)
+
 add_executable(schema_golden_tests
     schema_golden_tests.cpp)
 

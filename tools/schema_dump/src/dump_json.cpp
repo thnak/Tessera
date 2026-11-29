@@ -209,6 +209,9 @@ JsonValue alias_json(const AliasRow& alias) {
     if (lowers_to_library) {
         json.set("library", std::move(library));
     }
+    if (alias.issue != 0) {
+        json.set("issue", JsonValue::integer(alias.issue));
+    }
     if (!alias.alternative.empty()) {
         json.set("alternative", JsonValue::string(std::string(alias.alternative)));
     }

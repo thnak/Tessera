@@ -81,10 +81,12 @@ std::string_view to_string(AliasStatus status) {
         return "mapped";
     case AliasStatus::Partial:
         return "partial";
-    case AliasStatus::Unsupported:
-        return "unsupported";
+    case AliasStatus::Planned:
+        return "planned";
+    case AliasStatus::Rejected:
+        return "rejected";
     }
-    return "unsupported";
+    return "rejected";
 }
 
 std::string_view to_string(AliasKind kind) {
