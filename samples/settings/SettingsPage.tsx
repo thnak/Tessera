@@ -52,6 +52,7 @@ export function SettingsPage() {
           <View className="s-row">
             <Switch
               label="Email notifications"
+              controlled={true}
               checked={email}
               onToggle={() => {
                 setEmail(!email);
@@ -64,6 +65,7 @@ export function SettingsPage() {
           <View className="s-row">
             <Switch
               label="Push notifications"
+              controlled={true}
               checked={push}
               onToggle={() => {
                 setPush(!push);
@@ -76,6 +78,7 @@ export function SettingsPage() {
           <View className="s-row">
             <Checkbox
               label="Weekly digest"
+              controlled={true}
               checked={digest}
               onToggle={() => {
                 setDigest(!digest);
@@ -116,6 +119,7 @@ export function SettingsPage() {
           <View className="s-row">
             <Switch
               label="Reduce motion"
+              controlled={true}
               checked={motion}
               onToggle={() => {
                 setMotion(!motion);
@@ -141,6 +145,7 @@ export function SettingsPage() {
           <View className="s-row">
             <Checkbox
               label="Share diagnostics"
+              controlled={true}
               checked={telemetry}
               onToggle={() => {
                 setTelemetry(!telemetry);

@@ -54,12 +54,13 @@ export function App() {
           <Heading>Notifications</Heading>
           <Switch
             label="Notifications"
+            controlled={true}
             checked={notifications}
             onToggle={() => setNotifications(!notifications)}
           >
             <Text>Show notifications</Text>
           </Switch>
-          <Switch label="Sound" checked={sound} onToggle={() => setSound(!sound)}>
+          <Switch label="Sound" controlled={true} checked={sound} onToggle={() => setSound(!sound)}>
             <Text>Play a sound</Text>
           </Switch>
         </Stack>

@@ -1153,6 +1153,45 @@ if (TESSERA_BUILD_TESTS)
                 target_link_libraries(library_range_controlled_tests PRIVATE tessera_scene tessera_layout)
                 target_compile_features(library_range_controlled_tests PRIVATE cxx_std_23)
                 add_test(NAME library_range_controlled COMMAND library_range_controlled_tests)
+
+                # #1048: the real library Switch and Checkbox, controlled and uncontrolled, through
+                # a generated parent.
+                add_executable(library_toggle_uncontrolled_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_toggle_uncontrolled_emit.cpp)
+                target_include_directories(library_toggle_uncontrolled_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(library_toggle_uncontrolled_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_toggle_dir ${CMAKE_CURRENT_BINARY_DIR}/library_toggle_uncontrolled)
+                set(_tessera_toggle_srcs
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Switch.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Checkbox.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Icon.tsx
+                    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
+                set(_tessera_toggle_gen
+                    ${_tessera_toggle_dir}/Switch.g.hpp
+                    ${_tessera_toggle_dir}/Checkbox.g.hpp
+                    ${_tessera_toggle_dir}/Icon.g.hpp
+                    ${_tessera_toggle_dir}/IconGlyph.g.hpp
+                    ${_tessera_toggle_dir}/Host.g.hpp)
+                add_custom_command(
+                    OUTPUT ${_tessera_toggle_gen}
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_toggle_dir}
+                    COMMAND library_toggle_uncontrolled_emit ${_tessera_toggle_dir}
+                            ${_tessera_toggle_srcs}
+                    DEPENDS library_toggle_uncontrolled_emit ${_tessera_toggle_srcs}
+                    VERBATIM)
+                add_executable(library_toggle_uncontrolled_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/library_toggle_uncontrolled_tests.cpp
+                    ${_tessera_toggle_gen})
+                target_include_directories(library_toggle_uncontrolled_tests PRIVATE
+                    ${_tessera_toggle_dir}
+                    ${_tessera_codegen_base_dev_dir}/toggle_uncontrolled)
+                target_link_libraries(library_toggle_uncontrolled_tests PRIVATE
+                    tessera_scene tessera_layout)
+                target_compile_features(library_toggle_uncontrolled_tests PRIVATE cxx_std_23)
+                add_test(NAME library_toggle_uncontrolled COMMAND library_toggle_uncontrolled_tests)
             endif ()
 
             # Compile-fail checks, the same shape as the codegen_base_* cases and taking the same
