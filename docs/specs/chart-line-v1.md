@@ -254,6 +254,25 @@ Verified by `chart_surface` (null device, column rasterizer): narrow band after 
 upload when idle, invalidate, device-loss recreation, failure retry, accessibility text and
 construction validation.
 
+### Hosted streaming dashboard (issues #1111, #1117)
+
+`samples/stream_dashboard/hosted_dashboard.*` (`HostedStreamDashboard`) is the streaming dashboard
+rebuilt on this section: each of the four panels is one two-series `ChartSurface` (multi-series,
+above) hosted in its card node through `ChartSurfaceHost` in the in-pass route and painted by
+`paint_scene`, with the scripted load and layout shared with the box-segment scene
+(`stream_load.hpp`). It needs an RHI device and a rasterizer, so the renderer-agnostic
+`StreamDashboard` stays as it is: it keeps the CPU goldens, the zero-allocation proof
+(`stream_dashboard_allocation`) and the `--frames` CLI. The chart code is allocation-free in
+steady state but the rasterizer seam is not (section 6), so the hosted scene has no allocation
+proof; the box scene's remains the proof of the sample's own per-frame path.
+`hosted_dashboard_golden` (lavapipe) checks two runs byte-identical, that frames past the window
+upload bands not whole textures, that every panel's accessibility text reads both series, and frames
+40, 200 and 800 against `tests/golden/baseline/stream_dashboard_hosted/` within 2 levels.
+
+The Vulkan halves of `chart_line_golden`, `chart_area_golden` and `hosted_dashboard_golden` are
+linked through a deferred CMake call: `tessera_rhi_vulkan` is defined by a directory added after
+`src/ui/chart`, so the earlier in-place `if (TARGET ...)` never enabled them.
+
 ## 8. Non-goals and open items
 
 - TSX `LineChart` and `Sparkline` surface boxes landed in #1087 (see
