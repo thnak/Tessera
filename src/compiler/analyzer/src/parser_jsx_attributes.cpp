@@ -93,7 +93,9 @@ bool Parser::parse_attribute_value(JsxAttribute& attribute) {
             return false;
         }
         attribute.kind = JsxAttrKind::Expression;
+        allow_param_pattern_ = at_punct("(");
         attribute.expr = parse_expr();
+        allow_param_pattern_ = false;
         return attribute.expr != nullptr && expect_punct("}", LexMode::JsxTag);
     }
     fail_unexpected("an attribute value: a string or `{expression}`");

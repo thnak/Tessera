@@ -94,7 +94,4 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 - `Outlet`/nested routes and `useParams` (#1119s): a layout slot, and a keyed or typed
   param observable the service manifest can express.
-- Destructured arrow parameters (`({ isActive }) =>`) are not parsed, so the `NavLink` function is
-  written `(state) => state.isActive ? ...`; supporting the idiom is a parser change.
-- `aria-current="page"` on an active `NavLink`.
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.
