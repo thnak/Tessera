@@ -22,12 +22,17 @@ struct UpdateTicket {
     using TickFn = bool (*)(void* context, double dt);
     // Applies the host's reduced-motion preference to the owner's animated values (they snap).
     using MotionFn = void (*)(void* context, bool reduced);
+    // Post-layout sync (issue #1218): realizes the owner's virtual-list windows from the scroll
+    // offset and viewport the last layout produced. Returns true when a window changed, so the
+    // host lays the new rows out in the same frame. Optional; null costs nothing.
+    using SyncFn = bool (*)(void* context);
 
     UpdateFn update = nullptr;
     void* context = nullptr;
     // Declared after `context` so `UpdateTicket{update, context}` keeps meaning what it did.
     TickFn tick = nullptr;
     MotionFn motion = nullptr;
+    SyncFn sync = nullptr;
 
     // Marks the owner dirty. A no-op while detached, so headless tests that call `update()`
     // by hand keep working. UI-thread only (asserted in debug builds).
@@ -101,6 +106,11 @@ public:
     // owner) is applied in the same frame. Returns true, and wakes the loop, while any ticket is
     // still animating so the next frame is requested. Non-finite or negative `dt` is ignored.
     bool tick(double dt);
+
+    // Runs every attached ticket's `sync` hook in attach order. The host calls it after layout was
+    // applied (and again after a relayout it asked for); true means some window changed and the
+    // tree needs another restyle/layout pass.
+    bool sync_layout();
 
     // Runs each queued ticket's `update()` in attach order, repeating while updates re-dirty
     // tickets, up to the pass budget.

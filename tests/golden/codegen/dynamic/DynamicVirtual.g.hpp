@@ -173,6 +173,16 @@ namespace dvirt {
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
+      // UpdateTicket::sync hook: realizes every virtual window from the laid-out scroll
+      // offset and viewport (issue #1218); true while a window changed.
+      bool sync_virtual_lists();
+    private:
+      bool virtual_sync_stale_ = true;
+      float virtual_3_sync_scroll_ = -1.0f;
+      float virtual_3_sync_viewport_ = -1.0f;
+      float virtual_6_sync_scroll_ = -1.0f;
+      float virtual_6_sync_viewport_ = -1.0f;
+    public:
       std::unique_ptr<tessera::ui::Node> build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, DynamicVirtual_detail::Item_4& tessera_out);
       void apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index);
       // Applies the half-open realized window the host computed with
@@ -842,6 +852,58 @@ namespace dvirt {
       return true;
     }
     template <class Self>
+    inline bool DynamicVirtualBase<Self>::sync_virtual_lists() {
+      using namespace DynamicVirtual_detail;
+      bool tessera_changed = false;
+      if (virtual_3_ != nullptr) {
+        const bool tessera_h = virtual_3_horizontal_;
+        float tessera_scroll = tessera_h ? virtual_3_->scroll_x() : virtual_3_->scroll_y();
+        const float tessera_viewport =
+            tessera_h ? virtual_3_->bounds().width : virtual_3_->bounds().height;
+        if (virtual_sync_stale_ || tessera_scroll != virtual_3_sync_scroll_ || tessera_viewport != virtual_3_sync_viewport_) {
+          const std::size_t tessera_first = virtual_3_first_;
+          const std::size_t tessera_count = virtual_3_count_;
+          const std::uint64_t tessera_order = virtual_3_order_hash_;
+          const float tessera_before = tessera_scroll;
+          (void)scroll_virtual_3(tessera_scroll, tessera_viewport);
+          if (tessera_scroll != tessera_before) {
+            // A re-anchor moved the offset: write it back so the scroll container agrees.
+            virtual_3_->set_scroll_offset(tessera_h ? tessera_scroll : virtual_3_->scroll_x(),
+                tessera_h ? virtual_3_->scroll_y() : tessera_scroll);
+          }
+          virtual_3_sync_scroll_ = tessera_h ? virtual_3_->scroll_x() : virtual_3_->scroll_y();
+          virtual_3_sync_viewport_ = tessera_viewport;
+          tessera_changed = tessera_changed || tessera_first != virtual_3_first_ || tessera_count != virtual_3_count_ ||
+              tessera_order != virtual_3_order_hash_;
+        }
+      }
+      if (virtual_6_ != nullptr) {
+        const bool tessera_h = virtual_6_horizontal_;
+        float tessera_scroll = tessera_h ? virtual_6_->scroll_x() : virtual_6_->scroll_y();
+        const float tessera_viewport =
+            tessera_h ? virtual_6_->bounds().width : virtual_6_->bounds().height;
+        if (virtual_sync_stale_ || tessera_scroll != virtual_6_sync_scroll_ || tessera_viewport != virtual_6_sync_viewport_) {
+          const std::size_t tessera_first = virtual_6_first_;
+          const std::size_t tessera_count = virtual_6_count_;
+          const std::uint64_t tessera_order = virtual_6_order_hash_;
+          const float tessera_before = tessera_scroll;
+          (void)scroll_virtual_6(tessera_scroll, tessera_viewport);
+          if (tessera_scroll != tessera_before) {
+            // A re-anchor moved the offset: write it back so the scroll container agrees.
+            virtual_6_->set_scroll_offset(tessera_h ? tessera_scroll : virtual_6_->scroll_x(),
+                tessera_h ? virtual_6_->scroll_y() : tessera_scroll);
+          }
+          virtual_6_sync_scroll_ = tessera_h ? virtual_6_->scroll_x() : virtual_6_->scroll_y();
+          virtual_6_sync_viewport_ = tessera_viewport;
+          tessera_changed = tessera_changed || tessera_first != virtual_6_first_ || tessera_count != virtual_6_count_ ||
+              tessera_order != virtual_6_order_hash_;
+        }
+      }
+      // A window that changed leaves new rows whose measures the next pass refines.
+      virtual_sync_stale_ = tessera_changed;
+      return tessera_changed;
+    }
+    template <class Self>
     inline void DynamicVirtualBase<Self>::mount() {}
     template <class Self>
     inline void DynamicVirtualBase<Self>::update_effects() {}
@@ -874,7 +936,11 @@ namespace dvirt {
       using namespace DynamicVirtual_detail;
       update_ticket_.context = this;
       update_ticket_.update = [](void* context) {
+        static_cast<DynamicVirtualBase<Self>*>(context)->virtual_sync_stale_ = true;
         static_cast<DynamicVirtualBase<Self>*>(context)->flush_update();
+      };
+      update_ticket_.sync = [](void* context) {
+        return static_cast<DynamicVirtualBase<Self>*>(context)->sync_virtual_lists();
       };
       scheduler.attach(update_ticket_);
     }

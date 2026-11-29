@@ -121,13 +121,6 @@ class NotesApp final : public testing::TestApp {
     void go(std::string_view path) {
         app_root().router().push(path);
         settle_frame();
-        sync_rows();
-    }
-
-    // What main.cpp does after an input batch: realize the virtual rows that fit the viewport.
-    void sync_rows() {
-        app_.child_3().sync_rows(root());
-        settle_frame();
     }
 
     void chord(tessera::ui::KeyCode key, tessera::ui::Modifier modifiers) {
@@ -137,19 +130,40 @@ class NotesApp final : public testing::TestApp {
         event.modifiers = modifiers;
         send(event);
         settle_frame();
-        sync_rows();
     }
 
     bool tap_text(std::string_view text) {
         const Node* node = find_text_node(root(), text);
         const bool tapped = node != nullptr && tap(node->automation_id());
-        sync_rows();
         return tapped;
+    }
+
+    // A click at the centre of `node`. The rows of a list share their automation ids (every row's
+    // title has the same one), so a row is addressed by where it is, not by id.
+    bool tap_at(const Node& node) {
+        const auto bounds = node.world_bounds();
+        const double stamp = now();
+        double step = 0.0;
+        for (const auto type :
+             {tessera::ui::InputEventType::PointerMove, tessera::ui::InputEventType::PointerDown,
+              tessera::ui::InputEventType::PointerUp}) {
+            tessera::ui::InputEvent event;
+            event.type = type;
+            event.timestamp_s = stamp + step;
+            step += 0.001;
+            event.x = bounds.x + bounds.width * 0.5f;
+            event.y = bounds.y + bounds.height * 0.5f;
+            event.pointer_kind = tessera::ui::PointerKind::Mouse;
+            event.button = tessera::ui::PointerButton::Left;
+            event.is_primary = true;
+            send(event);
+        }
+        settle_frame();
+        return true;
     }
 
     bool type_into(const Node* field, std::string_view text) {
         const bool typed = field != nullptr && type_text(field->automation_id(), text);
-        sync_rows();
         return typed;
     }
 
@@ -298,6 +312,23 @@ void test_keyboard_navigation_and_delete() {
                     "delete removes the note and returns to the list: " + joined(app.root()));
 }
 
+// A row is a component in a VirtualList (issues #1218, #1219): the host realized it without the app
+// calling anything, and a click on it opens the note it shows.
+void test_a_row_opens_its_note_on_click() {
+    NotesApp app;
+    app.build();
+    notes::NotesService& notes = app.app_root().notes();
+    notes.load(
+        {{2, "Second", "b", "2026-11-28 10:00", ""}, {1, "First", "a", "2026-11-27 10:00", ""}});
+    app.go("/");
+    testing::expect(has_text(app.root(), "Second") && has_text(app.root(), "First"),
+                    "the host realized both rows: " + joined(app.root()));
+    const Node* first = find_text_node(app.root(), "First");
+    testing::expect(first != nullptr && app.tap_at(*first), "a row is tappable");
+    testing::expect(has_text(app.root(), "Note 1") && notes.current().get().title == "First",
+                    "clicking the second row opens that note: " + joined(app.root()));
+}
+
 void test_search_field_filters_and_persists_in_the_store() {
     NotesApp app;
     app.build();
@@ -386,6 +417,7 @@ int main() {
     test_service_rules();
     test_empty_list_and_new_note_flow();
     test_keyboard_navigation_and_delete();
+    test_a_row_opens_its_note_on_click();
     test_search_field_filters_and_persists_in_the_store();
     test_theme_and_language();
     test_notes_and_prefs_survive_a_restart();

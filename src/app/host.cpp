@@ -392,9 +392,7 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
         state.settle_layout();
     };
     const bool geometry_work = frame.tick.needs_style || frame.tick.needs_layout;
-    if (geometry_work) {
-        restyle_and_layout();
-    }
+    state.layout_frame(frame, geometry_work);
     // The canvas colour comes from the app's root view, but it is painted over the whole window:
     // when it changes, the damage of the one dirty node does not cover the rest.
     if (geometry_work && state.provider != nullptr) {

@@ -461,7 +461,7 @@ laid-out main-axis extent through `refine_measure` (a grid maps a cell to its ro
 maximum; zero means "not laid out" and is ignored), re-anchors `scroll_offset` **in place** when the
 measure lands before the item at the viewport start, realizes the overscanned window, then
 dispatches the events. `onScroll` receives the scene `ScrollEventInfo` payload when its handler
-takes a parameter and a default `Event` otherwise.
+takes a parameter and a default `Event` otherwise. The host drives it (`sync_virtual_lists()`, #1218).
 **Dynamic geometry (implemented).** `update_virtual_geometry_<collection>(float& scroll, float
 viewport)` is the re-seed path; `scroll_virtual_<n>` runs it first and a host may call it directly.
 It re-evaluates the inputs, hashes them with the shared FNV-1a helpers (one pass, no allocation) and
@@ -569,8 +569,8 @@ element kind; paint emits no caret for an empty text run (empty text paints no d
 focused field has no visible caret until the paint pass grows an empty-run caret.
 
 Deferred: dynamic list elements and record element types (templates generate printable primitives
-only), a scene `Scroll` event binding for the collection events (the host calls `scroll_virtual_<n>`
-today; item-template events are wired), a value expression on a component prop beyond one
+only), a scene `Scroll` event binding for the collection events (the generated `sync_virtual_lists()`
+calls `scroll_virtual_<n>` today; item-template events are wired), a value expression on a component prop beyond one
 payload-record callback parameter, a `style` prop or dynamic prop names on a component (component
 nodes carry props, not style), reusing computed styles, multi-file watch mode, cross-module
 incremental generation, and single-node incremental regeneration. Form-binding deferrals are listed

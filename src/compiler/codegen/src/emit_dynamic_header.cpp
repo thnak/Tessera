@@ -220,6 +220,20 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
                     "& " + owner->item + ", std::size_t tessera_index);");
     }
+    if (plan_has_virtual_lists(plan)) {
+        writer.line(
+            "// UpdateTicket::sync hook: realizes every virtual window from the laid-out scroll");
+        writer.line("// offset and viewport (issue #1218); true while a window changed.");
+        writer.line("bool sync_virtual_lists();");
+        writer.line("bool virtual_sync_stale_ = true;");
+        for (const ListTemplate& list : plan.lists) {
+            if (list.is_virtual) {
+                const std::string base = "virtual_" + ordinal_text(list.container_ordinal) + "_";
+                writer.line("float " + base + "sync_scroll_ = -1.0f;");
+                writer.line("float " + base + "sync_viewport_ = -1.0f;");
+            }
+        }
+    }
     for (const ListTemplate& list : plan.lists) {
         const std::string ordinal = ordinal_text(list.ordinal);
         writer.line("std::unique_ptr<tessera::ui::Node> build_item_" + ordinal + "(const " +

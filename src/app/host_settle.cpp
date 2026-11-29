@@ -80,6 +80,31 @@ void AppHost::Impl::settle_layout() {
     }
 }
 
+void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
+    const auto restyle_and_layout_once = [this, &frame] {
+        restyle_and_layout(frame.tick, frame.sync, frame.style_rebuilt);
+        frame.layout = last_applied;
+        settle_layout();
+    };
+    if (geometry_work) {
+        restyle_and_layout_once();
+    }
+    // Virtual lists realize their rows from the committed layout (viewport, scroll offset, data): a
+    // scroll that moved the window or a data change that added rows lands in THIS frame. A pass
+    // that changed a window re-lays out, and the new rows' measures may move the next window, so
+    // the loop is bounded; a spent budget asks for another frame instead of spinning.
+    if (scheduler == nullptr) {
+        return;
+    }
+    constexpr int kVirtualSyncRounds = 4;
+    for (int round = 0; round < kVirtualSyncRounds && scheduler->sync_layout(); ++round) {
+        restyle_and_layout_once();
+        if (round + 1 == kVirtualSyncRounds) {
+            loop.mark_render_dirty();
+        }
+    }
+}
+
 void AppHost::Impl::settle_relayout(void* context) {
     auto* self = static_cast<Impl*>(context);
     // The relayout hook runs inside the settle loop, so it must not re-enter the loop: it does the

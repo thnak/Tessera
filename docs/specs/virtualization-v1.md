@@ -557,9 +557,17 @@ Tests:
   supersede/drop coalescing, unrealized-item focus with its position, FIFO across kinds, no
   per-frame announcement, allocation parity, determinism), and `virtual_churn` (10k-item
   allocation-free churn, no node leak, deterministic step records/build/release order).
+- Host driving (#1218): a component with a virtual collection also emits `sync_virtual_lists()`,
+  wired as `UpdateTicket::sync` by `attach_scheduler`. `AppHost` (so the window driver, `TestApp` and
+  the capture lane) calls `UpdateScheduler::sync_layout()` after each layout pass of a frame. The
+  hook reads the scroll offset and the laid-out viewport from the collection node, calls
+  `scroll_virtual_<n>` only when the offset, the viewport or the component's data changed (a
+  scheduled update marks it stale), writes a re-anchored offset back to the node and reports
+  whether a window changed. A changed window re-runs style and layout in the same frame, bounded to
+  four rounds, so an app calls nothing itself.
 - Design/spec only still: sticky headers, the platform accessibility bridge consuming the
   collection semantics, async prefetch/cancellation wiring, a scene `Scroll` event binding for the
-  collection events (the host calls the generated `scroll_virtual_<n>` entry point today), and
+  collection events (the host's post-layout `UpdateScheduler::sync_layout()` reaches the generated `scroll_virtual_<n>` entry point through `sync_virtual_lists()` today), and
   dirty/render integration beyond the realized-window path (the range reports
   dirty through the scene-node bounds it writes).
 - Depends on: IR/component model ([`ir-v1.md`](ir-v1.md),

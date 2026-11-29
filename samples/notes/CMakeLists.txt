@@ -77,7 +77,7 @@ endif ()
 # writes nothing. A custom command has to list its outputs and the CLI offers no way to ask for
 # them, so the list is kept by hand (docs/guides/native-app.md, "Gaps").
 set(NOTES_LIBRARY_COMPONENTS Button Card Divider Heading Radio RadioGroup Spacer Stack Switch)
-set(NOTES_COMPONENTS App Shell NoteList NoteEditor SettingsPage)
+set(NOTES_COMPONENTS App Shell NoteList NoteRow NoteEditor SettingsPage)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp)
 set(GENERATED_SOURCES "")
 foreach (component IN LISTS NOTES_LIBRARY_COMPONENTS)
@@ -124,12 +124,10 @@ endif ()
 # installed-SDK spelling of the same targets.
 if (TARGET tessera_app_window)
     target_link_libraries(notes_core PUBLIC tessera_app_window tessera_harness_image
-        tessera_appfw_core tessera_appfw_storage tessera_appfw_i18n tessera_appfw_navigation
-        tessera_virtual)
+        tessera_appfw_core tessera_appfw_storage tessera_appfw_i18n tessera_appfw_navigation)
 else ()
     target_link_libraries(notes_core PUBLIC Tessera::app_window Tessera::harness_image
-        Tessera::appfw_core Tessera::appfw_storage Tessera::appfw_i18n Tessera::appfw_navigation
-        Tessera::virtual)
+        Tessera::appfw_core Tessera::appfw_storage Tessera::appfw_i18n Tessera::appfw_navigation)
 endif ()
 
 if (MSVC)

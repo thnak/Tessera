@@ -70,7 +70,17 @@ void emit_update_virtual_geometry(CppWriter& writer, const ir::Component& compon
 // hash-compared per-item content pass.
 [[nodiscard]] bool emit_apply_virtual(CppWriter& writer, const ir::Component& component,
                                       std::span<const ir::RecordType> records,
-                                      const ListTemplate& collection, std::string& error);
+                                      const ListTemplate& collection,
+                                      const std::vector<ComponentInstance>& instances,
+                                      std::string& error);
+
+// Emits `<Name>::sync_virtual_lists()` for a component with virtual collections: the host's
+// post-layout hook (UpdateTicket::sync). It reads each collection's scroll offset and viewport from
+// the scene node, calls `scroll_virtual_<n>` only when the offset, the viewport or the component's
+// data changed since the last pass, writes a re-anchored offset back, and returns true while a
+// realized window changed so the host lays the new rows out (issue #1218). Emits nothing for a
+// plan without virtual collections.
+void emit_virtual_sync(CppWriter& writer, const ir::Component& component, const DynamicPlan& plan);
 
 // Emits `<Name>::scroll_virtual_<n>(scroll_offset, viewport_extent)`: the generated scroll entry
 // point. It syncs the geometry count, runs the re-seed path (a geometry prop/state change

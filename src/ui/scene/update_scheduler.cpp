@@ -120,6 +120,19 @@ bool UpdateScheduler::tick(double dt) {
     return animating;
 }
 
+bool UpdateScheduler::sync_layout() {
+    assert(on_owner_thread() && "UpdateScheduler::sync_layout must run on the UI thread");
+    bool changed = false;
+    // Index loop, like tick(): a sync never attaches or detaches a ticket.
+    for (std::size_t i = 0; i < tickets_.size(); ++i) {
+        const UpdateTicket* ticket = tickets_[i];
+        if (ticket != nullptr && ticket->sync != nullptr) {
+            changed = ticket->sync(ticket->context) || changed;
+        }
+    }
+    return changed;
+}
+
 UpdateFlushStats UpdateScheduler::flush() {
     assert(on_owner_thread() && "UpdateScheduler::flush must run on the UI thread");
     UpdateFlushStats stats;

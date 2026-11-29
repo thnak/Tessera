@@ -114,11 +114,22 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
     writer.open("void " + component.name +
                 "::attach_scheduler(tessera::ui::UpdateScheduler& scheduler)");
     writer.line("update_ticket_.context = this;");
+    const bool virtual_lists = plan_has_virtual_lists(plan);
     writer.line("update_ticket_.update = [](void* context) {");
     ++writer.indent;
+    if (virtual_lists) {
+        writer.line("static_cast<" + component.name + "*>(context)->virtual_sync_stale_ = true;");
+    }
     writer.line("static_cast<" + component.name + "*>(context)->flush_update();");
     --writer.indent;
     writer.line("};");
+    if (virtual_lists) {
+        writer.line("update_ticket_.sync = [](void* context) {");
+        ++writer.indent;
+        writer.line("return static_cast<" + component.name + "*>(context)->sync_virtual_lists();");
+        --writer.indent;
+        writer.line("};");
+    }
     if (!component.animated_values.empty()) {
         writer.line("update_ticket_.tick = [](void* context, double dt) {");
         ++writer.indent;
