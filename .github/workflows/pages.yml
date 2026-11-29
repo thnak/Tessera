@@ -107,6 +107,17 @@ on:
       - 'scripts/ci/preview_browser_canvas_size.mjs'
       - 'scripts/ci/preview_browser_fold_overlay.mjs'
       - 'scripts/ci/preview_browser_resources.mjs'
+      - 'scripts/ci/preview_browser_layout.mjs'
+      - 'scripts/ci/preview_browser_live_edit.mjs'
+      - 'scripts/ci/preview_browser_author_css.mjs'
+      - 'scripts/ci/preview_browser_css_live_edit.mjs'
+      - 'scripts/ci/preview_browser_canvas_pointer.mjs'
+      - 'scripts/ci/preview_browser_editor.mjs'
+      - 'scripts/ci/preview_browser_viewport.mjs'
+      - 'scripts/ci/run_webgpu_browser_gates.sh'
+      - 'scripts/ci/webgpu_adapter_probe.mjs'
+      - 'scripts/ci/studio_project.mjs'
+      - 'scripts/ci/studio_browser.mjs'
       - 'scripts/ci/package.json'
       - 'scripts/ci/package-lock.json'
       - '.github/workflows/pages.yml'
@@ -182,6 +193,17 @@ on:
       - 'scripts/ci/preview_browser_canvas_size.mjs'
       - 'scripts/ci/preview_browser_fold_overlay.mjs'
       - 'scripts/ci/preview_browser_resources.mjs'
+      - 'scripts/ci/preview_browser_layout.mjs'
+      - 'scripts/ci/preview_browser_live_edit.mjs'
+      - 'scripts/ci/preview_browser_author_css.mjs'
+      - 'scripts/ci/preview_browser_css_live_edit.mjs'
+      - 'scripts/ci/preview_browser_canvas_pointer.mjs'
+      - 'scripts/ci/preview_browser_editor.mjs'
+      - 'scripts/ci/preview_browser_viewport.mjs'
+      - 'scripts/ci/run_webgpu_browser_gates.sh'
+      - 'scripts/ci/webgpu_adapter_probe.mjs'
+      - 'scripts/ci/studio_project.mjs'
+      - 'scripts/ci/studio_browser.mjs'
       - 'scripts/ci/package.json'
       - 'scripts/ci/package-lock.json'
       - '.github/workflows/pages.yml'
@@ -745,6 +767,12 @@ jobs:
       - name: Resources panel (headless Chromium)
         run: >-
           node scripts/ci/preview_browser_resources.mjs build/pages
+
+      # The developer-run WebGPU probes (#1080, #1020): the two frame assertions of the dock layout (#563), the live
+      # edit clauses, author CSS, the pointer, the editor and the viewport, against the assembled site on the same
+      # SwiftShader device the gates above get. The adapter probe runs first and fails the step, never skips it.
+      - name: Studio WebGPU browser probes (headless Chromium)
+        run: bash scripts/ci/run_webgpu_browser_gates.sh build/pages
 
       # The module is loaded as an ES module by the page, so a wrong MIME type on the host would
       # break it; GitHub Pages serves .js as JavaScript and .wasm as application/wasm, which is why

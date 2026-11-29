@@ -7,8 +7,8 @@
  * Before this rewrite the script asserted three side-by-side columns and that a view switch moved nothing; those
  * sentences are restated here per dock group. Boxes are read from `data-panel` attributes.
  *
- * Developer-run and not a CI gate: it needs Chromium (and a WebGPU-capable one for the frame assertions, which
- * print `skip` and never pass vacuously when the engine reports no GPU). The pure parts (model operations,
+ * Run by the Pages lane (`run_webgpu_browser_gates.sh`). The frame assertions need a WebGPU adapter (headless Chromium
+ * with SwiftShader has one, see `webgpu_adapter_probe.mjs`) and print `skip`, never a vacuous pass, without one. The pure parts (model operations,
  * migrations, reconciliation, when-clauses, keybinding resolution) are Node gates.
  *
  * Usage:
@@ -22,9 +22,9 @@
  *   3  Canvas, Scene and Diagnostics open and close independently from View > Panels; closing Canvas takes no
  *      GPU device;
  *   4  Canvas to the bottom and Diagnostics to the right by keyboard commands and by drag: the Canvas element is
- *      the same object, 0 removals, no re-init, frames keep increasing;
+ *      the same object, 0 removals, no re-init, and an owed frame is still painted (the Canvas is on demand);
  *   5  reload returns the same layout; a throwing localStorage renders the default with no console error;
- *   6  a hidden Canvas produces zero frames over one second;
+ *   6  a hidden Canvas produces zero frames over one second although a frame is owed, and paints it when shown;
  *   7  at 390x844: one visible group, a switcher, no horizontal scroll, every panel reachable, the desktop layout
  *      in storage unchanged after a resize round trip;
  *   8  ARIA: roles, one tab stop per roving set, separator values;
@@ -34,20 +34,17 @@
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 
-import { argument, boxOf, loadChromium, openPage, openProject, reporter, serve } from './studio_browser.mjs';
+import { launchGpuBrowser } from './browser_gpu.mjs';
+import { argument, boxOf, openPage, openProject, reporter, serve } from './studio_browser.mjs';
 
 const site = argument('--site', 'designer/web/dist');
 const shots = argument('--shots', null);
 const only = argument('--only', null)?.split(',').map(Number) ?? null;
 const wants = (n) => only === null || only.includes(n);
 
-const chromium = await loadChromium();
 const { base, close } = await serve(site);
 console.log(`testing ${base}`);
-const browser = await chromium.launch({
-  executablePath: process.env.PLAYWRIGHT_CHROMIUM || undefined,
-  args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader', '--disable-vulkan-surface'],
-});
+const browser = await launchGpuBrowser();
 const { state, check, skip } = reporter();
 
 const snap = async (page, name) => {
@@ -68,7 +65,15 @@ const groupOf = (layout, id) => {
 };
 const centre = (box) => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 });
 const gpu = (page) => page.evaluate(() => ({ acquired: window.__tesseraGpu?.acquired ?? 0, live: window.__tesseraGpu?.live ?? 0 }));
-const frames = (page) => page.evaluate(() => Number(document.getElementById('stat-frame')?.textContent?.replace(/[^0-9]/g, '') || 0));
+// The cell reads `320x240 (#3, c1)`: size, frame count, cascade generation. The frame is the `#` group only (stripping
+// every non-digit would glue the size onto it). 0 before the first frame.
+const frames = (page) => page.evaluate(() => Number(/#\s*(\d+)/.exec(document.getElementById('stat-frame')?.textContent ?? '')?.[1] ?? 0));
+// The Canvas is on-demand (an idle page presents nothing, the repository's idle rule), so the counter only moves when a
+// frame is owed. An edit applies by itself (#444) and owes exactly one, which is how these assertions ask for a frame.
+let editSerial = 0;
+const owe = (page) => page.evaluate((n) => window.__tesseraEditor.edit(`export function Home(): Node {\n  return <View><Text>frame ${n}</Text></View>;\n}\n`), ++editSerial);
+const framesPast = (page, before, timeout = 6000) =>
+  page.waitForFunction((b) => Number(/#\s*(\d+)/.exec(document.getElementById('stat-frame')?.textContent ?? '')?.[1] ?? 0) > b, before, { timeout }).then(() => true, () => false);
 
 /** Records removals of the Canvas element and keeps a reference to it, so "the same object" is checkable. */
 const probe = (page) =>
@@ -170,9 +175,11 @@ if (wants(3)) {
 
 if (wants(4) || wants(6)) {
   const { page, errors, context } = await openPage(browser, base, 1440, 900);
+  await openProject(page);
+  const hasGpu = (await gpu(page)).acquired > 0;
+  if (hasGpu) await framesPast(page, 0);
   await probe(page);
   const startGpu = await gpu(page);
-  const hasGpu = startGpu.acquired > 0;
   const frame0 = await frames(page);
   await page.focus('#flexlayout-tabbutton-canvas');
   await page.keyboard.press('Alt+Shift+ArrowDown');
@@ -209,9 +216,10 @@ if (wants(4) || wants(6)) {
   if (hasGpu) {
     const reinit = (await gpu(page)).acquired;
     const a = await frames(page);
-    await page.waitForTimeout(1000);
+    await owe(page);
+    const drew = await framesPast(page, a);
     const b = await frames(page);
-    check('[4] frames keep increasing after the moves, with no GPU re-init', b > a && reinit === startGpu.acquired, `frames ${frame0} -> ${a} -> ${b}, acquired ${startGpu.acquired} -> ${reinit}`);
+    check('[4] the moved Canvas still draws (an owed frame is painted) with no GPU re-init', drew && (await gpu(page)).acquired === startGpu.acquired && reinit === startGpu.acquired, `frames ${frame0} -> ${a} -> ${b}, acquired ${startGpu.acquired} -> ${reinit}`);
   } else {
     skip('[4] frames keep increasing and no re-init', 'no WebGPU adapter in this Chromium; the identity and removal counts above still ran');
   }
@@ -225,12 +233,12 @@ if (wants(4) || wants(6)) {
     check('[6] the Canvas is hidden behind Scene', await hidden(page, '[data-panel=canvas]'));
     if (hasGpu) {
       const f0 = await frames(page);
+      await owe(page);
       await page.waitForTimeout(1000);
       const f1 = await frames(page);
-      check('[6] a hidden Canvas produces zero frames over 1 s', f1 === f0, `frames ${f0} -> ${f1}`);
+      check('[6] a hidden Canvas produces zero frames over 1 s although a frame is owed', f1 === f0, `frames ${f0} -> ${f1}`);
       await page.click('#flexlayout-tabbutton-canvas');
-      await page.waitForTimeout(1000);
-      check('[6] and it draws again when shown', (await frames(page)) > f1);
+      check('[6] and it draws the owed frame when shown', await framesPast(page, f1), `frames ${f1} -> ${await frames(page)}`);
     } else {
       skip('[6] a hidden Canvas produces zero frames over 1 s', 'no WebGPU adapter in this Chromium (the counter is flat even when visible, so the assertion would pass vacuously)');
     }
