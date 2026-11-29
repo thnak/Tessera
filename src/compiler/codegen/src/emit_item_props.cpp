@@ -116,15 +116,62 @@ bool emit_item_value_hash(CppWriter& writer, const PropBinding& binding, const s
     return true;
 }
 
+// The statements binding a callback prop whose handler reads loop names (issue #1196). The lambda
+// holds copies of the values, so a reorder or an item change has to rebind it: the refresh pass
+// hashes the captured values (the guard member sits in the item record) and rebinds on a change.
+bool emit_capturing_callback(CppWriter& writer, const ir::Component& owner,
+                             const ComponentInstance& instance, const PropBinding& binding,
+                             std::string_view record, const std::string& member,
+                             const LocalBindings& locals, bool initial,
+                             std::span<const ir::RecordType> records, std::string& error) {
+    std::vector<std::string> values;
+    for (const std::string& name : binding.captures) {
+        const LocalBinding* local = find_local(locals, name);
+        if (local == nullptr) {
+            return fail(error, "callback prop `" + binding.name + "` reads `" + name +
+                                   "`, which is not a loop name of its list template");
+        }
+        values.push_back(local->cpp);
+    }
+    if (initial) {
+        return emit_callback_lambda(writer, member, binding, error, values);
+    }
+    const std::string hash_var =
+        "item_cb_" + std::to_string(instance.ordinal) + "_" + binding.name + "_hash";
+    const std::string hash_member =
+        std::string(record) + "." + prop_guard_member(instance.ordinal, binding.name);
+    writer.line("std::uint64_t " + hash_var + " = tessera::ui::kEffectHashSeed;");
+    for (const std::string& name : binding.captures) {
+        const ir::ExprPtr reference = ir::make_ref(name);
+        if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
+            return false;
+        }
+    }
+    writer.open("if (" + hash_var + " != " + hash_member + ")");
+    writer.line(hash_member + " = " + hash_var + ";");
+    if (!emit_callback_lambda(writer, member, binding, error, values)) {
+        return false;
+    }
+    writer.close("");
+    return true;
+}
+
 } // namespace
 
 bool emit_item_instance_props(CppWriter& writer, const ir::Component& owner,
                               const ComponentInstance& instance, std::string_view record,
                               std::string_view field, const LocalBindings& locals, bool initial,
-                              std::string& error) {
+                              std::string& error, std::span<const ir::RecordType> records) {
     for (const PropBinding& binding : instance.props) {
         const std::string member = std::string(field) + "->" + member_name("prop::" + binding.name);
         if (binding.is_callback()) {
+            if (!binding.captures.empty()) {
+                if (!emit_capturing_callback(writer, owner, instance, binding, record, member,
+                                             locals, initial, records, error)) {
+                    return false;
+                }
+                continue;
+            }
             if (!initial) {
                 continue; // the lambda is bound once, when the instance is built
             }

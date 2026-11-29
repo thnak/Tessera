@@ -253,6 +253,13 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                 return fail(error,
                             "event `" + jsx_name + "` names unknown handler `" + target + "`");
             }
+            if (!handler->captures.empty()) {
+                // The adapter's context is the component, which cannot tell which item the node
+                // belongs to; a component callback prop carries the values instead (#1196).
+                return fail(error, "event `" + jsx_name + "` handler `" + handler->id +
+                                       "` reads loop names, which only a callback prop of a "
+                                       "component in the list template may do yet");
+            }
             params = &handler->params;
             method = method_name(handler->id);
         } else if (starts_with(target, "bind::")) {

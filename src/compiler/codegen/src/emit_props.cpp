@@ -224,7 +224,11 @@ bool collect_callback(const ir::IrModule& module, const ir::Component& owner,
     if (!resolve_callback(module, owner, *prop, target_id, callable, error)) {
         return false;
     }
-    instance.props.push_back(PropBinding{prop->name, prop->type, nullptr, std::move(callable)});
+    PropBinding binding{prop->name, prop->type, nullptr, std::move(callable)};
+    if (const ir::Handler* handler = find_handler(owner, target_id)) {
+        binding.captures = handler->captures;
+    }
+    instance.props.push_back(std::move(binding));
     return true;
 }
 

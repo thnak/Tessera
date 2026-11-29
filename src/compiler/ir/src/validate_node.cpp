@@ -83,7 +83,7 @@ struct NodeWalker {
     void check_identity(const Node& node);
     void check_shape(const Node& node);
     void check_spans(const Node& node);
-    void check_events(const Node& node);
+    void check_events(const Node& node, const LocalNames& locals);
     void check_condition(const Node& node);
     void check_loop(const Node& node, const LocalNames& outer, int loop_depth);
     void check_slot(const Node& node, int loop_depth, bool in_slot_content, bool is_root);
@@ -318,7 +318,7 @@ void NodeWalker::check_spans(const Node& node) {
     }
 }
 
-void NodeWalker::check_events(const Node& node) {
+void NodeWalker::check_events(const Node& node, const LocalNames& locals) {
     for (const auto& [name, target] : node.events) {
         if (starts_with(target, "bind::")) {
             const auto found = context.bindings.find(target);
@@ -340,6 +340,8 @@ void NodeWalker::check_events(const Node& node) {
                 context.report("TESSERA_IR_UNRESOLVED",
                                "event `" + name + "` names unknown handler `" + target + "`",
                                node.source);
+            } else {
+                validate_handler_captures(context, scope, node, name, target, locals);
             }
         } else if (target == "form::submit" || target == "form::reset") {
             // #1134: the click action of `<button type="submit"|"reset">`; codegen binds it to the
@@ -429,7 +431,6 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
     check_identity(node);
     check_shape(node);
     check_spans(node);
-    check_events(node);
     if (node.kind == NodeKind::Slot) {
         check_slot(node, loop_depth, in_slot_content, is_root);
     }
@@ -446,6 +447,8 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
         context.report("TESSERA_IR_MALFORMED", "a key outside a loop must be a literal",
                        node.source);
     }
+    // After the loop names are in scope: a template root's own events read its item and index.
+    check_events(node, locals);
     if (node.key) {
         validate_expr(context, scope, locals, node.key.get(), node.source);
     }

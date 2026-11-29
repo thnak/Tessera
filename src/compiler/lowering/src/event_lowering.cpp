@@ -46,7 +46,9 @@ bool lower_event_arrow(NodeState& state, const schema::EventRow& event, const js
         }
         params.push_back(ir::Param{arrow.params[0], std::string(event.payload)});
     }
-    HandlerActionsResult actions = lower_handler_actions(arrow, state.context);
+    std::vector<std::string> captures;
+    HandlerActionsResult actions =
+        lower_handler_actions(arrow, state.context, state.names.locals(), &captures);
     if (!actions) {
         if (!state.error && !actions.error().empty()) {
             state.error = actions.error().front();
@@ -60,7 +62,8 @@ bool lower_event_arrow(NodeState& state, const schema::EventRow& event, const js
     }
     const std::string id = state.hooks.add_handler(
         std::move(params), std::move(*actions),
-        to_source_span(state.context.source_map, arrow.span, state.context.file));
+        to_source_span(state.context.source_map, arrow.span, state.context.file),
+        std::move(captures));
     node.events[event_name(event)] = id;
     return true;
 }

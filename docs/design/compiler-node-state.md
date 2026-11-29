@@ -97,6 +97,17 @@ item nodes carry the template's `automationId`/`uiId`, and a numeric item key is
 (automation-ids-v1 section 1; a string key is matched by the generated key table, which is what the
 keyed reuse and the presence table key on).
 
+**Callbacks that read the loop (#1196).** A per-item instance's callback prop (`onSelect={() =>
+setSel(i + 1)}`) may read the template's item and index. The IR handler lists them in `captures`;
+the generated method takes them as leading parameters (`handler_N(const std::string& item, int i,
+...)`), and the lambda that binds the callback holds by-value init-captures of the item's current
+values. The lambda is built with the item and rebound by `apply_item_<n>` whenever the hash of the
+captured values (guard member `prop_guard_member(ordinal, prop)` in `Item_<n>`) changes, so a
+reorder or a changed item never leaves a stale index. An unchanged item rebinds nothing and
+allocates nothing. The preview records the same values per callback when the instance is built
+(`SceneInstanceFrame::callback_captures`) and binds them while the handler runs. A scene-event
+handler with captures stays rejected (the adapter's context is the component, not the item).
+
 ## 4. Conditional inside a list item
 
 The item record also owns one branch slot per `node::<ordinal>` conditional in its template subtree,

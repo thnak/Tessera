@@ -3638,6 +3638,11 @@ target_compile_definitions(lowering_callback_forward_tests PRIVATE
 add_test(NAME lowering_callback_forward COMMAND lowering_callback_forward_tests)
 
 # Issue #1069: a callback prop that carries one scalar (`(value: int) => void`).
+add_executable(lowering_list_callback_tests
+    lowering_list_callback_tests.cpp)
+target_link_libraries(lowering_list_callback_tests PRIVATE tessera_lowering tessera_ir_ids)
+add_test(NAME lowering_list_callback COMMAND lowering_list_callback_tests)
+
 add_executable(lowering_scalar_callback_tests
     lowering_scalar_callback_tests.cpp)
 target_link_libraries(lowering_scalar_callback_tests PRIVATE tessera_lowering)

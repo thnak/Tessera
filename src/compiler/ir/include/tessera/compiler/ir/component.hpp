@@ -188,6 +188,12 @@ struct Handler {
     std::vector<Param> params;
     std::vector<Action> actions;
     SourceSpan source;
+    // Issue #1196: the loop item and index names (of the enclosing `.map` template) the actions
+    // read, in the order the loop declares them. Only a handler written inline inside a list
+    // template can carry any, and only a callback prop of a component instance in that template
+    // binds it. Empty for every other handler, which is then byte-identical to the IR before this
+    // field existed.
+    std::vector<std::string> captures{};
 };
 
 struct Component {

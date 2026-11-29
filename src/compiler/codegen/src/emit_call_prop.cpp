@@ -15,28 +15,37 @@ namespace tessera::compiler::codegen::internal {
 // function. A payload callback receives the handler's whole payload parameter, which the lowering
 // checked has the callback's record type.
 bool emit_callback_lambda(CppWriter& writer, const std::string& member, const PropBinding& binding,
-                          std::string& error) {
+                          std::string& error, const std::vector<std::string>& capture_values) {
+    // Issue #1196: a handler that reads the loop names takes them first. Each is an init-capture
+    // (`tessera_cap_<n>`), a by-value copy of the item's current value.
+    std::string introducer = "this";
+    std::string leading;
+    for (std::size_t i = 0; i < capture_values.size(); ++i) {
+        const std::string name = "tessera_cap_" + std::to_string(i);
+        introducer += ", " + name + " = " + capture_values[i];
+        leading += name + ", ";
+    }
     if (binding.type == "callback") {
-        writer.line(member + " = [this]() {");
+        writer.line(member + " = [" + introducer + "]() {");
         ++writer.indent;
         // The declared prop has no payload; the generated handler still takes the generic scene
         // Event (the region body ignores it).
-        writer.line("this->" + binding.callback + "(tessera::ui::Event{});");
+        writer.line("this->" + binding.callback + "(" + leading + "tessera::ui::Event{});");
     } else if (const std::string_view scalar = ir::scalar_callback_payload(binding.type);
                !scalar.empty()) {
-        writer.line(member + " = [this](" + std::string(scalar) + " value) {");
+        writer.line(member + " = [" + introducer + "](" + std::string(scalar) + " value) {");
         ++writer.indent;
-        writer.line("this->" + binding.callback + "(value);");
+        writer.line("this->" + binding.callback + "(" + leading + "value);");
     } else {
         const PayloadRecord* payload = find_payload(binding.type);
         if (payload == nullptr) {
             error = "prop `" + binding.name + "` has an unsupported payload type";
             return false;
         }
-        writer.line(member + " = [this](const tessera::ui::" + std::string(payload->cpp_type) +
-                    "& event) {");
+        writer.line(member + " = [" + introducer +
+                    "](const tessera::ui::" + std::string(payload->cpp_type) + "& event) {");
         ++writer.indent;
-        writer.line("this->" + binding.callback + "(event);");
+        writer.line("this->" + binding.callback + "(" + leading + "event);");
     }
     --writer.indent;
     writer.line("};");

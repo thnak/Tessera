@@ -61,7 +61,8 @@ enum class PropGuard : std::uint8_t { None, Value, Callback };
 // payload, a scalar (#1069) or a payload record. False with `error` set for a payload with no C++
 // record.
 [[nodiscard]] bool emit_callback_lambda(CppWriter& writer, const std::string& member,
-                                        const PropBinding& binding, std::string& error);
+                                        const PropBinding& binding, std::string& error,
+                                        const std::vector<std::string>& capture_values = {});
 
 [[nodiscard]] bool emit_apply_props(CppWriter& writer, const ir::Component& owner,
                                     std::span<const ir::RecordType> records, const DirtyPlan& dirty,
@@ -135,6 +136,7 @@ bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
                                             const ComponentInstance& instance,
                                             std::string_view record, std::string_view field,
                                             const LocalBindings& locals, bool initial,
-                                            std::string& error);
+                                            std::string& error,
+                                            std::span<const ir::RecordType> records = {});
 
 } // namespace tessera::compiler::codegen::internal

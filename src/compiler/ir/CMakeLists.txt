@@ -18,6 +18,7 @@ add_library(tessera_ir STATIC
     src/validate_actions.cpp
     src/validate_expr.cpp
     src/validate_node.cpp
+    src/validate_captures.cpp
     src/validate_record.cpp
     src/validate_record_value.cpp
     src/validate_resource.cpp

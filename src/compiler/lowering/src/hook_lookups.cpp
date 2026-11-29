@@ -57,13 +57,15 @@ bool LoweredHooks::set_ref_target(std::string_view name, std::string node_id) {
 }
 
 std::string LoweredHooks::add_handler(std::vector<ir::Param> params,
-                                      std::vector<ir::Action> actions, ir::SourceSpan source) {
+                                      std::vector<ir::Action> actions, ir::SourceSpan source,
+                                      std::vector<std::string> captures) {
     ir::Handler handler;
     handler.id = "handler::" + std::to_string(next_handler_number);
     ++next_handler_number;
     handler.params = std::move(params);
     handler.actions = std::move(actions);
     handler.source = std::move(source);
+    handler.captures = std::move(captures);
     const std::string id = handler.id;
     handlers.push_back(std::move(handler));
     return id;

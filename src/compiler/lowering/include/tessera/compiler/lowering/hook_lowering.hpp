@@ -172,7 +172,8 @@ struct LoweredHooks {
     // returns its `handler::N` id. The numbering continues the source-order sequence started by
     // the declared handlers, which is safe because declarations precede the returned element.
     [[nodiscard]] std::string add_handler(std::vector<ir::Param> params,
-                                          std::vector<ir::Action> actions, ir::SourceSpan source);
+                                          std::vector<ir::Action> actions, ir::SourceSpan source,
+                                          std::vector<std::string> captures = {});
 };
 
 using HookLoweringErrors = std::vector<jsx::Diagnostic>;
@@ -192,6 +193,15 @@ using HandlerActionsResult = std::expected<std::vector<ir::Action>, HookLowering
 // TESSERA_IR_UNSUPPORTED.
 [[nodiscard]] HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
                                                          const HookLoweringContext& context);
+
+// Issue #1196: the same, for an arrow written inside a `.map` list template. `loop_locals` are the
+// template's item and index names; they resolve to themselves, so the handler may read them.
+// `captures` (optional) receives the subset the actions actually read, in `loop_locals` order;
+// the caller stores it on the handler record.
+[[nodiscard]] HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
+                                                         const HookLoweringContext& context,
+                                                         std::span<const std::string> loop_locals,
+                                                         std::vector<std::string>* captures);
 
 // Checks every `callProp` action of one handler against the declared props: the prop exists and is
 // a callback, a `() => void` prop is called with no argument, and a payload prop is called with the

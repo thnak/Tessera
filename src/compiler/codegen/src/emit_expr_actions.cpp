@@ -49,6 +49,12 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
             continue;
         }
+        if (param.type != "SizeChangeEvent" && !param.name.empty() &&
+            find_payload(param.type) == nullptr) {
+            // A loop item of a record or list type captured by a handler (issue #1196).
+            locals.push_back({param.name, param.name, param.type});
+            continue;
+        }
         if (param.type != "SizeChangeEvent" || param.name.empty()) {
             continue;
         }
