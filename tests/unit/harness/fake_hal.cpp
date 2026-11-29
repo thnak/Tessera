@@ -141,6 +141,14 @@ void FakeWindow::set_text_input_rect(const hal::TextInputRect& rect) {
     last_text_input_rect_ = rect;
 }
 
+bool FakeWindow::set_pointer_capture(hal::PointerCaptureMode mode) {
+    if (!pointer_capture_supported_) {
+        return false;
+    }
+    metrics_.pointer_capture = mode;
+    return true;
+}
+
 void FakeWindow::set_cursor_supported(bool supported) noexcept {
     cursor_supported_ = supported;
 }

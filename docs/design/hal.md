@@ -575,4 +575,10 @@ See [`window-resize.md`](window-resize.md) for the state machine and
   no occlusion/minimize signal, no RandR
   or display-hotplug handling, and DPI is a global `Xft.dpi` heuristic (96 fallback). Wayland is a
   separate backend (issue #155). See [`window-resize.md`](window-resize.md) §0.
+- Pointer capture (issue #1096): `include/tessera/hal/pointer_capture.hpp` defines `PointerCaptureMode`
+  (None, Confine, Lock); `Window::set_pointer_capture()` returns false when unsupported (the default) and
+  `WindowMetrics::pointer_capture` reports the resolved mode. Only the fake window implements it so far
+  (`window_pointer_capture_fake`). Still open: relative-motion delivery (`InputEvent` has no delta), Win32
+  (ClipCursor + raw input), X11 (XGrabPointer + XI2 raw motion), Wayland (`zwp_pointer_constraints_v1`,
+  `zwp_relative_pointer_v1`, #1089).
 - Mobile/foldable support follows [`os-events-v1.md`](../specs/os-events-v1.md).

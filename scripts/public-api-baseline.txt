@@ -1004,6 +1004,10 @@ function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_is_kno
 function include/tessera/hal/os_event.hpp tessera::hal::window_event_type_name
 constant include/tessera/hal/os_event.hpp tessera::hal::kOsEventTypeCount
 
+header include/tessera/hal/pointer_capture.hpp
+enum include/tessera/hal/pointer_capture.hpp tessera::hal::PointerCaptureMode
+function include/tessera/hal/pointer_capture.hpp tessera::hal::to_string
+
 header include/tessera/hal/portal_appearance.hpp
 struct include/tessera/hal/portal_appearance.hpp tessera::hal::GtkSettingsAnswer
 struct include/tessera/hal/portal_appearance.hpp tessera::hal::PortalSettingUpdate

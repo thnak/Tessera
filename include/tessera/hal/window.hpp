@@ -8,6 +8,7 @@
 #include "tessera/hal/display.hpp"
 #include "tessera/hal/event_reason.hpp"
 #include "tessera/hal/geometry.hpp"
+#include "tessera/hal/pointer_capture.hpp"
 #include "tessera/hal/refresh_rate.hpp"
 #include "tessera/hal/wake_source.hpp"
 #include "tessera/hal/window_backdrop.hpp"
@@ -73,6 +74,8 @@ struct WindowMetrics {
     // The pointer shape the platform resolved (window-chrome-v1.md section 8.5, issue #191): the
     // value actually applied, not the last request, so a fake window and a real one agree.
     CursorShape cursor = CursorShape::Default;
+    // The pointer capture the platform resolved (pointer_capture.hpp), not the last request.
+    PointerCaptureMode pointer_capture = PointerCaptureMode::None;
 
     // --- display capabilities (docs/specs/os-events-v1.md section 2, ADR-023 rule 4) -----------
     // The display this window is on. `kNoDisplayId` when the backend cannot say (a headless or fake
@@ -337,21 +340,15 @@ public:
         (void)queue;
     }
 
-    // A callback the platform runs on the window thread while the OS owns a modal loop that stops
-    // the normal pump: on Win32, dragging a window edge (or the caption) keeps the thread inside
-    // DefWindowProc until the button is released, so the engine's loop never ticks and the frame
-    // is only stretched by the compositor. The callback is invoked once per size change during
-    // such a drag and should render one frame at the current size; it is never called otherwise and
-    // never re-entered. Pass an empty function to remove it. The default does nothing (no platform
-    // here has another modal loop worth serving), and it must be removed before the callback's
-    // captures die.
+    // Run on the window thread once per size change while the OS owns a modal loop (Win32 drag of
+    // an edge or the caption): render one frame at the current size. Never re-entered; pass an
+    // empty function to remove it before the captures die. The default does nothing.
     virtual void set_live_frame_callback(std::function<void()> callback) {
         (void)callback;
     }
 
-    // Offers one platform input event to the window's translator and returns true when it produced
-    // at least one queued `ui::InputEvent`. `event` is opaque (Android: `AInputEvent*`), so no
-    // platform type reaches this header (ADR-020 rule 1). False by default; window thread only.
+    // Offers one platform input event (opaque; Android: `AInputEvent*`, ADR-020 rule 1) to the
+    // translator; true when it queued at least one `ui::InputEvent`. False by default.
     virtual bool translate_input(const void* event) {
         (void)event;
         return false;
@@ -395,9 +392,9 @@ public:
         (void)width_px;
         (void)height_px;
     }
-    // Installs the UIA root handshake (see AccessibilityRoot). Must be called on the window's
-    // thread; a null `answer` uninstalls it. Platforms without a UIA host ignore the hook. The
-    // context must outlive the window or be uninstalled before it is destroyed.
+    // Installs the UIA root handshake (see AccessibilityRoot) on the window's thread; a null
+    // `answer` uninstalls it, and the context must outlive the window or be uninstalled first.
+    // Platforms without a UIA host ignore the hook.
     virtual void set_accessibility_root(AccessibilityRoot root) {
         (void)root;
     }
@@ -405,23 +402,20 @@ public:
     virtual void show() = 0;
     virtual void hide() = 0;
 
-    // Enters or leaves full-screen. The platform owns the mechanism and the bounds to restore: the
-    // window's position and size before the call are remembered and reapplied on exit, so the app
-    // never captures or restores a rectangle itself. The OS window shortcuts (F11, the window menu,
-    // a compositor gesture) are not intercepted: they reach the platform and come back as a change
-    // of `WindowMetrics::fullscreen`, and Escape is left to the app (media-components-v1.md
-    // section 8). Must be called on the thread that created the window.
+    // Enters or leaves full-screen. The platform owns the mechanism and the bounds to restore, so
+    // the app never captures a rectangle itself. OS shortcuts (F11, the window menu, a compositor
+    // gesture) reach the platform and come back as a change of `WindowMetrics::fullscreen`; Escape
+    // is left to the app (media-components-v1.md section 8). Creating thread only.
     //
-    // It never blocks, throws, or fails: a platform that cannot honor the request leaves the window
-    // as it was, `metrics().fullscreen` keeps telling the truth, and the caller reports one
+    // It never blocks, throws, or fails: a refusing platform leaves the window as it was,
+    // `metrics().fullscreen` keeps telling the truth, and the caller reports one
     // TESSERA_WINDOW_UNSUPPORTED diagnostic. The default is a no-op.
     virtual void set_fullscreen(bool fullscreen) {
         (void)fullscreen;
     }
 
-    // False when full-screen cannot be requested at all on this platform, so a caller can report
-    // the unsupported path once instead of calling set_fullscreen() and re-reading the metrics.
-    // True does not promise a request succeeds: a window manager may still refuse, which the
+    // False when full-screen cannot be requested at all, so a caller can report the unsupported
+    // path once. True does not promise success: a window manager may still refuse, which the
     // metrics report. The default is false.
     [[nodiscard]] virtual bool supports_fullscreen() const noexcept {
         return false;
@@ -442,25 +436,31 @@ public:
     // or fails: the platform applies the shape on its next event-loop iteration and
     // `metrics().cursor` reports what it resolved; an unsupported shape or platform leaves the
     // pointer as it was and the caller reports one TESSERA_WINDOW_CURSOR_UNSUPPORTED diagnostic.
-    //
-    // X11 applies it with `XDefineCursor` (Xlib buffers the request, so not a blocking round trip
-    // in the ADR-021 sense); Win32 records the shape and lets the next `WM_SETCURSOR` install it,
-    // because the OS re-asserts the class cursor on every non-client transition.
+    // X11 uses `XDefineCursor`; Win32 records the shape for the next `WM_SETCURSOR`.
     virtual void set_cursor(CursorShape shape) {
         (void)shape;
     }
 
-    // Caret rect of the focused text input (logical pixels) so the platform can anchor the IME
-    // candidate window (issue #55). Call when it changes; never blocks. X11 maps the rect's
-    // bottom-left to XNSpotLocation; the default ignores it.
+    // Caret rect of the focused text input (logical pixels), to anchor the IME candidate window
+    // (#55); call when it changes. X11 maps its bottom-left to XNSpotLocation. Default ignores.
     virtual void set_text_input_rect(const TextInputRect& rect) {
         (void)rect;
     }
 
     // False when the pointer shape cannot be requested at all on this platform, so a caller can
     // report the unsupported path once instead of calling set_cursor() and re-reading the metrics.
-    // The default is false.
     [[nodiscard]] virtual bool supports_cursor() const noexcept {
+        return false;
+    }
+
+    // Requests pointer capture (pointer_capture.hpp, #1096). False leaves the pointer as it was
+    // (unsupported); true means `metrics().pointer_capture` reports the resolved mode. Never
+    // blocks.
+    virtual bool set_pointer_capture(PointerCaptureMode mode) {
+        (void)mode;
+        return false;
+    }
+    [[nodiscard]] virtual bool supports_pointer_capture() const noexcept {
         return false;
     }
 
