@@ -177,8 +177,21 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
     const auto diff = tessera::rendering::golden::compare_rgba(
         {stream::kWidth, stream::kHeight}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 2);
-    return expect(diff.mismatched == 0 && !diff.size_mismatch,
-                  "frame " + std::to_string(frame) + " matches the lavapipe baseline");
+    const bool matches = diff.mismatched == 0 && !diff.size_mismatch;
+    if (!matches) {
+        // A golden that only fails on another host is undebuggable without the numbers, so say how
+        // far off it is and keep the rendered frame beside the test for the CI artifact upload.
+        std::cerr << "hosted-dashboard-golden: frame " << frame << " mismatched " << diff.mismatched
+                  << " of " << diff.pixels << " pixels, max channel delta "
+                  << diff.max_channel_delta << ", first mismatch at pixel " << diff.first_mismatch
+                  << "\n";
+        const std::string actual_path =
+            "hosted_dashboard_actual_frame_" + std::to_string(frame) + ".png";
+        stbi_write_png(actual_path.c_str(), static_cast<int>(stream::kWidth),
+                       static_cast<int>(stream::kHeight), 4, pixels.data(),
+                       static_cast<int>(stream::kWidth) * 4);
+    }
+    return expect(matches, "frame " + std::to_string(frame) + " matches the lavapipe baseline");
 }
 
 } // namespace
