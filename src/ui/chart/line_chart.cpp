@@ -85,8 +85,15 @@ std::uint64_t LineChartRaster::budget_bytes(const LineChartConfig& config) {
     for (const LineSeriesStyle& s : config.extra_series) {
         segments += points + 2 + (s.fill.has_value() ? points + 3 : 0);
     }
+    // Per-series bookkeeping: the style copy, the fill and line shapes, the change-tracking record
+    // (a flag, a column and two timestamps), and the config copy's extra_series.
+    const std::uint64_t series = 1 + config.extra_series.size();
+    const std::uint64_t tracking = sizeof(std::int64_t) * 2 + sizeof(double) * 2;
+    const std::uint64_t bookkeeping =
+        series * (sizeof(LineSeriesStyle) + 2 * sizeof(path::PathShape) + tracking) +
+        config.extra_series.size() * sizeof(LineSeriesStyle);
     return pixels + scratch + points * sizeof(DecimatedPoint) +
-           segments * sizeof(path::PathSegment);
+           segments * sizeof(path::PathSegment) + bookkeeping;
 }
 
 LineChartRaster::LineChartRaster(path::PathRasterizer& rasterizer, const LineChartConfig& config)
