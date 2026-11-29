@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "add_on_resources.hpp"
 #include "elements_manifest.hpp"
 #include "project_identity.hpp"
 #include "tessera/compiler/services/manifest_types.hpp"
@@ -19,13 +20,16 @@ struct ProjectContributions {
     std::optional<tessera::compiler::services::ServicesManifest> services;
     // `ui/elements.json` followed by each add-on's `contributes.elements`, in `packages` order.
     std::vector<ElementEntry> elements;
+    // The stylesheets, assets, shaders and native paths of the add-ons (ADR-082 slice 4).
+    AddOnResources resources;
 };
 
 // Reads the add-on manifests (load_add_on_manifests) and merges their services and elements with
-// the project's. Ids are unique across the project: a repeated service id or name, or element id,
-// is `TESSERA_PACKAGE_COLLISION` naming both providers, and an add-on service id under `tessera.`
-// is `TESSERA_PACKAGE_RESERVED_ID`. A manifest that does not parse reports the reader's own code.
-// On the first problem it reports one message, sets exit code 1 and returns false.
+// the project's, then the add-ons' stylesheets, assets and shaders (merge_add_on_resources). Ids
+// are unique across the project: a repeated service id or name, or element id, is
+// `TESSERA_PACKAGE_COLLISION` naming both providers, and an add-on service id under `tessera.` is
+// `TESSERA_PACKAGE_RESERVED_ID`. A manifest that does not parse reports the reader's own code. On
+// the first problem it reports one message, sets exit code 1 and returns false.
 [[nodiscard]] bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcome,
                                               ProjectContributions& out);
 

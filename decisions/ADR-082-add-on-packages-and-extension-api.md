@@ -299,6 +299,9 @@ Sources: [How to Create Qt Plugins](https://doc.qt.io/qt-6/plugins-howto.html),
   and the reserved `native` and `capabilities` in `tessera-package.json`
   ([add-on-manifest-v1](../docs/specs/add-on-manifest-v1.md), `tools/codegen/add_on_manifest.*`). Merge
   code goes in new files, not `module_lowering.cpp` (already 579 lines, over the code-style file limit).
+- Slice 4 (landed on its branch): merge `stylesheets`, `assets`, `shaders` and the `native` paths
+  (`tools/codegen/add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`,
+  `cmake/TesseraAddOns.cmake`), tested end to end by a fixture add-on.
 - Write `docs/specs/add-on-manifest-v1.md` (manifest, merge rules, diagnostics) and
   `docs/specs/extension-api-v1.md` (surface, version, conformance) once this ADR is Accepted.
 - Add `kExtensionApiVersion*` and a first conformance fixture (one add-on carrying an element, a

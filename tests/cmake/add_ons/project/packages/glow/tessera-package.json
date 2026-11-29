@@ -1,0 +1,10 @@
+{
+  "name": "acme.glow",
+  "version": "1.0.0",
+  "contributes": {
+    "stylesheets": ["style/glow.css"],
+    "assets": ["icons/", "fonts/f.txt"],
+    "shaders": "shaders/manifest.json"
+  },
+  "native": { "sources": ["native/*.cpp"], "include": ["native/include"] }
+}

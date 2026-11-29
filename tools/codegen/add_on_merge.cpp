@@ -162,7 +162,8 @@ bool load_project_contributions(const ProjectIdentity& identity, Outcome& outcom
         return false;
     }
     return std::ranges::all_of(add_ons,
-                               [&](const LoadedAddOn& add_on) { return merge.add_on(add_on); });
+                               [&](const LoadedAddOn& add_on) { return merge.add_on(add_on); }) &&
+           merge_add_on_resources(identity, add_ons, outcome, out.resources);
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

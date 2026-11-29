@@ -209,6 +209,11 @@ is registered in `builtin_shader_registry()` since the web app driver (issue #10
 pipelines from it. Its pipelines declare the empty vertex layout (a fullscreen triangle from the
 vertex index), which the WebGPU backend accepts as a vertex-less pipeline.
 
+**Add-on shaders.** An add-on contributes entries through its own manifest
+([`add-on-manifest-v1.md`](add-on-manifest-v1.md) "Stylesheets, assets, shaders and native sources"): the same schema and
+validation, ids that are reverse-DNS (`acme.glow`, never a bare framework-style name, `tessera.` reserved), unique
+across the project's add-ons, sources relative to that manifest, and `glslc` run in the application's build.
+
 ## 4. Compatibility rules
 
 - Shared shaders may not use geometry/tessellation shaders, push constants on WebGPU, or

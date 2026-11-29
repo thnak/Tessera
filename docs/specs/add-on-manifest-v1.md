@@ -1,8 +1,10 @@
 # Add-on manifest `tessera-package.json` v1
 
-Status: V1, ADR-082 slice 1 ([ADR-082](../../decisions/ADR-082-add-on-packages-and-extension-api.md)
-sections 2 and 3). It reads and validates the fields below and merges `services` and `elements` into the
-project registries (see [Merging](#merging-services-and-elements) and
+Status: V1, ADR-082 slices 1, 3 and 4 ([ADR-082](../../decisions/ADR-082-add-on-packages-and-extension-api.md)
+sections 2 and 3). It reads and validates the fields below, merges `services` and `elements` into the
+project registries (see [Merging](#merging-services-and-elements)) and merges `stylesheets`, `assets`,
+`shaders` and the `native` paths (see [Stylesheets, assets, shaders and native
+sources](#stylesheets-assets-shaders-and-native-sources) and
 [Implementation status](#implementation-status)). Terms (add-on, contribution) are
 defined in the ADR; IR is in the [glossary](../reference/glossary.md).
 
@@ -35,7 +37,7 @@ plain package: adding optional fields is not a version change of that spec.
 | `name`, `version` | string | As in package-manifest-v1; `name` equals the `tessera.json` `packages` entry |
 | `requires` | object | Keys `tessera` and `extensionApi`, each `X.Y.Z` or `^X.Y.Z` (the `packages[].version` grammar). Any other key is an error |
 | `contributes` | object | Each key is one contribution kind (below). Any other key is an error |
-| `native` | object | Reserved. Keys `sources` and `include`, arrays of paths; `sources` may end in a `*` glob. Read, not compiled, in this slice |
+| `native` | object | Keys `sources` and `include`, arrays of paths; `sources` may use `*` in the last segment. Compiled into the application and put on its include path (slice 4) |
 | `capabilities` | array | Reserved. Distinct lowercase names (`[a-z][a-z0-9-]*`). The vocabulary is checked by a later slice |
 
 Fields this table does not define are ignored **at the top level only**, so later versions can add
@@ -82,11 +84,16 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | `TESSERA_PACKAGE_CONTRIBUTION_TYPE` | `contributes` is not an object; a list kind is not an array; a single-file kind is not a string; an entry is not a string |
 | `TESSERA_PACKAGE_PATH` | A path breaks the rules above |
 | `TESSERA_PACKAGE_DUPLICATE` | One list names the same normalized path, or the same capability, twice |
-| `TESSERA_PACKAGE_CONTRIBUTION_MISSING` | A `contributes` path does not exist under the package root |
+| `TESSERA_PACKAGE_CONTRIBUTION_MISSING` | A `contributes` path, a shader source, a `native.sources` pattern (no match) or a `native.include` directory does not exist under the package root |
 | `TESSERA_PACKAGE_NATIVE` | `native` is not an object, has an unknown key, or `sources`/`include` is not an array of paths |
 | `TESSERA_PACKAGE_CAPABILITY` | `capabilities` is not an array of lowercase names |
-| `TESSERA_PACKAGE_COLLISION` | A service id or name, or an element id, is declared twice across the application and its add-ons |
-| `TESSERA_PACKAGE_RESERVED_ID` | An add-on service id starts with `tessera.` |
+| `TESSERA_PACKAGE_COLLISION` | A service id or name, an element id, a shader id or an asset name is declared twice across the application and its add-ons |
+| `TESSERA_PACKAGE_RESERVED_ID` | An add-on service or shader id starts with `tessera.` |
+| `TESSERA_PACKAGE_RESERVED_LAYER` | An add-on stylesheet writes `@layer tessera-ui` or a layer under it |
+| `TESSERA_PACKAGE_ASSET_NAME`, `TESSERA_PACKAGE_ASSET_LIMIT` | An asset name is outside `[A-Za-z0-9._/-]`; the add-ons contribute more than 4096 asset files |
+| `TESSERA_PACKAGE_SHADER_ID`, `TESSERA_PACKAGE_SHADER_SOURCE` | A shader id is not reverse-DNS lowercase (`acme.glow`); a Vulkan source does not end in `.vert`, `.frag` or `.comp` |
+| `TESSERA_SHADER_MANIFEST_INVALID` | A shader manifest fails `tessera_schema` validation; the message carries its code token and JSON path |
+| `TESSERA_CSS_READ`, `TESSERA_CSS_SYNTAX` | As for the application's own stylesheets: an add-on stylesheet cannot be read, or has an unterminated string |
 | `TESSERA_ELEMENT_MANIFEST_SYNTAX`, `_VERSION`, `_TYPE`, `_DUPLICATE` | An `elements.json` is malformed, has `elementsVersion` other than 1, an unknown prop or payload type, or repeats an id, prop or event name |
 
 `TESSERA_PACKAGE_VERSION` stays the code of package-manifest-v1 (a `packages[].version` requirement
@@ -111,7 +118,34 @@ merged elements: one props interface per element (a prop without a `default` is 
 written only when at least one element exists. The elements reader (`elements_manifest.*`) checks the
 id, `cppClass`, `source`, and the types of props and payloads; pipeline, render and shader fields are
 left to the custom-element compiler slice. A service `cpp.header` of an add-on is emitted as written:
-making the add-on's `native.include` reachable is slice 4.
+`cmake/TesseraAddOns.cmake` puts the add-on's `native.include` on the application's include path.
+
+## Stylesheets, assets, shaders and native sources
+
+Slice 4 merges the remaining contribution kinds, in `packages` order, after services and elements. The
+application keeps control: a name is never overridden, and a clash is `TESSERA_PACKAGE_COLLISION`
+naming both packages.
+
+| Kind | Merge rule | Output |
+|---|---|---|
+| `stylesheets` | Each file is read, checked for a lexical error and compiled like an application stylesheet. The sheets join the cascade **before** the application's own, in package order then list order, so an equal cascade key is won by the application. They are application-origin CSS, not library CSS: an add-on has its own layers, and `@layer tessera-ui` (and anything nested in it) belongs to the first-party library, so writing it is `TESSERA_PACKAGE_RESERVED_LAYER` | `<module>_add_on_stylesheets.hpp`: `<module>_add_on::kEmbeddedStylesheets`, the table `AppHost::register_embedded_stylesheets` takes. The application registers the add-on table followed by `<module>::kEmbeddedStylesheets` in one call, because a call replaces the earlier registration |
+| `assets` | A file is one asset; a directory is every file under it, sorted. The logical name is the package-root-relative path (`icons/a.svg`), compared ignoring ASCII case so a Windows checkout cannot differ from Linux. A name outside `[A-Za-z0-9._/-]` cannot be embedded. The application's own assets live in its own embed manifest and are composed with `ComposedAssetBundle` | the build embeds the files as `<target>_add_on_assets::bundle()` (`tessera_embed_assets`) |
+| `shaders` | The file is a [shader manifest](shader-manifest-v1.md) validated by `tessera_schema`; source paths are relative to it. An id (the entry `name`) is reverse-DNS: two or more dot-separated `[a-z][a-z0-9]*` segments, `tessera.` reserved. The framework's own ids have no dot, so they cannot clash. Only Vulkan GLSL is compiled; WGSL sources are listed and checked, not used | `<module>_add_on_shaders.hpp`: `kShaderId_<id>`, the SPIR-V arrays `glslc` writes, `kShaderIds` and `kShaderModules` (id plus words, the shape `rhi::PipelineDesc::shader_id` and the SPIR-V path consume) |
+| `native` | Every `sources` pattern must match a file and every `include` must be a directory | sources and include directories of the application target |
+
+No shader is compiled at run time: `glslc` runs in the application's build (`-mfmt=c`, one
+`add_on_shaders/<id>/<source>.spv.inc` per source), as the framework's own shaders do. Element
+manifests may then name an add-on shader by id (the custom-element compiler slice resolves it).
+
+### Build integration
+
+The generated app `CMakeLists.txt` includes `cmake/TesseraAddOns.cmake` when the project is built against a
+framework checkout (`TESSERA_SOURCE_DIR`). It reads `tessera.json` and each package manifest with
+`string(JSON)` at configure time, so no generated file is needed before configuring:
+`tessera_add_on_files` returns the generated headers (the `OUTPUT` of the codegen rule) and the add-on files
+(its `DEPENDS`), and `tessera_apply_add_ons(<target>)` adds the native sources and include directories, one
+`glslc` rule per shader source and the asset embed. The codegen driver is the validator; the module only
+reads what it accepted.
 
 ## Implementation status
 
@@ -120,7 +154,8 @@ making the add-on's `native.include` reachable is slice 4.
 | Parse and validate the fields above (`tools/codegen/add_on_manifest.*`, `add_on_load.*`) | Landed (slice 1); the typed result is `LoadedAddOn` |
 | `requires` ranges compared with the compiler and Extension API versions | Not yet: the grammar is checked; the comparison needs the `kExtensionApiVersion*` header (slice 5) |
 | Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
-| Stylesheets, assets, shaders; native sources | Not yet (slice 4 and later) |
+| Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4) |
+| Custom-element pipelines naming an add-on shader id | Not yet (custom-element compiler slice) |
 | `capabilities` against `tessera.json` grants | Not yet (slice 6) |
 
 ## Tests
@@ -131,6 +166,11 @@ no manifest, a plain manifest, a valid add-on, a missing contribution, an unknow
 a malformed range and a name mismatch. `tests/unit/elements_manifest_tests.cpp` covers the elements
 reader and typings; `tests/unit/add_on_merge_cli_tests.cpp` runs a fixture add-on with a service and an
 element end to end (TSX use, both `.d.ts` files, determinism, each collision and error code).
+`tests/unit/add_on_resources_cli_tests.cpp` does the same for a fixture add-on carrying a stylesheet, assets, a
+shader and native sources (package order, the generated headers, every slice-4 code).
+`tests/cmake/add_ons/` (ctest `add_ons_cmake`, needs `glslc`) configures and builds a standalone fixture app
+through `TesseraAddOns.cmake`: the native source links, `glslc` writes SPIR-V and the asset bundle holds the
+files.
 
 ## Versioning
 

@@ -497,26 +497,17 @@ Outcome run_impl(const Options& options) {
                 return outcome;
             }
         }
-        std::string text;
         if (!options.emit_ir_path.empty()) {
-            text = ir::write_ir_json(module);
-        } else {
-            std::string why;
-            if (!emit_library_components_cpp(module, target.string(), why)) {
-                report(outcome, true, "tessera_codegen: " + why);
-                outcome.exit_code = 1;
+            std::ofstream out(target, std::ios::binary | std::ios::trunc);
+            out << ir::write_ir_json(module);
+            if (!out) {
+                report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
+                outcome.exit_code = 2;
                 return outcome;
             }
-            if (options.verbose) {
-                report(outcome, false, target.string() + ": written");
-            }
-            return outcome;
-        }
-        std::ofstream out(target, std::ios::binary | std::ios::trunc);
-        out << text;
-        if (!out) {
-            report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
-            outcome.exit_code = 2;
+        } else if (std::string why; !emit_library_components_cpp(module, target.string(), why)) {
+            report(outcome, true, "tessera_codegen: " + why);
+            outcome.exit_code = 1;
             return outcome;
         }
         if (options.verbose) {
@@ -538,6 +529,9 @@ Outcome run_impl(const Options& options) {
     if (!contributions.elements.empty()) {
         files.push_back(
             {"elements.d.ts", internal::write_elements_typings(contributions.elements)});
+    }
+    for (GeneratedFile& file : internal::add_on_files(module.name, contributions.resources)) {
+        files.push_back(std::move(file));
     }
 
     if (!identity->salt.empty()) {
