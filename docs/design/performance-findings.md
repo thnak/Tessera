@@ -1,0 +1,172 @@
+# Performance findings: hot-path measurements and fixes
+
+Status: measured findings, not a spec. The rules live in [performance.md](performance.md); the
+12 000-node benchmark and its budget file are in [performance-cpu-benchmark.md](performance-cpu-benchmark.md);
+the Qt comparison harness is in [benchmark-vs-qt.md](benchmark-vs-qt.md). This note records one
+profiling pass (2026-11-29): the method, a ranked hotspot report, the fixes that landed with their
+before/after numbers, and what is left as filed issues.
+
+## 1. Machines and tools
+
+| Short name | Machine | Build |
+|---|---|---|
+| **W** | Windows 11, Ryzen 9 9600X (desktop), RTX 4060, MSVC (Visual Studio 2026) | `vs2026` preset, Release, static runtime |
+| **L** | thnak-server, 28 logical cores, GCC 15, lavapipe, xvfb | `ci` preset (Release) plus `-g -fno-omit-frame-pointer` |
+
+All numbers are medians of the stated runs on one machine, before and after on the same machine, same
+scene, back to back. The Linux box is shared, so a run-to-run spread of 10 to 20 percent is normal
+there; Windows is steadier. Nothing here is a ranking of machines.
+
+Tools used, all in the repository:
+
+- `tessera_benchmark` (`tests/benchmarks/cpu`): the budget run (`cpu_benchmark`), `--stage-profile`
+  (per stage, per scene), `--profile N` (the steady one-text-change frame in a loop, for a sampler).
+- `tools/bench/tessera/{hello,list1000}` with `--bench-out`/`--frames`/`--vsync 0`: time to first frame and
+  frame-time percentiles, same JSON schema as the Qt twins ([tools/bench/README.md](../../tools/bench/README.md)).
+- `tools/bench/sample_process.py` (no-admin RSS/CPU sampler on Windows) and the new
+  [`tools/bench/linux_sampler`](../../tools/bench/linux_sampler/sampler.c): an `LD_PRELOAD` SIGPROF
+  sampler plus `report.py` (addr2line, inlining expanded, self and inclusive percent, `--under` and
+  `--callers` filters). It exists because the box has `kernel.perf_event_paranoid=4` (no `perf`), and no
+  valgrind or gdb. Build the target with `-g -fno-omit-frame-pointer`; GCC 15 hits an internal compiler
+  error in `fwprop2` for a few translation units with `-g -O3`, so compile those without `-g`.
+- `ctest` per-test times (the log of a full `ctest --preset ci -j8`) for the suite hot spots.
+
+Method: profile steady state first (the cold first frame is a different cost), trust percentages and not
+absolutes, read the self column together with the inclusive one (libc time is charged to the nearest
+caller in the executable), and confirm a suspected hotspot by an experiment (change the input size, or
+count what the code does) before fixing it.
+
+## 2. Ranked hotspot report
+
+Percentages are of the sampled CPU time of the workload named, machine L, before any fix.
+
+| # | Workload | Function (inclusive) | % | Why it is slow | Status |
+|---|---|---|---|---|---|
+| 1 | list1000 scroll (3000 nodes, 8 px/frame) | `paint_scene` over all 3002 nodes | 88 | The window's presented frame never set `PaintContext::cull`, so every frame resolved the style of and painted all 1000 rows (3002 nodes, 1000 text runs, a HarfBuzz shape each) when 16 are visible. Frame time was linear in total rows (1.3 ms at 60 rows, 4.8 at 250, 22.7 at 1000). | **fixed** (section 3.1) |
+| 2 | one-text-change frame, 12 000 nodes | `has_stray_table_part` (anonymous-table pre-scan) | 55 | A whole-tree walk on every layout that did up to five string-keyed `display` lookups per node, leaves included. | **fixed** (3.2) |
+| 3 | cold first frame, 12 000 nodes | `layout_digest` | 22 | A binary search of an 85-name table, one full string compare per step, for each of the ~100 effective properties of every distinct style. | **fixed** (3.3) |
+| 4 | cold first frame | `is_inherited_property` | 10 | A binary search with string compares, asked of every property of every parent in `compute_style`. | **fixed** (3.4) |
+| 5 | cold first frame | string-keyed style resolve (`CascadeTable` is a `std::map<std::string,...>`, `ComputedStyle::lower_bound`, merged-view iterator) | ~25 | Names are compared as strings everywhere; allocation per property per node. | open, [#1258](https://github.com/thnak/Tessera/issues/1258) |
+| 6 | steady one-text frame, after fix 2 | `collect_retained_boxes`, `boxes_follow_tree`, `apply_node`, Yoga `layoutAbsoluteDescendants`/`cloneChildrenIfNeeded` | ~60 together | Whole-tree walks per layout: the box list of all 12 000 nodes is rebuilt, copied and re-applied for a one-node change; Yoga re-walks every descendant of each re-laid-out container. | open, [#1259](https://github.com/thnak/Tessera/issues/1259) |
+| 7 | list1000 paint (per painted node) | `uniform_radius`, `length_value`, `paint_text_lines` (HarfBuzz) | ~35 | Paint reads its inputs from the computed style by name, per node per frame (four radius lookups, three callers); text is reshaped when a node repaints. | open, [#1260](https://github.com/thnak/Tessera/issues/1260) |
+| 8 | `cascade` unit test (3.1 s of a 25 s suite) | `ComputedStyle::erase` | 75 | `resolve_variables` erases one entry at a time from a vector: quadratic for the 20 000-custom-property stress case. Not a frame cost. | open, [#1261](https://github.com/thnak/Tessera/issues/1261) |
+
+Not hotspots, measured and ruled out:
+
+- **Compiler pipeline.** `tessera_codegen` on `samples/notes` (14 KB of TSX, 49 generated files) takes about
+  35 ms of work on W (80 ms wall as measured through a shell; the same shell spends 45 ms on `true` and 65 ms
+  on `tessera_codegen --help`). Process start dominates. The gallery needs its CMake-staged inputs, so it
+  was not timed separately.
+- **Test suite.** The whole `ctest --preset ci -j8` (1090 tests) runs in 25 s on L. Top times in seconds:
+  stream_dashboard_golden 13.2, chart_line_golden 5.8, cpu_benchmark 5.2, cpu_stage_profile 4.6,
+  source_format 4.4, live_capsule_golden 4.3, alloc_budget 4.1, codegen_base_missing_member_fails 3.6,
+  cascade 3.1 (row 8), add_ons_cmake 3.0, then a tail of 2.2 to 2.6 s tests (codegen compile-failure
+  tests, generated_ui_memory, chart_area_golden). The goldens are lavapipe rasterization and the
+  codegen tests compile generated C++ on purpose; none is a sleep or an oversized loop, so none was
+  changed. `stylesheet_startup_benchmark` is disabled by its own label.
+- **Idle.** Not re-measured here; static-UI idle (zero presents) is covered by the existing window tests.
+
+## 3. Fixes, with numbers
+
+### 3.1 The window path painted everything (issue #1142)
+
+`WindowHost` builds its own `PaintContext` for the presented frame (`src/app/window_frame.cpp`) and never
+set `cull`, while the frame pipeline's redraw path (and the benchmark) did, so the culling designed in
+#487, #257 and #735 was off in the one path users run. The fix sets `context.cull` to the window in logical
+coordinates when `runtime.cullDraws` is true (the default). Pixels do not change: the cull only skips nodes
+that cannot reach the target.
+
+| `tessera_bench_list1000` (W, RTX 4060, 300 frames, `--vsync 0`) | Before | After |
+|---|---|---|
+| frame_ms mean / p95 | 19.4 to 23.4 / 20.2 to 31.0 | 0.52 to 0.58 / 0.61 to 0.78 |
+| nodes painted per frame (of 3002) | 3002, 1000 text runs | 48, 15 text runs (986 subtrees culled) |
+| time to first frame since main | 216 to 229 ms | unchanged |
+
+Guard: `tests/gpu/app_window_cull_tests.cpp` (CTest `app_window_cull`) presents a 400-row list in a
+320x200 window and asserts the painted node count stays at a few dozen and that `cullDraws=false` still
+paints all of them. `WindowFrameStats` gained `painted_nodes` and `culled_subtrees`, and
+`AppHost::paint_scene` now returns the `PaintStats` it used to discard. `hello` is unaffected (0.2 ms a
+frame).
+
+### 3.2 The anonymous-table pre-scan (`src/ui/layout/anonymous_table.cpp`)
+
+`LayoutEngine::layout` asks `has_stray_table_part(root)` before every layout. It walks the entire input
+tree, and for each node evaluated `wraps_table_parts` (four `display` lookups, each a binary search plus a
+registry-default probe) before looking at the children. A leaf has nothing to wrap. The fix tests
+`children.empty()` first and reads `display` once per container. Behaviour is identical (same predicate,
+cheaper evaluation order); the anonymous-table tests are unchanged.
+
+### 3.3 `layout_digest` (`src/ui/style/layout_digest.cpp`)
+
+The digest folds the layout-affecting properties of the effective style, which is sorted by name, as is
+the 85-name table. A forward cursor over the table replaces a binary search per property. The hashed
+bytes, and so the digest values, are unchanged.
+
+### 3.4 `is_inherited_property` (`src/ui/style/cascade.cpp`)
+
+A 26-entry first-letter index into the sorted inherited-name table replaces the binary search; the
+`--` custom-property and `font-` prefix rules are kept as they were. `tests/unit/style_hot_path_tests.cpp` (CTest `style_hot_path`) is a
+truth table (every registered name, the prefixes, and near misses on both sides) and two checks that the
+digest still moves for the first and last layout property and ignores paint-only ones and insertion order.
+
+### 3.5 Results
+
+`tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
+
+| Metric (ms) | W before | W after | L before | L after |
+|---|---|---|---|---|
+| first style + layout | 259 | 224 | 548 | 420 |
+| layout + paint, one text changed | 5.9 | 3.8 | 11.6 | 6.2 (5.1 best) |
+| layout + paint, one container resized | 3.8 | 1.6 | 9.2 | 4.0 (2.9 best) |
+| layout engine phase of the text frame | 3.7 | 1.7 | 7.9 | 3.0 (2.2 best) |
+| full paint (visible part, culled) | 5.4 | 5.4 | 13.4 | 13.0 |
+
+`--stage-profile` on L, ms: cold style 200 to 151, cold layout 340 to 268, text-edit layout 8.6 to 3.5,
+container-resize layout 8.7 to 3.2. `--profile 400` loop mean on L: 9.05 to about 2.5 ms. The cold frame
+is still 420 ms at 12 000 nodes; rows 5 and 6 of the report are what is left.
+
+Regression guard: `tests/golden/perf/cpu_benchmark.txt` ratchets `max_layout_paint_text_ms` and
+`max_layout_paint_container_ms` from 1800 to 100 (about 20x the slowest measurement above; the old
+value was six times a 296 ms reference that no machine produces any more). That catches an order-of-
+magnitude return to a per-frame full-tree style walk; it cannot see a 2x one, which is why the unit tests
+above pin the behaviour and this note pins the numbers. Memory budgets did not move (one attempt to
+memoise the classification on the shared style storage grew `ComputedStyle` by 8 bytes and tripped the
+`computed_style_one_property_bytes` ratchet; it bought 5 percent and was dropped).
+
+## 4. Remaining opportunities
+
+Filed as issues, each with the data above:
+
+| Issue | Milestone | What |
+|---|---|---|
+| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Property-id indexed style resolve: the cold 12 000-node style pass is 150 ms on L, ~25 percent of it string compares and allocation (`CascadeTable` map, `lower_bound`, merged-view iterator). |
+| [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Incremental layout apply: the steady one-text frame still rebuilds, copies and re-applies the box list of all 12 000 nodes (`collect_retained_boxes`, `boxes_follow_tree`, `apply_node`) and Yoga re-walks descendants (`layoutAbsoluteDescendants`). |
+| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame (`uniform_radius` is 19 percent of the list paint); cache the paint-relevant fields per shared style, and keep shaped runs across repaints. |
+| [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |
+| [#1142](https://github.com/thnak/Tessera/issues/1142) | V1-M3 | The CPU half is fixed here (see 3.1); the pacer refresh-source question (hello p50 17.4 ms on a 180 Hz display) is separate and still open. |
+
+Not measured in this pass, with the reason: the live-resize storm end to end (needs a real window and
+GPU timestamps; the per-step layout cost is the `container_resize` stage above, 8.7 to 3.2 ms on L, and
+swapchain recreation is covered functionally by `app_window_resize`), typing in the notes search and
+theme toggle (the notes app has no scripted-input or bench flag; its `--seed` is a boolean that loads
+three notes, not a count), and a larger TSX project for the compiler (the only large input is staged by
+the gallery's CMake).
+
+## 5. Reproducing
+
+```bash
+# L: profile the steady text-change frame
+cc -O1 -g -shared -fPIC -o libsampler.so tools/bench/linux_sampler/sampler.c -ldl
+cd build/ci/tests/benchmarks/cpu
+LD_PRELOAD=$OLDPWD/libsampler.so TESSERA_SAMPLE_OUT=run.samples ./tessera_benchmark --profile 800
+python3 tools/bench/linux_sampler/report.py run.samples --top 25
+python3 tools/bench/linux_sampler/report.py run.samples --under layout   # only stacks through layout
+python3 tools/bench/linux_sampler/report.py run.samples --callers compare # who calls string compare
+```
+
+```powershell
+# W: the budget run, the stage profile and the scroll twin
+build\vs2026\tests\benchmarks\cpu\Release\tessera_benchmark.exe tests\golden\perf\cpu_benchmark.txt
+build\vs2026\tests\benchmarks\cpu\Release\tessera_benchmark.exe --stage-profile --runs 9
+build\vs2026\tools\bench\tessera\Release\tessera_bench_list1000.exe --frames 300 --vsync 0 --font <ttf>
+```

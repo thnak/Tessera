@@ -180,22 +180,22 @@ struct WindowFrameStats {
     std::uint32_t frames = 0; // frames painted and submitted
     std::uint32_t presented = 0;
     // Presented frames whose damage plan covered the whole target. The window path paints the whole
-    // scene on every present, so this is the plan's own verdict: it proves a resume after a pause
-    // repaints fully instead of trusting the pre-pause damage state.
+    // scene on every present, so this is the plan's verdict: a resume after a pause repaints fully.
     std::uint32_t full_repaints = 0;
+    // Paint pass of the last painted frame (`runtime.cullDraws`): nodes painted, subtrees skipped.
+    std::uint32_t painted_nodes = 0;
+    std::uint32_t culled_subtrees = 0;
     // Vector (SVG) draws painted, and how the shared vector stack rasterized them: misses queued on
-    // the GPU rasterizer, and GPU requests that fell back to ThorVG (ADR-071). Totals for the
-    // group.
+    // the GPU rasterizer, and GPU requests that fell back to ThorVG (ADR-071); group totals.
     std::uint64_t vector_draws = 0;
     std::uint64_t vector_gpu_rasterizations = 0;
     std::uint64_t vector_gpu_fallbacks = 0;
     std::uint32_t idle_waits = 0;
     std::uint32_t input_events = 0;
     // Memory at the end of the run: the process's resident set (0 and invalid where the OS gives no
-    // answer) and the device allocator's bytes by purpose (all zero on a backend that does not
-    // track them). `diagnostics::format_memory_report` renders both. `blocks` far above
-    // `allocations` is memory a driver pinned for nothing; it is how the 68 MB-for-6 MB block
-    // default was found.
+    // answer) and the device allocator's bytes by purpose (all zero where untracked);
+    // `diagnostics::format_memory_report` renders both. `blocks` far above `allocations` is memory
+    // a driver pinned for nothing; it is how the 68 MB-for-6 MB block default was found.
     diagnostics::ProcessMemory process_memory;
     diagnostics::GpuMemory gpu_memory;
     // The offscreen pool (offscreen-layers.md 5e): targets and bytes held now, the peak live

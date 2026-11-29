@@ -141,9 +141,20 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     context.glass.max_backdrop_area = options.runtime.glass_max_backdrop_area;
     context.text_metrics_source = text()->paint_metrics.get();
     context.device_scale = device_scale;
+    if (options.runtime.cull_draws && device_scale > 0.0f) {
+        // A presented frame repaints the whole target, but a node whose painted reach misses the
+        // window contributes no pixel to it, so the pass skips it (and, behind a clip, its whole
+        // subtree) without resolving a style: the same rule the frame pipeline applies to a full
+        // redraw (issue #257). Without it a 1000-row scroll list paid for all 3000 nodes on every
+        // frame (issue #1142). The rect is the window in the scene's logical coordinates.
+        context.cull = rhi::Rect{0.0f, 0.0f, static_cast<float>(presented.width) / device_scale,
+                                 static_cast<float>(presented.height) / device_scale};
+    }
     context.lcd_text =
         lcd_pipeline() != nullptr && aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible;
-    host->paint_scene(*sink(), context);
+    const ui::paint::PaintStats painted = host->paint_scene(*sink(), context);
+    stats.painted_nodes = static_cast<std::uint32_t>(painted.nodes);
+    stats.culled_subtrees = static_cast<std::uint32_t>(painted.culled_subtrees);
     // The last SVG acquire of this frame has happened: submit the queued GPU rasters now, so they
     // are ahead of the draw list that samples their textures.
     if (detail::VectorStack* const vectors = vector(); vectors != nullptr) {

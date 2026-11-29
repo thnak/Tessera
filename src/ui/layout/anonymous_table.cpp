@@ -14,11 +14,6 @@
 namespace tessera::ui::layout::detail {
 namespace {
 
-bool display_is(const LayoutInput& input, std::string_view keyword) {
-    const std::string* display = input.style.find("display");
-    return display != nullptr && *display == keyword;
-}
-
 // `table-*` parts that need a table around them. `table` itself and `inline-table` do not.
 bool is_table_part(const LayoutInput& input) {
     const std::string* display = input.style.find("display");
@@ -30,13 +25,24 @@ bool is_table_part(const LayoutInput& input) {
 
 // Only a block container wraps. A flex or grid container blockifies its items instead, and a table
 // part under another table part is handled by the table engine itself.
+// One `display` lookup, not one per keyword: this runs for every container of the tree on every
+// layout (see has_stray_child).
 bool wraps_table_parts(const LayoutInput& parent) {
-    return display_is(parent, "block") || display_is(parent, "flow-root") ||
-           display_is(parent, "inline-block") || display_is(parent, "list-item");
+    const std::string* display = parent.style.find("display");
+    if (display == nullptr) {
+        return false;
+    }
+    const std::string_view value = *display;
+    return value == "block" || value == "flow-root" || value == "inline-block" ||
+           value == "list-item";
 }
 
+// `has_stray_table_part` walks the whole tree on every layout, so the test order matters: a leaf
+// (most nodes of a real scene: text, icons) has nothing to wrap and costs no style lookup, and a
+// container pays one lookup before its children are looked at. Measured on the 12k-node scene this
+// walk was 55% of a one-text-change frame (docs/design/performance-findings.md).
 bool has_stray_child(const LayoutInput& parent) {
-    return wraps_table_parts(parent) &&
+    return !parent.children.empty() && wraps_table_parts(parent) &&
            std::any_of(parent.children.begin(), parent.children.end(), is_table_part);
 }
 

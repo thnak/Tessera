@@ -113,7 +113,10 @@ What the smoke run shows, none of it a claim:
   core (8.7 CPU s over a run of about 8 s) against Qt's 0.7 s. The Tessera list is not virtualized
   (all 1000 rows, 3000 nodes, are in the scene; Qt's `ListView` creates about 20 delegates), so the
   scenarios are not like for like until a windowed list with the same cost model exists. This is the
-  first number worth chasing.
+  first number worth chasing. **Update (perf-hotpath, #1142):** the window's presented frame did not
+  cull the paint pass, so all 3000 nodes were painted on every frame; with the cull on, 48 nodes are
+  painted and the frame is 0.52 to 0.58 ms (RTX 4060, vsync off). The rows above are the pre-fix
+  smoke run and are kept as the record; see [performance-findings.md](performance-findings.md).
 - **Pacing differs.** Tessera hello under vsync lands near 17.4 ms while Qt followed the display
   (about 180 Hz) in list1000; the pacer's refresh source on this display needs to be checked before a
   vsync-on comparison means anything. The vsync-off hello figure (0.15 ms) is queue submission,

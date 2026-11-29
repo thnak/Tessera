@@ -600,7 +600,8 @@ const ui::frame::FrameRender& AppHost::last_render() const {
     return impl_->last_render;
 }
 
-void AppHost::paint_scene(ui::paint::PaintSink& sink, ui::paint::PaintContext context) {
+ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
+                                           ui::paint::PaintContext context) {
     const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
     if (!animated.empty()) {
         context.view = &animated;
@@ -608,7 +609,7 @@ void AppHost::paint_scene(ui::paint::PaintSink& sink, ui::paint::PaintContext co
     if (!context.canvas.has_value()) {
         context.canvas = impl_->canvas_color;
     }
-    ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
+    return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
 }
 
 ui::paint::StyleProvider& AppHost::styles() {
