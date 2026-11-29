@@ -40,9 +40,9 @@ behavior through key-guarded handlers (jsx-subset-v1 section 9.2). Headless evid
 
 | Primitive | Contract | Status |
 |---|---|---|
-| `Press` | `button`, focusable, `pressed` class on pointer down or Enter/Space | done |
-| `Toggle` | `switch`, focusable, `aria-checked` flips on activation | done |
-| `DismissableLayer` | `dialog`, Escape closes (`display: none`); focus restore is the composer's | done |
+| `Press` | `button`, focusable, `pressed` class on pointer down or Enter/Space; stays a primitive; the library `Button` keeps its own `useState` until nested components attach their behaviors (#1174) | done |
+| `Toggle` | `switch`, focusable, `aria-checked` flips on activation; no hook (decision, #643: one `useState` flip is not engine behavior) | done |
+| `DismissableLayer` | `dialog`, Escape closes (`display: none`); focus restore is the composer's; no hook (decision, #643: a key-guarded `setOpen` needs no engine behavior, and `useFocusTrap` already covers the focus half) | done |
 | `FocusScope` | now `useFocusTrap` (#643; wrapper deleted): Tab trapped, focus moves in, previous focus restored on hide | done |
 | `RovingFocus`, `RovingFocusVertical`, `ListNavigation` | now `useListFocus` (#643; wrappers deleted): one Tab stop, arrows wrap, Home/End, `typeahead`; grid navigation is not done | done |
 | `Slider` | `slider` with `aria-valuenow/min/max`; arrows, PageUp/Down, Home/End, clamped; pointer drag maps node-local `e.x` over the width from `onSizeChange` to a step-snapped, clamped value ([common-and-events section 3.1](../specs/jsx-intrinsics-v1/common-and-events.md), #532, #982) | done |
