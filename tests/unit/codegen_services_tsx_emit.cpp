@@ -34,7 +34,11 @@ constexpr const char* kSource =
     "export function Inbox() {\n"
     "  const nav = useService<Navigator>();\n"
     "  const [count, setCount] = useState<int>(0);\n"
-    "  return <View onClick={() => { nav.push(\"/compose\"); setCount(count + 1); }} />;\n"
+    "  return (\n"
+    "    <View onClick={() => { nav.push(\"/compose\"); setCount(count + 1); }}>\n"
+    "      <TextInput onChange={(e: TextChangeEvent) => nav.push(e.value)} />\n"
+    "    </View>\n"
+    "  );\n"
     "}\n";
 
 } // namespace

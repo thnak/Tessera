@@ -105,9 +105,11 @@ bool PlanWalk::validate_template_node(const ir::Node& node, bool is_template_roo
     }
     // Per-item metadata/style storage is deferred: a static value is painted by the item builder, a
     // dynamic one would need a per-item string table.
+    // A component instance's props are props of that component whatever their name (`id` included),
+    // not the node's metadata, so only element nodes are checked (#1220).
     for (const auto& [name, value] : node.props) {
         const bool metadata =
-            name == "id" || name == "className" || name == "role" || starts_with(name, "aria-");
+            node.kind != ir::NodeKind::Component && (name == "id" || name == "className" || name == "role" || starts_with(name, "aria-"));
         if (metadata && value && !static_text_value(value.get())) {
             return fail(error, "dynamic `" + name + "` on `" + node.id +
                                    "` inside a list template is deferred (per-item metadata "

@@ -70,6 +70,11 @@ int main() {
     check(navigator.pushes() == 1, "the click called Navigator::push once");
     check(navigator.last_route() == "/compose", "with the route the TSX wrote");
 
+    // #1221: a text field's `e.value` is a service-call argument, no native handler needed.
+    inbox.handler_2(tessera::ui::TextChangeEvent{"query", "query", 5, 5});
+    check(navigator.pushes() == 2, "the text change called Navigator::push");
+    check(navigator.last_route() == "query", "with the field's text as the argument");
+
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;
