@@ -2221,6 +2221,7 @@ if (TESSERA_BUILD_TESTS)
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
         target_link_libraries(library_button_runtime_tests PRIVATE
             tessera_scene
+            tessera_behavior
             tessera_text_edit
             tessera_animation
             tessera_style)
@@ -2241,6 +2242,7 @@ if (TESSERA_BUILD_TESTS)
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/icon)
         target_link_libraries(library_icon_runtime_tests PRIVATE
             tessera_scene
+            tessera_behavior
             tessera_text_edit
             tessera_animation
             tessera_style

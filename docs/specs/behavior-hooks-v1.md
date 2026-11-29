@@ -271,6 +271,20 @@ attached with, so an item created later attaches at once and a removed item deta
 unmounts. A component whose instances use no behavior keeps its exact previous bytes. The
 `dispatch_behavior_accelerator` seam does not recurse (see section 14).
 
+**The owners (#1183).** An output that moved on a refresh marks the component dirty and schedules an
+update (`Instance::refresh` returns the change), so a binding that reads the output re-renders. The
+owners call the triple on the root component through `tessera/ui/scene/behavior_forward.hpp`
+(`attach_behaviors_of` and friends: `requires`-checked, a no-op for a component with no behaviors):
+
+| Owner | How |
+|---|---|
+| window driver and generated apps, the gallery and click-demo | `auto behaviors = tessera::app::bind_behaviors(host, component)` (`tessera/app/behavior_host.hpp`) after `build()` and the `WindowHost`; it installs `WindowHost::set_input_hook`, which `InputPump` runs once per consumed batch with the accelerators that fired (`InputPump::fired_accelerators`, bounded, allocation-free), and detaches on scope exit |
+| `tessera::testing::TestApp` | `mount(component)` attaches to the app's router and every pumped input refreshes and dispatches |
+| the preview session | its own slot list (section 10) |
+
+A consumer of a generated base that uses a behavior hook (directly or through a library component)
+links `tessera_behavior`; `tessera_app_window` and `tessera_testing` already do.
+
 ## 10. Preview
 
 The design-time preview builds scenes from IR with a seeded scope (`tools/codegen/scene_build.cpp`) and
@@ -351,14 +365,16 @@ the machinery's.
 | 9 | the attach call names the registry entry and the target nodes | `codegen_behaviors` |
 | 9 | an output has a read accessor | `codegen_behaviors` |
 | 9 | the generated base compiles and runs against the real engine | `codegen_behaviors_runtime` |
+| 9 | the hosts attach, refresh and detach the root through the pump hook; `InputPump` reports fired accelerators | `input_pump_behavior`, `app_window_behavior` |
+| 9 | the library Button (`usePressFeedback`) reports `pressed` through a parent | `library_button_runtime` |
 | 10 | the preview session drives a behavior the same way the base does | `codegen_behaviors_runtime` |
 | 12 | every hook has a spec with a verification map | the `docs` gate (link and index check) |
 
 ## 14. Open items
 
-- The owner must still call the triple. The window driver and the generated app host do not yet:
-  attaching and refreshing from the driver's input path, and `dispatch_behavior_accelerator` of a
-  nested component, are tracked in #1183, and moving the library Button onto `usePressFeedback` in #1184.
+- `dispatch_behavior_accelerator` of a nested component: the hosts forward the root's fired accelerators,
+  but the dispatch does not recurse into child instances, so a `useHotkeys` callback inside a child
+  component does not run yet (tracked in #1183).
 - Opaque handle outputs and package-declared hooks are not part of V1: the Table plugins of ADR-064
   item 8 are typed props, not hooks that return a handle ([`behavior-hooks.md`](../design/behavior-hooks.md)
   sections 8 and 10). Both can be added later without changing this spec's entries.

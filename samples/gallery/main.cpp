@@ -47,6 +47,7 @@
 #include "page_table.hpp"
 #include "resources.hpp"
 #include "stb_image_write.h"
+#include "tessera/app/behavior_host.hpp"
 #include "tessera/app/bench_report.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/cutout.hpp"
@@ -280,6 +281,10 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
     }
     configure(host.host(), resources, args);
     apply_state(scene.root, args.state);
+    // The library controls (Button on usePressFeedback) are inert until attached to the window's
+    // input router; the binding also refreshes them after every input batch (issue #1183).
+    auto behaviors = tessera::app::bind_behaviors(host, scene.page);
+    (void)behaviors;
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(args.frames));
     std::cout << "gallery: frames=" << stats.frames << " presented=" << stats.presented
               << " idle_waits=" << stats.idle_waits << " input=" << stats.input_events << "\n";

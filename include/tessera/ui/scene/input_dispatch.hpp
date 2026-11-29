@@ -158,6 +158,9 @@ public:
     [[nodiscard]] Node* active() const {
         return active_;
     }
+    // The focused node while its activation key (Enter, or Space) is held: the keyboard
+    // counterpart of `active()`. Null when no activation key is down or focus moved away.
+    [[nodiscard]] Node* key_active() const;
 
     [[nodiscard]] FocusManager& focus_manager() {
         return focus_manager_;

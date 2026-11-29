@@ -304,6 +304,14 @@ ui::FocusManager& WindowHost::focus_manager() {
     return impl_->pump.router().focus_manager();
 }
 
+ui::InputRouter& WindowHost::input_router() {
+    return impl_->pump.router();
+}
+
+void WindowHost::set_input_hook(InputHook hook, void* user) {
+    impl_->pump.set_post_dispatch(hook, user);
+}
+
 bool WindowHost::pump_once() {
     return impl_->pump_once(true);
 }

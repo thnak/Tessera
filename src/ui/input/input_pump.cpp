@@ -18,6 +18,7 @@ InputPump::InputPump(InputPumpConfig config)
 
 InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
     InputPumpStats stats;
+    fired_count_ = 0;
 
     sampler_.sample(queue_, config_.max_events_per_tick);
     for (const InputEvent& event : sampler_.events()) {
@@ -28,6 +29,13 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
             continue;
         }
         const InputDispatchResult result = router_.dispatch(root, event);
+        if (result.accelerator_fired != kInvalidBindingId) {
+            if (fired_count_ < fired_.size()) {
+                fired_[fired_count_++] = result.accelerator_fired;
+            } else {
+                ++dropped_accelerators_;
+            }
+        }
         if (result.dispatched) {
             ++stats.dispatched;
         } else {
@@ -49,6 +57,9 @@ InputPumpStats InputPump::pump(Node& root, runtime::RuntimeLoop& loop) {
     total_.dropped += stats.dropped;
     total_.overflowed = total_.overflowed || stats.overflowed;
 
+    if (stats.consumed > 0 && post_dispatch_ != nullptr) {
+        post_dispatch_(post_dispatch_user_, router_, fired_accelerators());
+    }
     if (stats.consumed > 0) {
         loop.request_frame();
     }
@@ -189,6 +200,7 @@ void InputPump::reset() {
     queue_.clear_overflow();
     sampler_.sample(queue_);
     router_.reset();
+    fired_count_ = 0;
     gesture_arena_.reset();
     clear_pan_slots();
 }

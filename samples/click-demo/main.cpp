@@ -16,6 +16,7 @@
 
 #include "scene.hpp"
 #include "stb_image_write.h"
+#include "tessera/app/behavior_host.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 
@@ -177,6 +178,9 @@ int run_window(const Args& args, click_demo::DemoScene& scene) {
         std::cout << "click-demo: skipped (no window backend or presentation surface)\n";
         return 0;
     }
+    // Behavior hooks (usePressFeedback and the like) need their owner to attach and refresh them.
+    auto behaviors = tessera::app::bind_behaviors(host, scene.demo);
+    (void)behaviors;
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(args.frames));
     std::cout << "click-demo: frames=" << stats.frames << " presented=" << stats.presented
               << " idle_waits=" << stats.idle_waits << " input=" << stats.input_events

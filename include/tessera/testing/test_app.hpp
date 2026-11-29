@@ -41,6 +41,7 @@
 #include "tessera/testing/expect.hpp"
 #include "tessera/ui/automation/scene_snapshot.hpp"
 #include "tessera/ui/input_pump.hpp"
+#include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -219,10 +220,24 @@ public:
     // with no hint why - which is the mistake this helper exists to make unreachable. Call it from
     // `build_scene()`; `build()` runs `build_scene()` exactly once, so a component is never built
     // twice.
+    //
+    // It also attaches the component's behaviors (`attach_behaviors`, forwarded to every child
+    // component; issue #1183) to this app's input router, and every input the app pumps then
+    // refreshes the behavior outputs and runs the `useHotkeys` callbacks of the accelerators that
+    // fired - so a component using `usePressFeedback` reports `pressed` in a test exactly as in a
+    // window. The component must outlive the pumps, as it already must for its scheduler ticket.
     template<typename Component> void mount(Component& component) {
         component.build(root());
         component.mount();
         component.attach_scheduler(scheduler());
+        ui::attach_behaviors_of(component, pump_.router());
+        behavior_hooks_.push_back(BehaviorHook{
+            &component,
+            [](void* target) { ui::refresh_behaviors_of(*static_cast<Component*>(target)); },
+            [](void* target, std::uint32_t fired) {
+                return ui::dispatch_behavior_accelerator_of(*static_cast<Component*>(target),
+                                                            fired);
+            }});
     }
 
     // Registers a fake that delivers on the clock (`appfw::FakeNet`, `appfw::FakeShell`): settle
@@ -430,6 +445,13 @@ private:
     runtime::RuntimeLoop loop_;
     app::AppHost host_;
     ui::InputPump pump_;
+    // The components `mount` attached behaviors for (type-erased: `mount` is a template).
+    struct BehaviorHook {
+        void* component;
+        void (*refresh)(void*);
+        bool (*dispatch)(void*, std::uint32_t);
+    };
+    std::vector<BehaviorHook> behavior_hooks_;
     appfw::ServiceContext services_;
     appfw::ServiceRunner runner_;
     appfw::FakeFileSystem files_;

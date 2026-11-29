@@ -77,6 +77,7 @@ void ClickSynthesizer::clear() {
     presses_ = {};
     press_count_ = 0;
     space_armed_id_ = 0;
+    key_held_id_ = 0;
 }
 
 Node* ClickSynthesizer::common_ancestor(Node* a, Node* b) {
@@ -127,16 +128,24 @@ bool ClickSynthesizer::key(InputEventType type, KeyCode key_code, bool repeat, M
     if (type == InputEventType::KeyDown) {
         if (!eligible) {
             space_armed_id_ = 0;
+            key_held_id_ = 0;
             return false;
         }
         if (key_code == key::kEnter) {
+            if (enter_activates(*focused)) {
+                key_held_id_ = focused->id();
+            }
             return !repeat && enter_activates(*focused);
         }
         // Enter follows a link, Space does not (as in a browser); a button takes both.
         if (key_code == key::kSpace && focused->role() != "link") {
             space_armed_id_ = focused->id();
+            key_held_id_ = focused->id();
         }
         return false;
+    }
+    if (type == InputEventType::KeyUp && (key_code == key::kEnter || key_code == key::kSpace)) {
+        key_held_id_ = 0;
     }
     if (type == InputEventType::KeyUp && key_code == key::kSpace) {
         const bool fire = eligible && space_armed_id_ != 0 && space_armed_id_ == focused->id();

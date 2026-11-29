@@ -254,6 +254,7 @@ if (EMSCRIPTEN)
     target_include_directories(gallery_web PRIVATE ${_gallery_gen})
     target_link_libraries(gallery_web PRIVATE
         tessera_app_web
+        tessera_behavior
         tessera_scene
         tessera_text_edit
         tessera_animation
@@ -346,7 +347,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(gallery_page_table_tests page_table_tests.cpp ${_gallery_outputs})
     # The page types are generated components: a Form page pulls in the text-input runtime even
     # though the test never types, because the table instantiates every page's Scene.
-    target_link_libraries(gallery_page_table_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_page_table_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout)
     target_include_directories(gallery_page_table_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR} ${_gallery_gen})
@@ -356,7 +357,7 @@ if (TESSERA_BUILD_TESTS)
     # Headless interaction of Switch, Checkbox and Radio through the generated controls page (issue
     # #240): keyboard and pointer through the real InputRouter, no GPU.
     add_executable(gallery_controls_runtime_tests controls_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_controls_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_controls_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_controls_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_controls_runtime_tests PRIVATE cxx_std_23)
@@ -365,7 +366,7 @@ if (TESSERA_BUILD_TESTS)
     # Headless interaction of Tabs, IconButton, Link, Chip and Banner through the generated widgets
     # page (issue #240): keyboard and pointer through the real InputRouter, no GPU.
     add_executable(gallery_widgets_runtime_tests widgets_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_widgets_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_widgets_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_widgets_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_widgets_runtime_tests PRIVATE cxx_std_23)
@@ -374,7 +375,7 @@ if (TESSERA_BUILD_TESTS)
     # Headless typing and focus of TextField and TextAreaField through the generated inputs page
     # (issue #240): the real InputRouter, no GPU.
     add_executable(gallery_inputs_runtime_tests inputs_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_inputs_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_inputs_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_inputs_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_inputs_runtime_tests PRIVATE cxx_std_23)
@@ -383,7 +384,7 @@ if (TESSERA_BUILD_TESTS)
     # The same through the HTML form tags (issue #1041): the generated tags page, keyboard and
     # pointer through the real InputRouter, no GPU.
     add_executable(gallery_tags_runtime_tests tags_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_tags_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_tags_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout)
     target_include_directories(gallery_tags_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_tags_runtime_tests PRIVATE cxx_std_23)
@@ -393,7 +394,7 @@ if (TESSERA_BUILD_TESTS)
     # through the real InputRouter, no GPU. Building it is also the codegen compile test: the
     # page and every library component it uses go through the CLI and the C++ compiler.
     add_executable(gallery_settings_runtime_tests settings_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_settings_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_settings_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation tessera_layout)
     target_include_directories(gallery_settings_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_settings_runtime_tests PRIVATE cxx_std_23)
@@ -401,7 +402,7 @@ if (TESSERA_BUILD_TESTS)
     # Headless accessibility contract of the display components (issue #240): roles, names and
     # hidden presentation boxes through the generated display page, no GPU.
     add_executable(gallery_display_runtime_tests display_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_display_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_display_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_display_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_display_runtime_tests PRIVATE cxx_std_23)
@@ -409,7 +410,7 @@ if (TESSERA_BUILD_TESTS)
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
     add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_foundations_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_foundations_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_foundations_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_foundations_runtime_tests PRIVATE cxx_std_23)
@@ -418,7 +419,7 @@ if (TESSERA_BUILD_TESTS)
     # Headless accessibility contract of the chart parts (issue #1076): group and img names, hidden
     # axis and grid, bar shares, through the generated charts page, no GPU.
     add_executable(gallery_charts_runtime_tests charts_runtime_tests.cpp ${_gallery_outputs})
-    target_link_libraries(gallery_charts_runtime_tests PRIVATE tessera_scene tessera_text_edit
+    target_link_libraries(gallery_charts_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
         tessera_animation)
     target_include_directories(gallery_charts_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_charts_runtime_tests PRIVATE cxx_std_23)

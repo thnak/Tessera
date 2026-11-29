@@ -81,6 +81,7 @@ std::string main_source(const Options& options, bool library) {
     text += "#define TESSERA_APP_VECTOR_ASSETS 1\n";
     text += "#endif\n";
     text += "\n";
+    text += "#include \"tessera/app/behavior_host.hpp\"\n";
     text += "#include \"tessera/app/window.hpp\"\n";
     text += "#include \"tessera/diagnostics/memory.hpp\"\n";
     text += "#include \"tessera/harness/image_compare.hpp\"\n";
@@ -286,6 +287,10 @@ std::string main_source(const Options& options, bool library) {
         text += "        return 1;\n";
         text += "    }\n";
     }
+    // The behavior seam (issue #1183): attaches `usePressFeedback`/`useHotkeys` and the like, runs
+    // their refresh and accelerator callbacks on every input batch, detaches on scope exit.
+    text += "    auto behaviors = tessera::app::bind_behaviors(host, app);\n";
+    text += "    (void)behaviors;\n";
     text += "    const tessera::app::WindowFrameStats stats =\n";
     text += "        host.run(static_cast<std::uint32_t>(frames));\n";
     text += "    std::cout << \"" + options.app_name + ": frames=\" << stats.frames\n";
