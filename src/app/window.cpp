@@ -428,7 +428,10 @@ void WindowHost::Impl::apply_metrics(const hal::WindowMetrics& metrics) {
     // resize or a 0x0 relayout is skipped whenever the metrics say invisible - even when the pause
     // policy keeps rendering (pauseWhenOccluded=false). The scene tree stays intact
     // (docs/design/window-resize.md section 2 rule 6); the restore's metrics apply the real size.
-    if (!metrics.occluded && !metrics.minimized) {
+    // A zero-area window (sized to nothing, not minimized) is skipped for the same reason: AppHost
+    // rejects a sub-pixel root and a swapchain needs at least one pixel. Throwing here ended the
+    // process from inside the window procedure (issue: notes crash on a tiny window).
+    if (!metrics.occluded && !metrics.minimized && !zero_area_) {
         resize_swapchain(metrics);
         host->resize(static_cast<float>(metrics.logical_width),
                      static_cast<float>(metrics.logical_height), metrics.dpi_scale);

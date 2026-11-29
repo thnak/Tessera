@@ -125,6 +125,7 @@ struct WindowHost::Impl {
     // loop's body - no idle, no pacing, no recovery - because the loop that owns those is parked
     // inside the OS call that invoked this.
     void live_resize_frame();
+    void live_resize_frame_body();
 
     // --- the shared caches (issue #228) ------------------------------------------------------
     // These are views into `group`, never owned here. They are accessors rather than members so the
@@ -448,6 +449,9 @@ struct WindowHost::Impl {
     // keeps painting). A true->false edge is the resume that requests a full repaint.
     bool lifecycle_paused_ = false;
     bool metrics_paused_ = false;
+    // The client area has no pixels (a window sized to nothing that is not minimized): pauses
+    // regardless of the pause policy, because a zero extent is never a frame.
+    bool zero_area_ = false;
     bool paused_ = false;
     bool present_stale_ = false;
     // Set by `set_visible(false)` and cleared by `set_visible(true)` (issue #181). It is

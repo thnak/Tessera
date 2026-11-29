@@ -24,6 +24,7 @@
 #include "window_display_win.hpp"
 #include "window_event_queue.hpp"
 #include "window_fullscreen_win.hpp"
+#include "window_guard_win.hpp"
 #include "window_wait_win.hpp"
 
 #include <algorithm>
@@ -128,14 +129,12 @@ private:
     AccessibilityRoot accessibility_root_{};
     bool focused_ = false;
     bool minimized_ = false;
-    // Between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE the thread is inside DefWindowProc's modal
-    // loop, so the engine loop does not run; `live_frame_` renders from the size messages
-    // instead. `in_live_frame_` keeps a message the frame itself pumps from re-entering it.
+    // Between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE the modal loop owns the thread, so `live_frame_`
+    // renders from the size messages; `in_live_frame_` stops a pumped message re-entering it.
     bool in_size_move_ = false;
     bool in_live_frame_ = false;
     std::function<void()> live_frame_;
-    // The OS backdrop this window resolved at creation (glass-v1.md section 6); the engine reads it
-    // only through WindowMetrics and never re-applies it during a run.
+    // The OS backdrop resolved at creation (glass-v1.md section 6), read only via WindowMetrics.
     BackdropResolution backdrop_{};
     // Full-screen bookkeeping (issue #232): the mode the platform resolved plus the placement to go
     // back to. Per-window state, so several windows can be full-screen independently (issue #228).
@@ -176,7 +175,9 @@ LRESULT CALLBACK Win32Window::window_proc(HWND window, UINT message, WPARAM wpar
     if (instance == nullptr) {
         return DefWindowProcW(window, message, wparam, lparam);
     }
-    return instance->handle_message(window, message, wparam, lparam);
+    return detail::win32_guarded_message(window, message, wparam, lparam, [&] {
+        return instance->handle_message(window, message, wparam, lparam);
+    });
 }
 
 bool Win32Window::create(const WindowDesc& desc) {
@@ -406,9 +407,8 @@ void Win32Window::hide() {
     }
 }
 
-// One frame at the size the drag just produced. The callback drains the Resize this very message
-// queued, lays out, paints and presents, so the content follows the frame instead of being
-// stretched by the compositor until the button is released.
+// One frame at the size the drag just produced: drains the Resize this message queued, lays out,
+// paints and presents, so content follows the frame instead of being stretched by the compositor.
 void Win32Window::run_live_frame() {
     if (!in_size_move_ || !live_frame_ || in_live_frame_) {
         return;

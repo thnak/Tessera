@@ -215,6 +215,16 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
 }
 
 void WindowHost::Impl::live_resize_frame() {
+    // Called from inside the platform's window procedure, so nothing may escape it. A failed live
+    // frame is dropped and re-requested; the main loop retries once the drag ends.
+    try {
+        live_resize_frame_body();
+    } catch (...) {
+        loop->mark_render_dirty();
+    }
+}
+
+void WindowHost::Impl::live_resize_frame_body() {
     if (!available || paused()) {
         return;
     }

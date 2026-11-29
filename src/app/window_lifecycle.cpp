@@ -108,6 +108,7 @@ bool WindowHost::Impl::handle_window_event(const hal::WindowEvent& event) {
         lifecycle_paused_ = false;
         const hal::WindowMetrics current = window->metrics();
         metrics_paused_ = pause_policy.pauses(current.occluded, current.minimized);
+        zero_area_ = detail::has_zero_area(current);
         update_pause_state();
         // The forwarded event carries the snapshot the fold above just read, so the layer above
         // derives the same answer this driver did rather than a second guess at it.
@@ -305,7 +306,7 @@ void WindowHost::Impl::apply_initial_auto_focus() {
 }
 
 void WindowHost::Impl::update_pause_state() {
-    const bool next = lifecycle_paused_ || metrics_paused_;
+    const bool next = lifecycle_paused_ || metrics_paused_ || zero_area_;
     if (next == paused_) {
         return;
     }

@@ -69,4 +69,17 @@ inline constexpr double kFrameRetryWaitSeconds = 0.002;
            (swapchain_width != window_width || swapchain_height != window_height);
 }
 
+// True when a window snapshot has an area a frame can be produced for: both the physical size (the
+// swapchain extent) and the logical size (the root layout size, which AppHost::resize rejects
+// below one) are at least one. A window dragged to nothing, or a high-DPI window one pixel wide
+// whose logical width rounds to zero, reports a zero area without being minimized; it must pause
+// instead of reaching a zero-sized swapchain, render target or layout
+// (docs/design/window-resize.md).
+[[nodiscard]] constexpr bool viewport_has_area(std::uint32_t physical_width,
+                                               std::uint32_t physical_height,
+                                               std::uint32_t logical_width,
+                                               std::uint32_t logical_height) noexcept {
+    return physical_width > 0 && physical_height > 0 && logical_width > 0 && logical_height > 0;
+}
+
 } // namespace tessera::app

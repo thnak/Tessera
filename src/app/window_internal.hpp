@@ -6,6 +6,7 @@
 
 #pragma once
 
+#include "tessera/app/idle_policy.hpp"
 #include "tessera/hal/window.hpp"
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
@@ -36,6 +37,12 @@
 namespace tessera::app::detail {
 
 namespace rhi = tessera::rendering::rhi;
+
+// A snapshot with no pixel to render into (see viewport_has_area).
+[[nodiscard]] inline bool has_zero_area(const hal::WindowMetrics& metrics) noexcept {
+    return !viewport_has_area(metrics.physical_width, metrics.physical_height,
+                              metrics.logical_width, metrics.logical_height);
+}
 
 // Maps a HAL window family onto the RHI presentation family a device must be created for (issue
 // #155). A Linux build can present through both Xlib and Wayland; the HAL window knows which one
