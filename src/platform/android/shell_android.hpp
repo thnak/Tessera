@@ -8,8 +8,8 @@
 // **No Android header here.** The back end is pure C++ over an injected `AndroidUrlLauncher`, so
 // the refusal floor, the completion-queue delivery and the cancel rules build and are tested on
 // every host lane with no NDK and no device. The production launcher is the JNI bridge
-// `android/app/src/main/cpp/open_url_bridge.cpp`, which calls `TesseraUrlOpener.open`; it is compiled
-// only into the APK's native library.
+// `android/app/src/main/cpp/open_url_bridge.cpp`, which calls `TesseraUrlOpener.open`; it is
+// compiled only into the APK's native library.
 //
 // `startActivity` is a binder call that may be made from any thread, so the launcher runs on the
 // injected `IoTaskExecutor` (never the UI thread, ADR-021) and reports whether the OS found a

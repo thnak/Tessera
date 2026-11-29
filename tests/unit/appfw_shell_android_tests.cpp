@@ -46,7 +46,7 @@ int main() {
     expect(backend->name() == "android", "android name");
     expect(backend->capabilities().capabilities.supports(appfw::ShellCapability::OpenUrl),
            "claims OpenUrl");
-    expect(!backend->capabilities().capabilities.supports(appfw::ShellCapability::ClipboardRead),
+    expect(!backend->capabilities().capabilities.supports(appfw::ShellCapability::ClipboardText),
            "does not claim clipboard");
     expect(!backend->start_clipboard_read({}, {}), "clipboard not served");
 
