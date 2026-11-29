@@ -1340,6 +1340,17 @@ if (TARGET tessera_app_window)
         SKIP_REGULAR_EXPRESSION ": skipped"
         FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 
+    # The presented frame culls the paint pass to the window (issue #1142): a 400-row list paints the
+    # visible rows only, and `runtime.cullDraws=false` paints every node.
+    add_executable(app_window_cull_tests
+        app_window_cull_tests.cpp)
+    target_compile_definitions(app_window_cull_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_cull_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_cull COMMAND app_window_cull_tests)
+    set_tests_properties(app_window_cull PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # Occluded/minimized pause: the single-iteration seam (WindowHost::pump_once) with metrics
     # snapshots that report the lifecycle, so the pause, the input-draining park and the full
     # repaint on resume are deterministic and need no real OS focus/occlusion change.

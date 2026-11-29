@@ -1574,6 +1574,15 @@ target_link_libraries(cascade_tests PRIVATE tessera_style)
 
 add_test(NAME cascade COMMAND cascade_tests)
 
+# The rewritten style hot paths keep their results: is_inherited_property truth table and the
+# layout digest cursor walk (docs/design/performance-findings.md).
+add_executable(style_hot_path_tests
+    style_hot_path_tests.cpp)
+
+target_link_libraries(style_hot_path_tests PRIVATE tessera_style)
+
+add_test(NAME style_hot_path COMMAND style_hot_path_tests)
+
 add_executable(style_var_tests
     style_var_tests.cpp)
 
