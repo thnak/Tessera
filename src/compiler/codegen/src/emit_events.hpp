@@ -29,6 +29,19 @@ struct PayloadRecord {
 [[nodiscard]] std::optional<std::string> payload_signature(const std::vector<ir::Param>& params,
                                                            bool& typed, std::string& param_name);
 
+// The C++ parameter list of a handler (#1178). One parameter is a payload record, a scalar or a
+// string; several (a behavior callback with a multi-value payload) must all be scalars or strings.
+// `decl` is `int a, const std::string& b`, `types` the same without names (a member-pointer
+// type), `args` the names to forward and `names` each one. Nullopt: a parameter has no C++ form.
+struct PayloadParams {
+    std::string decl;
+    std::string types;
+    std::string args;
+    std::vector<std::string> names;
+    bool typed = false; // the single parameter is a payload record
+};
+[[nodiscard]] std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params);
+
 // `handler::1` -> `handler_1`: the generated member name of an IR record id.
 [[nodiscard]] std::string method_name(std::string_view id);
 

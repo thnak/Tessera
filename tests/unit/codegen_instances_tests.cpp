@@ -253,14 +253,14 @@ void test_lifted_and_deferred_forms() {
             check(contains(page_source,
                            "tessera_out.group_parent_4 = tessera_out.child_4->slot_parent();"),
                   "the item's group parent is the callee's Slot parent");
-            check(
-                contains(page_source, "std::size_t position = tessera_out.child_4->slot_index();"),
-                "the item walk starts at the callee's Slot index");
+            check(contains(page_source,
+                           "const std::size_t slot_start = tessera_out.child_4->slot_index();"),
+                  "the item walk starts at the callee's Slot index");
         }
     }
     {
-        // The callee's list sibling makes the Slot index dynamic: a conditional slot child is
-        // rejected rather than mispositioned.
+        // The callee's list sibling makes the Slot index dynamic (#1180): the callee records it
+        // in its own walk, and a conditional slot child generates.
         ir::IrModule module = instances_fixture::make_instances_module();
         module.components[1].props.push_back({"children", "children", nullptr, false});
         module.components[1].root.children.push_back(
@@ -271,9 +271,20 @@ void test_lifted_and_deferred_forms() {
             ir::make_binary("==", instances_fixture::ref("entry"), instances_fixture::text("a"));
         module.components[0].root.children[1].children.push_back(std::move(shown));
         const auto result = generate(module);
-        check(!result.has_value() &&
-                  result.error().front().find("static siblings") != std::string::npos,
-              "a conditional slot child needs static Slot siblings");
+        check(result.has_value(), "a conditional slot child generates beside a list Slot sibling");
+    }
+    {
+        // A list in the slot of a per-item instance is a nested list template (follow-up).
+        ir::IrModule module = instances_fixture::make_instances_module();
+        module.components[1].props.push_back({"children", "children", nullptr, false});
+        module.components[1].root.children.push_back(
+            instances_fixture::node_of(ir::NodeKind::Slot, "node::9", "1109", 90));
+        ir::Node inner =
+            instances_fixture::text_node("node::5", "2110", 260, instances_fixture::ref("inner"));
+        inner.loop = ir::Loop{"inner", std::string(), instances_fixture::ref("state::entries")};
+        inner.key = instances_fixture::ref("inner");
+        module.components[0].root.children[1].children.push_back(std::move(inner));
+        check(!generate(module).has_value(), "a list in a per-item instance's slot is deferred");
     }
     {
         // A nested list template stays deferred.

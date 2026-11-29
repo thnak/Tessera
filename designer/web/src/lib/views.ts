@@ -17,7 +17,7 @@
 
 import type { PlatformEventRequest, PlatformReply } from "./platform-events";
 import type { ResourceReport, ResourceRequest } from "./resource-controls";
-import type { ThemeHandover } from "./wasm-call";
+import type { CatalogHandover, ThemeHandover } from "./wasm-call";
 
 /** The pane's own status line, which React renders and a session updates. */
 export interface StatusReporter {
@@ -112,6 +112,8 @@ export interface ProjectSnapshot {
   theme?: ThemeHandover;
   /** The buffer text of `ui/services.json` (services-manifest-v1), absent when the project has none. */
   servicesManifest?: string;
+  /** The default-locale message catalog (i18n-v1 section 8.1) and its locale tag, absent when the project has none. */
+  catalog?: CatalogHandover;
   /** The file the editor shows, so a diagnostic in another file does not select an offset here. */
   active: string;
 }

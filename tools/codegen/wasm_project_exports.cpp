@@ -55,4 +55,11 @@ EMSCRIPTEN_KEEPALIVE void tessera_project_set_services(const char* text) {
     tessera::compiler::codegen::cli::project_stage().set_services_manifest(view_of(text));
 }
 
+// Stages the project's default-locale catalog (docs/specs/i18n-v1.md section 8.1) and the locale
+// tag it is written in. With it a `t("key")` previews as its pattern's text and an unknown key is a
+// diagnostic; without it the preview shows the key, as the runtime does for a missing one.
+EMSCRIPTEN_KEEPALIVE void tessera_project_set_catalog(const char* text, const char* locale) {
+    tessera::compiler::codegen::cli::project_stage().set_catalog(view_of(text), view_of(locale));
+}
+
 } // extern "C"

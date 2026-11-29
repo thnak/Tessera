@@ -136,8 +136,8 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 ## Open
 
 - `useOutletContext` (pending, #1162): designed in decision 11, blocked on pushing a provider's value into
-  slot-content instances. A bare conditional or list directly in slot content is still deferred by codegen
-  (the shim wraps the matching route in one `View`).
+  slot-content instances. Codegen now accepts a bare conditional or list directly in slot content
+  (#1171, #1179, #1180); dropping the shim's wrapping `View` is a separate, golden-changing step.
 - A relative top-level `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
 - `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an
   accessibility-tree effect first.

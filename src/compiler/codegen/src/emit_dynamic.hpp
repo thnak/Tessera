@@ -29,6 +29,9 @@ struct DynamicChild {
     DynamicChildKind kind = DynamicChildKind::Static;
     unsigned ordinal = 0;           // the child's pre-order ordinal
     const ir::Node* node = nullptr; // the IR child (nullptr for Static entries)
+    // A Static entry that is the callee's `Slot`: it advances the walk by the live number of slot
+    // nodes, not by one (#1180).
+    bool slot = false;
 };
 
 // A parent node whose child set is dynamic. `children` lists every child in IR order so the

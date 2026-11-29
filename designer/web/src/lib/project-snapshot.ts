@@ -9,9 +9,10 @@
 //
 // No DOM, no React: the page and the Node gates both call this.
 
+import { catalogPathOf } from "../../project-paths.js";
 import type { ProjectFile } from "./project";
 import type { ProjectSnapshot } from "./views";
-import type { ThemeHandover } from "./wasm-call";
+import type { CatalogHandover, ThemeHandover } from "./wasm-call";
 
 /** The entry a project names, or `null` plus the reason it names none. */
 export interface EntryResult {
@@ -47,6 +48,25 @@ export function entryOf(
 }
 
 /**
+ * The project path `tessera.json` `assets.theme` names, or `null` when there is no config, no `assets.theme`,
+ * or a path that is not a project file. The asset's content is not judged here: the live edit uses this to
+ * tell a theme-asset keystroke (applied in place, #1182) from any other non-source file (a restart), and a
+ * half-typed asset is still the theme asset.
+ */
+export function themePathOf(files: readonly ProjectFile[], textOf: (path: string) => string): string | null {
+  if (files.find((file) => file.path === "tessera.json") === undefined) {
+    return null;
+  }
+  let path: unknown;
+  try {
+    path = (JSON.parse(textOf("tessera.json")) as { assets?: { theme?: unknown } }).assets?.theme;
+  } catch {
+    return null;
+  }
+  return typeof path === "string" && files.find((file) => file.path === path) !== undefined ? path : null;
+}
+
+/**
  * The theme asset `tessera.json` `assets.theme` names, for `token` commits, or `null` when there is
  * none to edit: no config, no `assets.theme`, a path that is not a project file, or a document that is
  * not a theme asset (`themes` object).
@@ -60,16 +80,8 @@ export function themeOf(
   files: readonly ProjectFile[],
   textOf: (path: string) => string,
 ): ThemeHandover | null {
-  if (files.find((file) => file.path === "tessera.json") === undefined) {
-    return null;
-  }
-  let path: unknown;
-  try {
-    path = (JSON.parse(textOf("tessera.json")) as { assets?: { theme?: unknown } }).assets?.theme;
-  } catch {
-    return null;
-  }
-  if (typeof path !== "string" || files.find((file) => file.path === path) === undefined) {
+  const path = themePathOf(files, textOf);
+  if (path === null) {
     return null;
   }
   const text = textOf(path);
@@ -105,6 +117,36 @@ export function servicesManifestOf(
   return text.trim() === "" ? null : text;
 }
 
+/**
+ * The default-locale catalog (`<i18n.catalogDir>/<i18n.defaultLocale>.json` of `tessera.json`) as its buffer
+ * holds it, with the locale tag its plural rules come from, or `null` when the project has none or it is
+ * empty. With it the preview shows a `t("key")` as its pattern and an unknown key is a diagnostic (#1120); a
+ * malformed one is the engine's diagnostic to give, so it is handed over as typed.
+ */
+export function catalogOf(
+  files: readonly ProjectFile[],
+  textOf: (path: string) => string,
+): CatalogHandover | null {
+  if (files.find((file) => file.path === "tessera.json") === undefined) {
+    return null;
+  }
+  let i18n: { catalogDir?: unknown; defaultLocale?: unknown } | undefined;
+  try {
+    i18n = (JSON.parse(textOf("tessera.json")) as { i18n?: typeof i18n }).i18n;
+  } catch {
+    return null;
+  }
+  const path = catalogPathOf(i18n);
+  if (path === undefined || files.find((file) => file.path === path) === undefined) {
+    return null;
+  }
+  const text = textOf(path);
+  if (text.trim() === "") {
+    return null;
+  }
+  return { text, locale: typeof i18n?.defaultLocale === "string" ? i18n.defaultLocale : "en-US" };
+}
+
 /** The snapshot of `files` as the buffers hold them, for the sessions to stage into a module. */
 export function projectSnapshot(
   files: readonly ProjectFile[],
@@ -114,9 +156,11 @@ export function projectSnapshot(
   const entry = entryOf(files, textOf);
   const theme = themeOf(files, textOf);
   const servicesManifest = servicesManifestOf(files, textOf);
+  const catalog = catalogOf(files, textOf);
   return {
     ...(theme === null ? {} : { theme }),
     ...(servicesManifest === null ? {} : { servicesManifest }),
+    ...(catalog === null ? {} : { catalog }),
     entry: entry.path,
     sources: files
       .filter((file) => file.kind === "source")

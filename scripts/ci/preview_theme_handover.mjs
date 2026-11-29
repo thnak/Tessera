@@ -12,7 +12,7 @@
 
 import assert from 'node:assert/strict';
 
-import { themeOf } from '../../designer/web/src/lib/project-snapshot.ts';
+import { themeOf, themePathOf } from '../../designer/web/src/lib/project-snapshot.ts';
 import { handOverTheme } from '../../designer/web/src/lib/wasm-call.ts';
 
 let failures = 0;
@@ -102,7 +102,8 @@ function fakeModule(exported) {
 check('handOverTheme passes path, exact text and theme id', () => {
   let seen = null;
   const module = fakeModule((args) => (seen = args));
-  assert.equal(handOverTheme(module, { path: 'theme/theme.json', text: THEME, themeId: 'night' }), true);
+  const report = handOverTheme(module, { path: 'theme/theme.json', text: THEME, themeId: 'night' });
+  assert.equal(report?.ok, true);
   assert.deepEqual(seen, ['theme/theme.json', THEME, 'night']);
 });
 
@@ -114,7 +115,37 @@ check('handOverTheme(null) clears with empty strings', () => {
 });
 
 check('a module without the export is left alone', () => {
-  assert.equal(handOverTheme(fakeModule(), { path: 'a', text: 'b', themeId: 'c' }), false);
+  assert.equal(handOverTheme(fakeModule(), { path: 'a', text: 'b', themeId: 'c' }), null);
+});
+
+check('a module from before #1182 answers ok only: accepted, nothing changed', () => {
+  const report = handOverTheme(fakeModule(() => {}), { path: 'a', text: 'b', themeId: 'c' });
+  assert.deepEqual(report, { ok: true, accepted: true, changed: false, error: '' });
+});
+
+check('the module\'s report is passed through: changed and a refusal', () => {
+  const reports = [
+    '{"themeVersion":1,"ok":true,"accepted":true,"changed":true,"error":""}',
+    '{"themeVersion":1,"ok":true,"accepted":false,"changed":false,"error":"bad token"}',
+  ];
+  const module = fakeModule(() => {});
+  const original = module._tessera_canvas_set_theme;
+  module._tessera_canvas_set_theme = (...pointers) => {
+    original(...pointers);
+    module.stringToUTF8(reports.shift(), 1000);
+    return 1000;
+  };
+  const theme = { path: 'a', text: 'b', themeId: 'c' };
+  assert.deepEqual(handOverTheme(module, theme), { ok: true, accepted: true, changed: true, error: '' });
+  assert.deepEqual(handOverTheme(module, theme), { ok: true, accepted: false, changed: false, error: 'bad token' });
+});
+
+check('themePathOf names the config\'s asset without judging its content', () => {
+  const config = reader({ 'tessera.json': '{"assets":{"theme":"theme/theme.json"}}', 'theme/theme.json': '{half' });
+  assert.equal(themePathOf(files(), config), 'theme/theme.json');
+  assert.equal(themePathOf(files(), reader({ 'tessera.json': '{}' })), null);
+  assert.equal(themePathOf(files(), reader({ 'tessera.json': '{"assets":{"theme":"nope.json"}}' })), null);
+  assert.equal(themePathOf([], reader({})), null);
 });
 
 process.stdout.write(failures === 0 ? '\ntheme handover: all cases passed\n' : `\ntheme handover: ${failures} failed\n`);

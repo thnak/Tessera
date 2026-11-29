@@ -166,6 +166,20 @@ void test_callback_options_lower() {
           "a declared handler name resolves to its own id");
     check(named_lowered->handlers.size() == 1, "naming a handler adds no second record");
 
+    // The arrow's parameter takes its type from the manifest payload (#1178).
+    const auto typed = parse(component("  const [last, setLast] = useState<string>(\"none\");\n"
+                                       "  const keys = useHotkeys({ chords: \"ctrl+s\", onTrigger: "
+                                       "(chord) => setLast(chord) });\n"));
+    const auto typed_lowered = lower(*typed);
+    if (!typed_lowered || typed_lowered->handlers.size() != 1) {
+        check(false, "the payload arrow lowers: " + lowering_hooks_test::first_code(typed_lowered));
+    } else {
+        const auto& params = typed_lowered->handlers.front().params;
+        check(params.size() == 1 && params.front().name == "chord" &&
+                  params.front().type == "string",
+              "the arrow parameter is typed string from the manifest payload");
+    }
+
     const auto omitted = parse(component("  const keys = useHotkeys({ chords: \"ctrl+s\" });\n"));
     const auto omitted_lowered = lower(*omitted);
     check(omitted_lowered && omitted_lowered->behaviors.size() == 1 &&
@@ -183,9 +197,9 @@ void test_callback_options_are_checked() {
     const auto value_arrow =
         parse_raw(component("  const keys = useHotkeys({ chords: () => {} });\n"));
     check(value_arrow->analyzed.has_errors(), "an arrow is not a value option");
-    const auto too_many = parse_raw(component(
-        "  const [n, setN] = useState<int>(0);\n"
-        "  const keys = useHotkeys({ chords: \"x\", onTrigger: (e) => setN(n + 1) });\n"));
+    const auto too_many = parse_raw(component("  const [n, setN] = useState<int>(0);\n"
+                                              "  const keys = useHotkeys({ chords: \"x\", "
+                                              "onTrigger: (chord, extra) => setN(n + 1) });\n"));
     check(too_many->analyzed.has_errors(),
           "an arrow may not take more parameters than the payload");
     const auto unknown =

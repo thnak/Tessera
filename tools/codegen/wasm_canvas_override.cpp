@@ -12,6 +12,7 @@
 
 #include "canvas_report.hpp"
 #include "scene_canvas_session.hpp"
+#include "scene_canvas_theme.hpp"
 
 #include <cstdint>
 #include <cstdlib>
@@ -105,18 +106,25 @@ EMSCRIPTEN_KEEPALIVE const char* tessera_canvas_settle(const char* automation_id
 //
 // Call it after `tessera_canvas_apply`: the first apply creates the session and
 // `tessera_canvas_reset` drops it, and the handed-over asset lives and dies with it. Empty `text`
-// clears the hand-over (a project with no theme asset). It never creates a session and owes no
-// frame; it answers `{"ok":true}` when a session took it and `{"ok":false}` when none exists.
+// clears the hand-over (a project with no theme asset). It never creates a session; it answers
+// `{"ok":true}` when a session took it and `{"ok":false}` when none exists.
+//
+// Since #1182 the text is also APPLIED: the active theme's tokens enter the cascade as
+// `Origin::Theme` and the running tree is restyled in place (no re-evaluation, state survives), so
+// the report adds `accepted` (the text parsed, or was empty), `changed` (a frame is owed) and
+// `error` (why it was refused; the previous theme stays in force). An identical re-staging is a
+// no-op, so the page may call this on every apply.
 EMSCRIPTEN_KEEPALIVE const char* tessera_canvas_set_theme(const char* file, const char* text,
                                                           const char* theme_id) {
     using namespace tessera::compiler::codegen::cli;
     CanvasSceneSession* session = canvas_query_session();
     if (session == nullptr) {
-        return canvas_duplicate_out("{\"ok\":false}");
+        return canvas_duplicate_out(theme_stage_report_json({}, false));
     }
-    session->set_theme_asset(file != nullptr ? file : "", text != nullptr ? text : "",
-                             theme_id != nullptr ? theme_id : "");
-    return canvas_duplicate_out("{\"ok\":true}");
+    const ThemeStageResult staged =
+        session->set_theme_asset(file != nullptr ? file : "", text != nullptr ? text : "",
+                                 theme_id != nullptr ? theme_id : "");
+    return canvas_duplicate_out(theme_stage_report_json(staged, true));
 }
 
 } // extern "C"

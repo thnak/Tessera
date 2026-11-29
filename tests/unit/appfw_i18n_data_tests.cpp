@@ -190,6 +190,33 @@ void more_date_locales() {
     expect(when("{t, time, medium}", "it", kT) == "22:13:20", "it time");
 }
 
+// #1172: ru, pl and tr name months and weekdays, ko writes numeric dates and a day period first.
+void east_and_slavic_date_locales() {
+    constexpr std::int64_t kT = 1700000000; // 2023-11-14T22:13:20Z, a Tuesday
+    expect(when("{t, date, short}", "ru", kT) == "14.11.2023", "ru short");
+    expect(when("{t, date, medium}", "ru", kT) == "14 \u043d\u043e\u044f\u0431. 2023 \u0433.",
+           "ru medium");
+    expect(when("{t, date, full}", "ru-RU", kT) ==
+               "\u0432\u0442\u043e\u0440\u043d\u0438\u043a, 14 "
+               "\u043d\u043e\u044f\u0431\u0440\u044f 2023 \u0433.",
+           "ru full uses the genitive month");
+    expect(when("{t, date, short}", "pl", kT) == "14.11.2023", "pl short");
+    expect(when("{t, date, medium}", "pl", kT) == "14 lis 2023", "pl medium");
+    expect(when("{t, date, full}", "pl", kT) == "wtorek, 14 listopada 2023", "pl full");
+    expect(when("{t, date, medium}", "tr", kT) == "14 Kas 2023", "tr medium");
+    expect(when("{t, date, full}", "tr", kT) == "14 Kas\u0131m 2023 Sal\u0131", "tr full");
+    expect(when("{t, date, short}", "ko", kT) == "23. 11. 14.", "ko short");
+    expect(when("{t, date, medium}", "ko", kT) == "2023. 11. 14.", "ko medium");
+    expect(when("{t, date, full}", "ko-KR", kT) ==
+               "2023\ub144 11\uc6d4 14\uc77c \ud654\uc694\uc77c",
+           "ko full");
+    expect(when("{t, time, short}", "ko", kT) == "\uc624\ud6c4 10:13", "ko day period first");
+    expect(when("{t, time, short}", "ru", kT) == "22:13", "ru 24-hour time");
+    // 1699963200 is 12:00 UTC: noon is the pm of a 12-hour clock.
+    expect(when("{t, time, short}", "ko", 1699963200) == "\uc624\ud6c4 12:00", "ko noon");
+    expect(when("{t, time, short}", "en", 1699963200) == "12:00\u202fPM", "en noon");
+}
+
 void errors() {
     auto code = [](std::string_view pattern) {
         auto parsed = ParsedMessage::parse(pattern);
@@ -227,6 +254,7 @@ int run_data_tests() {
     dates_and_times();
     patterns_and_notations();
     more_date_locales();
+    east_and_slavic_date_locales();
     errors();
     return 0;
 }

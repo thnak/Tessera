@@ -44,7 +44,15 @@
 
 import { wasmModuleUrl } from "../lib/module-url";
 import type { ProjectReader, StatusReporter, ViewSession } from "../lib/views";
-import { callExport, requireExports, stageProject, type WasmModule } from "../lib/wasm-call";
+import {
+  callExport,
+  handOverTheme,
+  requireExports,
+  stageProject,
+  type ThemeHandover,
+  type ThemeHandoverReport,
+  type WasmModule,
+} from "../lib/wasm-call";
 import { acquireDevice, describeLoss, destroyDevice, handOverDevice, type CanvasModule } from "./canvas-device";
 import { loadFontFor } from "./canvas-font";
 import {
@@ -342,6 +350,30 @@ export function createCanvasSession(options: CanvasSessionOptions): CanvasSessio
    * simply has no `_tessera_canvas_set_safe_area`; the session then reports that the skin's insets
    * were not applied rather than pretending they were, which is the honest degraded state.
    */
+  // The last refusal reported, so a theme asset that stays unparsable across keystrokes warns once.
+  let themeRefusal = "";
+
+  // Hands the theme to the module and reports whether the running tree was restyled (a frame is owed).
+  // A refused asset keeps the module's last good theme and is named in the console, never as a blank pane.
+  function applyTheme(module: WasmModule, theme: ThemeHandover | null): boolean {
+    let report: ThemeHandoverReport | null;
+    try {
+      report = handOverTheme(module, theme);
+    } catch (error) {
+      console.warn("the theme asset could not be handed to the canvas module:", error);
+      return false;
+    }
+    if (report === null) {
+      return false;
+    }
+    const refusal = report.accepted ? "" : report.error;
+    if (refusal !== "" && refusal !== themeRefusal) {
+      console.warn(`the theme asset was not applied (the previous theme stays): ${refusal}`);
+    }
+    themeRefusal = refusal;
+    return report.changed;
+  }
+
   function applySafeArea(): { ok: boolean; changed: boolean } {
     if (gpu === null) {
       return { ok: true, changed: false };
@@ -467,6 +499,12 @@ export function createCanvasSession(options: CanvasSessionOptions): CanvasSessio
     if (settled !== null) {
       inspector.showOutcome(settled);
     }
+    // The project's theme asset (issue #1182): handed over after EVERY apply, because the module applies
+    // it to the running tree and a theme edit is only a changed buffer, not a changed source. It is
+    // after the evaluation so a first apply has a session to take it, and identical text is a no-op in
+    // the module, so an ordinary source edit costs nothing here. A theme edit that restyled the tree owes
+    // a frame the apply report does not know about (`themed` below).
+    const themed = applyTheme(gpu.module, target.theme ?? null);
     // The skin's safe area, applied AFTER the evaluation and BEFORE the frame (issue #171's skins
     // slice). It is a layout pass of its own (`tessera_canvas_set_safe_area`), so the boxes the next
     // `draw` paints already carry the skin's padding - no frame of stale insets. It runs on every
@@ -481,7 +519,7 @@ export function createCanvasSession(options: CanvasSessionOptions): CanvasSessio
     // unchanged buffer, or a reuse after a DPR-resize that changed nothing) AND the skin moved
     // nothing. Drawing would repaint identical pixels, which is the idle rule this view exists to
     // honour. A skin change alone does owe a frame: it moved every box.
-    if (!applied.changed && !safe.changed) {
+    if (!applied.changed && !safe.changed && !themed) {
       options.onReady(true);
       return;
     }

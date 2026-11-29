@@ -16,7 +16,7 @@ set -u
 site="${1:-build/pages}"
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # Every script here runs against build/pages (#1080, #1163).
-gates="${GATES:-layout live_edit author_css css_live_edit canvas_pointer editor viewport override_commit project_io}"
+gates="${GATES:-layout live_edit author_css css_live_edit theme_live_edit canvas_pointer editor viewport override_commit project_io}"
 
 node "$here/webgpu_adapter_probe.mjs" || { echo "no WebGPU adapter on this host; nothing was run"; exit 2; }
 

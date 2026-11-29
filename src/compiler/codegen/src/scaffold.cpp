@@ -87,11 +87,12 @@ std::string stub_source(const ir::IrModule& module, const ir::Component& compone
         }
         text += "\n// " + binding->id + "\n";
         text += shape->return_type + " " + name + "::" + binding->region + "(" +
-                (shape->event ? shape->param_type + " " + shape->param_name : std::string()) +
-                ") {\n";
+                (shape->event ? shape->param_decl : std::string()) + ") {\n";
         text += "    // TODO(tessera-codegen): implement " + binding->id + ".\n";
         if (shape->event) {
-            text += "    (void)" + shape->param_name + ";\n";
+            for (const std::string& param : shape->param_names) {
+                text += "    (void)" + param + ";\n";
+            }
         }
         if (shape->return_type != "void") {
             text += "    return {};\n";

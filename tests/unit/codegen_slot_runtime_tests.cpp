@@ -6,8 +6,10 @@
 // content built from the loop variable. The generated sample is the committed
 // `instances/{Frame,Gate}.g.hpp`. No GPU.
 
+#include "Deck.hpp"
 #include "Frame.hpp"
 #include "Gate.hpp"
+#include "Panel.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -100,9 +102,59 @@ void test_per_item_slot_content() {
     check(texts(*view.children()[1]) == "frame|b|open", "the kept key keeps its slot content");
 }
 
+void test_list_and_dynamic_siblings() {
+    demo::Deck deck;
+    ui::Node root(3000);
+    deck.build(root);
+    deck.update();
+    ui::Node& view = *root.children()[0];
+    check(view.children().size() == 1, "the deck holds one Panel host");
+    if (view.children().size() != 1) {
+        return;
+    }
+    demo::Panel& panel = deck.child_2();
+    const auto flush = [&] {
+        panel.update();
+        deck.update();
+    };
+    const auto now = [&] { return texts(*view.children()[0]); };
+    check(now() == "a|tail|x|y", "a list in slot content attaches inside the callee: " + now());
+
+    deck.set_open(true);
+    flush();
+    check(now() == "shown|a|tail|x|y", "a conditional before the list attaches in place: " + now());
+
+    panel.set_lit(true);
+    flush();
+    check(now() == "pre|shown|a|tail|post|x|y",
+          "callee siblings before and after the Slot follow its live count: " + now());
+
+    deck.set_names(std::vector<std::string>{"b", "c"});
+    flush();
+    check(now() == "pre|shown|b|c|tail|post|x|y",
+          "the slot list grows and shrinks inside the Slot: " + now());
+
+    deck.set_open(false);
+    flush();
+    check(now() == "pre|b|c|tail|post|x|y", "hiding the slot conditional detaches it: " + now());
+
+    panel.set_lit(false);
+    deck.set_open(true);
+    flush();
+    check(now() == "shown|b|c|tail|x|y",
+          "both sides toggling in one flush keeps the order: " + now());
+
+    deck.set_names(std::vector<std::string>{});
+    panel.set_lit(true);
+    flush();
+    check(now() == "pre|shown|tail|post|x|y",
+          "an empty slot list keeps the rest in place: " + now());
+}
+
 } // namespace
 
 int main() {
+    test_list_and_dynamic_siblings();
     test_conditional_slot_child();
     test_per_item_slot_content();
     if (failures != 0) {

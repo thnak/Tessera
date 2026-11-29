@@ -109,15 +109,13 @@ public:
         // switch costs no re-evaluation and keeps the state the session has accumulated.
         tessera::hal::FoldPosture posture = tessera::hal::FoldPosture::None;
         // The simulated skin's safe area (issue #171's skins slice): the insets and cutout
-        // rectangles a device would report. Layout inputs like the size and the posture, so a skin
-        // change re-lays the tree out in place and keeps the state the session has accumulated.
+        // rectangles a device would report. Layout inputs: a skin change re-lays the tree out.
         tessera::hal::WindowInsets insets;
         tessera::hal::CutoutInfo cutouts;
         // The media-independent sheet and the media context it is resolved against (issue #436).
         // A session that owns the prepared form can re-resolve `@media` IN PLACE when its viewport
         // changes (`set_viewport`), instead of being re-evaluated from source. Empty `prepared`
-        // keeps the caller's already-compiled `sheet` for the session's whole life, which is what
-        // every caller before this issue passes.
+        // keeps the caller's already-compiled `sheet` for the session's whole life.
         std::optional<PreparedPreviewSheets> prepared;
         tessera::ui::style::MediaContext media;
         // State carried from the previous evaluation of an edited source. `live_component_ids` is
@@ -126,14 +124,16 @@ public:
         const CarriedState* carried = nullptr;
         const std::vector<std::string>* live_component_ids = nullptr;
         // The text measurement seam for every layout this session runs, including the one a
-        // post-dispatch rebuild performs. Null keeps the deterministic stub the font-free preview
-        // has always used; a real face measures the boxes its glyphs will actually fill (issue
-        // #387).
+        // post-dispatch rebuild performs. Null keeps the deterministic stub; a real face measures
+        // the boxes its glyphs will actually fill (issue #387).
         std::shared_ptr<const text::TextMeasurer> measurer;
         // The designer's override layer (designer-protocol-v1 section 9.2), or null for none. NOT
         // owned: the canvas session owns the layer and it outlives every tree, so each rebuild
         // re-applies the same entries to the tree it just built.
         const OverrideLayer* overrides = nullptr;
+        // The default-locale catalog for `message` reads (#1105); null shows the visible id. NOT
+        // owned: it is `EvaluatedScene::messages`, kept alive with the module.
+        const PreviewMessages* messages = nullptr;
     };
 
     PreviewSession(const ir::IrModule& module, const ir::Component& component,
@@ -198,31 +198,31 @@ public:
     // One pass for both layout inputs; the two setters above are its narrow spellings.
     bool relayout_at(float width, float height, float dpi_scale, tessera::hal::FoldPosture posture);
 
-    // The same pass with the skin's safe area (issue #171): size, DPI, posture, insets and cutouts
-    // move together in ONE layout pass; insets are part of the "did anything move?" test.
+    // The same pass with the skin's safe area (issue #171): every layout input moves in ONE pass.
     bool relayout_at(float width, float height, float dpi_scale, tessera::hal::FoldPosture posture,
                      const tessera::hal::WindowInsets& insets,
                      const tessera::hal::CutoutInfo& cutouts);
+
+    // Swaps the theme sheet (`Origin::Theme`, #1182) in place: restyle, no re-evaluation; empty
+    // removes.
+    bool set_theme(std::optional<ui::style::PreparedStyleSheet> theme);
 
     // Brings the live tree in line with the override layer (designer-protocol-v1 sections 9.2-9.4):
     // overrides are taken off, the layer's entries put on, and the tree laid out again - a restyle,
     // never a re-evaluation. A frame is owed afterwards. False when the session built no tree.
     bool resync_overrides();
 
-    // How many times the cascade has been resolved: 1 at construction, +1 per breakpoint crossing
-    // in `set_viewport` (issue #436).
+    // How many times the cascade has been resolved: 1 at construction, +1 per re-resolve (#436).
     [[nodiscard]] std::uint64_t cascade_generation() const noexcept {
         return cascade_generation_;
     }
 
-    // The sheet the tree is CURRENTLY laid out with; after `set_viewport` crosses a breakpoint it
-    // is a different sheet, so a painter reads it here rather than keeping a copy.
+    // The sheet the tree is CURRENTLY laid out with; a painter reads it here, never keeps a copy.
     [[nodiscard]] const ui::style::CompiledStyleSheet& sheet() const noexcept {
         return sheet_;
     }
 
-    // The ADR-041 settle loop (issue #693), shared with `AppHost` and driven from `rebuild()` and
-    // `relayout()`, so a crossed `@container` condition has re-styled before the caller paints.
+    // The ADR-041 settle loop (#693), shared with `AppHost`: a crossed `@container` has re-styled.
     [[nodiscard]] const ui::layout::LayoutSettle& settle() const noexcept {
         return settle_;
     }
@@ -388,8 +388,8 @@ private:
     void refresh_behaviors();
     // Detaches every behavior before the tree it targets is destroyed.
     void detach_behaviors();
-    // Runs the callback of the behavior owning a fired accelerator binding.
-    void run_behavior_accelerator(std::uint32_t fired);
+    // Runs the callback owning a fired binding; true when there is one (chord consumed).
+    bool run_behavior_accelerator(std::uint32_t fired);
     // Writes the outputs into the scope (`beh::<name>.<output>`); true when any value changed.
     bool sync_behavior_outputs();
     // Rebuilds (bounded) until the tree's outputs match the behaviors; replays pointer and press.

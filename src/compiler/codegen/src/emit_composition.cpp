@@ -30,34 +30,33 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-// True when no child of the node that holds the callee's Slot is conditional or a list, so the
-// Slot's index among its siblings is fixed and a caller can position conditional slot content by it
-// (#1171). A tree without a Slot is accepted here; emit_node reports that.
-bool slot_siblings_static(const ir::Node& node) {
+// True when some sibling of the callee's Slot is conditional or a list. The Slot's index among its
+// siblings then moves at run time, so the callee's own walk records it (#1180).
+bool slot_has_dynamic_siblings(const ir::Node& node) {
     for (const ir::Node& child : node.children) {
         if (child.kind == ir::NodeKind::Slot) {
-            return std::none_of(
+            return std::any_of(
                 node.children.begin(), node.children.end(),
                 [](const ir::Node& sibling) { return sibling.condition || sibling.loop; });
         }
     }
-    return std::all_of(node.children.begin(), node.children.end(),
-                       [](const ir::Node& child) { return slot_siblings_static(child); });
-}
-
-bool has_conditional_child(const ir::Node& node) {
     return std::any_of(node.children.begin(), node.children.end(),
-                       [](const ir::Node& child) { return child.condition != nullptr; });
+                       [](const ir::Node& child) { return slot_has_dynamic_siblings(child); });
 }
 
-bool targets_with_conditional_slot(const ir::Node& node, std::string_view id) {
-    if (node.kind == ir::NodeKind::Component && node.component == id &&
-        has_conditional_child(node)) {
+// A conditional or list directly in slot content is a dynamic child of the caller's walk (#1171,
+// #1179).
+bool has_dynamic_child(const ir::Node& node) {
+    return std::any_of(node.children.begin(), node.children.end(), [](const ir::Node& child) {
+        return child.condition != nullptr || child.loop.has_value();
+    });
+}
+
+bool targets_with_dynamic_slot(const ir::Node& node, std::string_view id) {
+    if (node.kind == ir::NodeKind::Component && node.component == id && has_dynamic_child(node)) {
         return true;
     }
-    const auto nested = [&](const ir::Node& child) {
-        return targets_with_conditional_slot(child, id);
-    };
+    const auto nested = [&](const ir::Node& child) { return targets_with_dynamic_slot(child, id); };
     return std::any_of(node.children.begin(), node.children.end(), nested) ||
            (node.fallback && nested(*node.fallback)) ||
            (node.item_template && nested(*node.item_template));
@@ -127,17 +126,6 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
         if (!node.children.empty() && !takes) {
             return fail(error, "the component instance `" + node.id + "` has slot children, but `" +
                                    node.component + "` does not declare a `children` prop");
-        }
-        for (const ir::Node& child : node.children) {
-            if (child.loop) {
-                return fail(error, "a list node directly in slot content (`" + child.id +
-                                       "`) is deferred; wrap the list in an element");
-            }
-            if (child.condition && !slot_siblings_static(target->root)) {
-                return fail(error, "a conditional node directly in the slot content of `" +
-                                       node.component + "` (`" + child.id +
-                                       "`) needs the callee's Slot to have only static siblings");
-            }
         }
     }
     for (const ir::Node& child : node.children) {
@@ -233,9 +221,12 @@ bool component_takes_children(const ir::Component& component) {
 }
 
 bool component_needs_slot_position(const ir::IrModule& module, const ir::Component& component) {
+    if (declares_children(component) && slot_has_dynamic_siblings(component.root)) {
+        return true;
+    }
     return std::any_of(module.components.begin(), module.components.end(),
                        [&](const ir::Component& owner) {
-                           return targets_with_conditional_slot(owner.root, component.id);
+                           return targets_with_dynamic_slot(owner.root, component.id);
                        });
 }
 
@@ -271,8 +262,9 @@ bool reject_component_cycle(const ir::IrModule& module, std::string& error) {
 namespace {
 
 // One caller-owned slot child. A conditional child is stored in its branch ownership slot (the
-// owner's apply walk attaches it inside the callee's Slot parent, #1171); any other child joins the
-// slot vector the callee's build() attaches.
+// owner's apply walk attaches it inside the callee's Slot parent, #1171); a list template is built
+// by its apply_list_<n>() and attached by the same walk (#1179); any other child joins the slot
+// vector the callee's build() attaches.
 bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& state,
                      unsigned host_ordinal, const std::string& slot, const FormFieldBinding* form,
                      bool& first_child, std::string& error) {
@@ -280,6 +272,18 @@ bool emit_slot_child(CppWriter& writer, const ir::Node& child, NodeEmitState& st
     const DynamicChildKind kind = state.plan != nullptr
                                       ? state.plan->child_kind(host_ordinal, child_ordinal)
                                       : DynamicChildKind::Static;
+    if (kind == DynamicChildKind::List) {
+        const ListTemplate* list =
+            state.plan != nullptr ? state.plan->list(child_ordinal) : nullptr;
+        if (list == nullptr) {
+            return fail(error, "the list template `" + child.id + "` is missing from the plan");
+        }
+        writer.line("// " + child.id + " is a list template in slot content: apply_list_" +
+                    std::to_string(child_ordinal) + "() attaches its items inside the callee");
+        state.next_id = list->subtree_end;
+        state.next_var = list->subtree_end;
+        return true;
+    }
     std::string child_variable;
     if (!emit_node(writer, child, state, child_variable, error)) {
         return false;

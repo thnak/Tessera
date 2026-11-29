@@ -128,6 +128,9 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
             options_.live_component_ids != nullptr ? *options_.live_component_ids : only_this,
             scope_);
     }
+    if (options_.messages != nullptr) {
+        options_.messages->install(evaluator_);
+    }
     if (!component_.resources.empty()) {
         pending_ = std::make_unique<PendingPreview>(component_);
         evaluator_.set_pending_session(&pending_->session());
@@ -173,8 +176,9 @@ void PreviewSession::rebuild() {
     if (pending_) {
         pending_->sync();
     }
-    SceneBuildResult built = build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
-                                         pending_ ? &pending_->session() : nullptr);
+    SceneBuildResult built =
+        build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
+                    pending_ ? &pending_->session() : nullptr, options_.messages);
     // The new tree borrows the strings and scopes of this build; the old tree is already gone, so
     // the old strings can go with it.
     frames_ = built.frames;
@@ -280,6 +284,23 @@ void PreviewSession::push_size_class() {
 bool PreviewSession::set_posture(hal::FoldPosture posture) {
     return relayout_at(layout_metrics_.width, layout_metrics_.height, layout_metrics_.dpi_scale,
                        posture, layout_metrics_.insets, layout_metrics_.cutouts);
+}
+
+bool PreviewSession::set_theme(std::optional<ui::style::PreparedStyleSheet> theme) {
+    if (!built_ || !options_.prepared.has_value()) {
+        return false;
+    }
+    if (theme.has_value()) {
+        options_.prepared->set_theme(std::move(*theme));
+    } else {
+        options_.prepared->clear_theme();
+    }
+    sheet_ = options_.prepared->resolve(media_, &style_environment_);
+    if (!relayout()) {
+        return false;
+    }
+    ++cascade_generation_;
+    return true;
 }
 
 bool PreviewSession::set_viewport(float width, float height, float dpi_scale) {
@@ -406,7 +427,7 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
         }
         run_handler(slot->handler_id, slot->can_run ? slot->actions : nullptr, slot->frame);
     }
-    run_behavior_accelerator(result.accelerator_fired);
+    const bool accelerated = run_behavior_accelerator(result.accelerator_fired);
     if (dirty_) {
         // The scope changed, so the tree's text and boxes are stale. Rebuilding is the preview's
         // `apply_state`: the scope is the source of truth and the scene is derived from it.
@@ -421,7 +442,7 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
     }
     settle_behavior_outputs();
     sync_text_fields(); // focus may have moved: show or hide the caret
-    return result.dispatched;
+    return result.dispatched || accelerated;
 }
 
 PreviewClickResult PreviewSession::click(std::uint64_t automation_id) {

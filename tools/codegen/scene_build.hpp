@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "scene_messages.hpp"
 #include "tessera/compiler/eval/evaluator.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/source_span.hpp"
@@ -130,11 +131,15 @@ struct SceneBuildResult {
 // answer from the session's resources. A boundary owns no scene node (the generated base attaches
 // whichever subtree is live), so none is built here either; without a session the children show.
 //
+// `messages` is the default-locale catalog a `message` read formats with (#1105); null shows the
+// visible message id, as the runtime does for a missing key.
+//
 // `module` is where a user component instance (`NodeKind::Component`) finds its callee. Without it
 // an instance is reported as unsupported, which is what a caller that has no project gets.
 [[nodiscard]] SceneBuildResult build_scene(const ir::Component& component, ui::Node& root,
                                            eval::Scope& scope, const ir::IrModule* module = nullptr,
                                            InstanceScopes* instances = nullptr,
-                                           eval::PendingSession* pending = nullptr);
+                                           eval::PendingSession* pending = nullptr,
+                                           const PreviewMessages* messages = nullptr);
 
 } // namespace tessera::compiler::codegen::cli

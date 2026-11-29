@@ -336,6 +336,7 @@ InputRunResult run_input_script(const ProjectInput& project, const ScenePreviewO
     session_options.height = options.height;
     session_options.dpi_scale = options.dpi_scale;
     session_options.posture = options.posture;
+    session_options.messages = evaluated->messages.get();
     PreviewSession session(evaluated->module, evaluated->selected(), sheet, session_options);
     result.built = session.built();
     if (!result.built) {

@@ -86,8 +86,10 @@ inline void append(Lines& out, const Lines& lines, std::size_t extra_indent = 0)
 // The C++ shape of the member a `bind::` id requires on the developer class.
 struct BindingShape {
     std::string return_type; // `void` when the binding returns nothing
-    std::string param_type;  // empty when the member takes no argument
-    std::string param_name;  // the generated parameter name, empty with no argument
+    std::string param_type;  // the parameter types, empty when the member takes no argument
+    std::string param_decl;  // `type name` for each parameter, empty with no argument
+    std::string param_name;  // the names to forward, comma-separated, empty with no argument
+    std::vector<std::string> param_names; // each generated parameter name
     bool event = false;
 };
 

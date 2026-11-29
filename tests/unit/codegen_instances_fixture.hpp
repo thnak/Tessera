@@ -218,6 +218,60 @@ inline ir::Component make_gate_component() {
     return gate;
 }
 
+// `Panel` places its Slot between dynamic siblings (#1180): a conditional before it, a conditional
+// and a list after it, so the Slot's index and its live node count both move at run time.
+inline ir::Component make_panel_component() {
+    ir::Component panel;
+    panel.id = "comp::Panel";
+    panel.component_id = "9005";
+    panel.name = "Panel";
+    panel.source = span(500, 120);
+    panel.source.file = "ui/Slots.tsx";
+    panel.props.push_back({"children", "children", nullptr, false});
+    panel.state.push_back({"state::lit", "lit", "bool", ir::make_literal(false)});
+    panel.state.push_back({"state::tags", "tags", "list<string>", string_array({"x", "y"})});
+    panel.root = node_of(ir::NodeKind::View, "node::1", "1501", 510);
+    ir::Node pre = text_node("node::2", "1502", 520, text("pre"));
+    pre.condition = ref("state::lit");
+    panel.root.children.push_back(std::move(pre));
+    panel.root.children.push_back(node_of(ir::NodeKind::Slot, "node::3", "1503", 530));
+    ir::Node post = text_node("node::4", "1504", 540, text("post"));
+    post.condition = ref("state::lit");
+    panel.root.children.push_back(std::move(post));
+    ir::Node tag = text_node("node::5", "1505", 550, ref("tag"));
+    tag.loop = ir::Loop{"tag", std::string(), ref("state::tags")};
+    tag.key = ref("tag");
+    panel.root.children.push_back(std::move(tag));
+    return panel;
+}
+
+// `Deck` puts a conditional, a list and a static node directly in one `Panel`'s slot (#1179):
+//   <Panel>{open && <Text>shown</Text>}{names.map((name) => <Text key={name}>{name}</Text>)}
+//          <Text>tail</Text></Panel>
+inline ir::Component make_deck_component() {
+    ir::Component deck;
+    deck.id = "comp::Deck";
+    deck.component_id = "9006";
+    deck.name = "Deck";
+    deck.source = span(600, 160);
+    deck.source.file = "ui/Slots.tsx";
+    deck.state.push_back({"state::open", "open", "bool", ir::make_literal(false)});
+    deck.state.push_back({"state::names", "names", "list<string>", string_array({"a"})});
+    deck.root = node_of(ir::NodeKind::View, "node::1", "1601", 610);
+    ir::Node panel = node_of(ir::NodeKind::Component, "node::2", "1602", 620);
+    panel.component = "comp::Panel";
+    ir::Node shown = text_node("node::3", "1603", 630, text("shown"));
+    shown.condition = ref("state::open");
+    panel.children.push_back(std::move(shown));
+    ir::Node name = text_node("node::4", "1604", 640, ref("name"));
+    name.loop = ir::Loop{"name", std::string(), ref("state::names")};
+    name.key = ref("name");
+    panel.children.push_back(std::move(name));
+    panel.children.push_back(text_node("node::5", "1605", 650, text("tail")));
+    deck.root.children.push_back(std::move(panel));
+    return deck;
+}
+
 inline ir::IrModule make_instances_module() {
     ir::IrModule module;
     module.name = "demo";
@@ -227,8 +281,11 @@ inline ir::IrModule make_instances_module() {
     ir::Component row = make_row_component();
     module.components.push_back(std::move(row));
     // Appended, so the Page/Row component indices the other tests use stay put.
+    // ir-v1 section 2 orders components by source file, then name.
+    module.components.push_back(make_deck_component());
     module.components.push_back(make_frame_component());
     module.components.push_back(make_gate_component());
+    module.components.push_back(make_panel_component());
     return module;
 }
 

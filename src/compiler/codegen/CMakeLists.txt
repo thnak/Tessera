@@ -159,6 +159,7 @@ set(_tessera_diagnostics_sources
 
 if (NOT EMSCRIPTEN)
     add_library(tessera_diagnostics_entry OBJECT ${_tessera_diagnostics_sources})
+    target_link_libraries(tessera_diagnostics_entry PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_diagnostics_entry
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_diagnostics_entry PRIVATE
@@ -182,6 +183,7 @@ else ()
     # would defeat the point of a self-contained module (docs/design/compiler-wasm.md section 2.1
     # explains why the flag must never leak between the two artifacts). This module never reads a file.
     add_executable(tessera_diagnostics_wasm ${_tessera_diagnostics_sources})
+    target_link_libraries(tessera_diagnostics_wasm PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_diagnostics_wasm
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_diagnostics_wasm PRIVATE
@@ -196,7 +198,7 @@ else ()
         -sEXPORT_NAME=createTesseraDiagnostics
         -sENVIRONMENT=web,node
         -sALLOW_MEMORY_GROWTH=1
-        -sEXPORTED_FUNCTIONS=["_tessera_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_free","_malloc","_free"]
         -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
 endif ()
 
@@ -236,6 +238,8 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_build_dynamic.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_layout.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_state.cpp
+    # The default-locale catalog a `message` read formats with (#1105, #1120).
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_lookup.cpp
     # The state cells as values (`state()`, `capture()`), split out of `scene_session.cpp` for size.
@@ -290,6 +294,7 @@ set(_tessera_canvas_session_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_override_report.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_query.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_theme.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_inline.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_class.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_canvas_patch_token.cpp)
@@ -310,6 +315,7 @@ if (NOT EMSCRIPTEN)
     # library below and the CLI both link it; linking rather than re-listing the sources is what
     # keeps "the native half" and "the Wasm half" one build of one implementation.
     add_library(tessera_scene_preview STATIC ${_tessera_scene_preview_sources})
+    target_link_libraries(tessera_scene_preview PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_preview PUBLIC ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_preview PUBLIC
         tessera_automation_scene
@@ -343,6 +349,7 @@ if (NOT EMSCRIPTEN)
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
         ${_tessera_preview_text_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(tessera_scene_frame_entry PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_frame_entry
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_frame_entry PRIVATE
@@ -383,6 +390,7 @@ if (NOT EMSCRIPTEN)
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_viewport_request.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_support.cpp
         ${_tessera_canvas_session_sources})
+    target_link_libraries(tessera_canvas_report PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_canvas_report
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_canvas_report PRIVATE
@@ -417,6 +425,7 @@ if (NOT EMSCRIPTEN)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+    target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_preview_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_preview_cli PRIVATE tessera_scene_preview)
@@ -439,6 +448,7 @@ if (NOT EMSCRIPTEN)
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
         ${_tessera_preview_text_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(tessera_scene_frame_cli PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_frame_cli
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_frame_cli PRIVATE
@@ -491,6 +501,7 @@ else ()
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_exports.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(tessera_scene_preview_wasm PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_scene_preview_wasm
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_scene_preview_wasm PRIVATE
@@ -512,7 +523,7 @@ else ()
         -sEXPORT_NAME=createTesseraScenePreview
         -sENVIRONMENT=web,node
         -sALLOW_MEMORY_GROWTH=1
-        -sEXPORTED_FUNCTIONS=["_tessera_scene_json","_tessera_input_json","_tessera_css_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_scene_json","_tessera_input_json","_tessera_css_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_free","_malloc","_free"]
         -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
 
     # The canvas module (issue #167, P3): the same prepared scene plus the GPU half, drawing through
@@ -568,6 +579,7 @@ else ()
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(tessera_canvas_wasm PRIVATE tessera_message_format tessera_harness)
     target_include_directories(tessera_canvas_wasm
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(tessera_canvas_wasm PRIVATE
@@ -606,7 +618,7 @@ else ()
         # `_tessera_canvas_set_theme` hands the theme asset over for the `token` destination.
         # `_tessera_canvas_override` and `_tessera_canvas_settle` are the override layer (issue #536):
         # set/clear/revert/undo/redo on the running tree, and the commit's round-trip check.
-        -sEXPORTED_FUNCTIONS=["_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_canvas_apply","_tessera_canvas_pointer","_tessera_canvas_key","_tessera_canvas_text","_tessera_canvas_pick","_tessera_canvas_style","_tessera_canvas_patch","_tessera_canvas_override","_tessera_canvas_settle","_tessera_canvas_platform_event","_tessera_canvas_set_theme","_tessera_canvas_set_safe_area","_tessera_canvas_overlay","_tessera_canvas_tick","_tessera_canvas_draw","_tessera_canvas_reset","_tessera_canvas_resource","_tessera_canvas_set_font","_tessera_canvas_font_status","_tessera_webgpu_set_device","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_canvas_apply","_tessera_canvas_pointer","_tessera_canvas_key","_tessera_canvas_text","_tessera_canvas_pick","_tessera_canvas_style","_tessera_canvas_patch","_tessera_canvas_override","_tessera_canvas_settle","_tessera_canvas_platform_event","_tessera_canvas_set_theme","_tessera_canvas_set_safe_area","_tessera_canvas_overlay","_tessera_canvas_tick","_tessera_canvas_draw","_tessera_canvas_reset","_tessera_canvas_resource","_tessera_canvas_set_font","_tessera_canvas_font_status","_tessera_webgpu_set_device","_tessera_free","_malloc","_free"]
         # `WebGPU` is the emdawnwebgpu port's handle table: the page needs `WebGPU.importJsDevice` and
         # `importJsQueue` to turn a JS GPUDevice/GPUQueue into the integer handles the C ABI takes.
         # `HEAPU8` is the view the page writes font bytes through (issue #387): `_malloc` returns a
@@ -1120,6 +1132,33 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_scalar_callback_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_scalar_callback COMMAND codegen_scalar_callback_tests)
 
+                # #1178: a behavior callback arrow typed from the manifest payload (`useHotkeys`
+                # `onTrigger: (chord) => ...`), TSX -> IR -> generated base -> a fired chord.
+                add_executable(codegen_behavior_payload_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_payload_emit.cpp)
+                target_include_directories(codegen_behavior_payload_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_behavior_payload_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_behavior_payload_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_behavior_payload)
+                add_custom_command(
+                    OUTPUT ${_tessera_behavior_payload_dir}/Chords.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_behavior_payload_dir}
+                    COMMAND codegen_behavior_payload_emit ${_tessera_behavior_payload_dir}
+                    DEPENDS codegen_behavior_payload_emit
+                    VERBATIM)
+                add_executable(codegen_behavior_payload_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_payload_tests.cpp
+                    ${_tessera_behavior_payload_dir}/Chords.g.hpp)
+                target_include_directories(codegen_behavior_payload_tests PRIVATE
+                    ${_tessera_behavior_payload_dir}
+                    ${_tessera_codegen_base_dev_dir}/behavior_payload)
+                target_link_libraries(codegen_behavior_payload_tests PRIVATE
+                    tessera_scene tessera_behavior)
+                target_compile_features(codegen_behavior_payload_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_behavior_payload COMMAND codegen_behavior_payload_tests)
+
                 # #1067/#1069: the real library Range, controlled and uncontrolled, through a
                 # generated parent.
                 add_executable(library_range_controlled_emit
@@ -1246,6 +1285,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_frame_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_frame_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -1285,6 +1325,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_stylesheet_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_stylesheet_module_tests.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_stylesheet_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_stylesheet_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_stylesheet_tests PRIVATE
@@ -1306,12 +1347,15 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_project_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_project_tests.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/scene_evaluate.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+    target_link_libraries(scene_project_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_project_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_project_tests PRIVATE
+        tessera_ir_eval
         tessera_ir_ids
         tessera_lowering)
     add_test(NAME scene_project COMMAND scene_project_tests)
@@ -1325,6 +1369,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+    target_link_libraries(scene_failure_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_failure_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_failure_tests PRIVATE
@@ -1346,6 +1391,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_dynamic_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_dynamic_tests.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_dynamic_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_dynamic_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_dynamic_tests PRIVATE
@@ -1366,6 +1412,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_component_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_component_tests.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_component_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_component_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_compile_definitions(scene_component_tests PRIVATE
@@ -1383,6 +1430,33 @@ if (TESSERA_BUILD_TESTS)
         tessera_style)
     add_test(NAME scene_component COMMAND scene_component_tests)
 
+    # The default-locale catalog in the designer's in-memory path (#1105, #1120): preview text from
+    # the staged catalog and the key check in the diagnostics. Beside `scene_component`, whose
+    # fixtures and project plumbing it reuses.
+    add_executable(scene_catalog_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scene_catalog_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_project_stage.cpp
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_catalog_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(scene_catalog_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(scene_catalog_tests PRIVATE
+        tessera_behavior
+        tessera_automation_scene
+        tessera_codegen
+        tessera_css_module
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_scene
+        tessera_style)
+    add_test(NAME scene_catalog COMMAND scene_catalog_tests)
+
     # Behaviors in the preview (ADR-064 item 7, spike #658; behavior-hooks-v1.md section 10): the
     # session builds the same registry `Instance` the generated base does, attaches it to the node
     # the hook's `ref` resolved to, and drives it with the session's own normalized input. Registered
@@ -1390,6 +1464,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_behavior_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_behavior_tests.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_behavior_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_behavior_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_behavior_tests PRIVATE
@@ -1411,6 +1486,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_pending_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_pending_tests.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_pending_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_pending_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(scene_pending_tests PRIVATE
@@ -1436,6 +1512,7 @@ if (TESSERA_BUILD_TESTS)
     add_executable(scene_fold_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/scene_fold_tests.cpp
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_fold_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_fold_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_fold_tests PRIVATE
@@ -1480,18 +1557,23 @@ if (TESSERA_BUILD_TESTS)
     #                         through the scripted run
     #   scene_canvas_text     typed text into a `TextInput` (issue #601): commit, caret keys, IME
     #                         composition, selection with copy and cut, the controlled-field rule
+    #   scene_canvas_hotkey   the behavior callback route (#1178): a chord sent through `key()` runs
+    #                         `useHotkeys` `onTrigger` with the chord as its payload
     #   scene_canvas_text_caret  the caret's painted rectangle (the IME window's place) and the
     #                         pointer placing the caret and dragging a selection (issue #980)
     #   scene_canvas_motion   the preview animates (issue #603): @keyframes and `:hover` transitions
     #                         advance with the page's frame timestamps, idle is zero frames, reduced
     #                         motion settles at once, state survives the animation's frames
+    #   scene_canvas_theme    the project's theme asset applied in the preview (issue #1182): a staged
+    #                         token resolves, an edit restyles in place, a bad asset keeps the last one
     #   scene_canvas_size_change  `onSizeChange` in the preview (issue #694): the callback fires on
     #                         the first layout and after a viewport change, with the real box in its
     #                         `SizeChangeEvent` payload
     foreach (_canvas_test IN ITEMS scene_canvas_session scene_canvas_pointer scene_canvas_pick
             scene_canvas_style scene_canvas_patch scene_canvas_patch_session scene_canvas_override
             scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change
-            scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store)
+            scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store
+            scene_canvas_theme scene_canvas_hotkey)
         add_executable(${_canvas_test}_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
@@ -1506,6 +1588,7 @@ if (TESSERA_BUILD_TESTS)
             target_sources(${_canvas_test}_tests PRIVATE
                 ${PROJECT_SOURCE_DIR}/tools/codegen/wasm_canvas_support.cpp)
         endif ()
+        target_link_libraries(${_canvas_test}_tests PRIVATE tessera_message_format tessera_harness)
         target_include_directories(${_canvas_test}_tests
             PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
         target_link_libraries(${_canvas_test}_tests PRIVATE
@@ -1542,6 +1625,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_viewport_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_viewport_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -1599,6 +1683,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_fold_media_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_fold_media_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -1633,6 +1718,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_environment_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_environment_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
                 ${PROJECT_SOURCE_DIR}/tests/unit)
@@ -1674,6 +1760,7 @@ if (TESSERA_BUILD_TESTS)
         ${_tessera_preview_text_sources}
         ${_tessera_canvas_session_sources}
         ${_tessera_scene_preview_sources})
+    target_link_libraries(scene_skin_geometry_tests PRIVATE tessera_message_format tessera_harness)
     target_include_directories(scene_skin_geometry_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
     target_link_libraries(scene_skin_geometry_tests PRIVATE
@@ -2540,6 +2627,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+    target_link_libraries(codegen_diagnostics_json_tests PRIVATE tessera_message_format tessera_harness)
 
     target_include_directories(codegen_diagnostics_json_tests
         PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "catalog_keys.hpp"
 #include "scene_project.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
 #include "tessera/compiler/jsx/hook_expansion.hpp"
@@ -13,6 +14,7 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -48,7 +50,7 @@ struct WalkUnit {
 
 // Why the walk stopped. `file` is the project file the failure is in.
 struct WalkFailure {
-    enum class Kind { Parse, Analyze, Import, Stylesheet, Manifest };
+    enum class Kind { Parse, Analyze, Import, Stylesheet, Manifest, Catalog };
     Kind kind = Kind::Parse;
     std::string file;
     std::string message;
@@ -77,7 +79,7 @@ public:
     // Walks from the entry. False when `failure()` is set; `units()` then holds the files parsed
     // before the stop, and `failed_unit()` the one that failed to parse or analyse, if that was it.
     bool run() {
-        if (!load_services_manifest()) {
+        if (!load_services_manifest() || !load_catalog_keys()) {
             return false;
         }
         const std::string entry = normalize_project_path(input_.entry);
@@ -171,6 +173,22 @@ private:
         return true;
     }
 
+    // The staged default-locale catalog's ids, so a `t("key")` is checked against them as the CLI
+    // does (store-i18n-shims-v1.md section 4.2, #1120). No catalog means no check: a project with
+    // none only has its keys checked to be literals.
+    bool load_catalog_keys() {
+        if (input_.catalog.empty() || catalog_keys_.has_value()) {
+            return true;
+        }
+        auto keys = internal::parse_catalog_keys(input_.catalog);
+        if (!keys) {
+            fail(WalkFailure::Kind::Catalog, "catalog", "catalog: " + keys.error());
+            return false;
+        }
+        catalog_keys_ = std::move(*keys);
+        return true;
+    }
+
     void fail(WalkFailure::Kind kind, std::string file, std::string message) {
         if (!failure_) {
             failure_ = WalkFailure{kind, std::move(file), std::move(message)};
@@ -229,8 +247,10 @@ private:
         }
         unit->map = std::make_unique<jsx::SourceMap>(file.text);
         jsx::DiagnosticSink expansion_sink(*unit->map, jsx::Limits{});
+        jsx::FrontEndOptions expansion_options;
+        expansion_options.catalog_keys = catalog_keys_ ? &*catalog_keys_ : nullptr;
         unit->expansion = jsx::expand_custom_hooks(*unit->parsed.root, *unit->map,
-                                                   jsx::FrontEndOptions{}, expansion_sink);
+                                                   expansion_options, expansion_sink);
         for (const jsx::Diagnostic& diagnostic : expansion_sink.diagnostics()) {
             if (diagnostic.severity == jsx::Severity::Error) {
                 fail(WalkFailure::Kind::Analyze, path,
@@ -297,6 +317,7 @@ private:
     const ProjectInput& input_;
     // Declared before `units_`: each unit's analysis points into it, so it is destroyed last.
     std::optional<tessera::compiler::services::ServicesManifest> services_;
+    std::optional<std::set<std::string>> catalog_keys_;
     std::vector<std::unique_ptr<WalkUnit>> units_;
     std::vector<SheetUse> sheets_;
     std::unique_ptr<WalkUnit> failed_;

@@ -207,7 +207,7 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
 
 SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eval::Scope& scope,
                              const ir::IrModule* module, InstanceScopes* instances,
-                             eval::PendingSession* pending) {
+                             eval::PendingSession* pending, const PreviewMessages* messages) {
     SceneBuildResult result;
     // A caller with no session keeps no instance state: the scopes live for this build only, so the
     // frames in the result must not be used after it returns.
@@ -229,6 +229,9 @@ SceneBuildResult build_scene(const ir::Component& component, ui::Node& root, eva
     internal::Builder builder(root, scope, result, module,
                               instances != nullptr ? instances : &local);
     builder.set_pending(pending);
+    if (messages != nullptr) {
+        builder.set_messages(*messages);
+    }
     // A failed build leaves `error` set for the caller; the tree is discarded, because a partially
     // built tree would be a snapshot of a program that does not exist.
     (void)builder.build(component);

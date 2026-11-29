@@ -384,7 +384,7 @@ exists in the HTML" check no longer proves anything -- the shipped `index.html` 
   `workbench_dock.mjs`, `workbench_commands_dock.mjs`, `preview_browser_editor_tabs.mjs` (#562). The WebGPU probes run against `build/pages`
   and are one Pages-lane step, `scripts/ci/run_webgpu_browser_gates.sh` (#1080): `preview_browser_layout.mjs` (the nine
   dock assertions, #563), `_live_edit` (#444's six clauses), `_author_css` (#390), `_css_live_edit` (**the combined
-  case**: a source edit must keep the author sheet, which travels on `tessera_canvas_apply`), `_canvas_pointer`,
+  case**: a source edit must keep the author sheet, which travels on `tessera_canvas_apply`), `_theme_live_edit` (#1182: the `assets.theme` asset resolves `var()` tokens, and an edit of it or a Theme panel edit repaints with the state kept), `_canvas_pointer`,
   `_editor`, `_viewport`, `_override_commit` (inspector override, commit and undo routing) and `_project_io` (zip/folder open, save, drafts; both ported in #1163 to `ensureProject`, `uiIdAt`/`computedStyle` and `run.component`); `_shadow` was deleted (a pixel
   probe a headless page cannot answer; the geometry has CPU and lavapipe goldens). Playwright: `npm ci --prefix scripts/ci`.
 - **WebGPU in headless Chromium on Linux (#1020).** The box has an adapter; the earlier "none" was a probe on `about:blank`,
@@ -585,9 +585,10 @@ files from the tree (the folder picker, the zip drop, Save and Download landed w
 editor widget (the textarea is per file, which is what #431 asks for), text drawing (#387, shipped),
 conditional children (#389), and #171's editable inspector panel (the picker overlay, skins, `source.patch`
 and the engine's override layer, #536, shipped; the page wires the override calls, the commit round trip
-and Undo/Redo routing since #585, [designer-protocol-v1.md section 9.6](../specs/designer-protocol-v1.md#96-page-behavior-issue-585)). The theme toolbar toggle is now applied (section 1.1); `assets.theme` still did not
-arrive with #390, so the *project's* theme asset is carried-but-not-applied
-([`compiler-wasm.md`](compiler-wasm.md) section 10.2).
+and Undo/Redo routing since #585, [designer-protocol-v1.md section 9.6](../specs/designer-protocol-v1.md#96-page-behavior-issue-585)). The theme toolbar toggle is now applied (section 1.1), and so is the *project's* theme asset (#1182): the page hands
+`assets.theme` to the canvas module after every apply (`tessera_canvas_set_theme`), the module restyles the running tree
+in place, and a keystroke in that file is a live apply instead of a restart (`liveEditKindOf` in `live-edit-kind.js`).
+The Scene and Diagnostics snapshots do not receive it ([`compiler-wasm.md`](compiler-wasm.md) section 10.2).
 
 #444 added **one engine export** (`tessera_canvas_apply`) and the state/`frames` fields of its report; #171's
 skins slice added one more (`tessera_canvas_set_safe_area`) and the `insets`/`cutouts` fields of the

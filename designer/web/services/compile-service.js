@@ -8,7 +8,7 @@
 // (handshake, snapshot and delta cache, cancel, version checks) is the same; the one request is
 // `diagnostics`. The engine is one function the source defines, returning (or resolving to) the JSON text
 // of the compiler's diagnostics document, the one `tessera_diagnostics_json` answers:
-//   tesseraCompile({ entry, sources: [{ path, text }], stylesheets: [{ path, text }], servicesManifest })
+//   tesseraCompile({ entry, sources: [{ path, text }], stylesheets: [{ path, text }], servicesManifest, catalog })
 // In a page the engine is the existing `tessera_diagnostics` Wasm module (`wasmEngineSource`); a gate may
 // inject another. The compile runs in the worker, so typing on the page is never blocked by it.
 
@@ -29,6 +29,7 @@ async function diagnostics(req) {
   const p = req.payload;
   if (p.entry !== undefined && p.entry !== null && typeof p.entry !== 'string') return fail(req, 'TESSERA_STUDIO_MALFORMED', 'diagnostics.entry must be a path or null');
   if (p.servicesManifest !== undefined && p.servicesManifest !== null && typeof p.servicesManifest !== 'string') return fail(req, 'TESSERA_STUDIO_MALFORMED', 'diagnostics.servicesManifest must be text or null');
+  if (p.catalog !== undefined && p.catalog !== null && (typeof p.catalog !== 'object' || typeof p.catalog.text !== 'string' || typeof p.catalog.locale !== 'string')) return fail(req, 'TESSERA_STUDIO_MALFORMED', 'diagnostics.catalog must be { text, locale } or null');
   const sources = [];
   const stylesheets = [];
   for (const id of [...files.keys()].sort((a, b) => a - b)) {
@@ -37,7 +38,7 @@ async function diagnostics(req) {
   }
   let document;
   try {
-    document = JSON.parse(await tesseraCompile({ entry: p.entry ?? null, sources, stylesheets, servicesManifest: p.servicesManifest ?? null }));
+    document = JSON.parse(await tesseraCompile({ entry: p.entry ?? null, sources, stylesheets, servicesManifest: p.servicesManifest ?? null, catalog: p.catalog ?? null }));
   } catch (e) {
     return fail(req, 'TESSERA_COMPILE_ENGINE', String((e && e.message) || e));
   }
@@ -112,6 +113,7 @@ async function tesseraCompile(project) {
   for (const s of project.sources) tesseraStage(m, '_tessera_project_add_source', [s.path, s.text]);
   for (const s of project.stylesheets) tesseraStage(m, '_tessera_project_add_stylesheet', [s.path, s.text]);
   if (project.servicesManifest) tesseraStage(m, '_tessera_project_set_services', [project.servicesManifest]);
+  if (project.catalog) tesseraStage(m, '_tessera_project_set_catalog', [project.catalog.text, project.catalog.locale]);
   if (project.entry !== null) tesseraStage(m, '_tessera_project_set_entry', [project.entry]);
   if (typeof m._tessera_diagnostics_json !== 'function') throw new Error('the module does not export _tessera_diagnostics_json');
   const out = m._tessera_diagnostics_json();

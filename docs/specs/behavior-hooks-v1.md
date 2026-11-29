@@ -253,10 +253,12 @@ A callback with a `payload` list is called with a `CallbackPayload` (`behavior.h
 values (`bool`, number or string, the `OutputValue` kinds) in manifest order, in a fixed array, so
 reporting one allocates nothing. The behavior fills it in `payload_for_binding(fired)`, owning any
 text it points into; the owner reads it right after `handler_for_binding` and converts it before
-returning to the loop. The generated base maps the handler's one parameter by IR type (`bool`,
-`int`, `float`, `string`) and checks the value's kind first: a payload of another kind runs
-nothing. A handler with more than one parameter, or a record parameter, is a code generation error
-that names the callback; a handler with no parameter is called with an empty `Event`. A `string`
+returning to the loop. The generated base maps each handler parameter, in order, to the payload value
+at the same position by IR type (`bool`, `int`, `float`, `string`) and checks the count and every
+value's kind first: a payload that is short or of another kind runs nothing. The preview binds the
+same values by parameter name. A handler with more than four parameters, or a record parameter
+(`KeyEvent`, `PointerEvent`: the payload carries no record kind yet, #1188), is a code generation
+error that names the callback; a handler with no parameter is called with an empty `Event`. A `string`
 handler parameter is `const std::string&` and only a behavior callback passes it (a native event
 handler that takes one is refused).
 

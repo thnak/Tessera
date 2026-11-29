@@ -364,15 +364,22 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
                     "std::vector<std::unique_ptr<tessera::ui::Node>> slot);");
         if (component_needs_slot_position(module, component)) {
             writer.line(
-                "// A caller puts a conditional directly in the slot (#1171): where the Slot");
-            writer.line("// sits, so the caller can attach and detach its nodes in place.");
+                "// A caller puts a conditional or list directly in the slot (#1171, #1179), or");
+            writer.line(
+                "// the Slot has dynamic siblings (#1180): where the Slot sits and how many");
+            writer.line(
+                "// nodes it holds, so the caller attaches in place and this walk skips it.");
             writer.line("tessera::ui::Node* slot_parent_ = nullptr;");
             writer.line("std::size_t slot_index_ = 0;");
+            writer.line("std::size_t slot_count_ = 0;");
             writer.line("tessera::ui::Node* slot_parent() const {");
             writer.line("    return slot_parent_;");
             writer.line("}");
             writer.line("std::size_t slot_index() const {");
             writer.line("    return slot_index_;");
+            writer.line("}");
+            writer.line("void set_slot_count(std::size_t count) {");
+            writer.line("    slot_count_ = count;");
             writer.line("}");
         }
     }
@@ -438,14 +445,11 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     emit_pending_declarations(writer, component, plan);
     for (const ir::Handler& handler : component.handlers) {
-        bool typed = false;
-        std::string param_name;
-        const std::optional<std::string> signature =
-            payload_signature(handler.params, typed, param_name);
-        if (!signature) {
+        const std::optional<PayloadParams> params = payload_params(handler.params);
+        if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
-        writer.line("void " + method_name(handler.id) + "(" + *signature + ");");
+        writer.line("void " + method_name(handler.id) + "(" + params->decl + ");");
     }
     // ADR-040: the bindings are dispatch thunks into the developer class, not declarations.
     if (!emit_base_members(writer, module, component, bindings, instances, error)) {

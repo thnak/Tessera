@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // The author's stylesheet, as the preview consumes it (issue #390).
@@ -137,11 +138,26 @@ public:
         return author_;
     }
 
+    // The project's theme asset as the cascade sees it (issue #1182): the `:root` rule of the
+    // active theme (`prepare_theme_stylesheet`), resolved with `Origin::Theme` exactly as `AppHost`
+    // does, so a token the author's CSS reads through `var()` resolves in the preview as in a
+    // native build. Replacing it changes what the NEXT `resolve()` answers; the caller re-resolves.
+    void set_theme(tessera::ui::style::PreparedStyleSheet theme) {
+        theme_ = std::move(theme);
+    }
+    void clear_theme() noexcept {
+        theme_.reset();
+    }
+    [[nodiscard]] bool has_theme() const noexcept {
+        return theme_.has_value();
+    }
+
 private:
     friend PreviewSheets prepare_preview_sheets(std::span<const SheetUse> uses, std::size_t limit);
 
     std::vector<tessera::ui::style::PreparedStyleSheet> sheets_;
     std::vector<std::string> paths_;
+    std::optional<tessera::ui::style::PreparedStyleSheet> theme_;
     bool author_ = false;
 };
 

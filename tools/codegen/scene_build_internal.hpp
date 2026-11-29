@@ -82,6 +82,10 @@ public:
         evaluator_.set_pending_session(pending);
     }
 
+    void set_messages(const PreviewMessages& messages) noexcept {
+        messages.install(evaluator_);
+    }
+
     void set_component_refs(const std::vector<ir::Ref>* refs) noexcept {
         component_refs_ = refs;
     }

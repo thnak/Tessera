@@ -44,12 +44,6 @@ std::string patch_id_for(const PatchRequest& request) {
 
 } // namespace
 
-void CanvasSceneSession::set_theme_asset(std::string file, std::string text, std::string theme_id) {
-    theme_file_ = std::move(file);
-    theme_text_ = std::move(text);
-    theme_id_ = std::move(theme_id);
-}
-
 SourcePatchResult CanvasSceneSession::patch(const PatchRequest& request) const {
     SourcePatchResult result;
     if (!started()) {

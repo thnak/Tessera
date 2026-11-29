@@ -133,37 +133,74 @@ std::string method_name(std::string_view id) {
     return out;
 }
 
+std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params) {
+    PayloadParams out;
+    if (params.empty()) {
+        out.decl = "const tessera::ui::Event& event";
+        out.types = "const tessera::ui::Event&";
+        out.args = "event";
+        out.names = {"event"};
+        return out;
+    }
+    const auto scalar_type = [](const std::string& ir_type) -> std::string {
+        if (ir_type == "int" || ir_type == "float" || ir_type == "bool") {
+            // A scalar callback handler (#1069): the caller's lambda passes the value itself.
+            return ir_type;
+        }
+        if (ir_type == "string") {
+            // A behavior callback payload (#1169): the generated base converts the engine's text
+            // view.
+            return "const std::string&";
+        }
+        return {};
+    };
+    if (params.size() == 1) {
+        const ir::Param& only = params.front();
+        const std::string name = only.name.empty() ? "event" : only.name;
+        std::string type = scalar_type(only.type);
+        if (type.empty()) {
+            const PayloadRecord* payload = find_payload(only.type);
+            if (payload == nullptr) {
+                return std::nullopt;
+            }
+            out.typed = true;
+            type = "const tessera::ui::" + std::string(payload->cpp_type) + "&";
+        }
+        out.decl = type + " " + name;
+        out.types = type;
+        out.args = name;
+        out.names = {name};
+        return out;
+    }
+    // Several parameters (#1178): a behavior callback with a multi-value payload. Every one is a
+    // scalar or string, since a record has no engine value to be built from.
+    for (std::size_t i = 0; i < params.size(); ++i) {
+        const std::string type = scalar_type(params[i].type);
+        if (type.empty()) {
+            return std::nullopt;
+        }
+        const std::string name =
+            params[i].name.empty() ? "arg" + std::to_string(i) : params[i].name;
+        const char* separator = i == 0 ? "" : ", ";
+        out.decl += separator + type + " " + name;
+        out.types += separator + type;
+        out.args += separator + name;
+        out.names.push_back(name);
+    }
+    return out;
+}
+
 std::optional<std::string> payload_signature(const std::vector<ir::Param>& params, bool& typed,
                                              std::string& param_name) {
+    const std::optional<PayloadParams> parsed = payload_params(params);
     typed = false;
     param_name = "event";
-    if (params.empty()) {
-        return std::string("const tessera::ui::Event& event");
-    }
-    if (params.front().type == "int" || params.front().type == "float" ||
-        params.front().type == "bool") {
-        // A scalar callback handler (#1069): the caller's lambda passes the value itself.
-        if (!params.front().name.empty()) {
-            param_name = params.front().name;
-        }
-        return params.front().type + " " + param_name;
-    }
-    if (params.front().type == "string") {
-        // A behavior callback payload (#1169): the generated base converts the engine's text view.
-        if (!params.front().name.empty()) {
-            param_name = params.front().name;
-        }
-        return "const std::string& " + param_name;
-    }
-    const PayloadRecord* payload = find_payload(params.front().type);
-    if (payload == nullptr) {
+    if (!parsed) {
         return std::nullopt;
     }
-    typed = true;
-    if (!params.front().name.empty()) {
-        param_name = params.front().name;
-    }
-    return "const tessera::ui::" + std::string(payload->cpp_type) + "& " + param_name;
+    typed = parsed->typed;
+    param_name = parsed->args;
+    return parsed->decl;
 }
 
 bool collect_event_adapters(const ir::Node& node, const ir::Component& component,
