@@ -130,7 +130,7 @@ changes: drag-and-drop, menu items, palette commands and keyboard moves all end 
 testable without a browser and a Tessera-built UI gets them for free.
 
 Commands (registered in the workbench registry): `view.togglePanel {panelId}`, `view.togglePanelArea`,
-`view.toggleSideBar`, `view.zenMode`, `view.layoutPreset {presetId}`,
+`view.toggleSideBar`, `view.moveSideBar {side}` (the side bar group to the `left` or `right` root edge, `shell.sideBar` in step; no side flips), `view.zenMode`, `view.layoutPreset {presetId}`,
 `view.movePanel {panelId, target}`, `view.maximizePanel`, `view.resetLayout`,
 `view.focusNextRegion`, `view.focusPanel {panelId}`.
 

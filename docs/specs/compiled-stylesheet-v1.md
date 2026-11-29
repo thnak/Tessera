@@ -361,6 +361,10 @@ host.set_theme("dark");                           // false for an unknown id
 
 - `register_embedded_theme` loads the blob with `load_theme_asset_blob` (no JSON parsing), stores
   the asset, and applies its `start` theme. Calling it again replaces the previous asset.
+- `reload_theme_asset(json)` is the design-time live reload (#1017): it parses the asset *text* with
+  `parse_theme_asset` (never on a shipped app's path), replaces the asset, keeps the active id when the new asset still
+  has it (else its `start`), and dirties like a theme switch. Identical content is a no-op; text that does not parse is
+  reported (`TESSERA_THEME_RELOAD_INVALID`), counted in `rejected_theme_count()` and leaves the installed asset.
 - `set_theme(id)` activates an id of the installed asset. Only that theme's tokens are injected, as
   one generated `:root` rule with `Origin::Theme` appended to the ordinary cascade; there is no
   parallel token path. The host rebuilds the selector tree, marks the subtree

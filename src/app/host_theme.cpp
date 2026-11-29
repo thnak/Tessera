@@ -44,6 +44,34 @@ void AppHost::Impl::register_embedded_theme(std::span<const std::uint8_t> bytes)
     apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
 }
 
+bool AppHost::Impl::reload_theme_asset(std::string_view json) {
+    auto parsed = ui::style::parse_theme_asset(json);
+    if (!parsed) {
+        std::fprintf(stderr, "TESSERA_THEME_RELOAD_INVALID: %s: %s\n",
+                     ui::style::theme_error_code_name(parsed.error().code),
+                     parsed.error().message.c_str());
+        ++rejected_theme_count;
+        return false;
+    }
+    rejected_theme_count = 0;
+    // The serialized form is the asset's canonical value, so identical bytes mean nothing a frame
+    // could show has changed.
+    if (ui::style::serialize_theme_asset(*parsed) ==
+        ui::style::serialize_theme_asset(theme_asset)) {
+        return true;
+    }
+    theme_asset = std::move(*parsed);
+    if (theme_asset.find(active_theme_id) == nullptr) {
+        active_theme_id = theme_asset.start;
+    }
+    apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
+    return true;
+}
+
+bool AppHost::reload_theme_asset(std::string_view json) {
+    return impl_->reload_theme_asset(json);
+}
+
 void AppHost::register_embedded_theme(std::span<const std::uint8_t> bytes) {
     impl_->register_embedded_theme(bytes);
 }

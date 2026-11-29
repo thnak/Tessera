@@ -56,8 +56,9 @@
         { "command": "view.togglePanelArea", "group": "layout@2" },
         { "command": "view.toggleStatusBar", "group": "layout@3" },
         { "command": "view.toggleActivityBar", "group": "layout@4" },
-        { "command": "view.zenMode", "group": "layout@5" },
-        { "submenu": "view.layoutPreset", "title": "Layout Preset", "group": "layout@6",
+        { "command": "view.moveSideBar", "group": "layout@5" },
+        { "command": "view.zenMode", "group": "layout@6" },
+        { "submenu": "view.layoutPreset", "title": "Layout Preset", "group": "layout@7",
           "items": [
             { "command": "view.layoutPreset", "args": { "preset": "default" }, "title": "Default" },
             { "command": "view.layoutPreset", "args": { "preset": "editor-only" }, "title": "Editor Only" },
