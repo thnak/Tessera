@@ -4,6 +4,8 @@
 
 #include "parser_internal.hpp"
 
+#include <utility>
+
 namespace tessera::compiler::jsx {
 
 ExprPtr Parser::parse_primary() {
@@ -142,8 +144,17 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     Checkpoint saved = checkpoint();
     ArrowSignature signature;
     advance(LexMode::Code);
+    const bool allow_pattern = std::exchange(allow_param_pattern_, false);
     bool params_ok = true;
-    while (!at_punct(")")) {
+    if (allow_pattern && at_punct("{")) {
+        if (parse_param_pattern(signature.pattern)) {
+            signature.params.emplace_back("{}");
+            signature.types.emplace_back(nullptr);
+        } else {
+            params_ok = false;
+        }
+    }
+    while (params_ok && signature.pattern.empty() && !at_punct(")")) {
         if (cur_.kind != TokenKind::Identifier) {
             params_ok = false;
             break;
@@ -194,6 +205,33 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
     return inner;
 }
 
+// `{ a, b: c }` of an arrow parameter: shorthand and renamed members, no defaults, no nesting.
+bool Parser::parse_param_pattern(std::vector<ParamBinding>& pattern) {
+    advance(LexMode::Code); // past `{`
+    while (cur_.kind == TokenKind::Identifier) {
+        ParamBinding binding{std::string(cur_.text), std::string(cur_.text)};
+        advance(LexMode::Code);
+        if (at_punct(":")) {
+            advance(LexMode::Code);
+            if (cur_.kind != TokenKind::Identifier) {
+                return false;
+            }
+            binding.local = std::string(cur_.text);
+            advance(LexMode::Code);
+        }
+        pattern.push_back(std::move(binding));
+        if (!at_punct(",")) {
+            break;
+        }
+        advance(LexMode::Code);
+    }
+    if (pattern.empty() || !at_punct("}")) {
+        return false;
+    }
+    advance(LexMode::Code);
+    return true;
+}
+
 ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     advance(LexMode::Code); // past `=>`
     std::vector<ExprPtr> body;
@@ -216,6 +254,7 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     }
     ExprPtr expr = make_expr(ExprKind::Arrow, begin);
     expr->params = std::move(signature.params);
+    expr->param_pattern = std::move(signature.pattern);
     expr->param_types = std::move(signature.types);
     expr->return_type = std::move(signature.return_type);
     expr->operands = std::move(body);
