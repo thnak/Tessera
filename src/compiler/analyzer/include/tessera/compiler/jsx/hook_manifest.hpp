@@ -28,6 +28,12 @@ enum class HookLoweringKind : std::uint8_t {
     Behavior,
 };
 
+// One value a callback option passes to its handler (docs/specs/behavior-hooks-v1.md section 3).
+struct HookPayloadField {
+    std::string name;
+    std::string type; // an IR type
+};
+
 // One parameter of a hook call.
 struct HookParam {
     std::string name;
@@ -45,6 +51,11 @@ struct HookParam {
     // checks a written key against this list and requires every field without a default, so a typo
     // is a diagnostic rather than a silently ignored option.
     std::vector<HookParam> fields;
+    // A `handler` field is a callback option: `kind == "handler"`, `ts` is its function type and
+    // `payload` is what the engine passes, in order. A callback is never required, and a callback
+    // field comes after every value field because an omitted callback is not written into the IR
+    // arg list (args are positional).
+    std::vector<HookPayloadField> payload;
 };
 
 // One output a hook returns, when it returns a record.

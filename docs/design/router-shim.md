@@ -82,7 +82,7 @@ emulating a browser history:
    element's children. Nothing new is needed in the IR or the compiler core: the slot, conditional
    children and composition already exist, and the rewrite is local to the shim pass. The cost is that
    an `Outlet` and its layout are tied by the component declaring the slot, not by a route context
-   (`useOutletContext` stays pending: pass data through a service or a prop).
+   (`useOutletContext` stays pending, decision 11).
 10. **`useParams` is a keyed observable, not a record.** The route's params differ per row, so no
     fixed member or hand-written record type can carry them. The services manifest gains one
     additive field, `observables[].keyed`: the accessor takes a string key and TSX reads
@@ -92,6 +92,30 @@ emulating a browser history:
     location. Values are strings as in react-router; a typed read stays on the C++ side. A literal
     key keeps the manifest shape (no dynamic subscription, no record) and the change is additive in
     services-manifest-v1 and ir-v1 (an optional `key`), so neither needs a new version.
+
+11. **`useOutletContext` will be a synthesized static context, not a prop and not a store.** React
+    Router's `<Outlet context={v} />` hands a layout-local value (the layout's props, state or hooks)
+    to whichever screen renders under it, and the screen reads it with `useOutletContext<T>()`. Three
+    ways were weighed:
+    - *A prop on the matched element* is rejected: the matched `element` is written in the app root's
+      `Routes`, so the expression would have to be evaluated there, where the layout's state does not
+      exist; and the shim cannot add a prop to a screen component it does not own.
+    - *A store or service* is rejected as the general answer: it moves a layout-local value into
+      global state and needs the user to declare a service for what is one expression. It stays the
+      advice for data that really is app-wide.
+    - *The ADR-066 item 5 static context* fits: the layout's `<Outlet context={v} />` lowers to
+      `<OutletContext_T.Provider value={v}>{children}</OutletContext_T.Provider>` and the screen's
+      `useOutletContext<T>()` lowers to `useContext(OutletContext_T)`, where the shim synthesizes one
+      module-scope `createContext<T>(default)` per distinct `T`. A context needs no new IR (an
+      `environment` with a `context:` provider).
+    The blocker is not the lowering but delivery: a context value is *pushed* by the providing
+    component into the instances it owns (`set_environment_<name>`), and the screen under an Outlet is
+    slot content, an instance owned by the caller (the app root), so the layout cannot reach it. The
+    codegen slice is therefore a push through the slot (the slot content's instances get the provider
+    chain of the component that renders the slot, as they get its place in the tree), plus a default for
+    `T` (a `useOutletContext` read with no provider needs the record's zero value) and the
+    `TESSERA_SHIM_FORM` rules (one `Outlet context` per layout, `T` a record or scalar V1 type, no
+    `useOutletContext` outside a routed screen). Until then the row stays `TESSERA_SHIM_PENDING`.
 
 ## Alternatives rejected
 
@@ -111,8 +135,10 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `useOutletContext` (pending, #1136): a context from layout to screens. A relative top-level
-  `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
+- `useOutletContext` (pending, #1162): designed in decision 11, blocked on pushing a provider's value into
+  slot-content instances. A bare conditional or list directly in slot content is still deferred by codegen
+  (the shim wraps the matching route in one `View`).
+- A relative top-level `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
 - `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an
   accessibility-tree effect first.
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.

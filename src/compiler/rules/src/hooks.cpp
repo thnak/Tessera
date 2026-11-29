@@ -3,6 +3,7 @@
 // Symbol table and hook forms (docs/specs/jsx-subset-v1.md section 7). Nesting and declaration
 // order are in hook_placement.cpp.
 
+#include "behavior_option.hpp"
 #include "expr_walk.hpp"
 #include "reporter.hpp"
 
@@ -217,15 +218,20 @@ void check_behavior(Context& ctx, std::size_t index, const Statement& statement,
     if (const jsx::HookParam* options_param = find_options_param(hook); options_param != nullptr) {
         if (info.options != nullptr) {
             for (const jsx::ObjectProperty& property : info.options->properties) {
-                if (find_option_field(*options_param, property.key) == nullptr) {
+                const jsx::HookParam* field = find_option_field(*options_param, property.key);
+                if (field == nullptr) {
                     form_error(ctx, hook.name, statement,
                                "`" + property.key + "` is not an option of " + hook.name);
+                    return;
+                }
+                if (!check_option_value(ctx, hook, *field, property)) {
                     return;
                 }
             }
         }
         for (const jsx::HookParam& field : options_param->fields) {
-            if (!field.default_text.empty()) {
+            // A callback option is never required: omitted, the behavior has no handler.
+            if (!field.default_text.empty() || field.kind == "handler") {
                 continue;
             }
             bool written = false;

@@ -36,7 +36,7 @@ constexpr Row kRows[] = {
      "const { id } = useParams(); (destructured, the names the route's pattern declares)"},
     {kRouter, "useOutletContext", Pending,
      "pass the layout's data to the screens through a service or a prop; an outlet context has "
-     "no lowering yet (follow-up of #1118)"},
+     "no lowering yet (designed in router-shim.md decision 11, #1162)"},
     {kRouter, "useLocation", Supported,
      "const { pathname, search, hash } = useLocation(); (destructured, three members only)"},
     {kRouter, "BrowserRouter", Unsupported, kRootHint},

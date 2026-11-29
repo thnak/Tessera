@@ -83,7 +83,14 @@ the component hooks of ADR-064 item 7, are a separate decision and are not speci
   non-literal where a closed token is declared and an expression that reads an output of the same hook
   are `TESSERA_REACT_HOOK_ARG` (the message names the option and the expected type).
 - A callback payload parameter is typed from the manifest; an arrow may declare fewer parameters than
-  the payload, never more.
+  the payload, never more (`TESSERA_REACT_HOOK_ARG`). A callback option that is neither an arrow nor a
+  name is `TESSERA_REACT_HOOK_ARG` too, as is an arrow written for a value option.
+- A callback is never required, and a callback field is declared after every value field (the manifest
+  loader refuses the other order). An omitted callback is **not written** into the IR `args`, because
+  args are positional and the engine treats a missing trailing arg as "no handler".
+- An inline arrow becomes a `handler::N` numbered after every declared handler of the component (and
+  before the ones written in JSX); the name of a declared handler resolves to its own `handler::N` or
+  `bind::` id, and an undeclared name is `TESSERA_IR_UNRESOLVED`.
 - A value option may read props, state, animated values, other hooks' outputs declared earlier, and
   locals; hooks declared later cannot be read (declaration order, as for state).
 
@@ -125,7 +132,7 @@ unchanged; additive, `irVersion` stays `1`):
   ([`pending-ui-v1.md`](pending-ui-v1.md) sections 5, 6, 10.3 and 12). A behavior with no target attaches through
   `Instance::attach_untargeted` (`attach` refuses an empty target set on purpose).
 - `args` lists every manifest field in manifest order, including defaulted ones (written as literals), so
-  a consumer needs no manifest to evaluate a behavior.
+  a consumer needs no manifest to evaluate a behavior; the one exception is an omitted callback option, which is not written.
 - A callback arg holds a `handler` id (`handler::N` for an inline setter handler, or a `bind::` id for a
   native handler, [`ir-v1-expr.md`](ir-v1-expr.md) section 6).
 - Ids: `beh::` entries are unique, in declaration order. The reference ids section of `ir-v1.md` gains

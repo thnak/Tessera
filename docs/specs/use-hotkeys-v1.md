@@ -27,7 +27,7 @@ there is nothing to attach it to. The options object is required because `chords
 | `chords` | `string` | required | a comma-separated chord list |
 | `allowInTextInput` | `boolean` | `false` | whether a chord fires while a text field has focus |
 | `repeat` | `boolean` | `false` | whether auto-repeat fires the chord more than once |
-| `onTrigger` | handler | none | the handler id the owner runs when a chord fires (rule 13); not yet writable from TSX, see section 8 |
+| `onTrigger` | handler | none | an arrow of setter calls or the name of a declared handler; the owner runs it when a chord fires (rule 13); takes no parameters (the manifest payload is empty) |
 
 A chord is `[modifier+]*key`. A modifier is `ctrl` (or `control`), `alt`, `shift`, `meta` (or `cmd`,
 `super`). A key is a single letter or digit, or a name from `key_code.hpp` without its `k` prefix
@@ -121,10 +121,9 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
 ## 8. What this hook does not do
 
 - It does not run the handler: the generated base does, from the fired id (rules 11 and 13).
-- `onTrigger` has no manifest field yet, so TSX cannot write it: the IR carries a callback arg (`handler`
-  on `BehaviorArg`) and both consumers run it, but the analyzer does not yet type-check a callback
-  option or lower it into one. A callback payload is not carried either: only a payload-free handler
-  is accepted, and codegen rejects one that takes a record.
+- `onTrigger` is a manifest `handler` field (issue #1161): the analyzer checks it and the lowering writes
+  the callback arg. A callback payload is not carried: `onTrigger` declares an empty payload, and
+  codegen and the preview reject a handler that takes a record (#1169).
 - It does not implement scopes beyond the window. "Most specific scope wins" needs a scope stack the
   engine does not have; a component that needs it registers a chord and checks its own state.
 - It does not report conflicts between two components' chords. The registry's rule is "first
