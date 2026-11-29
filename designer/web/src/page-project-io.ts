@@ -128,6 +128,7 @@ export interface ProjectIo {
   discardDraft: () => void;
   /** File operations on the tree; each says what it did (or why not) in the note. */
   newFile: () => void;
+  newFolder: () => void;
   renameFile: () => void;
   deleteFile: () => void;
 }
@@ -624,6 +625,18 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     say({ note: refusal ?? `created ${answer.trim()}; it is written when you Save` });
   }, [say]);
 
+  const newFolder = useCallback(() => {
+    const current = workspaceRef.current;
+    const row = current.rows.find((candidate) => candidate.path === current.state.selected);
+    const parent = row === undefined ? "" : row.dir ? row.path : row.path.split("/").slice(0, -1).join("/");
+    const answer = globalThis.prompt?.("New folder path, relative to the project", parent === "" ? "" : `${parent}/`);
+    if (answer === null || answer === undefined || answer.trim() === "") {
+      return;
+    }
+    const refusal = current.createDir(answer.trim());
+    say({ note: refusal ?? `created folder ${answer.trim()}; it is not saved until it holds a file` });
+  }, [say]);
+
   const selectedFile = useCallback(() => {
     const current = workspaceRef.current;
     return current.state.files.find((file) => file.path === current.state.selected) ?? null;
@@ -728,6 +741,7 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     restoreDraft,
     discardDraft,
     newFile,
+    newFolder,
     renameFile,
     deleteFile,
   };
