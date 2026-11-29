@@ -410,10 +410,14 @@ Each `done` batch maps through the same pre-edit state machine as XIM
 (`x11_ime_composition.hpp`): `CompositionStart`/`Update`/`End` with a byte caret, committed text
 as `EditText` (split on character boundaries when longer than one payload) before the
 `CompositionEnd`, and a focus loss closes an uncommitted pre-edit without committing it. A stale
-`done` serial is still applied (dropping it would lose typed text). `delete_surrounding_text` is
-dropped because no surrounding text is ever sent (follow-up: a surrounding-text seam and a
-normalized delete event). The fake compositor covers all of this; real IBus/fcitx5 behaviour is a
-manual check.
+`done` serial is still applied (dropping it would lose typed text). `Window::set_text_input_surrounding`
+publishes the field's text (cut to the protocol's 4000 bytes around the caret) with byte cursor and
+anchor, and `set_text_input_purpose` the content type (password adds the sensitive-data hint); both
+are replayed on enable, and the change cause is `input_method` only for the update that follows an
+IME commit or delete. `delete_surrounding_text` becomes `InputEventType::DeleteSurrounding`
+(bytes before/after the caret) ahead of the batch's commit. The app does not yet publish the
+field's text or consume the delete event (#1095 follow-up). The fake compositor covers all of this;
+real IBus/fcitx5 behaviour is a manual check.
 
 Pointer constraints and relative motion (#1089), `wp_presentation`, fractional scale, `xdg-decoration` and popups are follow-up items. The Wayland backend is optional at build time (`pkg-config` `wayland-client` +
 `wayland-protocols` + `wayland-scanner`) and selected per session: `WAYLAND_DISPLAY` picks Wayland,
