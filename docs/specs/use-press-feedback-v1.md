@@ -64,6 +64,12 @@ Each rule is normative and has a test in `tests/unit/press_feedback_tests.cpp`.
    outputs, so an update recomputes the same values rather than resetting them.
 10. **No hidden global state.** The behavior holds one target pointer and one router pointer. It
     registers no listener and reads no clock, so a headless test is deterministic.
+11. **A descendant counts for the target.** A press or hover on a descendant of the target (the label
+    of a button, which is the deepest hit node) is a press or hover of the target, as for
+    `:active` and `:hover`.
+12. **A held activation key presses the focused target.** While Enter (or Space, where it activates)
+    is held on the focused target, `pressed` is true without `hovered`; the key-up releases it
+    (`InputRouter::key_active()`).
 
 ## 5. Accessibility
 
@@ -102,6 +108,8 @@ Each rule is normative and has a test in `tests/unit/press_feedback_tests.cpp`.
 | 8 | `test_null_dispatch_is_a_no_op` |
 | 9 | `test_update_with_no_options_keeps_the_state` |
 | 10 | the whole file: every test builds its own scene and asserts no shared state |
+| 11 | `test_descendant_hit_counts_for_the_target` |
+| 12 | `test_activation_key_presses_the_focused_target` |
 
 ## 8. What this hook does not do
 

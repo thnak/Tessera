@@ -14,6 +14,10 @@
 # Declaration-level only: no signatures, no class members, no default values, no prop
 # types. See the module docstring of scripts/public_api_surface.py for the exact limits.
 
+header include/tessera/app/behavior_host.hpp
+class include/tessera/app/behavior_host.hpp tessera::app::BehaviorBinding
+function include/tessera/app/behavior_host.hpp tessera::app::bind_behaviors
+
 header include/tessera/app/bench_report.hpp
 function include/tessera/app/bench_report.hpp tessera::app::format_bench_json
 function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
@@ -65,6 +69,7 @@ class include/tessera/app/window.hpp tessera::app::WindowHost
 class include/tessera/app/window.hpp tessera::rendering::rhi::Device
 class include/tessera/app/window.hpp tessera::runtime::Clock
 class include/tessera/app/window.hpp tessera::ui::FocusManager
+class include/tessera/app/window.hpp tessera::ui::InputRouter
 class include/tessera/app/window.hpp tessera::ui::assets::AssetBundle
 class include/tessera/app/window.hpp tessera::ui::assets::ComposedAssetBundle
 class include/tessera/app/window.hpp tessera::ui::text::TextInputRuntime
@@ -3253,6 +3258,13 @@ header include/tessera/ui/scale/window_render_scale.hpp
 class include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::WindowRenderScale
 struct include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::RenderScaleTransition
 enum include/tessera/ui/scale/window_render_scale.hpp tessera::ui::scale::RenderScaleChange
+
+header include/tessera/ui/scene/behavior_forward.hpp
+class include/tessera/ui/scene/behavior_forward.hpp tessera::ui::InputRouter
+function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::attach_behaviors_of
+function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::detach_behaviors_of
+function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::dispatch_behavior_accelerator_of
+function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::refresh_behaviors_of
 
 header include/tessera/ui/scene/click_synthesis.hpp
 class include/tessera/ui/scene/click_synthesis.hpp tessera::ui::ClickSynthesizer

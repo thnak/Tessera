@@ -6,11 +6,13 @@
 // and a disabled state. The look uses theme tokens only, so every theme and density restyles it.
 //
 // A disabled Button never calls `onPress` and never shows as pressed; it keeps its accessible name
-// and reports `aria-disabled`. A pointer press styles the Button through `:active` (only Click
-// bubbles through generated bindings, so the label under the pointer would hide `onPointerDown`);
-// a key press sets the `tbtn-pressed` class.
+// and reports `aria-disabled`. The pressed look is the engine's `usePressFeedback` behavior
+// (issue #1189, ADR-064 item 7): it reports `pressed` for a pointer or Enter/Space press and clears
+// it on release or when the pointer leaves, so the Button holds no press state of its own. The
+// behavior is attached by the owner (`bind_behaviors`, `TestApp::mount`), forwarded through every
+// parent component. A pointer press also styles the Button through `:active` in the stylesheet.
 
-import { Children, KeyEvent, useState } from "tessera";
+import { Children, useRef, usePressFeedback } from "tessera";
 
 export type ButtonProps = {
   label: string;
@@ -29,20 +31,16 @@ export function Button({
   disabled = false,
   children,
 }: ButtonProps) {
-  const [pressed, setPressed] = useState<boolean>(false);
+  const surface = useRef<View>(null);
+  const press = usePressFeedback(surface, { disabled: disabled });
   return (
     <View
+      ref={surface}
       role="button"
       tabIndex={0}
       aria-label={label}
       aria-disabled={disabled}
-      className={`tbtn tbtn-${variant} tbtn-${size} ${disabled ? "tbtn-disabled" : pressed ? "tbtn-pressed" : "tbtn-idle"}`}
-      onPointerDown={() => !disabled && setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      onPointerLeave={() => setPressed(false)}
-      onKeyDown={(e: KeyEvent) =>
-        (e.key === "Enter" || e.key === " ") && !disabled && setPressed(true)}
-      onKeyUp={() => setPressed(false)}
+      className={`tbtn tbtn-${variant} tbtn-${size} ${disabled ? "tbtn-disabled" : press.pressed ? "tbtn-pressed" : "tbtn-idle"}`}
       onClick={() => !disabled && onPress()}
     >
       {children}

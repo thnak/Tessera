@@ -1440,6 +1440,25 @@ if (TARGET tessera_app_window)
             SKIP_REGULAR_EXPRESSION "skipped")
     endif()
 
+    # The behavior route on the window path (issue #1183): bind_behaviors over the generated
+    # behavior_forward components (goldens owned by behavior_forward_tests).
+    if (EXISTS ${PROJECT_SOURCE_DIR}/tests/golden/codegen/behavior_forward/Shell.g.hpp)
+        add_executable(app_window_behavior_tests
+            app_window_behavior_tests.cpp)
+        target_include_directories(app_window_behavior_tests PRIVATE
+            ${PROJECT_SOURCE_DIR}/tests/golden/codegen/behavior_forward
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/behavior_forward)
+        target_compile_definitions(app_window_behavior_tests PRIVATE
+            TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+        target_link_libraries(app_window_behavior_tests PRIVATE
+            tessera_app_window
+            tessera_text_edit
+            tessera_animation)
+        add_test(NAME app_window_behavior COMMAND app_window_behavior_tests)
+        set_tests_properties(app_window_behavior PROPERTIES
+            SKIP_REGULAR_EXPRESSION "skipped")
+    endif()
+
     # Device-loss recovery on the real window path: one injected device-lost fault, release of the
     # lost generation, recovery through the runtime controller, a recreated device + presentation
     # stack, and frames presented afterwards. Needs the backend fault-injection seam.

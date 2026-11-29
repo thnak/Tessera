@@ -82,7 +82,10 @@ public:
     // — has no options, so its hash never changes and `update` would skip it forever. The caller
     // therefore calls `refresh` after a dispatch, which is what makes the outputs track the
     // pointer. A behavior with no interaction-state outputs simply recomputes the same values.
-    void refresh(const ArgsView& args);
+    //
+    // Returns true when an output changed, so an owner that renders from the outputs (a generated
+    // base) knows to re-evaluate its bindings and schedule an update (issue #1183).
+    bool refresh(const ArgsView& args);
 
     // Forwards the frame's time to the engine behavior, for one whose outputs expire. Allocates
     // nothing and is a no-op when not attached.

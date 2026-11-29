@@ -44,6 +44,9 @@ target_link_libraries(tessera_testing
         tessera_appfw_storage
         # The snapshot walk, which is what a structural assertion compares instead of pixels.
         tessera_automation_scene
+        # `mount()` attaches the behaviors of generated components (issue #1183), and a mounted
+        # library component that uses a hook needs the engine behind it.
+        tessera_behavior
         # The synthetic OS-event injector and the normalized `WindowMetrics` it carries. The metrics
         # target is the platform-neutral one, so linking it cannot pull an OS window backend in.
         tessera_hal_metrics

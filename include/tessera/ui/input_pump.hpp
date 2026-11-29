@@ -11,6 +11,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 
 namespace tessera::ui {
 
@@ -125,6 +126,31 @@ public:
     // disabled. Callback delivery is bounded by GestureArena::kMaxEvents per call.
     void tick(double timestamp_s);
 
+    // Accelerator bindings (`InputDispatchResult::accelerator_fired`) that fired during the last
+    // pump() call, in dispatch order. Bounded by kMaxFiredPerPump and allocation-free: a burst
+    // beyond the bound drops the excess (counted by `dropped_accelerators()`), which a single tick
+    // of key events cannot reach in practice. The view is valid until the next pump() call.
+    static constexpr std::size_t kMaxFiredPerPump = 16;
+    [[nodiscard]] std::span<const BindingId> fired_accelerators() const {
+        return std::span<const BindingId>(fired_.data(), fired_count_);
+    }
+    [[nodiscard]] std::uint64_t dropped_accelerators() const {
+        return dropped_accelerators_;
+    }
+
+    // The owner's hook, run once at the end of every pump() call that consumed events, after the
+    // whole batch was dispatched and before the loop is woken (issue #1183). It receives the
+    // router (to refresh behavior outputs from the scene's new interaction state) and the
+    // accelerator bindings that fired, so a generated component runs its `useHotkeys` callbacks
+    // and recomputes its behavior outputs. It runs synchronously on the pumping thread and must
+    // not block. `nullptr` clears it.
+    using PostDispatchHook = void (*)(void* user, InputRouter& router,
+                                      std::span<const BindingId> fired);
+    void set_post_dispatch(PostDispatchHook hook, void* user = nullptr) {
+        post_dispatch_ = hook;
+        post_dispatch_user_ = user;
+    }
+
     // Drops queued events, clears the overflow flag, and resets capture/focus plus any in-flight
     // gesture state (no gesture events are emitted by reset).
     void reset();
@@ -155,6 +181,11 @@ private:
     bool gestures_enabled_ = false;
     InputFilter input_filter_ = nullptr;
     void* input_filter_user_ = nullptr;
+    PostDispatchHook post_dispatch_ = nullptr;
+    void* post_dispatch_user_ = nullptr;
+    std::array<BindingId, kMaxFiredPerPump> fired_{};
+    std::size_t fired_count_ = 0;
+    std::uint64_t dropped_accelerators_ = 0;
     GestureCallback gesture_callback_ = nullptr;
     void* gesture_user_ = nullptr;
     GestureArena gesture_arena_;

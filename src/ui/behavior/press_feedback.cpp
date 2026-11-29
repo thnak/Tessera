@@ -3,6 +3,7 @@
 #include "tessera/ui/behavior/press_feedback.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/node.hpp"
 
 namespace tessera::ui::behavior {
 namespace {
@@ -20,13 +21,26 @@ struct InteractionState {
     bool focused = false;
 };
 
+// Pointer state is the deepest hit node, so a press or hover on the label of a button belongs to
+// the button: the target counts when it is the node or one of its ancestors (the `:active` and
+// `:hover` rule).
+bool within(const Node* node, const Node* target) {
+    for (; node != nullptr; node = node->parent()) {
+        if (node == target) {
+            return true;
+        }
+    }
+    return false;
+}
+
 InteractionState read_state(const Node* target, const InputRouter* router) {
     InteractionState state;
     if (target == nullptr || router == nullptr) {
         return state;
     }
-    state.pressed = router->active() == target;
-    state.hovered = router->hovered() == target;
+    // A pointer press, or a held activation key (Enter/Space) on the focused target.
+    state.pressed = within(router->active(), target) || router->key_active() == target;
+    state.hovered = within(router->hovered(), target);
     state.focused = router->focus_manager().focused() == target;
     return state;
 }
