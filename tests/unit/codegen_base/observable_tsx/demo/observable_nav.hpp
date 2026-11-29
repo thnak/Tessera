@@ -7,10 +7,13 @@
 
 #pragma once
 
+#include "demo_types.hpp"
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/service_id.hpp"
 
+#include <optional>
 #include <string>
+#include <vector>
 
 namespace demo {
 
@@ -20,6 +23,9 @@ public:
     virtual ~Navigator() = default;
     virtual tessera::appfw::Observable<std::string>& title() = 0;
     virtual tessera::appfw::Observable<int>& unread() = 0;
+    virtual tessera::appfw::Observable<std::vector<std::string>>& tags() = 0;
+    virtual tessera::appfw::Observable<std::optional<std::string>>& note() = 0;
+    virtual tessera::appfw::Observable<std::optional<gen::Person>>& person() = 0;
 };
 
 // What the composition root provides: the service owns its observables and writes them.
@@ -27,17 +33,32 @@ class NavigatorImpl final : public Navigator {
 public:
     explicit NavigatorImpl(tessera::ui::UpdateScheduler& scheduler)
         : title_(scheduler, "Inbox"),
-          unread_(scheduler, 0) {}
+          unread_(scheduler, 0),
+          tags_(scheduler, std::vector<std::string>{"a", "b"}),
+          note_(scheduler, std::nullopt),
+          person_(scheduler, std::nullopt) {}
     tessera::appfw::Observable<std::string>& title() override {
         return title_;
     }
     tessera::appfw::Observable<int>& unread() override {
         return unread_;
     }
+    tessera::appfw::Observable<std::vector<std::string>>& tags() override {
+        return tags_;
+    }
+    tessera::appfw::Observable<std::optional<std::string>>& note() override {
+        return note_;
+    }
+    tessera::appfw::Observable<std::optional<gen::Person>>& person() override {
+        return person_;
+    }
 
 private:
     tessera::appfw::Observable<std::string> title_;
     tessera::appfw::Observable<int> unread_;
+    tessera::appfw::Observable<std::vector<std::string>> tags_;
+    tessera::appfw::Observable<std::optional<std::string>> note_;
+    tessera::appfw::Observable<std::optional<gen::Person>> person_;
 };
 
 } // namespace demo

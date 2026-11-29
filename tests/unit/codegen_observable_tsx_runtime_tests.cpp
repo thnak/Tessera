@@ -15,8 +15,10 @@
 #include "tessera/ui/scene/update_scheduler.hpp"
 
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -74,6 +76,31 @@ int main() {
     const auto idle = scheduler.flush();
     check(idle.updated == 0 && !scheduler.pending(), "an unchanged value runs no update");
 
+    // #1139: a coalesce over an optional observable and an optional-field access print in text.
+    check(text_of(view, 2) == "none", "an absent optional observable prints its coalesce fallback");
+    check(text_of(view, 3) == "nobody", "an absent optional record falls back through `?.`");
+    check(text_of(view, 4) == "0", "a bare `?.` of an absent record prints the zero value");
+    navigator.note().set(std::string("hello"));
+    navigator.person().set(demo::gen::Person{"Ann", 31});
+    (void)scheduler.flush();
+    check(text_of(view, 2) == "hello", "a present optional observable prints its value");
+    check(text_of(view, 3) == "Ann", "a present optional record prints its field");
+    check(text_of(view, 4) == "31", "a bare `?.` of a present record prints the field");
+    navigator.note().set(std::nullopt);
+    (void)scheduler.flush();
+    check(text_of(view, 2) == "none", "clearing the optional prints the fallback again");
+
+    // #1138: a list<T> observable is a list template's source; a write re-diffs the items.
+    check(view.children().size() == 7, "the list template realized one item per element");
+    check(text_of(view, 5) == "a" && text_of(view, 6) == "b", "items show the initial elements");
+    navigator.tags().set(std::vector<std::string>{"x", "y", "z"});
+    (void)scheduler.flush();
+    check(view.children().size() == 8, "a longer list adds an item");
+    check(text_of(view, 5) == "x" && text_of(view, 7) == "z", "items follow the new elements");
+    navigator.tags().set(std::vector<std::string>{"y"});
+    (void)scheduler.flush();
+    check(view.children().size() == 6 && text_of(view, 5) == "y", "a shorter list removes items");
+
     navigator.title().set("Drafts");
     (void)scheduler.flush();
     check(text_of(view, 0) == "Drafts", "a string observable updates its text");
@@ -82,6 +109,8 @@ int main() {
     header.unmount();
     check(navigator.title().observer_count() == 0 && navigator.unread().observer_count() == 0,
           "unmount unsubscribed from both observables");
+    check(navigator.tags().observer_count() == 0 && navigator.note().observer_count() == 0,
+          "unmount unsubscribed from the list and optional observables");
     navigator.title().set("Sent");
     (void)scheduler.flush();
     check(text_of(view, 0) == "Drafts", "an unmounted component is not updated");

@@ -920,13 +920,15 @@ if (TESSERA_BUILD_TESTS)
                 set(_tessera_observable_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_observable_tsx)
                 add_custom_command(
                     OUTPUT ${_tessera_observable_tsx_dir}/Header.g.hpp
+                        ${_tessera_observable_tsx_dir}/demo_types.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_observable_tsx_dir}
                     COMMAND codegen_observable_tsx_emit ${_tessera_observable_tsx_dir}
                     DEPENDS codegen_observable_tsx_emit
                     VERBATIM)
                 add_executable(codegen_observable_tsx_runtime_tests
                     ${PROJECT_SOURCE_DIR}/tests/unit/codegen_observable_tsx_runtime_tests.cpp
-                    ${_tessera_observable_tsx_dir}/Header.g.hpp)
+                    ${_tessera_observable_tsx_dir}/Header.g.hpp
+                    ${_tessera_observable_tsx_dir}/demo_types.hpp)
                 target_include_directories(codegen_observable_tsx_runtime_tests PRIVATE
                     ${_tessera_observable_tsx_dir}
                     ${_tessera_codegen_base_dev_dir}/observable_tsx)

@@ -31,11 +31,18 @@ namespace services = tessera::compiler::services;
 
 constexpr const char* kSource =
     "import { useService, useObservable } from \"tessera\";\n"
+    "type Person = { name: string; age: int };\n"
     "export function Header() {\n"
     "  const nav = useService<Navigator>();\n"
     "  const title = useObservable(nav.title);\n"
     "  const unread = useObservable(nav.unread);\n"
-    "  return <View><Text>{title}</Text><Text>{`${unread} new`}</Text></View>;\n"
+    "  const tags = useObservable(nav.tags);\n"
+    "  const note = useObservable(nav.note);\n"
+    "  const person = useObservable(nav.person);\n"
+    "  return <View><Text>{title}</Text><Text>{`${unread} new`}</Text>\n"
+    "    <Text>{note ?? \"none\"}</Text><Text>{person?.name ?? \"nobody\"}</Text>\n"
+    "    <Text>{person?.age}</Text>\n"
+    "    {tags.map((tag) => <Text key={tag}>{tag}</Text>)}</View>;\n"
     "}\n";
 
 } // namespace
@@ -52,6 +59,9 @@ int main(int argc, char** argv) {
     nav.header = "demo/observable_nav.hpp";
     nav.observables.push_back({"title", "string"});
     nav.observables.push_back({"unread", "int"});
+    nav.observables.push_back({"tags", "list<string>"});
+    nav.observables.push_back({"note", "optional<string>"});
+    nav.observables.push_back({"person", "optional<Person>"});
     services::ServicesManifest manifest;
     manifest.services.push_back(std::move(nav));
 

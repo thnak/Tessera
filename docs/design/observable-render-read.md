@@ -35,11 +35,13 @@ section 6. A derived value stays a C++ concern (`Computed<T>` is deferred by the
 - **TSX.** `const x = useObservable(svc.member)`: one `const` name, top level, and the argument is a
   direct member access on a `useService` binding declared above it. The value is read-only; writes
   stay service methods called from handlers or effects. A scalar is read as `x`, a record as
-  `x.field`. `services.d.ts` types the member as `readonly` and declares
+  `x.field`. A `list<T>` observable is a list template's source (`tags.map(...)`, #1138: the
+  plan reads it through `obs_<name>_value()`), and an `optional<T>` one prints through a coalesce
+  (`{note ?? "none"}`, `{owner?.name ?? "nobody"}`; a bare `a?.b` prints the zero value when
+  absent, #1139). `services.d.ts` types the member as `readonly` and declares
   `useObservable<T>(source: T): T`, so an editor checks the same shape.
 - **Not covered yet** (no test, so no promise): an observable in an effect's dependency list (the
-  dependency check rejects it today), a read inside a list item template, `list<T>` and
-  `optional<T>` values read as a whole, and a Studio mock of an observable (the evaluator reads any
+  dependency check rejects it today), a read inside a list item template, and a Studio mock of an observable (the evaluator reads any
   `obs::` id from its scope, so a host only has to put one there).
 
 ## 3. Pipeline
