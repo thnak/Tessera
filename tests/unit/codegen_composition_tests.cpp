@@ -363,26 +363,27 @@ void test_deferred_forms_are_rejected() {
             check(contains_text(page_source,
                                 "this->children_parent_2_ = this->child_2_.slot_parent();"),
                   "the group parent is the callee's Slot parent");
-            check(contains_text(page_source, "std::size_t position = this->child_2_.slot_index();"),
+            check(contains_text(page_source,
+                                "const std::size_t slot_start = this->child_2_.slot_index();"),
                   "the walk starts at the callee's Slot index");
         }
     }
     {
-        ir::IrModule module = make_composition_module();
-        module.components[1].root.children[0].children[0].loop =
-            ir::Loop{"item", std::string(), ir::make_ref("state::items")};
-        const auto result = generate(module);
-        check(!result.has_value() &&
-                  result.error().front().find("a list node directly") != std::string::npos,
-              "a list directly in slot content stays deferred");
-    }
-    {
-        // The callee's Slot must have only static siblings for a conditional slot child.
+        // #1180: a callee whose Slot has a conditional sibling walks past the slot by its live
+        // count, and the caller reports that count after its own walk.
         ir::IrModule module = make_composition_module();
         module.components[1].root.children[0].children[0].condition = ir::make_literal(true);
         module.components[0].root.children[0].condition = ir::make_literal(true);
         const auto result = generate(module);
-        check(!result.has_value(), "a conditional slot child needs static Slot siblings");
+        check(result.has_value(),
+              "a conditional slot child generates beside a dynamic Slot sibling");
+        if (result) {
+            check(contains_text(file_text(*result, "Card.g.hpp"), "position += this->slot_count_;"),
+                  "the callee's walk skips the live slot nodes");
+            check(contains_text(file_text(*result, "CardPage.g.hpp"),
+                                ".set_slot_count(position - slot_start);"),
+                  "the caller's walk reports the slot node count");
+        }
     }
     {
         ir::IrModule module = make_composition_module();

@@ -48,6 +48,9 @@ struct WalkTarget {
     bool item = false;
     // The position the walk starts at: 0, or the callee's Slot index for a slot host (#1171).
     std::string start = "0";
+    // A slot host walk reports how many nodes the caller's slot content holds once the walk is
+    // done, so the callee's own walk can skip them (#1180). Empty for any other walk.
+    std::string slot_owner;
 };
 
 bool emit_walk(CppWriter& writer, const ir::Component& component,
@@ -68,10 +71,22 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
         }
     }
     writer.line("tessera::ui::Node& parent = " + target.parent + ";");
-    writer.line("std::size_t position = " + target.start + ";");
+    if (target.slot_owner.empty()) {
+        writer.line("std::size_t position = " + target.start + ";");
+    } else {
+        writer.line("const std::size_t slot_start = " + target.start + ";");
+        writer.line("std::size_t position = slot_start;");
+    }
     for (const DynamicChild& child : group.children) {
         switch (child.kind) {
         case DynamicChildKind::Static:
+            if (child.slot) {
+                // The callee's own walk: the Slot holds the caller's live nodes, which the
+                // caller's walk counts (#1180).
+                writer.line("this->slot_index_ = position;");
+                writer.line("position += this->slot_count_;");
+                break;
+            }
             writer.line("++position; // a static child is attached by build()");
             break;
         case DynamicChildKind::List: {
@@ -145,6 +160,9 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
         }
         }
     }
+    if (!target.slot_owner.empty()) {
+        writer.line(target.slot_owner + ".set_slot_count(position - slot_start);");
+    }
     writer.close("");
     writer.line("");
     return true;
@@ -164,6 +182,7 @@ bool emit_apply_children(CppWriter& writer, const ir::Component& component,
     target.field_suffix = "_";
     if (group.slot_host) {
         target.start = "this->" + instance_member(group.parent_ordinal) + ".slot_index()";
+        target.slot_owner = "this->" + instance_member(group.parent_ordinal);
     }
     return emit_walk(writer, component, records, plan, group, target, error);
 }
@@ -192,6 +211,7 @@ bool emit_item_apply_children(CppWriter& writer, const ir::Component& component,
     target.item = true;
     if (group.slot_host) {
         target.start = "tessera_out.child_" + ordinal + "->slot_index()";
+        target.slot_owner = "(*tessera_out.child_" + ordinal + ")";
     }
     target.void_params = "(void)" + owner->item + ";\n(void)tessera_index;";
     target.locals.push_back(LocalBinding{owner->item, owner->item, owner->element_type});

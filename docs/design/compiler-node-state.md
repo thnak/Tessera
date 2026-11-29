@@ -62,10 +62,22 @@ template are rejected loudly (deferred), matching section 6.
 A **conditional directly in slot content** (`<Frame>{open && <Text/>}</Frame>`, #1171), for a static
 or a per-item instance, is a branch slot of the caller, not an entry of the slot vector. The callee
 only reparents the nodes it is given, so it also records where it placed its Slot
-(`slot_parent()`/`slot_index()`, emitted only when some caller in the module needs them, so other
-generated bases are unchanged). The caller's walk starts at `slot_index()` and attaches and detaches
-the branch inside `slot_parent()`. Because the index is fixed at build time, the callee's Slot must
-have only static siblings; otherwise the caller fails with `TESSERA_CODEGEN_UNSUPPORTED`.
+(`slot_parent()`/`slot_index()`/`set_slot_count()`, emitted only when some caller in the module
+needs them, so other generated bases are unchanged). The caller's walk starts at `slot_index()` and
+attaches and detaches the branch inside `slot_parent()`.
+
+A **list directly in slot content** (`<Panel>{names.map(...)}</Panel>`, #1179) is the same shape: the
+list node builds nothing in the caller's slot vector, and the slot host's walk calls the list's
+`apply_list_<n>(parent, position)` with the callee's `slot_parent()` and a position that starts at
+`slot_index()` and advances by `list_<n>_count_`.
+
+When the callee's **Slot has conditional or list siblings** (#1180), its index and node count move at
+run time. The callee's own walk then records `slot_index_ = position` where it reaches the Slot and
+advances by `slot_count_` (the static slot vector size at build time) instead of by one, which also
+fixes the older miscount for a conditional sibling after a static Slot. After its own walk the
+caller stores `position - slot_start` through `set_slot_count()`. Positions are indices into the
+live child vector, so each attach lands correctly whichever walk runs first in a flush: an insertion
+before a sibling shifts it, and a detach is by node pointer.
 
 `apply_item_<n>(slot, item, index)` is the per-item content pass. It now (1) applies the per-item
 props hash-guarded (`force` on the first pass for a new item), and (2) runs the per-item conditional
@@ -123,8 +135,7 @@ step is additive.
 
 ## 6. Still rejected loudly (`TESSERA_CODEGEN_UNSUPPORTED`)
 
-A list node directly in slot content, a conditional in slot content whose callee Slot has dynamic
-siblings, a `useRef` target inside a template, dynamic
+A list node directly in the slot content of a per-item instance (a nested list), a `useRef` target inside a template, dynamic
 metadata/inline style inside a template, a nested list template, a list template inside a virtual
 item template, a size-observing (`onSizeChange`) or form-bound (`Form`/`Field`) callee inside a
 template, a conditional list

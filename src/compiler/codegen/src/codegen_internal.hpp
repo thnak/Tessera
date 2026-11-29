@@ -189,8 +189,9 @@ struct FormPlan;
 // True when the component declares the static `children` slot (ir-v1.md section 3.4).
 [[nodiscard]] bool component_takes_children(const ir::Component& component);
 
-// True when some component of `module` puts a conditional node directly in the slot content of an
-// instance of `component`: that callee then records its Slot position (#1171).
+// True when the callee must record where it placed its Slot: some component of `module` puts a
+// conditional or list node directly in the slot content of an instance of `component` (#1171,
+// #1179), or the callee's own Slot has conditional or list siblings (#1180).
 [[nodiscard]] bool component_needs_slot_position(const ir::IrModule& module,
                                                  const ir::Component& component);
 

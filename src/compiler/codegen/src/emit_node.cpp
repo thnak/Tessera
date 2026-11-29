@@ -114,6 +114,7 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
                 component_needs_slot_position(*state.module, state.component)) {
                 writer.line("this->slot_parent_ = " + variable + ".get();");
                 writer.line("this->slot_index_ = " + variable + "->children().size();");
+                writer.line("this->slot_count_ = " + state.slot_variable + ".size();");
             }
             writer.open("for (auto& slot_node : " + state.slot_variable + ")");
             writer.line(variable + "->add_child(std::move(slot_node));");
