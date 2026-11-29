@@ -461,6 +461,10 @@ header include/tessera/appfw/secret_store_fake.hpp
 class include/tessera/appfw/secret_store_fake.hpp tessera::appfw::FakeSecretBackend
 struct include/tessera/appfw/secret_store_fake.hpp tessera::appfw::FakeSecretCall
 
+header include/tessera/appfw/secret_store_secretservice.hpp
+class include/tessera/appfw/secret_store_secretservice.hpp tessera::appfw::SecretServiceBackend
+struct include/tessera/appfw/secret_store_secretservice.hpp tessera::appfw::SecretServiceConfig
+
 header include/tessera/appfw/secret_store_wincred.hpp
 class include/tessera/appfw/secret_store_wincred.hpp tessera::appfw::WinCredSecretBackend
 
