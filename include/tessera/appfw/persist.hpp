@@ -98,7 +98,8 @@ public:
         // The Storage entry name (a valid entry name, no separators).
         std::string name;
         std::uint32_t version = Store::kPersistVersion;
-        Migrate migrate;
+        // Default-initialized so designated initializers may leave it out under -Wextra.
+        Migrate migrate = {};
     };
 
     // `storage` and `store` are borrowed and must outlive this object.
