@@ -25,6 +25,7 @@
 
 import { FILE_KIND, LIMITS, classifyPath, isTextKind, limitMessage } from '../../designer/web/project-paths.js';
 import { buildProject } from '../../designer/web/project-io.js';
+import { parseServiceManifest } from '../../designer/web/mock/manifest.js';
 import { checkSubset } from '../../designer/web/mock/subset.js';
 import { ResponseTable, argsKeyOf, canonicalJson, validateResponse } from '../../designer/web/mock/response.js';
 import { ReplayCursor, fillTable, readTrace, toDownload } from '../../designer/web/mock/trace.js';
@@ -297,6 +298,37 @@ await test('the page-side files stay framework-independent: no DOM, no network i
     assert.ok(!/\bdocument\.[a-zA-Z]/.test(text), `${file}: document`);
     assert.ok(!/\bfetch\(|XMLHttpRequest|WebSocket/.test(text), `${file}: network`);
   }
+});
+
+await test('ui/services.json binds a mock by service id; the reader reports spec diagnostics', async () => {
+  const text = JSON.stringify({
+    version: 1,
+    services: [
+      { id: 'demo.services.navigator', name: 'Navigator', cpp: { type: 'x', header: 'y' }, methods: [{ name: 'push', params: [], returns: 'void' }, { name: 'route', params: [], returns: 'int' }] },
+    ],
+  });
+  const read = parseServiceManifest(text);
+  assert.deepEqual(read.diagnostics, []);
+  assert.deepEqual(read.manifest, { interfaces: { 'demo.services.navigator': { methods: ['push', 'route'] } } });
+  const host = makeHost();
+  await host.load([{ path: 'mocks/navigator.mock.ts', text: NAVIGATOR, version: 1 }], read.manifest);
+  try {
+    assert.equal(host.statuses()[0].status, 'bound');
+  } finally {
+    host.dispose();
+  }
+  const codes = (value) => parseServiceManifest(value).diagnostics.map((d) => d.code);
+  assert.deepEqual(codes('{'), ['TESSERA_SVC_MANIFEST_SYNTAX']);
+  assert.equal(parseServiceManifest('{"version":2,"services":[]}').manifest, null);
+  assert.deepEqual(codes('{"version":2,"services":[]}'), ['TESSERA_SVC_MANIFEST_VERSION']);
+  const dup = { id: 'a.b', name: 'A', methods: [{ name: 'm' }, { name: 'm' }] };
+  assert.deepEqual(codes(JSON.stringify({ version: 1, services: [dup, { ...dup, methods: [] }] })), [
+    'TESSERA_SVC_MANIFEST_DUPLICATE',
+    'TESSERA_SVC_MANIFEST_DUPLICATE',
+  ]);
+  assert.deepEqual(codes(JSON.stringify({ version: 1, services: [{ id: 'a.b', name: 'A', methods: [], typo: 1 }] })), [
+    'TESSERA_SVC_MANIFEST_UNKNOWN_KEY',
+  ]);
 });
 
 finish('mock host');

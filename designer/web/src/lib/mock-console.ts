@@ -12,8 +12,9 @@
 // serves calls it is given (the dev hook below, and later the viewer's `mock.call`). It never sends a
 // response anywhere: the table it builds is what a future `mock.responses` carries.
 //
-// **The service manifest** (`ui/services.json`) has no spec yet, so `readServiceManifest` returns `null`
-// and every mock is `unbound`, which is exactly what spec section 5.1 says to do until it lands.
+// **The service manifest** is the project's `ui/services.json` (services-manifest-v1), read by
+// `mock/manifest.js` when the host loads; a project without the file leaves every mock `unbound`
+// (spec section 5.1). The dev door below can still inject one for the browser check.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ProjectFile } from "./project";
@@ -67,6 +68,8 @@ export interface MockConsole {
   traceStopped: string | null;
   enabled: boolean;
   manifest: ServiceManifest | null;
+  /** Problems reading `ui/services.json` (empty when absent or valid). */
+  manifestDiagnostics: MockDiagnostic[];
   reset: () => void;
   restart: (path: string) => void;
   setEnabled: (value: boolean) => void;
@@ -76,10 +79,6 @@ export interface MockConsole {
   downloadTrace: () => void;
 }
 
-/** `ui/services.json` has no spec (ADR-055 decision 9 (i)), so no project has a readable manifest. */
-export function readServiceManifest(): ServiceManifest | null {
-  return null;
-}
 
 // The host is typed loosely on purpose: it is plain JavaScript shared with the Node gates.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -127,13 +126,20 @@ export function useMockConsole(
   const [phase, setPhase] = useState<MockConsole["phase"]>("idle");
   const [failure, setFailure] = useState("");
   const [, setTick] = useState(0);
-  const [manifest, setManifest] = useState<ServiceManifest | null>(readServiceManifest);
+  // Set only by the development door: it wins over the project's file.
+  const [manifest, setManifest] = useState<ServiceManifest | null>(null);
+  const servicesFile = files.find((file) => file.kind === "services");
+  const servicesText = servicesFile ? textOf(servicesFile.path) : null;
+  const servicesRef = useRef(servicesText);
+  servicesRef.current = servicesText;
+  const [activeManifest, setActiveManifest] = useState<ServiceManifest | null>(null);
+  const [servicesDiagnostics, setServicesDiagnostics] = useState<MockDiagnostic[]>([]);
 
   const sources = files
     .filter((file) => file.kind === "mock")
     .map((file) => ({ path: file.path, text: textOf(file.path) }));
   // The effect's identity: the set of mock files and their text, compared by value.
-  const key = sources.map((source) => `${source.path}\u0000${source.text}`).join("\u0001") + `#${revision}`;
+  const key = sources.map((source) => `${source.path}\u0000${source.text}`).join("\u0001") + `#${revision}\u0002${servicesText ?? ""}`;
   const sourcesRef = useRef(sources);
   sourcesRef.current = sources;
   const versionRef = useRef(0);
@@ -158,10 +164,24 @@ export function useMockConsole(
         }
         versionRef.current += 1;
         const version = versionRef.current;
+        let effective = manifest;
+        if (effective === null && servicesRef.current !== null) {
+          const { parseServiceManifest } = await import("../../mock/manifest.js");
+          const read = parseServiceManifest(servicesRef.current);
+          effective = read.manifest;
+          if (!cancelled) {
+            setServicesDiagnostics(read.diagnostics as MockDiagnostic[]);
+          }
+        } else if (!cancelled) {
+          setServicesDiagnostics([]);
+        }
         await hostRef.current.load(
           sourcesRef.current.map((source) => ({ ...source, version })),
-          manifest,
+          effective,
         );
+        if (!cancelled) {
+          setActiveManifest(effective);
+        }
         if (!cancelled) {
           setFailure("");
           setPhase("ready");
@@ -232,7 +252,8 @@ export function useMockConsole(
     entries: trace === null ? [] : [...trace.entries],
     traceStopped: trace === null ? null : trace.stopped,
     enabled: host === null ? true : host.enabled,
-    manifest,
+    manifest: activeManifest,
+    manifestDiagnostics: servicesDiagnostics,
     reset: () => host?.reset(),
     restart: (path) => void host?.restart(path),
     setEnabled: (value) => host?.setEnabled(value),

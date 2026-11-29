@@ -324,7 +324,9 @@ view says so.
 
 Deviations and choices the spec left open:
 
-- Until `ui/services.json` has a spec, `readServiceManifest` returns `null` and every mock is `unbound` (section 5.1).
+- The manifest is the project's `ui/services.json` ([services-manifest-v1](services-manifest-v1.md)), read by
+  `designer/web/mock/manifest.js` (interfaces keyed by service `id`; syntax, version, duplicate and unknown-key
+  diagnostics shown in the console). A project without the file leaves every mock `unbound` (section 5.1).
   A development-only `window.__tesseraMock` (stripped from production builds) injects a manifest and calls for the
   browser check.
 - The call table's response state uses `default` for a response the mock handler produced and `edited` after a
