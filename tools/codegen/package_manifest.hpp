@@ -14,9 +14,9 @@
 // and the driver compares the two before anything is compiled.
 namespace tessera::compiler::codegen::cli::internal {
 
-// Checks every package entry that declares a `version` against its `tessera-package.json`, then
-// validates the add-on fields of every package manifest (add_on_load.hpp). Returns true when all
-// pass or none declares one. On a failure it reports one `tessera.json:1:1: TESSERA_PACKAGE_*`
+// Checks every package entry that declares a `version` against its `tessera-package.json`. The
+// add-on fields are read later by load_project_contributions (add_on_merge.hpp). Returns true when
+// all pass or none declares one. On a failure it reports one `tessera.json:1:1: TESSERA_PACKAGE_*`
 // message, sets exit code 1 and returns false. A package without a `version` is never checked, so a
 // plain local package needs no manifest.
 [[nodiscard]] bool check_package_versions(const ProjectIdentity& identity, Outcome& outcome);

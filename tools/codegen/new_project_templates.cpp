@@ -187,6 +187,19 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "set(APP_TSX ${CMAKE_CURRENT_SOURCE_DIR}/ui/App.tsx)\n";
     text += "file(MAKE_DIRECTORY ${GENERATED_DIR})\n";
     text += "\n";
+    text += "# Add-ons (ADR-082): a package of tessera.json whose tessera-package.json carries "
+            "native\n";
+    text += "# sources, shaders or assets is built in by cmake/TesseraAddOns.cmake. Without a "
+            "checkout\n";
+    text += "# (route A) the module is absent and no add-on resource is wired.\n";
+    text += "include(\"${TESSERA_SOURCE_DIR}/cmake/TesseraAddOns.cmake\" OPTIONAL)\n";
+    text += "set(ADD_ON_OUTPUTS \"\")\n";
+    text += "set(ADD_ON_INPUTS \"\")\n";
+    text += "if (COMMAND tessera_add_on_files)\n";
+    text += "    tessera_add_on_files(ADD_ON_OUTPUTS ADD_ON_INPUTS NAMESPACE " + options.ns +
+            " GENERATED_DIR ${GENERATED_DIR})\n";
+    text += "endif ()\n";
+    text += "\n";
     std::string outputs = "${GENERATED_DIR}/App.g.hpp";
     std::string sources;
     if (library) {
@@ -198,13 +211,14 @@ std::string cmake_lists(const Options& options, bool library) {
         }
     }
     text += "add_custom_command(\n";
-    text += "    OUTPUT " + outputs + "\n";
+    text += "    OUTPUT " + outputs + " ${ADD_ON_OUTPUTS}\n";
     text += "    COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${GENERATED_DIR}\n";
     text += "            --namespace " + options.ns +
             " --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}\n";
     text += library
-                ? "    DEPENDS tessera_codegen_cli ${APP_TSX} ${TESSERA_PACKAGES_DIR}/tessera-ui\n"
-                : "    DEPENDS tessera_codegen_cli ${APP_TSX}\n";
+                ? "    DEPENDS tessera_codegen_cli ${APP_TSX} ${TESSERA_PACKAGES_DIR}/tessera-ui "
+                  "${ADD_ON_INPUTS}\n"
+                : "    DEPENDS tessera_codegen_cli ${APP_TSX} ${ADD_ON_INPUTS}\n";
     text += "    COMMENT \"Generating App.g.hpp from ui/App.tsx\"\n";
     text += "    VERBATIM)\n";
     text += "\n";
@@ -221,6 +235,9 @@ std::string cmake_lists(const Options& options, bool library) {
     text += "    ${CMAKE_CURRENT_SOURCE_DIR}/src\n";
     text += "    ${GENERATED_DIR})\n";
     text += "target_compile_features(" + options.app_name + " PRIVATE cxx_std_23)\n";
+    text += "if (COMMAND tessera_apply_add_ons)\n";
+    text += "    tessera_apply_add_ons(" + options.app_name + ")\n";
+    text += "endif ()\n";
     text += "\n";
     text += "if (TARGET tessera_app_window)\n";
     text += "    target_link_libraries(" + options.app_name +

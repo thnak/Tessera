@@ -99,6 +99,12 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
@@ -2425,6 +2431,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
@@ -2485,12 +2497,43 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME codegen_catalog_cli
             COMMAND codegen_catalog_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
 
-        # Add-on fields of `tessera-package.json` through the driver (ADR-082 slice 1).
+        # Add-on fields of `tessera-package.json` through the driver (ADR-082 slices 1 and 6).
         add_executable(add_on_manifest_cli_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/add_on_manifest_cli_tests.cpp)
 
         add_test(NAME add_on_manifest_cli
             COMMAND add_on_manifest_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
+
+        # Add-on services and elements merged into the project registries (ADR-082 slice 3).
+        add_executable(add_on_merge_cli_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/add_on_merge_cli_tests.cpp)
+
+        add_test(NAME add_on_merge_cli
+            COMMAND add_on_merge_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
+
+        # Add-on stylesheets, assets, shaders and native paths merged and diagnosed (ADR-082
+        # slice 4).
+        add_executable(add_on_resources_cli_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/add_on_resources_cli_tests.cpp)
+
+        add_test(NAME add_on_resources_cli
+            COMMAND add_on_resources_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
+
+        # cmake/TesseraAddOns.cmake: an application configured with an add-on builds its native
+        # source, compiles its shader with glslc and embeds its assets (ADR-082 slice 4). Needs
+        # glslc; the fixture is a standalone project, so it does not touch this build tree.
+        find_program(TESSERA_ADD_ONS_GLSLC NAMES glslc
+            HINTS "$ENV{VULKAN_SDK}/Bin" "$ENV{VULKAN_SDK}/bin")
+        if (TESSERA_ADD_ONS_GLSLC)
+            add_test(NAME add_ons_cmake
+                COMMAND ${CMAKE_COMMAND}
+                    -DTESSERA_SOURCE_DIR=${PROJECT_SOURCE_DIR}
+                    -DBINARY_DIR=${CMAKE_CURRENT_BINARY_DIR}/add-ons-cmake
+                    -DGENERATOR=${CMAKE_GENERATOR}
+                    -DBUILD_TYPE=$<IF:$<CONFIG:>,Debug,$<CONFIG>>
+                    -DGLSLC=${TESSERA_ADD_ONS_GLSLC}
+                    -P ${PROJECT_SOURCE_DIR}/tests/cmake/add_ons/run.cmake)
+        endif ()
     endif ()
 
     # The demo target only exists on host builds (see the cross-compiling guard above).

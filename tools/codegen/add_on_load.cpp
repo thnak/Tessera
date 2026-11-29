@@ -4,6 +4,7 @@
 
 #include "add_on_load.hpp"
 #include "package_manifest.hpp"
+#include "tessera/extension/version.hpp"
 
 #include <filesystem>
 #include <system_error>
@@ -52,6 +53,23 @@ std::string missing_path(const std::filesystem::path& package_dir, const AddOnCo
 
 } // namespace
 
+std::string unmet_requirement(const LoadedAddOn& add_on, const SemVer& framework,
+                              const SemVer& extension_api) {
+    const std::pair<std::string_view, const std::optional<VersionRequirement>*> ranges[] = {
+        {"tessera", &add_on.manifest.requires_tessera},
+        {"extensionApi", &add_on.manifest.requires_extension_api}};
+    for (const auto& [key, range] : ranges) {
+        const SemVer& installed = key == "tessera" ? framework : extension_api;
+        if (range->has_value() && !satisfies(installed, **range)) {
+            return "package `" + add_on.package + "` requires `requires." + std::string(key) +
+                   "` " + format(**range) + " but " +
+                   (key == "tessera" ? "this compiler is " : "the Extension API is ") +
+                   format(installed);
+        }
+    }
+    return {};
+}
+
 bool load_add_on_manifests(const ProjectIdentity& identity, Outcome& outcome,
                            std::vector<LoadedAddOn>& out) {
     for (const PackageRootSpec& package : identity.packages) {
@@ -73,13 +91,22 @@ bool load_add_on_manifests(const ProjectIdentity& identity, Outcome& outcome,
                         "`" + path + "` names package `" + parsed->name +
                             "`, but tessera.json maps it as `" + package.name + "`");
         }
-        const std::string missing =
-            missing_path(identity.root / std::filesystem::path(package.root), parsed->contributes);
+        LoadedAddOn add_on{package.name, package.root, std::move(*parsed)};
+        const std::string unmet = unmet_requirement(
+            add_on,
+            SemVer{extension::kFrameworkVersionMajor, extension::kFrameworkVersionMinor,
+                   extension::kFrameworkVersionPatch},
+            SemVer{extension::kExtensionApiVersionMajor, extension::kExtensionApiVersionMinor, 0});
+        if (!unmet.empty()) {
+            return fail(outcome, "TESSERA_PACKAGE_REQUIRES", "`" + path + "`: " + unmet);
+        }
+        const std::string missing = missing_path(
+            identity.root / std::filesystem::path(package.root), add_on.manifest.contributes);
         if (!missing.empty()) {
             return fail(outcome, "TESSERA_PACKAGE_CONTRIBUTION_MISSING",
                         "`" + path + "`: `contributes." + missing + "` does not exist");
         }
-        out.push_back(LoadedAddOn{package.name, package.root, std::move(*parsed)});
+        out.push_back(std::move(add_on));
     }
     return true;
 }
