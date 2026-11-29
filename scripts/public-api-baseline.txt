@@ -461,6 +461,10 @@ header include/tessera/appfw/secret_store_fake.hpp
 class include/tessera/appfw/secret_store_fake.hpp tessera::appfw::FakeSecretBackend
 struct include/tessera/appfw/secret_store_fake.hpp tessera::appfw::FakeSecretCall
 
+header include/tessera/appfw/secret_store_secretservice.hpp
+class include/tessera/appfw/secret_store_secretservice.hpp tessera::appfw::SecretServiceBackend
+struct include/tessera/appfw/secret_store_secretservice.hpp tessera::appfw::SecretServiceConfig
+
 header include/tessera/appfw/secret_store_wincred.hpp
 class include/tessera/appfw/secret_store_wincred.hpp tessera::appfw::WinCredSecretBackend
 
@@ -2071,7 +2075,14 @@ function include/tessera/testing/expect.hpp tessera::testing::expect_eq
 function include/tessera/testing/expect.hpp tessera::testing::failures
 function include/tessera/testing/expect.hpp tessera::testing::note_case
 function include/tessera/testing/expect.hpp tessera::testing::print_value
+function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
+variable include/tessera/testing/expect.hpp tessera::testing::g_messages
+
+header include/tessera/testing/junit.hpp
+class include/tessera/testing/junit.hpp tessera::testing::JunitReport
+struct include/tessera/testing/junit.hpp tessera::testing::JunitCase
+function include/tessera/testing/junit.hpp tessera::testing::xml_escape
 
 header include/tessera/testing/test_app.hpp
 class include/tessera/testing/test_app.hpp tessera::appfw::FakeNet
@@ -2718,6 +2729,13 @@ function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::compute_pie_
 function include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::pie_slice_at
 constant include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::kPieTwoPi
 
+header include/tessera/ui/chart/chart_probe.hpp
+struct include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::ChartProbeHit
+struct include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::ChartValueRange
+function include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::fit_value_range
+function include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::pie_label_anchor
+function include/tessera/ui/chart/chart_probe.hpp tessera::ui::chart::probe_nearest_sample
+
 header include/tessera/ui/chart/chart_raster.hpp
 struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartColumnBand
 struct include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::ChartRasterQuad
@@ -3362,6 +3380,7 @@ struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::InlineStyleDeclar
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::StyleWrite
 alias include/tessera/ui/scene/node_metadata.hpp tessera::ui::BoundEventHandler
+constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaHrefBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaNameBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaPairs
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaValueBytes

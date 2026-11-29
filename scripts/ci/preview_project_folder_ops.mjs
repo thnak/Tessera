@@ -5,7 +5,15 @@
 //   node scripts/ci/preview_project_folder_ops.mjs
 import assert from 'node:assert/strict';
 
-import { filesUnder, planFolderDelete, planFolderMove } from '../../designer/web/project-folder-ops.js';
+import {
+  dropEmptyDirs,
+  filesUnder,
+  moveEmptyDirs,
+  planEmptyDirMove,
+  planFolderDelete,
+  planFolderMove,
+  planNewFolder,
+} from '../../designer/web/project-folder-ops.js';
 
 const files = [
   { path: 'tessera.json', editable: true },
@@ -48,5 +56,28 @@ const del = planFolderDelete(files, 'ui');
 check('a folder delete lists its files', del.ok && del.paths.join() === 'ui/App.tsx,ui/parts/Row.tsx');
 refused(planFolderDelete(files, 'gen'), /locked/, 'a folder with a locked file is not deleted');
 refused(planFolderDelete(files, 'zzz'), /not a folder/, 'a missing folder is refused');
+
+// --- empty folders (#963) ---------------------------------------------------------------------------
+const empties = ['docs/notes', 'later'];
+const made = planNewFolder(files, empties, 'ui/new/');
+check('a new folder is the confined path, trailing slash dropped', made.ok && made.path === 'ui/new');
+refused(planNewFolder(files, empties, '../x'), /\.\./, 'a new folder cannot escape the project');
+refused(planNewFolder(files, empties, 'ui'), /already exists/, 'a folder with files already exists');
+refused(planNewFolder(files, empties, 'later'), /already exists/, 'an empty folder already exists');
+refused(planNewFolder(files, empties, 'docs'), /already exists/, 'the parent of an empty folder already exists');
+refused(planNewFolder(files, empties, 'tessera.json'), /is a file/, 'a new folder cannot take a file path');
+refused(planNewFolder(files, empties, 'tessera.json/x'), /inside a file/, 'a new folder cannot sit inside a file');
+refused(planNewFolder(files, empties, 'a\\b'), /backslash/, 'a backslash path is refused');
+
+check('moving a folder carries nested empty folders', moveEmptyDirs(empties, 'docs', 'guide').join() === 'guide/notes,later');
+check('deleting a folder drops nested empty folders', dropEmptyDirs(empties, 'docs').join() === 'later');
+
+const emptyMove = planEmptyDirMove(files, empties, 'later', 'soon');
+check('an empty folder can be renamed', emptyMove.ok && emptyMove.emptyDirs.join() === 'docs/notes,soon');
+check('a parent of an empty folder renames with it', planEmptyDirMove(files, empties, 'docs', 'guide').emptyDirs.join() === 'guide/notes,later');
+refused(planEmptyDirMove(files, empties, 'later', 'ui'), /already exists/, 'an empty folder cannot be renamed onto a folder');
+refused(planEmptyDirMove(files, empties, 'later', 'tessera.json'), /is a file/, 'an empty folder cannot be renamed onto a file');
+refused(planEmptyDirMove(files, empties, 'docs', 'docs/notes/x'), /into itself/, 'an empty folder cannot move into itself');
+refused(planEmptyDirMove(files, empties, 'ui', 'x'), /not a folder/, 'a folder with files is not an empty folder');
 
 console.log('preview_project_folder_ops: ' + checks + ' checks passed');

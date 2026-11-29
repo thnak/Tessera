@@ -25,6 +25,7 @@ int run_service_tests();
 int run_relayout_tests();
 int run_layout_tests();
 int run_format_tests();
+int run_data_tests();
 
 } // namespace i18n_test
 
@@ -35,6 +36,8 @@ int main() {
     const int relayout = i18n_test::run_relayout_tests();
     const int layout = i18n_test::run_layout_tests();
     const int format = i18n_test::run_format_tests();
+    const int data = i18n_test::run_data_tests();
+    (void)data;
     (void)locale;
     (void)catalog;
     (void)service;

@@ -153,9 +153,14 @@ export function seedProject(): ProjectFile[] {
   return SEED.map((entry) => projectFile(entry.path, entry.text));
 }
 
-/** The directories of a project, derived from its file paths (a zip carries no empty directory). */
-function directoriesOf(files: readonly ProjectFile[]): string[] {
+/** The directories of a project, derived from its file paths (a zip carries no empty directory), plus the session's empty folders. */
+function directoriesOf(files: readonly ProjectFile[], emptyDirs: readonly string[] = []): string[] {
   const dirs = new Set<string>();
+  for (const empty of emptyDirs) {
+    for (let dir = empty; dir !== ""; dir = parentOf(dir)) {
+      dirs.add(dir);
+    }
+  }
   for (const file of files) {
     let dir = parentOf(file.path);
     while (dir !== "") {
@@ -226,8 +231,9 @@ function childrenOf(
 export function treeRows(
   files: readonly ProjectFile[],
   collapsed: ReadonlySet<string> = new Set(),
+  emptyDirs: readonly string[] = [],
 ): TreeRow[] {
-  const dirs = directoriesOf(files);
+  const dirs = directoriesOf(files, emptyDirs);
   const rows: TreeRow[] = [];
   const walk = (dir: string, depth: number): void => {
     for (const row of childrenOf(dir, dirs, files, collapsed)) {

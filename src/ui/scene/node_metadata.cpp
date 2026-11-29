@@ -175,7 +175,8 @@ bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
     if (bounded_name.empty()) {
         return false;
     }
-    const std::string_view bounded_value = bounded_view(value, kMaxAriaValueBytes);
+    const std::string_view bounded_value =
+        bounded_view(value, bounded_name == "aria-href" ? kMaxAriaHrefBytes : kMaxAriaValueBytes);
     if (!aria_) {
         aria_ = std::make_unique<AriaTable>();
     }

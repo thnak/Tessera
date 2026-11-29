@@ -19,9 +19,11 @@
 
 #include <concepts>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <vector>
 
 namespace tessera::testing {
 
@@ -29,11 +31,22 @@ namespace tessera::testing {
 // variable without an out-of-line definition the linker would have to deduplicate.
 inline int g_failures = 0;
 
+// Every failure message in order, kept so a report writer (`junit.hpp`) can attribute messages to
+// the case that produced them. Test-only and unbounded on purpose: a binary that fails thousands of
+// assertions has a bigger problem than this vector.
+inline std::vector<std::string> g_messages;
+
+// Prints, counts and records one failure. The single place a failure is born.
+inline void report_failure(const std::string& text) {
+    std::cerr << "FAIL: " << text << "\n";
+    ++g_failures;
+    g_messages.push_back(text);
+}
+
 // Records a failure and returns false, so a caller can write `return expect(...)`.
 inline bool expect(bool condition, std::string_view message) {
     if (!condition) {
-        std::cerr << "FAIL: " << message << "\n";
-        ++g_failures;
+        report_failure(std::string(message));
     }
     return condition;
 }
@@ -61,12 +74,12 @@ bool expect_eq(const Actual& actual, const Expected& expected, std::string_view 
     if (actual == expected) {
         return true;
     }
-    std::cerr << "FAIL: " << what << "\n  expected: ";
-    print_value(std::cerr, expected);
-    std::cerr << "\n  actual:   ";
-    print_value(std::cerr, actual);
-    std::cerr << "\n";
-    ++g_failures;
+    std::ostringstream text;
+    text << what << "\n  expected: ";
+    print_value(text, expected);
+    text << "\n  actual:   ";
+    print_value(text, actual);
+    report_failure(text.str());
     return false;
 }
 

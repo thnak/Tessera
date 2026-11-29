@@ -67,7 +67,9 @@ library (Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio, Button) ins
 the gitignored `packages/` from `-DTESSERA_SOURCE_DIR` (or `-DTESSERA_PACKAGES_DIR` for an SDK),
 because a package root is project-relative. `main.cpp` loads the library sheets and the Instrument
 theme from there, so run the app from the project root. The `new_project_compile` test scaffolds it
-and runs the codegen CLI over it.
+and runs the codegen CLI over it; the Linux workflow's `new-project-capture` job
+(`scripts/ci/new_project_capture.py`, #1071) goes on to configure it with `-DTESSERA_SOURCE_DIR`,
+build it, run `--capture` on lavapipe and compare `tests/golden/new_project/settings.png`.
 
 It writes 12 files: `tessera.json`, `CMakeLists.txt`, `CMakePresets.json`, `.clang-format`,
 `.gitignore`, `README.md`, `ui/App.tsx`, `ui/app.css`, `ui/elements.json`, `src/main.cpp`,

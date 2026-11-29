@@ -228,8 +228,11 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (!base.error.empty()) {
             return base;
         }
-        const std::string text =
-            "(" + base.text + ".has_value() ? " + base.text + "->" + expr.id + " : std::nullopt)";
+        // The result is `std::optional<field>` whether the member is itself optional or not:
+        // CTAD wraps a plain member and leaves an optional one as it is.
+        const std::string field = base.text + "->" + expr.id;
+        const std::string text = "(" + base.text + ".has_value() ? std::optional(" + field +
+                                 ") : decltype(std::optional(" + field + "))())";
         return ExprEmission{text, {}};
     }
     case ir::ExprKind::Coalesce: {

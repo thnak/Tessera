@@ -19,7 +19,6 @@ import {
   SEED_ENTRY,
   fileAt,
   acceptNewFile,
-  projectFile,
   seedProject,
   treeRows,
   type ProjectFile,
@@ -28,7 +27,7 @@ import {
 import { bootProject } from "./page-boot";
 import { closeTabIn, openPreview, pinTab as pinIn } from "./lib/editor-tabs";
 import { entryOf, type EntryResult } from "./lib/project-snapshot";
-import { planFolderDelete, planFolderMove } from "../project-folder-ops.js";
+import { byPath, useDirOps } from "./page-workspace-dirs";
 import { activeAfterClose, joinGroups, moveTab as moveGroupTab, settle, splitActive } from "../editor-groups.js";
 
 /** The shape of the left column and the middle column, as React state. */
@@ -49,6 +48,8 @@ export interface WorkspaceState {
   selected: string;
   /** The directories whose children are hidden. */
   collapsed: string[];
+  /** Folders made with New folder that hold no file yet; session only, never written or zipped (#963). */
+  emptyDirs: string[];
   /** The files whose buffer differs from the project's copy, plus every file created since the last save. */
   dirty: string[];
   /** Files created in the page that do not exist on disk yet. */
@@ -110,6 +111,8 @@ export interface Workspace {
   renameFile: (from: string, to: string) => string | null;
   /** Removes a file from the project; the copy on disk goes at the next Save. */
   deleteFile: (path: string) => void;
+  /** Adds an empty folder to the tree (session only); returns why it was refused, or `null`. */
+  createDir: (path: string) => string | null;
   /** Moves every file under directory `from` to `to`; returns why it was refused, or `null`. */
   renameDir: (from: string, to: string) => string | null;
   /** Removes every file under a directory (the folder keeps them until Save); returns why not, or `null`. */
@@ -132,6 +135,7 @@ export function initialWorkspace(files: ProjectFile[] = seedProject()): Workspac
     sideActive: "",
     selected: path,
     collapsed: [],
+    emptyDirs: [],
     dirty: [],
     added: [],
     removed: [],
@@ -169,7 +173,7 @@ export function useWorkspace(): Workspace {
     [state.files],
   );
 
-  const rows = useMemo(() => treeRows(state.files, new Set(state.collapsed)), [state.files, state.collapsed]);
+  const rows = useMemo(() => treeRows(state.files, new Set(state.collapsed), state.emptyDirs), [state.files, state.collapsed, state.emptyDirs]);
   const entry = useMemo(() => entryOf(state.files, textOf), [state.files, state.dirty, textOf]);
 
   const selectRow = useCallback((row: TreeRow) => {
@@ -406,64 +410,7 @@ export function useWorkspace(): Workspace {
     [deleteFile],
   );
 
-  const renameDir = useCallback((from: string, to: string): string | null => {
-    const current = stateRef.current;
-    const plan = planFolderMove(current.files, from, to);
-    if (!plan.ok) {
-      return plan.reason;
-    }
-    const byOld = new Map(plan.moves.map((move) => [move.from, move.to]));
-    const moved = plan.moves.map((move) => {
-      const source = fileAt(current.files, move.from) as ProjectFile;
-      const text = buffers.current.get(move.from) ?? source.text;
-      return { move, text, file: { ...projectFile(move.to, text), text } };
-    });
-    for (const { move, text } of moved) {
-      const original = fileAt(current.files, move.from) as ProjectFile;
-      if (!current.added.includes(move.from) && !removedTexts.current.has(move.from)) {
-        removedTexts.current.set(move.from, original.text);
-      }
-      buffers.current.delete(move.from);
-      buffers.current.set(move.to, text);
-    }
-    const renamed = (path: string): string => byOld.get(path) ?? path;
-    setState((previous) => {
-      const gone = (path: string): boolean => byOld.has(path);
-      const wasAdded = (path: string): boolean => previous.added.includes(path);
-      const open = previous.open.map(renamed);
-      return {
-        ...previous,
-        files: [...previous.files.filter((file) => !gone(file.path)), ...moved.map((entry) => entry.file)].sort(byPath),
-        open,
-        preview: previous.preview === null ? null : renamed(previous.preview),
-        active: renamed(previous.active),
-        side: previous.side.map(renamed),
-        selected: byOld.has(previous.selected) ? renamed(previous.selected) : previous.selected === from ? to : previous.selected,
-        collapsed: previous.collapsed.map((dir) => (dir === from || dir.startsWith(`${from}/`) ? to + dir.slice(from.length) : dir)),
-        dirty: [...previous.dirty.filter((path) => !gone(path)), ...moved.map((entry) => entry.move.to)],
-        added: [...previous.added.filter((path) => !gone(path)), ...moved.map((entry) => entry.move.to)],
-        removed: [
-          ...previous.removed.filter((path) => !moved.some((entry) => entry.move.to === path)),
-          ...moved.map((entry) => entry.move.from).filter((path) => !wasAdded(path) && !previous.removed.includes(path)),
-        ],
-      };
-    });
-    return null;
-  }, []);
-
-  const deleteDir = useCallback(
-    (path: string): string | null => {
-      const plan = planFolderDelete(stateRef.current.files, path);
-      if (!plan.ok) {
-        return plan.reason;
-      }
-      for (const file of plan.paths) {
-        deleteFile(file);
-      }
-      return null;
-    },
-    [deleteFile],
-  );
+  const { createDir, renameDir, deleteDir } = useDirOps({ stateRef, setState, buffers, removedTexts, deleteFile });
 
   return {
     state,
@@ -488,12 +435,9 @@ export function useWorkspace(): Workspace {
     createFile,
     renameFile,
     deleteFile,
+    createDir,
     renameDir,
     deleteDir,
     removedTexts: () => removedTexts.current,
   };
-}
-
-function byPath(left: ProjectFile, right: ProjectFile): number {
-  return left.path < right.path ? -1 : left.path > right.path ? 1 : 0;
 }

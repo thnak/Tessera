@@ -20,9 +20,10 @@ public:
     [[nodiscard]] std::string_view name() const noexcept override {
         return "windows-credential-manager";
     }
-    [[nodiscard]] bool available() noexcept override {
-        return true;
-    }
+    // A non-prompting probe: a read of an absent probe entry. A service account or CI logon with
+    // no loaded profile or vault fails it with `ERROR_NO_SUCH_LOGON_SESSION`/access denied, which
+    // is "no keystore here" (Unavailable, never a fallback); "not found" means the vault works.
+    [[nodiscard]] bool available() noexcept override;
     // CRED_MAX_CREDENTIAL_BLOB_SIZE. A larger secret needs the wrapped-key form (ADR-078).
     [[nodiscard]] std::size_t max_value_bytes() const noexcept override {
         return 2560;

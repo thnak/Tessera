@@ -34,7 +34,7 @@ void usage(const char* program) {
         "  --out <file>       write the token set here (default: standard output)\n"
         "  --prefix <id>      theme id prefix (default: instrument), giving <prefix>-light,\n"
         "                     <prefix>-dark and <prefix>-high-contrast\n"
-        "  --version <semver> theme version stamped on every theme (default: 1.0.0; empty skips)\n"
+        "  --version <semver> theme version stamped on every theme (default: 1.1.0; empty skips)\n"
         "  --no-accent-scale  omit the --accent-50 ... --accent-950 tonal steps\n"
         "  --check <file>     lint an existing token set instead of generating one: every text\n"
         "                     and indicator pair against the WCAG 2.2 AA floors, exit 1 on a miss\n"
@@ -48,7 +48,7 @@ struct Arguments {
     std::string seed;
     std::string out;
     std::string prefix = "instrument";
-    std::string version = "1.0.0";
+    std::string version = "1.1.0";
     std::string check;
     bool include_accent_scale = true;
     bool quiet = false;

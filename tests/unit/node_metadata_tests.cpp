@@ -139,6 +139,10 @@ void test_aria_pairs() {
     node.set_aria("aria-long", long_value);
     check(node.aria_attributes()[1].value.size() == ui::Node::kMaxAriaValueBytes,
           "aria values are truncated to the value cap");
+    std::string long_href = long_text(ui::kMaxAriaHrefBytes + 4);
+    node.set_aria("aria-href", long_href);
+    check(node.aria_attributes()[2].value.size() == ui::kMaxAriaHrefBytes,
+          "aria-href keeps the longer URL cap");
 }
 
 } // namespace

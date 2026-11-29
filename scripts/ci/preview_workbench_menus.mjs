@@ -73,7 +73,7 @@ await test('menus.json: every control of the spec mapping (section 4.1) has a ho
     }
   });
   for (const command of [
-    'file.openFolder', 'file.openZip', 'file.openRecent', 'file.samples', 'file.newFile', 'file.renameFile', 'file.deleteFile',
+    'file.openFolder', 'file.openZip', 'file.openRecent', 'file.samples', 'file.newFile', 'file.newFolder', 'file.renameFile', 'file.deleteFile',
     'file.save', 'file.download', 'run.restart', 'run.togglePicker', 'run.toggleInspector', 'run.inputScript',
     'run.component', 'device.profile', 'device.setSkin', 'device.setViewport', 'device.setCustomSize', 'device.setDpr',
     'device.setFold', 'device.toggleKeepState', 'view.setTheme', 'view.palette',
@@ -98,14 +98,14 @@ await test('build: reserved items are hidden; separators fall between groups onl
   const { registry } = bootRegistry();
   const bar = buildMenuBar(MENUS, { registry, providers });
   const file = bar.find((menu) => menu.id === 'file');
-  assert.deepEqual(labelsOf(file.items), ['Open Folder...', 'Open Zip...', 'Open Recent', 'Open Sample...', 'New File', 'Save', 'Download Project (.zip)', 'Rename File...', 'Delete File']);
+  assert.deepEqual(labelsOf(file.items), ['Open Folder...', 'Open Zip...', 'Open Recent', 'Open Sample...', 'New File', 'New Folder', 'Save', 'Download Project (.zip)', 'Rename File...', 'Delete File']);
   for (const menu of bar) {
     const kinds = menu.items.map((item) => item.kind);
     assert.notEqual(kinds[0], 'separator', menu.id);
     assert.notEqual(kinds.at(-1), 'separator', menu.id);
     kinds.forEach((kind, index) => assert.ok(!(kind === 'separator' && kinds[index + 1] === 'separator'), `${menu.id} doubled separator`));
   }
-  assert.deepEqual(file.items.map((item) => item.kind), ['item', 'item', 'submenu', 'item', 'separator', 'item', 'item', 'item', 'separator', 'item', 'item']);
+  assert.deepEqual(file.items.map((item) => item.kind), ['item', 'item', 'submenu', 'item', 'separator', 'item', 'item', 'item', 'item', 'separator', 'item', 'item']);
   const view = bar.find((menu) => menu.id === 'view');
   assert.ok(labelsOf(view.items).includes('Problems'), 'Problems is live now (the panel exists)');
   assert.ok(!labelsOf(view.items).includes('Source Control'), 'a reserved panel stays hidden');

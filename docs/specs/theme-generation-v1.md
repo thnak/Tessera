@@ -159,7 +159,41 @@ The token names the generator defines, beyond the static design tokens:
 | Accent | `--accent`, `--on-accent`, `--accent-50` … `--accent-950` |
 | Status | `--danger`, `--on-danger`, `--success`, `--on-success`, `--warning`, `--on-warning` |
 | Focus | `--focus-ring` |
+| Derived roles (section 6.1) | `--{accent,danger,success,warning}-{hover,pressed}`, `--surface-{hover,pressed,selected}`, `--{accent,danger,success,warning}-subtle` and `--on-<role>-subtle`, `--data-1` ... `--data-8` |
 | Chrome | `--window-background`, `--window-foreground` (follow `--surface`/`--on-surface`) |
+
+### 6.1 Derived roles (issue #618)
+
+Solved after the primary roles from the same table (`src/ui/style/theme_generate_roles.cpp`), so each
+clears its floor on its own. They answer the gaps the reference mock found: hover and pressed were an
+opacity change, invisible on a primary or danger button and in high contrast; there was no tinted status
+background, no selected-row color and no data palette.
+
+| Role | Rule | Floor (normal / high contrast) |
+|---|---|---|
+| `--<fill>-hover`, `--<fill>-pressed` | The fill moved 0.04 and 0.08 of OKLCH lightness **away from its ink** (a white-ink fill darkens, a black-ink fill lightens), chroma and hue kept. That direction only raises the ink and surface contrast, so a state never trades one floor for another | ink 4.5:1 / 7:1; non-text 3:1 / 4.5:1 on every surface |
+| `--surface-hover`, `--surface-pressed` | Neutral, 0.05 and 0.10 of lightness from `--surface` toward the page ink | `--on-surface` 4.5:1 / 7:1 |
+| `--surface-selected` | The accent hue at chroma 0.05, 0.10 of lightness from `--surface` | `--on-surface` 4.5:1 / 7:1 |
+| `--<role>-subtle` | The role's hue at chroma 0.035, 0.05 of lightness from `--surface`: a tinted background for a banner, badge or chip | `--on-surface` 4.5:1 / 7:1 |
+| `--on-<role>-subtle` | The role's hue solved for the text on its subtle background | 4.5:1 / 7:1 |
+| `--data-1` ... `--data-8` | Eight categorical hues (blue, orange, green, magenta, cyan, yellow, violet, red) at chroma 0.12 and the status lightness of the variant; the accent scale is the sequential ramp | non-text 3:1 / 4.5:1 on every surface (SC 1.4.11, graphical objects) |
+
+`--on-surface-muted` is **not** promised on the neutral state surfaces. Disabled is not a color role: it is
+the `--opacity-disabled` token (0.4, 0.5 in high contrast) over the control's normal colors, and WCAG
+exempts inactive components from the contrast floors.
+The focus ring is the `--focus-ring` color at `--focus-ring-width` with `--focus-ring-offset` of surface
+showing between it and the control, so the 3:1 pair is the ring against the surface, not against a primary
+fill (the old 1.00:1 case was a ring drawn flush on an accent fill).
+
+The static tokens grew with the same issue: spacing steps `--space-0-5` (2px), `--space-5` (20px),
+`--space-10` (40px) and `--space-12` (48px); `--radius-xl`; `--font-weight-{regular,semibold,bold}`
+(400, 600, 700: the Plex Sans faces the font pack ships; `--font-mono` is Plex Mono, shipped since the pack of
+#280); `--font-size-{kpi,display}` with line heights; `--motion-easing-{standard,decelerate,accelerate}`;
+`--shadow-raised-{y,blur,color}` and `--backdrop-color`; `--focus-ring-{width,offset}`;
+`--opacity-disabled`; and size tokens `--size-{icon-sm,icon-md,icon-lg,checkbox,switch-width,switch-height,
+switch-thumb,slider-track,slider-thumb,app-bar,sidebar,status-bar}`. The size tokens equal the values the
+component CSS hardcodes today, so adopting them is a no-op render. The theme version is 1.1.0 (a minor bump:
+new tokens, no changed visual).
 
 ## 7. CLI
 
@@ -205,7 +239,10 @@ forward arguments unchanged, the same shape as `tessera icons add`.
   invalid seed and an invalid prefix exit non-zero, and the shipped `instrument.theme.json` passes
   the lint.
 - `tests/unit/instrument_theme_tests.cpp` and `tests/unit/theme_version_tests.cpp` still cover the
-  hand-maintained shipped asset; generated assets use the same checker.
+  hand-maintained shipped asset; generated assets use the same checker. The shipped asset's derived roles
+  (section 6.1) were solved with the generator's rules from its hand-chosen colors and are linted by
+  `tessera theme --check`; `theme_generate` also asserts every state differs from its fill, pressed is
+  further than hover, and the data palette keeps every pair at least 0.05 apart in OKLab (the high-contrast variant is the tight one: dark orange, yellow and red sit close at its low lightness, so a chart must not carry meaning by color alone, SC 1.4.1).
 
 ### 9.1 The Studio token editor
 
@@ -228,6 +265,10 @@ edited asset in the running preview is still open in #1017.
 - The static design tokens (`--space-*`, `--radius-*`, typography, motion) are emitted from a table
   in `theme_generate_tokens.cpp` rather than derived from the seed. Density is the obvious next
   axis (ADR-032 stage 2), and it belongs to a redesign of that table, not to this generator.
+- A tactile (material) look is not an Instrument token set: ADR-064 made Instrument the flat demo theme and
+  the tactile mock an optional second theme, so gradient pairs, raised and recessed shadow recipes, lip
+  highlights and the app-shell part tokens wait for that theme (issue #618 item 1) and for engine support
+  for several background layers (#614).
 - The high-contrast variant is light-on-white only. A dark high-contrast variant is a new
   `ThemeVariantSpec`, which the API already accepts; whether the design wants one is a design
   decision, not an implementation one.

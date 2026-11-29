@@ -7,6 +7,7 @@
 add_library(tessera_chart STATIC
     chart_decimate.cpp
     chart_pie.cpp
+    chart_probe.cpp
     chart_raster.cpp
     chart_surface.cpp
     line_chart.cpp
@@ -45,6 +46,11 @@ if (TESSERA_BUILD_TESTS)
     add_executable(chart_pie_tests ${PROJECT_SOURCE_DIR}/tests/unit/chart_pie_tests.cpp)
     target_link_libraries(chart_pie_tests PRIVATE tessera_chart)
     add_test(NAME chart_pie COMMAND chart_pie_tests)
+
+    # Probing (#1128): nearest sample, pie label anchor, auto-fit y.
+    add_executable(chart_probe_tests ${PROJECT_SOURCE_DIR}/tests/unit/chart_probe_tests.cpp)
+    target_link_libraries(chart_probe_tests PRIVATE tessera_chart)
+    add_test(NAME chart_probe COMMAND chart_probe_tests)
 
     # ChartSurface (#1082): band uploads, invalidation, device-loss recreation, accessibility.
     add_executable(chart_surface_tests

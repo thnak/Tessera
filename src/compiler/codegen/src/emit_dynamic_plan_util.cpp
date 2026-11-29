@@ -37,6 +37,13 @@ std::optional<std::string> declared_field_type(const ir::Component& component,
             return state.type;
         }
     }
+    // A service observable (#1138) reads through its generated `obs_<name>_value()` accessor, so
+    // it is a list source like a state cell; its manifest type is the `list<T>`.
+    for (const ir::Observable& observable : component.observables) {
+        if (observable.id == ref_id) {
+            return observable.type;
+        }
+    }
     if (starts_with(ref_id, "prop::")) {
         const std::string_view name = ref_id.substr(6);
         for (const ir::Prop& prop : component.props) {

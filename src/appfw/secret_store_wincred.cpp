@@ -49,6 +49,16 @@ std::unexpected<SecretError> from_last_error(std::string_view step) {
 
 } // namespace
 
+bool WinCredSecretBackend::available() noexcept {
+    PCREDENTIALW cred = nullptr;
+    if (CredReadW(L"tessera:probe/availability", CRED_TYPE_GENERIC, 0, &cred)) {
+        CredFree(cred);
+        return true;
+    }
+    const DWORD code = GetLastError();
+    return code == ERROR_NOT_FOUND;
+}
+
 std::expected<SecretBytes, SecretError> WinCredSecretBackend::get(const SecretKey& key) {
     const std::wstring target = target_name(key);
     PCREDENTIALW cred = nullptr;

@@ -328,6 +328,48 @@ await waitNote(/deleted 1 file/);
 check('Save creates the new file and deletes the removed one', (await onDisk('ui/Renamed.tsx')) && !(await onDisk('styles/app.css')) && !(await onDisk('ui/Extra.tsx')));
 check('nothing is left unsaved after Save', (await page.locator('.tree-dirty').count()) === 0);
 
+// Folder operations (#391, #963): an empty folder is session only, a folder with files renames and deletes
+// as a set. Everything made here is removed again, so the later steps see the project as it was.
+const row = (path) => page.locator(`.tree-row[data-path="${path}"]`);
+promptAnswer = 'scratch/empty';
+await command('file.newFolder');
+await row('scratch/empty').waitFor();
+check('New folder shows an empty folder (and its parent) in the tree', (await row('scratch').count()) === 1);
+check('an empty folder is not written to disk', !(await page.evaluate(async () => {
+  try {
+    await (await (await navigator.storage.getDirectory()).getDirectoryHandle('proj')).getDirectoryHandle('scratch');
+    return true;
+  } catch {
+    return false;
+  }
+})));
+promptAnswer = 'ui';
+await command('file.newFolder');
+await waitNote(/already exists/);
+check('a folder that exists is refused as a new folder', true);
+await row('scratch/empty').click();
+promptAnswer = 'scratch/renamed';
+await command('file.renameFile');
+await row('scratch/renamed').waitFor();
+check('an empty folder renames', (await row('scratch/empty').count()) === 0);
+promptAnswer = 'scratch/renamed/One.css';
+await command('file.newFile');
+await row('scratch/renamed/One.css').waitFor();
+await row('scratch').click();
+promptAnswer = 'scratch2';
+await command('file.renameFile');
+await row('scratch2/renamed/One.css').waitFor();
+check('a folder rename moves every file under it', (await row('scratch/renamed/One.css').count()) === 0);
+await row('scratch2').click();
+confirmAnswer = false;
+await command('file.deleteFile');
+check('declining the folder delete keeps it', (await row('scratch2/renamed/One.css').count()) === 1);
+confirmAnswer = true;
+await command('file.deleteFile');
+await page.waitForFunction(() => document.querySelector('.tree-row[data-path="scratch2"]') === null);
+check('a folder delete removes the folder and its files', (await row('scratch2/renamed').count()) === 0);
+check('nothing of the scratch folder reaches the disk', !(await onDisk('scratch2/renamed/One.css')));
+
 // --- 7. the last folder is remembered and offered back --------------------------------------------
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => window.__tesseraWorkbench?.context()['project.hasRecent'] === true);

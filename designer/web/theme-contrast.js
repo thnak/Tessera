@@ -30,6 +30,19 @@ export const CONTRAST_PAIRS = Object.freeze([
   ['--on-success', '--success', 'text'],
   ['--on-warning', '--warning', 'text'],
   ['--window-foreground', '--window-background', 'text'],
+  // Roles derived from the primary ones (#618): state fills, neutral state surfaces, subtle backgrounds, data.
+  ...['accent', 'danger', 'success', 'warning'].flatMap((role) =>
+    ['hover', 'pressed'].flatMap((state) => [
+      [`--on-${role}`, `--${role}-${state}`, 'text'],
+      ...SURFACES.map((surface) => [`--${role}-${state}`, surface, 'nontext']),
+    ]),
+  ),
+  ...['--surface-hover', '--surface-pressed', '--surface-selected'].map((bg) => ['--on-surface', bg, 'text']),
+  ...['accent', 'danger', 'success', 'warning'].flatMap((role) => [
+    ['--on-surface', `--${role}-subtle`, 'text'],
+    [`--on-${role}-subtle`, `--${role}-subtle`, 'text'],
+  ]),
+  ...[1, 2, 3, 4, 5, 6, 7, 8].flatMap((n) => SURFACES.map((surface) => [`--data-${n}`, surface, 'nontext'])),
 ]);
 
 /** The minimum ratio a role must clear in a variant. */

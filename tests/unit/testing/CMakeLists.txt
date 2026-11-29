@@ -77,3 +77,13 @@ add_test(NAME testing_isolated
     COMMAND ${CMAKE_COMMAND}
             -DSOURCE_DIR=${PROJECT_SOURCE_DIR}
             -P ${CMAKE_CURRENT_LIST_DIR}/check_isolated.cmake)
+
+# The JUnit XML writer (issue #839): well-formed escaped output, per-case failure attribution,
+# deterministic bytes. Header-only, so it links only the kit.
+add_executable(testing_junit_tests
+    junit_tests.cpp)
+
+target_link_libraries(testing_junit_tests PRIVATE
+    tessera_testing)
+
+add_test(NAME testing_junit COMMAND testing_junit_tests)

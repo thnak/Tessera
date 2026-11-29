@@ -18,6 +18,7 @@ namespace tessera::compiler::codegen::internal {
 // record member.
 std::string_view record_member_type(std::span<const ir::RecordType> records,
                                     std::string_view type_name, std::string_view name);
+std::string_view declared_ir_type(const ir::Component& component, std::string_view id);
 
 namespace {
 
@@ -56,6 +57,65 @@ std::optional<TextValueType> local_text_type(const LocalBindings& locals, std::s
         rest = rest.substr(next + 1);
     }
     return text_value_type(type);
+}
+
+std::string_view unwrap_optional(std::string_view type) {
+    constexpr std::string_view kPrefix = "optional<";
+    if (type.size() > kPrefix.size() && type.substr(0, kPrefix.size()) == kPrefix &&
+        type.back() == '>') {
+        return type.substr(kPrefix.size(), type.size() - kPrefix.size() - 1);
+    }
+    return type;
+}
+
+// Walks `rest` (a dotted member path) from record type `type`; empty when a step is unknown.
+std::string_view walk_members(std::span<const ir::RecordType> records, std::string_view type,
+                              std::string_view rest) {
+    while (!rest.empty() && !type.empty()) {
+        const std::size_t next = rest.find('.');
+        const std::string_view name = next == std::string_view::npos ? rest : rest.substr(0, next);
+        type = record_member_type(records, unwrap_optional(type), name);
+        rest = next == std::string_view::npos ? std::string_view{} : rest.substr(next + 1);
+    }
+    return type;
+}
+
+// The declared IR type of a reference or an `a?.b` chain, optional wrappers kept (so a caller
+// can tell `optional<string>` from `string`), or an empty view when it has none.
+std::string_view expr_ir_type(const ir::Expr& expr, const ir::Component& component,
+                              std::span<const ir::RecordType> records,
+                              const LocalBindings& locals) {
+    if (expr.kind == ir::ExprKind::OptionalField) {
+        if (expr.operands.size() != 1 || !expr.operands[0]) {
+            return {};
+        }
+        const std::string_view base = expr_ir_type(*expr.operands[0], component, records, locals);
+        return base.empty() ? std::string_view{} : walk_members(records, base, expr.id);
+    }
+    if (expr.kind != ir::ExprKind::Ref) {
+        return {};
+    }
+    const std::string_view id = expr.id;
+    if (const LocalBinding* local = find_local(locals, id)) {
+        return local->ir_type;
+    }
+    const std::size_t dot = id.find('.');
+    if (dot != std::string_view::npos) {
+        if (const LocalBinding* local = find_local(locals, id.substr(0, dot))) {
+            return walk_members(records, local->ir_type, id.substr(dot + 1));
+        }
+    }
+    if (const std::string_view type = declared_ir_type(component, id); !type.empty()) {
+        return type;
+    }
+    for (std::size_t cut = id.rfind('.'); cut != std::string_view::npos;
+         cut = cut == 0 ? std::string_view::npos : id.rfind('.', cut - 1)) {
+        if (const std::string_view base = declared_ir_type(component, id.substr(0, cut));
+            !base.empty()) {
+            return walk_members(records, base, id.substr(cut + 1));
+        }
+    }
+    return {};
 }
 
 std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Component& component,
@@ -149,11 +209,15 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
         // A record value has no printable text form either (section 4.3: a value position only).
         return std::nullopt;
     case ir::ExprKind::OptionalField:
+        // ADR-066 item 1 (#1139): printable as the field's type; an absent base prints as the
+        // type's zero value (emit_value_ops wraps it in `value_or`).
+        return text_value_type(unwrap_optional(expr_ir_type(expr, component, records, locals)));
     case ir::ExprKind::Coalesce:
-        // ADR-066 item 1: `a?.b` and `a ?? b` are printable when their result is, which is the
-        // fallback's type for a coalesce and the field's for an optional access. Neither is
-        // inferable here without the record table, so they are not printable in a text position.
-        return std::nullopt;
+        // `a ?? b` is the fallback's type: the value side is an optional of it.
+        if (expr.operands.size() != 2 || !expr.operands[1]) {
+            return std::nullopt;
+        }
+        return infer_type(*expr.operands[1], component, records, locals);
     case ir::ExprKind::ListFilter:
     case ir::ExprKind::ListSlice:
         // ADR-066 item 3: a list operation yields a list, which is not interpolated in v1.
@@ -338,12 +402,20 @@ bool emit_value_ops(CppWriter& writer, const ir::Expr& expr, const ir::Component
         writer.line(append_target + " += " + std::string(value) + ";");
     };
     const auto emit_expression = [&](const ir::Expr& value) -> bool {
-        const ExprEmission emission = emit_expr(value, component, locals);
+        ExprEmission emission = emit_expr(value, component, locals);
         if (!emission.error.empty()) {
             return fail(error, emission.error);
         }
+        const std::optional<TextValueType> type = infer_type(value, component, records, locals);
+        if (value.kind == ir::ExprKind::OptionalField) {
+            // A bare `a?.b` is an optional in C++; an absent base prints as the zero value.
+            const char* zero = type == TextValueType::String  ? "std::string()"
+                               : type == TextValueType::Bool  ? "false"
+                               : type == TextValueType::Float ? "0.0"
+                                                              : "0";
+            emission.text = emission.text + ".value_or(" + zero + ")";
+        }
         if (!hash_var.empty()) {
-            const std::optional<TextValueType> type = infer_type(value, component, records, locals);
             if (type == TextValueType::String) {
                 writer.line(hash_var + " = tessera::ui::effect_hash(" + hash_var +
                             ", std::string_view(" + emission.text + "));");

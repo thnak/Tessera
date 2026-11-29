@@ -80,6 +80,38 @@ void test_dynamic_label_for() {
     }
 }
 
+void test_span_link_and_label() {
+    const auto fixture = parse(component("",
+                                         "<Text>see <a href=\"/x\" onClick={() => {}}>docs</a> or "
+                                         "<label htmlFor=\"c\">it</label></Text>",
+                                         "props: P"));
+    const auto result = lower(*fixture);
+    check(result.has_value(),
+          "href and htmlFor on spans lower: " + describe_errors(*fixture, result));
+    if (!result) {
+        return;
+    }
+    const ir::Node* link = nullptr;
+    const ir::Node* label = nullptr;
+    for (const ir::Node& child : result->component.root.children) {
+        if (child.props.count("aria-href") == 1) {
+            link = &child;
+        }
+        if (child.props.count("aria-for") == 1) {
+            label = &child;
+        }
+    }
+    check(link != nullptr && label != nullptr, "both spans carry their pair");
+    if (link != nullptr) {
+        check_eq(expr_text(link->props.at("aria-href").get()), literal_of("/x"), "span href");
+        check(link->props.count("tabIndex") == 0, "a span link is not a Tab stop");
+        check_eq(expr_text(link->props.at("role").get()), literal_of("link"), "span role link");
+    }
+    if (label != nullptr) {
+        check_eq(expr_text(label->props.at("aria-for").get()), literal_of("c"), "span htmlFor");
+    }
+}
+
 void test_refusals() {
     const auto dynamic = parse(component("  const [u, setU] = useState<string>(\"/a\");\n",
                                          "<a href={u}>x</a>", "props: P"));
@@ -90,7 +122,11 @@ void test_refusals() {
 
     const auto long_href = parse(component(
         "", "<a href=\"https://example.com/" + std::string(120, 'a') + "\">x</a>", "props: P"));
-    check(!lower(*long_href).has_value(), "an href past 128 bytes is refused, not truncated");
+    check(lower(*long_href).has_value(), "a 150 byte href lowers: the aria-href pair keeps 2048");
+
+    const auto too_long = parse(component(
+        "", "<a href=\"https://example.com/" + std::string(2100, 'a') + "\">x</a>", "props: P"));
+    check(!lower(*too_long).has_value(), "an href past 2048 bytes is refused, not truncated");
 
     const auto bad_target =
         parse(component("", "<a href=\"/x\" target=\"popup\">x</a>", "props: P"));
@@ -100,14 +136,9 @@ void test_refusals() {
     const auto download = parse(component("", "<a href=\"/x\" download>x</a>", "props: P"));
     check(!lower(*download).has_value(), "download stays unsupported");
 
-    const auto span = parse(component("", "<Text>see <a href=\"/x\">this</a></Text>", "props: P"));
-    check_eq(first_code(lower(*span)), "TESSERA_JSX_SPAN_ATTRIBUTE",
-             "an href on an inline span is refused with the span code");
-
-    const auto span_label =
-        parse(component("", "<Text>see <label htmlFor=\"x\">this</label></Text>", "props: P"));
-    check_eq(first_code(lower(*span_label)), "TESSERA_JSX_SPAN_ATTRIBUTE",
-             "htmlFor on an inline span is refused too");
+    const auto span_dynamic = parse(component("  const [u, setU] = useState<string>(\"/a\");\n",
+                                              "<Text>see <a href={u}>this</a></Text>", "props: P"));
+    check(!lower(*span_dynamic).has_value(), "a dynamic href on a span is refused too");
 
     const auto capital = parse(component("", "<Text href=\"/x\">x</Text>", "props: P"));
     check(!lower(*capital).has_value(), "the rewrite is for the lowercase tag only (rule 4)");
@@ -120,6 +151,7 @@ int main() {
     test_link_forms();
     test_label_for();
     test_dynamic_label_for();
+    test_span_link_and_label();
     test_refusals();
     return finish("lowering_links_labels");
 }
