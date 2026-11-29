@@ -72,7 +72,8 @@ Names are illustrative. The C++ types are plain aggregates of `std::string_view`
     { "tag": "input", "target": "TextInput", "status": "mapped",
       "attrs": [ { "name": "autoComplete", "rename": "autofill" } ],
       "typeMap": { "password": { "secure": true }, "number": { "inputMode": "numeric" } } },
-    { "tag": "table", "status": "unsupported", "alternative": "View with flex or grid style" }
+    { "tag": "select", "status": "planned", "issue": 1132, "alternative": "RadioGroup with Radios" },
+    { "tag": "iframe", "status": "rejected", "note": "it needs a web engine or a JavaScript runtime", "alternative": "CustomElement" }
   ],
   "domTypes": [ { "name": "HTMLDivElement", "target": "View" } ]
 }
@@ -222,7 +223,7 @@ Rows that needed a decision, all resolved in the least committal way:
 14. **Typings.** `ref` is typed with one opaque `<Tag>Element` handle because ref members are not
     specified in V1 [Q6]. A mapped alias interface extends its target's props and adds the
     HTML-spelling attributes of its rewrites (`autoComplete`, `type`, `wrap`, `width`/`height`);
-    unsupported tags are omitted so editors underline them.
+    `planned` and `rejected` tags (ADR-059 section 1; a planned row carries its `issue`, a rejected row its reason in `note`) are omitted so editors underline them.
 
 Not in this slice: migrating the consumers (analysis, lowering, IR validator, the runtime node
 factory, the typings generator) to read the table, and the property-registry cross-check test that

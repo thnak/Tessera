@@ -223,6 +223,16 @@ void test_unmapped_tag_diagnostic() {
     const jsx::Diagnostic& unsupported = section_result.error().front();
     check_eq(std::string(unsupported.code), "TESSERA_JSX_SUBSET_HTML_TAG", "the section-5 code");
     check_eq(unsupported.suggestion, "`CustomElement`", "the row's Alternative is the suggestion");
+    check_eq(unsupported.message,
+             "HTML tag `<iframe>` is not supported: it needs a web engine or a JavaScript runtime "
+             "(ADR-024, ADR-059)",
+             "a rejected tag names its reason");
+    const auto planned_tag = parse(component("", "<video/>", "props: P"));
+    const auto planned_result = lower(*planned_tag);
+    check(!planned_result.has_value() && !planned_result.error().empty() &&
+              planned_result.error().front().message ==
+                  "HTML tag `<video>` is not supported yet (planned, #1158)",
+          "a planned tag names its issue");
     check_eq(std::string(section_five->map.slice(unsupported.span.span)), "iframe", "the span");
 
     // Issue #1159: an svg shape tag is a typed rewrite row, but outside an `<svg>` nothing folds it

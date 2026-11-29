@@ -303,7 +303,7 @@ std::string dts() {
         out += "      " + std::string(element.tag) + ": " + std::string(element.tag) + "Props;\n";
     }
     for (const AliasRow& alias : aliases()) {
-        if (alias.status != AliasStatus::Unsupported) {
+        if (alias.status == AliasStatus::Mapped || alias.status == AliasStatus::Partial) {
             out += "      " + std::string(alias.tag) + ": " + std::string(alias.tag) + "Props;\n";
         }
     }
