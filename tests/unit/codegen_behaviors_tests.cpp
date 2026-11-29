@@ -349,9 +349,32 @@ void test_callback_option() {
     check(flag.has_value() && contains(file_text(*flag, "Saver.g.hpp"),
                                        "this->on_save(payload.values[0].boolean);"),
           "a bool parameter reads the bool value");
-    const auto two = codegen::generate(make_callback_module({{"a", "string"}, {"b", "string"}}));
-    check(!two.has_value() && contains(first_error(two), "more than one parameter"),
-          "several parameters are refused with a reason: " + first_error(two));
+    // Several parameters take the payload's values in order (#1178).
+    const auto two = codegen::generate(make_callback_module({{"a", "string"}, {"n", "int"}}));
+    check(two.has_value(), "a two-parameter handler generates: " + first_error(two));
+    if (two) {
+        const std::string pair = file_text(*two, "Saver.g.hpp");
+        check(contains(pair, "void on_save(const std::string& a, int n)"),
+              "the binding is declared with every parameter");
+        check(contains(pair, "this->on_save(std::string(payload.values[0].text), "
+                             "static_cast<int>(payload.values[1].number));"),
+              "the thunk passes each value in order");
+        check(contains(pair, "payload.count < 2 || payload.values[0].kind != "
+                             "tessera::ui::behavior::OutputValue::Kind::String || "
+                             "payload.values[1].kind != "
+                             "tessera::ui::behavior::OutputValue::Kind::Number"),
+              "every value is kind-checked before the call");
+        check(contains(pair, "const std::string& a, int n) { return static_cast<Self&>(*this)."
+                             "on_save(a, n); }"),
+              "the dispatch thunk forwards every parameter");
+    }
+    const auto mixed =
+        codegen::generate(make_callback_module({{"a", "string"}, {"e", "KeyEvent"}}));
+    check(!mixed.has_value(), "a record among several parameters is refused");
+    const auto five = codegen::generate(make_callback_module(
+        {{"a", "int"}, {"b", "int"}, {"c", "int"}, {"d", "int"}, {"e", "int"}}));
+    check(!five.has_value() && contains(first_error(five), "more than 4 parameters"),
+          "more values than a payload carries are refused: " + first_error(five));
     const auto record = codegen::generate(make_callback_module({{"e", "KeyEvent"}}));
     check(!record.has_value() && contains(first_error(record), "bool, int, float and string"),
           "a record parameter is refused with a reason: " + first_error(record));

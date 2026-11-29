@@ -220,9 +220,9 @@ void PreviewSession::refresh_behaviors() {
     }
 }
 
-void PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
+bool PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
     if (fired == ui::kInvalidBindingId) {
-        return;
+        return false;
     }
     for (const BehaviorSlot& slot : behaviors_) {
         const std::uint32_t id = slot.instance.handler_for_binding(fired);
@@ -235,42 +235,50 @@ void PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
         (void)resolve_body(module_, component_, handler_id, params, actions);
         if (params == nullptr || params->empty()) {
             run_handler(handler_id, actions, 0);
-            return;
+            return true;
         }
-        // The same record the generated base builds: the behavior's own payload, whose first value
-        // binds the handler's one parameter. A second parameter, a record type or a value of
-        // another kind than the parameter's has nothing to bind, so it is reported as not run (the
-        // generated base refuses the same cases at build or run time).
+        // The same record the generated base builds: the behavior's own payload, whose values bind
+        // the handler's parameters in order (#1178). A record type, a missing value or a value of
+        // another kind than the parameter's has nothing to bind, so the handler is reported as not
+        // run (the generated base refuses the same cases at build or run time).
         const ui::behavior::CallbackPayload payload = slot.instance.payload_for_binding(fired);
-        std::optional<eval::Value> bound;
-        if (params->size() == 1 && payload.count >= 1) {
-            const ir::Param& param = params->front();
-            const ui::behavior::OutputValue& value = payload.values[0];
+        std::vector<std::pair<std::string, eval::Value>> bound;
+        bool all_bound = params->size() <= payload.count;
+        for (std::size_t at = 0; all_bound && at < params->size(); ++at) {
+            const ir::Param& param = (*params)[at];
+            const ui::behavior::OutputValue& value = payload.values[at];
             using Kind = ui::behavior::OutputValue::Kind;
             if (param.type == "bool" && value.kind == Kind::Bool) {
-                bound = eval::Value::of_bool(value.boolean);
+                bound.emplace_back(param.name, eval::Value::of_bool(value.boolean));
             } else if (param.type == "int" && value.kind == Kind::Number) {
-                bound = eval::Value::of_int(static_cast<std::int32_t>(value.number));
+                bound.emplace_back(param.name,
+                                   eval::Value::of_int(static_cast<std::int32_t>(value.number)));
             } else if (param.type == "float" && value.kind == Kind::Number) {
-                bound = eval::Value::of_float(value.number);
+                bound.emplace_back(param.name, eval::Value::of_float(value.number));
             } else if (param.type == "string" && value.kind == Kind::String) {
-                bound = eval::Value::of_string(std::string(value.text));
+                bound.emplace_back(param.name, eval::Value::of_string(std::string(value.text)));
+            } else {
+                all_bound = false;
             }
         }
-        if (!bound) {
+        if (!all_bound) {
             run_handler(handler_id, nullptr, 0);
-            return;
+            return true;
         }
-        // The parameter is read by name, so it lives in the component's scope for the run only: a
-        // state id is `state::...`, so no state can share the name, and the entry is gone before
-        // the tree is rebuilt from the scope.
+        // A parameter is read by name, so it lives in the component's scope for the run only: a
+        // state id is `state::...`, so no state can share the name, and the entries are gone
+        // before the tree is rebuilt from the scope.
         eval::Scope& scope = *frames_[0].scope;
-        const std::string& name = params->front().name;
-        scope[name] = std::move(*bound);
+        for (auto& [name, value] : bound) {
+            scope[name] = std::move(value);
+        }
         run_handler(handler_id, actions, 0);
-        scope.erase(name);
-        return;
+        for (const auto& entry : bound) {
+            scope.erase(entry.first);
+        }
+        return true;
     }
+    return false;
 }
 
 void PreviewSession::detach_behaviors() {

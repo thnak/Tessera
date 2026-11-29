@@ -185,18 +185,16 @@ std::optional<BindingShape> binding_shape(const ir::Binding& binding, std::strin
     BindingShape shape;
     shape.return_type = "void";
     if (binding.kind == ir::BindingKind::Event) {
-        bool typed = false;
-        std::string param_name;
-        const std::optional<std::string> signature =
-            payload_signature(binding.params, typed, param_name);
-        if (!signature) {
+        const std::optional<PayloadParams> params = payload_params(binding.params);
+        if (!params) {
             base_fail(error, "binding `" + binding.id + "` has an unsupported payload record");
             return std::nullopt;
         }
-        const std::size_t space = signature->rfind(' ');
         shape.event = true;
-        shape.param_type = signature->substr(0, space);
-        shape.param_name = signature->substr(space + 1);
+        shape.param_type = params->types;
+        shape.param_decl = params->decl;
+        shape.param_name = params->args;
+        shape.param_names = params->names;
         return shape;
     }
     if (!binding.return_type.empty()) {
@@ -212,7 +210,7 @@ std::optional<BindingShape> binding_shape(const ir::Binding& binding, std::strin
 
 std::string binding_signature(const ir::Binding& binding, const BindingShape& shape) {
     return shape.return_type + " " + binding.region + "(" +
-           (shape.event ? shape.param_type + " " + shape.param_name : std::string()) + ")";
+           (shape.event ? shape.param_decl : std::string()) + ")";
 }
 
 bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
@@ -237,8 +235,8 @@ bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
         const std::string call = "static_cast<Self&>(*this)." + binding->region + "(" +
                                  (shape->event ? shape->param_name : std::string()) + ");";
         writer.line(shape->return_type + " " + binding->region + "(" +
-                    (shape->event ? shape->param_type + " " + shape->param_name : std::string()) +
-                    ") { return " + call + " }");
+                    (shape->event ? shape->param_decl : std::string()) + ") { return " + call +
+                    " }");
     }
     writer.line(
         "// Accessors for developer code: names come from the TSX, not the generated fields.");

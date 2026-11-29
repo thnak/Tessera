@@ -341,7 +341,7 @@ void test_accelerator_runs_the_callback() {
 // preview binds it from the same `CallbackPayload` the generated base passes to the thunk.
 inline constexpr std::string_view kChordLabel = R"(export function Keys(): Node {
   const [last, setLast] = useState("none");
-  const keys = useHotkeys({ chords: "ctrl+s,escape" });
+  const keys = useHotkeys({ chords: "ctrl+s,escape", onTrigger: (chord) => setLast(chord) });
   return (
     <View>
       <Button automationId="7" onClick={() => setLast("clicked")}>
@@ -358,20 +358,17 @@ void test_callback_payload_binds_the_parameter() {
         expect(false, "the chord component prepares: " + scene.error);
         return;
     }
-    tessera::compiler::ir::Component& component = scene.module.components.back();
+    const tessera::compiler::ir::Component& component = scene.module.components.back();
     if (component.behaviors.size() != 1 || component.handlers.empty() ||
         component.handlers.front().actions.empty()) {
         expect(false, "the chord component lowers one behavior and one handler with an action");
         return;
     }
-    // The lowering of a payload-typed arrow is #1161's; the IR is written the way it will be.
-    tessera::compiler::ir::Handler& handler = component.handlers.front();
-    handler.params.push_back({"chord", "string"});
-    handler.actions.front().value = tessera::compiler::ir::make_ref("chord");
-    tessera::compiler::ir::BehaviorArg callback;
-    callback.name = "onTrigger";
-    callback.handler = handler.id;
-    component.behaviors.front().args.push_back(std::move(callback));
+    // TSX -> IR: the arrow's parameter is typed from the manifest payload (#1161, #1178).
+    const tessera::compiler::ir::Handler& handler = component.handlers.front();
+    expect(handler.params.size() == 1 && handler.params.front().name == "chord" &&
+               handler.params.front().type == "string",
+           "the arrow lowers to a handler with one string parameter named chord");
     const auto session = session_for(scene);
     if (!session || session->behavior_count() != 1) {
         return;

@@ -247,16 +247,15 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
         return false;
     }
     for (const ir::Handler& handler : component.handlers) {
-        bool typed = false;
-        std::string param_name;
-        const std::optional<std::string> signature =
-            payload_signature(handler.params, typed, param_name);
-        if (!signature) {
+        const std::optional<PayloadParams> params = payload_params(handler.params);
+        if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
         const std::string name = method_name(handler.id);
-        writer.open("void " + component.name + "::" + name + "(" + *signature + ")");
-        writer.line("(void)" + param_name + ";");
+        writer.open("void " + component.name + "::" + name + "(" + params->decl + ")");
+        for (const std::string& param_name : params->names) {
+            writer.line("(void)" + param_name + ";");
+        }
         std::string action_error;
         const std::optional<std::string> body =
             emit_actions(handler.actions, component, handler.params, module.types, action_error);

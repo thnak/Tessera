@@ -1132,6 +1132,33 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_scalar_callback_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_scalar_callback COMMAND codegen_scalar_callback_tests)
 
+                # #1178: a behavior callback arrow typed from the manifest payload (`useHotkeys`
+                # `onTrigger: (chord) => ...`), TSX -> IR -> generated base -> a fired chord.
+                add_executable(codegen_behavior_payload_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_payload_emit.cpp)
+                target_include_directories(codegen_behavior_payload_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_behavior_payload_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_behavior_payload_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_behavior_payload)
+                add_custom_command(
+                    OUTPUT ${_tessera_behavior_payload_dir}/Chords.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_behavior_payload_dir}
+                    COMMAND codegen_behavior_payload_emit ${_tessera_behavior_payload_dir}
+                    DEPENDS codegen_behavior_payload_emit
+                    VERBATIM)
+                add_executable(codegen_behavior_payload_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_payload_tests.cpp
+                    ${_tessera_behavior_payload_dir}/Chords.g.hpp)
+                target_include_directories(codegen_behavior_payload_tests PRIVATE
+                    ${_tessera_behavior_payload_dir}
+                    ${_tessera_codegen_base_dev_dir}/behavior_payload)
+                target_link_libraries(codegen_behavior_payload_tests PRIVATE
+                    tessera_scene tessera_behavior)
+                target_compile_features(codegen_behavior_payload_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_behavior_payload COMMAND codegen_behavior_payload_tests)
+
                 # #1067/#1069: the real library Range, controlled and uncontrolled, through a
                 # generated parent.
                 add_executable(library_range_controlled_emit
@@ -1530,6 +1557,8 @@ if (TESSERA_BUILD_TESTS)
     #                         through the scripted run
     #   scene_canvas_text     typed text into a `TextInput` (issue #601): commit, caret keys, IME
     #                         composition, selection with copy and cut, the controlled-field rule
+    #   scene_canvas_hotkey   the behavior callback route (#1178): a chord sent through `key()` runs
+    #                         `useHotkeys` `onTrigger` with the chord as its payload
     #   scene_canvas_text_caret  the caret's painted rectangle (the IME window's place) and the
     #                         pointer placing the caret and dragging a selection (issue #980)
     #   scene_canvas_motion   the preview animates (issue #603): @keyframes and `:hover` transitions
@@ -1544,7 +1573,7 @@ if (TESSERA_BUILD_TESTS)
             scene_canvas_style scene_canvas_patch scene_canvas_patch_session scene_canvas_override
             scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change
             scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store
-            scene_canvas_theme)
+            scene_canvas_theme scene_canvas_hotkey)
         add_executable(${_canvas_test}_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp

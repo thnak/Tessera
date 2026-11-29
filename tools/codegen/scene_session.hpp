@@ -388,8 +388,8 @@ private:
     void refresh_behaviors();
     // Detaches every behavior before the tree it targets is destroyed.
     void detach_behaviors();
-    // Runs the callback of the behavior owning a fired accelerator binding.
-    void run_behavior_accelerator(std::uint32_t fired);
+    // Runs the callback owning a fired binding; true when there is one (chord consumed).
+    bool run_behavior_accelerator(std::uint32_t fired);
     // Writes the outputs into the scope (`beh::<name>.<output>`); true when any value changed.
     bool sync_behavior_outputs();
     // Rebuilds (bounded) until the tree's outputs match the behaviors; replays pointer and press.
