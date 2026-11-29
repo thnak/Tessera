@@ -32,6 +32,21 @@ export function Badge(): Node {
 }
 )";
 
+// A non-store service observable (the router's `pathname`, a `useObservable` read of a built-in
+// service) has no preview service either; it reads the zero value of its type, as the generated
+// accessor does before attach, so the first frame builds instead of failing on an unknown ref
+// (#1057).
+constexpr std::string_view kLocationApp = R"(import { useLocation } from "react-router-dom";
+export function Where(): Node {
+  const { pathname } = useLocation();
+  return (
+    <View>
+      <Text>{`at:${pathname}`}</Text>
+    </View>
+  );
+}
+)";
+
 std::string text_of(const ui::Node& node) {
     return node.paint_data().has_value() ? node.paint_data()->text : std::string("<none>");
 }
@@ -51,10 +66,23 @@ void test_the_preview_shows_the_initial_state() {
     }
 }
 
+void test_a_service_observable_reads_its_zero_value() {
+    cli::CanvasSceneSession session;
+    const std::string error = session.start(source_for(kLocationApp, "ui/Where.tsx"));
+    expect(error.empty(), "a component reading a service observable starts: " + error);
+    if (!error.empty() || session.root() == nullptr) {
+        return;
+    }
+    const std::vector<const ui::Node*> texts = find_all(*session.root(), "Text");
+    expect(texts.size() == 1 && text_of(*texts[0]) == "at:",
+           "the observable reads the zero value of its type before a service exists");
+}
+
 } // namespace
 
 int main() {
     test_the_preview_shows_the_initial_state();
+    test_a_service_observable_reads_its_zero_value();
     if (failures() != 0) {
         std::cerr << "scene_canvas_store: " << failures() << " failure(s)\n";
         return 1;
