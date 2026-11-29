@@ -79,13 +79,20 @@ class include/tessera/app/window.hpp tessera::ui::assets::AssetBundle
 class include/tessera/app/window.hpp tessera::ui::assets::ComposedAssetBundle
 class include/tessera/app/window.hpp tessera::ui::text::TextInputRuntime
 class include/tessera/app/window.hpp tessera::ui::text::TextMeasurer
-struct include/tessera/app/window.hpp tessera::app::CaptureOptions
-struct include/tessera/app/window.hpp tessera::app::CapturedFrame
 struct include/tessera/app/window.hpp tessera::app::WindowFrameStats
 struct include/tessera/app/window.hpp tessera::app::WindowOptions
 struct include/tessera/app/window.hpp tessera::ui::InputEvent
 enum include/tessera/app/window.hpp tessera::app::WindowDeviceState
-function include/tessera/app/window.hpp tessera::app::capture_frame
+
+header include/tessera/app/window_capture.hpp
+class include/tessera/app/window_capture.hpp tessera::ui::Node
+class include/tessera/app/window_capture.hpp tessera::ui::UpdateScheduler
+class include/tessera/app/window_capture.hpp tessera::ui::assets::AssetBundle
+class include/tessera/app/window_capture.hpp tessera::ui::assets::ComposedAssetBundle
+class include/tessera/app/window_capture.hpp tessera::ui::text::TextMeasurer
+struct include/tessera/app/window_capture.hpp tessera::app::CaptureOptions
+struct include/tessera/app/window_capture.hpp tessera::app::CapturedFrame
+function include/tessera/app/window_capture.hpp tessera::app::capture_frame
 
 header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice

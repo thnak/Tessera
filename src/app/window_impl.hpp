@@ -165,6 +165,8 @@ struct WindowHost::Impl {
     bool handle_window_event(const hal::WindowEvent& event);
     // Drains queued input through the pump and marks the render dirty when the scene went dirty.
     void pump_input();
+    std::pair<WindowHost::FrameHook, void*> frame_hook{}; // set_frame_hook (#1225)
+    void call_frame_hook(); // window.cpp: after input dispatch in every driver path
     // Recomputes `paused_` from the lifecycle flags and the latest metrics; a pause -> resume edge
     // latches a full repaint so nothing on screen can be stale.
     void update_pause_state();

@@ -345,6 +345,16 @@ void WindowHost::set_input_hook(InputHook hook, void* user) {
     impl_->pump.set_post_dispatch(hook, user);
 }
 
+void WindowHost::set_frame_hook(FrameHook hook, void* user) {
+    impl_->frame_hook = {hook, user};
+}
+
+void WindowHost::Impl::call_frame_hook() {
+    if (frame_hook.first != nullptr) {
+        frame_hook.first(frame_hook.second);
+    }
+}
+
 bool WindowHost::pump_once() {
     return impl_->pump_once(true);
 }

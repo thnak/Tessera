@@ -227,7 +227,10 @@ private:
                 return false;
             }
             action.params.push_back(arrow.params[i]);
-            action.param_types.push_back(type->text);
+            // `boolean` is the TypeScript spelling of the IR `bool`, as `useState<boolean>`
+            // accepts.
+            action.param_types.push_back(type->text == "boolean" ? std::string("bool")
+                                                                 : type->text);
         }
         if (!check_action_body(arrow, decl)) {
             return false;

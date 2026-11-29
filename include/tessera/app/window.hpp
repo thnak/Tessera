@@ -5,6 +5,7 @@
 #include "tessera/app/frame_times.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/app/lifecycle_sink.hpp"
+#include "tessera/app/window_capture.hpp"
 #include "tessera/app/window_device.hpp"
 #include "tessera/diagnostics/log.hpp"
 #include "tessera/diagnostics/memory.hpp"
@@ -379,6 +380,16 @@ public:
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
     void set_input_hook(InputHook hook, void* user = nullptr);
 
+    // The frame-boundary hook (#1225): runs once per driver iteration (`run()` and `pump_once()`),
+    // right after the queued input has been dispatched and before the frame is decided, on the UI
+    // thread, so it must not block. It is the place for work that has to land between input and the
+    // next frame, such as committing a router controller or syncing a virtual list; a change it
+    // makes to the scene is seen by that same iteration's dirty check. Independent of the input
+    // hook
+    // (`bind_behaviors` owns that one). Null clears it; do so before `user` dies.
+    using FrameHook = void (*)(void* user);
+    void set_frame_hook(FrameHook hook, void* user = nullptr);
+
     // Applies a metrics snapshot as if the platform had reported a resize/DPI change: the swapchain
     // is resized, the AppHost re-lays out at the new logical size and the next frame is requested.
     void apply_metrics(const hal::WindowMetrics& metrics);
@@ -461,40 +472,5 @@ private:
     friend class WindowDevice;
     bool pump_once(const runtime::RuntimeTick& tick, bool advance_pacer);
 };
-
-struct CaptureOptions {
-    std::uint32_t width = 380;
-    std::uint32_t height = 260;
-    float dpi_scale = 1.0f;
-    std::string font_path;
-    std::vector<std::string> extra_font_paths; // as WindowOptions
-    std::shared_ptr<const ui::text::TextMeasurer> text_measurer;
-    // Optional update scheduler (generated components flush their state changes at its flush).
-    ui::UpdateScheduler* scheduler = nullptr;
-    // Runs once on the freshly built host, before the first frame: where a tool installs the
-    // embedded stylesheets and theme asset or activates a theme (`AppHost::set_theme`).
-    std::function<void(AppHost&)> configure_host;
-    // The embedded assets a `Path` / SVG node names, as in `WindowOptions`. Borrowed. A capture
-    // rasterizes on ThorVG only, so its pixels stay the deterministic golden bytes.
-    const ui::assets::AssetBundle* vector_assets = nullptr;
-    const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
-    // When positive, one more frame of this many seconds runs after `prepare`'s change, so a
-    // transition it started is captured part-way (manual clock: exact). Zero: no extra frame.
-    double advance_seconds = 0.0;
-};
-
-struct CapturedFrame {
-    std::uint32_t width = 0;
-    std::uint32_t height = 0;
-    // Tightly packed RGBA8, one row after another, origin at the top-left.
-    std::vector<std::uint8_t> rgba;
-};
-
-// Windowless one-frame capture through the window's AppHost + Batched2DSink + Vulkan path.
-// `prepare` runs after the first layout frame (bounds and hit testing valid), before the captured
-// frame; tools use it to click. Returns nullopt without a Vulkan device (a documented skip).
-std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledStyleSheet sheet,
-                                           const CaptureOptions& options,
-                                           const std::function<void()>& prepare = {});
 
 } // namespace tessera::app

@@ -392,7 +392,14 @@ std::string readme(const Options& options, std::string_view template_name) {
     text += "1. Create `ui/Widget.tsx`.\n";
     text += "2. Put `// Note: bind::<id>` next to logic that needs developer C++.\n";
     text += "3. Regenerate; the generator scaffolds `Widget.hpp`/`.cpp` into `generated/` once.\n";
-    text += "4. Move or copy that class next to `src/App.hpp` and fill in the members.\n";
+    text += "4. A child's header is included by the generated parent from `generated/`, so do not "
+            "copy the\n";
+    text += "   scaffold into `src/` by hand (two definitions of `Widget`). Add `--dev-dir src` "
+            "to the generator\n";
+    text +=
+        "   command instead: it scaffolds missing developer classes into `src/` and writes none "
+        "into\n";
+    text += "   `generated/`, and `src/` on the include path is where the parent finds them.\n";
     text += "\n";
     if (template_name == "settings") {
         text += "\n";

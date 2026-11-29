@@ -7,6 +7,8 @@
 
 #include "handler_control_internal.hpp"
 
+#include <algorithm>
+
 namespace tessera::compiler::lowering::internal {
 
 std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& statement,
@@ -48,6 +50,27 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         std::optional<ir::Action> dispatch = lower_dispatch_call(state, statement, callee);
         if (dispatch) {
             return dispatch;
+        }
+        if (const rules::Symbol* setter = state.context.analysis.find(callee.text);
+            setter != nullptr && setter->kind == rules::SymbolKind::StateSetter) {
+            const auto& symbols = state.context.analysis.symbols;
+            const bool environment =
+                std::any_of(symbols.begin(), symbols.end(), [&](const auto& s) {
+                    return s.kind == rules::SymbolKind::Environment &&
+                           s.statement == setter->statement;
+                });
+            if (environment) {
+                // The setter of a writable environment hook (`useThemeState`) has no state cell and
+                // no action that reaches the host yet; lowering it to nothing would drop the call
+                // silently, so it is rejected with the reason (#1236).
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                          "`" + callee.text +
+                              "` is the setter of an environment hook (`useThemeState`), which a "
+                              "handler cannot call yet; the call would be dropped",
+                          statement.span,
+                          "switch the theme from the developer class with `AppHost::set_theme`");
+                return std::nullopt;
+            }
         }
         std::optional<ir::Action> action = lower_setter_call(state, statement, callee, names);
         if (!action && !state.error) {
@@ -273,6 +296,14 @@ std::vector<ir::Action> lower_branch(HookState& state, const jsx::Expr& branch,
         }
         // A setter, `.set`, `focus`/`blur` or callback call: the same rules as the body.
         std::optional<ir::Action> action = lower_call_action(state, *statement, arrow, names);
+        if (!action && !state.error) {
+            // A statement with no action form would otherwise end the branch without a word.
+            fail_hook(
+                state, "TESSERA_IR_UNSUPPORTED",
+                "a statement of an `if` branch is a setter call, an animated-value `.set(...)` "
+                "call, `focus`/`blur`, a callback or service call, or a nested `if`",
+                statement->span);
+        }
         if (state.error || !action) {
             return actions;
         }

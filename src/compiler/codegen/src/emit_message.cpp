@@ -88,4 +88,35 @@ ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
                         {}};
 }
 
+ExprEmission emit_template(const ir::Expr& expr, const ir::Component& component,
+                           const LocalBindings& locals) {
+    bool substituted = false;
+    for (const ir::TemplatePart& part : expr.parts) {
+        substituted = substituted || part.expr != nullptr;
+    }
+    if (!substituted) {
+        std::string folded;
+        for (const ir::TemplatePart& part : expr.parts) {
+            folded += part.text;
+        }
+        return ExprEmission{escape_string(folded), {}};
+    }
+    // A substituted template is one immediately invoked lambda that appends each part with the same
+    // formatting the text bindings use, so `/note/${id}` in a handler argument and in a Text read
+    // the same bytes (#1222). The result is a temporary std::string, which lives until the end of
+    // the full expression that consumes it.
+    CppWriter body;
+    body.line("std::string tessera_text;");
+    std::string error;
+    if (!emit_value_ops(body, expr, component, {}, locals, "", "tessera_text", error)) {
+        return fail(error.empty() ? "a template substitution has no printable text form" : error);
+    }
+    body.line("return tessera_text;");
+    std::string flat;
+    for (const char c : body.text) {
+        flat += c == '\n' ? ' ' : c;
+    }
+    return ExprEmission{"([&] { " + flat + "}())", {}};
+}
+
 } // namespace tessera::compiler::codegen::internal

@@ -158,6 +158,25 @@ void test_an_action_selector_lowers_to_a_service_call() {
     check(lowered.badge->observables.empty(), "an action-only component subscribes to nothing");
 }
 
+// #1222: `boolean` is the TypeScript spelling of the IR `bool`, so an action parameter written
+// either way takes a boolean literal.
+void test_a_boolean_action_parameter_takes_a_literal() {
+    constexpr std::string_view store = "type Ui = { dark: bool };\n"
+                                       "const useUi = create<Ui>()((set, get) => ({\n"
+                                       "  dark: false,\n"
+                                       "  setDark: (d: boolean) => set({ dark: d }),\n"
+                                       "}));\n";
+    const StoreFile file(std::string(kImports) + std::string(store) +
+                         "export function Badge() {\n"
+                         "  const setDark = useUi((s) => s.setDark);\n"
+                         "  return <View onClick={() => setDark(false)} />;\n}\n");
+    check(file.first_code().empty(), "setDark(false) is accepted: " + file.first_code());
+    check(file.parsed.root->stores.size() == 1 &&
+              file.parsed.root->stores[0].find_action("setDark") != nullptr &&
+              file.parsed.root->stores[0].find_action("setDark")->param_types[0] == "bool",
+          "the parameter is recorded as the IR type");
+}
+
 void test_a_nested_field_path() {
     Lowered lowered(
         std::string(kImports) + "type Pos = { x: int };\ntype Game = { pos: Pos };\n" +
@@ -391,6 +410,7 @@ int main() {
     test_the_declaration_is_recorded();
     test_a_selector_lowers_to_an_observable_read();
     test_an_action_selector_lowers_to_a_service_call();
+    test_a_boolean_action_parameter_takes_a_literal();
     test_a_nested_field_path();
     test_the_hook_forms_outside_the_table();
     test_the_create_forms_outside_the_table();
