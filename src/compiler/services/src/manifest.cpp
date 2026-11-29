@@ -180,7 +180,7 @@ std::expected<ManifestObservable, ManifestError> read_observable(const JsonValue
         return std::unexpected(
             error("TESSERA_SVC_MANIFEST_SYNTAX", base, "an observable must be an object"));
     }
-    if (auto keys = check_keys(node, base, {"name", "type"}); !keys) {
+    if (auto keys = check_keys(node, base, {"name", "type", "keyed"}); !keys) {
         return std::unexpected(keys.error());
     }
     auto name = required_string(node, "name", base);
@@ -199,7 +199,16 @@ std::expected<ManifestObservable, ManifestError> read_observable(const JsonValue
         return std::unexpected(error("TESSERA_SVC_MANIFEST_TYPE", at(base, "type"),
                                      "`" + *type + "` is not an IR type"));
     }
-    return ManifestObservable{*name, *type};
+    bool keyed = false;
+    if (const JsonValue* flag = node.find("keyed"); flag != nullptr) {
+        const std::optional<bool> value = flag->as_bool();
+        if (!value) {
+            return std::unexpected(error("TESSERA_SVC_MANIFEST_SYNTAX", at(base, "keyed"),
+                                         "`keyed` must be a boolean"));
+        }
+        keyed = *value;
+    }
+    return ManifestObservable{*name, *type, keyed};
 }
 
 std::expected<ManifestService, ManifestError> read_service(const JsonValue& node,

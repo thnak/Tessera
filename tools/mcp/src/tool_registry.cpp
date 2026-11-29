@@ -28,6 +28,36 @@ JsonValue boolean_property(std::string_view description) {
     return value;
 }
 
+// `apply_edits`' `edits`: an array of designer-protocol TextEdits (section 3.3).
+JsonValue edits_property() {
+    JsonValue file = JsonValue::object();
+    file.set("type", JsonValue::string("string"));
+    JsonValue number = JsonValue::object();
+    number.set("type", JsonValue::string("integer"));
+    number.set("minimum", JsonValue::integer(0));
+    JsonValue text = JsonValue::object();
+    text.set("type", JsonValue::string("string"));
+    JsonValue required = JsonValue::array();
+    required.push_back(JsonValue::string("file"));
+    required.push_back(JsonValue::string("offset"));
+    required.push_back(JsonValue::string("newText"));
+    JsonValue item = JsonValue::object();
+    item.set("type", JsonValue::string("object"));
+    item.set("properties", JsonValue::object(JsonValue::Object{{"file", std::move(file)},
+                                                               {"offset", number},
+                                                               {"length", std::move(number)},
+                                                               {"newText", std::move(text)}}));
+    item.set("required", std::move(required));
+    JsonValue value = JsonValue::object();
+    value.set("type", JsonValue::string("array"));
+    value.set("items", std::move(item));
+    value.set("description",
+              JsonValue::string("TextEdits: `file` (project-relative), byte `offset`, byte "
+                                "`length` (0 inserts) and `newText`. Offsets refer to each file as "
+                                "it stood before this call; edits of one file must not overlap."));
+    return value;
+}
+
 JsonValue property(std::string_view description) {
     JsonValue value = JsonValue::object();
     value.set("type", JsonValue::string("string"));
@@ -101,11 +131,17 @@ std::vector<ToolDefinition> make_tools() {
     // --- The rest of the section 8 surface, declared so the listing is the whole surface. ---
     list.push_back(ToolDefinition{
         "apply_edits",
-        "Apply text edits to the open project in memory; `write: true` also writes them to the "
-        "project directory. Never edits generated C++.",
-        ToolStatus::Declared, ToolSource::DesignerProtocol,
-        schema(
-            JsonValue::Object{{"edits", property("Text edits to apply to the open project.")}})});
+        "Apply TextEdits to the open project's text (source, style, config, theme) in memory; "
+        "`write: true` writes every pending file to the project directory and clears the pending "
+        "set (with an empty `edits` it just flushes). Atomic: one bad edit refuses all. Never "
+        "edits an asset, developer or generated C++, or a symbolic link. The result lists each "
+        "touched file (size, digest, `pending` or `written`) with the diagnostics of the edited "
+        "source. `diagnostics` / `get_ir` with a `file` and no `source` read the pending text.",
+        ToolStatus::Implemented, ToolSource::DesignerProtocol,
+        schema(JsonValue::Object{
+            {"edits", edits_property()},
+            {"write", boolean_property("Write the pending files to disk. Omitted or false: in "
+                                       "memory only.")}})});
     list.push_back(ToolDefinition{
         "set_viewport",
         "Set the preview viewport that later tools render at: `width`, `height`, `dpr` and the "

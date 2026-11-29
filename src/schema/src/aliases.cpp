@@ -86,10 +86,8 @@ constexpr AliasStyle kAliasStyles[] = {
 };
 
 // Section 5 alternatives, one text per group.
-constexpr std::string_view kAltForm =
-    "No `form` in V1: `TextInput` `onSubmit` plus `Button` `onClick`; library `Form`/`Field` "
-    "after V1";
-constexpr std::string_view kAltSelect = "Library `Select` (after V1)";
+constexpr std::string_view kAltSelect =
+    "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s";
 constexpr std::string_view kAltSvg = "`Path` with `d` and `viewBox`";
 constexpr std::string_view kAltMedia = "`CustomElement`";
 constexpr std::string_view kAltOverlay = "Overlay service and library components";
@@ -194,7 +192,8 @@ constexpr AliasRow kAliases[] = {
      {},
      false,
      "",
-     "`type=\"button\"` is accepted and dropped; submit/reset are rejected"},
+     "`type=\"button\"` is accepted and dropped; `submit`/`reset` click the enclosing `form` "
+     "(a `form::` click action, no `onClick` alongside)"},
     {"input",
      "TextInput",
      AliasStatus::Mapped,
@@ -267,11 +266,13 @@ constexpr AliasRow kAliases[] = {
     plain("details", "View", AliasStatus::Mapped,
           "lowers onto the library `Details`; the first `summary` child with static text is its "
           "summary"),
+    plain("form", "View", AliasStatus::Mapped,
+          "lowers onto the library `Form` (`onSubmit` runs after a successful submit); a `button "
+          "type=\"submit\"|\"reset\"` inside it submits or resets its controller"),
     plain("summary", "View", AliasStatus::Mapped,
           "only as a child of `details`; a `summary` anywhere else is TESSERA_IR_UNSUPPORTED"),
 
     // Section 5: no mapping.
-    {"form", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltForm, ""},
     {"select", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},
     {"option", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},
     {"optgroup", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},

@@ -187,6 +187,14 @@
 
 /* --- the scene snapshot (view 2) -------------------------------------------------------------- */
 
+.scene-boxes { padding: 8px; overflow: auto; border-bottom: 1px solid var(--border); }
+.scene-svg { max-width: 100%; height: auto; background: var(--surface, transparent); }
+.scene-viewport { fill: none; stroke: var(--border); }
+.scene-box rect { fill: none; stroke: var(--text-dim); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.scene-box:hover rect { stroke: var(--ok); }
+.scene-text { fill: var(--text); font: 11px var(--mono); }
+.scene-boxes-note { margin: 4px 0 0; font-size: 11px; color: var(--text-dim); }
+
 .nodes {
   list-style: none;
   margin: 0;

@@ -220,6 +220,47 @@ equals the CPU line of `panel_scrolled` within 3 levels). The in-pass route is v
 re-record, restore) and `chart_area_golden` (a covering sibling paints over a hosted chart on
 lavapipe).
 
+### Multi-series (issue #1117)
+
+`LineChartConfig::extra_series` (one `LineSeriesStyle` stroke and optional fill per series after the
+first) makes one raster carry several series. They share the value domain, the time scale, the
+column ring, the decimation buffer and the texture, so bands, uploads and the accessibility text
+describe one chart. `ChartSurface` then owns one `ChartSeriesRing` per series (`series(i)`,
+`series_count()`); `LineChartRaster::update` takes a span of rings, one per series. Each chunk is
+rasterized once per series, in series order, over the same scratch image (a later series paints
+over an earlier one; a rasterize call takes a contiguous shape list and a gathered list would copy
+and allocate). Change detection is per series: the raster tracks each series' newest/oldest
+timestamps, rewrites from the earliest column any changed series reaches, and redraws everything
+when a series appears, empties or rewinds. The y inset and the stroke reach use the widest stroke.
+The heap budget grows by one path per extra series. A single-series config behaves exactly as
+before (`area_scrolled` is unchanged). `accessibility()` reads `series 1: latest ..., range ...;
+series 2: ...` when there is more than one. Verified by `chart_surface` (two-series upload and
+incremental == fresh on the column rasterizer) and `chart_area_golden` (ThorVG incremental ==
+fresh over 900 steps, `multi_scrolled` golden, two runs byte-identical).
+
+### Pie and Donut (issue #1076)
+
+`PieChartRaster` fills the slices of [`chart_pie.hpp`](../../include/tessera/ui/chart/chart_pie.hpp) into a retained
+RGBA8 image through the path seam: `PieChartConfig` gives the raster size, the `inner_ratio` (0 is a
+pie, above 0 a donut), the gap, start angle and direction, a background, and one colour and optional
+name per slice (the slice count is `colors.size()`). The circle is centred and inset one pixel from the
+smaller side. There is no column ring: a pie is a function of its values, so `update(values)` redraws
+the whole image (one rasterize call per non-empty slice) when a cleaned value changed, after
+`invalidate()` and on the first call, and otherwise reports nothing. Negative, NaN and infinite values
+count as zero (compared after cleaning, so a NaN does not redraw every call); a zero-sweep slice
+draws nothing. `slice_at(point)` is the geometry's hit test on the last drawn values.
+
+`ChartSurface::make_pie(device, rasterizer, config, label)` hosts it: a slice is a series, so the surface
+has one `ChartSeriesRing` per slice and a slice's value is the newest sample of its ring, set with
+`set_value(i, v)` (an internal clock supplies the strictly increasing timestamps). Texture,
+`ChartSurfaceHost` attach, in-pass paint, device-loss restore and band uploads (always one full-width band)
+are the line chart's. `accessibility()` reads `EU: 30 (20%); US: 70 (47%); slice 3: 50 (33%)`, or
+`no data` while the values sum to zero. TSX: `PieChart` and `DonutChart`
+([`chart-components-v1.md`](chart-components-v1.md) section 5). Verified by `chart_pie_surface` (redraw
+only on change, hit test, uploads, accessibility text, failure retry, validation) and
+`chart_pie_golden` (ThorVG: exact slice colours at mid-angles, empty hole and corners, two runs
+byte-identical, `pie_donut` golden).
+
 ### Area chart (issue #1110)
 
 `LineChartConfig::fill` (optional `Rgba8`) turns the line raster into an area raster: each chunk
@@ -236,14 +277,34 @@ Verified by `chart_surface` (null device, column rasterizer): narrow band after 
 upload when idle, invalidate, device-loss recreation, failure retry, accessibility text and
 construction validation.
 
+### Hosted streaming dashboard (issues #1111, #1117)
+
+`samples/stream_dashboard/hosted_dashboard.*` (`HostedStreamDashboard`) is the streaming dashboard
+rebuilt on this section: each of the four panels is one two-series `ChartSurface` (multi-series,
+above) hosted in its card node through `ChartSurfaceHost` in the in-pass route and painted by
+`paint_scene`, with the scripted load and layout shared with the box-segment scene
+(`stream_load.hpp`). It needs an RHI device and a rasterizer, so the renderer-agnostic
+`StreamDashboard` stays as it is: it keeps the CPU goldens, the zero-allocation proof
+(`stream_dashboard_allocation`) and the `--frames` CLI. The chart code is allocation-free in
+steady state but the rasterizer seam is not (section 6), so the hosted scene has no allocation
+proof; the box scene's remains the proof of the sample's own per-frame path.
+`hosted_dashboard_golden` (lavapipe) checks two runs byte-identical, that frames past the window
+upload bands not whole textures, that every panel's accessibility text reads both series, and frames
+40, 200 and 800 against `tests/golden/baseline/stream_dashboard_hosted/` within 2 levels.
+
+The Vulkan halves of `chart_line_golden`, `chart_area_golden` and `hosted_dashboard_golden` are
+linked through a deferred CMake call: `tessera_rhi_vulkan` is defined by a directory added after
+`src/ui/chart`, so the earlier in-place `if (TARGET ...)` never enabled them.
+
 ## 8. Non-goals and open items
 
 - TSX `LineChart` and `Sparkline` surface boxes landed in #1087 (see
   [`chart-components-v1.md`](chart-components-v1.md) section 5); the scene paint path and
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
-- Pie/Donut: the geometry is built (`chart_pie.hpp`: slice angles with gap and direction, one closed cubic-arc `Path` per slice, even-odd, a pie is inner radius 0, and a hit test where gaps are not dead zones; verified by `chart_pie` against analytic sector areas and radius error). Still open: a raster/texture component over it, labels and the TSX part (#1076).
-- Auto-fit y for the Line chart, multi-series sharing one raster, and the GPU rasterizer route for
+- Pie/Donut: geometry (`chart_pie.hpp`), raster and surface (section 9) and the TSX boxes are built.
+  Still open: on-chart labels and a crosshair/tooltip (#1076).
+- Auto-fit y for the Line chart and the GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a
   last-value-exact line end.

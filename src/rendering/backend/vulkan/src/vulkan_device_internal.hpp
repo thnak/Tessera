@@ -144,6 +144,7 @@ public:
     create_swapchain(const rhi::SwapchainDesc& desc) override;
     void wait_idle() override;
     [[nodiscard]] rhi::DeviceMemoryStats memory_statistics() const override;
+    [[nodiscard]] rhi::HeapBudgets heap_budgets() const;
 
     // Per-step `create_texture` timers (issue #697); see TextureCreateTimings.
     struct TextureTimer {
@@ -384,6 +385,8 @@ private:
     VkQueue queue_ = VK_NULL_HANDLE;
     std::uint32_t queue_family_ = 0;
     VmaAllocator allocator_ = nullptr;
+    // VK_EXT_memory_budget was enabled on this device generation (RHI 1.23 heap budgets).
+    bool memory_budget_enabled_ = false;
     VkDescriptorSetLayout descriptor_set_layout_ = VK_NULL_HANDLE;
     // The array layout, created only when descriptor indexing is enabled (RHI 1.7, issue #480 part
     // 2). VK_NULL_HANDLE means the one-set-per-texture path.

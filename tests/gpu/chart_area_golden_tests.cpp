@@ -130,6 +130,61 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
                   (name + " matches the baseline bit-exactly").c_str());
 }
 
+// Two series on one raster (issue #1117): the area series first, a plain line over it.
+chart::LineChartConfig multi_config() {
+    chart::LineChartConfig c = area_config();
+    chart::LineSeriesStyle second;
+    second.stroke = path::StrokeStyle{path::Rgba8{250, 160, 90, 255}, 2.0f, path::LineCap::round,
+                                      path::LineJoin::round, 4.0f};
+    c.extra_series.push_back(second);
+    return c;
+}
+
+// Series 1 is the same signal shifted by a quarter of the signal period, so the lines cross.
+void feed_pair(std::array<chart::ChartSeriesRing, 2>& rings, std::uint64_t& index,
+               std::size_t count) {
+    for (std::size_t i = 0; i < count; ++i, ++index) {
+        const double at =
+            rings[0].empty() ? 1.0 / 400.0 : rings[0].newest().timestamp + 1.0 / 400.0;
+        (void)rings[0].append({at, signal(index)});
+        (void)rings[1].append({at, signal(index + 1000)});
+    }
+}
+
+bool multi_incremental_is_exact(path::PathRasterizer& rasterizer) {
+    std::array<chart::ChartSeriesRing, 2> rings{chart::ChartSeriesRing(4096),
+                                                chart::ChartSeriesRing(4096)};
+    chart::LineChartRaster live(rasterizer, multi_config());
+    std::uint64_t index = 0;
+    bool ok = true;
+    for (int step = 0; step < 900 && ok; ++step) {
+        feed_pair(rings, index, step % 4 == 0 ? 17 : 3);
+        (void)live.update(rings);
+        if (step % 17 != 0) {
+            continue;
+        }
+        chart::LineChartRaster fresh(rasterizer, multi_config());
+        (void)fresh.update(rings);
+        const auto a = live.pixels();
+        const auto b = fresh.pixels();
+        ok = expect(std::equal(a.begin(), a.end(), b.begin(), b.end()),
+                    "ThorVG: incremental two-series raster equals a fresh one (no band seams)");
+    }
+    return ok;
+}
+
+std::vector<std::uint8_t> multi_scrolled_image(path::PathRasterizer& rasterizer) {
+    std::array<chart::ChartSeriesRing, 2> rings{chart::ChartSeriesRing(4096),
+                                                chart::ChartSeriesRing(4096)};
+    chart::LineChartRaster raster(rasterizer, multi_config());
+    std::uint64_t index = 0;
+    for (int i = 0; i < 5000; ++i) {
+        feed_pair(rings, index, 1);
+        (void)raster.update(rings);
+    }
+    return composite(raster);
+}
+
 // Drives a raster to the scrolled state: 5000 samples, one per call, 10 samples per pixel column.
 void stream(chart::LineChartRaster& raster, chart::ChartSeriesRing& ring, std::uint64_t& index,
             int steps) {
@@ -307,6 +362,11 @@ int main(int argc, char** argv) {
     const auto image = composite(scrolled);
     ok = expect(image == composite(again), "two independent runs produce identical bytes") && ok;
     ok = check_golden("area_scrolled", image) && ok;
+    ok = multi_incremental_is_exact(*rasterizer) && ok;
+    const auto multi = multi_scrolled_image(*rasterizer);
+    ok = expect(multi == multi_scrolled_image(*second), "two-series runs are byte-identical") && ok;
+    ok = expect(multi != image, "the second series changes the picture") && ok;
+    ok = check_golden("multi_scrolled", multi) && ok;
 #ifdef TESSERA_TEST_HAS_VULKAN
     ok = vulkan_in_pass_ordering(*rasterizer, image) && ok;
 #endif

@@ -39,10 +39,34 @@ const rhi::MemoryCategoryStats& category_of(const rhi::DeviceMemoryStats& stats,
 #endif
 
 #if defined(TESSERA_TEST_HAS_VULKAN)
+// Heap budgets (RHI 1.23): driver- and machine-dependent, so only the shape is asserted. A device
+// reports at least one heap, a device-local heap exists, and every reported heap has a budget.
+bool check_heap_budgets(const rhi::DeviceMemoryStats& stats) {
+    const rhi::HeapBudgets& heaps = stats.heaps;
+    bool ok = expect(heaps.count > 0 && heaps.count <= rhi::kMaxHeapBudgets,
+                     "a Vulkan device reports its memory heaps");
+    bool any_local = false;
+    for (std::uint32_t i = 0; i < heaps.count && i < rhi::kMaxHeapBudgets; ++i) {
+        ok = expect(heaps.heaps[i].budget_bytes > 0, "every reported heap has a budget") && ok;
+        any_local = any_local || heaps.heaps[i].device_local;
+    }
+    ok = expect(any_local, "one reported heap is device-local") && ok;
+    std::cout << "rhi_memory: heaps=" << heaps.count
+              << " driver_reported=" << (heaps.driver_reported ? "yes" : "no");
+    for (std::uint32_t i = 0; i < heaps.count && i < rhi::kMaxHeapBudgets; ++i) {
+        std::cout << " [" << i << (heaps.heaps[i].device_local ? " local" : " host")
+                  << " usage=" << heaps.heaps[i].usage_bytes
+                  << " budget=" << heaps.heaps[i].budget_bytes << "]";
+    }
+    std::cout << "\n";
+    return ok;
+}
+
 bool check_vulkan(rhi::Device& device) {
     const auto base = device.memory_statistics();
     bool ok = expect(base.buffer_bytes == 0 && base.image_bytes == 0,
                      "a fresh device holds no tracked resources");
+    ok = check_heap_budgets(base) && ok;
 
     constexpr std::uint32_t kAtlas = 1024;
     rhi::TextureDesc atlas_desc;
@@ -152,6 +176,11 @@ int main() {
                     "the null backend reports zero in every memory category")) {
             return 1;
         }
+    }
+    // RHI 1.23: no heap numbers rather than invented ones.
+    if (!expect(stats.heaps.count == 0 && !stats.heaps.driver_reported,
+                "the null backend reports no memory heaps")) {
+        return 1;
     }
 
 #if defined(TESSERA_TEST_HAS_VULKAN)

@@ -213,6 +213,29 @@ void test_form_and_callback_shape() {
     }
 }
 
+// #1134: a submit/reset button needs the controller of an enclosing Form.
+void test_form_buttons_need_a_form() {
+    {
+        ir::IrModule module = make_forms_module();
+        ir::Node stray = node_of(ir::NodeKind::Button, "node::9", "509", span(400, 40, 14, 5, 40));
+        stray.props.emplace("label", text("Save"));
+        stray.events.emplace("onClick", "form::submit");
+        module.components[component_index(module, "FormPage")].root.children.push_back(
+            std::move(stray));
+        check_rejected(module, "is outside a `<form>`",
+                       "a submit button outside a Form is rejected");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        ir::Node stray = node_of(ir::NodeKind::Button, "node::9", "509", span(400, 40, 14, 5, 40));
+        stray.events.emplace("onClick", "form::reset");
+        module.components[component_index(module, "FieldPage")].root.children.push_back(
+            std::move(stray));
+        check_rejected(module, "is outside a `<form>`",
+                       "a reset button outside a Form is rejected");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -222,6 +245,7 @@ int main() {
     test_seeds_are_validated();
     test_rules_must_be_static_data();
     test_form_and_callback_shape();
+    test_form_buttons_need_a_form();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

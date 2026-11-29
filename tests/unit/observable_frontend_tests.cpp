@@ -36,6 +36,7 @@ services::ServicesManifest make_manifest() {
     nav.observables.push_back({"title", "string"});
     nav.observables.push_back({"unread", "int"});
     nav.observables.push_back({"route", "Route"});
+    nav.observables.push_back({"tags", "list<string>"});
     services::ServicesManifest manifest;
     manifest.services.push_back(std::move(nav));
     return manifest;
@@ -65,7 +66,7 @@ struct ObservableFile {
 };
 
 std::string component(std::string_view body, std::string_view root) {
-    return "import { useState, useService, useObservable } from \"tessera\";\n"
+    return "import { useState, useEffect, useService, useObservable } from \"tessera\";\n"
            "type Route = { title: string; depth: int };\n"
            "export function Header() {\n" +
            std::string(body) + "  return " + std::string(root) + ";\n}\n";
@@ -237,6 +238,54 @@ void expect_code(std::string_view name, std::string_view body, std::string_view 
           std::string(name) + ": expected " + std::string(code) + ", got " + file.first_code());
 }
 
+// An observable in an effect's dependency list (#1057): the effect hashes the live value.
+void test_an_effect_may_depend_on_an_observable() {
+    const services::ServicesManifest manifest = make_manifest();
+    const std::string body = std::string(kBody) +
+                             "  // Note: bind::sync\n"
+                             "  useEffect(() => { remember(title); }, [title]);\n";
+    const ObservableFile file(component(body, kRoot), &manifest);
+    check(!file.analyzed.has_errors(), "an observable dependency analyses: " + file.first_code());
+    lowering::ModuleLoweringResult lowered = lower(file);
+    check(lowered.has_value(), first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* header = find_component(*lowered, "Header");
+    check(header != nullptr && header->effects.size() == 1 &&
+              header->effects.front().deps == std::vector<std::string>{"obs::title"},
+          "the effect's dependency lowers to the observable's id");
+    const ir::IrModule module = to_module(lowered);
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value() && !generated->empty() &&
+              generated->front().text.find("component.obs_title_value()") != std::string::npos,
+          "the generated dependency hash reads the live value");
+
+    // The same body without the dependency listed is the usual exact-list error.
+    const std::string missing = std::string(kBody) +
+                                "  // Note: bind::sync\n"
+                                "  useEffect(() => { remember(title); }, []);\n";
+    expect_code("an unlisted observable", missing, kRoot, "TESSERA_REACT_EFFECT_DEPS", &manifest);
+}
+
+// A `list<T>` observable has no list-template form yet and says so, naming the way out (#1057).
+void test_a_list_observable_is_not_a_list_source() {
+    const services::ServicesManifest manifest = make_manifest();
+    const std::string list_body = std::string(kBody) + "  const tags = useObservable(nav.tags);\n";
+    const ObservableFile list_file(
+        component(list_body, "<View>{tags.map((t) => <Text key={t}>{t}</Text>)}</View>"),
+        &manifest);
+    lowering::ModuleLoweringResult list_lowered = lower(list_file);
+    check(list_lowered.has_value(), first_message(list_lowered));
+    if (list_lowered) {
+        const ir::IrModule module = to_module(list_lowered);
+        const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+        check(!generated.has_value() &&
+                  generated.error().front().find("service observable") != std::string::npos,
+              "a list observable as a list source is a named codegen diagnostic");
+    }
+}
+
 void test_every_diagnostic_has_its_code() {
     const services::ServicesManifest manifest = make_manifest();
     constexpr std::string_view nav = "  const nav = useService<Navigator>();\n";
@@ -278,6 +327,8 @@ int main() {
     test_a_missing_record_member_is_rejected_by_the_validator();
     test_the_evaluator_reads_the_scope();
     test_the_generated_base_subscribes_at_mount();
+    test_an_effect_may_depend_on_an_observable();
+    test_a_list_observable_is_not_a_list_source();
     test_every_diagnostic_has_its_code();
     if (failures == 0) {
         std::cout << "observable frontend tests passed\n";

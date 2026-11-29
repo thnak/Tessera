@@ -134,6 +134,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                                 adapters, error)) {
         return false;
     }
+    append_form_button_adapters(forms, adapters);
     emit_event_adapters(writer, component.name, adapters);
     emit_controlled_adapters(writer, component.name, controlled_inputs);
     emit_form_adapters(writer, component, forms);

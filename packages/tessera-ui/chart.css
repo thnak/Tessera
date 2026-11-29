@@ -178,6 +178,22 @@
   bottom: var(--line-height-label);
 }
 
+/* PieChart and DonutChart (issue #1076): a square box a pie ChartSurface paints into. */
+.tpiechart,
+.tdonutchart {
+  position: relative;
+  width: 160px;
+  height: 160px;
+}
+
+.tpie-surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
 .tspark {
   width: 120px;
   height: 32px;

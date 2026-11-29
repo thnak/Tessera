@@ -29,6 +29,8 @@ namespace tessera::compiler::services {
         router.observables.push_back({"hash", "string"});
         // `<Routes>`: the active route's pattern, which `<Route path>` is compared with.
         router.observables.push_back({"pattern", "string"});
+        // `useParams()`: `param("id")`, one string observable per route param (issue #1118).
+        router.observables.push_back({"param", "string", true});
         return router;
     }();
     return service;

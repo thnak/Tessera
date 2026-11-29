@@ -1,0 +1,12 @@
+{
+  "manifestVersion": 1,
+  "shaders": [
+    {
+      "name": "acme.glow",
+      "stages": ["vertex", "fragment"],
+      "sources": { "vulkan": ["glow.vert", "glow.frag"] },
+      "vertexLayout": [{ "location": 0, "format": "float2", "semantic": "position" }],
+      "tests": [{ "name": "glow_smoke" }]
+    }
+  ]
+}

@@ -3,6 +3,8 @@
 #include "tessera/diagnostics/memory.hpp"
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 
 #if defined(_WIN32)
@@ -110,6 +112,69 @@ ProcessMemory sample_process_memory() noexcept {
     return out;
 }
 
+double process_age_ms() noexcept {
+#if defined(_WIN32)
+    FILETIME created{};
+    FILETIME exited{};
+    FILETIME kernel{};
+    FILETIME user{};
+    FILETIME now{};
+    if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user) == 0) {
+        return -1.0;
+    }
+    GetSystemTimePreciseAsFileTime(&now);
+    const auto ticks = [](const FILETIME& f) {
+        return (static_cast<unsigned long long>(f.dwHighDateTime) << 32) | f.dwLowDateTime;
+    };
+    return static_cast<double>(ticks(now) - ticks(created)) / 1.0e4; // 100 ns ticks
+#elif defined(__APPLE__)
+    return -1.0;
+#else
+    char buffer[1024];
+    const auto slurp = [&](const char* path) -> std::size_t {
+        const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+        if (fd < 0) {
+            return 0;
+        }
+        const ssize_t got = ::read(fd, buffer, sizeof(buffer) - 1);
+        ::close(fd);
+        if (got <= 0) {
+            return 0;
+        }
+        buffer[got] = '\0';
+        return static_cast<std::size_t>(got);
+    };
+    // Field 22 of /proc/self/stat (start time in clock ticks since boot); fields after the last
+    // ')' start at field 3, so it is the 20th token there.
+    if (slurp("/proc/self/stat") == 0) {
+        return -1.0;
+    }
+    const char* p = std::strrchr(buffer, ')');
+    if (p == nullptr) {
+        return -1.0;
+    }
+    ++p;
+    for (int field = 3; field < 22; ++field) {
+        while (*p == ' ') {
+            ++p;
+        }
+        while (*p != ' ' && *p != '\0') {
+            ++p;
+        }
+    }
+    const unsigned long long start_ticks = std::strtoull(p, nullptr, 10);
+    if (slurp("/proc/uptime") == 0) {
+        return -1.0;
+    }
+    const double uptime_s = std::strtod(buffer, nullptr);
+    const long hz = ::sysconf(_SC_CLK_TCK);
+    if (hz <= 0) {
+        return -1.0;
+    }
+    return (uptime_s - static_cast<double>(start_ticks) / static_cast<double>(hz)) * 1000.0;
+#endif
+}
+
 MemoryGauges::MemoryGauges(MetricsRegistry& registry)
     : registry_(&registry),
       resident_id_(registry.add_gauge("memory.rss_bytes")),
@@ -139,6 +204,10 @@ static_assert(std::size(kCategoryNames) == kGpuMemoryCategoryCount,
 
 } // namespace
 
+const char* gpu_category_name(std::size_t index) noexcept {
+    return index < kGpuMemoryCategoryCount ? kCategoryNames[index] : "";
+}
+
 GpuMemoryGauges::GpuMemoryGauges(MetricsRegistry& registry)
     : registry_(&registry),
       ids_{registry.add_gauge("gpu.buffer_bytes"), registry.add_gauge("gpu.image_bytes"),
@@ -151,6 +220,11 @@ GpuMemoryGauges::GpuMemoryGauges(MetricsRegistry& registry)
         category_ids_[i] = registry.add_gauge(live);
         category_peak_ids_[i] = registry.add_gauge(peak);
     }
+    for (std::size_t i = 0; i < kGpuHeapSlots; ++i) {
+        const std::string stem = "gpu.heap." + std::to_string(i);
+        heap_usage_ids_[i] = registry.add_gauge(stem + ".usage_bytes");
+        heap_budget_ids_[i] = registry.add_gauge(stem + ".budget_bytes");
+    }
 }
 
 void GpuMemoryGauges::publish(const GpuMemory& memory) noexcept {
@@ -161,6 +235,10 @@ void GpuMemoryGauges::publish(const GpuMemory& memory) noexcept {
     for (std::size_t i = 0; i < kGpuMemoryCategoryCount; ++i) {
         registry_->set(category_ids_[i], memory.category_bytes[i]);
         registry_->set(category_peak_ids_[i], memory.category_peak_bytes[i]);
+    }
+    for (std::size_t i = 0; i < kGpuHeapSlots; ++i) {
+        registry_->set(heap_usage_ids_[i], memory.heap_usage_bytes[i]);
+        registry_->set(heap_budget_ids_[i], memory.heap_budget_bytes[i]);
     }
 }
 
@@ -190,6 +268,14 @@ std::string format_memory_report(const ProcessMemory& process, const GpuMemory& 
         std::snprintf(line, sizeof(line), "gpu.%s live=%.1fKB peak=%.1fKB\n", kCategoryNames[i],
                       static_cast<double>(gpu.category_bytes[i]) / kKb,
                       static_cast<double>(gpu.category_peak_bytes[i]) / kKb);
+        text += line;
+    }
+    for (std::uint32_t i = 0; i < gpu.heap_count && i < kGpuHeapSlots; ++i) {
+        std::snprintf(line, sizeof(line), "gpu.heap%u %s usage=%.1fMB budget=%.1fMB%s\n",
+                      static_cast<unsigned>(i), gpu.heap_device_local[i] ? "local" : "host",
+                      static_cast<double>(gpu.heap_usage_bytes[i]) / kMb,
+                      static_cast<double>(gpu.heap_budget_bytes[i]) / kMb,
+                      gpu.heap_driver_reported ? "" : " (estimated)");
         text += line;
     }
     return text;

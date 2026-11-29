@@ -23,4 +23,8 @@ namespace tessera::compiler::jsx::shim {
 // `local` is the name the `useLocation` import introduced (empty when not imported).
 void rewrite_location(Module& module, DiagnosticSink& sink, const std::string& local);
 
+// `const { id } = useParams();` -> `useObservable(router.param("id"))` per name (issue #1118).
+// `local` is the name the `useParams` import introduced (empty when not imported).
+void rewrite_params(Module& module, DiagnosticSink& sink, const std::string& local);
+
 } // namespace tessera::compiler::jsx::shim

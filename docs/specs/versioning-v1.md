@@ -84,6 +84,15 @@ Rules:
   an out-of-tree backend can name the contract it implements. A breaking RHI change moves the major,
   an additive one the minor, and a change that only touches comments moves neither. Backends declare
   the implemented major with a `static_assert` and report it through `Device::capabilities()`.
+- The **Extension API** ([ADR-082](../../decisions/ADR-082-add-on-packages-and-extension-api.md)) is the
+  other declared surface: the headers that carry the line comment `// tessera: extension`, the
+  add-on manifest schema and its compiler rules. Its version is
+  `kExtensionApiVersionMajor`/`kExtensionApiVersionMinor` in `include/tessera/extension/version.hpp`
+  (also the home of the framework version an add-on's `requires.tessera` is checked against). The
+  public-API baseline records each marked header as an `extension <path>` line, so adding or
+  dropping the marker is visible in review. Moving the marker off a header is a breaking change of the
+  Extension API. An add-on whose `requires` range the build does not satisfy fails with
+  `TESSERA_PACKAGE_REQUIRES` ([add-on-manifest-v1](add-on-manifest-v1.md)).
 - Internal headers (`src/`, `detail/`) are not stable.
 - Prebuilt third-party libraries must match the project's CRT/ABI.
 

@@ -41,10 +41,17 @@ struct FormFieldBinding {
     std::vector<FormRule> rules; // required/validators as data, deduped, declaration order
 };
 
+// A `<button type="submit"|"reset">` inside the Form (#1134): its click runs the controller action.
+struct FormButtonBinding {
+    unsigned ordinal = 0; // Button node pre-order ordinal
+    bool reset = false;   // false: submit
+};
+
 struct FormBinding {
     unsigned ordinal = 0; // Form instance pre-order ordinal
     std::string symbol;   // sanitized component id, e.g. `form_2_`
     std::vector<FormFieldBinding> fields;
+    std::vector<FormButtonBinding> buttons;
 };
 
 struct FormPlan {
@@ -61,8 +68,8 @@ struct FormPlan {
 // into TESSERA_CODEGEN_UNSUPPORTED): a nested `Form`, a Field inside a Form without a static
 // `name`, a duplicate field name, an explicit `value`/`defaultValue`/`error`/`errors` on a
 // form-bound Field (the controller owns those props), a non-literal `initial`/`required`/
-// `validators`, a malformed `name=value` seed, an unknown validator rule, or a rule count beyond
-// the forms model's cap.
+// `validators`, a malformed `name=value` seed, an unknown validator rule, a rule count beyond
+// the forms model's cap, or a `form::submit`/`form::reset` Button outside a Form.
 [[nodiscard]] bool collect_form_plan(const ir::IrModule& module, const ir::Component& component,
                                      FormPlan& plan, std::string& error);
 

@@ -73,22 +73,29 @@ HEADER = "header"
 COMPONENT = "component"
 PROP = "prop"
 PART = "part"
+EXTENSION = "extension"
+
+# A header opts into the Extension API surface (ADR-082 section 5, versioning-v1 section 4) with a
+# line comment `// tessera: extension`; the gate records it as an `extension` line so adding or
+# dropping the marker shows up in the baseline diff.
+_EXTENSION_MARKER_RE = re.compile(r"^[ \t]*//[ \t]*tessera:[ \t]*extension[ \t]*$", re.MULTILINE)
 
 # Within one path's block the order is stable and readable: the file, then its types, then values.
 KIND_ORDER: Dict[str, int] = {
     HEADER: 0,
-    COMPONENT: 1,
-    PROP: 2,
-    PART: 3,
-    "class": 4,
-    "struct": 5,
-    "union": 6,
-    "enum": 7,
-    "alias": 8,
-    "concept": 9,
-    "function": 10,
-    "constant": 11,
-    "variable": 12,
+    EXTENSION: 1,
+    COMPONENT: 2,
+    PROP: 3,
+    PART: 4,
+    "class": 5,
+    "struct": 6,
+    "union": 7,
+    "enum": 8,
+    "alias": 9,
+    "concept": 10,
+    "function": 11,
+    "constant": 12,
+    "variable": 13,
 }
 
 _COMPONENT_RE = re.compile(r"\bexport\s+function\s+([A-Za-z_]\w*)\s*\(")
@@ -217,8 +224,11 @@ def collect_surface(repo_root: Path) -> Tuple[List[str], List[str]]:
     warnings: List[str] = []
     for path in sorted((repo_root / CPP_ROOT).rglob("*.hpp")):
         relative = path.relative_to(repo_root).as_posix()
+        text = read_text(path)
         lines.append(Record(HEADER, relative).line())
-        lines.extend(canonical_lines(header_declarations(read_text(path)), relative))
+        if _EXTENSION_MARKER_RE.search(text):
+            lines.append(Record(EXTENSION, relative).line())
+        lines.extend(canonical_lines(header_declarations(text), relative))
     for path in sorted((repo_root / TSX_ROOT).rglob("*.tsx")):
         relative = path.relative_to(repo_root).as_posix()
         declarations, file_warnings = component_declarations(read_text(path))
@@ -243,7 +253,8 @@ def render_baseline(lines: Sequence[str]) -> str:
         "# A line is `kind path name`. A diff of this file IS the API diff: an added line is",
         "# additive, a removed or renamed line is breaking. --update records additions and REFUSES",
         "# to drop a line, so a removal must be a hand edit here in a reviewed change; the deleted",
-        "# line is then the record of the break. Kinds: header, class, struct, union, enum, alias,",
+        "# line is then the record of the break. Kinds: header, extension (a header marked",
+        "# `// tessera: extension`, the Extension API surface), class, struct, union, enum, alias,",
         "# concept, function, constant, variable, component, prop, part.",
         "#",
         "# Declaration-level only: no signatures, no class members, no default values, no prop",

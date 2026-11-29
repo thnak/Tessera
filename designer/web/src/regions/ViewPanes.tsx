@@ -52,6 +52,7 @@ export function DiagnosticsPane({
 export function ScenePane({
   statusRef,
   nodesRef,
+  boxesRef,
   emptyRef,
   scriptRef,
   inputStatusRef,
@@ -60,6 +61,7 @@ export function ScenePane({
 }: {
   statusRef: RefObject<HTMLDivElement | null>;
   nodesRef: RefObject<HTMLOListElement | null>;
+  boxesRef: RefObject<HTMLDivElement | null>;
   emptyRef: RefObject<HTMLDivElement | null>;
   scriptRef: RefObject<HTMLTextAreaElement | null>;
   inputStatusRef: RefObject<HTMLDivElement | null>;
@@ -77,6 +79,7 @@ export function ScenePane({
           not run yet
         </div>
       </div>
+      <div className="scene-boxes" id="scene-boxes" ref={boxesRef} hidden />
       <ol className="nodes" id="nodes" ref={nodesRef} />
       <div className="empty-state" id="scene-empty" ref={emptyRef}>
         The evaluated scene appears here as you type.

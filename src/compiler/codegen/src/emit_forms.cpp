@@ -203,6 +203,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line("void " + form_method(form.ordinal, "seed_form") + "();");
         writer.line("void " + form_method(form.ordinal, "apply_form_fields") + "();");
         writer.line("bool " + form_method(form.ordinal, "validate_form") + "();");
+        writer.line("void " + form_method(form.ordinal, "reset_form") + "();");
         writer.line("tessera::ui::forms::SubmitResult " + form_method(form.ordinal, "submit_form") +
                     "();");
         for (const FormFieldBinding& field : form.fields) {
@@ -419,6 +420,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.line("return result;");
         writer.close("");
         writer.line("");
+        emit_form_reset_source(writer, component, form);
     }
     if (!plan.empty()) {
         writer.open("void " + component.name +

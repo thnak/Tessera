@@ -112,6 +112,43 @@ int main() {
         return 9;
     }
 
+    // Heap budgets (RHI 1.23) are reported and gauged but a report without heaps stays unchanged.
+    if (!expect(report.find("gpu.heap") == std::string::npos, "report: no heaps, no heap lines")) {
+        return 10;
+    }
+    gpu.heap_count = 2;
+    gpu.heap_driver_reported = true;
+    gpu.heap_device_local[0] = true;
+    gpu.heap_usage_bytes[0] = 512ULL * 1024 * 1024;
+    gpu.heap_budget_bytes[0] = 6144ULL * 1024 * 1024;
+    gpu.heap_usage_bytes[1] = 64ULL * 1024 * 1024;
+    gpu.heap_budget_bytes[1] = 8192ULL * 1024 * 1024;
+    const std::string heap_report = tessera::diagnostics::format_memory_report(process, gpu);
+    if (!expect(heap_report.find("gpu.heap0 local usage=512.0MB budget=6144.0MB") !=
+                    std::string::npos,
+                "report: a device-local heap line") ||
+        !expect(heap_report.find("gpu.heap1 host usage=64.0MB budget=8192.0MB") !=
+                    std::string::npos,
+                "report: a host heap line") ||
+        !expect(heap_report.find("estimated") == std::string::npos,
+                "report: a driver-reported heap is not marked estimated")) {
+        return 11;
+    }
+    gpu.heap_driver_reported = false;
+    if (!expect(tessera::diagnostics::format_memory_report(process, gpu).find("(estimated)") !=
+                    std::string::npos,
+                "report: an allocator-estimated heap says so")) {
+        return 12;
+    }
+    tessera::diagnostics::MetricsRegistry heap_registry;
+    tessera::diagnostics::GpuMemoryGauges heap_gauges(heap_registry);
+    heap_gauges.publish(gpu);
+    if (!expect(heap_registry.size() == 4 + 2 * tessera::diagnostics::kGpuMemoryCategoryCount +
+                                            2 * tessera::diagnostics::kGpuHeapSlots,
+                "heap gauges register once per slot")) {
+        return 13;
+    }
+
     std::cout << "diagnostics_metrics: ok\n";
     return 0;
 }

@@ -331,6 +331,15 @@ target_link_libraries(window_fullscreen_fake_tests PRIVATE tessera_harness_testi
 
 add_test(NAME window_fullscreen_fake COMMAND window_fullscreen_fake_tests)
 
+# Pointer capture on the fake window (issue #1096): the set_pointer_capture / supports round trip,
+# the refused path and the HAL default. Pure CPU: no OS window.
+add_executable(window_pointer_capture_fake_tests
+    window_pointer_capture_fake_tests.cpp)
+
+target_link_libraries(window_pointer_capture_fake_tests PRIVATE tessera_harness_testing)
+
+add_test(NAME window_pointer_capture_fake COMMAND window_pointer_capture_fake_tests)
+
 # Pointer shapes on the fake window (issue #191, window-chrome-v1.md section 8.5): the set_cursor /
 # supports_cursor round trip, the refused path, the app's change-only request and its one-shot
 # diagnostic, and the metrics dump line. Pure CPU: no OS window.

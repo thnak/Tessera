@@ -37,10 +37,22 @@ section 6. A derived value stays a C++ concern (`Computed<T>` is deferred by the
   stay service methods called from handlers or effects. A scalar is read as `x`, a record as
   `x.field`. `services.d.ts` types the member as `readonly` and declares
   `useObservable<T>(source: T): T`, so an editor checks the same shape.
-- **Not covered yet** (no test, so no promise): an observable in an effect's dependency list (the
-  dependency check rejects it today), a read inside a list item template, `list<T>` and
-  `optional<T>` values read as a whole, and a Studio mock of an observable (the evaluator reads any
-  `obs::` id from its scope, so a host only has to put one there).
+- **Effect and memo dependencies (#1057).** `[title]` is a plain-name dependency like state: the
+  exact-list rule applies (an effect that reads the observable must list it), lowering gives the
+  effect `obs::title`, and the generated dependency hash reads the live value through
+  `obs_title_value()` (a record uses its generated `hash_value`). The observable's notification
+  schedules the component, so `update_effects()` re-runs the effect only when the hash changed.
+- **Item templates.** A read inside a `.map` item template works and is pinned by the runtime test:
+  every item shows the live value and re-renders on a change.
+- **Preview.** The canvas preview has no service. A store observable is seeded with the store's
+  initial record (#1102); any other observable reads the zero value of its type (the accessor's
+  value before attach), so a component that renders one still builds. A host that wants real values
+  puts them under the `obs::` id in the scope.
+- **Not supported, with a diagnostic or a named limit.** A `list<T>` observable as the source of a
+  `.map` list template is `TESSERA_CODEGEN_UNSUPPORTED` naming the observable (copy it into a state
+  list in an effect); the list plan reads a state or prop ([#1138](https://github.com/thnak/Tessera/issues/1138)). An `optional<T>` read as a whole works
+  through the accessor, but `a ?? b` in a text position is not printable in codegen yet, for any
+  source ([#1139](https://github.com/thnak/Tessera/issues/1139)).
 
 ## 3. Pipeline
 

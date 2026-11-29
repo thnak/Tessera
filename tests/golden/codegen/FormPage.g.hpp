@@ -84,6 +84,7 @@ namespace demo {
       void seed_form_2();
       void apply_form_fields_2();
       bool validate_form_2();
+      void reset_form_2();
       tessera::ui::forms::SubmitResult submit_form_2();
       void form_2_field_email_changed(const tessera::ui::TextChangeEvent& event);
       void form_2_field_age_changed(const tessera::ui::TextChangeEvent& event);
@@ -145,6 +146,10 @@ namespace demo {
       requires std::is_convertible_v<decltype(&Self::on_validate_form), void (Self::*)(const tessera::ui::Event&)>;
     };
     namespace FormPage_detail {
+      // text binding of node::7 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_7 = tessera::ui::DirtyMask<1>::of({0});
+      // text binding of node::8 reads: nothing.
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_text_8 = tessera::ui::DirtyMask<1>::of({0});
       // meta binding of node::1 `className` reads: nothing.
       [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<1> kDirty_meta_1_className = tessera::ui::DirtyMask<1>::of({0});
       // prop binding of node::2 `initial` reads: nothing.
@@ -179,6 +184,14 @@ namespace demo {
       }
       template <class Self>
       struct Thunks {
+        static void event_adapter_7_onClick(void* context, const tessera::ui::Event& event) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)event; (void)component->submit_form_2();
+        }
+        static void event_adapter_8_onClick(void* context, const tessera::ui::Event& event) {
+          auto* component = static_cast<FormPageBase<Self>*>(context);
+          (void)event; (void)component->reset_form_2();
+        }
         static void form_2_field_email_changed_adapter(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<FormPageBase<Self>*>(context);
           component->form_2_field_email_changed(tessera::ui::text_change_event(event));
@@ -205,7 +218,7 @@ namespace demo {
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(501ull + node_id_base_));
       node_1->set_element_kind("View");
       node_1->set_class_name("form-page");
-      // node::2 ("comp::Form" instance, slot children: 2)
+      // node::2 ("comp::Form" instance, slot children: 4)
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(502ull + node_id_base_));
       node_2->set_element_kind("Component");
       node_2->set_component_name("Form");
@@ -240,6 +253,24 @@ namespace demo {
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(505ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_5_.build(*node_5, std::move(slot_5));
       slot_2.push_back(std::move(node_5));
+      // node::7 events={onClick:form::submit}
+      auto node_7 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(507ull + node_id_base_));
+      node_7->set_element_kind("Button");
+      node_7->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_7_onClick, this);
+      node_7->set_focusable(true);
+      tessera::ui::PaintData paint_node_7;
+      paint_node_7.text = "Save";
+      node_7->set_paint_data(std::move(paint_node_7));
+      slot_2.push_back(std::move(node_7));
+      // node::8 events={onClick:form::reset}
+      auto node_8 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(508ull + node_id_base_));
+      node_8->set_element_kind("Button");
+      node_8->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_8_onClick, this);
+      node_8->set_focusable(true);
+      tessera::ui::PaintData paint_node_8;
+      paint_node_8.text = "Reset";
+      node_8->set_paint_data(std::move(paint_node_8));
+      slot_2.push_back(std::move(node_8));
       this->child_2_.node_id_base_ = static_cast<tessera::ui::NodeId>(502ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_2_.build(*node_2, std::move(slot_2));
       node_1->add_child(std::move(node_2));
@@ -528,6 +559,19 @@ namespace demo {
       this->child_3_.apply_state();
       this->child_5_.apply_state();
       return result;
+    }
+    template <class Self>
+    inline void FormPageBase<Self>::reset_form_2() {
+      using namespace FormPage_detail;
+      seed_form_2();
+      form_2().reset();
+      // A reset form is pristine again: no surfaced issues, no submit report.
+      this->form_controller_2_errors_visible_ = false;
+      this->form_controller_2_last_submit_ = {};
+      this->form_controller_2_report_.clear();
+      apply_form_fields_2();
+      this->child_3_.apply_state();
+      this->child_5_.apply_state();
     }
     template <class Self>
     inline void FormPageBase<Self>::set_form_focus(tessera::ui::FocusManager* manager) {

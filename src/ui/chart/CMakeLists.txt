@@ -10,6 +10,7 @@ add_library(tessera_chart STATIC
     chart_raster.cpp
     chart_surface.cpp
     line_chart.cpp
+    pie_chart.cpp
     sparkline.cpp)
 
 target_include_directories(tessera_chart PUBLIC
@@ -52,6 +53,13 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(chart_surface_tests PRIVATE tessera_chart tessera_rhi_null)
     add_test(NAME chart_surface COMMAND chart_surface_tests)
 
+    # Pie and Donut raster and surface (#1076).
+    add_executable(chart_pie_surface_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/chart_pie_surface_tests.cpp)
+    target_include_directories(chart_pie_surface_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(chart_pie_surface_tests PRIVATE tessera_chart tessera_rhi_null)
+    add_test(NAME chart_pie_surface COMMAND chart_pie_surface_tests)
+
     # Scene hookup (#1086): draw_texture quads, accessibility-tree mapping, device-loss restore.
     add_executable(chart_surface_scene_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/chart_surface_scene_tests.cpp)
@@ -86,10 +94,6 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_line")
     target_link_libraries(chart_line_golden_tests PRIVATE
         tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
-    if (TARGET tessera_rhi_vulkan)
-        target_link_libraries(chart_line_golden_tests PRIVATE tessera_rhi_vulkan tessera_paint)
-        target_compile_definitions(chart_line_golden_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
-    endif()
     add_test(NAME chart_line_golden COMMAND chart_line_golden_tests)
     if (NOT TESSERA_ENABLE_THORVG)
         set_tests_properties(chart_line_golden PROPERTIES
@@ -104,13 +108,45 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_line")
     target_link_libraries(chart_area_golden_tests PRIVATE
         tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
-    if (TARGET tessera_rhi_vulkan)
-        target_link_libraries(chart_area_golden_tests PRIVATE tessera_rhi_vulkan tessera_paint)
-        target_compile_definitions(chart_area_golden_tests PRIVATE TESSERA_TEST_HAS_VULKAN)
-    endif()
     add_test(NAME chart_area_golden COMMAND chart_area_golden_tests)
+
+    # Pie and Donut pixels (#1076): analytic colours, determinism, ThorVG golden.
+    add_executable(chart_pie_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_pie_golden_tests.cpp)
+    target_include_directories(chart_pie_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_pie_golden_tests PRIVATE
+        TESSERA_PIE_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_pie")
+    target_link_libraries(chart_pie_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME chart_pie_golden COMMAND chart_pie_golden_tests)
+    set_tests_properties(chart_pie_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-pie-golden: skipped")
+
+    # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
+    # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(hosted_dashboard_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/hosted_dashboard_golden_tests.cpp)
+    target_compile_definitions(hosted_dashboard_golden_tests PRIVATE
+        TESSERA_HOSTED_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/stream_dashboard_hosted")
+    target_link_libraries(hosted_dashboard_golden_tests PRIVATE
+        tessera_stream_dashboard_hosted tessera_golden tessera_stb tessera_gpu)
+    add_test(NAME hosted_dashboard_golden COMMAND hosted_dashboard_golden_tests)
+    set_tests_properties(hosted_dashboard_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "hosted-dashboard-golden: skipped")
     if (NOT TESSERA_ENABLE_THORVG)
         set_tests_properties(chart_area_golden PROPERTIES
             SKIP_REGULAR_EXPRESSION "chart-area-golden: skipped")
     endif()
+    # The Vulkan (lavapipe) halves of the golden tests. tessera_rhi_vulkan is created by a directory
+    # added AFTER this one, so `if (TARGET tessera_rhi_vulkan)` here was always false and those
+    # halves were never compiled; the deferred call runs once the whole tree is configured.
+    function(tessera_chart_link_vulkan_tests)
+        if (TARGET tessera_rhi_vulkan)
+            foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests)
+                target_link_libraries(${test} PRIVATE tessera_rhi_vulkan tessera_paint)
+                target_compile_definitions(${test} PRIVATE TESSERA_TEST_HAS_VULKAN)
+            endforeach()
+        endif()
+    endfunction()
+    cmake_language(DEFER DIRECTORY "${PROJECT_SOURCE_DIR}" CALL tessera_chart_link_vulkan_tests)
 endif()

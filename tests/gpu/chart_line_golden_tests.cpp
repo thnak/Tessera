@@ -314,7 +314,6 @@ bool vulkan_matches_cpu(path::PathRasterizer& rasterizer,
 // the owner calling update() and paint_chart_surface() by hand.
 bool vulkan_scene_paint_matches_cpu(path::PathRasterizer& rasterizer,
                                     const std::vector<std::uint8_t>& cpu_scrolled, bool hosted) {
-    const char* const mode = hosted ? "Vulkan hosted" : "Vulkan scene";
     rhi::DeviceDesc device_desc;
     device_desc.backend = rhi::Backend::Vulkan;
     std::unique_ptr<rhi::Device> device;

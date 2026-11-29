@@ -45,6 +45,8 @@ std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysi
         return prefixed("state::", name);
     case rules::SymbolKind::AnimatedValue:
         return prefixed("anim::", name);
+    case rules::SymbolKind::Observable:
+        return prefixed("obs::", name);
     default:
         return std::nullopt;
     }

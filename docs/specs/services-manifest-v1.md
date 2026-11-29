@@ -67,9 +67,12 @@ render through `useObservable(svc.member)` (ADR-050 open question 6,
 |---|---|---|
 | `observables[].name` | string | The C++ accessor name and the TSX member; an identifier, unique across the service's observables and methods (`TESSERA_SVC_MANIFEST_DUPLICATE`) |
 | `observables[].type` | string | An IR value type (never `void`, `TESSERA_SVC_MANIFEST_TYPE`); a declared record is read by field |
+| `observables[].keyed` | bool | Optional, default `false`. A keyed observable is the accessor `Observable<T>& name(std::string_view key)`, read as `useObservable(svc.name("key"))` with a string-literal key (the route params of `RouterService`, [`router-shim-v1.md`](router-shim-v1.md) section 4.3). A keyed member read without a key, or a plain one with a key, is `TESSERA_REACT_HOOK_ARG`; a non-boolean value is `TESSERA_SVC_MANIFEST_SYNTAX` |
 
 The C++ interface exposes each as `tessera::appfw::Observable<T>& name()` (non-const: subscribing
-registers an observer), `T` being the C++ form of the IR type.
+registers an observer), `T` being the C++ form of the IR type; a keyed one takes the key, `name(std::string_view)`,
+and the returned observable's address must be stable for the service's life (codegen caches it at attach).
+`services.d.ts` declares a keyed observable as a method, `name(key: string): T`.
 
 Not in V1, reserved so a later version is additive: `events` and per-method `threading` notes. A reader
 ignores a key it does not know only inside `cpp`; elsewhere an unknown key is

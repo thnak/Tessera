@@ -1,0 +1,209 @@
+// SPDX-License-Identifier: MIT
+//
+// The nested-route half of the react-router shim (docs/specs/router-shim-v1.md sections 4.1 and
+// 4.3, issue #1118): `useParams` as keyed observable reads, `Outlet` as the layout's children slot,
+// and nested/index `Route` mapped onto the flat patterns of the app root's table. One test per
+// accepted form and one per rejected form.
+
+#include "shim_router_test_support.hpp"
+
+#include <string>
+#include <string_view>
+
+namespace {
+
+using namespace shim_test;
+
+constexpr std::string_view kParamsImport = "import { useParams } from \"react-router-dom\";";
+
+void test_use_params_reads_a_keyed_observable_per_name() {
+    Lowered lowered(app("import { useParams as useP } from \"react-router\";",
+                        "  const { oid, slug: name } = useP();\n", "<Text>{oid + name}</Text>"));
+    check(lowered.nav != nullptr, "the component lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(lowered.nav->services.size() == 1 &&
+              lowered.nav->services[0].registry_id == "tessera.router",
+          "the built-in router service is required, with no ui/services.json");
+    check(lowered.nav->observables.size() == 2, "one keyed read per destructured name");
+    if (lowered.nav->observables.size() != 2) {
+        return;
+    }
+    const ir::Observable& oid = lowered.nav->observables[0];
+    const ir::Observable& name = lowered.nav->observables[1];
+    check(oid.member == "param" && oid.keyed && oid.key == "oid" && oid.type == "string" &&
+              oid.id == "obs::oid",
+          "oid reads param(\"oid\")");
+    check(name.keyed && name.key == "slug" && name.id == "obs::name",
+          "a renamed binding keeps the route's key and takes the local name");
+}
+
+void test_use_params_with_location() {
+    Lowered lowered(
+        app(std::string(kParamsImport) + "\nimport { useLocation } from \"react-router-dom\";",
+            "  const { oid } = useParams();\n  const { pathname } = useLocation();\n",
+            "<Text>{oid + pathname}</Text>"));
+    check(lowered.nav != nullptr && lowered.nav->observables.size() == 2,
+          "useParams and useLocation coexist in one component");
+}
+
+void test_every_router_shim_shares_one_service_binding() {
+    Lowered lowered(
+        app("import { useNavigate, useLocation, useParams, NavLink } from \"react-router-dom\";",
+            "  const navigate = useNavigate();\n  const { pathname } = useLocation();\n"
+            "  const { oid } = useParams();\n",
+            "<View onClick={() => navigate(\"/a\")}><Text>{pathname + oid}</Text>"
+            "<NavLink to=\"/a\">A</NavLink></View>"));
+    check(lowered.nav != nullptr && lowered.nav->services.size() == 1,
+          "navigate, location, params and a NavLink are one RouterService requirement");
+    check(lowered.nav != nullptr && lowered.nav->observables.size() == 3 &&
+              !lowered.nav->handlers.empty(),
+          "the reads and the handler still lower over the shared binding");
+}
+
+void test_rejected_params_forms() {
+    expect_code("the whole params object",
+                app(kParamsImport, "  const params = useParams();\n", "<View />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an argument", app(kParamsImport, "  const { oid } = useParams(1);\n", "<View />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a custom hook",
+                std::string(kParamsImport) +
+                    "\nfunction useP() {\n  const { oid } = useParams();\n  return { oid };\n}\n"
+                    "export function Nav() { return <View />; }\n",
+                "TESSERA_SHIM_FORM");
+    const std::string tessera = "import { useService, useObservable } from \"tessera\";";
+    expect_code(
+        "a keyed observable read without its key",
+        app(tessera,
+            "  const r = useService<RouterService>();\n  const p = useObservable(r.param);\n",
+            "<View />"),
+        "TESSERA_REACT_HOOK_ARG");
+    expect_code("a plain observable read with a key",
+                app(tessera,
+                    "  const r = useService<RouterService>();\n"
+                    "  const p = useObservable(r.pathname(\"x\"));\n",
+                    "<View />"),
+                "TESSERA_REACT_HOOK_ARG");
+    expect_code("a computed key",
+                app(tessera,
+                    "  const r = useService<RouterService>();\n"
+                    "  const p = useObservable(r.param(id));\n",
+                    "<View />"),
+                "TESSERA_REACT_HOOK_ARG");
+}
+
+constexpr std::string_view kNestedImport =
+    "import { Routes, Route, Outlet } from \"react-router-dom\";\n"
+    "import { Children } from \"tessera\";\n";
+
+// A layout that declares the slot, and a Nav whose root is `routes`.
+std::string nested(std::string_view routes, std::string_view layout_body = "<Outlet />") {
+    return std::string(kNestedImport) +
+           "export type LayoutProps = { children: Children };\n"
+           "export function Layout({ children }: LayoutProps) {\n  return "
+           "<View><Text>Orders</Text>" +
+           std::string(layout_body) +
+           "</View>;\n}\n"
+           "export function Nav() {\n  return " +
+           std::string(routes) + ";\n}\n";
+}
+
+constexpr std::string_view kOrderRoutes = "<Routes><Route path=\"/\" element={<Text>Home</Text>} />"
+                                          "<Route path=\"/orders\" element={<Layout />}>"
+                                          "<Route index element={<Text>List</Text>} />"
+                                          "<Route path=\":id\" element={<Text>Order</Text>} />"
+                                          "</Route></Routes>";
+
+void test_nested_routes_and_outlet_lower() {
+    const Lowered lowered(nested(kOrderRoutes));
+    check(lowered.nav != nullptr, "nested routes lower");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    check(first_observable(lowered) == "pattern" && lowered.nav->observables.size() == 1,
+          "the whole tree is one read of the pattern observable");
+    const ir::Component* layout = find_component(*lowered.result, "Layout");
+    check(layout != nullptr && layout->root.children.size() == 2 &&
+              layout->root.children[1].kind == ir::NodeKind::Slot,
+          "<Outlet /> is the layout's children slot");
+}
+
+void test_a_pathless_layout_and_absolute_nested_paths() {
+    const Lowered pathless(
+        nested("<Routes><Route element={<Layout />}><Route path=\"/a\" element={<Text>A</Text>} />"
+               "<Route path=\"/b\" element={<Text>B</Text>} /></Route></Routes>"));
+    check(pathless.nav != nullptr, "a pathless layout over absolute child paths lowers");
+    const Lowered absolute(
+        nested("<Routes><Route path=\"/a\" element={<Layout />}>"
+               "<Route path=\"/a/b\" element={<Text>B</Text>} /></Route></Routes>"));
+    check(absolute.nav != nullptr, "an absolute child path under its parent lowers");
+    const Lowered deep(nested(
+        "<Routes><Route path=\"/a\" element={<Layout />}><Route path=\"b\" element={<Layout />}>"
+        "<Route index element={<Text>I</Text>} /><Route path=\"c\" element={<Text>C</Text>} />"
+        "</Route></Route></Routes>"));
+    check(deep.nav != nullptr, "layouts nest two deep");
+}
+
+void test_rejected_nested_forms() {
+    const auto routes = [](std::string_view inner) {
+        return nested("<Routes>" + std::string(inner) + "</Routes>");
+    };
+    expect_code("a child outside its parent",
+                routes("<Route path=\"/a\" element={<Layout />}><Route path=\"/b\" "
+                       "element={<View />} /></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a nested catch-all",
+                routes("<Route path=\"/a\" element={<Layout />}><Route path=\"*\" "
+                       "element={<View />} /></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an index route at the top", routes("<Route index element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an index route with a path",
+                routes("<Route path=\"/a\" element={<Layout />}><Route index path=\"x\" "
+                       "element={<View />} /></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an index route with children",
+                routes("<Route path=\"/a\" element={<Layout />}><Route index element={<View />}>"
+                       "<Route path=\"x\" element={<View />} /></Route></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a layout element with its own children",
+                routes("<Route path=\"/a\" element={<Layout><Text>x</Text></Layout>}>"
+                       "<Route path=\"b\" element={<View />} /></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a non-Route child of a Route",
+                routes("<Route path=\"/a\" element={<Layout />}><View /></Route>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a Route with nothing to match", routes("<Route element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("caseSensitive", routes("<Route path=\"/a\" caseSensitive element={<View />} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an Outlet with a prop", nested(kOrderRoutes, "<Outlet context={id} />"),
+                "TESSERA_SHIM_FORM");
+    expect_code("an Outlet in a component with no children slot",
+                std::string(kNestedImport) +
+                    "export function Nav() {\n  return <View><Outlet /></View>;\n}\n",
+                "TESSERA_SHIM_FORM");
+    expect_code("an Outlet as the root",
+                std::string(kNestedImport) +
+                    "export type LayoutProps = { children: Children };\n"
+                    "export function Nav({ children }: LayoutProps) {\n  return <Outlet />;\n}\n",
+                "TESSERA_SHIM_FORM");
+    expect_code("useOutletContext is still pending",
+                app("import { useOutletContext } from \"react-router-dom\";", "", "<View />"),
+                "TESSERA_SHIM_PENDING");
+}
+
+} // namespace
+
+int main() {
+    test_use_params_reads_a_keyed_observable_per_name();
+    test_use_params_with_location();
+    test_every_router_shim_shares_one_service_binding();
+    test_rejected_params_forms();
+    test_nested_routes_and_outlet_lower();
+    test_a_pathless_layout_and_absolute_nested_paths();
+    test_rejected_nested_forms();
+    return finish("shim_router_nested");
+}

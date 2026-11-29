@@ -591,6 +591,10 @@ export interface detailsProps extends ViewProps {
   open?: boolean;
 }
 
+export interface formProps extends ViewProps {
+  onSubmit?: () => void;
+}
+
 export interface summaryProps extends ViewProps {
 }
 
@@ -685,6 +689,7 @@ declare global {
       progress: progressProps;
       meter: meterProps;
       details: detailsProps;
+      form: formProps;
       summary: summaryProps;
     }
   }

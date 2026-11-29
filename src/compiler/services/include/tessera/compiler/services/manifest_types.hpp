@@ -29,6 +29,10 @@ struct ManifestMethod {
 struct ManifestObservable {
     std::string name;
     std::string type; // an IR value type spelling (never `void`)
+    // A keyed observable is an accessor taking a string key, `Observable<T>& name(string_view)`,
+    // read in TSX as `useObservable(svc.name("key"))` with a literal key (the route params of
+    // `RouterService`, issue #1118). The key is part of the IR `observables` entry.
+    bool keyed = false;
 };
 
 struct ManifestService {

@@ -30,12 +30,17 @@ namespace rules = tessera::compiler::rules;
 namespace services = tessera::compiler::services;
 
 constexpr const char* kSource =
-    "import { useService, useObservable } from \"tessera\";\n"
+    "import { useState, useService, useObservable, useEffect } from \"tessera\";\n"
     "export function Header() {\n"
     "  const nav = useService<Navigator>();\n"
     "  const title = useObservable(nav.title);\n"
     "  const unread = useObservable(nav.unread);\n"
-    "  return <View><Text>{title}</Text><Text>{`${unread} new`}</Text></View>;\n"
+    "  // Note: bind::sync\n"
+    "  useEffect(() => { remember(title); }, [title]);\n"
+    "  const [items, setItems] = useState<string[]>([\"a\", \"b\"]);\n"
+    "  return <View><Text>{title}</Text><Text>{`${unread} new`}</Text>\n"
+    "    <View>{items.map((item) => <Text key={item}>{`${item}: "
+    "${title}`}</Text>)}</View></View>;\n"
     "}\n";
 
 } // namespace

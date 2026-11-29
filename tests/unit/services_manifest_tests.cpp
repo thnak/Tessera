@@ -177,6 +177,14 @@ void observables() {
           "an observable and a method cannot share the C++ member name");
     check(code_of(with_service(head + R"(],"observables":{})")) == "TESSERA_SVC_MANIFEST_SYNTAX",
           "observables must be an array");
+    const auto keyed = svc::parse_services_manifest(
+        with("", R"({"name":"param","type":"string","keyed":true},{"name":"plain","type":"int"})"));
+    check(keyed.has_value() && keyed->services[0].find_observable("param")->keyed &&
+              !keyed->services[0].find_observable("plain")->keyed,
+          "keyed marks an accessor taking a string key; it defaults to false");
+    check(code_of(with("", R"({"name":"p","type":"string","keyed":"yes"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "keyed must be a boolean");
 }
 
 } // namespace

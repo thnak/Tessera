@@ -354,28 +354,6 @@ VulkanDevice::create_swapchain(const rhi::SwapchainDesc& desc) {
 #endif
 }
 
-rhi::DeviceMemoryStats VulkanDevice::memory_statistics() const {
-    rhi::DeviceMemoryStats stats;
-    if (allocator_ == nullptr) {
-        return stats;
-    }
-    VmaTotalStatistics total{};
-    vmaCalculateStatistics(allocator_, &total);
-    stats.buffer_bytes = static_cast<std::uint64_t>(buffer_bytes_);
-    stats.image_bytes = static_cast<std::uint64_t>(image_bytes_);
-    stats.block_bytes = total.total.statistics.blockBytes;
-    stats.allocation_bytes = total.total.statistics.allocationBytes;
-    stats.block_count = total.total.statistics.blockCount;
-    stats.allocation_count = total.total.statistics.allocationCount;
-    // Per-category live bytes and peak (RHI 1.14, issue #703). These are the device's own tally,
-    // not a second one derived from VMA: VMA knows a block's size, not what the block is for.
-    for (std::size_t i = 0; i < rhi::kMemoryCategoryCount; ++i) {
-        stats.categories[i].live_bytes = static_cast<std::uint64_t>(category_bytes_[i]);
-        stats.categories[i].peak_bytes = category_peak_bytes_[i];
-    }
-    return stats;
-}
-
 void VulkanDevice::wait_idle() {
     if (device_ == VK_NULL_HANDLE || status_ == rhi::DeviceStatus::Lost) {
         return;

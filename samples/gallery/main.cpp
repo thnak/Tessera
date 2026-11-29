@@ -37,7 +37,8 @@
 //   gallery --golden base.png     the same capture compared with a committed lavapipe baseline
 //                                 (--artifacts DIR keeps frame/diff/report, --update-goldens
 //                                 rewrites)
-//   gallery [--hidden] [--frames N]  window; the switches above set its initial state
+//   gallery [--hidden] [--frames N] [--bench-out FILE|-]  window; the switches above set its
+//   initial state
 
 #include "args.hpp"
 #include "form_module.hpp"
@@ -46,8 +47,10 @@
 #include "page_table.hpp"
 #include "resources.hpp"
 #include "stb_image_write.h"
+#include "tessera/app/bench_report.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/cutout.hpp"
+#include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -280,6 +283,14 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(args.frames));
     std::cout << "gallery: frames=" << stats.frames << " presented=" << stats.presented
               << " idle_waits=" << stats.idle_waits << " input=" << stats.input_events << "\n";
+    if (!args.bench_out.empty()) {
+        const std::string json = tessera::app::format_bench_json(
+            "tessera-gallery", stats, tessera::app::kBenchWarmupFrames, args.main_start);
+        if (!tessera::app::write_bench_report(args.bench_out, json)) {
+            std::cerr << "gallery: cannot write " << args.bench_out << "\n";
+            return 1;
+        }
+    }
     return args.frames > 0 && stats.frames == 0 ? 1 : 0;
 }
 
@@ -293,7 +304,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"
            "               [--click CLASS[:N]] [--advance-ms N]\n"
-           "               [--hidden] [--frames N] [--width N] [--height N] [--font path]... "
+           "               [--bench-out FILE|-] [--hidden] [--frames N] [--width N] [--height N] "
+           "[--font path]... "
            "(repeat for more weights)\n";
     std::exit(code);
 }
@@ -338,6 +350,8 @@ Args parse_args(int argc, char** argv) {
             args.height = std::stoi(argv[++index]);
         } else if (arg == "--frames" && has_value) {
             args.frames = std::stoi(argv[++index]);
+        } else if (arg == "--bench-out" && has_value) {
+            args.bench_out = argv[++index];
         } else if (arg == "--rtl") {
             args.rtl = true;
         } else if (arg == "--hidden") {
@@ -377,7 +391,9 @@ Args parse_args(int argc, char** argv) {
 } // namespace
 
 int main(int argc, char** argv) {
-    const Args args = parse_args(argc, argv);
+    const double main_start = tessera::hal::steady_now_seconds();
+    Args args = parse_args(argc, argv);
+    args.main_start = main_start;
     const std::optional<Resources> resources = load_resources();
     if (!resources) {
         return 3;

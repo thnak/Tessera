@@ -152,6 +152,10 @@ struct Observable {
     std::string service; // the `svc::` id of a declared service of this component
     std::string member;  // the manifest observable (the C++ accessor name)
     std::string type;    // the IR type of the value (`string`, `int`, a declared record, ...)
+    // A keyed member (`svc.param("id")`, issue #1118): the literal key, the accessor's argument.
+    // Empty for a plain member; `keyed` tells an empty key from none.
+    std::string key;
+    bool keyed = false;
     SourceSpan source;
 };
 

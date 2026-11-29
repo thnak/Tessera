@@ -53,53 +53,190 @@ private:
         }
     }
 
-    // The accepted `<Route path="/p" element={<X />} />`, or null after reporting.
-    JsxPtr route_branch(JsxNode& route) {
+    // The static string of a `path` attribute, empty when it is not one.
+    static std::string static_path(const JsxAttribute* path) {
+        if (path == nullptr) {
+            return {};
+        }
+        if (path->kind == JsxAttrKind::String) {
+            return path->string_value;
+        }
+        return path->expr && path->expr->kind == ExprKind::String ? path->expr->text
+                                                                  : std::string();
+    }
+
+    // The full table pattern of a route written with `path` under `prefix` ("" at the top), or
+    // empty when the form has none: a top-level path is absolute; a nested one is relative to the
+    // parent, or absolute and under it, as react-router allows.
+    static std::string full_pattern(const std::string& prefix, const std::string& path) {
+        if (path.empty() || path == "*" || path.find('*') != std::string::npos) {
+            return {};
+        }
+        if (path.front() == '/') {
+            const bool under = prefix.empty() || path == prefix ||
+                               path.starts_with(prefix == "/" ? "/" : prefix + "/");
+            return under ? path : std::string();
+        }
+        if (prefix.empty()) {
+            return {};
+        }
+        return (prefix == "/" ? std::string() : prefix) + "/" + path;
+    }
+
+    // `<Route index element={<X />} />`, `<Route path="p" element={<X />} />`, or the layout form
+    // `<Route path="p" element={<L />}>nested routes</Route>` (`path` optional on a layout), under
+    // the table pattern `prefix`. Every table pattern the route can show is appended to `covered`.
+    // Null after reporting.
+    JsxPtr route_branch(JsxNode& route, const std::string& prefix, bool nested,
+                        std::vector<std::string>& covered) {
         const JsxAttribute* path = nullptr;
+        const JsxAttribute* index = nullptr;
         JsxAttribute* element = nullptr;
         for (JsxAttribute& attribute : route.attributes) {
             if (attribute.name == "path") {
                 path = &attribute;
             } else if (attribute.name == "element") {
                 element = &attribute;
+            } else if (attribute.name == "index" && attribute.kind == JsxAttrKind::Flag) {
+                index = &attribute;
             } else {
                 sink_.error(kForm, "`" + attribute.name + "` of `Route` has no equivalent",
                             attribute.span,
-                            "only path and element are read; index, caseSensitive and children "
-                            "belong to the nested forms that wait for `Outlet`");
+                            "only path, element and the index flag are read; the match is the "
+                            "controller's, not a prop");
                 return nullptr;
             }
         }
-        const std::string pattern = path == nullptr                     ? std::string()
-                                    : path->kind == JsxAttrKind::String ? path->string_value
-                                    : (path->expr && path->expr->kind == ExprKind::String)
-                                        ? path->expr->text
-                                        : std::string();
-        if (pattern.empty() || pattern.front() != '/' || pattern == "*") {
-            sink_.error(kForm, "`Route` takes `path` as a static absolute pattern", route.tag_span,
-                        "write path=\"/orders/:id\", the pattern the app root's RouteTable "
-                        "declares; there is no catch-all, an unknown path is refused by the "
-                        "controller");
+        const bool has_children = std::ranges::any_of(route.children, [](const JsxPtr& child) {
+            return child && child->kind != JsxKind::Text;
+        });
+        const std::string written = static_path(path);
+        if (path != nullptr && written.empty()) {
+            sink_.error(kForm, "`Route` takes `path` as a static string", route.tag_span,
+                        "write path=\"/orders/:id\" (or a relative \"orders/:id\" inside a "
+                        "parent Route), the pattern the app root's RouteTable declares");
             return nullptr;
         }
+        std::string full;
+        if (index != nullptr) {
+            if (!nested || path != nullptr || has_children) {
+                sink_.error(kForm,
+                            "an index `Route` is a childless route with no path, inside "
+                            "a parent `Route`",
+                            route.tag_span, "write <Route index element={<X />} /> in a layout");
+                return nullptr;
+            }
+            full = prefix.empty() ? "/" : prefix;
+        } else if (path != nullptr) {
+            full = full_pattern(prefix, written);
+            if (full.empty()) {
+                sink_.error(kForm,
+                            nested ? "a nested `Route` path is relative to its parent, or "
+                                     "absolute and under it"
+                                   : "`Route` takes `path` as a static absolute pattern",
+                            route.tag_span,
+                            "write path=\"/orders/:id\", the pattern the app root's RouteTable "
+                            "declares; there is no catch-all, an unknown path is refused by the "
+                            "controller");
+                return nullptr;
+            }
+        } else if (!has_children) {
+            sink_.error(kForm, "`Route` needs a `path`, an `index` flag or nested routes",
+                        route.tag_span, "write path=\"/orders/:id\"");
+            return nullptr;
+        } else {
+            full = prefix; // a pathless layout shares its parent's pattern
+        }
         if (element == nullptr || element->kind != JsxAttrKind::Expression || !element->expr ||
-            element->expr->kind != ExprKind::Jsx) {
+            element->expr->kind != ExprKind::Jsx || !element->expr->jsx) {
             sink_.error(kForm, "`Route` takes `element` as a JSX element", route.tag_span,
                         "write element={<Orders />}");
             return nullptr;
         }
-        if (!route.children.empty()) {
-            sink_.error(kForm, "a nested `Route` has no equivalent yet", route.tag_span,
-                        "declare the nested screen as its own absolute path");
+        std::vector<std::string> mine;
+        if (path != nullptr || index != nullptr) {
+            mine.push_back(full);
+        }
+        if (has_children && !nest(route, full, *element->expr->jsx, mine)) {
             return nullptr;
         }
+        covered.insert(covered.end(), mine.begin(), mine.end());
+        return guard(route, mine, std::move(element->expr));
+    }
+
+    // The nested routes of a layout `route` become children of its element, where the layout's
+    // `<Outlet />` (the `{children}` slot) shows the one that matches.
+    bool nest(JsxNode& route, const std::string& full, JsxNode& layout,
+              std::vector<std::string>& covered) {
+        const bool occupied = std::ranges::any_of(layout.children, [](const JsxPtr& child) {
+            return child && child->kind != JsxKind::Text;
+        });
+        if (occupied) {
+            sink_.error(kForm,
+                        "the element of a layout `Route` takes its children from the "
+                        "nested routes",
+                        route.tag_span, "remove the children of the element");
+            return false;
+        }
+        layout.children.clear();
+        // Slot content cannot be a bare conditional (codegen defers it), so the matching child
+        // sits in one View, which is what `<Outlet />` renders.
+        auto outlet = std::make_unique<JsxNode>();
+        outlet->kind = JsxKind::Element;
+        outlet->tag = "View";
+        outlet->span = route.span;
+        outlet->tag_span = route.tag_span;
+        bool ok = true;
+        for (JsxPtr& child : route.children) {
+            if (child && child->kind == JsxKind::Text) {
+                continue;
+            }
+            if (!child || child->kind != JsxKind::Element || child->tag != locals_.route) {
+                sink_.error(kForm, "a `Route` holds only `Route` elements",
+                            child ? child->span : route.span,
+                            "move the element into a route's element prop");
+                ok = false;
+                continue;
+            }
+            if (JsxPtr branch = route_branch(*child, full, true, covered)) {
+                outlet->children.push_back(std::move(branch));
+            } else {
+                ok = false;
+            }
+        }
+        outlet->height = 2;
+        layout.height = std::max(layout.height, outlet->height + 1);
+        layout.children.push_back(std::move(outlet));
+        layout.self_closing = false;
+        return ok;
+    }
+
+    // `{(pattern === "/a" || pattern === "/a/:id") && <Element />}`
+    JsxPtr guard(const JsxNode& route, const std::vector<std::string>& patterns, ExprPtr element) {
         const Span span = route.tag_span;
-        std::vector<ExprPtr> same;
-        same.push_back(make_identifier(std::string(kRoutePattern), span));
-        same.push_back(make_string(pattern, span));
+        ExprPtr test;
+        std::vector<std::string> seen;
+        for (const std::string& pattern : patterns) {
+            if (std::ranges::find(seen, pattern) != seen.end()) {
+                continue;
+            }
+            seen.push_back(pattern);
+            std::vector<ExprPtr> same;
+            same.push_back(make_identifier(std::string(kRoutePattern), span));
+            same.push_back(make_string(pattern, span));
+            ExprPtr equal = make_operator(ExprKind::Binary, "===", std::move(same), span);
+            if (!test) {
+                test = std::move(equal);
+                continue;
+            }
+            std::vector<ExprPtr> either;
+            either.push_back(std::move(test));
+            either.push_back(std::move(equal));
+            test = make_operator(ExprKind::Binary, "||", std::move(either), span);
+        }
         std::vector<ExprPtr> guarded;
-        guarded.push_back(make_operator(ExprKind::Binary, "===", std::move(same), span));
-        guarded.push_back(std::move(element->expr));
+        guarded.push_back(std::move(test));
+        guarded.push_back(std::move(element));
         auto branch = std::make_unique<JsxNode>();
         branch->kind = JsxKind::ExprContainer;
         branch->span = route.span;
@@ -126,7 +263,8 @@ private:
                 ok = false;
                 continue;
             }
-            if (JsxPtr branch = route_branch(*child)) {
+            std::vector<std::string> covered;
+            if (JsxPtr branch = route_branch(*child, std::string(), false, covered)) {
                 branches.push_back(std::move(branch));
             } else {
                 ok = false;
@@ -153,6 +291,69 @@ private:
 };
 
 } // namespace
+
+namespace {
+
+// `<Outlet />` -> `{children}`: the layout component's slot, filled by the nested routes the
+// enclosing `Route` hands its element. `root` is true for the component's returned element.
+void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children_prop,
+                     DiagnosticSink& sink, bool root) {
+    if (node.kind == JsxKind::Element && node.tag == outlet) {
+        const Span at = node.tag_span;
+        if (!node.attributes.empty() || !node.children.empty()) {
+            sink.error(kForm, "`Outlet` takes no props and no children", at,
+                       "write <Outlet />; pass data to the screens through a service or props");
+            return;
+        }
+        if (root || !has_children_prop) {
+            sink.error(kForm,
+                       root ? "`Outlet` sits inside an element of the layout"
+                            : "`Outlet` needs the layout component to declare `children: Children`",
+                       at,
+                       root ? "wrap it: <View><Outlet /></View>"
+                            : "write function Layout({ children }: { children: Children }) and "
+                              "keep <Outlet /> in its body");
+            return;
+        }
+        node.kind = JsxKind::ExprContainer;
+        node.tag.clear();
+        node.self_closing = false;
+        node.expr = make_identifier("children", at);
+        return;
+    }
+    for (JsxAttribute& attribute : node.attributes) {
+        if (attribute.expr && attribute.expr->jsx) {
+            convert_outlets(*attribute.expr->jsx, outlet, has_children_prop, sink, false);
+        }
+    }
+    for (JsxPtr& child : node.children) {
+        if (child) {
+            convert_outlets(*child, outlet, has_children_prop, sink, false);
+        }
+    }
+    if (node.expr && node.expr->jsx) {
+        convert_outlets(*node.expr->jsx, outlet, has_children_prop, sink, false);
+    }
+}
+
+} // namespace
+
+void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& outlet) {
+    if (outlet.empty()) {
+        return;
+    }
+    for (ModuleItem& item : module.items) {
+        if (item.kind != ItemKind::Component || !item.returned) {
+            continue;
+        }
+        const bool has_children =
+            item.props_destructured &&
+            std::ranges::any_of(item.props_bindings, [](const PropBinding& binding) {
+                return binding.name == "children";
+            });
+        convert_outlets(*item.returned, outlet, has_children, sink, true);
+    }
+}
 
 void rewrite_routes(Module& module, DiagnosticSink& sink, const RouteLocals& locals) {
     if (locals.routes.empty() && locals.route.empty()) {

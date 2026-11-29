@@ -676,6 +676,15 @@ target_link_libraries(app_frame_guard_tests PRIVATE tessera_app)
 
 add_test(NAME app_frame_guard COMMAND app_frame_guard_tests)
 
+# The benchmark report: present-interval percentiles and the one-line JSON in the schema of the Qt
+# reference apps (docs/design/benchmark-vs-qt.md).
+add_executable(app_bench_report_tests
+    app_bench_report_tests.cpp)
+
+target_link_libraries(app_bench_report_tests PRIVATE tessera_app)
+
+add_test(NAME app_bench_report COMMAND app_bench_report_tests)
+
 # The window driver idles on the pacer deadline (never a fixed sleep), never sleeps past it, and
 # presents only frames whose damage plan has regions.
 add_executable(app_idle_tests
@@ -3840,6 +3849,26 @@ target_link_libraries(add_on_manifest_tests PRIVATE tessera_harness)
 
 add_test(NAME add_on_manifest COMMAND add_on_manifest_tests)
 
+# The elements manifest reader and `elements.d.ts` (ADR-082 slice 3).
+add_executable(elements_manifest_tests
+    elements_manifest_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp)
+
+target_include_directories(elements_manifest_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(elements_manifest_tests PRIVATE tessera_harness)
+
+add_test(NAME elements_manifest COMMAND elements_manifest_tests)
+# Capability vocabulary and acceptance for add-ons (ADR-082 slice 6): the pure checker.
+add_executable(add_on_capabilities_tests
+    add_on_capabilities_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp)
+
+target_include_directories(add_on_capabilities_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
+    ${PROJECT_SOURCE_DIR}/src/compiler/analyzer/include)
+target_link_libraries(add_on_capabilities_tests PRIVATE tessera_harness)
+
+add_test(NAME add_on_capabilities COMMAND add_on_capabilities_tests)
+
 # `useService<T>()` from TSX (ADR-050 section 3.1, docs/specs/services-manifest-v1.md, issue #177):
 # the rules, the lowering and the evaluator half.
 add_executable(services_frontend_tests
@@ -3857,6 +3886,14 @@ add_executable(shim_router_tests
 target_link_libraries(shim_router_tests PRIVATE tessera_lowering tessera_ir_eval)
 
 add_test(NAME shim_router COMMAND shim_router_tests)
+
+# Nested routes, `Outlet` and `useParams` of the react-router shim (issue #1118).
+add_executable(shim_router_nested_tests
+    shim_router_nested_tests.cpp)
+
+target_link_libraries(shim_router_nested_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_router_nested COMMAND shim_router_nested_tests)
 
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests

@@ -144,6 +144,7 @@ export function useSessions(deps: SessionDeps, settled: boolean, present: string
         elements: {
           status,
           nodes: pane.nodes.current,
+          boxes: pane.sceneBoxes.current,
           emptyState: pane.sceneEmpty.current,
           script: pane.script.current,
           inputStatus,

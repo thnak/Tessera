@@ -6,7 +6,8 @@
 // observables the test writes, and checks the properties the design note states: a read shows the
 // live value, a `set()` re-renders the component once at the next flush however many times it was
 // called, an unchanged value schedules nothing, a binding that reads another observable is not
-// re-run, and an unmounted component is no longer notified.
+// re-run, an effect listing an observable runs when its value changes, an item template reads the
+// live value, and an unmounted component is no longer notified.
 
 #include "Header.hpp"
 #include "demo/observable_nav.hpp"
@@ -74,9 +75,26 @@ int main() {
     const auto idle = scheduler.flush();
     check(idle.updated == 0 && !scheduler.pending(), "an unchanged value runs no update");
 
+    // An observable in an effect's dependency list (#1057): the effect hashes the live value, so it
+    // runs at mount, not for another observable, and again when its own value changes.
+    check(header.effect_runs() == 1, "the effect over `title` ran once at mount");
+    check(header.effect_runs() == 1, "a write to another observable does not re-run the effect");
     navigator.title().set("Drafts");
     (void)scheduler.flush();
     check(text_of(view, 0) == "Drafts", "a string observable updates its text");
+    check(header.effect_runs() == 2, "a change of the dependency observable re-runs the effect");
+
+    // A read inside a list item template (#1057): each item shows the live value.
+    const tessera::ui::Node& list = *view.children()[2];
+    check(list.children().size() == 2 && text_of(list, 0) == "a: Drafts" &&
+              text_of(list, 1) == "b: Drafts",
+          "an item template reads the live observable value");
+    navigator.title().set("Sent");
+    (void)scheduler.flush();
+    check(text_of(list, 0) == "a: Sent" && text_of(list, 1) == "b: Sent",
+          "a change of the observable re-renders every item");
+    navigator.title().set("Drafts");
+    (void)scheduler.flush();
 
     // Unmount releases the subscriptions: a later write does not reach the component.
     header.unmount();

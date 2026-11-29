@@ -18,6 +18,8 @@ struct ObservableInfo {
     std::string name;          // the local the value is bound to (`route`)
     std::string service_binding;
     std::string member;
+    std::string key; // the literal of `svc.member("key")`, a keyed observable only
+    bool keyed = false;
     std::string type; // filled by `check_observable_services` from the manifest
     jsx::Span span;
 };

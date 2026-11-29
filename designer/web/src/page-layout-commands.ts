@@ -164,6 +164,8 @@ export function layoutHandlers(host: LayoutHost): Record<string, (args: CommandA
     "view.history": () => reveal(dock(), "history"),
     // Theme tokens (#582): show the side bar group's Theme tab.
     "view.theme": () => reveal(dock(), "theme"),
+    // Assets (#581): show the side bar group's Assets tab.
+    "view.assets": () => reveal(dock(), "assets"),
     "view.toggleStatusBar": () => {
       const d = dock();
       return d.commands.setStatusBar(!d.layout.shell.statusBar);
