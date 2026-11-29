@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // MessageFormat `date` and `time` styles from a CLDR subset (docs/design/message-format.md section
-// 8): month and weekday names plus the four standard patterns for en, de, fr and es; every other
-// language renders the CLDR root (ISO-like) patterns. The value is Unix seconds, rendered in UTC.
+// 8): month and weekday names plus the four standard patterns for en, de, fr, es, it, pt, nl, ja
+// and zh; every other language renders the CLDR root (ISO-like) patterns. The value is Unix
+// seconds, rendered in UTC.
 
 #include "message_format_locale.hpp"
 
@@ -10,6 +11,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -57,6 +59,48 @@ constexpr DateData kDateData[] = {
      {"domingo", "lunes", "martes", "mi\u00e9rcoles", "jueves", "viernes", "s\u00e1bado"},
      {"d/M/yy", "d MMM y", "d 'de' MMMM 'de' y", "EEEE, d 'de' MMMM 'de' y"},
      {"H:mm", "H:mm:ss", "H:mm:ss 'UTC'", "H:mm:ss 'UTC'"}},
+};
+
+constexpr DateData kMoreDateData[] = {
+    {"it",
+     {"gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"},
+     {"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre",
+      "ottobre", "novembre", "dicembre"},
+     {"domenica", "luned\u00ec", "marted\u00ec", "mercoled\u00ec", "gioved\u00ec", "venerd\u00ec",
+      "sabato"},
+     {"dd/MM/yy", "d MMM y", "d MMMM y", "EEEE d MMMM y"},
+     {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}},
+    {"pt",
+     {"jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.",
+      "dez."},
+     {"janeiro", "fevereiro", "mar\u00e7o", "abril", "maio", "junho", "julho", "agosto", "setembro",
+      "outubro", "novembro", "dezembro"},
+     {"domingo", "segunda-feira", "ter\u00e7a-feira", "quarta-feira", "quinta-feira", "sexta-feira",
+      "s\u00e1bado"},
+     {"dd/MM/y", "d 'de' MMM 'de' y", "d 'de' MMMM 'de' y", "EEEE, d 'de' MMMM 'de' y"},
+     {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}},
+    {"nl",
+     {"jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"},
+     {"januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus", "september",
+      "oktober", "november", "december"},
+     {"zondag", "maandag", "dinsdag", "woensdag", "donderdag", "vrijdag", "zaterdag"},
+     {"dd-MM-y", "d MMM y", "d MMMM y", "EEEE d MMMM y"},
+     {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}},
+    // ja and zh write numeric dates; only the weekday needs names.
+    {"ja",
+     {},
+     {},
+     {"\u65e5\u66dc\u65e5", "\u6708\u66dc\u65e5", "\u706b\u66dc\u65e5", "\u6c34\u66dc\u65e5",
+      "\u6728\u66dc\u65e5", "\u91d1\u66dc\u65e5", "\u571f\u66dc\u65e5"},
+     {"y/MM/dd", "y/MM/dd", "y\u5e74M\u6708d\u65e5", "y\u5e74M\u6708d\u65e5EEEE"},
+     {"H:mm", "H:mm:ss", "H:mm:ss 'UTC'", "H:mm:ss 'UTC'"}},
+    {"zh",
+     {},
+     {},
+     {"\u661f\u671f\u65e5", "\u661f\u671f\u4e00", "\u661f\u671f\u4e8c", "\u661f\u671f\u4e09",
+      "\u661f\u671f\u56db", "\u661f\u671f\u4e94", "\u661f\u671f\u516d"},
+     {"y/M/d", "y\u5e74M\u6708d\u65e5", "y\u5e74M\u6708d\u65e5", "y\u5e74M\u6708d\u65e5EEEE"},
+     {"HH:mm", "HH:mm:ss", "HH:mm:ss 'UTC'", "HH:mm:ss 'UTC'"}},
 };
 
 // CLDR root: used for languages without a table here. English names are never shown because the
@@ -114,10 +158,14 @@ void append_padded(std::string& out, std::int64_t value, std::size_t width) {
 
 const DateData& data_for(std::string_view locale) {
     std::string_view language = locale.substr(0, locale.find_first_of("-_"));
-    for (const DateData& data : kDateData) {
-        if (language.size() == data.language.size() && (language[0] | 0x20) == data.language[0] &&
-            (language[1] | 0x20) == data.language[1]) {
-            return data;
+    for (const auto& table :
+         {std::span<const DateData>(kDateData), std::span<const DateData>(kMoreDateData)}) {
+        for (const DateData& data : table) {
+            if (language.size() == data.language.size() &&
+                (language[0] | 0x20) == data.language[0] &&
+                (language[1] | 0x20) == data.language[1]) {
+                return data;
+            }
         }
     }
     return kRoot;

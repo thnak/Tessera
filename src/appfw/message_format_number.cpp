@@ -32,6 +32,20 @@ struct NumberSymbols {
     Layout currency;
 };
 
+// Regional overrides of the language row (CLDR de-CH, de-AT, pt-PT, es-MX).
+struct RegionalSymbols {
+    std::string_view language;
+    std::string_view region;
+    NumberSymbols symbols;
+};
+
+constexpr RegionalSymbols kRegional[] = {
+    {"de", "CH", {"de", "\u2019", ".", 1, "", Layout::PrefixSpaced}},
+    {"de", "AT", {"de", "\u00a0", ",", 1, "\u00a0", Layout::PrefixSpaced}},
+    {"pt", "PT", {"pt", "\u00a0", ",", 2, "", Layout::Suffix}},
+    {"es", "MX", {"es", ",", ".", 1, "", Layout::Prefix}},
+};
+
 constexpr NumberSymbols kSymbols[] = {
     {"en", ",", ".", 1, "", Layout::Prefix},
     {"ja", ",", ".", 1, "", Layout::Prefix},
@@ -105,6 +119,11 @@ TagParts split_tag(std::string_view locale) {
 }
 
 const NumberSymbols& symbols_for(const TagParts& tag) {
+    for (const RegionalSymbols& regional : kRegional) {
+        if (regional.language == tag.language && regional.region == tag.region) {
+            return regional.symbols;
+        }
+    }
     for (const NumberSymbols& symbols : kSymbols) {
         if (symbols.language == tag.language) {
             return symbols;
@@ -221,6 +240,81 @@ std::string group_digits(const std::string& integer, const NumberSymbols& symbol
 
 } // namespace
 
+// Unquoted `%` selects percent notation; `''` is an apostrophe. False for syntax this subset does
+// not model (negative subpatterns, currency signs, exponents).
+bool pattern_literal(std::string_view text, std::string& out, bool& percent) {
+    for (std::size_t i = 0; i < text.size(); ++i) {
+        const char c = text[i];
+        if (c == '\'') {
+            if (i + 1 < text.size() && text[i + 1] == '\'') {
+                out.push_back('\'');
+                ++i;
+                continue;
+            }
+            for (++i; i < text.size() && text[i] != '\''; ++i) {
+                out.push_back(text[i]);
+            }
+        } else if (c == '%') {
+            percent = true;
+        } else if (c == ';' || c == 'E' || c == '#' || c == '0') {
+            return false;
+        } else {
+            out.push_back(c);
+        }
+    }
+    return true;
+}
+
+// ICU DecimalFormat pattern: [prefix]#,##0.00[suffix]. Grouping sizes follow the locale, not the
+// pattern; only whether a comma is present matters.
+bool parse_pattern(std::string_view text, NumberStyle& style) {
+    const std::size_t start = text.find_first_of("#0");
+    if (start == std::string_view::npos || text.find("\u00a4") != std::string_view::npos) {
+        return false;
+    }
+    std::size_t end = start;
+    while (end < text.size() &&
+           std::string_view("#0,.").find(text[end]) != std::string_view::npos) {
+        ++end;
+    }
+    const std::string_view core = text.substr(start, end - start);
+    const std::size_t dot = core.find('.');
+    std::string integer_part(core.substr(0, dot));
+    const std::string_view fraction_part =
+        dot == std::string_view::npos ? std::string_view() : core.substr(dot + 1);
+    style.grouping = integer_part.find(',') != std::string::npos;
+    std::erase(integer_part, ',');
+    const std::size_t hashes_in_integer = integer_part.find_first_not_of('#');
+    const std::size_t integer_zeros =
+        hashes_in_integer == std::string::npos ? 0 : integer_part.size() - hashes_in_integer;
+    if (hashes_in_integer != std::string::npos &&
+        integer_part.find_first_not_of('0', hashes_in_integer) != std::string::npos) {
+        return false;
+    }
+    std::size_t zeros = 0;
+    while (zeros < fraction_part.size() && fraction_part[zeros] == '0') {
+        ++zeros;
+    }
+    std::size_t hashes = 0;
+    while (zeros + hashes < fraction_part.size() && fraction_part[zeros + hashes] == '#') {
+        ++hashes;
+    }
+    if (zeros + hashes != fraction_part.size() || zeros + hashes > 9 || integer_zeros > 9 ||
+        core.find('.', dot == std::string_view::npos ? 0 : dot + 1) != std::string_view::npos) {
+        return false;
+    }
+    bool percent = false;
+    if (!pattern_literal(text.substr(0, start), style.prefix, percent) ||
+        !pattern_literal(text.substr(end), style.suffix, percent)) {
+        return false;
+    }
+    style.kind = percent ? NumberKind::Percent : NumberKind::Decimal;
+    style.min_integer = static_cast<std::uint8_t>(integer_zeros);
+    style.min_fraction = static_cast<std::uint8_t>(zeros);
+    style.max_fraction = static_cast<std::uint8_t>(zeros + hashes);
+    return true;
+}
+
 bool parse_number_style(std::string_view text, NumberStyle& style) {
     text = trim(text);
     style = NumberStyle{};
@@ -234,7 +328,7 @@ bool parse_number_style(std::string_view text, NumberStyle& style) {
         return true;
     }
     if (!text.starts_with("::")) {
-        return false;
+        return parse_pattern(text, style);
     }
     text.remove_prefix(2);
     bool explicit_precision = false;
@@ -253,6 +347,12 @@ bool parse_number_style(std::string_view text, NumberStyle& style) {
             explicit_precision = true;
         } else if (token == "group-off") {
             style.grouping = false;
+        } else if (token == "compact-short" || token == "K") {
+            style.notation = Notation::CompactShort;
+        } else if (token == "compact-long" || token == "KK") {
+            style.notation = Notation::CompactLong;
+        } else if (token == "scientific") {
+            style.notation = Notation::Scientific;
         } else if (token.starts_with("currency/") && token.size() == 12) {
             const std::string_view code = token.substr(9);
             if (!std::all_of(code.begin(), code.end(),
@@ -277,6 +377,30 @@ bool parse_number_style(std::string_view text, NumberStyle& style) {
     return true;
 }
 
+// Scientific notation: one integer digit, fraction digits per the style, `E` and the exponent.
+std::string scientific_body(double magnitude, const NumberStyle& style,
+                            const NumberSymbols& symbols) {
+    int exponent = 0;
+    double mantissa = magnitude;
+    if (magnitude > 0.0) {
+        exponent = static_cast<int>(std::floor(std::log10(magnitude)));
+        mantissa = magnitude / std::pow(10.0, exponent);
+    }
+    std::string integer;
+    std::string fraction;
+    fixed_digits(mantissa, style, integer, fraction);
+    if (integer.size() > 1) { // rounding carried to 10.0
+        ++exponent;
+        fixed_digits(mantissa / 10.0, style, integer, fraction);
+    }
+    std::string body = integer;
+    if (!fraction.empty()) {
+        body += symbols.decimal;
+        body += fraction;
+    }
+    return body + "E" + std::to_string(exponent);
+}
+
 std::string format_number(const NumberStyle& style, std::string_view locale, double value) {
     if (std::isnan(value)) {
         return "NaN";
@@ -293,35 +417,59 @@ std::string format_number(const NumberStyle& style, std::string_view locale, dou
     }
     std::string integer;
     std::string fraction;
-    fixed_digits(magnitude, style, integer, fraction);
-    std::string body = group_digits(integer, symbols, tag, style.grouping);
-    if (!fraction.empty()) {
-        body += symbols.decimal;
-        body += fraction;
+    std::string_view scale_suffix;
+    if (style.notation == Notation::CompactShort || style.notation == Notation::CompactLong) {
+        CompactDigits compact =
+            compact_digits(magnitude, style.notation == Notation::CompactLong, tag.language);
+        integer = std::move(compact.integer);
+        fraction = std::move(compact.fraction);
+        scale_suffix = compact.suffix;
+    } else if (style.notation == Notation::Scientific) {
+        // The mantissa has no grouping; it is assembled whole.
+        integer = "0";
+    } else {
+        fixed_digits(magnitude, style, integer, fraction);
     }
-    const bool zero = integer.find_first_not_of('0') == std::string::npos &&
-                      fraction.find_first_not_of('0') == std::string::npos;
-    std::string out = negative && !zero ? "-" : "";
-    if (style.kind == NumberKind::Percent) {
-        if (tag.language == "tr") {
-            return out + "%" + body;
+    const bool zero = magnitude == 0.0 || (integer.find_first_not_of('0') == std::string::npos &&
+                                           fraction.find_first_not_of('0') == std::string::npos);
+    std::string body;
+    if (style.notation == Notation::Scientific) {
+        body = scientific_body(magnitude, style, symbols);
+    } else {
+        if (integer.size() < style.min_integer) {
+            integer.insert(0, style.min_integer - integer.size(), '0');
+        } else if (style.min_integer == 0 && !fraction.empty() && integer == "0") {
+            integer.clear();
         }
-        return out + body + std::string(symbols.percent_gap) + "%";
+        body = group_digits(integer, symbols, tag, style.grouping);
+        if (!fraction.empty()) {
+            body += symbols.decimal;
+            body += fraction;
+        }
+        body += scale_suffix;
     }
-    if (style.kind == NumberKind::Currency) {
+    std::string text;
+    if (style.kind == NumberKind::Percent) {
+        text = tag.language == "tr" ? "%" + body : body + std::string(symbols.percent_gap) + "%";
+    } else if (style.kind == NumberKind::Currency) {
         const std::string_view code(style.currency.data());
         const std::string_view symbol = currency_symbol(tag, code);
         const bool alphabetic = !symbol.empty() && symbol.back() >= 'A' && symbol.back() <= 'Z';
         switch (symbols.currency) {
         case Layout::Prefix:
-            return out + std::string(symbol) + std::string(alphabetic ? kNbsp : "") + body;
+            text = std::string(symbol) + std::string(alphabetic ? kNbsp : "") + body;
+            break;
         case Layout::PrefixSpaced:
-            return out + std::string(symbol) + std::string(kNbsp) + body;
+            text = std::string(symbol) + std::string(kNbsp) + body;
+            break;
         case Layout::Suffix:
-            return out + body + std::string(kNbsp) + std::string(symbol);
+            text = body + std::string(kNbsp) + std::string(symbol);
+            break;
         }
+    } else {
+        text = std::move(body);
     }
-    return out + body;
+    return std::string(negative && !zero ? "-" : "") + style.prefix + text + style.suffix;
 }
 
 } // namespace tessera::appfw::message_format_detail
