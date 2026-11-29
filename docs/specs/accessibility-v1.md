@@ -321,7 +321,7 @@ States:
 | disabled | `PseudoState::Disabled` or `aria-disabled="true"` |
 | selected | `aria-selected="true"` |
 | checked | `PseudoState::Checked` or `aria-checked` true/`mixed` (mixed is exposed as checked; no tri-state yet) |
-| expanded | `aria-expanded="true"` |
+| expanded, current | `aria-expanded="true"`; `aria-current` set and not `"false"` (`State::Current`; the UIA, AT-SPI and Android bridges do not map it yet) |
 
 Actions (mask only; no invocation):
 
