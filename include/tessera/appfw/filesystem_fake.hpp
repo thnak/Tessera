@@ -52,6 +52,9 @@ enum class FailStep : std::uint8_t {
     Remove,
     Read,
     List,
+    Append,
+    WriteAt,
+    ReadAt,
 };
 
 // One recorded call. The step names are the ones `Storage` puts in a `StorageError`, so a test can
@@ -89,7 +92,7 @@ public:
     [[nodiscard]] const std::map<std::string, std::string>& files() const noexcept;
     [[nodiscard]] const std::vector<std::string>& directories() const noexcept;
     // Every call, in order: "create-directory", "write", "flush", "flush-directory", "replace",
-    // "remove", "read", "list".
+    // "remove", "read", "list", plus the streaming "append", "write-at" and "read-at".
     [[nodiscard]] const std::vector<FakeFileCall>& calls() const noexcept;
     [[nodiscard]] std::vector<std::string> steps() const;
 
@@ -108,6 +111,11 @@ public:
 
     [[nodiscard]] FileReadResult read(std::string_view path, std::size_t max_bytes) override;
     [[nodiscard]] FileResult write(std::string_view path, std::string_view data) override;
+    [[nodiscard]] FileResult append(std::string_view path, std::string_view data) override;
+    [[nodiscard]] FileResult write_at(std::string_view path, std::uint64_t offset,
+                                      std::string_view data) override;
+    [[nodiscard]] FileReadResult read_at(std::string_view path, std::uint64_t offset,
+                                         std::size_t max_bytes) override;
     [[nodiscard]] FileResult flush(std::string_view path) override;
     [[nodiscard]] FileResult flush_directory(std::string_view path) override;
     [[nodiscard]] FileResult replace(std::string_view from, std::string_view to) override;

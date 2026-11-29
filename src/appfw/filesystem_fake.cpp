@@ -105,6 +105,51 @@ FileResult FakeFileSystem::write(std::string_view path, std::string_view data) {
     return {};
 }
 
+FileResult FakeFileSystem::append(std::string_view path, std::string_view data) {
+    calls_.push_back(FakeFileCall{"append", std::string(path)});
+    if (fail_ == FailStep::Append) {
+        if (leave_partial_on_write_failure_) {
+            files_[std::string(path)] += std::string(data.substr(0, data.size() / 2));
+        }
+        return fail(FileErrorCode::Io, "append");
+    }
+    files_[std::string(path)] += std::string(data);
+    return {};
+}
+
+FileResult FakeFileSystem::write_at(std::string_view path, std::uint64_t offset,
+                                    std::string_view data) {
+    calls_.push_back(FakeFileCall{"write-at", std::string(path)});
+    if (fail_ == FailStep::WriteAt) {
+        return fail(FileErrorCode::Io, "write-at");
+    }
+    const auto found = files_.find(std::string(path));
+    if (found == files_.end()) {
+        return fail(FileErrorCode::NotFound, "write-at");
+    }
+    if (offset > found->second.size() || data.size() > found->second.size() - offset) {
+        return fail(FileErrorCode::Io, "write-at");
+    }
+    found->second.replace(static_cast<std::size_t>(offset), data.size(), data);
+    return {};
+}
+
+FileReadResult FakeFileSystem::read_at(std::string_view path, std::uint64_t offset,
+                                       std::size_t max_bytes) {
+    calls_.push_back(FakeFileCall{"read-at", std::string(path)});
+    if (fail_ == FailStep::ReadAt) {
+        return std::unexpected(FileError{FileErrorCode::Io, "read-at", 0});
+    }
+    const auto found = files_.find(std::string(path));
+    if (found == files_.end()) {
+        return std::unexpected(FileError{FileErrorCode::NotFound, "read-at", 0});
+    }
+    if (offset >= found->second.size()) {
+        return std::string();
+    }
+    return found->second.substr(static_cast<std::size_t>(offset), max_bytes);
+}
+
 FileResult FakeFileSystem::flush(std::string_view path) {
     calls_.push_back(FakeFileCall{"flush", std::string(path)});
     if (on_flush_) {

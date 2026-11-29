@@ -44,6 +44,22 @@ enum class EnvelopeKind : std::uint16_t {
 // FNV-1a 64, the same function `service_id` uses; one hash in the codebase, not two.
 [[nodiscard]] std::uint64_t envelope_checksum(std::string_view payload) noexcept;
 
+// The parsed 24-byte header. Streaming writers know the length and checksum only after the last
+// chunk, so the header is encoded and parsed on its own as well as with a payload.
+struct EnvelopeHeader {
+    EnvelopeKind kind = EnvelopeKind::Document;
+    std::uint32_t version = 0;
+    std::uint64_t length = 0;
+    std::uint64_t checksum = 0;
+};
+
+[[nodiscard]] std::string encode_envelope_header(const EnvelopeHeader& header);
+
+// Validates the fields in the order `decode_envelope` reports them: short, magic, kind, version.
+[[nodiscard]] std::expected<EnvelopeHeader, StorageError>
+parse_envelope_header(std::string_view bytes, EnvelopeKind expected_kind,
+                      std::uint32_t max_version);
+
 // Produces `header || payload`. Returns `TooLarge` when the payload exceeds `max_payload`.
 [[nodiscard]] std::expected<std::string, StorageError> encode_envelope(EnvelopeKind kind,
                                                                        std::uint32_t version,
