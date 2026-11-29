@@ -344,6 +344,55 @@ jobs:
       - name: Filtered text suite on the ICU engine
         run: ctest --preset ci -R "text_|paint_text|paint_text_wrap|layout_|icu" --output-on-failure
 
+  # Issue #1071: `tessera new --template settings` is proven through tessera_codegen by the
+  # new_project_compile ctest; this lane is the rest of a new user's path - configure the scaffold
+  # against this checkout (-DTESSERA_SOURCE_DIR), build it, run `--capture` on lavapipe and compare
+  # tests/golden/new_project/settings.png (goldens come from lavapipe only). The script scaffolds with
+  # the `tessera` CLI, so only that target is built from the preset first.
+  new-project-capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build libvulkan-dev mesa-vulkan-drivers glslc glslang-tools \
+            libx11-dev libcurl4-openssl-dev
+
+      - name: Select lavapipe ICD
+        run: |
+          icd="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n1)"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/ccache
+        with:
+          name: new-project
+
+      - name: Build the tessera CLI
+        run: |
+          cmake --preset ci -DTESSERA_WARNINGS_AS_ERRORS=ON -DTESSERA_BUILD_TESTS=OFF -DTESSERA_BUILD_POC=OFF
+          cmake --build --preset ci --target tessera_harness_cli
+
+      - name: Scaffold, build and capture the settings template
+        run: |
+          python3 -B scripts/ci/new_project_capture.py \
+            --tessera "$(find build/ci -type f -name tessera -perm -u+x | head -n1)" \
+            --work build/new-project-lane --jobs "$(nproc)"
+
+      - name: Upload capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: new-project-settings-capture
+          path: build/new-project-lane/settings.png
+          if-no-files-found: ignore
+          retention-days: 14
+
   release-gates:
     runs-on: ubuntu-latest
     timeout-minutes: 5
