@@ -1,0 +1,58 @@
+/* SPDX-License-Identifier: MIT */
+
+/* Narrow windows: one pane at a time. Loaded last, so it wins over app.css and detail.css. */
+
+/* --- narrow windows: one pane at a time ---------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .menu-btn {
+    display: flex;
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: none;
+  }
+
+  .search {
+    flex-basis: 0px;
+    min-width: 40px;
+  }
+
+  .nav {
+    flex-shrink: 0;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .body.menu-open .sidebar {
+    display: flex;
+    flex-grow: 1;
+    width: auto;
+    border-right-width: 0px;
+  }
+
+  .body.menu-open .listpane,
+  .body.menu-open .detail {
+    display: none;
+  }
+
+  .listpane {
+    min-width: 0px;
+    border-right-width: 0px;
+  }
+
+  .pane-hidden-narrow {
+    display: none;
+  }
+
+  .body.is-listing .detail {
+    display: none;
+  }
+
+  .body.view-settings .detail {
+    display: flex;
+  }
+}

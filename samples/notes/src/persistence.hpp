@@ -1,13 +1,18 @@
 // SPDX-License-Identifier: MIT
 //
-// Persistence through the appfw Storage service. Two entries, written atomically by Storage (temp
-// file, flush, rename) off the UI thread: `notes` (the list) and `prefs` (the zustand store: search
-// text, theme, language). zustand's `persist` middleware has no lowering (store-i18n-shims-v1.md
-// section 3); `tessera::appfw::Persist` is the replacement the table points at, and it saves the
-// generated store as it is, so the prefs need no serializer here.
+// Persistence through the appfw Storage service. Three entries, written atomically by Storage (temp
+// file, flush, rename) off the UI thread:
+//   `notes`              the library as JSON (transfer.hpp: the same format an export writes)
+//   `prefs`              the zustand store (theme, language, font scale), saved as it is by
+//                        `tessera::appfw::Persist` (zustand's `persist` middleware has no lowering,
+//                        store-i18n-shims-v1.md section 3)
+//   `settings`           the service's settings (default notebook, sort, pinned filter)
+//   `notes-export.json`  what Export writes and Import reads (a Storage entry carries an envelope,
+//   so
+//                        it is not a plain .json file a user could pick: docs/guides/native-app.md)
 //
-// The notes list is the app's own record, one per line with \t between fields and \\ \t \n escapes,
-// versioned by its first line. `parse_notes` and `format_notes` are pure functions the tests call
+// The settings format is one `key<TAB>value` record per line with \\ \t \n escapes, versioned by
+// its first line. `parse_settings` and `format_settings` are pure functions the tests call
 // directly.
 #pragma once
 
@@ -20,12 +25,11 @@
 #include <expected>
 #include <string>
 #include <string_view>
-#include <vector>
 
 namespace notes {
 
-[[nodiscard]] std::string format_notes(const std::vector<Note>& notes);
-[[nodiscard]] std::expected<std::vector<Note>, std::string> parse_notes(std::string_view text);
+[[nodiscard]] std::string format_settings(const ServicePrefs& settings);
+[[nodiscard]] std::expected<ServicePrefs, std::string> parse_settings(std::string_view text);
 
 class Persistence {
   public:
@@ -47,12 +51,19 @@ class Persistence {
 
   private:
     void save_notes();
+    void save_settings();
+    void write(const char* name, std::string data);
+    void export_notes(std::string json);
+    void import_notes();
 
     tessera::appfw::Storage* storage_;
     NotesService* notes_;
     tessera::store::NotesUiStore* ui_;
     tessera::appfw::Persist<tessera::store::NotesUiStore> prefs_;
+    ServicePrefs saved_settings_;
     int saves_completed_ = 0;
+    int pending_ = 0;
+    bool failed_ = false;
 };
 
 } // namespace notes

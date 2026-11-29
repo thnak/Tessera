@@ -28,15 +28,22 @@ AppRoot::create(tessera::ui::UpdateScheduler& scheduler, const AppRootConfig& co
     std::unique_ptr<AppRoot> root(new AppRoot());
 
     // The route table: one row per pattern a `<Route path>` of ui/App.tsx names.
+    // The notebook routes carry typed params (id 0 is "All notes"); the nested pattern is the
+    // layout's pattern plus `/note/:nid` (the router shim's rule: a table row per full pattern).
     RouteTableConfig routes;
-    routes.routes.push_back(page("notes", "/"));
-    RouteDef detail = page("note", "/note/:id");
-    detail.params = {ParamSpec{"id", ParamType::Int, {}}};
-    routes.routes.push_back(std::move(detail));
+    routes.routes.push_back(page("home", "/"));
+    RouteDef notebook = page("notebook", "/notebook/:id");
+    notebook.params = {ParamSpec{"id", ParamType::Int, {}}};
+    routes.routes.push_back(std::move(notebook));
+    RouteDef note = page("note", "/notebook/:id/note/:nid");
+    note.params = {ParamSpec{"id", ParamType::Int, {}}, ParamSpec{"nid", ParamType::Int, {}}};
+    routes.routes.push_back(std::move(note));
+    routes.routes.push_back(page("trash", "/trash"));
+    routes.routes.push_back(page("search", "/search"));
     routes.routes.push_back(page("settings", "/settings"));
     routes.routes.push_back(page("not_found", "/not-found"));
     routes.not_found_route = "not_found";
-    routes.initial_route = "notes";
+    routes.initial_route = "home";
     routes.max_path_segments = 32;
     routes.max_params = 16;
     auto table = RouteTable::create(std::move(routes));

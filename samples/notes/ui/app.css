@@ -1,15 +1,24 @@
 /* SPDX-License-Identifier: MIT */
 
-/* Notes: the frame, the app bar, the list and the editor. Controls are styled by the library sheets
-   (button, switch, radio, divider, layout, card, textfield); everything here reads theme tokens, so
-   the light and dark themes restyle it without a rule of their own. */
+/* Notes: the frame, the app bar, the three panes, the editor, the preview and the status bar.
+   Controls are styled by the library sheets (button, chip, banner, tabs, switch, radio, divider,
+   layout, card, textfield); everything here reads theme tokens, so the light and dark themes restyle
+   it without a rule of their own. detail.css holds the detail pane and the settings page; below 760px
+   narrow.css makes the layout one pane at a time. */
 
 /* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds. */
 Shell,
-NoteList,
-NoteRow,
+Sidebar,
+ListPane,
+StatusBar,
+NotebookFrame,
+EditorPlaceholder,
 NoteEditor,
-SettingsPage {
+TrashDetail,
+SettingsPage,
+SideRow,
+MdRun,
+ListRow {
   display: contents;
 }
 
@@ -17,16 +26,23 @@ SettingsPage {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
-  background-color: var(--surface);
-}
-
-.shell {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
+  min-height: 0px;
   background-color: var(--surface);
   color: var(--on-surface);
   font-family: var(--font-sans);
+}
+
+/* The text size setting rescales the type tokens for everything below the root. */
+.scale-s {
+  --font-size-body: 12px;
+  --font-size-label: 10px;
+  --font-size-title: 16px;
+}
+
+.scale-l {
+  --font-size-body: 17px;
+  --font-size-label: 13px;
+  --font-size-title: 22px;
 }
 
 .bar {
@@ -34,7 +50,8 @@ SettingsPage {
   flex-direction: row;
   align-items: center;
   flex-shrink: 0;
-  padding: var(--space-3) var(--space-4);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
   background-color: var(--surface-raised);
   border-bottom-width: 1px;
   border-bottom-style: solid;
@@ -42,66 +59,21 @@ SettingsPage {
 }
 
 .brand {
-  margin-right: var(--space-4);
+  margin-right: var(--space-2);
   font-size: var(--font-size-title);
   font-weight: 600;
 }
 
-.nav {
-  margin-right: var(--space-3);
-  text-decoration: none;
-  color: var(--accent);
-  font-size: var(--font-size-body);
-}
-
-.nav.active {
-  font-weight: 600;
-  text-decoration: underline;
-}
-
-.count {
-  margin-right: var(--space-3);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-}
-
-.screen {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-  padding: var(--space-4);
-}
-
-.list-page {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
-
-.tools {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  flex-shrink: 0;
-  margin-bottom: var(--space-3);
-}
-
-.rows {
-  display: flex;
-  flex-direction: column;
-  flex-grow: 1;
-}
-
-.tools .tbtn,
-.actions .tbtn {
-  margin-left: var(--space-2);
+.menu-btn {
+  display: none;
 }
 
 .search {
   box-sizing: border-box;
-  height: 34px;
+  height: 32px;
+  min-width: 60px;
   flex-grow: 1;
-  margin-right: var(--space-2);
+  flex-shrink: 1;
   padding: 0px var(--control-padding-x);
   border-width: var(--border-width);
   border-style: solid;
@@ -112,17 +84,235 @@ SettingsPage {
   font-size: var(--font-size-body);
 }
 
-.empty {
-  margin-top: var(--space-6);
+.nav {
+  text-decoration: none;
+  color: var(--accent);
+  font-size: var(--font-size-body);
+}
+
+.nav.active {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
+}
+
+.body {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-height: 0px;
+}
+
+.muted {
   color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.query {
+  margin-left: var(--space-1);
+  color: var(--accent);
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+/* --- sidebar ------------------------------------------------------------------------------- */
+
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow-y: auto;
+  width: 220px;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  background-color: var(--surface-raised);
+  border-right-width: 1px;
+  border-right-style: solid;
+  border-right-color: var(--border);
+}
+
+.side-title,
+.srow,
+.side-add,
+.side-link {
+  flex-shrink: 0;
+}
+
+.side-title {
+  margin-top: var(--space-2);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  font-weight: 600;
+}
+
+.srow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: 28px;
+  padding: 0px var(--space-2);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.srow-on {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.srow-off {
+  color: var(--on-surface);
+}
+
+.srow-d1 {
+  padding-left: var(--space-5);
+}
+
+.srow-d2 {
+  padding-left: var(--space-6);
+}
+
+.srow-text {
+  flex-grow: 1;
+  font-size: var(--font-size-body);
+}
+
+.srow-count {
+  font-size: var(--font-size-label);
+}
+
+.side-add {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.side-input {
+  flex-grow: 1;
+  min-width: 40px;
+  height: 28px;
+  padding: 0px var(--space-2);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--font-size-body);
+}
+
+.side-link {
+  margin-top: var(--space-3);
+  text-decoration: none;
+  color: var(--accent);
+  font-size: var(--font-size-body);
+}
+
+.side-link.active {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+/* --- list pane ----------------------------------------------------------------------------- */
+
+.listpane {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 1;
+  flex-grow: 1;
+  flex-basis: 0px;
+  min-width: 260px;
+  min-height: 0px;
+  padding: var(--space-3);
+  border-right-width: 1px;
+  border-right-style: solid;
+  border-right-color: var(--border);
+}
+
+.list-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  margin-bottom: var(--space-2);
+}
+
+.tools,
+.bulk,
+.moves,
+.actions,
+.meta {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.doc-meta {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-1);
+}
+
+.meta-pair {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+}
+
+.bulk {
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+}
+
+.bulk-count {
+  font-weight: 600;
+  font-size: var(--font-size-body);
+}
+
+.hint,
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.empty {
+  margin-top: var(--space-4);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-body);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
+  overflow-y: auto;
 }
 
 .row {
   display: flex;
   flex-direction: row;
+  flex-shrink: 0;
   align-items: center;
-  height: 56px;
-  padding: 0px var(--space-3);
+  height: 64px;
+  padding: 0px var(--space-2);
   border-width: 1px;
   border-style: solid;
   border-color: var(--border);
@@ -130,50 +320,68 @@ SettingsPage {
   background-color: var(--surface-raised);
 }
 
+.row-lead {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  align-self: stretch;
+  min-width: 34px;
+}
+
 .row-mark {
-  width: 16px;
+  width: 14px;
   color: var(--accent);
   font-weight: 600;
 }
 
-.row-title {
-  flex-grow: 1;
-  font-size: var(--font-size-body);
-}
-
-.row-meta {
+.row-check {
+  margin-right: var(--space-1);
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
 }
 
-.editor {
+.row-main {
   display: flex;
   flex-direction: column;
   flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
 }
 
-.crumb {
-  margin-bottom: var(--space-3);
-  color: var(--on-surface-muted);
-  font-size: var(--font-size-label);
-}
-
-.ttf-area {
-  height: 220px;
-}
-
-.actions {
+.row-line {
   display: flex;
   flex-direction: row;
   align-items: center;
-  flex-shrink: 0;
-  margin-top: var(--space-3);
 }
 
-.s-page {
-  display: flex;
-  flex-direction: column;
+.row-pin {
+  margin-right: var(--space-1);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.row-title {
+  font-size: var(--font-size-body);
+  font-weight: 600;
+}
+
+.row-snippet {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.row-meta,
+.row-tags {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.hl {
+  color: var(--accent);
+  font-weight: 700;
+  font-size: var(--font-size-body);
+}
+
+.grow {
   flex-grow: 1;
-  color: var(--on-surface);
-  font-family: var(--font-sans);
 }

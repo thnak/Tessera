@@ -10,17 +10,22 @@
       },
       "methods": [
         {
-          "name": "search",
+          "name": "show_all",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "open_notebook",
           "params": [
             {
-              "name": "query",
-              "type": "string"
+              "name": "index",
+              "type": "int"
             }
           ],
           "returns": "void"
         },
         {
-          "name": "open",
+          "name": "pick_id",
           "params": [
             {
               "name": "id",
@@ -30,32 +35,52 @@
           "returns": "void"
         },
         {
-          "name": "edit_title",
+          "name": "check_id",
           "params": [
             {
-              "name": "text",
-              "type": "string"
+              "name": "id",
+              "type": "int"
             }
           ],
           "returns": "void"
         },
         {
-          "name": "edit_body",
+          "name": "toggle_tag",
           "params": [
             {
-              "name": "text",
-              "type": "string"
+              "name": "index",
+              "type": "int"
             }
           ],
           "returns": "void"
         },
         {
-          "name": "commit",
+          "name": "clear_tag",
           "params": [],
           "returns": "void"
         },
         {
-          "name": "remove_current",
+          "name": "sort_by",
+          "params": [
+            {
+              "name": "mode",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_pinned_filter",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_menu",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "dismiss_status",
           "params": [],
           "returns": "void"
         },
@@ -73,19 +98,208 @@
           "name": "open_selected",
           "params": [],
           "returns": "void"
+        },
+        {
+          "name": "toggle_check",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "check_all",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "clear_checks",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "bulk_pin",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "bulk_trash",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "bulk_move",
+          "params": [
+            {
+              "name": "folder_index",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "restore",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "undo_trash",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "ask",
+          "params": [
+            {
+              "name": "what",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "confirm",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "cancel",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "add_notebook",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "new_note",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "commit",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "close_editor",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "trash_current",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_pin_current",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "move_current",
+          "params": [
+            {
+              "name": "folder_index",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "undo",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "redo",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "set_default_notebook",
+          "params": [
+            {
+              "name": "folder_index",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "export_notes",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "import_notes",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "delete_key",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "escape_key",
+          "params": [],
+          "returns": "void"
         }
       ],
       "observables": [
         {
-          "name": "items",
-          "type": "list<Note>"
+          "name": "rows",
+          "type": "list<Row>"
+        },
+        {
+          "name": "folders",
+          "type": "list<Folder>"
+        },
+        {
+          "name": "tags",
+          "type": "list<TagItem>"
+        },
+        {
+          "name": "blocks",
+          "type": "list<Block>"
         },
         {
           "name": "current",
           "type": "Note"
         },
         {
-          "name": "count",
+          "name": "info",
+          "type": "Info"
+        },
+        {
+          "name": "shown",
+          "type": "int"
+        },
+        {
+          "name": "total",
+          "type": "int"
+        },
+        {
+          "name": "checked_count",
+          "type": "int"
+        },
+        {
+          "name": "trash",
+          "type": "int"
+        },
+        {
+          "name": "words",
+          "type": "int"
+        },
+        {
+          "name": "chars",
+          "type": "int"
+        },
+        {
+          "name": "status_n",
+          "type": "int"
+        },
+        {
+          "name": "more",
           "type": "int"
         }
       ]

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
-// Developer-owned: written once by tessera_codegen and never rewritten. Edit freely.
-// The generated base is Shell.g.hpp (regenerated, never edited).
+//
+// Developer-owned (ADR-040). The generated base is Shell.g.hpp.
 #pragma once
 
 #include "Shell.g.hpp"

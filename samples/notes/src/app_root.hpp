@@ -4,7 +4,8 @@
 // in the one valid order and frozen into a ServiceContext. main.cpp (the window) and the TestApp
 // tests both build it from here, so a test drives the same wiring a launch gets.
 //
-// What it owns: the route table and NavController (the `Routes` of ui/App.tsx name its patterns),
+// What it owns: the route table and NavController (the `Routes` of ui/App.tsx name its patterns;
+// the notebook route nests the note route, ui/App.tsx),
 // the router service the react-router shim lowers to, the LocaleService over the en and vi
 // catalogs, the generated zustand store, and the NotesService.
 #pragma once

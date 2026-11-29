@@ -14,17 +14,17 @@ root; the tree below is the original scaffold.
 notes/
 |-- tessera.json        project configuration (docs/specs/project-config-v1.md)
 |-- CMakeLists.txt      builds the app against a Tessera checkout or SDK
-|-- CMakePresets.json   dev/release presets
-|-- .clang-format       the framework's formatting
-|-- README.md
 |-- src/
-|   |-- main.cpp        entry point (samples/click-demo shape)
-|   |-- App.hpp         developer class, derives from gen::AppBase<App> (ADR-040)
-|   `-- App.cpp
-`-- ui/
-    |-- App.tsx         the UI (JSX/TSX)
-    |-- app.css         the app stylesheet
-    `-- elements.json   custom-element manifest (empty)
+|   |-- main.cpp        window, --capture, --seed and the other flags
+|   |-- model.*         notebooks, entries, filters, search (pure C++)
+|   |-- markdown.*      markdown-lite runs; history.hpp undo/redo; transfer.* JSON; seed.* sample data
+|   |-- notes_*.cpp     NotesService: rows, editor, actions (manifest methods of ui/services.json)
+|   |-- persistence.*   Storage: library, prefs, export
+|   |-- app_root.*      composition root (router, locale, store, service)
+|   `-- *.hpp/.cpp      one developer class per component (ADR-040)
+|-- tests/              model, TestApp and persistence tests (registered from tests/notes/)
+|-- locales/            en.json, vi.json
+`-- ui/                 App, Shell, Sidebar, ListPane, NoteEditor, TrashDetail, SettingsPage, ... .tsx; app.css
 ```
 
 `generated/` and `build/` are build output: `tessera_codegen` writes `App.g.hpp` there and
@@ -51,7 +51,7 @@ compiler, the Vulkan SDK with `VULKAN_SDK` set and `glslc` on `PATH`, and a font
 ## Regenerate
 
 ```bash
-tessera_codegen --write --out generated --namespace notes --root . ui/App.tsx
+tessera_codegen --write --out generated --namespace notes --root . ui/App.tsx   # CMake lists every component
 ```
 
 CMake runs that for you. The developer class `src/App.hpp`/`App.cpp` is written once and is

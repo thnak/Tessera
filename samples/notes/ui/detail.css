@@ -1,0 +1,152 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The detail pane (editor, trash view), the status bar and the settings page. Loaded after app.css. */
+
+/* --- detail pane, editor ------------------------------------------------------------------- */
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 2;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+  min-height: 0px;
+  padding: var(--space-3);
+}
+
+.frame,
+.frame-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
+}
+
+.crumb {
+  margin-bottom: var(--space-2);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.editor,
+.trash-detail {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
+}
+
+.ttf-area {
+  flex-grow: 1;
+  min-height: 120px;
+}
+
+.preview {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: flex-start;
+  flex-grow: 1;
+  min-height: 80px;
+  padding: var(--space-3);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.md {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 1;
+  font-size: var(--font-size-body);
+}
+
+.md-k1 {
+  font-size: var(--font-size-title);
+  font-weight: 700;
+}
+
+.md-k2 {
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+.md-k3 {
+  font-weight: 700;
+}
+
+.md-k4 {
+  margin-left: var(--space-2);
+  margin-right: var(--space-2);
+}
+
+.md-k5 {
+  font-weight: 700;
+}
+
+.md-k6 {
+  width: 100%;
+  height: 0px;
+}
+
+/* --- status bar ---------------------------------------------------------------------------- */
+
+.statusbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  gap: var(--space-3);
+  min-height: 30px;
+  padding: 0px var(--space-3);
+  background-color: var(--surface-raised);
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--border);
+  font-size: var(--font-size-label);
+}
+
+.status-msg {
+  color: var(--on-surface);
+  font-size: var(--font-size-label);
+}
+
+.save {
+  font-size: var(--font-size-label);
+  font-weight: 600;
+}
+
+.save-ok {
+  color: var(--success);
+}
+
+.save-dirty,
+.save-busy {
+  color: var(--warning);
+}
+
+.save-error {
+  color: var(--danger);
+}
+
+/* --- settings ------------------------------------------------------------------------------ */
+
+.s-page {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+}
+
+.body.view-settings .listpane {
+  display: none;
+}
+
+.body.view-settings .detail {
+  flex-grow: 1;
+}
