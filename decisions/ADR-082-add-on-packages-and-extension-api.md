@@ -74,7 +74,7 @@ package.
     "assets": ["icons/"]
   },
   "native": { "sources": ["native/*.cpp"], "include": ["native/include"] },
-  "capabilities": ["storage", "network"]
+  "capabilities": ["camera", "location"]
 }
 ```
 

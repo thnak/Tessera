@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
     const fs::path package = project / "packages" / "acme";
     write_file(project / "ui" / "App.tsx", "function App() { return <View />; }\n");
     write_file(project / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"},)"
+               R"({"schemaVersion":1,"app":{"namespace":"factory"},"permissions":["camera"],)"
                R"("packages":[{"name":"acme.charts","root":"packages/acme"}]})");
     write_file(package / "src" / "Chart.tsx", "function Chart() { return <View />; }\n");
     write_file(package / "style" / "charts.css", ".chart { color: red; }\n");
@@ -110,8 +110,21 @@ int main(int argc, char** argv) {
 
     manifest(R"(,"homepage":"x","requires":{"tessera":"^0.1.0"},)"
              R"("contributes":{"components":["src/"],"stylesheets":["style/charts.css"],)"
-             R"("services":"ui/services.json"},"capabilities":["storage"])");
+             R"("services":"ui/services.json"},"capabilities":["camera"])");
     check(run() == 0, "a valid add-on manifest is accepted");
+
+    manifest(R"(,"contributes":{"services":"ui/services.json"},"capabilities":["storage"])");
+    check(run() == 1 && log_has("TESSERA_PACKAGE_CAPABILITY_UNKNOWN") && log_has("storage"),
+          "a capability outside the permissions vocabulary stops the run");
+
+    manifest(R"(,"contributes":{"services":"ui/services.json"},"capabilities":["microphone"])");
+    check(run() == 1 && log_has("TESSERA_ADDON_CAPABILITY_UNGRANTED") && log_has("service") &&
+              log_has("not a sandbox"),
+          "a capability the app did not accept stops the run, worded as an audit aid");
+
+    manifest(R"(,"contributes":{"stylesheets":["style/charts.css"]},"capabilities":["camera"])");
+    check(run() == 0 && log_has("TESSERA_ADDON_CAPABILITY_UNUSED"),
+          "an accepted capability nothing could use is a warning only");
 
     manifest(R"(,"contributes":{"stylesheets":["style/missing.css"]})");
     check(run() == 1 && log_has("TESSERA_PACKAGE_CONTRIBUTION_MISSING") &&

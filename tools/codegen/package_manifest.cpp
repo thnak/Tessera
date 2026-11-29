@@ -2,6 +2,8 @@
 
 // Package version check (issue #234); see package_manifest.hpp.
 
+#include "add_on_capabilities.hpp"
+#include "add_on_load.hpp"
 #include "package_manifest.hpp"
 #include "tessera/harness/json_parse.hpp"
 
@@ -75,7 +77,24 @@ bool check_package_versions(const ProjectIdentity& identity, Outcome& outcome) {
                             path + "` provides " + format(*installed));
         }
     }
-    return true;
+    // The add-on fields (ADR-082) are validated in the same early stage and capabilities are
+    // checked against the application's `permissions`; load_project_contributions (slice 3) reads
+    // the manifests again to merge their registries.
+    std::vector<LoadedAddOn> add_ons;
+    if (!load_add_on_manifests(identity, outcome, add_ons)) {
+        return false;
+    }
+    bool ok = true;
+    for (const CapabilityFinding& finding :
+         check_add_on_capabilities(add_ons, identity.permissions)) {
+        report(outcome, finding.is_error,
+               "tessera.json:1:1: " + finding.code + ": " + finding.text);
+        if (finding.is_error) {
+            outcome.exit_code = 1;
+            ok = false;
+        }
+    }
+    return ok;
 }
 
 } // namespace tessera::compiler::codegen::cli::internal

@@ -63,6 +63,7 @@ target_sources(tessera_mcp_core PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)

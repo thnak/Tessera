@@ -103,6 +103,7 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
@@ -2434,6 +2435,7 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
@@ -2494,7 +2496,7 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME codegen_catalog_cli
             COMMAND codegen_catalog_cli_tests $<TARGET_FILE:tessera_codegen_cli>)
 
-        # Add-on fields of `tessera-package.json` through the driver (ADR-082 slice 1).
+        # Add-on fields of `tessera-package.json` through the driver (ADR-082 slices 1 and 6).
         add_executable(add_on_manifest_cli_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/add_on_manifest_cli_tests.cpp)
 

@@ -28,7 +28,7 @@ plain package: adding optional fields is not a version change of that spec.
     "assets": ["icons/"]
   },
   "native": { "sources": ["native/*.cpp"], "include": ["native/include"] },
-  "capabilities": ["storage", "network"]
+  "capabilities": ["camera", "location"]
 }
 ```
 
@@ -38,7 +38,7 @@ plain package: adding optional fields is not a version change of that spec.
 | `requires` | object | Keys `tessera` and `extensionApi`, each `X.Y.Z` or `^X.Y.Z` (the `packages[].version` grammar). Any other key is an error |
 | `contributes` | object | Each key is one contribution kind (below). Any other key is an error |
 | `native` | object | Keys `sources` and `include`, arrays of paths; `sources` may use `*` in the last segment. Compiled into the application and put on its include path (slice 4) |
-| `capabilities` | array | Reserved. Distinct lowercase names (`[a-z][a-z0-9-]*`). The vocabulary is checked by a later slice |
+| `capabilities` | array | Distinct lowercase names (`[a-z][a-z0-9-]*`), each a permission id of permissions-v1 section 3 (`camera`, `microphone`, `location`, `notifications`, `photo-library`, `file-access`) |
 
 Fields this table does not define are ignored **at the top level only**, so later versions can add
 metadata (package-manifest-v1 "Manifest"). Inside `requires`, `contributes` and `native` an unknown key
@@ -86,6 +86,9 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | `TESSERA_PACKAGE_DUPLICATE` | One list names the same normalized path, or the same capability, twice |
 | `TESSERA_PACKAGE_CONTRIBUTION_MISSING` | A `contributes` path, a shader source, a `native.sources` pattern (no match) or a `native.include` directory does not exist under the package root |
 | `TESSERA_PACKAGE_NATIVE` | `native` is not an object, has an unknown key, or `sources`/`include` is not an array of paths |
+| `TESSERA_PACKAGE_CAPABILITY_UNKNOWN` | A capability is not a permission id of permissions-v1 section 3 (error) |
+| `TESSERA_ADDON_CAPABILITY_UNGRANTED` | The add-on declares a capability the application's `tessera.json` `permissions` does not list (error; names the service, shader or native contributions that could use it) |
+| `TESSERA_ADDON_CAPABILITY_UNUSED` | A capability is accepted but the add-on contributes no service, shader or native code (warning) |
 | `TESSERA_PACKAGE_CAPABILITY` | `capabilities` is not an array of lowercase names |
 | `TESSERA_PACKAGE_COLLISION` | A service id or name, an element id, a shader id or an asset name is declared twice across the application and its add-ons |
 | `TESSERA_PACKAGE_RESERVED_ID` | An add-on service or shader id starts with `tessera.` |
@@ -147,6 +150,13 @@ framework checkout (`TESSERA_SOURCE_DIR`). It reads `tessera.json` and each pack
 `glslc` rule per shader source and the asset embed. The codegen driver is the validator; the module only
 reads what it accepted.
 
+## Capabilities
+
+Capabilities are a **review and audit aid, not a sandbox**: native add-on code runs with the
+application's full rights, and a service or shader is not isolated either. The check only makes the
+declaration visible. The application accepts a capability by listing the same id in its
+`permissions` (permissions-v1 section 7); the add-on does not gain the permission by declaring it.
+
 ## Implementation status
 
 | Piece | State |
@@ -156,7 +166,7 @@ reads what it accepted.
 | Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
 | Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4) |
 | Custom-element pipelines naming an add-on shader id | Not yet (custom-element compiler slice) |
-| `capabilities` against `tessera.json` grants | Not yet (slice 6) |
+| `capabilities` against the permissions vocabulary and `tessera.json` `permissions` (`add_on_capabilities.*`) | Landed (slice 6); see Capabilities below |
 
 ## Tests
 
