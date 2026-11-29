@@ -212,15 +212,68 @@ void test_lifted_and_deferred_forms() {
           "generate");
 
     {
-        // Slot content of a per-item instance would need a per-item slot table.
+        // Slot content of a per-item instance (#1176): built in item mode, handed to the callee.
         ir::IrModule module = instances_fixture::make_instances_module();
+        module.components[1].props.push_back({"children", "children", nullptr, false});
+        module.components[1].root.children.push_back(
+            instances_fixture::node_of(ir::NodeKind::Slot, "node::9", "1109", 90));
         module.components[0].root.children[1].children.push_back(
-            instances_fixture::node_of(ir::NodeKind::Text, "node::9", "2109", 260));
+            instances_fixture::text_node("node::5", "2110", 260, instances_fixture::ref("entry")));
         const auto result = generate(module);
-        check(!result.has_value(), "slot children of a per-item instance are deferred");
-        check(!result.error().empty() &&
-                  result.error().front().find("slot children") != std::string::npos,
-              "the per-item slot children form is diagnosed");
+        check(result.has_value(), "slot children of a per-item instance generate");
+        if (result) {
+            const std::string page_source = file_text(*result, "Page.g.hpp");
+            check(contains(page_source, "tessera_out.child_4->build(*node_"),
+                  "the per-item instance is built");
+            check(contains(page_source, "std::move(slot_4)"),
+                  "the item's slot content is handed to the callee's build()");
+            check(contains(page_source, "slot_4.push_back(std::move(node_"),
+                  "the item's slot child joins the slot vector");
+        }
+    }
+    {
+        // #1171 per item: a conditional directly in the slot of a per-item instance. Row's list
+        // child is dropped so the Slot has only static siblings.
+        ir::IrModule module = instances_fixture::make_instances_module();
+        module.components[1].props.push_back({"children", "children", nullptr, false});
+        module.components[1].root.children.pop_back();
+        module.components[1].root.children.push_back(
+            instances_fixture::node_of(ir::NodeKind::Slot, "node::9", "1109", 90));
+        ir::Node shown =
+            instances_fixture::text_node("node::5", "2110", 260, instances_fixture::ref("entry"));
+        shown.condition =
+            ir::make_binary("==", instances_fixture::ref("entry"), instances_fixture::text("a"));
+        module.components[0].root.children[1].children.push_back(std::move(shown));
+        const auto result = generate(module);
+        check(result.has_value(), "a conditional slot child of a per-item instance generates");
+        if (result) {
+            const std::string page_source = file_text(*result, "Page.g.hpp");
+            check(contains(page_source, "tessera_out.branch_5_owned = std::move(node_"),
+                  "the item's conditional slot child is stored in the item's branch slot");
+            check(contains(page_source,
+                           "tessera_out.group_parent_4 = tessera_out.child_4->slot_parent();"),
+                  "the item's group parent is the callee's Slot parent");
+            check(
+                contains(page_source, "std::size_t position = tessera_out.child_4->slot_index();"),
+                "the item walk starts at the callee's Slot index");
+        }
+    }
+    {
+        // The callee's list sibling makes the Slot index dynamic: a conditional slot child is
+        // rejected rather than mispositioned.
+        ir::IrModule module = instances_fixture::make_instances_module();
+        module.components[1].props.push_back({"children", "children", nullptr, false});
+        module.components[1].root.children.push_back(
+            instances_fixture::node_of(ir::NodeKind::Slot, "node::9", "1109", 90));
+        ir::Node shown =
+            instances_fixture::text_node("node::5", "2110", 260, instances_fixture::ref("entry"));
+        shown.condition =
+            ir::make_binary("==", instances_fixture::ref("entry"), instances_fixture::text("a"));
+        module.components[0].root.children[1].children.push_back(std::move(shown));
+        const auto result = generate(module);
+        check(!result.has_value() &&
+                  result.error().front().find("static siblings") != std::string::npos,
+              "a conditional slot child needs static Slot siblings");
     }
     {
         // A nested list template stays deferred.

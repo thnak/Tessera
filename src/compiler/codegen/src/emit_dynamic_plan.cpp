@@ -394,6 +394,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
     DynamicGroup group;
     group.parent_ordinal = self;
     group.template_ordinal = node.loop ? self : (in_template ? template_ordinal : 0);
+    group.slot_host = node.kind == ir::NodeKind::Component;
     bool dynamic_children = false;
     for (const ir::Node& child : node.children) {
         DynamicChild entry;

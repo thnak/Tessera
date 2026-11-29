@@ -110,6 +110,11 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
                             "a Slot (`" + child.id + "`) cannot be a conditional or list child");
             }
             writer.line("// " + child.id + " (the caller's slot content attaches here)");
+            if (state.module != nullptr &&
+                component_needs_slot_position(*state.module, state.component)) {
+                writer.line("this->slot_parent_ = " + variable + ".get();");
+                writer.line("this->slot_index_ = " + variable + "->children().size();");
+            }
             writer.open("for (auto& slot_node : " + state.slot_variable + ")");
             writer.line(variable + "->add_child(std::move(slot_node));");
             writer.close("");

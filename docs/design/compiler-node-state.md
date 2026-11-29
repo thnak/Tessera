@@ -54,8 +54,18 @@ bool child_<ordinal>_prop_<name>_bound = false;         // callback prop, bound 
 
 `build_item_<n>(item, index, id_slot, out)` creates the host node (item id slot), makes the instance,
 calls `out.child_<ordinal>->build(host)`, and mounts it when the caller is already mounted. Slot
-content inside a template (`<Row key={i}><Text/></Row>`) and a size-observing callee are rejected
-loudly (deferred), as are forms and refs inside a template, matching section 6.
+content inside a template (`<Row key={i}><Text>{entry}</Text></Row>`, #1176) is built in item mode
+and handed over as `build(host, std::move(slot_<ordinal>))`: the nodes belong to the item, so loop
+variables read in them land in the item's text sites. A size-observing callee, forms and refs inside a
+template are rejected loudly (deferred), matching section 6.
+
+A **conditional directly in slot content** (`<Frame>{open && <Text/>}</Frame>`, #1171), for a static
+or a per-item instance, is a branch slot of the caller, not an entry of the slot vector. The callee
+only reparents the nodes it is given, so it also records where it placed its Slot
+(`slot_parent()`/`slot_index()`, emitted only when some caller in the module needs them, so other
+generated bases are unchanged). The caller's walk starts at `slot_index()` and attaches and detaches
+the branch inside `slot_parent()`. Because the index is fixed at build time, the callee's Slot must
+have only static siblings; otherwise the caller fails with `TESSERA_CODEGEN_UNSUPPORTED`.
 
 `apply_item_<n>(slot, item, index)` is the per-item content pass. It now (1) applies the per-item
 props hash-guarded (`force` on the first pass for a new item), and (2) runs the per-item conditional
@@ -113,10 +123,11 @@ step is additive.
 
 ## 6. Still rejected loudly (`TESSERA_CODEGEN_UNSUPPORTED`)
 
-Slot content of an instance inside a template, a `useRef` target inside a template, dynamic
+A list node directly in slot content, a conditional in slot content whose callee Slot has dynamic
+siblings, a `useRef` target inside a template, dynamic
 metadata/inline style inside a template, a nested list template, a list template inside a virtual
 item template, a size-observing (`onSizeChange`) or form-bound (`Form`/`Field`) callee inside a
-template, a conditional or list node as *direct* slot content of a `Component`, a conditional list
+template, a conditional list
 node directly in a `Component`'s tree position, and record element types.
 
 ## 8. Binding read sets (ADR-056 slice 1)
