@@ -1583,158 +1583,189 @@
       "target": "Path"
     },
     {
-      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
-      "status": "unsupported",
+      "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
+      "issue": 1132,
+      "status": "planned",
       "tag": "select"
     },
     {
-      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
-      "status": "unsupported",
+      "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
+      "issue": 1132,
+      "status": "planned",
       "tag": "option"
     },
     {
-      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
-      "status": "unsupported",
+      "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
+      "issue": 1132,
+      "status": "planned",
       "tag": "optgroup"
     },
     {
-      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
-      "status": "unsupported",
+      "alternative": "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
+      "issue": 1132,
+      "status": "planned",
       "tag": "datalist"
     },
     {
       "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
+      "issue": 1159,
+      "status": "planned",
       "tag": "text"
     },
     {
       "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
+      "issue": 1159,
+      "status": "planned",
       "tag": "defs"
     },
     {
       "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
+      "issue": 1159,
+      "status": "planned",
       "tag": "use"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "issue": 1158,
+      "status": "planned",
       "tag": "canvas"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "issue": 1158,
+      "status": "planned",
       "tag": "video"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "issue": 1158,
+      "status": "planned",
       "tag": "audio"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "note": "it needs a web engine or a JavaScript runtime (ADR-024, ADR-059)",
+      "status": "rejected",
       "tag": "iframe"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "note": "it needs a web engine or a JavaScript runtime (ADR-024, ADR-059)",
+      "status": "rejected",
       "tag": "embed"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "note": "it needs a web engine or a JavaScript runtime (ADR-024, ADR-059)",
+      "status": "rejected",
       "tag": "object"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "issue": 1159,
+      "status": "planned",
       "tag": "picture"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "issue": 1159,
+      "status": "planned",
       "tag": "source"
     },
     {
       "alternative": "`CustomElement`",
-      "status": "unsupported",
+      "issue": 1158,
+      "status": "planned",
       "tag": "track"
     },
     {
       "alternative": "Overlay service and library components",
-      "status": "unsupported",
+      "issue": 1052,
+      "status": "planned",
       "tag": "dialog"
     },
     {
       "alternative": "Overlay service and library components",
-      "status": "unsupported",
+      "issue": 1210,
+      "status": "planned",
       "tag": "menu"
     },
     {
       "alternative": "Overlay service and library components",
-      "status": "unsupported",
+      "issue": 1210,
+      "status": "planned",
       "tag": "popover"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "html"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "head"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "body"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "title"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "meta"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "link"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "note": "it needs a web engine or a JavaScript runtime (ADR-024, ADR-059)",
+      "status": "rejected",
       "tag": "script"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "style"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "base"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "noscript"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "template"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "status": "unsupported",
+      "issue": 1209,
+      "status": "planned",
       "tag": "slot"
     }
   ],

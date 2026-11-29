@@ -87,7 +87,10 @@ constexpr AliasStyle kAliasStyles[] = {
 
 // Section 5 alternatives, one text per group.
 constexpr std::string_view kAltSelect =
-    "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s";
+    "Planned (#1132; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s";
+// The reason of every rejected row (ADR-059 owner answer 5): it names what the tag would need.
+constexpr std::string_view kRejectedWebEngine =
+    "it needs a web engine or a JavaScript runtime (ADR-024, ADR-059)";
 constexpr std::string_view kSvgNote =
     "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is "
     "TESSERA_JSX_SUBSET_HTML_TAG";
@@ -290,37 +293,37 @@ constexpr AliasRow kAliases[] = {
     // clang-format on
 
     // Section 5: no mapping.
-    {"select", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},
-    {"option", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},
-    {"optgroup", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},
-    {"datalist", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSelect, ""},
-    {"text", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSvg, ""},
-    {"defs", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSvg, ""},
-    {"use", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltSvg, ""},
-    {"canvas", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"video", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"audio", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"iframe", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"embed", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"object", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"picture", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"source", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"track", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltMedia, ""},
-    {"dialog", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltOverlay, ""},
-    {"menu", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltOverlay, ""},
-    {"popover", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltOverlay, ""},
-    {"html", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"head", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"body", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"title", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"meta", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"link", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"script", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"style", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"base", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"noscript", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"template", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
-    {"slot", "", AliasStatus::Unsupported, {}, {}, {}, false, kAltDocument, ""},
+    {"select", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
+    {"option", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
+    {"optgroup", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
+    {"datalist", "", AliasStatus::Planned, {}, {}, {}, false, kAltSelect, "", 1132},
+    {"text", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
+    {"defs", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
+    {"use", "", AliasStatus::Planned, {}, {}, {}, false, kAltSvg, "", 1159},
+    {"canvas", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
+    {"video", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
+    {"audio", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
+    {"iframe", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
+    {"embed", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
+    {"object", "", AliasStatus::Rejected, {}, {}, {}, false, kAltMedia, kRejectedWebEngine, 0},
+    {"picture", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1159},
+    {"source", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1159},
+    {"track", "", AliasStatus::Planned, {}, {}, {}, false, kAltMedia, "", 1158},
+    {"dialog", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1052},
+    {"menu", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1210},
+    {"popover", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1210},
+    {"html", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"head", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"body", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"title", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"meta", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"link", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"script", "", AliasStatus::Rejected, {}, {}, {}, false, kAltDocument, kRejectedWebEngine, 0},
+    {"style", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"base", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"noscript", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"template", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"slot", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
 };
 
 // The typed attributes of the svg rewrite tags, one row per Partial row above (#1159).
@@ -352,11 +355,17 @@ constexpr bool alias_rows_are_valid(std::span<const AliasRow> list) {
         if (list[i].tag.empty()) {
             return false;
         }
-        if (list[i].status == AliasStatus::Unsupported) {
-            if (!list[i].target.empty() || list[i].alternative.empty()) {
+        const AliasRow& row = list[i];
+        if (row.status == AliasStatus::Planned || row.status == AliasStatus::Rejected) {
+            if (!row.target.empty() || row.alternative.empty()) {
                 return false;
             }
-        } else if (list[i].target.empty()) {
+            // ADR-059 section 1: a planned tag names its issue, a rejected tag names its reason.
+            if (row.status == AliasStatus::Planned ? row.issue == 0
+                                                   : row.issue != 0 || row.note.empty()) {
+                return false;
+            }
+        } else if (row.target.empty() || row.issue != 0) {
             return false;
         }
         for (std::size_t j = i + 1; j < list.size(); ++j) {
