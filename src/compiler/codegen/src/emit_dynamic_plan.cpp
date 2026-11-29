@@ -90,7 +90,9 @@ bool PlanWalk::validate_template_node(const ir::Node& node, bool is_template_roo
     }
     if (node.loop && !is_template_root) {
         return fail(error, "a nested list template (`" + node.id +
-                               "`) is deferred; v1 generates one list level per template");
+                               "`) is deferred (#1191); v1 generates one list level per "
+                               "template. Move the inner list into an element outside the "
+                               "template, or into its own component");
     }
     // A conditional inside a template is per-item presence: the item record owns the branch slot
     // (docs/design/compiler-node-state.md section 4). Its expression is validated by walk().
@@ -321,7 +323,9 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         // that *carries* the loop is the template root, not a nested list.
         if (node.loop && in_template) {
             return fail(error, "a nested list template (`" + node.id +
-                                   "`) is deferred; v1 generates one list level per template");
+                                   "`) is deferred (#1191); v1 generates one list level per "
+                                   "template. Move the inner list into an element outside the "
+                                   "template, or into its own component");
         }
         break;
     case ir::NodeKind::Slot:

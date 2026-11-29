@@ -152,6 +152,17 @@ item template, a size-observing (`onSizeChange`) or form-bound (`Form`/`Field`) 
 template, a conditional list
 node directly in a `Component`'s tree position, and record element types.
 
+### 6.1 Design for a list in a per-item instance's slot (#1191, not built)
+
+The workaround is to move the inner list into an element outside the template or into its own
+component. Lifting the limit needs three things the item record does not have yet: (1) the inner
+list's table (`items`, `hashes`, `set`, `keys`, `count`, order hash) moves from component members
+into the owning `Item_<outer>` record, with `apply_list_<inner>` taking that record and the callee's
+slot parent; (2) inner NodeIds need a two-level stride (outer `id_slot` and inner slot), because
+`kItemIdStride` offsets only one level; (3) the instance/lifecycle loops (`emit_item_instance_calls`,
+removal cleanup) must recurse through the inner tables. Until then the plan walk rejects the node with a
+diagnostic that names the workaround.
+
 ## 8. Binding read sets (ADR-056 slice 1)
 
 [ADR-056](../../decisions/ADR-056-update-dependency-masks-and-scheduled-children.md) gives every
