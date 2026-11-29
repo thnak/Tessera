@@ -88,6 +88,9 @@ two claims and the test asserts both.
 pure `MigrationChain` and names a newer version (`FutureVersion`); `CacheStore` is the bounded LRU
 cache class. Both are specified in [`storage-module.md`](../storage-module.md) sections 9 and 10.
 
-**What is still not done.** No keystore/encryption (issue #841) and no streaming for large documents
-(a write is one bounded buffer, capped by `StorageConfig::max_entry_bytes`; needs an API-shape decision
-first). The header names them so a caller does not assume they exist.
+**Streaming (issue #1047).** `Storage::save_stream` / `load_stream` move large documents through
+chunk callbacks on the I/O worker with the same atomicity and envelope; see
+[`storage-module.md`](../storage-module.md) section 11.
+
+**What is still not done.** No keystore/encryption (issue #841). The header names it so a caller does
+not assume it exists.

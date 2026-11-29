@@ -25,6 +25,15 @@ namespace tessera::appfw::detail {
     return path;
 }
 
+// Everything before the last separator, or empty when there is none.
+[[nodiscard]] inline std::string parent_path(std::string_view path) {
+    const std::size_t separator = path.find_last_of("/\\");
+    if (separator == std::string_view::npos) {
+        return {};
+    }
+    return std::string(path.substr(0, separator));
+}
+
 [[nodiscard]] inline StorageError from_file_error(std::string_view step,
                                                   const hal::FileError& error) {
     StorageErrorCode code = StorageErrorCode::Io;

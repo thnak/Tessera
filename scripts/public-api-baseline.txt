@@ -586,7 +586,10 @@ struct include/tessera/appfw/storage.hpp tessera::appfw::StorageDiagnostic
 struct include/tessera/appfw/storage.hpp tessera::appfw::StorageDiagnostics
 struct include/tessera/appfw/storage.hpp tessera::appfw::StorageError
 struct include/tessera/appfw/storage.hpp tessera::appfw::StoredValue
+struct include/tessera/appfw/storage.hpp tessera::appfw::StreamChunk
 enum include/tessera/appfw/storage.hpp tessera::appfw::StorageErrorCode
+alias include/tessera/appfw/storage.hpp tessera::appfw::ChunkSink
+alias include/tessera/appfw/storage.hpp tessera::appfw::ChunkSource
 alias include/tessera/appfw/storage.hpp tessera::appfw::Settings
 function include/tessera/appfw/storage.hpp tessera::appfw::atomic_replace
 function include/tessera/appfw/storage.hpp tessera::appfw::is_valid_entry_name

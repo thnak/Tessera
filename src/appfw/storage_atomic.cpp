@@ -17,22 +17,13 @@
 // file and leaves the target alone, which is why there is no "partially written target" state to
 // recover from.
 
+#include "storage_paths.hpp"
 #include "tessera/appfw/storage.hpp"
 
 #include <string>
 
 namespace tessera::appfw {
 namespace {
-
-// Everything before the last separator plus the separator's position; an entry path never crosses
-// more than the root, so this is the whole path computation the module needs.
-[[nodiscard]] std::string parent_of(std::string_view path) {
-    const std::size_t separator = path.find_last_of("/\\");
-    if (separator == std::string_view::npos) {
-        return {};
-    }
-    return std::string(path.substr(0, separator));
-}
 
 [[nodiscard]] StorageError io_error(std::string_view step, const hal::FileError& error) {
     return StorageError{StorageErrorCode::Io, step, error.native};
@@ -140,7 +131,7 @@ std::expected<void, StorageError> atomic_replace(hal::FileSystem& files, std::st
         return std::unexpected(StorageError{StorageErrorCode::Cancelled, "cancelled"});
     }
 
-    const std::string parent = parent_of(target);
+    const std::string parent = detail::parent_path(target);
     if (!parent.empty()) {
         if (auto created = files.create_directory(parent); !created) {
             return std::unexpected(io_error("create-directory", created.error()));

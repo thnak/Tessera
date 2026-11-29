@@ -12,9 +12,9 @@ the test map. Code: `include/tessera/appfw/storage.hpp`, `src/appfw/storage*.cpp
 It owns named project data: **documents** (opaque payloads) and **settings** (an ordered key/value
 list in one entry). Both go through the same atomic-replace sequence and the same envelope.
 
-It also owns **migrations** (section 9) and the bounded **cache** class (section 10). It does not yet
-own streaming or the keystore (section 8); the header and section 4.1 of [`services/storage.md`](services/storage.md) name them so
-a caller does not assume they exist.
+It also owns **migrations** (section 9) and the bounded **cache** class (section 10). It also owns **streaming**
+(section 11). It does not yet own the keystore (section 8); the header and section 4.1 of
+[`services/storage.md`](services/storage.md) name it so a caller does not assume it exists.
 
 ## 2. The seam: `IoTaskExecutor`
 
@@ -174,10 +174,8 @@ check, and the durable ordering), which is what the suite is for.
 
 - **Keystore.** Tracked in #841. The `Durability`/`FileSystem` seam has no encryption hook yet. Adding
   one is a `FileSystem` decorator, not a change to `Storage`, so the seam is already the right shape.
-- **Streaming.** A write is one bounded buffer (`max_entry_bytes`). Large documents need chunked
-  writes with the same atomicity: chunks to the temp file, one rename. `hal::FileSystem` has only a
-  whole-buffer `write`, so this needs an append/stream handle in the HAL and an API-shape decision
-  first; it is the one item of #411 not landed.
+- **Streaming.** Landed (section 11). Open: a stream-aware keystore decorator (#841) and an
+  incremental, resumable upload/download surface, neither of which the file contract needs yet.
 
 ## 9. Migrations (issue #411)
 
@@ -220,3 +218,57 @@ Tests: `appfw_storage_migration_tests.cpp` (chain outcomes, upgrade-and-rewrite-
 gap/rejecting step, failed rewrite) and `appfw_storage_cache_tests.cpp` (exact byte accounting, entry
 bound, multi-eviction, replacement, corrupt, remove, failed eviction, scan), all on `ManualIoExecutor`
 and the fake file system.
+
+## 11. Streaming reads and writes (issue #1047)
+
+A document larger than `max_entry_bytes` (or one the caller does not want in memory) goes through
+`Storage::save_stream` and `Storage::load_stream`. Memory use is one chunk, not the payload.
+
+### 11.1 API shape and why
+
+| Choice | Decision | Why not the alternative |
+|---|---|---|
+| Chunk callbacks vs a stream handle | **callbacks** (`ChunkSource`, `ChunkSink`) | A handle (open/write/commit) spans several UI-thread calls, so a forgotten `commit` or a destroyed owner leaves a temp file and a held executor slot. A callback runs inside one `IoTask`, so the module owns the whole lifetime and the existing submit/completion/cancel contract applies unchanged. |
+| Where callbacks run | the I/O worker | A source can read a file or socket and a sink can write elsewhere without touching the UI thread (ADR-021). |
+| Cancellation | token checked before every chunk and before the replace | Same rule as `save`: a cancel removes the temp file and the target keeps its old bytes. A sink returning false is `Cancelled` with step `sink`. |
+| Result on disk | an ordinary document entry | `load` reads a streamed document that fits the cap, and `save` output is readable by `load_stream`. One format, one version. |
+
+### 11.2 The checksum envelope when the header comes first
+
+The header holds the payload length and FNV-1a checksum, which a streaming writer only knows at the
+end. The writer therefore reserves the 24 bytes, streams the payload, then patches them:
+
+| # | Step | HAL call |
+|---|---|---|
+| 1 | create the parent directory | `create_directory` |
+| 2a | write a zeroed 24-byte placeholder to `<target>.<generation>.tmp` | `write` |
+| 2b | append each chunk, folding length and checksum | `append` |
+| 2c | overwrite the placeholder with the real header | `write_at` |
+| 3-5 | flush, atomic replace, `Durable`: flush directory | as `atomic_replace` |
+
+No format change is needed, and nothing before the replace is observable under the target's name, so
+a placeholder-only or torn temp file is never read as an entry. The result is byte-identical to a
+whole-buffer `save` of the same payload (asserted by the suite).
+
+A read checks the header and the declared length against the file size **before the first chunk**
+(a truncated file delivers nothing), then reads `stream_chunk_bytes` at a time. The checksum can only
+be verified after the last chunk, so a sink receives bytes before they are verified: **treat them as
+provisional until the completion reports success and discard them on `Corrupted`**. A corrupt file
+is left in place, as for `load`.
+
+### 11.3 HAL primitives
+
+`hal::FileSystem` gains `append`, `write_at` and `read_at`. They are non-pure with an `Unsupported`
+default so existing implementations stay legal; `NativeFileSystem` implements them portably with
+`fstream` (no per-platform code) and `FakeFileSystem` records them as `append`, `write-at`, `read-at`
+and can fail each. `write_at` only overwrites existing bytes, so it can patch a header but never grow
+or sparsify a file.
+
+### 11.4 Limits and failure rows
+
+`StorageConfig::max_stream_bytes` (default 1 GiB) bounds a stream and is checked before each chunk is
+appended (`TooLarge`, step `append-temp`); `stream_chunk_bytes` (default 64 KiB) sizes reads. A source
+error is returned unchanged with the temp file removed. Every file-system failure (`write-temp`,
+`append-temp`, `write-header`, `flush-temp`, `replace`) leaves the old content and no `.tmp`.
+
+Tests: `tests/unit/appfw_storage_stream_tests.cpp`, including one case on the real file system.
