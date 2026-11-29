@@ -171,9 +171,13 @@ bool PlanWalk::validate_template_loop(const ir::Node& node, const ir::Loop& loop
     // a plain ref, so the recursive form covers every source the validator accepts.
     const std::optional<std::string> source_type = loop_source_type(component, *loop.source);
     if (!source_type) {
+        const bool observable = source_ref->id.rfind("obs::", 0) == 0;
         return fail(error, "the list source `" + source_ref->id +
-                               "` has no declared type; v1 lists are backed by a state or prop "
-                               "`list<T>`");
+                               (observable ? "` is a service observable, which a list template "
+                                             "cannot iterate yet (#1138); copy it into a state "
+                                             "`list<T>` in an effect, or "
+                                           : "` has no declared type; ") +
+                               "v1 lists are backed by a state or prop `list<T>`");
     }
     const std::optional<std::string> element = list_element_type(*source_type);
     if (!element) {

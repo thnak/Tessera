@@ -41,6 +41,46 @@ namespace ir = tessera::compiler::ir;
 
 namespace internal {
 namespace {
+// The zero value of an IR type, which is what a generated `obs_<name>_value()` accessor returns
+// before the service is attached (observable-render-read.md section 4): the preview has no service
+// to read, so it starts every observable the host did not seed from the same value (#1057). A
+// record is built member by member (an optional member is left out, as the format allows), a list
+// is empty and an optional is absent. `depth` stops a malformed self-referencing table.
+eval::Value zero_value(const std::string& type, const ir::IrModule* module, int depth) {
+    if (type == "bool") {
+        return eval::Value::of_bool(false);
+    }
+    if (type == "int") {
+        return eval::Value::of_int(0);
+    }
+    if (type == "float" || type == "length") {
+        return eval::Value::of_float(0.0);
+    }
+    if (type == "string" || type == "color") {
+        return eval::Value::of_string(std::string());
+    }
+    if (type.rfind("list<", 0) == 0) {
+        return eval::Value::of_list({});
+    }
+    if (module != nullptr && depth < 8) {
+        for (const ir::RecordType& record : module->types) {
+            if (record.name != type) {
+                continue;
+            }
+            eval::Record value;
+            value.type = record.name;
+            for (const ir::RecordMember& member : record.members) {
+                if (!member.optional) {
+                    value.fields.push_back(
+                        {member.name, zero_value(member.type, module, depth + 1)});
+                }
+            }
+            return eval::Value::of_record(std::move(value));
+        }
+    }
+    return eval::Value::null();
+}
+
 // The store a component's `state` observable reads: the service the observable names is declared
 // with the generated class `tessera::store::<Name>`.
 const ir::Store* find_store(const ir::Component& component, const ir::IrModule& module,
@@ -106,7 +146,7 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
     }
     // A store observable (`useCart` of the zustand shim) reads the service's `state` member, which
     // the generated class constructs from the store's initial record; the preview has no service,
-    // so it evaluates the same record (issue #1102). Other observables stay the host's to mock.
+    // so it evaluates the same record (issue #1102).
     if (module != nullptr) {
         for (const ir::Observable& observable : component.observables) {
             if (observable.member != "state" || scope.find(observable.id) != scope.end()) {
@@ -122,6 +162,13 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
                 return false;
             }
             scope[observable.id] = std::move(*value);
+        }
+    }
+    // Any other service observable has no service in the preview either: it reads the zero value of
+    // its type, so a component that renders one still builds (#1057).
+    for (const ir::Observable& observable : component.observables) {
+        if (scope.find(observable.id) == scope.end()) {
+            scope[observable.id] = zero_value(observable.type, module, 0);
         }
     }
     // An `environment` hook value (docs/specs/jsx-subset-v1.md section 7.1, issue #692) is
