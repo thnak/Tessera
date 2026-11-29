@@ -676,6 +676,15 @@ target_link_libraries(app_frame_guard_tests PRIVATE tessera_app)
 
 add_test(NAME app_frame_guard COMMAND app_frame_guard_tests)
 
+# The benchmark report: present-interval percentiles and the one-line JSON in the schema of the Qt
+# reference apps (docs/design/benchmark-vs-qt.md).
+add_executable(app_bench_report_tests
+    app_bench_report_tests.cpp)
+
+target_link_libraries(app_bench_report_tests PRIVATE tessera_app)
+
+add_test(NAME app_bench_report COMMAND app_bench_report_tests)
+
 # The window driver idles on the pacer deadline (never a fixed sleep), never sleeps past it, and
 # presents only frames whose damage plan has regions.
 add_executable(app_idle_tests

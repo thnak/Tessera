@@ -22,6 +22,7 @@ namespace tessera::app {
 namespace hal = tessera::hal;
 WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     stats = {};
+    present_times.reset();
     if (!available) {
         return stats;
     }
@@ -165,6 +166,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
         failures.succeeded();
         busy.succeeded();
         pacer->present(hal::steady_now_seconds());
+        present_times.on_present(hal::steady_now_seconds());
         // Adaptive quality (docs/design/performance.md section 6): the one frame observation, fed
         // from the GPU interval of the most recent completed submission when the device's
         // timestamp probe reported it usable, else from this frame's CPU cost through present. A
@@ -186,6 +188,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     // Sampled after the drain, once per run: two syscalls, never on the frame path. Before the
     // swapchain is torn down, so the numbers are the steady state a user sees in Task Manager.
     stats.process_memory = diagnostics::sample_process_memory();
+    stats.frame_times = present_times.summarize(kBenchWarmupFrames);
     if (device != nullptr) {
         const rhi::DeviceMemoryStats gpu = device->memory_statistics();
         stats.gpu_memory.buffer_bytes = gpu.buffer_bytes;

@@ -13,9 +13,18 @@
 # Declaration-level only: no signatures, no class members, no default values, no prop
 # types. See the module docstring of scripts/public_api_surface.py for the exact limits.
 
+header include/tessera/app/bench_report.hpp
+function include/tessera/app/bench_report.hpp tessera::app::format_bench_json
+function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
+
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard
+
+header include/tessera/app/frame_times.hpp
+class include/tessera/app/frame_times.hpp tessera::app::PresentRecorder
+struct include/tessera/app/frame_times.hpp tessera::app::FrameTimeSummary
+constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
@@ -842,6 +851,8 @@ struct include/tessera/diagnostics/memory.hpp tessera::diagnostics::CacheStats
 struct include/tessera/diagnostics/memory.hpp tessera::diagnostics::GpuMemory
 struct include/tessera/diagnostics/memory.hpp tessera::diagnostics::ProcessMemory
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::format_memory_report
+function include/tessera/diagnostics/memory.hpp tessera::diagnostics::gpu_category_name
+function include/tessera/diagnostics/memory.hpp tessera::diagnostics::process_age_ms
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::sample_process_memory
 constant include/tessera/diagnostics/memory.hpp tessera::diagnostics::kGpuMemoryCategoryCount
 

@@ -3,6 +3,8 @@
 #include "tessera/diagnostics/memory.hpp"
 
 #include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include <string>
 
 #if defined(_WIN32)
@@ -110,6 +112,69 @@ ProcessMemory sample_process_memory() noexcept {
     return out;
 }
 
+double process_age_ms() noexcept {
+#if defined(_WIN32)
+    FILETIME created{};
+    FILETIME exited{};
+    FILETIME kernel{};
+    FILETIME user{};
+    FILETIME now{};
+    if (GetProcessTimes(GetCurrentProcess(), &created, &exited, &kernel, &user) == 0) {
+        return -1.0;
+    }
+    GetSystemTimePreciseAsFileTime(&now);
+    const auto ticks = [](const FILETIME& f) {
+        return (static_cast<unsigned long long>(f.dwHighDateTime) << 32) | f.dwLowDateTime;
+    };
+    return static_cast<double>(ticks(now) - ticks(created)) / 1.0e4; // 100 ns ticks
+#elif defined(__APPLE__)
+    return -1.0;
+#else
+    char buffer[1024];
+    const auto slurp = [&](const char* path) -> std::size_t {
+        const int fd = ::open(path, O_RDONLY | O_CLOEXEC);
+        if (fd < 0) {
+            return 0;
+        }
+        const ssize_t got = ::read(fd, buffer, sizeof(buffer) - 1);
+        ::close(fd);
+        if (got <= 0) {
+            return 0;
+        }
+        buffer[got] = '\0';
+        return static_cast<std::size_t>(got);
+    };
+    // Field 22 of /proc/self/stat (start time in clock ticks since boot); fields after the last
+    // ')' start at field 3, so it is the 20th token there.
+    if (slurp("/proc/self/stat") == 0) {
+        return -1.0;
+    }
+    const char* p = std::strrchr(buffer, ')');
+    if (p == nullptr) {
+        return -1.0;
+    }
+    ++p;
+    for (int field = 3; field < 22; ++field) {
+        while (*p == ' ') {
+            ++p;
+        }
+        while (*p != ' ' && *p != '\0') {
+            ++p;
+        }
+    }
+    const unsigned long long start_ticks = std::strtoull(p, nullptr, 10);
+    if (slurp("/proc/uptime") == 0) {
+        return -1.0;
+    }
+    const double uptime_s = std::strtod(buffer, nullptr);
+    const long hz = ::sysconf(_SC_CLK_TCK);
+    if (hz <= 0) {
+        return -1.0;
+    }
+    return (uptime_s - static_cast<double>(start_ticks) / static_cast<double>(hz)) * 1000.0;
+#endif
+}
+
 MemoryGauges::MemoryGauges(MetricsRegistry& registry)
     : registry_(&registry),
       resident_id_(registry.add_gauge("memory.rss_bytes")),
@@ -138,6 +203,10 @@ static_assert(std::size(kCategoryNames) == kGpuMemoryCategoryCount,
               "every MemoryCategory needs a gauge name");
 
 } // namespace
+
+const char* gpu_category_name(std::size_t index) noexcept {
+    return index < kGpuMemoryCategoryCount ? kCategoryNames[index] : "";
+}
 
 GpuMemoryGauges::GpuMemoryGauges(MetricsRegistry& registry)
     : registry_(&registry),
