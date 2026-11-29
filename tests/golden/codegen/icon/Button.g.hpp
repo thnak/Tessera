@@ -10,6 +10,9 @@
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/behavior/instance.hpp"
+#include "tessera/ui/behavior/registry.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -50,8 +53,8 @@ namespace icon_demo {
       // prop `disabled`.
       bool prop_disabled_ = {false};
     private:
-      // useState `pressed`.
-      bool state_pressed_ = false;
+      // useRef `surface` (assigned in build() to its target node).
+      tessera::ui::Node* ref_surface_ = nullptr;
       // Interpolated `className` metadata; the component owns the string, the node borrows it.
       tessera::ui::Node* meta_1_class_node_ = nullptr;
       std::string meta_1_class_value_;
@@ -67,6 +70,11 @@ namespace icon_demo {
       std::string meta_1_aria_aria_label_value_;
       std::uint64_t meta_1_aria_aria_label_hash_ = 0;
       bool meta_1_aria_aria_label_set_ = false;
+      // ADR-064 item 7: the behavior instances. Each is attached after its target node
+      // exists, updated when its hashed value options change, and detached in reverse
+      // order at unmount. The rules live in the engine, not here.
+      tessera::ui::behavior::Instance beh_press_;
+      std::vector<tessera::ui::behavior::ArgValue> args_beh_press_;
     public:
       void build(tessera::ui::Node& parent);
       // Callee side of the static children slot: `slot` is the caller's content and
@@ -77,6 +85,14 @@ namespace icon_demo {
       void mount();
       void update_effects();
       void unmount();
+      // ADR-064 item 7: attach every behavior hook of this component. Call once
+      // after build(), when every target ref holds its node.
+      void attach_behaviors(tessera::ui::InputRouter& router);
+      // Recompute the behavior outputs from the scene's interaction state. Call
+      // after an input dispatch; it does not consult the options hash.
+      void refresh_behaviors();
+      // Detach every behavior in reverse declaration order. Idempotent.
+      void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // A hand call: marks every cell dirty, then runs flush_update() (headless tests).
@@ -92,9 +108,8 @@ namespace icon_demo {
       static constexpr std::size_t kBit_prop_onPress_ = 3;
       static constexpr std::size_t kBit_prop_size_ = 4;
       static constexpr std::size_t kBit_prop_variant_ = 5;
-      static constexpr std::size_t kBit_state_pressed_ = 6;
     private:
-      tessera::ui::DirtyMask<8> dirty_ = tessera::ui::DirtyMask<8>::all();
+      tessera::ui::DirtyMask<7> dirty_ = tessera::ui::DirtyMask<7>::all();
     public:
       // Marks one cell dirty without scheduling (the caller schedules).
       void note_dirty(std::size_t bit);
@@ -109,15 +124,9 @@ namespace icon_demo {
       void attach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void detach_scheduler(tessera::ui::UpdateScheduler& scheduler);
       void schedule_update();
-      void set_pressed(bool value);
       // Every state and animated cell by IR id, in declaration order (tests, parity).
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       void handler_1(const tessera::ui::Event& event);
-      void handler_2(const tessera::ui::Event& event);
-      void handler_3(const tessera::ui::Event& event);
-      void handler_4(const tessera::ui::KeyEventInfo& e);
-      void handler_5(const tessera::ui::Event& event);
-      void handler_6(const tessera::ui::Event& event);
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
       // Accessors for developer code: names come from the TSX, not the generated fields.
@@ -125,7 +134,30 @@ namespace icon_demo {
       [[nodiscard]] const std::string& variant() const { return prop_variant_; }
       [[nodiscard]] const std::string& size() const { return prop_size_; }
       [[nodiscard]] const bool& disabled() const { return prop_disabled_; }
-      [[nodiscard]] const bool& pressed() const { return state_pressed_; }
+      [[nodiscard]] tessera::ui::Node* ref_surface() const { return ref_surface_; }
+      // The behavior outputs, read by the expressions that reference them. Before the
+      // first attach and after detach each holds its manifest default.
+      [[nodiscard]] bool beh_press_pressed() const {
+          const auto outputs = beh_press_.outputs();
+          if (outputs.size() <= 0 || outputs[0].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[0].boolean;
+      }
+      [[nodiscard]] bool beh_press_hovered() const {
+          const auto outputs = beh_press_.outputs();
+          if (outputs.size() <= 1 || outputs[1].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[1].boolean;
+      }
+      [[nodiscard]] bool beh_press_focused() const {
+          const auto outputs = beh_press_.outputs();
+          if (outputs.size() <= 2 || outputs[2].kind != tessera::ui::behavior::OutputValue::Kind::Bool) {
+              return false;
+          }
+          return outputs[2].boolean;
+      }
     };
     template <class Self>
     concept ButtonContract = true;
@@ -154,38 +186,18 @@ namespace icon_demo {
         return std::string(value);
       }
       // meta binding of node::1 `aria-disabled` reads: prop::disabled.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_disabled = tessera::ui::DirtyMask<8>::of({1, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_aria_disabled = tessera::ui::DirtyMask<7>::of({1, 6});
       // meta binding of node::1 `aria-label` reads: prop::label.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<8>::of({2, 7});
-      // meta binding of node::1 `className` reads: prop::disabled prop::size prop::variant state::pressed.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_className = tessera::ui::DirtyMask<8>::of({1, 4, 5, 6, 7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_aria_label = tessera::ui::DirtyMask<7>::of({2, 6});
+      // meta binding of node::1 `className` reads: prop::children prop::disabled prop::label prop::onPress prop::size prop::variant (unbounded).
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_className = tessera::ui::DirtyMask<7>::of({0, 1, 2, 3, 4, 5, 6});
       // meta binding of node::1 `role` reads: nothing.
-      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<8> kDirty_meta_1_role = tessera::ui::DirtyMask<8>::of({7});
+      [[maybe_unused]] inline constexpr tessera::ui::DirtyMask<7> kDirty_meta_1_role = tessera::ui::DirtyMask<7>::of({6});
       template <class Self>
       struct Thunks {
         static void event_adapter_1_onClick(void* context, const tessera::ui::Event& event) {
           auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_6(event);
-        }
-        static void event_adapter_1_onKeyDown(void* context, const tessera::ui::Event& event) {
-          auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_4(tessera::ui::key_event_info(event));
-        }
-        static void event_adapter_1_onKeyUp(void* context, const tessera::ui::Event& event) {
-          auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_5(event);
-        }
-        static void event_adapter_1_onPointerDown(void* context, const tessera::ui::Event& event) {
-          auto* component = static_cast<ButtonBase<Self>*>(context);
           component->handler_1(event);
-        }
-        static void event_adapter_1_onPointerLeave(void* context, const tessera::ui::Event& event) {
-          auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_3(event);
-        }
-        static void event_adapter_1_onPointerUp(void* context, const tessera::ui::Event& event) {
-          auto* component = static_cast<ButtonBase<Self>*>(context);
-          component->handler_2(event);
         }
       };
     }
@@ -197,7 +209,7 @@ namespace icon_demo {
     template <class Self>
     inline void ButtonBase<Self>::build(tessera::ui::Node& parent, std::vector<std::unique_ptr<tessera::ui::Node>> slot) {
       using namespace Button_detail;
-      // node::1 events={onClick:handler::6,onKeyDown:handler::4,onKeyUp:handler::5,onPointerDown:handler::1,onPointerLeave:handler::3,onPointerUp:handler::2}
+      // node::1 events={onClick:handler::1}
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(18279044900239765753ull + node_id_base_));
       node_1->set_element_kind("View");
       meta_1_class_node_ = node_1.get();
@@ -206,11 +218,7 @@ namespace icon_demo {
       node_1->set_automation_id(18279044900239765753ull);
       node_1->set_role("button");
       node_1->bind_event(tessera::ui::EventType::Click, &Thunks<Self>::event_adapter_1_onClick, this);
-      node_1->bind_event(tessera::ui::EventType::KeyDown, &Thunks<Self>::event_adapter_1_onKeyDown, this);
-      node_1->bind_event(tessera::ui::EventType::KeyUp, &Thunks<Self>::event_adapter_1_onKeyUp, this);
-      node_1->bind_event(tessera::ui::EventType::PointerDown, &Thunks<Self>::event_adapter_1_onPointerDown, this);
-      node_1->bind_event(tessera::ui::EventType::PointerLeave, &Thunks<Self>::event_adapter_1_onPointerLeave, this);
-      node_1->bind_event(tessera::ui::EventType::PointerUp, &Thunks<Self>::event_adapter_1_onPointerUp, this);
+      this->ref_surface_ = node_1.get();
       node_1->set_focusable(true);
       node_1->set_tab_index(0);
       // node::2 (the caller's slot content attaches here)
@@ -235,7 +243,7 @@ namespace icon_demo {
         if (prop_disabled_) {
           meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-disabled"));
         } else {
-          if (state_pressed_) {
+          if (beh_press_pressed()) {
             meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-pressed"));
           } else {
             meta_1_class_hash = tessera::ui::effect_hash(meta_1_class_hash, std::string_view("tbtn-idle"));
@@ -254,7 +262,7 @@ namespace icon_demo {
             if (prop_disabled_) {
               next_meta_1_class += format_value("tbtn-disabled");
             } else {
-              if (state_pressed_) {
+              if (beh_press_pressed()) {
                 next_meta_1_class += format_value("tbtn-pressed");
               } else {
                 next_meta_1_class += format_value("tbtn-idle");
@@ -351,68 +359,46 @@ namespace icon_demo {
       update_ticket_.schedule();
     }
     template <class Self>
-    inline void ButtonBase<Self>::set_pressed(bool value) {
-      using namespace Button_detail;
-      if (state_pressed_ == value) {
-        return;
-      }
-      state_pressed_ = std::move(value);
-      dirty_.set(kBit_state_pressed_);
-      schedule_update();
-    }
-    template <class Self>
     inline tessera::ui::StateSnapshot ButtonBase<Self>::snapshot_state() const {
       using namespace Button_detail;
       tessera::ui::StateSnapshot snapshot;
-      snapshot.push_back(tessera::ui::state_cell("state::pressed", state_pressed_));
       return snapshot;
     }
     template <class Self>
+    inline void ButtonBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+      using namespace Button_detail;
+      const tessera::ui::behavior::Services services{&router};
+      const std::array<tessera::ui::Node*, 1> targets_beh_press_{ref_surface_};
+      args_beh_press_.clear();
+      args_beh_press_.push_back(tessera::ui::behavior::make_arg(prop_disabled_));
+      this->beh_press_.attach("press_feedback", tessera::ui::behavior::Targets{targets_beh_press_}, services, tessera::ui::behavior::ArgsView{args_beh_press_});
+    }
+    template <class Self>
+    inline void ButtonBase<Self>::refresh_behaviors() {
+      using namespace Button_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_hovered());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_focused());
+      if (this->beh_press_.attached()) {
+        this->beh_press_.refresh(tessera::ui::behavior::ArgsView{args_beh_press_});
+      }
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_pressed());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_hovered());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_focused());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
+      }
+    }
+    template <class Self>
+    inline void ButtonBase<Self>::detach_behaviors() {
+      using namespace Button_detail;
+      this->beh_press_.detach();
+    }
+    template <class Self>
     inline void ButtonBase<Self>::handler_1(const tessera::ui::Event& event) {
-      using namespace Button_detail;
-      (void)event;
-      if ((!prop_disabled_)) {
-      state_pressed_ = true;
-      dirty_.set(kBit_state_pressed_);
-      }
-      apply_state();
-    }
-    template <class Self>
-    inline void ButtonBase<Self>::handler_2(const tessera::ui::Event& event) {
-      using namespace Button_detail;
-      (void)event;
-      state_pressed_ = false;
-      dirty_.set(kBit_state_pressed_);
-      apply_state();
-    }
-    template <class Self>
-    inline void ButtonBase<Self>::handler_3(const tessera::ui::Event& event) {
-      using namespace Button_detail;
-      (void)event;
-      state_pressed_ = false;
-      dirty_.set(kBit_state_pressed_);
-      apply_state();
-    }
-    template <class Self>
-    inline void ButtonBase<Self>::handler_4(const tessera::ui::KeyEventInfo& e) {
-      using namespace Button_detail;
-      (void)e;
-      if ((((tessera::ui::key_is(e, "Enter")) || (tessera::ui::key_is(e, " "))) && (!prop_disabled_))) {
-      state_pressed_ = true;
-      dirty_.set(kBit_state_pressed_);
-      }
-      apply_state();
-    }
-    template <class Self>
-    inline void ButtonBase<Self>::handler_5(const tessera::ui::Event& event) {
-      using namespace Button_detail;
-      (void)event;
-      state_pressed_ = false;
-      dirty_.set(kBit_state_pressed_);
-      apply_state();
-    }
-    template <class Self>
-    inline void ButtonBase<Self>::handler_6(const tessera::ui::Event& event) {
       using namespace Button_detail;
       (void)event;
       if ((!prop_disabled_)) {

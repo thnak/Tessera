@@ -116,8 +116,20 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   key check and the visible key. The studio classifies `<i18n.catalogDir>/<i18n.defaultLocale>.json`
   as the `catalog` file kind (text, editable). An unknown key stops the walk with the expansion's own
   record in the diagnostics document (its `TESSERA_SHIM_*` code and span, #1194), as `tessera_codegen` prints it.
-  Unused keys stay a catalog-build report (the designer shows one component at a time and would report keys
-  used elsewhere).
+  **Unused keys in the designer (#1197).** With `ProjectInput::catalog_path` staged
+  (`tessera_project_set_catalog_path(path)`, from `ProjectSnapshot.catalog.path`), `diagnose_project` of a
+  project that otherwise compiles parses EVERY staged source (not only the entry's reachable files) with
+  `FrontEndOptions::used_catalog_keys` and reports each catalog key no source reads as a `TESSERA_I18N_UNUSED_KEY`
+  warning spanned at the key's member of the catalog file. A source that does not parse suppresses the report
+  until it parses again, and with no `catalog_path`, an error elsewhere, or every key used the document is what
+  it was before.
+- **Locale picker (#1197).** The studio lists every `<i18n.catalogDir>/<locale>.json` (`catalogLocalesOf`) in
+  `Run > Preview Locale` (command `run.locale`, shown with two or more). A pick stages that catalog as
+  `ProjectInput::preview_catalog` / `preview_locale` (`tessera_project_set_preview_catalog(text, locale)`):
+  `PreviewMessages::create(catalog, locale, fallback)` formats with the picked locale's patterns and plural
+  rules and falls back to the default catalog's text for a key it lacks (the runtime's fallback chain). The key
+  check and the unused-key report always read the default catalog, so a partial translation is not an error.
+  The pick is page state, reset when another project is loaded.
 - `Trans` and `withTranslation` stay unsupported.
 
 ## 5. Package manifest examples

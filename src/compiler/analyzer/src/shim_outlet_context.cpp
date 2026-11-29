@@ -18,10 +18,13 @@ namespace {
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 
 // The scalar V1 value types a context default has a zero for; the rules pass accepts the same
-// primitive spellings (context.cpp).
+// primitive spellings (context.cpp). A color is transparent and a length is 0 dp.
 ExprPtr zero_of(std::string_view type, const Span& span) {
     if (type == "string") {
         return make_string(std::string(), span);
+    }
+    if (type == "color") {
+        return make_string("#00000000", span); // transparent: the absence of a color
     }
     auto literal = std::make_unique<Expr>();
     literal->span = span;
@@ -30,7 +33,7 @@ ExprPtr zero_of(std::string_view type, const Span& span) {
         literal->boolean = false;
         return literal;
     }
-    if (type == "int" || type == "float") {
+    if (type == "int" || type == "float" || type == "length") {
         literal->kind = ExprKind::Number;
         literal->text = "0";
         literal->number = 0.0;
@@ -74,15 +77,17 @@ ExprPtr default_for(const Module& module, const std::string& type, DiagnosticSin
     object->span = span;
     object->height = 2;
     for (const TypeMember& member : record->members) {
+        if (member.optional) {
+            continue; // an absent optional member is its own default
+        }
         const TypeNode* member_type = plain_name(member.type);
-        ExprPtr zero = (member_type != nullptr && !member.optional)
-                           ? zero_of(member_type->text, span)
-                           : nullptr;
+        ExprPtr zero = member_type != nullptr ? zero_of(member_type->text, span) : nullptr;
         if (zero == nullptr) {
-            sink.error(
-                kForm, "`" + type + "." + member.name + "` has no default for the outlet context",
-                span,
-                "an outlet context record holds only required bool, int, float and string members");
+            sink.error(kForm,
+                       "`" + type + "." + member.name + "` has no default for the outlet context",
+                       span,
+                       "an outlet context record holds bool, int, float, string, color and length "
+                       "members, or optional members of any type");
             return nullptr;
         }
         ObjectProperty property;

@@ -117,7 +117,7 @@ A Button starts one action. It is not a toggle (ToggleButton), a navigation link
 
 | Rule | Test | States | Failure signal |
 |---|---|---|---|
-| FR1, FR4 | `library_button_runtime` | rest, disabled | `onPress` count wrong |
+| FR1, FR4 | `library_button_runtime` (reads `beh_press_pressed()`: Enter, pointer, leave, disabled) | rest, disabled | `onPress` count wrong |
 | FR2, FR3 | Evidence gap (needs a release-cancel test) | pressed | Activation on leave |
 | FR5 | `library_button_style` | rest | Wrapped label or size drift |
 | FR6, ORD1, AR4 | Evidence gap: no `loading` yet | pending | Layout shifts |
@@ -130,7 +130,9 @@ A Button starts one action. It is not a toggle (ToggleButton), a navigation link
 `Button.tsx` takes `label`, `onPress`, `variant` (`primary`, `secondary`, `ghost`, `danger`), `size`
 (`md`, `sm`), `disabled` and `children`. It is a `View` with `role="button"`, `tabIndex`, `aria-label`
 and `aria-disabled`, activates on `onClick`, and styles pressed through `:active` and the `tbtn-pressed`
-class. Gaps against this spec:
+class, which comes from the `usePressFeedback` behavior (#1189): the Button holds no press state, and
+its owner must attach behaviors (`bind_behaviors`, `TestApp::mount`; behavior-hooks-v1 section 9.0).
+Gaps against this spec:
 
 - `loading`, `icon`, `endContent`, `iconOnly`, `tooltip` and `href` do not exist (tiers 1 to 2 and the
   `useAnnounce` hook, #629, come first).

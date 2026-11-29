@@ -21,7 +21,7 @@
 
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { projectSnapshot, themePathOf } from "./lib/project-snapshot";
+import { catalogLocalesOf, projectSnapshot, themePathOf } from "./lib/project-snapshot";
 import {
   DEFAULT_VIEW,
   resolveView,
@@ -163,10 +163,19 @@ export function App() {
   const textOfRef = useRef(workspace.textOf);
   textOfRef.current = workspace.textOf;
   const entryPath = workspace.entry.path;
+  // The locale the preview formats messages in (#1197); `""` is the project's default. Read through a ref for
+  // the reason the component is: picking one must not re-create a session.
+  const [previewLocale, setPreviewLocale] = useState("");
+  const previewLocaleRef = useRef(previewLocale);
+  previewLocaleRef.current = previewLocale;
   const currentSource = useCallback(
-    (): ProjectSnapshot => projectSnapshot(filesRef.current, textOfRef.current, activeRef.current),
+    (): ProjectSnapshot =>
+      projectSnapshot(filesRef.current, textOfRef.current, activeRef.current, previewLocaleRef.current),
     [],
   );
+  // Cheap (one small JSON parse and a path filter), so it is read per render rather than memoized against
+  // the buffers: a keystroke in tessera.json can add or drop the catalog directory.
+  const localeNames = catalogLocalesOf(workspace.state.files, workspace.textOf).map((entry) => entry.locale);
 
   const isCurrent = useCallback((id: ViewDefinition["id"]): boolean => viewRef.current === id, []);
   // Undo/Redo routing and the style commit's buffer host (issue #585); `live` is created below, read lazily.
@@ -335,9 +344,21 @@ export function App() {
     setRevision((value) => value + 1);
     setPreviewComponent("");
     previewComponentRef.current = "";
+    setPreviewLocale("");
+    previewLocaleRef.current = "";
     restartActiveView();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectIo.epoch]);
+
+  // Picking a locale re-evaluates the entry with that catalog's patterns, as picking a component does.
+  const onPickLocale = useCallback(
+    (locale: string) => {
+      setPreviewLocale(locale);
+      previewLocaleRef.current = locale;
+      sessions.canvas?.onSample?.(entryPath ?? "");
+    },
+    [sessions, entryPath],
+  );
 
   // Picking another component re-evaluates the entry with that name; the canvas draws one frame.
   const onPickComponent = useCallback(
@@ -465,6 +486,7 @@ export function App() {
     profiles: profiles.profiles,
     profileId: state.controls.profile,
     components: componentList,
+    locales: { names: localeNames, chosen: previewLocale },
     runEnabled: state.runEnabled,
     pickSample: projectIo.openChoice,
     restart: restartActiveView,
@@ -473,6 +495,7 @@ export function App() {
     setControl: onControlChange,
     setCustomSize: onCustomSize,
     pickComponent: onPickComponent,
+    pickLocale: onPickLocale,
     files: workspace.state.files,
     openFile: onSelectTab,
     buildId: state.buildId,

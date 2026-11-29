@@ -128,6 +128,16 @@ TestApp::TestApp(Config config)
     // `component.attach_scheduler(...)`) is the mistake this target exists to prevent: forgetting
     // the first half leaves a setter marking a ticket nothing ever flushes, with no hint why.
     host_.set_update_scheduler(&scheduler_);
+    pump_.set_post_dispatch(
+        [](void* user, ui::InputRouter&, std::span<const ui::BindingId> fired) {
+            for (const BehaviorHook& hook : static_cast<TestApp*>(user)->behavior_hooks_) {
+                for (const ui::BindingId id : fired) {
+                    (void)hook.dispatch(hook.component, id);
+                }
+                hook.refresh(hook.component);
+            }
+        },
+        this);
 }
 
 TestApp::~TestApp() = default;

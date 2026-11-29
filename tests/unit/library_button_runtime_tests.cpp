@@ -90,6 +90,19 @@ struct Fixture {
             y += 40.0f;
         }
         router.focus_manager().set_root(root);
+        // The owner's half of the behavior seam (issue #1183): the Buttons use `usePressFeedback`,
+        // which the parent forwards to every child; without this call they stay inert.
+        demo.attach_behaviors(router);
+    }
+
+    ~Fixture() {
+        demo.detach_behaviors();
+    }
+
+    // One input dispatch followed by the refresh a window's input hook runs after each batch.
+    void send(const ui::InputEvent& event) {
+        router.dispatch(root, event);
+        demo.refresh_behaviors();
     }
 
     ui::Node root{1000};
@@ -120,42 +133,45 @@ int main() {
 
     // Keyboard: Enter on the focused enabled Button calls onPress once.
     router.focus_manager().request_focus(&enabled);
-    router.dispatch(fixture.root, keyboard(ui::InputEventType::KeyDown, key::kEnter));
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kEnter));
     check(demo.count() == 1, "Enter activates the enabled Button");
-    check(demo.child_2().pressed(), "Enter presses it");
-    router.dispatch(fixture.root, keyboard(ui::InputEventType::KeyUp, key::kEnter));
-    check(!demo.child_2().pressed(), "releasing the key releases it");
+    check(demo.child_2().beh_press_pressed(), "Enter presses it");
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kEnter));
+    check(!demo.child_2().beh_press_pressed(), "releasing the key releases it");
 
     // Space activates on key up, like a native button.
-    router.dispatch(fixture.root, keyboard(ui::InputEventType::KeyDown, key::kSpace));
-    router.dispatch(fixture.root, keyboard(ui::InputEventType::KeyUp, key::kSpace));
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kSpace));
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kSpace));
     check(demo.count() == 2, "Space activates the enabled Button");
 
     // Disabled: neither key nor pointer reaches onPress, and it never shows as pressed.
     router.focus_manager().request_focus(&disabled);
-    router.dispatch(fixture.root, keyboard(ui::InputEventType::KeyDown, key::kEnter));
-    router.dispatch(fixture.root, keyboard(ui::InputEventType::KeyUp, key::kEnter));
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerDown, 20, 60));
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerUp, 20, 60));
+    fixture.send(keyboard(ui::InputEventType::KeyDown, key::kEnter));
+    fixture.send(keyboard(ui::InputEventType::KeyUp, key::kEnter));
+    fixture.send(pointer(ui::InputEventType::PointerDown, 20, 60));
+    fixture.send(pointer(ui::InputEventType::PointerUp, 20, 60));
     check(demo.count() == 2, "a disabled Button never calls onPress");
-    check(!demo.child_4().pressed(), "a disabled Button is never pressed");
+    check(!demo.child_4().beh_press_pressed(), "a disabled Button is never pressed");
 
     // Pointer: press and release on the small danger Button.
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerDown, 20, 100));
-    // The label is the hit target and only Click bubbles through generated bindings, so a pointer
-    // press styles the Button through `:active` (set on the target chain), not the `pressed` class.
+    fixture.send(pointer(ui::InputEventType::PointerDown, 20, 100));
+    check(demo.child_6().beh_press_pressed(), "pointer down presses the danger Button");
+    // The label is the hit target; the behavior watches the Button's own node and the stylesheet
+    // styles the press through `:active` (set on the target chain).
     check(ui::style::has_state(danger.pseudo_state(), ui::style::PseudoState::Active),
           "pointer down makes the danger Button :active");
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerUp, 20, 100));
+    fixture.send(pointer(ui::InputEventType::PointerUp, 20, 100));
+    check(!demo.child_6().beh_press_pressed(), "pointer up releases the danger Button");
     check(demo.count() == 12, "a pointer click calls onPress (+10)");
     check(!ui::style::has_state(danger.pseudo_state(), ui::style::PseudoState::Active),
           "pointer up clears :active");
 
     // Pointer leaving cancels the press without activating.
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerDown, 20, 20));
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerMove, 300, 150));
-    router.dispatch(fixture.root, pointer(ui::InputEventType::PointerUp, 300, 150));
+    fixture.send(pointer(ui::InputEventType::PointerDown, 20, 20));
+    fixture.send(pointer(ui::InputEventType::PointerMove, 300, 150));
+    fixture.send(pointer(ui::InputEventType::PointerUp, 300, 150));
     check(demo.count() == 12, "leaving before release does not activate");
+    check(!demo.child_2().beh_press_pressed(), "leaving before release clears the press");
     check(!ui::style::has_state(enabled.pseudo_state(), ui::style::PseudoState::Active),
           "leaving clears :active");
 

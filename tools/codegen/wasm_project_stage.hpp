@@ -36,6 +36,11 @@ public:
     // The text of the project's theme asset and the id of the active theme (#1193); empty text for
     // a project with none.
     void set_theme(std::string_view text, std::string_view theme_id);
+    // The project path of the default-locale catalog, which makes the diagnostics report unused
+    // keys on it (#1197).
+    void set_catalog_path(std::string_view path);
+    // The catalog of the locale the preview formats with when it is not the default (#1197).
+    void set_preview_catalog(std::string_view text, std::string_view locale);
 
     // True once an entry has been named. A stage with no entry previews nothing, and the
     // exports say so instead of choosing a file.
@@ -58,6 +63,9 @@ private:
     std::string catalog_locale_;
     std::string theme_asset_;
     std::string theme_id_;
+    std::string catalog_path_;
+    std::string preview_catalog_;
+    std::string preview_locale_;
     // Rebuilt by `input()`; a member so the returned spans have somewhere to live.
     mutable std::vector<ProjectFile> source_views_;
     mutable std::vector<ProjectFile> stylesheet_views_;

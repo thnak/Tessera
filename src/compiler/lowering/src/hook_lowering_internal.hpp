@@ -28,6 +28,9 @@ struct HookState {
     const HookLoweringContext& context;
     std::optional<jsx::Diagnostic> error; // the first error; later reports are ignored
     std::vector<PendingCallback> pending_callbacks{};
+    // Issue #1196: the loop item/index names of the list template the handler is written in. They
+    // resolve to themselves, like a handler parameter, so a handler may read them.
+    std::vector<std::string> loop_locals{};
 };
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.

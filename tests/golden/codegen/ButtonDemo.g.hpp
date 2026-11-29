@@ -12,6 +12,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/node_ids.hpp"
 #include "Button.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -60,6 +61,14 @@ namespace button_demo {
       void mount();
       void update_effects();
       void unmount();
+      // ADR-064 item 7: attach every behavior hook of this component. Call once
+      // after build(), when every target ref holds its node.
+      void attach_behaviors(tessera::ui::InputRouter& router);
+      // Recompute the behavior outputs from the scene's interaction state. Call
+      // after an input dispatch; it does not consult the options hash.
+      void refresh_behaviors();
+      // Detach every behavior in reverse declaration order. Idempotent.
+      void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // Refresh the declared props of the component instances this component owns.
@@ -371,6 +380,27 @@ namespace button_demo {
       tessera::ui::StateSnapshot snapshot;
       snapshot.push_back(tessera::ui::state_cell("state::count", state_count_));
       return snapshot;
+    }
+    template <class Self>
+    inline void ButtonDemoBase<Self>::attach_behaviors(tessera::ui::InputRouter& router) {
+      using namespace ButtonDemo_detail;
+      child_2_.attach_behaviors(router);
+      child_4_.attach_behaviors(router);
+      child_6_.attach_behaviors(router);
+    }
+    template <class Self>
+    inline void ButtonDemoBase<Self>::refresh_behaviors() {
+      using namespace ButtonDemo_detail;
+      child_2_.refresh_behaviors();
+      child_4_.refresh_behaviors();
+      child_6_.refresh_behaviors();
+    }
+    template <class Self>
+    inline void ButtonDemoBase<Self>::detach_behaviors() {
+      using namespace ButtonDemo_detail;
+      child_6_.detach_behaviors();
+      child_4_.detach_behaviors();
+      child_2_.detach_behaviors();
     }
     template <class Self>
     inline void ButtonDemoBase<Self>::handler_1(const tessera::ui::Event& event) {

@@ -153,6 +153,10 @@ struct PropBinding {
     std::string type;                // declared IR type
     const ir::Expr* value = nullptr; // value prop
     std::string callback;            // generated callable name of a callback prop
+    // Issue #1196: the loop names the bound handler reads (`Handler::captures`). Non-empty only for
+    // a callback prop of an instance inside a list template; the lambda passes their current
+    // values and the per-item refresh rebinds it when they change.
+    std::vector<std::string> captures{};
 
     [[nodiscard]] bool is_callback() const {
         return value == nullptr;

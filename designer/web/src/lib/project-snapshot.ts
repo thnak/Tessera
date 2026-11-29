@@ -117,23 +117,79 @@ export function servicesManifestOf(
   return text.trim() === "" ? null : text;
 }
 
+/** The `i18n` object of `tessera.json`, or `null` for no config or one that is not JSON. */
+function i18nOf(
+  files: readonly ProjectFile[],
+  textOf: (path: string) => string,
+): { catalogDir?: unknown; defaultLocale?: unknown } | undefined | null {
+  if (files.find((file) => file.path === "tessera.json") === undefined) {
+    return null;
+  }
+  try {
+    return (JSON.parse(textOf("tessera.json")) as { i18n?: { catalogDir?: unknown; defaultLocale?: unknown } }).i18n;
+  } catch {
+    return null;
+  }
+}
+
+/** One catalog of the project: the locale tag (its file stem) and its project path. */
+export interface CatalogLocale {
+  locale: string;
+  path: string;
+}
+
+/**
+ * The locales the project has a catalog for: every `<i18n.catalogDir>/<locale>.json` file, the default
+ * locale first (even when its file is missing, so the picker always offers "back to the default") and the
+ * others in name order. Empty for a project with no config or one whose `i18n` the compiler would reject.
+ * The preview's locale picker (#1197) offers these; a catalog the project does not have is not offered.
+ */
+export function catalogLocalesOf(
+  files: readonly ProjectFile[],
+  textOf: (path: string) => string,
+): CatalogLocale[] {
+  const i18n = i18nOf(files, textOf);
+  const defaultPath = i18n === null ? undefined : catalogPathOf(i18n);
+  if (defaultPath === undefined) {
+    return [];
+  }
+  const slash = defaultPath.lastIndexOf("/");
+  const directory = defaultPath.slice(0, slash + 1);
+  const found = files
+    .map((file) => file.path)
+    .filter(
+      (path) =>
+        path !== defaultPath &&
+        path.startsWith(directory) &&
+        path.endsWith(".json") &&
+        !path.slice(directory.length).includes("/") &&
+        path.length > directory.length + ".json".length,
+    )
+    .map((path) => ({ locale: path.slice(directory.length, -".json".length), path }))
+    .sort((left, right) => (left.locale < right.locale ? -1 : left.locale > right.locale ? 1 : 0));
+  const defaultLocale = defaultPath.slice(directory.length, -".json".length);
+  return [{ locale: defaultLocale, path: defaultPath }, ...found];
+}
+
 /**
  * The default-locale catalog (`<i18n.catalogDir>/<i18n.defaultLocale>.json` of `tessera.json`) as its buffer
  * holds it, with the locale tag its plural rules come from, or `null` when the project has none or it is
  * empty. With it the preview shows a `t("key")` as its pattern and an unknown key is a diagnostic (#1120); a
  * malformed one is the engine's diagnostic to give, so it is handed over as typed.
+ *
+ * `path` is the catalog's project path, which makes the diagnostics list the keys no source reads as
+ * warnings on it. `locale` is the locale picked in the preview (#1197): when it is another catalog of the
+ * project, its text is handed over as `preview` and the preview formats with it, the default catalog
+ * standing in for a key it lacks; the key check still reads the default catalog, so a partial translation
+ * is not an unknown key. An empty or unknown pick is the default locale.
  */
 export function catalogOf(
   files: readonly ProjectFile[],
   textOf: (path: string) => string,
+  locale = "",
 ): CatalogHandover | null {
-  if (files.find((file) => file.path === "tessera.json") === undefined) {
-    return null;
-  }
-  let i18n: { catalogDir?: unknown; defaultLocale?: unknown } | undefined;
-  try {
-    i18n = (JSON.parse(textOf("tessera.json")) as { i18n?: typeof i18n }).i18n;
-  } catch {
+  const i18n = i18nOf(files, textOf);
+  if (i18n === null) {
     return null;
   }
   const path = catalogPathOf(i18n);
@@ -144,7 +200,16 @@ export function catalogOf(
   if (text.trim() === "") {
     return null;
   }
-  return { text, locale: typeof i18n?.defaultLocale === "string" ? i18n.defaultLocale : "en-US" };
+  const defaultLocale = typeof i18n?.defaultLocale === "string" ? i18n.defaultLocale : "en-US";
+  const handover: CatalogHandover = { text, locale: defaultLocale, path };
+  const picked = locale === "" || locale === defaultLocale ? undefined : catalogLocalesOf(files, textOf).find((entry) => entry.locale === locale);
+  if (picked !== undefined) {
+    const pickedText = textOf(picked.path);
+    if (pickedText.trim() !== "") {
+      handover.preview = { text: pickedText, locale };
+    }
+  }
+  return handover;
 }
 
 /** The snapshot of `files` as the buffers hold them, for the sessions to stage into a module. */
@@ -152,11 +217,12 @@ export function projectSnapshot(
   files: readonly ProjectFile[],
   textOf: (path: string) => string,
   active: string,
+  locale = "",
 ): ProjectSnapshot {
   const entry = entryOf(files, textOf);
   const theme = themeOf(files, textOf);
   const servicesManifest = servicesManifestOf(files, textOf);
-  const catalog = catalogOf(files, textOf);
+  const catalog = catalogOf(files, textOf, locale);
   return {
     ...(theme === null ? {} : { theme }),
     ...(servicesManifest === null ? {} : { servicesManifest }),

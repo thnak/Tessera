@@ -14,12 +14,14 @@
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/ui/accessibility/snapshot_provider.hpp"
+#include "tessera/ui/input/key_bindings.hpp"
 #include "tessera/ui/scale/aa_policy.hpp"
 
 #include <cstdint>
 #include <functional>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -38,6 +40,7 @@ class ComposedAssetBundle;
 
 namespace tessera::ui {
 class FocusManager;
+class InputRouter;
 struct InputEvent;
 } // namespace tessera::ui
 
@@ -292,11 +295,10 @@ struct WindowFrameStats {
 // A window the platform reports as occluded or minimized is paused (docs/design/window-resize.md
 // section 8): no frame is begun, so nothing is acquired, painted or presented and the animation
 // runtime does not tick, while the loop keeps pumping events/input and parking on the bounded wait.
-// Focus/blur alone never pauses: a visible background window keeps painting. The pause is cleared
-// by the platform's restore/visible event or by a `WindowMetrics` snapshot whose `occluded` and
-// `minimized` are both false; the resume edge requests a full repaint, so the first frame after a
-// pause covers the whole target. A paused window makes `run(max_frames)` wait for the window to
-// become visible again (or to close): the pause wins over the forced-frame path.
+// Focus/blur alone never pauses. The pause is cleared by the platform's restore/visible event or a
+// `WindowMetrics` snapshot whose `occluded` and `minimized` are both false; the resume edge
+// requests a full repaint. A paused window makes `run(max_frames)` wait for it to become visible
+// again (or to close): the pause wins over the forced-frame path.
 //
 // A lost device does not end the run: the driver releases the lost generation, lets the runtime's
 // DeviceRecoveryController attempt recovery, rebuilds the device when that is spent, and recreates
@@ -320,10 +322,8 @@ public:
                ui::UpdateScheduler* scheduler = nullptr);
     // The multi-window form (issue #228): present through a shared `WindowDevice`, so every window
     // in the group shares one `rhi::Device`, one renderer, one glyph atlas, one pipeline set, one
-    // `RuntimeLoop` and one `FramePacer`. `group` is borrowed and must outlive this host; it serves
-    // at most `kMaxWindowsPerDevice` windows. The single-window constructor above builds a private
-    // one-window group, so a caller that does not name this overload keeps the pre-refactor
-    // behaviour exactly.
+    // `RuntimeLoop` and one `FramePacer`. `group` is borrowed, must outlive this host and serves at
+    // most `kMaxWindowsPerDevice` windows. The single-window constructor builds a private group.
     WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
                WindowDevice& group, ui::UpdateScheduler* scheduler = nullptr);
     ~WindowHost();
@@ -337,8 +337,7 @@ public:
     // returns immediately with stats().available == false.
     [[nodiscard]] bool available() const;
 
-    // The platform window the host owns, or null when it has none. It is a borrow: the host keeps
-    // ownership and the pointer is invalid after the host is destroyed.
+    // The platform window the host owns (a borrow, invalid after the host is destroyed), or null.
     //
     // It exists for a platform whose input arrives through a callback the host does not own
     // (Android's `onInputEvent`), so the shell can forward an event to the window's translator
@@ -363,18 +362,22 @@ public:
     bool pump_once();
 
     // Queues one normalized input event as if the platform had produced it; the next run() pumps
-    // and dispatches it through the same InputPump/InputRouter path as real OS input. Used by
-    // automation and tests that drive a window without a mouse/keyboard.
+    // it through the same InputPump/InputRouter path as real OS input (automation, tests).
     bool post_input(const ui::InputEvent& event);
 
     // The focus manager the window's input router drives. Generated components that use
-    // `ref.focus()`/`ref.blur()` take it through `set_focus_manager` so programmatic and keyboard
-    // focus are one state (issue #226). The reference lives as long as the window.
+    // `ref.focus()`/`ref.blur()` take it through `set_focus_manager` (issue #226); lives as long as
+    // the window.
     [[nodiscard]] ui::FocusManager& focus_manager();
+
+    // The pump's router, and the hook run after each consumed input batch (UI thread, must not
+    // block) with the accelerators that fired; null clears it. Use `bind_behaviors` (#1183).
+    [[nodiscard]] ui::InputRouter& input_router();
+    using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
+    void set_input_hook(InputHook hook, void* user = nullptr);
 
     // Applies a metrics snapshot as if the platform had reported a resize/DPI change: the swapchain
     // is resized, the AppHost re-lays out at the new logical size and the next frame is requested.
-    // Tests use it to exercise the resize path without an OS-driven window resize.
     void apply_metrics(const hal::WindowMetrics& metrics);
 
     // Installs (or clears, with null) the lifecycle seam (ADR-050 section 1 rule 1). The driver
@@ -469,16 +472,14 @@ struct CaptureOptions {
     // Optional update scheduler (generated components flush their state changes at its flush).
     ui::UpdateScheduler* scheduler = nullptr;
     // Runs once on the freshly built host, before the first frame: where a tool installs the
-    // embedded stylesheets and the theme asset, or activates a theme (`AppHost::set_theme`), the
-    // same calls an app makes before its frame loop.
+    // embedded stylesheets and theme asset or activates a theme (`AppHost::set_theme`).
     std::function<void(AppHost&)> configure_host;
     // The embedded assets a `Path` / SVG node names, as in `WindowOptions`. Borrowed. A capture
     // rasterizes on ThorVG only, so its pixels stay the deterministic golden bytes.
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
-    // When positive, one more frame of this many seconds runs after `prepare`'s change has been
-    // applied, so a transition or animation the change started is captured part-way. The clock is
-    // manual: the instant is exact. Zero keeps the capture at the instant of the change.
+    // When positive, one more frame of this many seconds runs after `prepare`'s change, so a
+    // transition it started is captured part-way (manual clock: exact). Zero: no extra frame.
     double advance_seconds = 0.0;
 };
 
@@ -489,10 +490,9 @@ struct CapturedFrame {
     std::vector<std::uint8_t> rgba;
 };
 
-// Windowless one-frame capture through the same AppHost + Batched2DSink + Vulkan path the window
-// uses: offscreen target, full paint, readback. `prepare` runs after the first layout frame (so
-// bounds and hit testing are valid) and before the captured frame; tools use it to click. Returns
-// nullopt when the machine has no Vulkan device (a documented skip, never an error).
+// Windowless one-frame capture through the window's AppHost + Batched2DSink + Vulkan path.
+// `prepare` runs after the first layout frame (bounds and hit testing valid), before the captured
+// frame; tools use it to click. Returns nullopt without a Vulkan device (a documented skip).
 std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledStyleSheet sheet,
                                            const CaptureOptions& options,
                                            const std::function<void()>& prepare = {});

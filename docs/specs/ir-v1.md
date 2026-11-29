@@ -128,6 +128,13 @@ it is an IR record of its own, referenced from `events`:
 ```
 
 - `id` is `handler::<N>`, numbered from 1 in source order within the component, and unique in it.
+- `captures` (additive, issue #1196, omitted when empty) lists the loop item and index names of the
+  enclosing `.map` template that the actions read, in loop order. Only a handler written inline in a
+  list template has any, and its actions may reference those names like a parameter. The node that
+  binds the handler must sit in a template that declares every one (else `TESSERA_IR_UNRESOLVED`).
+  Generated code passes the item's current values as leading arguments of the handler method and
+  rebinds the per-item callback when they change; a scene event handler with captures is
+  `TESSERA_CODEGEN_UNSUPPORTED` (follow-up #1199), a component callback prop is supported.
 - `actions` run in order. `set` writes a state variable through its setter; `animSet` is an
   animated-value `.set(...)`, with `animate` defaulting to `true`. Values are pure Expressions that may
   read `params`. `focus`/`blur` (#226, `r.focus()`/`r.blur()`) take a `ref::` `target`, no `value`, and are no-ops until the ref is assigned: `blur` clears focus only if the node holds it. `callProp` (#286) calls a callback prop of the component: `target` is `prop::<name>` (a `() => void`, payload-record or scalar `callback<T>` prop), `value` is the handler's payload parameter ref for a payload-record callback, a pure expression of type `T` for a scalar callback (an `int` widens into `float`), and absent otherwise; an unset callback is skipped. `callService` (ADR-050 section 3.1 item 4, #177) is one `nav.push(route)` on a service the component requires: `target` is the requirement's `svc::<name>` id (it must be in `services`, else `TESSERA_IR_UNRESOLVED`), `method` the manifest method (non-empty) and `args` its argument expressions in call order, always written. It is a side effect, never a value, so it has no `value`. Any action may carry a pure bool `guard` (#236) and runs only when it holds.

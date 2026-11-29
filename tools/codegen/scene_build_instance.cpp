@@ -103,6 +103,21 @@ bool Builder::build_instance(const ir::Node& node, ui::Node& host, std::size_t d
     frame.parent = frame_index_;
     frame.scope = &callee_scope;
     frame.callbacks.insert(node.events.begin(), node.events.end());
+    // Issue #1196: the loop names a callback's handler reads are bound in the caller's scope right
+    // now (the item being built); keep their values for the handler to run with later.
+    for (const auto& [event, handler_id] : node.events) {
+        for (const ir::Handler& handler : result_.frames[frame_index_].component->handlers) {
+            if (handler.id != handler_id) {
+                continue;
+            }
+            for (const std::string& name : handler.captures) {
+                const auto bound = scope_->find(name);
+                if (bound != scope_->end()) {
+                    frame.callback_captures[event].emplace_back(name, bound->second);
+                }
+            }
+        }
+    }
     result_.frames.push_back(std::move(frame));
 
     const CallerFrame caller{capture(), &node};

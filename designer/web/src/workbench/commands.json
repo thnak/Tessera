@@ -787,6 +787,30 @@
       "status": "live"
     },
     {
+      "id": "run.locale",
+      "title": "Preview Locale",
+      "category": "Run",
+      "description": "Choose the locale the preview formats messages in",
+      "visible": "project.multiLocale",
+      "checked": "run.locale == arg.locale",
+      "args": {
+        "type": "object",
+        "properties": {
+          "locale": {
+            "type": "string",
+            "x-provider": "locales"
+          }
+        },
+        "required": [
+          "locale"
+        ]
+      },
+      "services": [
+        "viewer"
+      ],
+      "status": "live"
+    },
+    {
       "id": "run.replay",
       "title": "Replay Recorded Session...",
       "category": "Run",

@@ -600,6 +600,129 @@ export interface formProps extends ViewProps {
 export interface summaryProps extends ViewProps {
 }
 
+export interface svgProps extends CommonProps {
+  viewBox: string;
+  width?: number | string;
+  height?: number | string;
+  xmlns?: string;
+  version?: string;
+  focusable?: boolean | string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface gProps {
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface circleProps {
+  cx?: number | string;
+  cy?: number | string;
+  r: number | string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface rectProps {
+  x?: number | string;
+  y?: number | string;
+  width: number | string;
+  height: number | string;
+  rx?: number | string;
+  ry?: number | string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface lineProps {
+  x1?: number | string;
+  y1?: number | string;
+  x2?: number | string;
+  y2?: number | string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface polylineProps {
+  points: string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface polygonProps {
+  points: string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface ellipseProps {
+  cx?: number | string;
+  cy?: number | string;
+  rx: number | string;
+  ry: number | string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
+export interface pathProps {
+  d: string;
+  key?: string | number;
+  id?: string;
+  fill?: string;
+  stroke?: string;
+  strokeWidth?: number | string;
+  strokeLinecap?: "butt" | "round" | "square";
+  strokeLinejoin?: "miter" | "round" | "bevel";
+  fillRule?: "nonzero" | "evenodd";
+}
+
 export type HTMLDivElement = ViewElement;
 export type HTMLElement = ViewElement;
 export type HTMLUListElement = ViewElement;
@@ -693,6 +816,15 @@ declare global {
       details: detailsProps;
       form: formProps;
       summary: summaryProps;
+      svg: svgProps;
+      g: gProps;
+      circle: circleProps;
+      rect: rectProps;
+      line: lineProps;
+      polyline: polylineProps;
+      polygon: polygonProps;
+      ellipse: ellipseProps;
+      path: pathProps;
     }
   }
 }

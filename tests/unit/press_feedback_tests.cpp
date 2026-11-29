@@ -8,6 +8,7 @@
 // prove the attach/update/detach seam and the output contract, not a new event mechanism.
 
 #include "tessera/ui/behavior/press_feedback.hpp"
+#include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
 
@@ -189,6 +190,64 @@ bool test_keyboard_focus_is_independent() {
            expect(!out.pressed, "keyboard focus does not imply pressed");
 }
 
+// The pointer state is the deepest hit node, so pressing or hovering the label of a button belongs
+// to the button (the `:active` / `:hover` rule); the Button component's `usePressFeedback` depends
+// on it.
+bool test_descendant_hit_counts_for_the_target() {
+    Scene scene;
+    auto label = std::make_unique<Node>(3);
+    label->set_bounds({0, 0, 40, 40});
+    scene.button->add_child(std::move(label));
+    PressFeedback behavior;
+    std::array<Node*, 1> nodes{scene.button};
+    behavior.attach(Targets{nodes}, Services{&scene.router}, ArgsView{});
+
+    scene.move(20, 20);
+    scene.down(20, 20);
+    behavior.update(ArgsView{});
+    Outputs out = read(behavior);
+    bool ok = expect(out.pressed, "a press on the label presses the button") &&
+              expect(out.hovered, "the pointer on the label hovers the button");
+    scene.up(20, 20);
+    behavior.update(ArgsView{});
+    ok = expect(!read(behavior).pressed, "the release clears it") && ok;
+    return ok;
+}
+
+// A held activation key (Enter, or Space) presses the focused button without hovering it; the key
+// up releases it, and a key held on another node does not press this one.
+bool test_activation_key_presses_the_focused_target() {
+    Scene scene;
+    scene.button->set_role("button");
+    PressFeedback behavior;
+    std::array<Node*, 1> nodes{scene.button};
+    behavior.attach(Targets{nodes}, Services{&scene.router}, ArgsView{});
+    scene.router.focus_manager().request_focus(scene.button);
+
+    auto key = [&](InputEventType type, tessera::ui::KeyCode code) {
+        InputEvent event;
+        event.type = type;
+        event.key = code;
+        scene.router.dispatch(scene.root, event);
+        behavior.update(ArgsView{});
+    };
+    key(InputEventType::KeyDown, tessera::ui::key::kEnter);
+    Outputs out = read(behavior);
+    bool ok = expect(out.pressed, "Enter presses the focused button") &&
+              expect(!out.hovered, "a keyboard press does not hover");
+    key(InputEventType::KeyUp, tessera::ui::key::kEnter);
+    ok = expect(!read(behavior).pressed, "releasing Enter releases the press") && ok;
+    key(InputEventType::KeyDown, tessera::ui::key::kSpace);
+    ok = expect(read(behavior).pressed, "Space presses the focused button") && ok;
+    key(InputEventType::KeyUp, tessera::ui::key::kSpace);
+    ok = expect(!read(behavior).pressed, "releasing Space releases the press") && ok;
+
+    scene.router.focus_manager().clear_focus();
+    key(InputEventType::KeyDown, tessera::ui::key::kEnter);
+    ok = expect(!read(behavior).pressed, "an unfocused button is not pressed by a key") && ok;
+    return ok;
+}
+
 // Detach is idempotent and returns every output to its default, so a component that unmounts never
 // reads a stale press.
 bool test_detach_is_idempotent_and_resets() {
@@ -260,6 +319,8 @@ int main() {
     ok = test_disabled_suppresses_pressed_only() && ok;
     ok = test_pointer_leave_clears_hovered() && ok;
     ok = test_keyboard_focus_is_independent() && ok;
+    ok = test_descendant_hit_counts_for_the_target() && ok;
+    ok = test_activation_key_presses_the_focused_target() && ok;
     ok = test_detach_is_idempotent_and_resets() && ok;
     ok = test_unattached_target_is_a_no_op() && ok;
     ok = test_null_dispatch_is_a_no_op() && ok;

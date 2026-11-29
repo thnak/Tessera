@@ -74,10 +74,18 @@ public:
     bool key(InputEventType type, KeyCode key, bool repeat, Modifier modifiers, const Node* focused,
              bool consumed);
 
+    // The node whose activation key (Enter, or Space where it activates) is down right now, 0 when
+    // none: set by an eligible key-down, cleared by the key-up. It is what a press-feedback
+    // behavior reads to report a keyboard press (issue #1183).
+    [[nodiscard]] NodeId key_held_id() const {
+        return key_held_id_;
+    }
+
 private:
     std::array<Press, kMaxPresses> presses_{};
     std::size_t press_count_ = 0;
     NodeId space_armed_id_ = 0;
+    NodeId key_held_id_ = 0;
 };
 
 } // namespace tessera::ui

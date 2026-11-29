@@ -3199,6 +3199,14 @@ target_link_libraries(input_pipeline_tests PRIVATE tessera_input_pump)
 
 add_test(NAME input_pipeline COMMAND input_pipeline_tests)
 
+# Issue #1183: the pump reports fired accelerators and runs the owner's post-dispatch hook.
+add_executable(input_pump_behavior_tests
+    input_pump_behavior_tests.cpp)
+
+target_link_libraries(input_pump_behavior_tests PRIVATE tessera_input_pump)
+
+add_test(NAME input_pump_behavior COMMAND input_pump_behavior_tests)
+
 add_executable(input_hover_tests
     input_hover_tests.cpp)
 
@@ -3638,6 +3646,11 @@ target_compile_definitions(lowering_callback_forward_tests PRIVATE
 add_test(NAME lowering_callback_forward COMMAND lowering_callback_forward_tests)
 
 # Issue #1069: a callback prop that carries one scalar (`(value: int) => void`).
+add_executable(lowering_list_callback_tests
+    lowering_list_callback_tests.cpp)
+target_link_libraries(lowering_list_callback_tests PRIVATE tessera_lowering tessera_ir_ids)
+add_test(NAME lowering_list_callback COMMAND lowering_list_callback_tests)
+
 add_executable(lowering_scalar_callback_tests
     lowering_scalar_callback_tests.cpp)
 target_link_libraries(lowering_scalar_callback_tests PRIVATE tessera_lowering)
@@ -3680,6 +3693,17 @@ target_compile_definitions(library_button_style_tests PRIVATE
     TESSERA_BUTTON_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/button.css"
     TESSERA_INSTRUMENT_THEME="${PROJECT_SOURCE_DIR}/packages/tessera-ui/themes/instrument.theme.json")
 add_test(NAME library_button_style COMMAND library_button_style_tests)
+
+# Issue #1183: behaviors forward through composition (static and per-item children). Goldens in
+# tests/golden/codegen/behavior_forward/ are owned by `behavior_forward_tests --write`.
+add_executable(behavior_forward_tests
+    behavior_forward_tests.cpp)
+target_link_libraries(behavior_forward_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(behavior_forward_tests PRIVATE
+    TESSERA_BUTTON_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Button.tsx"
+    TESSERA_CODEGEN_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/codegen")
+add_test(NAME behavior_forward COMMAND behavior_forward_tests)
 
 # Issue #239: the library Button lowers, validates under a salt and generates C++.
 add_executable(library_button_lowering_tests

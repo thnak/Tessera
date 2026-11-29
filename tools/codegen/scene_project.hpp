@@ -50,6 +50,16 @@ struct ProjectInput {
     // identity.
     std::string_view theme_asset{};
     std::string_view theme_id{};
+    // The project path of the default-locale catalog (#1197). With it `diagnose_project` also reads
+    // every source (not only the entry's reachable files) and reports each catalog key no `t()`
+    // reads as a `TESSERA_I18N_UNUSED_KEY` warning on this file. Empty keeps the document as it
+    // was.
+    std::string_view catalog_path{};
+    // The catalog of the locale the preview formats with, when it is not the default one (#1197),
+    // and its locale tag. A key it lacks falls back to `catalog`, as the runtime's fallback chain
+    // does; the key check and the unused-key report always use `catalog`.
+    std::string_view preview_catalog{};
+    std::string_view preview_locale{};
 };
 
 // A stylesheet the entry reaches, with the bytes it was given. `path` is canonical, so a diagnostic
@@ -70,6 +80,8 @@ struct OwnedProject {
     std::string services_manifest;
     std::string catalog;
     std::string catalog_locale;
+    std::string preview_catalog;
+    std::string preview_locale;
 
     [[nodiscard]] static OwnedProject of(const ProjectInput& input) {
         OwnedProject out;
@@ -83,12 +95,15 @@ struct OwnedProject {
         out.services_manifest = std::string(input.services_manifest);
         out.catalog = std::string(input.catalog);
         out.catalog_locale = std::string(input.catalog_locale);
+        out.preview_catalog = std::string(input.preview_catalog);
+        out.preview_locale = std::string(input.preview_locale);
         return out;
     }
 
     [[nodiscard]] bool same_as(const ProjectInput& input) const {
         if (entry != input.entry || services_manifest != input.services_manifest ||
             catalog != input.catalog || catalog_locale != input.catalog_locale ||
+            preview_catalog != input.preview_catalog || preview_locale != input.preview_locale ||
             sources.size() != input.sources.size() ||
             stylesheets.size() != input.stylesheets.size()) {
             return false;

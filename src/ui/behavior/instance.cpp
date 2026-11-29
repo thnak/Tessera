@@ -21,6 +21,33 @@ void mix(std::uint64_t& hash, std::uint64_t value) {
     }
 }
 
+// The same hash over the outputs a behavior reports, so a refresh can say whether anything moved
+// without copying them.
+std::uint64_t hash_outputs(std::span<const OutputValue> outputs) {
+    std::uint64_t hash = kFnvOffset;
+    for (const OutputValue& value : outputs) {
+        mix(hash, static_cast<std::uint64_t>(value.kind));
+        switch (value.kind) {
+        case OutputValue::Kind::Bool:
+            mix(hash, value.boolean ? 1ULL : 0ULL);
+            break;
+        case OutputValue::Kind::Number: {
+            std::uint64_t bits = 0;
+            std::memcpy(&bits, &value.number, sizeof(bits));
+            mix(hash, bits);
+            break;
+        }
+        case OutputValue::Kind::String:
+            mix(hash, value.text.size());
+            for (const char character : value.text) {
+                mix(hash, static_cast<std::uint64_t>(static_cast<unsigned char>(character)));
+            }
+            break;
+        }
+    }
+    return hash;
+}
+
 } // namespace
 
 std::uint64_t hash_args(std::span<const ArgValue> values) {
@@ -108,13 +135,15 @@ void Instance::update(const ArgsView& args) {
     behavior_->update(args);
 }
 
-void Instance::refresh(const ArgsView& args) {
+bool Instance::refresh(const ArgsView& args) {
     if (!behavior_) {
-        return;
+        return false;
     }
+    const std::uint64_t before = hash_outputs(behavior_->outputs());
     // Deliberately does NOT touch `args_hash_`: the options did not change, so a later `update`
     // with the same options must still be skipped. Only the outputs are recomputed.
     behavior_->update(args);
+    return hash_outputs(behavior_->outputs()) != before;
 }
 
 void Instance::tick(double now_s) {

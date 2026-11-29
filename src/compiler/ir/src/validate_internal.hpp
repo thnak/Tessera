@@ -72,6 +72,11 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where);
 void validate_type(ValidationContext& context, const std::string& type, const SourceSpan& where);
+// Issue #1196: a node event that binds a handler with `captures` must sit in list templates that
+// declare each captured loop name (`locals`), else `TESSERA_IR_UNRESOLVED`.
+void validate_handler_captures(ValidationContext& context, const ComponentScope& scope,
+                               const Node& node, const std::string& event,
+                               const std::string& target, const LocalNames& locals);
 // The same check, with the record name optionally not marked as used (a member type of a record
 // that is itself unused does not make the member's record used).
 void validate_type(ValidationContext& context, const std::string& type, const SourceSpan& where,

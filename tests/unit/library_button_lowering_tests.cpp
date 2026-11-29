@@ -161,17 +161,21 @@ int main(int argc, char** argv) {
     check(root.children.size() == 1 && root.children[0].kind == ir::NodeKind::Slot,
           "the content is the Children slot");
 
-    // Handlers in source order: down, up, leave, key down, key up, click.
-    check(button->handlers.size() == 6, "six handlers");
-    if (button->handlers.size() == 6) {
-        const auto& down = button->handlers[0].actions;
-        check(down.size() == 1 && down[0].guard != nullptr,
-              "pointer down is guarded by `!disabled`");
-        const auto& click = button->handlers[5].actions;
+    // The press look is the engine's `usePressFeedback` behavior (issue #1189), so the click is
+    // the only handler left; the pointer and key handlers that tracked a `pressed` state are gone.
+    check(button->handlers.size() == 1, "one handler: the click");
+    if (button->handlers.size() == 1) {
+        const auto& click = button->handlers[0].actions;
         check(click.size() == 1 && click[0].kind == ir::ActionKind::CallProp &&
                   click[0].target == "prop::onPress" && click[0].guard != nullptr,
               "the click calls onPress behind the `!disabled` guard");
     }
+    check(button->behaviors.size() == 1 && button->behaviors[0].hook == "usePressFeedback" &&
+              button->behaviors[0].behavior == "press_feedback" &&
+              button->behaviors[0].args.size() == 1 &&
+              button->behaviors[0].args[0].name == "disabled",
+          "the Button owns one usePressFeedback behavior fed by `disabled`");
+    check(button->state.empty(), "the Button holds no press state of its own");
 
     ir::IrModule module;
     module.name = result->name;

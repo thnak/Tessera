@@ -19,6 +19,7 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
+    src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
     # emit_expr.cpp is the expression switch; naming/literal spelling and the action emitter are
     # separate TUs (issue #327: the file was 578 lines, over the 500 hard limit).
@@ -199,7 +200,7 @@ else ()
         -sEXPORT_NAME=createTesseraDiagnostics
         -sENVIRONMENT=web,node
         -sALLOW_MEMORY_GROWTH=1
-        -sEXPORTED_FUNCTIONS=["_tessera_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
         -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
 endif ()
 
@@ -524,7 +525,7 @@ else ()
         -sEXPORT_NAME=createTesseraScenePreview
         -sENVIRONMENT=web,node
         -sALLOW_MEMORY_GROWTH=1
-        -sEXPORTED_FUNCTIONS=["_tessera_scene_json","_tessera_input_json","_tessera_css_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_scene_json","_tessera_input_json","_tessera_css_diagnostics_json","_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_free","_malloc","_free"]
         -sEXPORTED_RUNTIME_METHODS=["UTF8ToString","lengthBytesUTF8","stringToUTF8"])
 
     # The canvas module (issue #167, P3): the same prepared scene plus the GPU half, drawing through
@@ -619,7 +620,7 @@ else ()
         # `_tessera_canvas_set_theme` hands the theme asset over for the `token` destination.
         # `_tessera_canvas_override` and `_tessera_canvas_settle` are the override layer (issue #536):
         # set/clear/revert/undo/redo on the running tree, and the commit's round-trip check.
-        -sEXPORTED_FUNCTIONS=["_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_theme","_tessera_canvas_apply","_tessera_canvas_pointer","_tessera_canvas_key","_tessera_canvas_text","_tessera_canvas_pick","_tessera_canvas_style","_tessera_canvas_patch","_tessera_canvas_override","_tessera_canvas_settle","_tessera_canvas_platform_event","_tessera_canvas_set_theme","_tessera_canvas_set_safe_area","_tessera_canvas_overlay","_tessera_canvas_tick","_tessera_canvas_draw","_tessera_canvas_reset","_tessera_canvas_resource","_tessera_canvas_set_font","_tessera_canvas_font_status","_tessera_webgpu_set_device","_tessera_free","_malloc","_free"]
+        -sEXPORTED_FUNCTIONS=["_tessera_project_begin","_tessera_project_set_entry","_tessera_project_add_source","_tessera_project_add_stylesheet","_tessera_project_set_services","_tessera_project_set_catalog","_tessera_project_set_catalog_path","_tessera_project_set_preview_catalog","_tessera_project_set_theme","_tessera_canvas_apply","_tessera_canvas_pointer","_tessera_canvas_key","_tessera_canvas_text","_tessera_canvas_pick","_tessera_canvas_style","_tessera_canvas_patch","_tessera_canvas_override","_tessera_canvas_settle","_tessera_canvas_platform_event","_tessera_canvas_set_theme","_tessera_canvas_set_safe_area","_tessera_canvas_overlay","_tessera_canvas_tick","_tessera_canvas_draw","_tessera_canvas_reset","_tessera_canvas_resource","_tessera_canvas_set_font","_tessera_canvas_font_status","_tessera_webgpu_set_device","_tessera_free","_malloc","_free"]
         # `WebGPU` is the emdawnwebgpu port's handle table: the page needs `WebGPU.importJsDevice` and
         # `importJsQueue` to turn a JS GPUDevice/GPUQueue into the integer handles the C ABI takes.
         # `HEAPU8` is the view the page writes font bytes through (issue #387): `_malloc` returns a
@@ -1163,6 +1164,34 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_behavior)
                 target_compile_features(codegen_behavior_payload_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_behavior_payload COMMAND codegen_behavior_payload_tests)
+
+                # #1196: a callback prop of a per-item instance whose handler reads the loop item
+                # and index, end to end through a generated parent.
+                add_executable(codegen_list_callback_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_callback_emit.cpp)
+                target_include_directories(codegen_list_callback_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_list_callback_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_list_callback_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_list_callback)
+                add_custom_command(
+                    OUTPUT ${_tessera_list_callback_dir}/Picker.g.hpp
+                           ${_tessera_list_callback_dir}/Host.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_list_callback_dir}
+                    COMMAND codegen_list_callback_emit ${_tessera_list_callback_dir}
+                    DEPENDS codegen_list_callback_emit
+                    VERBATIM)
+                add_executable(codegen_list_callback_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_callback_tests.cpp
+                    ${_tessera_list_callback_dir}/Picker.g.hpp
+                    ${_tessera_list_callback_dir}/Host.g.hpp)
+                target_include_directories(codegen_list_callback_tests PRIVATE
+                    ${_tessera_list_callback_dir}
+                    ${_tessera_codegen_base_dev_dir}/list_callback)
+                target_link_libraries(codegen_list_callback_tests PRIVATE tessera_scene)
+                target_compile_features(codegen_list_callback_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_list_callback COMMAND codegen_list_callback_tests)
 
                 # #1067/#1069: the real library Range, controlled and uncontrolled, through a
                 # generated parent.
@@ -2192,6 +2221,7 @@ if (TESSERA_BUILD_TESTS)
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
         target_link_libraries(library_button_runtime_tests PRIVATE
             tessera_scene
+            tessera_behavior
             tessera_text_edit
             tessera_animation
             tessera_style)
@@ -2212,6 +2242,7 @@ if (TESSERA_BUILD_TESTS)
             ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/icon)
         target_link_libraries(library_icon_runtime_tests PRIVATE
             tessera_scene
+            tessera_behavior
             tessera_text_edit
             tessera_animation
             tessera_style

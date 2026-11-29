@@ -225,6 +225,9 @@ void ComponentChecker::check_handlers() {
     // Actions are checked after all handler ids exist, so source order does not matter.
     for (const auto& handler : component.handlers) {
         LocalNames locals;
+        for (const std::string& capture : handler.captures) {
+            locals.push_back(capture);
+        }
         for (const auto& param : handler.params) {
             locals.push_back(param.name);
             validate_type(context, param.type, handler.source);

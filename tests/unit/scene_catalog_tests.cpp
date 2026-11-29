@@ -8,7 +8,12 @@
 //   * a pattern that does not parse keeps showing its key, and does not blank the preview;
 //   * the key check of the CLI applies in the designer's diagnostics: an unknown key is an error,
 //     a known one is not, and a catalog that is not JSON is reported as itself;
-//   * `ProjectStage` carries the catalog through `input()` and `begin()` forgets it.
+//   * `ProjectStage` carries the catalog through `input()` and `begin()` forgets it;
+//   * the designer lists catalog keys no source of the project reads as warnings on the catalog
+//     file, counting files the entry does not reach (#1197), and a project whose keys are all used
+//     has the document it had before;
+//   * a picked preview locale formats with its own patterns and falls back to the default's text
+//     for a key it lacks (#1197).
 
 #include "diagnose.hpp"
 #include "scene_dynamic_test_support.hpp"
@@ -176,9 +181,103 @@ void test_the_stage_carries_the_catalog() {
     expect(stage.input().catalog.empty(), "begin forgets the catalog");
 }
 
+constexpr std::string_view kOther = R"tsx(import { useTranslation } from "react-i18next";
+
+export function Other(): Node {
+  const { t } = useTranslation();
+  return <Text>{t("orphan")}</Text>;
+}
+)tsx";
+
+constexpr std::string_view kCatalogWithOrphan = R"json({
+  "greeting": "Hello, {name}!",
+  "orders.count": "{count, plural, one {# order} other {# orders}}",
+  "broken": "b",
+  "orphan": "Orphan"
+})json";
+
+void test_unused_keys_are_warnings_on_the_catalog_file() {
+    const Project project;
+    const auto with_path = [&](std::string_view catalog) {
+        cli::ProjectInput input = project.input(catalog);
+        input.catalog_path = "locales/en-US.json";
+        return input;
+    };
+    const std::string document = cli::diagnose_project(with_path(kCatalogWithOrphan));
+    expect(contains(document, "TESSERA_I18N_UNUSED_KEY") && contains(document, "orphan"),
+           "an unread key is reported: " + document);
+    expect(contains(document, "\"severity\": \"warning\""), "as a warning: " + document);
+    expect(contains(document, "locales/en-US.json"), "on the catalog file: " + document);
+    expect(!contains(document, "greeting`"), "a key that is read is not reported: " + document);
+    expect(contains(cli::diagnose_project(with_path(kCatalog)), "\"diagnostics\": []"),
+           "all keys used: the document is as before");
+    expect(
+        contains(cli::diagnose_project(project.input(kCatalogWithOrphan)), "\"diagnostics\": []"),
+        "no catalog path: no report");
+}
+
+void test_a_read_in_a_file_the_entry_does_not_reach_counts() {
+    const std::array<cli::ProjectFile, 2> sources{{{"ui/App.tsx", kApp}, {"ui/Other.tsx", kOther}}};
+    const std::array<cli::ProjectFile, 0> sheets{};
+    cli::ProjectInput input{sources, sheets, "ui/App.tsx", {}, kCatalogWithOrphan, "en-US"};
+    input.catalog_path = "locales/en-US.json";
+    expect(contains(cli::diagnose_project(input), "\"diagnostics\": []"),
+           "a key read by an unreached source is used");
+    const std::array<cli::ProjectFile, 2> broken{
+        {{"ui/App.tsx", kApp}, {"ui/Other.tsx", "export function ("}}};
+    input.sources = broken;
+    expect(contains(cli::diagnose_project(input), "\"diagnostics\": []"),
+           "a source that does not parse suppresses the report");
+}
+
+void test_a_picked_locale_formats_with_its_own_patterns() {
+    constexpr std::string_view german = R"json({
+      "greeting": "Hallo, {name}!",
+      "orders.count": "{count, plural, one {# Bestellung} other {# Bestellungen}}"
+    })json";
+    const Project project;
+    cli::ProjectInput input = project.input(kCatalog, "en-US");
+    input.preview_catalog = german;
+    input.preview_locale = "de";
+    std::string error;
+    const auto texts = painted(input, error);
+    expect(error.empty(), "prepares with a preview locale: " + error);
+    expect(test::has_text(texts, "Hallo, Ada!"), "the picked text is shown: " + test::join(texts));
+    expect(test::has_text(texts, "3 Bestellungen"), "its plural is used: " + test::join(texts));
+    expect(test::has_text(texts, "broken"),
+           "a key the locale lacks falls back to the default (here an unparseable one): " +
+               test::join(texts));
+    // The key check still reads the default catalog, so a partial translation is not an error.
+    expect(contains(cli::diagnose_project(input), "\"diagnostics\": []"),
+           "a partial translation is not an unknown key");
+    input.preview_catalog = "{nope";
+    painted(input, error);
+    expect(contains(error, "catalog (de)"), "a malformed picked catalog is named: " + error);
+}
+
+void test_the_stage_carries_the_unused_key_and_preview_inputs() {
+    cli::ProjectStage stage;
+    stage.begin();
+    stage.set_catalog_path("locales/en-US.json");
+    stage.set_preview_catalog("{}", "de");
+    const cli::ProjectInput staged = stage.input();
+    expect(staged.catalog_path == "locales/en-US.json" && staged.preview_catalog == "{}" &&
+               staged.preview_locale == "de",
+           "the stage hands them over");
+    expect(!cli::OwnedProject::of(staged).same_as(cli::ProjectInput{}),
+           "a preview locale is part of the program identity");
+    stage.begin();
+    expect(stage.input().catalog_path.empty() && stage.input().preview_catalog.empty(),
+           "begin forgets them");
+}
+
 } // namespace
 
 int main() {
+    test_unused_keys_are_warnings_on_the_catalog_file();
+    test_a_read_in_a_file_the_entry_does_not_reach_counts();
+    test_a_picked_locale_formats_with_its_own_patterns();
+    test_the_stage_carries_the_unused_key_and_preview_inputs();
     test_a_catalog_shows_the_default_locale_text();
     test_a_pattern_that_does_not_parse_shows_its_key();
     test_no_catalog_shows_the_keys();

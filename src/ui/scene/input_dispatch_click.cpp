@@ -135,6 +135,11 @@ void InputRouter::synthesize_key_click(const InputEvent& input, bool consumed) {
     }
 }
 
+Node* InputRouter::key_active() const {
+    Node* const focused = focus_manager_.focused();
+    return focused != nullptr && focused->id() == clicks_.key_held_id() ? focused : nullptr;
+}
+
 bool InputRouter::invoke(Node& root, Node& target) {
     root_ = &root;
     return dispatch_click(target, ClickSource::Accessibility, nullptr);

@@ -14,6 +14,7 @@
 #include "scene_session_slots.hpp"
 
 #include <memory>
+#include <optional>
 #include <string>
 #include <utility>
 
@@ -106,7 +107,29 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
         self.unrun_.push_back(handler_id);
         return;
     }
-    if (self.run_actions(frame.parent, *actions)) {
+    // Issue #1196: the handler reads loop names of the list template the instance was built in;
+    // they are bound in the caller's scope for the run and put back afterwards.
+    eval::Scope& caller_scope = *caller.scope;
+    std::vector<std::pair<std::string, std::optional<eval::Value>>> shadowed;
+    const auto captured = frame.callback_captures.find(prop);
+    if (captured != frame.callback_captures.end()) {
+        for (const auto& [name, value] : captured->second) {
+            const auto previous = caller_scope.find(name);
+            shadowed.emplace_back(name, previous != caller_scope.end()
+                                            ? std::optional<eval::Value>(previous->second)
+                                            : std::nullopt);
+            caller_scope[name] = value;
+        }
+    }
+    const bool ran = self.run_actions(frame.parent, *actions);
+    for (auto& [name, previous] : shadowed) {
+        if (previous) {
+            caller_scope[name] = std::move(*previous);
+        } else {
+            caller_scope.erase(name);
+        }
+    }
+    if (ran) {
         self.ran_.push_back(handler_id);
         self.dirty_ = true;
     } else {

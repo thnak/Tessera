@@ -59,7 +59,9 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
             }
             params.push_back(ir::Param{value.params[0], *type});
         }
-        HandlerActionsResult actions = lower_handler_actions(value, state.context);
+        std::vector<std::string> captures;
+        HandlerActionsResult actions =
+            lower_handler_actions(value, state.context, state.names.locals(), &captures);
         if (!actions) {
             if (!state.error && !actions.error().empty()) {
                 state.error = actions.error().front();
@@ -73,7 +75,8 @@ bool lower_component_event(NodeState& state, std::string_view name, const jsx::E
         }
         const std::string id = state.hooks.add_handler(
             std::move(params), std::move(*actions),
-            to_source_span(state.context.source_map, value.span, state.context.file));
+            to_source_span(state.context.source_map, value.span, state.context.file),
+            std::move(captures));
         node.events[std::string(name)] = id;
         return true;
     }
