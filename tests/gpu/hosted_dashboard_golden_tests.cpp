@@ -177,7 +177,11 @@ bool check_golden(std::uint64_t frame, const std::vector<std::uint8_t>& pixels) 
     const auto diff = tessera::rendering::golden::compare_rgba(
         {stream::kWidth, stream::kHeight}, pixels,
         {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 2);
-    const bool matches = diff.mismatched == 0 && !diff.size_mismatch;
+    // llvmpipe rounds a few anti-aliased edge pixels differently across CPU generations (CI saw one
+    // pixel off by 4 of 256000), so allow 0.1 percent of pixels at up to 8 levels, as the gallery
+    // goldens allow a thin band of edge pixels.
+    const bool matches =
+        !diff.size_mismatch && diff.mismatched <= diff.pixels / 1000 && diff.max_channel_delta <= 8;
     if (!matches) {
         // A golden that only fails on another host is undebuggable without the numbers, so say how
         // far off it is and keep the rendered frame beside the test for the CI artifact upload.
