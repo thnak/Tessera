@@ -26,6 +26,79 @@ namespace {
 
 namespace ui = tessera::ui;
 
+// The W3C `key` string of a key code (event_payloads.hpp keeps the logical code, not the name):
+// a letter is lower case unless Shift is held, as a keyboard reports it.
+std::string key_name(const ui::KeyEventInfo& info) {
+    struct Named {
+        std::uint32_t code;
+        const char* name;
+    };
+    constexpr Named kNamed[] = {
+        {ui::key::kBackspace, "Backspace"},
+        {ui::key::kTab, "Tab"},
+        {ui::key::kEnter, "Enter"},
+        {ui::key::kEscape, "Escape"},
+        {ui::key::kSpace, " "},
+        {ui::key::kInsert, "Insert"},
+        {ui::key::kDelete, "Delete"},
+        {ui::key::kHome, "Home"},
+        {ui::key::kEnd, "End"},
+        {ui::key::kPageUp, "PageUp"},
+        {ui::key::kPageDown, "PageDown"},
+        {ui::key::kArrowLeft, "ArrowLeft"},
+        {ui::key::kArrowUp, "ArrowUp"},
+        {ui::key::kArrowRight, "ArrowRight"},
+        {ui::key::kArrowDown, "ArrowDown"},
+    };
+    for (const Named& entry : kNamed) {
+        if (entry.code == info.key) {
+            return entry.name;
+        }
+    }
+    if (info.key >= 'A' && info.key <= 'Z' && !info.shift) {
+        return std::string(1, static_cast<char>(info.key - 'A' + 'a'));
+    }
+    if (info.key > 0 && info.key < 0x80) {
+        return std::string(1, static_cast<char>(info.key));
+    }
+    return {};
+}
+
+// The record the evaluator reads `e.key`, `e.ctrl` ... from (the schema's KeyEvent, in its field
+// order). `code` is empty: the scene event carries no physical code yet.
+eval::Value key_record(const ui::KeyEventInfo& info) {
+    eval::Record record;
+    record.type = "KeyEvent";
+    record.fields = {{"key", eval::Value::of_string(key_name(info))},
+                     {"code", eval::Value::of_string("")},
+                     {"repeat", eval::Value::of_bool(info.repeat)},
+                     {"shift", eval::Value::of_bool(info.shift)},
+                     {"ctrl", eval::Value::of_bool(info.ctrl)},
+                     {"alt", eval::Value::of_bool(info.alt)},
+                     {"meta", eval::Value::of_bool(info.meta)}};
+    return eval::Value::of_record(std::move(record));
+}
+
+eval::Value pointer_record(const ui::PointerEventInfo& info) {
+    const char* kind = info.pointer_kind == ui::PointerKind::Touch ? "touch"
+                       : info.pointer_kind == ui::PointerKind::Pen ? "pen"
+                                                                   : "mouse";
+    eval::Record record;
+    record.type = "PointerEvent";
+    record.fields = {{"x", eval::Value::of_float(info.x)},
+                     {"y", eval::Value::of_float(info.y)},
+                     {"pointerId", eval::Value::of_int(static_cast<std::int32_t>(info.pointer_id))},
+                     {"pointerType", eval::Value::of_string(kind)},
+                     {"button", eval::Value::of_int(info.button == ui::PointerButton::Middle  ? 1
+                                                    : info.button == ui::PointerButton::Right ? 2
+                                                                                              : 0)},
+                     {"shift", eval::Value::of_bool(info.shift)},
+                     {"ctrl", eval::Value::of_bool(info.ctrl)},
+                     {"alt", eval::Value::of_bool(info.alt)},
+                     {"meta", eval::Value::of_bool(info.meta)}};
+    return eval::Value::of_record(std::move(record));
+}
+
 // The same fixed step `dispatch()` advances its event clock by.
 constexpr double kEventStepSeconds = 1.0 / 60.0;
 
@@ -167,6 +240,9 @@ bool PreviewSession::sync_behavior_outputs() {
                 same = was != nullptr && *was == output.text;
                 break;
             }
+            case ui::behavior::OutputValue::Kind::KeyEvent:
+            case ui::behavior::OutputValue::Kind::PointerEvent:
+                continue; // a record only travels in a callback payload, never as an output
             }
             if (same) {
                 continue;
@@ -257,6 +333,10 @@ bool PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
                 bound.emplace_back(param.name, eval::Value::of_float(value.number));
             } else if (param.type == "string" && value.kind == Kind::String) {
                 bound.emplace_back(param.name, eval::Value::of_string(std::string(value.text)));
+            } else if (param.type == "KeyEvent" && value.kind == Kind::KeyEvent) {
+                bound.emplace_back(param.name, key_record(value.key_event));
+            } else if (param.type == "PointerEvent" && value.kind == Kind::PointerEvent) {
+                bound.emplace_back(param.name, pointer_record(value.pointer_event));
             } else {
                 all_bound = false;
             }

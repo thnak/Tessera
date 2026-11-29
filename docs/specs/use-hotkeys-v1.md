@@ -81,10 +81,12 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
     (`dispatch_behavior_accelerator(fired)`, emitted only when a behavior has a callback option) and the
     preview session (`PreviewSession::dispatch`) both resolve the id and run the IR handler, so the
     preview and the generated base agree.
-14. **The callback's payload is the fired chord.** `Instance::payload_for_binding(fired)` returns one
-    string value, `chord`: the chord as the option spelled it (`ctrl+s`), owned by the behavior so it
-    survives the option string. The manifest declares `onTrigger` as `(chord: string) => void`, so a TSX
-    arrow `(chord) => setLast(chord)` is typed from it; a handler may take the string or ignore it.
+14. **The callback's payload is the fired chord.** `Instance::payload_for_binding(fired)` returns two
+    values: `chord`, the chord as the option spelled it (`ctrl+s`, owned by the behavior so it survives
+    the option string), then `event`, the `KeyEvent` that chord stands for (#1188: its key code and
+    modifiers; `repeat` is false and `code` empty, because the registry reports only the binding id).
+    The manifest declares `onTrigger` as `(chord: string, event: KeyEvent) => void`, so a TSX arrow
+    `(chord) => setLast(chord)` or `(chord, e) => ...` is typed from it; a handler may take fewer.
 
 ## 5. Accessibility
 

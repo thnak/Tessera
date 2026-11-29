@@ -388,9 +388,47 @@ void test_callback_payload_binds_the_parameter() {
     expect(painted(*session, "escape"), "a second chord reports its own spelling");
 }
 
+// The KeyEvent payload (#1188): the arrow takes the record as its second parameter and reads a
+// field.
+inline constexpr std::string_view kChordEvent = R"(export function Keys(): Node {
+  const [last, setLast] = useState("none");
+  const keys = useHotkeys({ chords: "ctrl+s,escape", onTrigger: (chord, e) => e.key === "s" && setLast("key-s") });
+  return (
+    <View>
+      <Text automationId="7">{last}</Text>
+    </View>
+  );
+}
+)";
+
+void test_callback_payload_binds_the_key_event() {
+    cli::PreparedScene scene = cli::prepare_scene(kChordEvent, options_for("ui/Keys.tsx"));
+    if (!scene.error.empty()) {
+        expect(false, "the key event component prepares: " + scene.error);
+        return;
+    }
+    const auto session = session_for(scene);
+    if (!session) {
+        return;
+    }
+    cli::PreviewInput save;
+    save.kind = cli::PreviewInput::Kind::KeyDown;
+    save.key = 'S';
+    save.modifiers = static_cast<std::uint32_t>(ui::Modifier::Control);
+    session->dispatch(save);
+    expect(painted(*session, "key-s"), "the handler read the KeyEvent's key as the W3C name");
+    expect(session->last_unrun().empty(), "the record handler ran rather than being reported");
+    cli::PreviewInput escape;
+    escape.kind = cli::PreviewInput::Kind::KeyDown;
+    escape.key = ui::key::kEscape;
+    session->dispatch(escape);
+    expect(painted(*session, "key-s"), "another key does not match the handler's key test");
+}
+
 } // namespace
 
 int main() {
+    test_callback_payload_binds_the_key_event();
     test_callback_payload_binds_the_parameter();
     test_accelerator_runs_the_callback();
     test_behavior_attaches();

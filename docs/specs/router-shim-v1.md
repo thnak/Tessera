@@ -104,7 +104,7 @@ parent's pattern joined with its relative `path` (or its absolute `path`, which 
 parent's), an `index` route is its parent's own pattern, and a pathless layout shares its parent's
 pattern. A route with children is a layout: it lowers to `(p === "/a" || p === "/a/:id") && <Layout>
 {children}</Layout>`, shown for its own pattern (when it has a `path`) and every pattern beneath it, and
-each matching child is a bare conditional directly in the layout element's children (#1181; the layout's Slot must have only static siblings, #1180). `<Outlet />` in the layout component lowers to its
+each matching child is a bare conditional directly in the layout element's children (#1181; the layout's Slot may have conditional or list siblings, #1180). `<Outlet />` in the layout component lowers to its
 `{children}` slot ([`jsx-subset-v1.md`](jsx-subset-v1.md) section on `Children`), so the layout is an
 ordinary component with `children: Children`; a pattern no row names shows nothing in the slot.
 

@@ -187,6 +187,7 @@ CallbackPayload Hotkeys::payload_for_binding(std::uint32_t fired) const {
     for (std::size_t i = 0; i < count_; ++i) {
         if (ids_[i] == fired) {
             payload.push_string(std::string_view(chord_text_[i].data(), chord_text_size_[i]));
+            payload.push_key(chord_event_[i]);
             break;
         }
     }
@@ -255,6 +256,16 @@ void Hotkeys::apply(const ArgsView& args) {
                         chord_text_[count_][at] = one[at];
                     }
                     chord_text_size_[count_] = static_cast<std::uint8_t>(kept);
+                    const auto held = [&](Modifier modifier) {
+                        return (chord.modifiers & static_cast<std::uint32_t>(modifier)) != 0;
+                    };
+                    chord_event_[count_] = KeyEventInfo{chord.key,
+                                                        0,
+                                                        false,
+                                                        held(Modifier::Shift),
+                                                        held(Modifier::Control),
+                                                        held(Modifier::Alt),
+                                                        held(Modifier::Meta)};
                     ids_[count_++] = id;
                 }
             }

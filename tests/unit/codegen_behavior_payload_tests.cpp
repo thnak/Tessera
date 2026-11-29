@@ -80,6 +80,13 @@ int main() {
           "a binding that did not fire runs nothing");
     check(has_text(root, "escape"), "no handler ran for an unregistered chord");
 
+    // #1188: the second parameter is the chord's KeyEvent record, read through the generated thunk.
+    const ui::InputDispatchResult kay = router.dispatch(root, key_down('K', ui::Modifier::Control));
+    check(component.dispatch_behavior_accelerator(kay.accelerator_fired),
+          "a chord of the record-taking hook resolves to its arrow");
+    component.update();
+    check(has_text(root, "key-k"), "the arrow read the KeyEvent's key through the payload record");
+
     if (failures == 0) {
         std::cout << "codegen_behavior_payload: ok\n";
     }
