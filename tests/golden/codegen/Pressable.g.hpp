@@ -248,8 +248,20 @@ namespace pressable {
     template <class Self>
     inline void PressableBase<Self>::refresh_behaviors() {
       using namespace Pressable_detail;
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_pressed());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_hovered());
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_press_focused());
       if (this->beh_press_.attached()) {
         this->beh_press_.refresh(tessera::ui::behavior::ArgsView{args_beh_press_});
+      }
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_pressed());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_hovered());
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_press_focused());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
       }
     }
     template <class Self>

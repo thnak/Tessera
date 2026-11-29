@@ -15,6 +15,7 @@
 #include "scene_stylesheet.hpp"
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
+#include "tessera/ui/style/theme_asset.hpp"
 #include "tessera/ui/style/tokenizer.hpp"
 #include "tessera/ui/style/ua_stylesheet.hpp"
 
@@ -246,6 +247,44 @@ bool PreparedPreviewSheets::media_answer_can_change(const style::MediaContext& f
         }
     }
     return false;
+}
+
+PreviewTheme prepare_preview_theme(std::string_view text, std::string_view id) {
+    PreviewTheme out;
+    if (text.empty()) {
+        return out;
+    }
+    const auto parsed = style::parse_theme_asset(text);
+    if (!parsed) {
+        out.accepted = false;
+        out.error = parsed.error().message;
+        return out;
+    }
+    const style::Theme* theme = parsed->find(id);
+    if (theme == nullptr) {
+        theme = parsed->find(parsed->start);
+    }
+    if (theme == nullptr) {
+        return out;
+    }
+    // Only the active theme is injected, so two assets that differ in whitespace or in another
+    // theme's tokens have the same key.
+    out.key = theme->id;
+    for (const style::ThemeToken& token : theme->tokens) {
+        out.key += '\n';
+        out.key += token.name;
+        out.key += ':';
+        out.key += token.value;
+    }
+    out.sheet = style::prepare_theme_stylesheet(*parsed, theme->id);
+    return out;
+}
+
+void apply_project_theme(PreparedPreviewSheets& sheets, const ProjectInput& project) {
+    PreviewTheme theme = prepare_preview_theme(project.theme_asset, project.theme_id);
+    if (theme.sheet.has_value()) {
+        sheets.set_theme(std::move(*theme.sheet));
+    }
 }
 
 PreviewSheets prepare_preview_sheets(std::span<const SheetUse> uses, std::size_t limit) {

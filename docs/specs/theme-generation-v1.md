@@ -260,7 +260,9 @@ For a JSON asset the panel also has a seed action (#1017): a seed colour regener
 `tessera_theme_gen.wasm` (`src/ui/style/theme_generate_entry.*`, the same `generate_instrument_theme` and
 `format_theme_asset` as the CLI; `designer/web/theme-seed.js`). The theme-id prefix of the open file is kept, the
 write is one editor transaction (Ctrl+Z), and a site without the module shows a sentence. Live reload of an
-edited asset in the running preview is #1182 (above).
+edited asset in the running preview is #1182 (above). An asset the preview refuses (text that does not parse)
+keeps the last good theme; the parser's message shows in the panel's status line and as an error row on the asset
+file in Problems until it parses again (#1192).
 
 ## 10. Open questions
 

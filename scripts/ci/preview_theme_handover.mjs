@@ -13,7 +13,7 @@
 import assert from 'node:assert/strict';
 
 import { themeOf, themePathOf } from '../../designer/web/src/lib/project-snapshot.ts';
-import { handOverTheme } from '../../designer/web/src/lib/wasm-call.ts';
+import { handOverTheme, stageProject } from '../../designer/web/src/lib/wasm-call.ts';
 
 let failures = 0;
 function check(name, body) {
@@ -112,6 +112,40 @@ check('handOverTheme(null) clears with empty strings', () => {
   const module = fakeModule((args) => (seen = args));
   handOverTheme(module, null);
   assert.deepEqual(seen, ['', '', '']);
+});
+
+// A module with the shared project exports, recording each call's string arguments.
+function stagingModule(withTheme) {
+  const heap = new Map();
+  let next = 1;
+  const calls = [];
+  const module = {
+    _malloc: () => next++,
+    _free: (pointer) => heap.delete(pointer),
+    lengthBytesUTF8: (text) => Buffer.byteLength(text),
+    stringToUTF8: (text, pointer) => heap.set(pointer, text),
+  };
+  for (const name of ['begin', 'add_source', 'add_stylesheet', 'set_entry', 'set_theme']) {
+    if (name === 'set_theme' && !withTheme) continue;
+    module['_tessera_project_' + name] = (...pointers) => calls.push([name, ...pointers.map((pointer) => heap.get(pointer))]);
+  }
+  return { module, calls };
+}
+
+check('stageProject stages the theme asset for the scene module (#1193)', () => {
+  const { module, calls } = stagingModule(true);
+  stageProject(module, { entry: 'ui/App.tsx', sources: [], stylesheets: [], theme: { path: 'theme/theme.json', text: THEME, themeId: 'night' } });
+  assert.deepEqual(calls.find((call) => call[0] === 'set_theme'), ['set_theme', THEME, 'night']);
+  assert.equal(calls.at(-1)[0], 'set_entry', 'the entry is still staged last');
+});
+
+check('a project with no theme, or a module without the export, stages none (#1193)', () => {
+  const none = stagingModule(true);
+  stageProject(none.module, { entry: null, sources: [], stylesheets: [] });
+  assert.equal(none.calls.some((call) => call[0] === 'set_theme'), false);
+  const old = stagingModule(false);
+  stageProject(old.module, { entry: null, sources: [], stylesheets: [], theme: { path: 'a', text: 'b', themeId: 'c' } });
+  assert.deepEqual(old.calls.map((call) => call[0]), ['begin']);
 });
 
 check('a module without the export is left alone', () => {

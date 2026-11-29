@@ -12,7 +12,8 @@
 //   2. Typing in the asset's editor tab changes the canvas colour and keeps the app's state: it is a live apply
 //      (a restart would have re-initialised the counter and reset the frame counter).
 //   3. A Theme panel token edit does the same.
-//   4. Half-typed asset text keeps the last good theme (the canvas does not blank).
+//   4. Half-typed asset text keeps the last good theme (the canvas does not blank), is listed as one error row
+//      on the asset file in Problems, and the row is gone once the asset parses again (#1192).
 //
 // The colour is the resolved style (`computedStyle`), not a pixel: headless Chromium does not composite a
 // presented WebGPU frame (see `studio_project.mjs`). Run by `run_webgpu_browser_gates.sh` on a host with an adapter.
@@ -143,9 +144,13 @@ check('and it was a live apply: the count survived (a restart would re-initialis
 await page.evaluate(() => window.__tesseraEditor.edit('{"schemaVersion": 1, "themes": {"light": {"--acc'));
 await settle();
 check('half-typed asset text keeps the last good theme', isBlue(await pageColour()), describe(await pageColour()));
+const refusedRows = await page.evaluate((path) => window.__tesseraProblems.get().problems.filter((row) => row.code === 'TESSERA_THEME_REFUSED' && row.file === path).length, THEME_PATH);
+check('the refusal is a Problems row on the asset file (#1192)', refusedRows === 1, String(refusedRows));
 await page.evaluate((next) => window.__tesseraEditor.edit(next), asset('#dc1e1e', '#1e3cdc'));
 await settle();
 check('the repaired asset applies again (red)', isRed(await pageColour()), describe(await pageColour()));
+const clearedRows = await page.evaluate(() => window.__tesseraProblems.get().problems.filter((row) => row.code === 'TESSERA_THEME_REFUSED').length);
+check('and the Problems row is cleared once it parses (#1192)', clearedRows === 0, String(clearedRows));
 
 // 3. The Theme panel.
 await page.evaluate(() => window.__tesseraWorkbench.run('view.theme'));

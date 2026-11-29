@@ -46,6 +46,10 @@ struct WalkUnit {
     // an unknown hook in the preview that the native build accepts.
     tessera::compiler::jsx::ExpansionMetrics expansion;
     tessera::compiler::rules::AnalyzedModule analyzed;
+    // The first error the expansion reported (an unknown i18n key, a malformed shim form), with its
+    // span, when that is what stopped the walk (#1194): the diagnostics document names it instead
+    // of the generic "does not analyse" line.
+    std::optional<tessera::compiler::jsx::Diagnostic> expansion_error;
 };
 
 // Why the walk stopped. `file` is the project file the failure is in.
@@ -256,6 +260,7 @@ private:
                 fail(WalkFailure::Kind::Analyze, path,
                      path + " does not analyse: " + std::string(diagnostic.code) + ": " +
                          diagnostic.message);
+                unit->expansion_error = diagnostic;
                 failed_ = std::move(unit);
                 return nullptr;
             }

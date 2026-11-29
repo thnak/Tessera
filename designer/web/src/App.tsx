@@ -43,6 +43,7 @@ import { useWorkbench } from "./dock/use-workbench";
 import { useMockConsole } from "./lib/mock-console";
 import { usePanelVisibility, useViewFromUrl } from "./page-panels";
 import { useProblems, useProblemsStore } from "./page-problems";
+import type { ThemeRefusal } from "./lib/problems";
 import { useSearch } from "./page-search";
 import { useHistory, type ProjectHistoryHooks } from "./page-history";
 import { useAssets } from "./page-assets";
@@ -176,6 +177,7 @@ export function App() {
   const editing = useEditRouting();
   const commit = useCommitBridge(workspace, () => live.current);
 
+  const [themeRefusal, setThemeRefusal] = useState<ThemeRefusal | null>(null);
   const sessionHandle = useSessions(
     {
       commit,
@@ -196,6 +198,11 @@ export function App() {
       // With no project open the compiler's answer is "the project names no entry file": not a problem to list.
       onDiagnostics: (diagnostics) =>
         filesRef.current.length === 0 ? problemsStore.reset() : problemsStore.publish(diagnostics),
+      // The canvas module refused the theme asset (#1192): the Theme panel's status and a Problems row say so.
+      onThemeRefusal: (refusal) => {
+        setThemeRefusal(refusal);
+        problemsStore.publishTheme(refusal);
+      },
       source: currentSource,
       isCurrent,
     },
@@ -384,7 +391,7 @@ export function App() {
     onWritten: onSearchWritten,
     visible: workbench.visible.has("history"),
   });
-  const theme = useTheme({ workspace, onWritten: onSearchWritten, visible: workbench.visible.has("theme") });
+  const theme = useTheme({ workspace, refusal: themeRefusal, onWritten: onSearchWritten, visible: workbench.visible.has("theme") });
   const assets = useAssets({ workspace, reveal: problems.jump, visible: workbench.visible.has("assets") });
   const search = useSearch({ workspace, reveal: problems.jump, onWritten: onSearchWritten, visible: workbench.visible.has("search") });
 

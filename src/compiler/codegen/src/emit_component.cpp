@@ -246,7 +246,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     emit_snapshot_definition(writer, component);
     emit_size_observation_definitions(writer, component, module, adapters, instances);
     emit_controlled_accessors(writer, component, controlled_inputs);
-    if (!emit_behavior_wiring(writer, component, bindings, error)) {
+    if (!emit_behavior_wiring(writer, component, bindings, instances, plan, error)) {
         return false;
     }
     for (const ir::Handler& handler : component.handlers) {

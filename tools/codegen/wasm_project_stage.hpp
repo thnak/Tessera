@@ -33,6 +33,9 @@ public:
     // The text of the project's default-locale catalog and the locale tag it is written in; empty
     // text for a project with none.
     void set_catalog(std::string_view text, std::string_view locale);
+    // The text of the project's theme asset and the id of the active theme (#1193); empty text for
+    // a project with none.
+    void set_theme(std::string_view text, std::string_view theme_id);
 
     // True once an entry has been named. A stage with no entry previews nothing, and the
     // exports say so instead of choosing a file.
@@ -53,6 +56,8 @@ private:
     std::string services_manifest_;
     std::string catalog_;
     std::string catalog_locale_;
+    std::string theme_asset_;
+    std::string theme_id_;
     // Rebuilt by `input()`; a member so the returned spans have somewhere to live.
     mutable std::vector<ProjectFile> source_views_;
     mutable std::vector<ProjectFile> stylesheet_views_;

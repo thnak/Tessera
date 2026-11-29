@@ -114,8 +114,10 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   scene evaluation apply the key check above; a catalog that is not a flat JSON object is one error
   naming it, and a pattern that does not parse keeps showing its key. No staged catalog means no
   key check and the visible key. The studio classifies `<i18n.catalogDir>/<i18n.defaultLocale>.json`
-  as the `catalog` file kind (text, editable). Unused keys stay a catalog-build report (the
-  designer shows one component at a time and would report keys used elsewhere).
+  as the `catalog` file kind (text, editable). An unknown key stops the walk with the expansion's own
+  record in the diagnostics document (its `TESSERA_SHIM_*` code and span, #1194), as `tessera_codegen` prints it.
+  Unused keys stay a catalog-build report (the designer shows one component at a time and would report keys
+  used elsewhere).
 - `Trans` and `withTranslation` stay unsupported.
 
 ## 5. Package manifest examples

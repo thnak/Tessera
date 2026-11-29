@@ -15,6 +15,7 @@ import { regenerate } from "../theme-seed.js";
 import { generateTheme } from "./lib/theme-generator";
 import { formatOf, isColorValue, readTokens, setToken } from "../theme-tokens.js";
 import { applyEditorEdit } from "./editor/editor-target";
+import type { ThemeRefusal } from "./lib/problems";
 import type { Workspace } from "./page-workspace";
 
 export interface ThemeVariant {
@@ -39,6 +40,8 @@ export interface ThemeHandle {
   rows: readonly ThemeRow[];
   /** A sentence when the file cannot be read as tokens, else empty. */
   problem: string;
+  /** The parser's message when the preview refused this token file as the theme asset, else empty (#1192). */
+  refused: string;
   /** The outcome of the last edit or refusal, for the live region. */
   notice: string;
   canUndo: boolean;
@@ -52,6 +55,8 @@ export interface ThemeHandle {
 
 export interface ThemeDeps {
   workspace: Workspace;
+  /** The theme asset the canvas module refused (#1192), or null; shown in the status line. */
+  refusal?: ThemeRefusal | null;
   /** Called with the path when a write went to the buffer instead of the editor, so the page reloads the editor. */
   onWritten: (paths: readonly string[]) => void;
   visible: boolean;
@@ -218,6 +223,7 @@ export function useTheme(deps: ThemeDeps): ThemeHandle {
     variants: model.variants,
     rows: model.rows,
     problem: model.problem,
+    refused: deps.refusal != null && deps.refusal.path === path ? deps.refusal.message : "",
     notice,
     canUndo: stack.length > 0,
     set,

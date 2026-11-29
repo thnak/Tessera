@@ -264,6 +264,13 @@ std::string diagnose_project(const ProjectInput& project) {
             return write_diagnostics_json(entry, records);
         }
         if (unit != nullptr && failure.kind == WalkFailure::Kind::Analyze &&
+            unit->expansion_error.has_value()) {
+            // The shim expansion's own error (an unknown catalog key): a record with its code and
+            // span, as `tessera_codegen` prints it, so the Problems row jumps to the call.
+            records.push_back(to_record(*unit->expansion_error, failure.file));
+            return write_diagnostics_json(entry, records);
+        }
+        if (unit != nullptr && failure.kind == WalkFailure::Kind::Analyze &&
             !unit->analyzed.diagnostics.empty()) {
             records.push_back(to_record(unit->analyzed.diagnostics.front(), failure.file));
             return write_diagnostics_json(entry, records);

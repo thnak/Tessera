@@ -183,7 +183,7 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
 
 bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                      std::span<const ir::RecordType> records, const ListTemplate& list,
-                     std::string& error) {
+                     const std::vector<ComponentInstance>& instances, std::string& error) {
     const std::string ordinal = std::to_string(list.ordinal);
     writer.open("void " + component.name + "::apply_list_" + ordinal +
                 "(tessera::ui::Node& parent, std::size_t insert_at)");
@@ -320,6 +320,10 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
             const std::string field =
                 "tessera_old_items[tessera_slot].child_" + std::to_string(instance_ordinal);
             writer.open("if (" + field + " != nullptr)");
+            if (instance_has_behaviors(instances, instance_ordinal)) {
+                writer.line("if (behavior_router_ != nullptr) { " + field +
+                            "->detach_behaviors(); }");
+            }
             writer.line("if (mounted_) { " + field + "->unmount(); }");
             writer.line("if (scheduler_ != nullptr) { " + field +
                         "->detach_scheduler(*scheduler_); "
@@ -378,7 +382,7 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
             }
             continue;
         }
-        if (!emit_apply_list(writer, component, module.types, list, error)) {
+        if (!emit_apply_list(writer, component, module.types, list, instances, error)) {
             return false;
         }
     }
@@ -416,11 +420,24 @@ bool plan_has_item_instances(const DynamicPlan& plan) {
     return false;
 }
 
+bool instance_has_behaviors(const std::vector<ComponentInstance>& instances, unsigned ordinal) {
+    for (const ComponentInstance& instance : instances) {
+        if (instance.ordinal == ordinal) {
+            return instance.behaviors;
+        }
+    }
+    return false;
+}
+
 void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::string_view method,
-                              std::string_view argument, bool reverse) {
+                              std::string_view argument, bool reverse,
+                              const std::vector<ComponentInstance>* only_behaviors) {
     for (const ListTemplate& list : plan.lists) {
         const std::string table = "list_" + std::to_string(list.ordinal) + "_items_";
         for (const unsigned ordinal : list.instance_ordinals) {
+            if (only_behaviors != nullptr && !instance_has_behaviors(*only_behaviors, ordinal)) {
+                continue;
+            }
             const std::string child = "tessera_slot.child_" + std::to_string(ordinal);
             if (reverse) {
                 writer.open("for (std::size_t tessera_item = " + table +

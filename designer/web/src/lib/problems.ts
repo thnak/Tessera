@@ -185,12 +185,41 @@ export function summaryOf(snapshot: ProblemsSnapshot): string {
   return `Problems: ${parts.join(", ")}`;
 }
 
+/** A theme asset the canvas module refused: the asset's project path and the theme parser's message. */
+export interface ThemeRefusal {
+  path: string;
+  message: string;
+}
+
+/** The code of the row a refused theme asset adds to the Problems panel. */
+export const THEME_REFUSED_CODE = "TESSERA_THEME_REFUSED";
+
+/** The Problems row of a refused theme asset: an error on the asset file, whose message is the parser's. */
+export function themeRefusalProblem(refusal: ThemeRefusal): Problem {
+  return {
+    key: 0,
+    severity: "error",
+    code: THEME_REFUSED_CODE,
+    message: `The theme asset was not applied; the preview keeps the previous theme. ${refusal.message}`,
+    file: refusal.path,
+    line: 0,
+    column: 0,
+    offset: null,
+    length: 0,
+  };
+}
+
 export interface ProblemsStore {
   get(): ProblemsSnapshot;
   /** Replaces the compile rows with a finished compile's diagnostics. */
   publish(diagnostics: readonly Diagnostic[]): void;
   /** Replaces the project-wide rows (the analysis worker's diagnostics for every file); `null` drops them. */
   publishProject(rows: readonly Problem[] | null): void;
+  /**
+   * The row for a theme asset the preview refused (#1192); `null` clears it. The canvas module keeps the last
+   * good theme when the asset text does not parse, so this row is how the developer finds out.
+   */
+  publishTheme(refusal: ThemeRefusal | null): void;
   /** Back to "not run yet" (a project closed). */
   reset(): void;
   subscribe(listener: () => void): () => void;
@@ -202,6 +231,7 @@ export function createProblemsStore(): ProblemsStore {
   let current: ProblemsSnapshot = EMPTY_SNAPSHOT;
   let compile: Problem[] | null = null;
   let project: readonly Problem[] | null = null;
+  let theme: Problem | null = null;
   const listeners = new Set<() => void>();
   const set = (next: ProblemsSnapshot): void => {
     current = next;
@@ -210,8 +240,14 @@ export function createProblemsStore(): ProblemsStore {
     }
   };
   // The snapshot is "not run yet" until either source has reported once.
-  const refresh = (): void =>
-    set(compile === null && project === null ? EMPTY_SNAPSHOT : snapshotOfRows(mergeProblems(compile ?? [], project)));
+  const refresh = (): void => {
+    if (compile === null && project === null && theme === null) {
+      set(EMPTY_SNAPSHOT);
+      return;
+    }
+    const rows = mergeProblems(compile ?? [], project);
+    set(snapshotOfRows(theme === null ? rows : [...rows, { ...theme, key: rows.length }]));
+  };
   return {
     get: () => current,
     publish: (diagnostics) => {
@@ -222,9 +258,14 @@ export function createProblemsStore(): ProblemsStore {
       project = rows;
       refresh();
     },
+    publishTheme: (refusal) => {
+      theme = refusal === null ? null : themeRefusalProblem(refusal);
+      refresh();
+    },
     reset: () => {
       compile = null;
       project = null;
+      theme = null;
       set(EMPTY_SNAPSHOT);
     },
     subscribe(listener) {

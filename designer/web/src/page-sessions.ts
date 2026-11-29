@@ -59,6 +59,8 @@ export interface SessionDeps {
   source: ProjectReader;
   /** A finished diagnostics run's array, for the Problems store. */
   onDiagnostics: (diagnostics: readonly Diagnostic[]) => void;
+  /** A refused theme asset (path and parser message) or `null` once it parses again (#1192). */
+  onThemeRefusal: (refusal: { path: string; message: string } | null) => void;
   /** `true` while `id` is the view the preview column is showing (a readiness callback's guard). */
   isCurrent: (id: ViewDefinition["id"]) => boolean;
   /** The canvas's style commit round trip and Undo/Redo routing (issue #585). */
@@ -227,6 +229,7 @@ export function useSessions(deps: SessionDeps, settled: boolean, present: string
         onResize: (width, height) => latest.current.onResize(width, height),
         commit: deps.commit,
         editing: deps.editing,
+        onThemeRefusal: (refusal) => latest.current.onThemeRefusal(refusal),
         onReady: (ready) => {
           if (deps.isCurrent("canvas")) {
             deps.setters.setRunEnabled(ready);

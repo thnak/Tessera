@@ -62,4 +62,11 @@ EMSCRIPTEN_KEEPALIVE void tessera_project_set_catalog(const char* text, const ch
     tessera::compiler::codegen::cli::project_stage().set_catalog(view_of(text), view_of(locale));
 }
 
+// Stages the project's theme asset text and the id of the active theme (stylesheet-v1 section 9.1,
+// #1193). The scene module then resolves var(--token) against the theme as the canvas does; a
+// text that does not parse is ignored there (the canvas module reports the refusal).
+EMSCRIPTEN_KEEPALIVE void tessera_project_set_theme(const char* text, const char* theme_id) {
+    tessera::compiler::codegen::cli::project_stage().set_theme(view_of(text), view_of(theme_id));
+}
+
 } // extern "C"
