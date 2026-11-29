@@ -269,7 +269,8 @@ namespace demo {
       using namespace Gate_detail;
       if (children_parent_2_ == nullptr) { return; }
       tessera::ui::Node& parent = *children_parent_2_;
-      std::size_t position = this->child_2_.slot_index();
+      const std::size_t slot_start = this->child_2_.slot_index();
+      std::size_t position = slot_start;
       {
         if (dirty_.intersects(kDirty_cond_3)) {
           TESSERA_BINDING_RAN(this, "cond:3");
@@ -293,6 +294,7 @@ namespace demo {
         }
       }
       ++position; // a static child is attached by build()
+      this->child_2_.set_slot_count(position - slot_start);
     }
     template <class Self>
     inline void GateBase<Self>::apply_item_children_5(Gate_detail::Item_5& tessera_out, const std::string& name, std::size_t tessera_index) {
@@ -301,7 +303,8 @@ namespace demo {
       (void)name;
       (void)tessera_index;
       tessera::ui::Node& parent = *tessera_out.group_parent_5;
-      std::size_t position = tessera_out.child_5->slot_index();
+      const std::size_t slot_start = tessera_out.child_5->slot_index();
+      std::size_t position = slot_start;
       ++position; // a static child is attached by build()
       {
         std::uint64_t branch_7_hash = tessera::ui::kEffectHashSeed;
@@ -322,6 +325,7 @@ namespace demo {
           ++position;
         }
       }
+      (*tessera_out.child_5).set_slot_count(position - slot_start);
     }
     template <class Self>
     inline std::unique_ptr<tessera::ui::Node> GateBase<Self>::build_item_5(const std::string& name, std::size_t tessera_index, std::size_t tessera_id_slot, Gate_detail::Item_5& tessera_out) {

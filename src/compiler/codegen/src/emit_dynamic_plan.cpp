@@ -405,6 +405,7 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
             entry.node = &child;
             dynamic_children = true;
         }
+        entry.slot = child.kind == ir::NodeKind::Slot;
         group.children.push_back(entry);
     }
     std::size_t group_index = plan.groups.size();
