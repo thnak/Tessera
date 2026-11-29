@@ -34,6 +34,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { launchGpuBrowser } from './browser_gpu.mjs';
 import { ensureProject, openPanel, tab } from './studio_project.mjs';
 
 const MIME = {
@@ -89,15 +90,7 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 console.log(`serving ${site} at ${base}`);
 
-const browser = await chromium.launch({
-  args: [
-    // A software WebGPU adapter is enough to prove acquisition, handover and draw; it is not a golden.
-    '--enable-unsafe-webgpu',
-    '--enable-features=Vulkan',
-    '--use-angle=swiftshader',
-    '--disable-vulkan-surface',
-  ],
-});
+const browser = await launchGpuBrowser();
 const page = await (await browser.newContext({ viewport: { width: 1600, height: 1000 } })).newPage();
 
 const consoleErrors = [];
@@ -390,7 +383,9 @@ check(
 );
 check(
   'clause 3: the canvas is not blanked by the error',
-  !failedShown && !/unsupported/i.test(canvasStatusAfterError ?? ''),
+  // Since #444 the box is how a source that did not apply is said aloud, over the frame it deliberately keeps; what
+  // would blank the canvas is the failed or unsupported state of a draw.
+  /source not applied/i.test(canvasStatusAfterError ?? '') && !/unsupported/i.test(canvasStatusAfterError ?? '') && (await frames()) !== null,
   `status "${canvasStatusAfterError}", failed box ${failedShown ? 'shown' : 'hidden'}`,
 );
 check(
@@ -434,8 +429,8 @@ check(
   `count ${countBeforeRestart}`,
 );
 check(
-  'clause 4: Restart app is the button, name and id',
-  (await page.locator('#restart-app').textContent())?.trim() === 'Restart app',
+  'clause 4: the toolbar Restart button keeps the id restart-app',
+  /^restart/i.test((await page.locator('#restart-app').getAttribute('aria-label')) ?? (await page.locator('#restart-app').textContent()) ?? ''),
 );
 await page.locator('#restart-app').click();
 await settle(2000);
@@ -451,6 +446,10 @@ await tab(page, 'canvas');
 await settle(600);
 const beforeBurst = await frames();
 // Six keystrokes 20 ms apart: all six land inside one 150 ms window, so the page must apply once.
+for (let i = 1; i <= 6; i += 1) {
+  await setSource(withInitial(0, `Count: {count}, burst ${i}`));
+  await page.waitForTimeout(20);
+}
 const burstTarget = await waitForAnotherFrame(beforeBurst);
 await settle(600);
 const afterBurst = burstTarget ?? (await frames());

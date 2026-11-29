@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+#include "portal_open_uri.hpp"
 #include "shell_linux.hpp"
 #include "tessera/appfw/shell_url.hpp"
 
 #include <cerrno>
 #include <chrono>
 #include <csignal>
+#include <cstdlib>
 #include <memory>
 #include <spawn.h>
 #include <string_view>
@@ -37,7 +39,7 @@ public:
           launcher_(std::move(launcher)) {
         if (!launcher_) {
             launcher_ = [](const std::string& url) {
-                return linux_spawn_open_url("xdg-open", url, kOpenUrlTimeoutMs);
+                return linux_default_open_url(url, std::getenv("PATH"), kOpenUrlTimeoutMs);
             };
         }
     }
@@ -133,6 +135,13 @@ bool linux_spawn_open_url(const char* program, const std::string& url, int timeo
         }
         std::this_thread::sleep_for(std::chrono::milliseconds(5));
     }
+}
+
+bool linux_default_open_url(const std::string& url, const char* path_list, int timeout_ms) {
+    if (!find_program_in_path("xdg-open", path_list == nullptr ? "" : path_list).empty()) {
+        return linux_spawn_open_url("xdg-open", url, timeout_ms);
+    }
+    return portal_open_uri_session(url, timeout_ms);
 }
 
 std::unique_ptr<ShellBackend> create_linux_shell_backend(runtime::IoTaskExecutor& executor,

@@ -259,6 +259,9 @@ ExprPtr Parser::parse_postfix() {
                 }
                 continue;
             }
+            if (!optional_chain && expr->kind == ExprKind::Identifier) {
+                unresolved_member_reads_.insert(expr->text);
+            }
             operands.push_back(std::move(expr));
             expr = make_operator(optional_chain ? ExprKind::OptionalMember : ExprKind::Member,
                                  begin, std::move(name), std::move(operands));

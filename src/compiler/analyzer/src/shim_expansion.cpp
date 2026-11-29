@@ -23,6 +23,7 @@
 #include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "shim_unify.hpp"
+#include "svg_rewrite.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <algorithm>
@@ -57,6 +58,7 @@ public:
 
 private:
     void run_passes() {
+        shim::rewrite_svg(module_, sink_);
         check_imports();
         shim::rewrite_i18n(module_, sink_, i18n_, catalog_, used_);
         shim::rewrite_location(module_, sink_, location_local_);

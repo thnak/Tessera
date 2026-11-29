@@ -115,6 +115,7 @@ bool Parser::parse_enum(ModuleItem& item) {
         item.type = std::move(uni);
     }
     value_namespaces_[item.name] = std::move(members);
+    declared_namespaces_.insert(item.name);
     return true;
 }
 
@@ -143,6 +144,7 @@ bool Parser::finish_const_object(ModuleItem& item) {
                 NamespaceMember{property.key, value->kind, value->text, value->number});
         }
         value_namespaces_[item.name] = std::move(members);
+        declared_namespaces_.insert(item.name);
     }
     return true;
 }

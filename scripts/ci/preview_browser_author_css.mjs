@@ -12,7 +12,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
+import { launchGpuBrowser } from './browser_gpu.mjs';
 import { computedStyle, editEntry, editSheet, rgbOf, tab, uiIdAt } from './studio_project.mjs';
 
 const MIME = {
@@ -49,9 +49,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch({
-  args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader'],
-});
+const browser = await launchGpuBrowser();
 const page = await (await browser.newContext()).newPage();
 const consoleErrors = [];
 page.on('console', (message) => {
@@ -156,7 +154,9 @@ check(
 await editSheet(
   page,
   ':root { --brand: rgb(20, 200, 60); }\n' +
-    '.page { display: flex; flex-direction: column; background-color: var(--brand); width: 320px; height: 240px; }\n' +
+    // The pick grid lands on whichever node is under its first sample, so the child carries the token too: the colour
+    // read is the token's whichever of the two it is.
+    '.page, Button { display: flex; flex-direction: column; background-color: var(--brand); width: 320px; height: 240px; }\n' +
     '.title { height: 24px; color: rgb(0, 0, 0); }\n',
 );
 await page.locator('#restart-app').click();
@@ -171,7 +171,7 @@ check(
 // --- case 4: a bad rule is reported with line/column and does NOT blank the frame ------------------
 await editSheet(
   page,
-  '.page { display: flex; flex-direction: column; background-color: rgb(210, 40, 40); '
+  '.page, Button { display: flex; flex-direction: column; background-color: rgb(210, 40, 40); '
     + 'width: 320px; height: 240px; }\n'
     + '.title { flx-grow: 1; height: 24px; }\n',
 );

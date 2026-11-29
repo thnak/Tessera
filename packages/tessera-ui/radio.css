@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The RadioGroup and Radio look (issue #240, ADR-047 item 5): an 18 px ring with an 8 px dot when
+/* The RadioGroup and Radio look (issue #240, ADR-047 item 5): a 22 px border-box ring with a 10 px dot when
    selected, in a column. Theme tokens only. */
 
 .trg {
@@ -14,6 +14,7 @@
 
 .trad {
   display: flex;
+  flex-shrink: 0;
   flex-direction: row;
   align-items: center;
   min-height: var(--control-height-compact);
@@ -28,12 +29,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
   border-width: var(--border-width);
   border-style: solid;
   border-color: var(--border-strong);
-  border-radius: 9px;
+  border-radius: 11px;
   background-color: var(--surface-raised);
 }
 
@@ -42,9 +45,9 @@
 }
 
 .trad-mark {
-  width: 8px;
-  height: 8px;
-  border-radius: 4px;
+  width: 10px;
+  height: 10px;
+  border-radius: 5px;
   background-color: var(--accent);
 }
 

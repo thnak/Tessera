@@ -37,6 +37,7 @@
 import { createServer } from 'node:http';
 import { readFile, mkdir } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
+import { launchGpuBrowser } from './browser_gpu.mjs';
 import { computedStyle, editEntry, editSheet, rgbOf, tab, uiIdAt } from './studio_project.mjs';
 
 const MIME = {
@@ -95,14 +96,7 @@ if (shots) {
   await mkdir(shots, { recursive: true });
 }
 
-const browser = await chromium.launch({
-  args: [
-    '--enable-unsafe-webgpu',
-    '--enable-features=Vulkan',
-    '--use-angle=swiftshader',
-    '--disable-vulkan-surface',
-  ],
-});
+const browser = await launchGpuBrowser();
 const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
 
 let failures = 0;

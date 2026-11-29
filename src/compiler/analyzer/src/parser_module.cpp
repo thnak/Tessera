@@ -95,6 +95,14 @@ std::unique_ptr<Module> Parser::parse_module_root() {
     }
     check_remaining_comments();
     expand_type_forms(*module);
+    for (const ModuleItem& item : module->items) {
+        if (declared_namespaces_.contains(item.name) &&
+            (item.kind == ItemKind::TypeAlias || item.kind == ItemKind::Const)) {
+            module->namespaces.push_back(
+                ValueNamespace{item.name, item.exported, value_namespaces_[item.name]});
+        }
+    }
+    module->unresolved_namespace_reads = std::move(unresolved_member_reads_);
     return module;
 }
 

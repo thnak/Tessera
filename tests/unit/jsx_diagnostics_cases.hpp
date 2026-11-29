@@ -178,6 +178,11 @@ inline const std::vector<Case> kCases = {
             1, 0),
     fixture("TESSERA_JSX_PARSE_UNKNOWN_ENTITY", "parse-unknown-entity", Entry::kJsx,
             "<A>&bogus;</A>", 3, 7),
+    fixture("TESSERA_JSX_PICTURE_SOURCE", "picture-source", Entry::kExpansion,
+            "function A() {\n"
+            "  return <picture><source srcSet=\"a\" /><img src=\"a\" alt=\"\" /></picture>;\n"
+            "}\n",
+            24, 62, 2),
     fixture("TESSERA_JSX_SUBSET_ARRAY_METHOD", "subset-array-method", Entry::kExpression,
             "rows.reduce(x)", 0, 14),
     fixture("TESSERA_JSX_SUBSET_ASYNC", "subset-async", Entry::kExpression, "await x", 0, 5),
@@ -206,6 +211,11 @@ inline const std::vector<Case> kCases = {
     fixture("TESSERA_JSX_SUBSET_STATEMENT", "subset-statement", Entry::kExpression, "if", 0, 2),
     fixture("TESSERA_JSX_SUBSET_STYLE_DYNAMIC", "subset-style-dynamic", Entry::kJsx,
             "<A style={s}/>", 3, 9),
+    fixture("TESSERA_JSX_SUBSET_SVG", "subset-svg", Entry::kExpansion,
+            "function A() {\n"
+            "  return <svg viewBox=\"0 0 8 8\"><path d=\"M0 0\" transform=\"x\" /></svg>;\n"
+            "}\n",
+            62, 13, 2),
     fixture("TESSERA_JSX_SUBSET_TYPES", "subset-types", Entry::kType, "never", 0, 5),
     fixture("TESSERA_JSX_SUBSET_UNKNOWN_PROP", "subset-unknown-prop", Entry::kJsx,
             "<A data-x=\"1\"/>", 3, 6),

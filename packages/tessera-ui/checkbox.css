@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Checkbox look (issue #240, ADR-047 item 5): an 18 px box with a check icon (the Icon takes the
+/* The Checkbox look (issue #240, ADR-047 item 5): a 22 px border box (20 px inside the border, so the 20 px check icon is never clipped) with a check icon (the Icon takes the
    text color, so `color` on the box tints it) or a bar for the mixed state. Theme tokens only. */
 
 .tchk {
   display: flex;
+  flex-shrink: 0;
   flex-direction: row;
   align-items: center;
   min-height: var(--control-height-compact);
@@ -19,8 +20,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 18px;
-  height: 18px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
   border-width: var(--border-width);
   border-style: solid;
   border-color: var(--border-strong);
@@ -36,7 +39,7 @@
 }
 
 .tchk-bar {
-  width: 8px;
+  width: 10px;
   height: 2px;
   background-color: var(--on-accent);
 }

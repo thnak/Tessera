@@ -15,7 +15,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
-import { chromium } from 'playwright';
+import { launchGpuBrowser } from './browser_gpu.mjs';
 import { computedStyle, editEntry, editSheet, rgbOf, tab, tabButton, uiIdAt } from './studio_project.mjs';
 
 const MIME = {
@@ -48,9 +48,7 @@ const server = createServer(async (request, response) => {
 await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const base = `http://127.0.0.1:${server.address().port}`;
 
-const browser = await chromium.launch({
-  args: ['--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-angle=swiftshader'],
-});
+const browser = await launchGpuBrowser();
 const page = await (await browser.newContext()).newPage();
 const consoleErrors = [];
 page.on('console', (message) => {

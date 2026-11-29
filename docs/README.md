@@ -138,8 +138,8 @@ This page is the map and reading order for the framework.
   edges/sources/minimum (proposed, stage 1)
 - [`specs/live-capsule-v1.md`](specs/live-capsule-v1.md) — LiveCapsule: placement around the
   cutout, states, activity queue, focus, accessibility, power (stage 2, C++ core in)
-- [`specs/media-components-v1.md`](specs/media-components-v1.md) — Video and AudioPlayer: props,
-  events, lifecycle, power, errors, parts, tests (proposed, stage 5)
+- [`specs/media-components-v1.md`](specs/media-components-v1.md) — Video, AudioPlayer;
+  [`specs/media-capture-v1.md`](specs/media-capture-v1.md) — camera, mic, recording (proposed, stage 5)
 - [`specs/map-view-v1.md`](specs/map-view-v1.md) — MapView: tile source, camera, markers, network
   and memory bounds, accessibility (proposed, stage 6)
 - [`specs/pdf-viewer-v1.md`](specs/pdf-viewer-v1.md) — PdfViewer: engine seam, virtualized pages,

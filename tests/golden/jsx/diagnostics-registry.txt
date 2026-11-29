@@ -24,6 +24,7 @@ TESSERA_JSX_PARSE_MISSING_SEMICOLON	parse-missing-semicolon	missing `;`
 TESSERA_JSX_PARSE_UNCLOSED_ELEMENT	parse-unclosed-element	element `<A>` is not closed: expected `</A>`
 TESSERA_JSX_PARSE_UNEXPECTED_TOKEN	parse-unexpected-token	unexpected end of input, expected an expression
 TESSERA_JSX_PARSE_UNKNOWN_ENTITY	parse-unknown-entity	unknown entity `&bogus;`
+TESSERA_JSX_PICTURE_SOURCE	picture-source	`<source>` selection is not implemented; the `<img>` is used
 TESSERA_JSX_SUBSET_ARRAY_METHOD	subset-array-method	array method `.reduce` is not supported; only `.map` is
 TESSERA_JSX_SUBSET_ASYNC	subset-async	`await` is not supported
 TESSERA_JSX_SUBSET_CALL	subset-call	`.map` callback body must be a single JSX element, not a block or another value
@@ -40,6 +41,7 @@ TESSERA_JSX_SUBSET_OPERATOR	subset-operator	`**` is not supported
 TESSERA_JSX_SUBSET_SPREAD	subset-spread	spread is only allowed for the props parameter or an object literal
 TESSERA_JSX_SUBSET_STATEMENT	subset-statement	`if` is not supported
 TESSERA_JSX_SUBSET_STYLE_DYNAMIC	subset-style-dynamic	`style` must be an inline object literal
+TESSERA_JSX_SUBSET_SVG	subset-svg	the SVG attribute `transform` is not supported
 TESSERA_JSX_SUBSET_TYPES	subset-types	type `never` is not supported
 TESSERA_JSX_SUBSET_UNKNOWN_PROP	subset-unknown-prop	attribute `data-x` is not an identifier
 TESSERA_JSX_TYPE_ANY	type-any	`any` is not a Tessera type

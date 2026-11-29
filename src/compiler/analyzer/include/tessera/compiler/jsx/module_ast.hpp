@@ -5,8 +5,10 @@
 #include "tessera/compiler/jsx/ast.hpp"
 #include "tessera/compiler/jsx/store_decl.hpp"
 #include "tessera/compiler/jsx/type_ast.hpp"
+#include "tessera/compiler/jsx/value_namespace.hpp"
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -198,6 +200,13 @@ struct Module {
     // Stores of other project files this module imports (issue #1113), bound by `import_stores`
     // before `expand_shims`; their hook calls are rewritten like a local store's.
     std::vector<ImportedStore> imported_stores;
+    // The string enums and `as const` objects this file declares (#1034), for the files that import
+    // them.
+    std::vector<ValueNamespace> namespaces;
+    // Names read as `Name.member` or `typeof Name[...]` that were not a known namespace at that
+    // point: a name declared later in the file or imported. The parse repeats seeded with the
+    // declared ones, and a driver seeds the imported ones (`collect_imported_namespaces`).
+    std::set<std::string> unresolved_namespace_reads;
 };
 
 } // namespace tessera::compiler::jsx

@@ -85,6 +85,14 @@ target_link_libraries(jsx_type_forms_tests PRIVATE tessera_jsx_frontend)
 
 add_test(NAME jsx_type_forms COMMAND jsx_type_forms_tests)
 
+# ADR-059 group F (issue #545): the `svg` to `Path` and `picture` to `img` rewrite.
+add_executable(jsx_svg_tests
+    jsx_svg_tests.cpp)
+
+target_link_libraries(jsx_svg_tests PRIVATE tessera_jsx_frontend)
+
+add_test(NAME jsx_svg COMMAND jsx_svg_tests)
+
 add_executable(jsx_type_forms_lowering_tests
     jsx_type_forms_lowering_tests.cpp)
 
