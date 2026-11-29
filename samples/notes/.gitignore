@@ -1,0 +1,6 @@
+build/
+generated/
+packages/
+assets/
+notes-data/
+*.user

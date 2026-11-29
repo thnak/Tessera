@@ -284,6 +284,11 @@ WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, Wind
     }
     impl_ =
         std::make_unique<Impl>(root, std::move(sheet), std::move(options), scheduler, group, *this);
+    // Registration ran inside Impl, before impl_ existed, so the group could not reach this native
+    // window to join it to its completion wake; the idempotent re-registration does that now.
+    if (impl_->available) {
+        (void)group.register_window(*this);
+    }
 }
 
 WindowHost::~WindowHost() {
@@ -299,7 +304,9 @@ bool WindowHost::available() const {
 }
 
 hal::Window* WindowHost::window() const {
-    return impl_->window.get();
+    // Null while the constructor is still building `impl_`: the group's wake join reaches here
+    // from register_window, which runs inside Impl's constructor.
+    return impl_ != nullptr ? impl_->window.get() : nullptr;
 }
 
 WindowFrameStats WindowHost::run(std::uint32_t max_frames) {

@@ -1,0 +1,22 @@
+{
+  "app.title": "Ghi chú",
+  "nav.notes": "Ghi chú",
+  "nav.settings": "Cài đặt",
+  "bar.count": "{count, plural, =0 {Chưa có ghi chú} other {# ghi chú}}",
+  "bar.theme": "Giao diện",
+  "list.search": "Tìm ghi chú",
+  "list.new": "Ghi chú mới",
+  "list.empty": "Chưa có ghi chú. Nhấn Ctrl+N để viết.",
+  "edit.title": "Tiêu đề",
+  "edit.title_required": "Cần có tiêu đề",
+  "edit.body": "Nội dung",
+  "edit.back": "Quay lại",
+  "edit.delete": "Xóa",
+  "edit.save": "Lưu",
+  "settings.title": "Cài đặt",
+  "settings.appearance": "Giao diện",
+  "settings.dark": "Chủ đề tối",
+  "settings.language": "Ngôn ngữ",
+  "edit.heading": "Ghi chú {id}",
+  "list.open": "Mở"
+}

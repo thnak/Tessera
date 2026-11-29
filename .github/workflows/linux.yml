@@ -393,6 +393,47 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
+  # The Notes sample (samples/notes, docs/guides/native-app.md): a complete native app built only from
+  # the shipped pipeline (TSX, tessera_codegen, the window driver), with no Wasm and no Studio. The lane
+  # builds it against this checkout, runs its TestApp tests and compares three lavapipe captures with
+  # tests/golden/notes/*.png (scripts/ci/notes_app_lane.py).
+  notes-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build libvulkan-dev mesa-vulkan-drivers glslc glslang-tools \
+            libx11-dev libcurl4-openssl-dev
+
+      - name: Select lavapipe ICD
+        run: |
+          icd="$(ls /usr/share/vulkan/icd.d/lvp_icd*.json | head -n1)"
+          echo "VK_DRIVER_FILES=$icd" >> "$GITHUB_ENV"
+          echo "VK_ICD_FILENAMES=$icd" >> "$GITHUB_ENV"
+
+      - uses: ./.github/actions/ccache
+        with:
+          name: notes-app
+
+      - name: Build, test and capture the Notes app
+        run: |
+          python3 -B scripts/ci/notes_app_lane.py --work build/notes-lane --jobs "$(nproc)"
+
+      - name: Upload captures
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: notes-app-captures
+          path: build/notes-lane/*.png
+          if-no-files-found: ignore
+          retention-days: 14
+
   release-gates:
     runs-on: ubuntu-latest
     timeout-minutes: 5

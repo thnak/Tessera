@@ -1,0 +1,22 @@
+{
+  "app.title": "Notes",
+  "nav.notes": "Notes",
+  "nav.settings": "Settings",
+  "bar.count": "{count, plural, =0 {No notes} one {# note} other {# notes}}",
+  "bar.theme": "Theme",
+  "list.search": "Search notes",
+  "list.new": "New note",
+  "list.empty": "No notes yet. Press Ctrl+N to write one.",
+  "edit.title": "Title",
+  "edit.title_required": "A title is required",
+  "edit.body": "Note",
+  "edit.back": "Back",
+  "edit.delete": "Delete",
+  "edit.save": "Save",
+  "settings.title": "Settings",
+  "settings.appearance": "Appearance",
+  "settings.dark": "Dark theme",
+  "settings.language": "Language",
+  "edit.heading": "Note {id}",
+  "list.open": "Open"
+}

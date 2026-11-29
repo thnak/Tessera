@@ -229,15 +229,21 @@ public:
     template<typename Component> void mount(Component& component) {
         component.build(root());
         component.mount();
-        component.attach_scheduler(scheduler());
-        ui::attach_behaviors_of(component, pump_.router());
-        behavior_hooks_.push_back(BehaviorHook{
-            &component,
-            [](void* target) { ui::refresh_behaviors_of(*static_cast<Component*>(target)); },
-            [](void* target, std::uint32_t fired) {
-                return ui::dispatch_behavior_accelerator_of(*static_cast<Component*>(target),
-                                                            fired);
-            }});
+        finish_mount(component);
+    }
+
+    // The same for a component that declares services (`useService`, the router and locale shims,
+    // a store): `context` is the app's own frozen ServiceContext, which a composition root built
+    // (the one a real launch passes to `mount(context)`), so the test runs the real wiring. The
+    // context must outlive the component.
+    template<typename Component>
+    void mount(Component& component, const appfw::ServiceContext& context) {
+        component.build(root());
+        component.mount(context);
+        finish_mount(component);
+        // A component that reads a service renders its first frame only after mount (build ran
+        // before the services were resolved), so the host's first update is part of the mount.
+        component.update();
     }
 
     // Registers a fake that delivers on the clock (`appfw::FakeNet`, `appfw::FakeShell`): settle
@@ -422,6 +428,18 @@ public:
     }
 
 private:
+    template<typename Component> void finish_mount(Component& component) {
+        component.attach_scheduler(scheduler());
+        ui::attach_behaviors_of(component, pump_.router());
+        behavior_hooks_.push_back(BehaviorHook{
+            &component,
+            [](void* target) { ui::refresh_behaviors_of(*static_cast<Component*>(target)); },
+            [](void* target, std::uint32_t fired) {
+                return ui::dispatch_behavior_accelerator_of(*static_cast<Component*>(target),
+                                                            fired);
+            }});
+    }
+
     // The full single-iteration body. `pump_ticks` and `advance` both call it, so the two cannot
     // drift; they differ only in how many times and how far the clock moves first.
     void tick_once(const AdvanceConfig& config);

@@ -23,6 +23,7 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/app/window_device.hpp"
+#include "tessera/runtime/async.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -114,6 +115,28 @@ void test_null_backend_shares_one_device() {
     expect(&first.device_for_testing() == group.device_or_null(),
            "the windows' device is the group's device");
     expect(group.window_count() == 2, "the null group counts both windows");
+}
+
+void test_a_window_joins_a_group_that_already_has_a_wake() {
+    // Regression: the group joined the new window to its wake from inside the host's constructor,
+    // before the host could answer `window()`, and crashed. The notes sample hit it.
+    WindowDeviceOptions device_options;
+    device_options.font_path = TESSERA_TEST_FONT;
+    WindowDevice group(device_options);
+    if (!group.available()) {
+        std::cout << "app_window_multi: skipped (no usable device)\n";
+        return;
+    }
+    tessera::runtime::CompletionQueue completions;
+    group.loop().set_completion_queue(&completions);
+    group.set_completion_wake(&completions);
+    auto root = make_root(1, "woken");
+    WindowHost host(*root, compile_stylesheet("Text { font-size: 16px; }"),
+                    window_options("woken", 320, 200), group);
+    expect(group.window_count() == (host.available() ? 1U : 0U),
+           "a window built after the wake registers once");
+    group.set_completion_wake(nullptr);
+    group.loop().set_completion_queue(nullptr);
 }
 
 void test_two_windows_share_one_device() {
@@ -268,6 +291,7 @@ void test_a_second_window_adopts_the_group_rate() {
 
 int main() {
     test_null_backend_shares_one_device();
+    test_a_window_joins_a_group_that_already_has_a_wake();
     test_two_windows_share_one_device();
     test_closing_one_leaves_the_other();
     test_resize_does_not_relayout_the_other();

@@ -384,7 +384,7 @@ This page is the map and reading order for the framework.
   opt-in `TESSERA_SHADER_CROSS` step), build wiring,
   running the suite, review checklist
 - [`guides/sample-apps.md`](guides/sample-apps.md) — templates and feature-coverage matrix
-  (notes/dashboard/settings/3D/chat)
+  (notes/dashboard/settings/3D/chat); [`guides/native-app.md`](guides/native-app.md) — building a complete native app (Notes): structure, workarounds, gap issues
 
 ## 6. Reference
 

@@ -322,6 +322,7 @@ private:
     // The cross-thread wake a parked run joins (issue #842). Created lazily by
     // `set_completion_wake`, null until then so a device that never opts in keeps today's sleep.
     std::unique_ptr<hal::WakeSource> wake_;
+    void join_wake(WindowHost& window) noexcept;
 
     // The shared caches. Declaration order is dependency order: the sink borrows the renderer and
     // the text renderer, and the renderer borrows the pipeline and the white texture, so they are
