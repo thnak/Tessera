@@ -355,9 +355,11 @@ export function App() {
     (locale: string) => {
       setPreviewLocale(locale);
       previewLocaleRef.current = locale;
-      sessions.canvas?.onSample?.(entryPath ?? "");
+      // Every mounted view, not the canvas alone: the Scene and Diagnostics panes show the picked text too
+      // (#1202). Applying keeps the app's state, as a keystroke does.
+      void live.current?.applyNow();
     },
-    [sessions, entryPath],
+    [],
   );
 
   // Picking another component re-evaluates the entry with that name; the canvas draws one frame.
