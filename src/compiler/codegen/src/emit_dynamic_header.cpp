@@ -87,7 +87,9 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
             writer.line("std::unique_ptr<" + instance.type_name + "> child_" +
                         ordinal_text(instance.ordinal) + ";");
             for (const PropBinding& binding : instance.props) {
-                if (prop_guard(binding.type) == PropGuard::Value) {
+                // A callback whose handler reads the loop names keeps the hash of the values its
+                // lambda holds (issue #1196).
+                if (prop_guard(binding.type) == PropGuard::Value || !binding.captures.empty()) {
                     writer.line("std::uint64_t " +
                                 prop_guard_member(instance.ordinal, binding.name) + " = 0;");
                 }

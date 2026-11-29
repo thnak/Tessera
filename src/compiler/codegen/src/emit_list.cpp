@@ -147,7 +147,7 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
             table + "_items_[tessera_slot].child_" + std::to_string(instance.ordinal);
         writer.line("// `" + instance.component_id + "` instance props of this item.");
         if (!emit_item_instance_props(writer, component, instance, table + "_items_[tessera_slot]",
-                                      field, locals, false, error)) {
+                                      field, locals, false, error, records)) {
             return false;
         }
     }

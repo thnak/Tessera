@@ -340,6 +340,9 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
         return actions;
     }
     ComponentNames names(state.context.analysis);
+    for (const std::string& local : state.loop_locals) {
+        names.add_local(local);
+    }
     for (const std::string& param : arrow.params) {
         names.add_local(param);
     }
@@ -487,12 +490,7 @@ std::optional<jsx::Diagnostic> check_callback_calls(const HookLoweringContext& c
 
 HandlerActionsResult lower_handler_actions(const jsx::Expr& arrow,
                                            const HookLoweringContext& context) {
-    internal::HookState state{context, std::nullopt};
-    std::vector<ir::Action> actions = internal::lower_actions(state, arrow);
-    if (state.error) {
-        return std::unexpected(HookLoweringErrors{std::move(*state.error)});
-    }
-    return actions;
+    return lower_handler_actions(arrow, context, {}, nullptr);
 }
 
 } // namespace tessera::compiler::lowering

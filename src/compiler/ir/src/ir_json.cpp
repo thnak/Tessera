@@ -130,6 +130,11 @@ JsonValue to_json(const Component& component) {
         entry.set("source", to_json(handler.source));
         entry.set("actions", actions_to_json(handler.actions));
         add_if_not_empty(entry, "params", params_to_json(handler.params));
+        JsonValue captures = JsonValue::array();
+        for (const std::string& name : handler.captures) {
+            captures.push(JsonValue::string(name));
+        }
+        add_if_not_empty(entry, "captures", std::move(captures));
         handlers.push(std::move(entry));
     }
     add_if_not_empty(json, "handlers", std::move(handlers));

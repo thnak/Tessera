@@ -41,7 +41,6 @@ set(_gallery_foundations
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Stack.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spacer.tsx)
 set(_gallery_tags
-    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/RadioOption.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/RadioOptions.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ProgressBar.tsx
@@ -101,7 +100,6 @@ set(_gallery_outputs
     ${_gallery_gen}/Radio.g.hpp ${_gallery_gen}/Radio.hpp ${_gallery_gen}/Radio.cpp
     ${_gallery_gen}/RadioGroup.g.hpp ${_gallery_gen}/RadioGroup.hpp
     ${_gallery_gen}/RadioGroup.cpp
-    ${_gallery_gen}/RadioOption.g.hpp ${_gallery_gen}/RadioOption.hpp ${_gallery_gen}/RadioOption.cpp
     ${_gallery_gen}/RadioOptions.g.hpp ${_gallery_gen}/RadioOptions.hpp
     ${_gallery_gen}/RadioOptions.cpp
     ${_gallery_gen}/TagsPage.g.hpp ${_gallery_gen}/TagsPage.hpp ${_gallery_gen}/TagsPage.cpp
@@ -187,7 +185,7 @@ add_custom_command(
             ${_gallery_gen}/src/Switch.tsx ${_gallery_gen}/src/Checkbox.tsx
             ${_gallery_gen}/src/Radio.tsx ${_gallery_gen}/src/RadioGroup.tsx ${_gallery_gen}/src/TablesPage.tsx
             ${_gallery_gen}/src/TagsPage.tsx ${_gallery_gen}/src/Range.tsx
-            ${_gallery_gen}/src/RadioOption.tsx ${_gallery_gen}/src/RadioOptions.tsx
+            ${_gallery_gen}/src/RadioOptions.tsx
             ${_gallery_gen}/src/ProgressBar.tsx ${_gallery_gen}/src/Meter.tsx
             ${_gallery_gen}/src/Details.tsx ${_gallery_gen}/src/primitives/Progress.tsx
             ${_gallery_gen}/src/primitives/Slider.tsx

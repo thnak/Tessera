@@ -17,6 +17,7 @@
 #include "emit_environment.hpp"
 #include "emit_events.hpp"
 #include "emit_forms.hpp"
+#include "emit_handler_captures.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
@@ -249,8 +250,12 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (!emit_behavior_wiring(writer, component, bindings, error)) {
         return false;
     }
+    HandlerCaptureTable handler_captures;
+    if (!collect_handler_captures(component, plan, handler_captures, error)) {
+        return false;
+    }
     for (const ir::Handler& handler : component.handlers) {
-        const std::optional<PayloadParams> params = payload_params(handler.params);
+        const std::optional<PayloadParams> params = handler_params(handler, handler_captures);
         if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
@@ -260,8 +265,9 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
             writer.line("(void)" + param_name + ";");
         }
         std::string action_error;
-        const std::optional<std::string> body =
-            emit_actions(handler.actions, component, handler.params, module.types, action_error);
+        const std::optional<std::string> body = emit_actions(
+            handler.actions, component, handler_action_params(handler, handler_captures),
+            module.types, action_error);
         if (!body) {
             return fail(error, action_error);
         }

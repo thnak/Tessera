@@ -7,6 +7,7 @@
 
 #include <cstddef>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -50,6 +51,11 @@ public:
         return locals_.size();
     }
     void truncate_locals(std::size_t count);
+    // The local names currently in scope, outermost first (issue #1196: a handler written inside a
+    // list template reads the template's item and index through them).
+    [[nodiscard]] std::span<const std::string> locals() const {
+        return locals_;
+    }
 
     [[nodiscard]] std::optional<std::string> resolve(std::string_view source_name) const override;
 

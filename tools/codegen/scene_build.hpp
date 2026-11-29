@@ -13,6 +13,7 @@
 #include <deque>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 // IR -> live scene tree for the in-memory preview (issue #166). The evaluator (src/compiler/eval)
@@ -43,6 +44,10 @@ struct SceneInstanceFrame {
     eval::Scope* scope = nullptr; // owned by the `InstanceScopes` (or the caller's scope for 0)
     // The caller's callbacks for this instance: the prop (event) name -> the caller's handler id.
     std::map<std::string, std::string> callbacks;
+    // Issue #1196: for a callback whose handler reads the loop names of the list template the
+    // instance sits in, the values those names had when the instance was built (name, value).
+    // They are bound while the handler runs, because the loop scope is gone by then.
+    std::map<std::string, std::vector<std::pair<std::string, eval::Value>>> callback_captures{};
 };
 
 // Scene-side limits, matching the harness's snapshot bounds so a preview tree can never be larger

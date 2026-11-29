@@ -19,6 +19,7 @@ add_library(tessera_codegen STATIC
     src/emit_dynamic_plan_query.cpp
     src/emit_dynamic_plan_util.cpp
     src/emit_events.cpp
+    src/emit_handler_captures.cpp
     src/emit_call_prop.cpp
     # emit_expr.cpp is the expression switch; naming/literal spelling and the action emitter are
     # separate TUs (issue #327: the file was 578 lines, over the 500 hard limit).
@@ -1162,6 +1163,34 @@ if (TESSERA_BUILD_TESTS)
                     tessera_scene tessera_behavior)
                 target_compile_features(codegen_behavior_payload_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_behavior_payload COMMAND codegen_behavior_payload_tests)
+
+                # #1196: a callback prop of a per-item instance whose handler reads the loop item
+                # and index, end to end through a generated parent.
+                add_executable(codegen_list_callback_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_callback_emit.cpp)
+                target_include_directories(codegen_list_callback_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_list_callback_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_list_callback_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_list_callback)
+                add_custom_command(
+                    OUTPUT ${_tessera_list_callback_dir}/Picker.g.hpp
+                           ${_tessera_list_callback_dir}/Host.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_list_callback_dir}
+                    COMMAND codegen_list_callback_emit ${_tessera_list_callback_dir}
+                    DEPENDS codegen_list_callback_emit
+                    VERBATIM)
+                add_executable(codegen_list_callback_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_callback_tests.cpp
+                    ${_tessera_list_callback_dir}/Picker.g.hpp
+                    ${_tessera_list_callback_dir}/Host.g.hpp)
+                target_include_directories(codegen_list_callback_tests PRIVATE
+                    ${_tessera_list_callback_dir}
+                    ${_tessera_codegen_base_dev_dir}/list_callback)
+                target_link_libraries(codegen_list_callback_tests PRIVATE tessera_scene)
+                target_compile_features(codegen_list_callback_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_list_callback COMMAND codegen_list_callback_tests)
 
                 # #1067/#1069: the real library Range, controlled and uncontrolled, through a
                 # generated parent.
