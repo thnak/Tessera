@@ -38,9 +38,7 @@ export function Chip({
   children,
 }: ChipProps) {
   return (
-    <View
-      className={`tchip ${selected ? "tchip-on" : "tchip-off"} ${disabled ? "tchip-disabled" : "tchip-enabled"}`}
-    >
+    <View className={`tchip ${selected ? "tchip-on" : "tchip-off"} ${disabled ? "tchip-disabled" : "tchip-enabled"}`}>
       <View
         role="checkbox"
         tabIndex={0}
