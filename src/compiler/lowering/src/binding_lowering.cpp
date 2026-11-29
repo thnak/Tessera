@@ -300,9 +300,9 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
                 continue;
             }
             for (const jsx::HookParam& field : param.fields) {
-                ir::BehaviorArg arg;
-                arg.name = field.name;
                 if (field.kind == "handler") {
+                    ir::BehaviorArg callback_arg{};
+                    callback_arg.name = field.name;
                     // A callback is the last field and an omitted one is not written at all (the
                     // behavior reads no handler), so the positional arg list stays aligned.
                     const jsx::ObjectProperty* callback = nullptr;
@@ -315,14 +315,16 @@ void lower_behavior_hook(HookState& state, std::size_t index, LoweredHooks& out,
                     }
                     if (callback != nullptr &&
                         !lower_callback_option(state, field, *callback->value, out,
-                                               behavior.args.size(), arg)) {
+                                               behavior.args.size(), callback_arg)) {
                         return;
                     }
                     if (callback != nullptr) {
-                        behavior.args.push_back(std::move(arg));
+                        behavior.args.push_back(std::move(callback_arg));
                     }
                     continue;
                 }
+                ir::BehaviorArg arg{};
+                arg.name = field.name;
                 const jsx::ObjectProperty* written = nullptr;
                 if (info->options != nullptr) {
                     for (const jsx::ObjectProperty& property : info->options->properties) {
