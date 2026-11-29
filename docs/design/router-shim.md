@@ -111,7 +111,7 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `useOutletContext` (pending): a context from layout to screens.
+- `useOutletContext` (pending, #1136): a context from layout to screens.
 - A relative `<Route path>` at the top of `<Routes>` (react-router resolves it against the parent
   route); only absolute paths are accepted there.
 - Destructured arrow parameters (`({ isActive }) =>`) are not parsed, so the `NavLink` function is
