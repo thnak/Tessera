@@ -272,3 +272,27 @@ error is returned unchanged with the temp file removed. Every file-system failur
 `append-temp`, `write-header`, `flush-temp`, `replace`) leaves the old content and no `.tmp`.
 
 Tests: `tests/unit/appfw_storage_stream_tests.cpp`, including one case on the real file system.
+
+## 12. Persisting a zustand store (issue #1227)
+
+`tessera::appfw::Persist<Store>` (`include/tessera/appfw/persist.hpp`) saves a generated store through `Storage` and restores it, so the store the TSX declares is the store that is saved. Two lines of startup code, no hand-written serializer:
+
+```cpp
+tessera::appfw::Persist<tessera::store::PrefsStore> persist(storage, store, {.name = "prefs"});
+persist.load();  // once, before the first frame
+```
+
+The generated store (`emit_store.cpp`) supplies `kPersistVersion`, `persist_encode` and `persist_decode`: every scalar member (`int`, `float`, `bool`, `length`, `string`, `color`) as a `name<TAB>value` line (`persist_fields.hpp`). List, optional and record members are not persisted and keep their initial value. The format is tolerant: an unknown field is ignored and a missing or malformed one keeps the initial value, so adding a member needs no migration.
+
+| Behavior | Rule |
+| --- | --- |
+| Save | after each flush in which the state changed, one `Storage::save` (atomic replace on the I/O worker); several `set` calls in a tick are one save |
+| Start | saving begins once `load` completed (or could not be posted), so defaults never overwrite data still being read |
+| Restore | one `Observable::set`; not echoed back as a save |
+| Entry | `tessera-persist v<N>` then the body, inside Storage's envelope; `N` is the store version, independent of `StorageConfig::format_version` |
+| Older `N` | `Options::migrate(from, body)` returns the current body, or nothing (`MigrationFailed`, defaults kept); with no hook the body is decoded as is; the entry is rewritten once |
+| Newer `N` | `FutureVersion`, defaults kept, saving disabled for the run so an older build never overwrites newer data |
+| Missing, corrupt, foreign | `NotFound`, `Unreadable`, `BadEntry`: defaults kept, Storage records the diagnostic |
+| Destroyed mid-load | the late completion is dropped |
+
+Tests: `tests/unit/appfw_persist_tests.cpp` (adapter over a fake disk), `tests/unit/codegen_store_tsx_runtime_tests.cpp` (generated codec). The notes sample persists its `NotesUiStore` this way (`samples/notes/src/persistence.cpp`).

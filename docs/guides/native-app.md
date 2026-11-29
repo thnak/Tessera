@@ -11,7 +11,7 @@ pipeline: TSX, `tessera_codegen`, C++, the native window driver (Vulkan). No Was
 | Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink`, `VirtualList`, `TextInput`, `useHotkeys`, `useThemeState`, `t()` |
 | Services | `ui/services.json`, `src/notes_service.*` | a C++ service with observables (`items`, `current`, `count`), read by `useService` |
 | Store | `ui/store.tsx` | a zustand-shaped store for UI prefs (query, theme, language) |
-| Persistence | `src/persistence.*` | appfw `Storage` (atomic save/load on a worker) plus a `CompletionQueue` back to the UI thread |
+| Persistence | `src/persistence.*` | appfw `Storage` (atomic save/load on a worker) plus a `CompletionQueue` back to the UI thread; the store through `appfw::Persist` |
 | Composition root | `src/app_root.*`, `src/main.cpp` | router, locale, store and service wired into one frozen `ServiceContext`; window or `--capture` |
 | Tests | `tests/notes_tests.cpp` | `TestApp` (no window): flows, keyboard, search, theme, language, restart |
 | Goldens | `tests/golden/notes/` | three lavapipe captures, compared by `scripts/ci/notes_app_lane.py` |
@@ -31,7 +31,7 @@ cmake --build --preset dev
 2. Build the composition root once and hand its `ServiceContext` to the generated root.
 3. Declare each `useHotkeys` in the screen that uses it; the context and the accelerator dispatch reach every nested component. Guard by route in the service when a screen stays mounted.
 4. Let the host drive virtual lists: the window driver and `TestApp` realize the rows after layout (#1218), and a row can be a component (#1219).
-5. Persist through `Storage`; deliver results with the completion queue.
+5. Persist through `Storage`; deliver results with the completion queue; a store is `appfw::Persist<Store>`, catalogs are `appfw::LoadedMessages`.
 6. Test with `TestApp` and capture goldens from lavapipe only, never by hand.
 
 ## Gaps found while building it
@@ -47,8 +47,7 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | The setter of `useThemeState` cannot be called from a handler (the call is rejected with its reason; the sample switches the theme from the developer class) | [#1236](https://github.com/thnak/Tessera/issues/1236) |
 | Host boxes of components shrink-wrap (`display: contents` is hand-written), `<Routes>` takes no class, the generated-output list is kept by hand | [#1237](https://github.com/thnak/Tessera/issues/1237) |
 | No app runtime helper that owns the loop, the completion queue and the executor (the frame hook exists) | [#1238](https://github.com/thnak/Tessera/issues/1238) |
-| No runtime loader or generator for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
-| No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
+| Hand-kept `SupportedLocale` table duplicating `tessera.json` `i18n.locales` (the `locales/*.json` loader is `appfw::LoadedMessages`, #1226) | [#1234](https://github.com/thnak/Tessera/issues/1234) |
 | Library `TextField` string payload | [#1091](https://github.com/thnak/Tessera/issues/1091) |
 
 Fixed since: the window host and `TestApp` drive `VirtualList` (the generated `sync_virtual_lists()`
@@ -78,4 +77,4 @@ Fixed directly while building the sample:
 ## What a complete-app author still cannot do
 
 - Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240); a row is a component with an id callback, and the selection marker is a character.
-- Load a locale or persist a store without hand-written glue (#1226, #1227).
+- Declare the supported locales once, in `tessera.json` (#1234); loading catalogs and persisting a store need no glue (`LoadedMessages`, `Persist`).

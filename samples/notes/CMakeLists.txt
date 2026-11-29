@@ -107,7 +107,7 @@ add_custom_command(
 
 # The app, as a library of its own so the TestApp tests link exactly what the window links.
 add_library(notes_core STATIC
-    src/notes_service.cpp src/persistence.cpp src/catalog.cpp src/app_root.cpp
+    src/notes_service.cpp src/persistence.cpp src/app_root.cpp
     ${GENERATED_SOURCES})
 add_executable(notes src/main.cpp)
 target_link_libraries(notes PRIVATE notes_core)

@@ -26,6 +26,7 @@ int run_relayout_tests();
 int run_layout_tests();
 int run_format_tests();
 int run_data_tests();
+int run_json_tests();
 
 } // namespace i18n_test
 
@@ -37,6 +38,8 @@ int main() {
     const int layout = i18n_test::run_layout_tests();
     const int format = i18n_test::run_format_tests();
     const int data = i18n_test::run_data_tests();
+    const int json = i18n_test::run_json_tests();
+    (void)json;
     (void)data;
     (void)locale;
     (void)catalog;

@@ -10,8 +10,8 @@
 #pragma once
 
 #include "NotesUiStore.store.hpp"
-#include "catalog.hpp"
 #include "notes_service.hpp"
+#include "tessera/appfw/i18n_catalog_json.hpp"
 #include "tessera/appfw/i18n_service.hpp"
 #include "tessera/appfw/navigation_route.hpp"
 #include "tessera/appfw/navigation_stack.hpp"
@@ -97,7 +97,7 @@ class AppRoot {
   private:
     AppRoot() = default;
 
-    LoadedCatalog catalog_;
+    tessera::appfw::LoadedMessages catalog_;
     std::unique_ptr<tessera::appfw::RouteTable> table_;
     std::unique_ptr<tessera::appfw::NavController> controller_;
     std::unique_ptr<tessera::appfw::NavRouterService> nav_router_;

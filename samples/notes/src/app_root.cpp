@@ -57,8 +57,9 @@ AppRoot::create(tessera::ui::UpdateScheduler& scheduler, const AppRootConfig& co
         if (text.empty()) {
             return std::unexpected("cannot read the catalog " + path);
         }
-        if (auto added = add_catalog(root->catalog_, locale.tag, text); !added) {
-            return std::unexpected(path + ": " + added.error());
+        if (auto added = root->catalog_.add_json(locale.tag, text); !added) {
+            return std::unexpected(path + ": " + added.error().message + " (offset " +
+                                   std::to_string(added.error().offset) + ")");
         }
     }
     LocaleTableConfig table_config;
@@ -70,7 +71,7 @@ AppRoot::create(tessera::ui::UpdateScheduler& scheduler, const AppRootConfig& co
         return std::unexpected("the locale table is invalid");
     }
     MessageCatalogConfig catalog_config;
-    catalog_config.messages = root->catalog_.entries;
+    catalog_config.messages = root->catalog_.entries();
     catalog_config.default_locale = "en";
     auto catalog = MessageCatalog::create(catalog_config, *locales);
     if (!catalog) {
