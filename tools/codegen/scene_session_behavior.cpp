@@ -12,6 +12,8 @@
 
 #include "scene_build.hpp"
 #include "scene_session.hpp"
+#include "scene_session_slots.hpp"
+#include "tessera/ui/input/key_bindings.hpp"
 
 #include <cstdint>
 #include <string>
@@ -27,8 +29,8 @@ namespace ui = tessera::ui;
 constexpr double kEventStepSeconds = 1.0 / 60.0;
 
 // One evaluated option value, from the evaluator's own `Value`. A callback arg is handled by the
-// caller (the preview does not resolve handler ids to thunks yet); this covers the three value
-// kinds the manifest declares.
+// caller (it becomes a handler id into the slot's table); this covers the three value kinds the
+// manifest declares.
 ui::behavior::ArgValue to_arg_value(const eval::Value& resolved) {
     ui::behavior::ArgValue value;
     if (const bool* boolean = resolved.as_bool()) {
@@ -44,8 +46,8 @@ ui::behavior::ArgValue to_arg_value(const eval::Value& resolved) {
         value.number = static_cast<double>(*integer);
     } else if (const std::string* text = resolved.as_string()) {
         value.kind = ui::behavior::ArgValue::Kind::String;
-        // The string lives in the evaluator's own storage for a literal, or in the scope for a
-        // state cell; either way it outlives this call, so the view is safe to keep.
+        // A view of the evaluated value, which is a temporary: the caller re-points it at storage
+        // the slot owns before the view is kept.
         value.text = *text;
     }
     return value;
@@ -80,10 +82,9 @@ void PreviewSession::attach_behaviors(const SceneBuildResult& built) {
         // pointer move.
         for (const ir::BehaviorArg& arg : behavior.args) {
             if (!arg.handler.empty()) {
-                ui::behavior::ArgValue value;
-                value.kind = ui::behavior::ArgValue::Kind::Handler;
-                value.handler = 0; // the preview does not resolve handler ids to thunks yet
-                slot.args.push_back(value);
+                slot.handlers.push_back(arg.handler);
+                slot.args.push_back(ui::behavior::make_handler_arg(
+                    static_cast<std::uint32_t>(slot.handlers.size())));
                 continue;
             }
             const std::expected<eval::Value, eval::EvalError> evaluated =
@@ -94,7 +95,12 @@ void PreviewSession::attach_behaviors(const SceneBuildResult& built) {
                 slot.args.push_back(ui::behavior::ArgValue{});
                 continue;
             }
-            slot.args.push_back(to_arg_value(*evaluated));
+            ui::behavior::ArgValue value = to_arg_value(*evaluated);
+            if (const std::string* text = evaluated->as_string()) {
+                slot.option_text.push_back(std::make_unique<std::string>(*text));
+                value.text = *slot.option_text.back();
+            }
+            slot.args.push_back(value);
         }
         behaviors_.push_back(std::move(slot));
     }
@@ -110,7 +116,13 @@ void PreviewSession::attach_behaviors(const SceneBuildResult& built) {
         }
         const ui::behavior::Targets targets{nodes};
         const ui::behavior::ArgsView args{slot.args};
-        if (!slot.instance.attach(slot.name, targets, ui::behavior::Services{&router_}, args)) {
+        // A behavior with no target (`useHotkeys`: its scope is the window) takes the untargeted
+        // attach, which `attach` refuses on purpose for a behavior whose targets did not resolve.
+        const ui::behavior::Services services{&router_};
+        const bool attached = slot.target_nodes.empty()
+                                  ? slot.instance.attach_untargeted(slot.name, services, args)
+                                  : slot.instance.attach(slot.name, targets, services, args);
+        if (!attached) {
             behavior_errors_.push_back("behavior `" + slot.name +
                                        "` did not attach: its targets are not all present, or the "
                                        "registry has no such behavior");
@@ -204,6 +216,26 @@ void PreviewSession::refresh_behaviors() {
             continue;
         }
         slot.instance.refresh(ui::behavior::ArgsView{slot.args});
+    }
+}
+
+void PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
+    if (fired == ui::kInvalidBindingId) {
+        return;
+    }
+    for (const BehaviorSlot& slot : behaviors_) {
+        const std::uint32_t id = slot.instance.handler_for_binding(fired);
+        if (id == 0 || id > slot.handlers.size()) {
+            continue;
+        }
+        const std::string& handler_id = slot.handlers[id - 1];
+        const std::vector<ir::Param>* params = nullptr;
+        const std::vector<ir::Action>* actions = nullptr;
+        (void)resolve_body(module_, component_, handler_id, params, actions);
+        // A payload-taking handler needs a record the evaluator cannot build (the same limit as a
+        // scene event), and a behavior callback carries no payload: reported as not run.
+        run_handler(handler_id, params != nullptr && !params->empty() ? nullptr : actions, 0);
+        return;
     }
 }
 

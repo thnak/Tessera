@@ -2170,6 +2170,24 @@ if (TESSERA_BUILD_TESTS)
         add_test(NAME codegen_behaviors_runtime COMMAND codegen_behaviors_runtime_tests)
     endif ()
 
+    # Issue #1145: a behavior callback option reaches the developer class through the base's
+    # dispatch_behavior_accelerator.
+    if (EXISTS ${_tessera_codegen_golden_dir}/Saver.g.hpp)
+        add_executable(codegen_behavior_callback_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_behavior_callback_runtime_tests.cpp)
+
+        target_include_directories(codegen_behavior_callback_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/saver)
+        target_link_libraries(codegen_behavior_callback_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior)
+        target_compile_features(codegen_behavior_callback_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME codegen_behavior_callback_runtime
+                 COMMAND codegen_behavior_callback_runtime_tests)
+    endif ()
+
     # ADR-040 (#218): the developer classes in tests/unit/codegen_base/fixtures over the committed
     # bases, generated from the hand-built IR in codegen_size_change_tests.
     if (EXISTS ${_tessera_codegen_golden_dir}/Watcher.g.hpp AND EXISTS

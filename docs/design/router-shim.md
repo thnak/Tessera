@@ -111,9 +111,8 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `useOutletContext` (pending, #1136): a context from layout to screens.
-- A relative `<Route path>` at the top of `<Routes>` (react-router resolves it against the parent
-  route); only absolute paths are accepted there.
+- `useOutletContext` (pending, #1136): a context from layout to screens. A relative top-level
+  `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
 - `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an
   accessibility-tree effect first.
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.

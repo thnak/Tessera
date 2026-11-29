@@ -66,8 +66,9 @@ private:
     }
 
     // The full table pattern of a route written with `path` under `prefix` ("" at the top), or
-    // empty when the form has none: a top-level path is absolute; a nested one is relative to the
-    // parent, or absolute and under it, as react-router allows.
+    // empty when the form has none: a path is absolute, or relative to the parent route, as
+    // react-router allows. At the top there is no parent route (the app root's `Routes` is the
+    // outermost), so a relative path resolves against `/`; a `.` or `..` segment does not.
     static std::string full_pattern(const std::string& prefix, const std::string& path) {
         if (path.empty() || path == "*" || path.find('*') != std::string::npos) {
             return {};
@@ -78,7 +79,7 @@ private:
             return under ? path : std::string();
         }
         if (prefix.empty()) {
-            return {};
+            return path.front() == '.' ? std::string() : "/" + path;
         }
         return (prefix == "/" ? std::string() : prefix) + "/" + path;
     }
@@ -133,7 +134,8 @@ private:
                 sink_.error(kForm,
                             nested ? "a nested `Route` path is relative to its parent, or "
                                      "absolute and under it"
-                                   : "`Route` takes `path` as a static absolute pattern",
+                                   : "`Route` takes `path` as a static pattern without a wildcard "
+                                     "or a `.`/`..` segment",
                             route.tag_span,
                             "write path=\"/orders/:id\", the pattern the app root's RouteTable "
                             "declares; there is no catch-all, an unknown path is refused by the "

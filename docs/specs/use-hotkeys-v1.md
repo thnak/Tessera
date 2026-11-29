@@ -27,6 +27,7 @@ there is nothing to attach it to. The options object is required because `chords
 | `chords` | `string` | required | a comma-separated chord list |
 | `allowInTextInput` | `boolean` | `false` | whether a chord fires while a text field has focus |
 | `repeat` | `boolean` | `false` | whether auto-repeat fires the chord more than once |
+| `onTrigger` | handler | none | the handler id the owner runs when a chord fires (rule 13); not yet writable from TSX, see section 8 |
 
 A chord is `[modifier+]*key`. A modifier is `ctrl` (or `control`), `alt`, `shift`, `meta` (or `cmd`,
 `super`). A key is a single letter or digit, or a name from `key_code.hpp` without its `k` prefix
@@ -71,6 +72,12 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
 12. **A text field suppresses a chord unless `allowInTextInput` is set.** While the focused node is a
     `TextInput` or `TextArea`, the behavior registers nothing and reports `registered = false`; with
     the option set it registers normally.
+13. **A fired binding maps to the `onTrigger` handler id.** `Instance::handler_for_binding(fired)` returns
+    the id of the one callback every chord of the hook shares, and 0 for a binding the behavior does not
+    own, for `kInvalidBindingId`, and for a build without the option. The generated base
+    (`dispatch_behavior_accelerator(fired)`, emitted only when a behavior has a callback option) and the
+    preview session (`PreviewSession::dispatch`) both resolve the id and run the IR handler, so the
+    preview and the generated base agree.
 
 ## 5. Accessibility
 
@@ -109,10 +116,15 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
 | 10 | `test_destructor_removes` |
 | 11 | `test_chord_fires` (the binding is a marker; the router reports the id) |
 | 12 | `test_text_input_suppresses_by_default` |
+| 13 | `test_fired_binding_maps_to_handler`; `test_callback_option` (`codegen_behaviors`) and `codegen_behavior_callback_runtime`; `test_accelerator_runs_the_callback` (`scene_behavior`) |
 
 ## 8. What this hook does not do
 
-- It does not run the handler: the generated base does, from the fired id (rule 11).
+- It does not run the handler: the generated base does, from the fired id (rules 11 and 13).
+- `onTrigger` has no manifest field yet, so TSX cannot write it: the IR carries a callback arg (`handler`
+  on `BehaviorArg`) and both consumers run it, but the analyzer does not yet type-check a callback
+  option or lower it into one. A callback payload is not carried either: only a payload-free handler
+  is accepted, and codegen rejects one that takes a record.
 - It does not implement scopes beyond the window. "Most specific scope wins" needs a scope stack the
   engine does not have; a component that needs it registers a chord and checks its own state.
 - It does not report conflicts between two components' chords. The registry's rule is "first

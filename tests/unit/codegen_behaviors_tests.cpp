@@ -229,8 +229,8 @@ void write_file(const std::string& path, const std::string& contents) {
 // The committed golden of the generated base. It is what proves the emitted C++ is real code and
 // not merely a string a test greps: `codegen_behaviors_runtime_tests` compiles this header and
 // drives the attach/refresh/detach triple through a real scene.
-void test_golden(bool update) {
-    const auto result = codegen::generate(make_module());
+void test_golden_module(const ir::IrModule& module, bool update) {
+    const auto result = codegen::generate(module);
     check(result.has_value(), "the behavior golden sample generates");
     if (!result) {
         return;
@@ -266,6 +266,77 @@ void test_determinism() {
           "two runs are byte-identical");
 }
 
+// A callback option is passed as a 1-based handler id, and the base gains the accelerator seam that
+// maps a fired binding back to the handler (issue #1145).
+ir::IrModule make_callback_module() {
+    ir::IrModule module;
+    module.name = "saver";
+    ir::Component component;
+    component.id = "comp::Saver";
+    component.component_id = "83";
+    component.name = "Saver";
+    component.source = span(0, 1);
+    ir::Binding binding;
+    binding.id = "bind::save";
+    binding.component = component.id;
+    binding.kind = ir::BindingKind::Event;
+    binding.region = "on_save";
+    binding.source = span(5, 4);
+    module.bindings.push_back(std::move(binding));
+    ir::Behavior behavior;
+    behavior.id = "beh::keys";
+    behavior.hook = "useHotkeys";
+    behavior.behavior = "hotkeys";
+    behavior.outputs.push_back(ir::BehaviorOutput{"registered", "bool"});
+    ir::BehaviorArg chords;
+    chords.name = "chords";
+    chords.expr = std::move(*ir::make_literal(std::string("ctrl+s")));
+    behavior.args.push_back(std::move(chords));
+    // Every manifest field in manifest order, as the lowering writes them: an option is read by
+    // its position, so the callback must come fourth.
+    for (const char* name : {"allowInTextInput", "repeat"}) {
+        ir::BehaviorArg flag;
+        flag.name = name;
+        flag.expr = std::move(*ir::make_literal(false));
+        behavior.args.push_back(std::move(flag));
+    }
+    ir::BehaviorArg callback;
+    callback.name = "onTrigger";
+    callback.handler = "bind::save";
+    behavior.args.push_back(std::move(callback));
+    behavior.source = span(30, 40);
+    component.behaviors.push_back(std::move(behavior));
+    component.root = node_of(ir::NodeKind::View, "node::1", "901", 50);
+    module.components.push_back(std::move(component));
+    return module;
+}
+
+void test_callback_option() {
+    const auto result = codegen::generate(make_callback_module());
+    check(result.has_value(), "the callback fixture generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string header = file_text(*result, "Saver.g.hpp");
+    check(contains(header, "make_handler_arg(1)"), "the callback option carries handler id 1");
+    check(!contains(header, "make_handler_arg(0)"), "no inert handler id 0 is emitted");
+    check(contains(header, "bool dispatch_behavior_accelerator(std::uint32_t fired);"),
+          "the accelerator seam is declared");
+    check(contains(header, "beh_keys_.handler_for_binding(fired)"),
+          "the behavior maps the fired binding to its handler id");
+    check(contains(header, "case 1:") && contains(header, "this->on_save(tessera::ui::Event{});"),
+          "the handler id runs the developer-owned binding");
+    const auto plain = codegen::generate(make_module());
+    check(plain.has_value() &&
+              !contains(file_text(*plain, "Pressable.g.hpp"), "dispatch_behavior_accelerator"),
+          "a component with no callback option gets no accelerator seam");
+}
+
+void test_golden(bool update) {
+    test_golden_module(make_module(), update);
+    test_golden_module(make_callback_module(), update);
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -274,6 +345,7 @@ int main(int argc, char** argv) {
     test_generated_surface();
     test_merged_ref_assignment();
     test_no_surface_without_a_hook();
+    test_callback_option();
     test_golden(update);
     test_determinism();
     if (failures != 0) {

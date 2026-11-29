@@ -381,6 +381,12 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("void refresh_behaviors();");
         writer.line("// Detach every behavior in reverse declaration order. Idempotent.");
         writer.line("void detach_behaviors();");
+        if (has_behavior_callbacks(component)) {
+            writer.line("// Run the callback option bound to a fired accelerator binding (pass");
+            writer.line("// InputDispatchResult::accelerator_fired after a dispatch). True when a");
+            writer.line("// handler ran.");
+            writer.line("bool dispatch_behavior_accelerator(std::uint32_t fired);");
+        }
     }
     writer.line("");
     writer.line("// Recompute interpolated values; marks Paint|Render only when a value changed.");

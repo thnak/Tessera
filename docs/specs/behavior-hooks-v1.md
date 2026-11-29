@@ -235,7 +235,9 @@ The router is the only service a behavior needs: it owns the scene's `FocusManag
 sees a window handle (ADR-020).
 
 Callback options are emitted as the thunks `bind::` handlers use, so a callback needs no new
-mechanism. A value option is evaluated once at attach, not per pointer move: a behavior's options are
+mechanism: the option is a 1-based handler id, and a component with a callback option also gets
+`dispatch_behavior_accelerator(fired)`, which asks each behavior `handler_for_binding(fired)` and runs the
+handler in a switch (the owner passes `InputDispatchResult::accelerator_fired` after a dispatch). A value option is evaluated once at attach, not per pointer move: a behavior's options are
 component state, and the scene-driven `refresh` trigger is what covers interaction state.
 
 ## 10. Preview
@@ -257,9 +259,12 @@ would reset the router and drop the press), so an expression that paints `presse
 value from the next rebuild, not during the press; `hovered` and `focused` follow live.
 `scene_behavior` pins the hovered case.
 
-Two gaps the preview still has, stated so a user is not misled: a callback arg is recorded by handler
-id and passed as 0, so a behavior that invokes a callback is wired but inert there; and a behavior
-the registry lacks is reported in the session's error list rather than failing the build, because the
+A callback arg is passed as a 1-based handler id into a per-behavior table (the generated base numbers the
+component's callback args the same way), and a fired accelerator binding is mapped back through
+`Instance::handler_for_binding` to run the IR handler in `PreviewSession::dispatch`
+([`use-hotkeys-v1.md`](use-hotkeys-v1.md) rule 13). A behavior with no target attaches through
+`attach_untargeted` in the preview too. One gap the preview still has, stated so a user is not
+misled: a behavior the registry lacks is reported in the session's error list rather than failing the build, because the
 manifest test is what catches that before a user runs anything.
 
 ## 11. Versioning
