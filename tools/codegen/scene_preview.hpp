@@ -49,6 +49,10 @@ struct ScenePreviewOptions {
     // which does not read `file` or either stylesheet field.
     std::string_view stylesheet;
     std::string_view stylesheet_file = "ui/Preview.css";
+    // The project's theme asset text and the active theme id (#1193), the single-file spelling of
+    // ProjectInput::theme_asset. Empty means no theme asset.
+    std::string_view theme_asset;
+    std::string_view theme_id;
 };
 
 // Evaluates `text` as the single file `options.file` and returns the canonical UiSnapshot document

@@ -41,6 +41,15 @@ struct ProjectInput {
     // The default locale tag the catalog is written in; its language selects the plural rules.
     // Empty means `en`.
     std::string_view catalog_locale{};
+    // The text of the project's theme asset (assets.theme of tessera.json, stylesheet-v1 section
+    // 9.1) and the id of the active theme, or empty when it has none (#1193). With it the scene
+    // snapshot resolves var(--token) as the canvas and a native build do. An asset that does not
+    // parse is ignored here (the canvas reports the refusal); the id falls back to the asset's
+    // start theme when it names none. It is NOT part of OwnedProject: the canvas session applies a
+    // theme edit in place (#1182) rather than re-evaluating, so the theme is not evaluation
+    // identity.
+    std::string_view theme_asset{};
+    std::string_view theme_id{};
 };
 
 // A stylesheet the entry reaches, with the bytes it was given. `path` is canonical, so a diagnostic

@@ -105,7 +105,9 @@ PreparedScene prepare_scene(std::string_view text, const ScenePreviewOptions& op
                                                 : options.file);
     const std::array<ProjectFile, 1> sources{{{file, text}}};
     const std::array<ProjectFile, 1> sheets{{{options.stylesheet_file, options.stylesheet}}};
-    const ProjectInput project{sources, sheets, file};
+    ProjectInput project{sources, sheets, file};
+    project.theme_asset = options.theme_asset;
+    project.theme_id = options.theme_id;
     return prepare_scene(project, options, component, measurer);
 }
 
@@ -153,6 +155,7 @@ PreparedScene prepare_scene(const ProjectInput& project, const ScenePreviewOptio
     const ui::style::MediaContext media =
         preview_media_context(options.width, options.height, options.dpi_scale, options.posture);
     PreviewSheets prepared = prepare_preview_sheets(evaluated->sheets);
+    apply_project_theme(prepared.prepared, project);
     // The device the document is laid out at, safe area included, answers `env()` too (ADR-074).
     SceneMetrics environment_metrics;
     environment_metrics.width = options.width;

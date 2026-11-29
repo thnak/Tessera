@@ -151,6 +151,12 @@ export interface CanvasSessionOptions {
   commit?: CommitBridge;
   /** Where Undo/Redo learns about this session's override stack (issue #585, rule D3). */
   editing?: OverrideDomainHost;
+  /**
+   * Told when the theme asset's refusal changes (#1192): the asset path and the parser's message when the
+   * module refused the text and kept the previous theme, `null` once an asset parses (or none is handed over).
+   * The page shows it in the Theme panel and the Problems panel.
+   */
+  onThemeRefusal?: (refusal: { path: string; message: string } | null) => void;
 }
 
 export interface CanvasSession extends ViewSession {
@@ -366,11 +372,14 @@ export function createCanvasSession(options: CanvasSessionOptions): CanvasSessio
     if (report === null) {
       return false;
     }
-    const refusal = report.accepted ? "" : report.error;
-    if (refusal !== "" && refusal !== themeRefusal) {
-      console.warn(`the theme asset was not applied (the previous theme stays): ${refusal}`);
+    const refusal = report.accepted ? "" : report.error === "" ? "the theme asset did not parse" : report.error;
+    if (refusal !== themeRefusal) {
+      if (refusal !== "") {
+        console.warn(`the theme asset was not applied (the previous theme stays): ${refusal}`);
+      }
+      themeRefusal = refusal;
+      options.onThemeRefusal?.(refusal === "" || theme === null ? null : { path: theme.path, message: refusal });
     }
-    themeRefusal = refusal;
     return report.changed;
   }
 

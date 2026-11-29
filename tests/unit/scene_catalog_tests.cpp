@@ -134,6 +134,9 @@ void test_the_key_check_applies_in_the_designer_diagnostics() {
     const std::string document = cli::diagnose_project(project.input(partial));
     expect(!contains(document, "\"diagnostics\": []"), "an unknown key is reported: " + document);
     expect(contains(document, "orders.count"), "the unknown key is named: " + document);
+    // The expansion's own record (#1194): its code and a position, not the walk's generic line.
+    expect(contains(document, "\"code\": \"TESSERA_"), "the record has a code: " + document);
+    expect(!contains(document, "does not analyse"), "not the generic walk failure: " + document);
     // No catalog: only the literal check applies, as in a build with no catalog input.
     expect(contains(cli::diagnose_project(project.input({})), "\"diagnostics\": []"),
            "no catalog means no key check");
@@ -144,6 +147,18 @@ void test_a_catalog_that_is_not_json_is_reported() {
     const std::string document = cli::diagnose_project(project.input("{nope"));
     expect(contains(document, "catalog"), "the catalog is named: " + document);
     expect(!contains(document, "\"diagnostics\": []"), "it is an error: " + document);
+}
+
+void test_the_stage_carries_the_theme_asset() {
+    cli::ProjectStage stage;
+    stage.begin();
+    stage.set_theme("{\"themes\":{}}", "dark");
+    const cli::ProjectInput staged = stage.input();
+    expect(staged.theme_asset == "{\"themes\":{}}" && staged.theme_id == "dark",
+           "the stage hands the theme asset over (#1193)");
+    stage.begin();
+    expect(stage.input().theme_asset.empty() && stage.input().theme_id.empty(),
+           "begin() forgets it");
 }
 
 void test_the_stage_carries_the_catalog() {
@@ -171,5 +186,6 @@ int main() {
     test_the_key_check_applies_in_the_designer_diagnostics();
     test_a_catalog_that_is_not_json_is_reported();
     test_the_stage_carries_the_catalog();
+    test_the_stage_carries_the_theme_asset();
     return g_failures == 0 ? 0 : 1;
 }
