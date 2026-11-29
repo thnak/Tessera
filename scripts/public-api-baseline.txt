@@ -4183,7 +4183,10 @@ component packages/tessera-ui/Chip.tsx Chip
 prop packages/tessera-ui/Chip.tsx Chip.children
 prop packages/tessera-ui/Chip.tsx Chip.disabled
 prop packages/tessera-ui/Chip.tsx Chip.label
+prop packages/tessera-ui/Chip.tsx Chip.onRemove
 prop packages/tessera-ui/Chip.tsx Chip.onToggle
+prop packages/tessera-ui/Chip.tsx Chip.removable
+prop packages/tessera-ui/Chip.tsx Chip.removeLabel
 prop packages/tessera-ui/Chip.tsx Chip.selected
 
 component packages/tessera-ui/Details.tsx Details
