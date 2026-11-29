@@ -3369,6 +3369,7 @@ struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::InlineStyleDeclar
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::PaintData
 struct include/tessera/ui/scene/node_metadata.hpp tessera::ui::StyleWrite
 alias include/tessera/ui/scene/node_metadata.hpp tessera::ui::BoundEventHandler
+constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaHrefBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaNameBytes
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaPairs
 constant include/tessera/ui/scene/node_metadata.hpp tessera::ui::kMaxAriaValueBytes

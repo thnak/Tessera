@@ -209,7 +209,7 @@ inline constexpr AliasValue kAnchorRelValues[] = {
 };
 
 inline constexpr AliasAttr kAnchorAttrs[] = {
-    {"href", AliasAttrKind::Rename, "aria-href", "", {}, "a static string of at most 128 bytes"},
+    {"href", AliasAttrKind::Rename, "aria-href", "", {}, "a static string of at most 2048 bytes"},
     {"target", AliasAttrKind::ValueMap, "",
      "an external URL always opens through the shell service", rows(kAnchorTargetValues),
      "must be a string literal"},

@@ -45,12 +45,12 @@ against it.
 | `p` | `Text` | `role="paragraph"` | mapped | the role lets the user-agent sheet give it a margin ([`ua-audit.md`](../../reference/ua-audit.md)) |
 | `li` | `View` | `role="listitem"` | mapped | Draws the inherited `list-style-type` marker outside its box, or inside the first line of its first `Text` for `list-style-position: inside` ([`list-style-inside.md`](../../design/list-style-inside.md)); numbered by position among the list's items, moved by `ol start`/`reversed` and reset by `value` (section 3.7) |
 | `span`, `figcaption` | `Text` | - | mapped | As a child of `Text`, `span` is an inline span ([`elements-basic.md`](elements-basic.md) section 2.1) |
-| `label` | `Text` | - | mapped | `htmlFor` (a string or an expression) becomes `aria-for`: a click focuses the control with that `id` and activates it (section 3.5). As an inline span `htmlFor` is `TESSERA_JSX_SPAN_ATTRIBUTE` until spans have an activation target |
+| `label` | `Text` | - | mapped | `htmlFor` (a string or an expression) becomes `aria-for`: a click focuses the control with that `id` and activates it (section 3.5). As an inline span it forwards the same way (section 3.5) |
 | `b`, `strong` | `Text` | `style.font-weight: 700` | mapped | Inline span inside `Text`; the injected weight is a default, not a wrapper style |
 | `i`, `em` | `Text` | `style.font-style: italic` | mapped | Inline span inside `Text`; default style as for `b` |
 | `code` | `Text` | `style.font-family: monospace` | mapped | Inline span inside `Text`; the V1 text stack paints one app face, so the family is recorded but changes no metrics (no font selection yet) |
 | `h1`, `h2`, `h3`, `h4`, `h5`, `h6` | `Text` | `role="heading"`, `aria-level="1"`-`"6"` | mapped | The level is `aria-level`; the user-agent sheet sizes it ([ua-audit.md](../../reference/ua-audit.md)); not an inline span |
-| `a` | `Text` | `role="link"` | mapped | `href` is an absolute route path or a URL (section 3.5). As a child of `Text` it is an inline span: `onClick` works, `href` is not supported there yet |
+| `a` | `Text` | `role="link"` | mapped | `href` is an absolute route path or a URL (section 3.5). As a child of `Text` it is an inline span: `onClick` and a static `href` work (section 3.5) |
 | `button` | `Button` | - | mapped | `type` rule in section 3.1 |
 | `input` | `TextInput` | by `type` | mapped | Section 3.2; `type="checkbox"`, `"radio"` and `"range"` lower onto library components (section 3.8) |
 | `textarea` | `TextArea` | - | mapped | Section 3.3 |
@@ -145,7 +145,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 
 | Attribute | Result |
 |---|---|
-| `href` | a non-empty string literal of at most 128 bytes (a longer one would be truncated by the aria pair, so it is `TESSERA_IR_UNSUPPORTED`), renamed `aria-href`. The node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
+| `href` | a non-empty string literal of at most 2048 bytes (`kMaxShellUrlBytes`; the `aria-href` pair is the one aria value with that cap, every other pair keeps 128, and a longer href is `TESSERA_IR_UNSUPPORTED`, never truncated), renamed `aria-href`. A node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
 | `target` | `"_self"` and `"_blank"` are accepted and dropped (an external URL always opens through the shell service); any other value is `HTML_ATTR` |
 | `rel` | `noopener`, `noreferrer`, `noopener noreferrer`, `nofollow`, `external` are accepted and dropped; any other value is `HTML_ATTR` |
 | `download` | `HTML_ATTR` |
@@ -170,8 +170,10 @@ accessibility click source; a text field only takes focus. A missing id or a lab
 nothing, and a forwarded click never forwards again.
 
 As a child of `Text`, `a` is an inline span: the injected `role="link"` plus `onClick` make the run a
-clickable, accessible link. `href` and `htmlFor` on a span are `TESSERA_JSX_SPAN_ATTRIBUTE`: a span is not a
-node, so it has no activation target (tracked in the follow-up issue linked from #542).
+clickable, accessible link. `href` and `htmlFor` on a span are accepted: a span is a child scene node with its own run bounds, so a click on the run
+resolves to it and the default action walks up from there. `href` becomes `aria-href` without a Tab stop (a span has
+no focus order, so a keyboard user reaches the link through the accessibility click, not Tab), and `htmlFor` forwards to
+the control as on a node. A dynamic `href={url}` stays refused (tracked in the dynamic-href follow-up).
 
 ### 3.6 Inline spans (`span`, `b`, `strong`, `i`, `em`, `code`, `a`, `u`, `s`, `small`, `mark`, `kbd`, `sub`, `sup`, `abbr`, `cite`, `q`, `br` inside `Text`)
 
