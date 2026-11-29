@@ -79,7 +79,7 @@ is not an add-on and is skipped; a package without a manifest is never read.
 | Code | When |
 |---|---|
 | `TESSERA_PACKAGE_MANIFEST` | Not JSON or not an object, lacks a string `name` or an `X.Y.Z` `version`, names another package than `tessera.json` maps |
-| `TESSERA_PACKAGE_REQUIRES` | `requires` is not an object, has an unknown key, or a range is not a string `X.Y.Z` or `^X.Y.Z` |
+| `TESSERA_PACKAGE_REQUIRES` | `requires` is not an object, has an unknown key, or a range is not a string `X.Y.Z` or `^X.Y.Z`; or `requires.tessera` / `requires.extensionApi` is not satisfied by the compiler / Extension API version (`include/tessera/extension/version.hpp`). The unmet check runs per add-on right after the name check and before the contribution paths, so the message names the package, the key, the range and the actual version |
 | `TESSERA_PACKAGE_CONTRIBUTION_KIND` | A `contributes` key is not a contribution kind |
 | `TESSERA_PACKAGE_CONTRIBUTION_TYPE` | `contributes` is not an object; a list kind is not an array; a single-file kind is not a string; an entry is not a string |
 | `TESSERA_PACKAGE_PATH` | A path breaks the rules above |
@@ -152,7 +152,7 @@ reads what it accepted.
 | Piece | State |
 |---|---|
 | Parse and validate the fields above (`tools/codegen/add_on_manifest.*`, `add_on_load.*`) | Landed (slice 1); the typed result is `LoadedAddOn` |
-| `requires` ranges compared with the compiler and Extension API versions | Not yet: the grammar is checked; the comparison needs the `kExtensionApiVersion*` header (slice 5) |
+| `requires` ranges compared with the compiler and Extension API versions; `kExtensionApiVersion*` header; the `extension` marker in the public-API gate | Landed (slice 5) |
 | Merge services and elements into the registries; id collisions; the reserved `tessera.*` namespace; `services.d.ts` and `elements.d.ts` across packages (`add_on_merge.*`, `elements_manifest.*`) | Landed (slice 3) |
 | Stylesheets, assets, shaders; native sources; the generated headers and `cmake/TesseraAddOns.cmake` (`add_on_resources.cpp`, `add_on_shaders.cpp`, `add_on_emit.cpp`) | Landed (slice 4) |
 | Custom-element pipelines naming an add-on shader id | Not yet (custom-element compiler slice) |

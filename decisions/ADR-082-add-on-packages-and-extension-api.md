@@ -304,6 +304,6 @@ Sources: [How to Create Qt Plugins](https://doc.qt.io/qt-6/plugins-howto.html),
   `cmake/TesseraAddOns.cmake`), tested end to end by a fixture add-on.
 - Write `docs/specs/add-on-manifest-v1.md` (manifest, merge rules, diagnostics) and
   `docs/specs/extension-api-v1.md` (surface, version, conformance) once this ADR is Accepted.
-- Add `kExtensionApiVersion*` and a first conformance fixture (one add-on carrying an element, a
+- `kExtensionApiVersion*` landed (slice 5, `include/tessera/extension/version.hpp`, the `extension` marker in the public-API gate). Still open: a first conformance fixture (one add-on carrying an element, a
   service and a stylesheet) as the vertical slice.
 - Track the runtime spike and each open question as GitHub issues.

@@ -361,6 +361,26 @@ class RatchetTests(unittest.TestCase):
         self.assertEqual(self.run_gate("--update").returncode, 0)
         self.assertEqual(self.run_gate("--check").returncode, 0)
 
+    def test_extension_marker_is_recorded_and_dropping_it_is_a_removal(self) -> None:
+        path = self.repo / "include" / "tessera" / "ui" / "node.hpp"
+        original = path.read_text(encoding="utf-8")
+        path.write_text(original.replace("#pragma once", "#pragma once\n// tessera: extension"),
+                        encoding="utf-8")
+        failing = self.run_gate("--check")
+        self.assertEqual(failing.returncode, 1, failing.stdout)
+        self.assertIn("extension include/tessera/ui/node.hpp", failing.stdout)
+        self.assertEqual(self.run_gate("--update").returncode, 0)
+        self.assertIn("extension include/tessera/ui/node.hpp\n", self.baseline())
+        path.write_text(original, encoding="utf-8")
+        dropped = self.run_gate("--update")
+        self.assertEqual(dropped.returncode, 1, dropped.stdout + dropped.stderr)
+        self.assertIn("extension include/tessera/ui/node.hpp", dropped.stderr)
+
+    def test_extension_marker_must_be_a_whole_line_comment(self) -> None:
+        self.write_header("include/tessera/ui/node.hpp",
+                          "// not tessera: extension here\nclass Node { public: int id; };")
+        self.assertNotIn("extension include", self.run_gate("--check").stdout)
+
     def test_removed_header_fails_and_names_the_line(self) -> None:
         (self.repo / "include" / "tessera" / "ui" / "node.hpp").unlink()
         result = self.run_gate("--check")

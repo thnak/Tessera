@@ -129,6 +129,20 @@ int main(int argc, char** argv) {
     manifest(R"(,"requires":{"tessera":"latest"})");
     check(run() == 1 && log_has("TESSERA_PACKAGE_REQUIRES"), "a malformed range stops the run");
 
+    manifest(R"(,"requires":{"tessera":"^0.1.0","extensionApi":"^0.1.0"})");
+    check(run() == 0, "ranges the compiler and Extension API satisfy are accepted");
+
+    manifest(
+        R"(,"requires":{"extensionApi":"^1.0.0"},"contributes":{"stylesheets":["style/x.css"]})");
+    check(run() == 1 && log_has("TESSERA_PACKAGE_REQUIRES") && log_has("requires.extensionApi") &&
+              !log_has("CONTRIBUTION_MISSING"),
+          "an unmet Extension API range stops the run before the contribution paths");
+
+    manifest(R"(,"requires":{"tessera":"^0.2.0"})");
+    check(run() == 1 && log_has("TESSERA_PACKAGE_REQUIRES") && log_has("requires.tessera") &&
+              log_has("packages/acme/tessera-package.json"),
+          "an unmet compiler range stops the run and names the manifest");
+
     write_file(package / "tessera-package.json",
                R"({"name":"other","version":"0.3.0","contributes":{}})");
     check(run() == 1 && log_has("TESSERA_PACKAGE_MANIFEST"),

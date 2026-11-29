@@ -7,7 +7,8 @@
 # A line is `kind path name`. A diff of this file IS the API diff: an added line is
 # additive, a removed or renamed line is breaking. --update records additions and REFUSES
 # to drop a line, so a removal must be a hand edit here in a reviewed change; the deleted
-# line is then the record of the break. Kinds: header, class, struct, union, enum, alias,
+# line is then the record of the break. Kinds: header, extension (a header marked
+# `// tessera: extension`, the Extension API surface), class, struct, union, enum, alias,
 # concept, function, constant, variable, component, prop, part.
 #
 # Declaration-level only: no signatures, no class members, no default values, no prop
@@ -874,6 +875,15 @@ enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TraceCategory
 enum include/tessera/diagnostics/trace.hpp tessera::diagnostics::TracePhase
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::to_chrome_trace_json
 function include/tessera/diagnostics/trace.hpp tessera::diagnostics::trace_category_name
+
+extension include/tessera/extension/version.hpp
+header include/tessera/extension/version.hpp
+constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersion
+constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersionMajor
+constant include/tessera/extension/version.hpp tessera::extension::kExtensionApiVersionMinor
+constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionMajor
+constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionMinor
+constant include/tessera/extension/version.hpp tessera::extension::kFrameworkVersionPatch
 
 header include/tessera/hal/appearance.hpp
 struct include/tessera/hal/appearance.hpp tessera::hal::AppearancePreference
