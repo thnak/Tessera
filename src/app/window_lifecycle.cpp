@@ -472,9 +472,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     const FrameResult outcome = render_and_present(frame.render.full_redraw);
     if (outcome != FrameResult::Presented) {
         // Same rule as run(): the attempt consumed the repaint request and the damage plan, so
-        // latch the whole target again or the retry would present nothing. A busy slot is
-        // backpressure rather than a fault, but it still painted nothing, so it needs the same
-        // relatch.
+        // latch the whole target again (a busy slot painted nothing too) or the retry shows none.
         if (outcome == FrameResult::Skipped || outcome == FrameResult::Busy) {
             host->request_full_repaint();
         }
@@ -494,6 +492,7 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     apply_present_cap(hal::steady_now_seconds());
     host->end_frame();
     loop->clear_render_dirty();
+    settle_stale_present();
     return stats.presented > presented;
 }
 

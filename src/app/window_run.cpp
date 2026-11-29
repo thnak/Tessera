@@ -176,6 +176,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
         apply_present_cap(hal::steady_now_seconds());
         host->end_frame();
         loop->clear_render_dirty();
+        settle_stale_present();
         if (force_frames && stats.frames >= max_frames) {
             break;
         }
@@ -244,6 +245,7 @@ void WindowHost::Impl::live_resize_frame() {
     pacer->present(hal::steady_now_seconds());
     host->end_frame();
     loop->clear_render_dirty();
+    settle_stale_present();
 }
 
 } // namespace tessera::app

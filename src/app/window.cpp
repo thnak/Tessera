@@ -422,9 +422,7 @@ void WindowHost::Impl::apply_metrics(const hal::WindowMetrics& metrics) {
     // policy keeps rendering (pauseWhenOccluded=false). The scene tree stays intact
     // (docs/design/window-resize.md section 2 rule 6); the restore's metrics apply the real size.
     if (!metrics.occluded && !metrics.minimized) {
-        if (swapchain != nullptr) {
-            swapchain->resize({metrics.physical_width, metrics.physical_height});
-        }
+        resize_swapchain(metrics);
         host->resize(static_cast<float>(metrics.logical_width),
                      static_cast<float>(metrics.logical_height), metrics.dpi_scale);
     }

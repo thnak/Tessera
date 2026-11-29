@@ -27,6 +27,7 @@ using tessera::app::HostFrame;
 using tessera::app::idle_wait_seconds;
 using tessera::app::kMaxIdleWaitSeconds;
 using tessera::app::pacer_wait_seconds;
+using tessera::app::present_needs_repaint;
 using tessera::app::should_present;
 using tessera::rendering::rhi::Color;
 using tessera::rendering::rhi::Rect;
@@ -296,6 +297,24 @@ int main() {
         if (!expect(presents == 2 && paints == 2, "the scene settles again")) {
             return 17;
         }
+    }
+
+    // A present that dropped the frame (out of date), or a suboptimal one for a window of another
+    // size, leaves a stale image on screen and must be redrawn; a suboptimal one at the right size
+    // and a minimized (zero-sized) window must not ask for a frame, so the idle rule holds.
+    if (!expect(present_needs_repaint(true, false, 800, 600, 800, 600),
+                "an out-of-date present always needs a repaint") ||
+        !expect(present_needs_repaint(false, true, 800, 600, 1024, 600),
+                "a suboptimal present at another width needs a repaint") ||
+        !expect(present_needs_repaint(false, true, 800, 600, 800, 700),
+                "a suboptimal present at another height needs a repaint") ||
+        !expect(!present_needs_repaint(false, true, 800, 600, 800, 600),
+                "a suboptimal present at the window size is only a hint") ||
+        !expect(!present_needs_repaint(false, true, 800, 600, 0, 0),
+                "a zero-sized window never asks for a frame") ||
+        !expect(!present_needs_repaint(false, false, 800, 600, 1024, 768),
+                "a successful present is never stale")) {
+        return 18;
     }
 
     std::cout << "app_idle: ok\n";

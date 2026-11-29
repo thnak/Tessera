@@ -4,6 +4,8 @@
 
 #include "tessera/runtime/frame_pacer.hpp"
 
+#include <cstdint>
+
 namespace tessera::app {
 
 // Bounds for one idle iteration of the window driver (docs/design/game-loop.md section 9).
@@ -48,6 +50,23 @@ inline constexpr double kFrameRetryWaitSeconds = 0.002;
 // the bounded CI path (`run(max_frames > 0)`), which paints even a settled scene.
 [[nodiscard]] constexpr bool should_present(bool frame_due, bool has_damage, bool force) noexcept {
     return force || (frame_due && has_damage);
+}
+
+// True when a present left the surface showing a stale image that the loop must redraw at the
+// recreated swapchain's size: the swapchain was out of date (the frame was dropped), or it was
+// suboptimal for a window whose size differs from the swapchain extent. A matching extent with
+// Suboptimal is a mode/transform hint only and needs nothing; a zero window size (minimized) never
+// asks for a repaint.
+[[nodiscard]] constexpr bool present_needs_repaint(bool out_of_date, bool suboptimal,
+                                                   std::uint32_t swapchain_width,
+                                                   std::uint32_t swapchain_height,
+                                                   std::uint32_t window_width,
+                                                   std::uint32_t window_height) noexcept {
+    if (out_of_date) {
+        return true;
+    }
+    return suboptimal && window_width > 0 && window_height > 0 &&
+           (swapchain_width != window_width || swapchain_height != window_height);
 }
 
 } // namespace tessera::app

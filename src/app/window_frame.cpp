@@ -12,6 +12,7 @@
 // lists are this window's own.
 
 #include "tessera/app/frame_guard.hpp"
+#include "tessera/app/idle_policy.hpp"
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
@@ -194,8 +195,21 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         if (full_repaint) {
             ++stats.full_repaints;
         }
+        if (!present) {
+            // Some drivers answer a resized surface with Suboptimal instead of OutOfDate and keep
+            // scanning out the old-size image, so a size mismatch is as stale as OutOfDate.
+            const hal::WindowMetrics now = window->metrics();
+            if (present_needs_repaint(false, true, swapchain->extent().width,
+                                      swapchain->extent().height, now.physical_width,
+                                      now.physical_height)) {
+                recreate_swapchain();
+                present_stale_ = true;
+            }
+        }
     } else if (present.error() == rhi::SwapchainError::OutOfDate) {
+        // The frame never reached the screen, so the loop must not treat it as settled.
         recreate_swapchain();
+        present_stale_ = true;
     } else if (present.error() == rhi::SwapchainError::DeviceLost) {
         return FrameResult::DeviceLost;
     }
@@ -203,6 +217,19 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // GPU may still be running it, which is exactly what frames_in_flight reports.
     sample_frame_sync();
     return FrameResult::Presented;
+}
+
+// Follows the window's physical size. A swapchain recreated at a new extent starts with undefined
+// images, so the first frame on it is never damage-clipped, even when layout damage is empty.
+void WindowHost::Impl::resize_swapchain(const hal::WindowMetrics& metrics) {
+    if (swapchain == nullptr) {
+        return;
+    }
+    const rhi::Extent2D before = swapchain->extent();
+    swapchain->resize({metrics.physical_width, metrics.physical_height});
+    if (before.width != metrics.physical_width || before.height != metrics.physical_height) {
+        host->request_full_repaint();
+    }
 }
 
 void WindowHost::Impl::sample_frame_sync() {

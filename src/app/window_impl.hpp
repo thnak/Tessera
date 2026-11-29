@@ -40,6 +40,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <utility>
 
 namespace tessera::app {
 
@@ -96,6 +97,15 @@ struct WindowHost::Impl {
     // device never completes its fences, so its generation is closed out without polling.
     void release_in_flight(double budget_seconds);
     void recreate_swapchain();
+    void resize_swapchain(const hal::WindowMetrics& metrics);
+    // True once when the last present left the surface at a stale size (the swapchain went out of
+    // date, or was suboptimal for a window that has a different size). The caller latches a full
+    // repaint after it settles the frame, or the lost frame would never be redrawn.
+    void settle_stale_present() {
+        if (std::exchange(present_stale_, false)) {
+            host->request_full_repaint();
+        }
+    }
     FrameResult render_and_present(bool full_repaint);
     // Copies the swapchain's frame-pacing counters into stats(). A host counter query, never a
     // wait, so it is cheap enough to sample around each frame attempt.
@@ -439,6 +449,7 @@ struct WindowHost::Impl {
     bool lifecycle_paused_ = false;
     bool metrics_paused_ = false;
     bool paused_ = false;
+    bool present_stale_ = false;
     // Set by `set_visible(false)` and cleared by `set_visible(true)` (issue #181). It is
     // deliberately separate from `paused_`: `paused_` is the platform's occlusion/minimize report,
     // which a `pauseWhenOccluded=false` config can override, while this is the app's own decision
