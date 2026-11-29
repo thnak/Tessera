@@ -86,6 +86,24 @@ definition of done and the parity page from the farm plan.
   (`parity_gate.py --page controls --width 640 --height 360`): structure difference 0.10 %, pixels
   2.83 % (lavapipe vs Chromium, Plex). Not done: Select (section 6).
 
+### Radio group state and fluid bars (#1166, #1167, tag m5-radio1166)
+
+- `RadioOptions` (`packages/tessera-ui/RadioOptions.tsx`) is the uncontrolled radio group. A slot
+  child cannot read its group (component-model-v1 has no context), so the group renders one
+  `RadioOption` (`RadioOption.tsx`, the `Radio` look without a slot: codegen defers slot children
+  of an instance inside a list template) per `options` entry and owns the selection:
+  `defaultValue`, or `value` with `controlled`, plus `onChange(value: int)`. The value is the
+  1-based option position (0 = none; a negative prop default is not a literal) because
+  `callback<string>` is still proposed (#1091); a string-valued form waits on it. `RadioGroup` stays
+  the slot form for a caller that keeps its own value. Gallery: `tags` page, headless test in
+  `samples/gallery/tags_runtime_tests.cpp`.
+- `ProgressBar` and `Meter` tracks are `width: 100%` (were 240 px) and fill their container; a
+  caller that wants a fixed bar wraps it in a sized `View`. The bars are
+  `width: 100%` down the wrapper chain (the `Progress` primitive gained an optional `className`, so
+  the styled wrappers `tprg`/`tmtr-box` can size the node; a bare wrapper is shrink-to-fit and a
+  percentage track under it collapses to zero). Goldens that show a bar were re-taken
+  from lavapipe.
+
 ### Display slice (#240, tag m5-lib3)
 
 - Components: `Badge`, `Divider`, `Card`, `Avatar` (initials; the photo variant waits for `Image`),

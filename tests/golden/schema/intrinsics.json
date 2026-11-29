@@ -542,7 +542,7 @@
             },
             {
               "name": "defaultChecked",
-              "suggestion": "the library `Radio` is controlled: keep the selection in state"
+              "suggestion": "the library `Radio` is controlled: keep the selection in state, or use `RadioOptions` for a group that owns it"
             }
           ],
           "component": "Radio",
