@@ -232,8 +232,15 @@ struct EventAdapter;
 // `update`, `unmount`, `attach_scheduler`). `argument` is appended inside the call parentheses
 // (`""` for the parameterless lifecycle methods). `reverse` walks each item table backwards, which
 // the teardown paths need (a later item unmounts first).
+// `only_behaviors`, when set, skips the instances whose component declares no behavior (the
+// attach/refresh/detach_behaviors recursion, issue #1174).
 void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::string_view method,
-                              std::string_view argument = {}, bool reverse = false);
+                              std::string_view argument = {}, bool reverse = false,
+                              const std::vector<ComponentInstance>* only_behaviors = nullptr);
+
+// True when the instance with this ordinal references a component that uses behaviors.
+[[nodiscard]] bool instance_has_behaviors(const std::vector<ComponentInstance>& instances,
+                                          unsigned ordinal);
 
 // True when the plan owns at least one per-item component instance.
 [[nodiscard]] bool plan_has_item_instances(const DynamicPlan& plan);

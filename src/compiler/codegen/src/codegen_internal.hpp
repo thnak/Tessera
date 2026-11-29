@@ -169,6 +169,9 @@ struct ComponentInstance {
     // node. Such an instance is owned by the keyed item record (`Item_<n>`), one per item, instead
     // of by a caller struct member (docs/design/compiler-node-state.md section 3).
     unsigned template_ordinal = 0;
+    // True when the referenced component (or one nested under it) declares a behavior, so the
+    // owner's attach/refresh/detach_behaviors must recurse into this instance (issue #1174).
+    bool behaviors = false;
 
     [[nodiscard]] bool in_template() const {
         return template_ordinal != 0;

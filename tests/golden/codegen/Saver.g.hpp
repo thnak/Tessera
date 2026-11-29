@@ -177,8 +177,16 @@ namespace saver {
     }
     template <class Self>
     inline void SaverBase<Self>::refresh_behaviors() {
+      std::uint64_t outputs_before = tessera::ui::kEffectHashSeed;
+      outputs_before = tessera::ui::effect_hash(outputs_before, this->beh_keys_registered());
       if (this->beh_keys_.attached()) {
         this->beh_keys_.refresh(tessera::ui::behavior::ArgsView{args_beh_keys_});
+      }
+      std::uint64_t outputs_after = tessera::ui::kEffectHashSeed;
+      outputs_after = tessera::ui::effect_hash(outputs_after, this->beh_keys_registered());
+      if (outputs_after != outputs_before) {
+          this->mark_all_dirty();
+          this->schedule_update();
       }
     }
     template <class Self>

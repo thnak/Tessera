@@ -16,6 +16,7 @@
 #pragma once
 
 #include "codegen_internal.hpp"
+#include "emit_dynamic.hpp"
 
 #include <set>
 #include <string>
@@ -25,6 +26,18 @@ namespace tessera::compiler::codegen::internal {
 
 // True when the component declares at least one behavior.
 [[nodiscard]] bool uses_behaviors(const ir::Component& component);
+
+// True when a component instance in the subtree of `node` references a component that declares a
+// behavior, directly or through its own instances. `depth` only bounds the walk (a reference cycle
+// is rejected elsewhere).
+[[nodiscard]] bool node_instances_use_behaviors(const ir::IrModule& module, const ir::Node& node,
+                                                unsigned depth);
+
+// True when the generated base needs the attach/refresh/detach_behaviors seam: the component
+// declares a behavior itself, or one of its component instances (transitively) does, in which case
+// the seam only forwards to the children (issue #1174).
+[[nodiscard]] bool has_behavior_seam(const ir::Component& component,
+                                     const std::vector<ComponentInstance>& instances);
 
 // The accessor calls of the component's `useDeferredValue` behaviors (`beh_d_value()`). A marked
 // setter calls each before it assigns, so the last settled value is the one the UI showed before
@@ -64,9 +77,14 @@ namespace tessera::compiler::codegen::internal {
 // A callback option (`ir::BehaviorArg::handler`) is passed as a 1-based handler id; the component
 // then also gets `dispatch_behavior_accelerator(fired)`, which maps a fired accelerator binding to
 // its handler id through the behavior and runs the handler. `bindings` resolves a `bind::` target.
+//
+// The three seam methods also recurse into the component instances that use behaviors, static
+// members and per-item instances alike, so a library component that calls a behavior hook works
+// when nested (issue #1174).
 [[nodiscard]] bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
                                         const std::vector<const ir::Binding*>& bindings,
-                                        std::string& error);
+                                        const std::vector<ComponentInstance>& instances,
+                                        const DynamicPlan& plan, std::string& error);
 
 // Whether any behavior of the component carries a callback option, which is what adds the
 // `dispatch_behavior_accelerator` member.

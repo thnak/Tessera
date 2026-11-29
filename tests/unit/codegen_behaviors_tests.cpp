@@ -10,6 +10,8 @@
 // nothing ever attached, so a behavior hook was inert in generated code no matter what the engine
 // implemented.
 
+#include "codegen_instances_fixture.hpp"
+#include "codegen_nested_behaviors_fixture.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/validate.hpp"
@@ -384,9 +386,56 @@ void test_callback_option() {
           "a component with no callback option gets no accelerator seam");
 }
 
+void test_nested_seam() {
+    const auto result = codegen::generate(nested_fixture::make_nested_module(make_module()));
+    check(result.has_value(), "the nested fixture generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string host = file_text(*result, "TapHost.g.hpp");
+    check(contains(host, "void attach_behaviors(tessera::ui::InputRouter& router);"),
+          "a host with a behavior-using instance gets the seam");
+    check(contains(host, "child_2_.attach_behaviors(router);"),
+          "attach recurses into the instance");
+    check(contains(host, "child_2_.refresh_behaviors();"), "refresh recurses into the instance");
+    check(contains(host, "child_2_.detach_behaviors();"), "detach recurses into the instance");
+    check(!contains(host, "Instance beh_"), "the host owns no behavior slot of its own");
+    check(!contains(host, "Services services"), "the host builds no unused services object");
+    check(contains(host, "#include \"tessera/ui/scene/input_dispatch.hpp\""),
+          "the host includes the router type");
+    // A host over a component without behaviors keeps no seam (no golden churn).
+    ir::IrModule plain = nested_fixture::make_nested_module(make_module());
+    plain.components[0].behaviors.clear();
+    plain.components[0].root.children.clear();
+    const auto plain_result = codegen::generate(plain);
+    check(plain_result.has_value() &&
+              !contains(file_text(*plain_result, "TapHost.g.hpp"), "attach_behaviors"),
+          "no seam when no nested component uses a behavior");
+}
+
+void test_list_seam() {
+    const auto result = codegen::generate(nested_fixture::make_list_module());
+    check(result.has_value(), "the list fixture generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string host = file_text(*result, "LiveList.g.hpp");
+    check(contains(host, "tessera::ui::InputRouter* behavior_router_ = nullptr;"),
+          "a per-item behavior instance keeps the router for items created later");
+    check(contains(host, "behavior_router_ = &router;"), "attach stores the router");
+    check(contains(host, "->attach_behaviors(router);"), "attach reaches the per-item instances");
+    check(contains(host, "->attach_behaviors(*this->behavior_router_);"),
+          "an item created after attach joins through the stored router");
+    check(contains(host, "->detach_behaviors(); }"), "a removed item detaches before it unmounts");
+    check(contains(host, "child_5_.attach_behaviors(router);"),
+          "the conditional (static) instance forwards too");
+}
+
 void test_golden(bool update) {
     test_golden_module(make_module(), update);
     test_golden_module(make_callback_module(), update);
+    test_golden_module(nested_fixture::make_nested_module(make_module()), update);
+    test_golden_module(nested_fixture::make_list_module(), update);
 }
 
 } // namespace
@@ -398,6 +447,8 @@ int main(int argc, char** argv) {
     test_merged_ref_assignment();
     test_no_surface_without_a_hook();
     test_callback_option();
+    test_nested_seam();
+    test_list_seam();
     test_golden(update);
     test_determinism();
     if (failures != 0) {

@@ -38,6 +38,7 @@ add_library(tessera_codegen STATIC
     src/emit_observables.cpp
     src/emit_services.cpp
     src/emit_store.cpp
+    src/emit_behavior_callbacks.cpp
     src/emit_behaviors.cpp
     src/emit_snapshot.cpp
     src/emit_resources.cpp
@@ -2310,6 +2311,40 @@ if (TESSERA_BUILD_TESTS)
         target_compile_features(codegen_behaviors_runtime_tests PRIVATE cxx_std_23)
 
         add_test(NAME codegen_behaviors_runtime COMMAND codegen_behaviors_runtime_tests)
+    endif ()
+
+    # Issue #1174: a nested component's behaviors attach, refresh and detach through its owner.
+    if (EXISTS ${_tessera_codegen_golden_dir}/TapHost.g.hpp)
+        add_executable(codegen_nested_behaviors_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_nested_behaviors_runtime_tests.cpp)
+
+        target_include_directories(codegen_nested_behaviors_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/nested)
+        target_link_libraries(codegen_nested_behaviors_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior)
+        target_compile_features(codegen_nested_behaviors_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME codegen_nested_behaviors_runtime
+                 COMMAND codegen_nested_behaviors_runtime_tests)
+    endif ()
+
+    # Issue #1174: the per-item and conditional forms of the same recursion.
+    if (EXISTS ${_tessera_codegen_golden_dir}/LiveList.g.hpp)
+        add_executable(codegen_list_behaviors_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_behaviors_runtime_tests.cpp)
+
+        target_include_directories(codegen_list_behaviors_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/livelist)
+        target_link_libraries(codegen_list_behaviors_runtime_tests PRIVATE
+            tessera_scene
+            tessera_behavior)
+        target_compile_features(codegen_list_behaviors_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME codegen_list_behaviors_runtime
+                 COMMAND codegen_list_behaviors_runtime_tests)
     endif ()
 
     # Issue #1145: a behavior callback option reaches the developer class through the base's
