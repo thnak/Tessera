@@ -241,7 +241,7 @@ All of these are `TESSERA_JSX_SUBSET_HTML_TAG`; the suggestion is the Alternativ
 
 | Tags | Alternative |
 |---|---|
-| `select`, `option`, `optgroup`, `datalist` | **Planned** (#544). Until then library `Select` |
+| `select`, `option`, `optgroup`, `datalist` | **Planned** (#1042; the popup waits for the overlay element of ADR-081). Until then `RadioGroup` with `Radio`s |
 | `svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `text`, `defs`, `use`, `path` | `Path` with `d` and `viewBox` ([Q17] for an automatic single-path rewrite) |
 | `video`, `audio`, `picture`, `source`, `track`, `canvas` | **Planned** (#545). Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog`, `menu`, `popover` | **Planned** for `dialog` (#1052). Until then the overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |

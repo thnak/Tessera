@@ -86,7 +86,8 @@ constexpr AliasStyle kAliasStyles[] = {
 };
 
 // Section 5 alternatives, one text per group.
-constexpr std::string_view kAltSelect = "Library `Select` (after V1)";
+constexpr std::string_view kAltSelect =
+    "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s";
 constexpr std::string_view kAltSvg = "`Path` with `d` and `viewBox`";
 constexpr std::string_view kAltMedia = "`CustomElement`";
 constexpr std::string_view kAltOverlay = "Overlay service and library components";
