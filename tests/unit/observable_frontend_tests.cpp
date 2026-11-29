@@ -268,8 +268,8 @@ void test_an_effect_may_depend_on_an_observable() {
     expect_code("an unlisted observable", missing, kRoot, "TESSERA_REACT_EFFECT_DEPS", &manifest);
 }
 
-// A `list<T>` observable has no list-template form yet and says so, naming the way out (#1057).
-void test_a_list_observable_is_not_a_list_source() {
+// A `list<T>` observable is a list template's source, read through its accessor (#1138).
+void test_a_list_observable_is_a_list_source() {
     const services::ServicesManifest manifest = make_manifest();
     const std::string list_body = std::string(kBody) + "  const tags = useObservable(nav.tags);\n";
     const ObservableFile list_file(
@@ -280,9 +280,15 @@ void test_a_list_observable_is_not_a_list_source() {
     if (list_lowered) {
         const ir::IrModule module = to_module(list_lowered);
         const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
-        check(!generated.has_value() &&
-                  generated.error().front().find("service observable") != std::string::npos,
-              "a list observable as a list source is a named codegen diagnostic");
+        bool reads_accessor = false;
+        if (generated.has_value()) {
+            for (const codegen::GeneratedFile& file : *generated) {
+                reads_accessor =
+                    reads_accessor || file.text.find(": obs_tags_value())") != std::string::npos;
+            }
+        }
+        check(generated.has_value() && reads_accessor,
+              "a list observable as a list source is generated through its accessor");
     }
 }
 
@@ -328,7 +334,7 @@ int main() {
     test_the_evaluator_reads_the_scope();
     test_the_generated_base_subscribes_at_mount();
     test_an_effect_may_depend_on_an_observable();
-    test_a_list_observable_is_not_a_list_source();
+    test_a_list_observable_is_a_list_source();
     test_every_diagnostic_has_its_code();
     if (failures == 0) {
         std::cout << "observable frontend tests passed\n";
