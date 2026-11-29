@@ -44,15 +44,12 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | `useHotkeys` in a child component never fires | [#1217](https://github.com/thnak/Tessera/issues/1217) |
 | `VirtualList` is not driven by the host or `TestApp`; `tessera_app_window` does not link `tessera_virtual` | [#1218](https://github.com/thnak/Tessera/issues/1218) |
 | `VirtualList` rows cannot be interactive or carry per-item state | [#1219](https://github.com/thnak/Tessera/issues/1219) |
-| A component prop named `id` clashes with node metadata | [#1220](https://github.com/thnak/Tessera/issues/1220) |
-| A service call cannot take an event payload (`e.value`) | [#1221](https://github.com/thnak/Tessera/issues/1221) |
 | Handler argument papercuts (template literal, ternary, `boolean` vs `bool`) | [#1222](https://github.com/thnak/Tessera/issues/1222) |
 | Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
 | Multi-component layout: developer classes live in `--out`, host boxes need `display: contents` | [#1224](https://github.com/thnak/Tessera/issues/1224) |
 | No frame-boundary hook or app runtime helper (router commit, row sync) | [#1225](https://github.com/thnak/Tessera/issues/1225) |
 | No runtime loader or generator for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
-| `useEffect` needs a `bind::` body; a dotted observable-record dependency is rejected | [#1228](https://github.com/thnak/Tessera/issues/1228) |
 | Library `TextField` string payload | [#1091](https://github.com/thnak/Tessera/issues/1091) |
 
 Fixed directly while building the sample:
@@ -62,10 +59,13 @@ Fixed directly while building the sample:
 - A window built on a group that already had a completion wake crashed in the constructor
   (`WindowDevice::register_window` asked the host for its window before it existed).
 - `TestApp::mount(component, context)` mounts a service-reading component and renders it once.
+- A component prop named `id` is a prop of that component in a list template, not node metadata (#1220).
+- A handler passes a text field's `e.value` to a service call (#1221).
+- A `useEffect` whose body is setter and service calls needs no `bind::` region, and `[current.id]`
+  lists a field of a `useObservable` record (#1228).
 
 ## What a complete-app author still cannot do
 
 - Make list rows interactive, or give them a dynamic class (#1219); selection is keyboard-driven.
 - Use hotkeys, services or `t()` in nested components without the manual attach (#1216, #1217).
 - Load a locale or persist a store without hand-written glue (#1226, #1227).
-- Run effects without native bodies (#1228).

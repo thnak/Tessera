@@ -24,10 +24,18 @@ struct PendingCallback {
         params; // the arrow's own parameter names with the manifest payload types
 };
 
+// An effect whose body lowers to an inline handler (#1228). Lowered after the body pass for the
+// same reason as a PendingCallback: its `handler::N` follows every declared handler.
+struct PendingEffect {
+    std::size_t effect = 0; // index into LoweredHooks::effects
+    const jsx::Expr* arrow = nullptr;
+};
+
 struct HookState {
     const HookLoweringContext& context;
     std::optional<jsx::Diagnostic> error; // the first error; later reports are ignored
     std::vector<PendingCallback> pending_callbacks{};
+    std::vector<PendingEffect> pending_effects{};
     // Issue #1196: the loop item/index names of the list template the handler is written in. They
     // resolve to themselves, like a handler parameter, so a handler may read them.
     std::vector<std::string> loop_locals{};
@@ -35,6 +43,9 @@ struct HookState {
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.
 void lower_pending_callbacks(HookState& state, LoweredHooks& out);
+
+// Lowers the inline effect bodies queued by `lower_effect_hook`, filling each effect's handler id.
+void lower_pending_effects(HookState& state, LoweredHooks& out);
 
 // Reports a TESSERA_IR_* error at `span` unless one was already reported. The diagnostic keeps a
 // string_view code, so `code` must point at a string literal.
