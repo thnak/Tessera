@@ -236,7 +236,8 @@ void test_output_reaches_the_tree() {
 
 // A held press survives the rebuild its own output triggers, so the tree paints it while down.
 void test_held_press_paints_in_the_tree() {
-    const cli::PreparedScene scene = cli::prepare_scene(kPressFeedback, options_for("ui/Press.tsx"));
+    const cli::PreparedScene scene =
+        cli::prepare_scene(kPressFeedback, options_for("ui/Press.tsx"));
     if (!scene.error.empty()) {
         expect(false, "the press component prepares: " + scene.error);
         return;

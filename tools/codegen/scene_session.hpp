@@ -392,8 +392,7 @@ private:
     void detach_behaviors();
     // Writes the outputs into the scope (`beh::<name>.<output>`); true when any value changed.
     bool sync_behavior_outputs();
-    // Rebuilds (bounded) until the tree's outputs match the live behaviors; replays the pointer and
-    // the held press.
+    // Rebuilds (bounded) until the tree's outputs match the behaviors; replays pointer and press.
     void settle_behavior_outputs();
     static void on_scene_event(void* context, const ui::Event& event);
     void run_handler(const std::string& handler_id, const std::vector<ir::Action>* actions,
