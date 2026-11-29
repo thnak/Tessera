@@ -202,8 +202,9 @@ private:
     // #1034: a name read as `Color.Red` that a project file declares as an enum or `as const`
     // object is only known once that file is parsed, so the importer is parsed again with it. A
     // file that reads no imported name as a namespace costs nothing.
-    void seed_imported_namespaces(const ProjectFile& file, const std::string& path,
-                                  tessera::compiler::jsx::ModuleParseResult& parsed) const {
+    static void seed_imported_namespaces(std::span<const ProjectFile> sources,
+                                         const ProjectFile& file, const std::string& path,
+                                         tessera::compiler::jsx::ModuleParseResult& parsed) {
         namespace jsx = tessera::compiler::jsx;
         jsx::NamespaceTable table;
         for (const jsx::ModuleItem& item : parsed.root->items) {
@@ -212,7 +213,7 @@ private:
             }
             const std::string key =
                 tessera::compiler::lowering::join_project_path(directory_of(path), item.source);
-            const ProjectFile* target = find_import_target(input_.sources, key);
+            const ProjectFile* target = find_import_target(sources, key);
             if (target == nullptr) {
                 continue;
             }
@@ -228,6 +229,20 @@ private:
         }
     }
 
+public:
+    // One source parsed the way the walk parses it, imported namespaces seeded, for a pass over
+    // sources the walk did not reach (the unused-catalog-key report, #1202). Null root on failure.
+    static tessera::compiler::jsx::ModuleParseResult
+    parse_source(std::span<const ProjectFile> sources, const ProjectFile& file) {
+        tessera::compiler::jsx::ModuleParseResult parsed =
+            tessera::compiler::jsx::parse_module(file.text);
+        if (parsed.root != nullptr) {
+            seed_imported_namespaces(sources, file, normalize_project_path(file.path), parsed);
+        }
+        return parsed;
+    }
+
+private:
     WalkUnit* visit(const ProjectFile& file) {
         namespace jsx = tessera::compiler::jsx;
         namespace lowering = tessera::compiler::lowering;
@@ -242,7 +257,7 @@ private:
         unit->path = path;
         unit->parsed = jsx::parse_module(file.text);
         if (unit->parsed.root != nullptr) {
-            seed_imported_namespaces(file, path, unit->parsed);
+            seed_imported_namespaces(input_.sources, file, path, unit->parsed);
         }
         if (unit->parsed.root == nullptr || unit->parsed.has_errors()) {
             fail(WalkFailure::Kind::Parse, path, path + " does not parse");

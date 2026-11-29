@@ -238,7 +238,12 @@ test('classifyPath accepts the spec’s set and locks everything else', () => {
   const withCatalog = { ...context, catalogPath: 'locales/en-US.json' };
   assert.equal(classifyPath('locales/en-US.json', withCatalog), FILE_KIND.catalog);
   assert.equal(isTextKind(FILE_KIND.catalog), true);
-  assert.equal(classifyPath('locales/de-DE.json', withCatalog), FILE_KIND.viewOnly);
+  // Its siblings are the other locales' catalogs (#1202): editable text, not a locked file.
+  assert.equal(classifyPath('locales/de-DE.json', withCatalog), FILE_KIND.catalog);
+  assert.equal(classifyPath('locales/nested/fr.json', withCatalog), FILE_KIND.viewOnly);
+  assert.equal(classifyPath('locales/.json', withCatalog), FILE_KIND.other);
+  assert.equal(classifyPath('other/de.json', withCatalog), FILE_KIND.viewOnly);
+  assert.equal(classifyPath('locales/de-DE.json', context), FILE_KIND.viewOnly, 'no config, no catalogs');
   assert.equal(catalogPathOf(undefined), 'locales/en-US.json');
   assert.equal(catalogPathOf({ catalogDir: 'i18n/', defaultLocale: 'de' }), 'i18n/de.json');
   assert.equal(catalogPathOf({ catalogDir: '../x' }), undefined);

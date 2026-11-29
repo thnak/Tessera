@@ -213,8 +213,8 @@ export const FILE_KIND = Object.freeze({
   // The services manifest (`ui/services.json`, services-manifest-v1): text and editable, and the page hands
   // its buffer to the engine so a `useResource` component has a service to bind (#976).
   services: 'services',
-  // The default-locale message catalog (`<i18n.catalogDir>/<i18n.defaultLocale>.json` of tessera.json,
-  // i18n-v1 section 8.1): text and editable, and the page hands its buffer to the engine so a
+  // A message catalog (the default locale's `<i18n.catalogDir>/<i18n.defaultLocale>.json` of tessera.json,
+  // i18n-v1 section 8.1, and every `<locale>.json` beside it, #1202): text and editable, and the page hands its buffer to the engine so a
   // `t("key")` previews as its pattern and an unknown key is a diagnostic (#1120).
   catalog: 'catalog',
   other: 'other',
@@ -269,10 +269,34 @@ export function catalogPathOf(i18n) {
 }
 
 /**
+ * `true` for a catalog of the project: the default-locale file `catalogPath` names and every other
+ * `<catalogDir>/<locale>.json` beside it (#1202), so a translation is editable text the preview picker can
+ * read, not a locked file whose buffer is empty.
+ *
+ * @param {string} path a canonical project-relative path
+ * @param {string | undefined} catalogPath the default-locale catalog (`catalogPathOf`)
+ */
+export function isCatalogPath(path, catalogPath) {
+  if (!catalogPath) {
+    return false;
+  }
+  if (path === catalogPath) {
+    return true;
+  }
+  const directory = catalogPath.slice(0, catalogPath.lastIndexOf('/') + 1);
+  return (
+    path.startsWith(directory) &&
+    path.endsWith('.json') &&
+    path.length > directory.length + '.json'.length &&
+    !path.slice(directory.length).includes('/')
+  );
+}
+
+/**
  * Classifies one confined path.
  *
  * `context` carries what `tessera.json` declares, because the spec's accepted list is partly
- * config-driven: `themePath` is `assets.theme`, `catalogPath` is the default-locale catalog and `assetPaths` are `assets.fonts`/`assets.images`.
+ * config-driven: `themePath` is `assets.theme`, `catalogPath` is the default-locale catalog (its siblings `<locale>.json` are catalogs too) and `assetPaths` are `assets.fonts`/`assets.images`.
  * A path that is not named there and is not `.tsx`/`.jsx`/`.css`/`tessera.json` is `other`: shown
  * with a lock badge, never read, never sent to the viewer. That is what keeps C++, generated files,
  * `node_modules` and build output out of the engine (ADR-040: the developer class is never edited).
@@ -299,7 +323,7 @@ export function classifyPath(path, context = {}) {
   if (path === 'ui/services.json') {
     return FILE_KIND.services;
   }
-  if (context.catalogPath && path === context.catalogPath) {
+  if (isCatalogPath(path, context.catalogPath)) {
     return FILE_KIND.catalog;
   }
   if (context.themePath && path === context.themePath) {
