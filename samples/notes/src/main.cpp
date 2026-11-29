@@ -7,7 +7,7 @@
 // UI thread.
 //
 // Modes:
-//   notes [--frames N]                 the window; N > 0 stops after N frames
+//   notes [--frames N] [--seed]        the window; N > 0 stops after N frames
 //   notes --capture out.png [--route PATH | --open ID] [--theme dark] [--lang vi] [--seed]
 //                                      one windowless frame of a screen (the golden lane)
 //   Run from the project root: the library sheets, the theme asset and locales/ are read from
@@ -228,6 +228,15 @@ int main(int argc, char** argv) {
                   << ")\n";
         return 0;
     }
+
+    // The window needs the same starting scene the capture lane builds: without the initial route
+    // the Outlet is empty and the window presents a white frame. --seed fills the list too.
+    if (seed) {
+        app_root.notes().load(seed_notes());
+    }
+    app_root.router().push(route);
+    (void)scheduler.flush();
+    app.child_3().sync_rows(root);
 
     // Persistence: Storage runs its file work on a worker; the completion queue hands each result
     // back to the UI thread, where the window loop drains it every tick.
