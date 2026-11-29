@@ -863,6 +863,7 @@ function include/tessera/diagnostics/memory.hpp tessera::diagnostics::format_mem
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::gpu_category_name
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::process_age_ms
 function include/tessera/diagnostics/memory.hpp tessera::diagnostics::sample_process_memory
+constant include/tessera/diagnostics/memory.hpp tessera::diagnostics::kGpuHeapSlots
 constant include/tessera/diagnostics/memory.hpp tessera::diagnostics::kGpuMemoryCategoryCount
 
 header include/tessera/diagnostics/metrics.hpp
@@ -1773,6 +1774,11 @@ struct include/tessera/rendering/rhi/device.hpp tessera::rendering::rhi::RhiCapa
 header include/tessera/rendering/rhi/device_status.hpp
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceRecoveryError
 enum include/tessera/rendering/rhi/device_status.hpp tessera::rendering::rhi::DeviceStatus
+
+header include/tessera/rendering/rhi/heap_budget.hpp
+struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudget
+struct include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::HeapBudgets
+constant include/tessera/rendering/rhi/heap_budget.hpp tessera::rendering::rhi::kMaxHeapBudgets
 
 header include/tessera/rendering/rhi/swapchain.hpp
 class include/tessera/rendering/rhi/swapchain.hpp tessera::rendering::rhi::RenderTarget

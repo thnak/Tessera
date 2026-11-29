@@ -130,6 +130,7 @@ add_custom_target(tessera_batched2d_shaders
 set(TESSERA_VULKAN_RHI_SOURCES
     src/vulkan_device.cpp
     src/vulkan_device_info.cpp
+    src/vulkan_device_memory.cpp
     src/vulkan_device_recovery.cpp
     src/vulkan_descriptor_pool.cpp
     src/vulkan_instance.cpp

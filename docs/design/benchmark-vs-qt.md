@@ -136,8 +136,12 @@ the Qt comparison per the null-RHI caveat above.
 1. **Slice 1:** `size.py`, `sample_process.py`, Qt hello and list1000 apps.
 2. **Slice 2 (landed):** `WindowFrameStats::frame_times`, `app::format_bench_json`, `--bench-out` on
    the gallery, and the Tessera hello and list1000 twins. Open: idle presents on a static scene.
-3. **Slice 3: VRAM reporter.** An in-process report of RHI allocations plus DXGI
-   `QueryVideoMemoryInfo` (current usage and budget) on Windows, so VRAM no longer depends on
-   per-process counters. Also run the Qt apps through an equivalent probe or keep PDH for both.
+3. **Slice 3: VRAM reporter (landed).** `rhi::DeviceMemoryStats::heaps` (RHI 1.23): per-heap usage
+   and OS budget from `VK_EXT_memory_budget` through `vmaGetHeapBudgets`, with `driver_reported`
+   false when only VMA's estimate exists (lavapipe). Surfaced as `gpu.heap.<n>.*` gauges and `gpu.heapN`
+   lines in `format_memory_report`; never a deterministic budget row. The Vulkan heap numbers are
+   what the driver says this process uses, the same quantity DXGI `QueryVideoMemoryInfo` reports on
+   Windows, so DXGI is not needed. The Qt apps keep PDH for both sides. Open: copy the heaps into the
+   `--bench-out` JSON.
 4. **Slice 4:** a driver script that runs both sides N times, writes raw JSON under `build/`, and
    renders the comparison table with the caveats above.

@@ -220,6 +220,11 @@ GpuMemoryGauges::GpuMemoryGauges(MetricsRegistry& registry)
         category_ids_[i] = registry.add_gauge(live);
         category_peak_ids_[i] = registry.add_gauge(peak);
     }
+    for (std::size_t i = 0; i < kGpuHeapSlots; ++i) {
+        const std::string stem = "gpu.heap." + std::to_string(i);
+        heap_usage_ids_[i] = registry.add_gauge(stem + ".usage_bytes");
+        heap_budget_ids_[i] = registry.add_gauge(stem + ".budget_bytes");
+    }
 }
 
 void GpuMemoryGauges::publish(const GpuMemory& memory) noexcept {
@@ -230,6 +235,10 @@ void GpuMemoryGauges::publish(const GpuMemory& memory) noexcept {
     for (std::size_t i = 0; i < kGpuMemoryCategoryCount; ++i) {
         registry_->set(category_ids_[i], memory.category_bytes[i]);
         registry_->set(category_peak_ids_[i], memory.category_peak_bytes[i]);
+    }
+    for (std::size_t i = 0; i < kGpuHeapSlots; ++i) {
+        registry_->set(heap_usage_ids_[i], memory.heap_usage_bytes[i]);
+        registry_->set(heap_budget_ids_[i], memory.heap_budget_bytes[i]);
     }
 }
 
@@ -259,6 +268,14 @@ std::string format_memory_report(const ProcessMemory& process, const GpuMemory& 
         std::snprintf(line, sizeof(line), "gpu.%s live=%.1fKB peak=%.1fKB\n", kCategoryNames[i],
                       static_cast<double>(gpu.category_bytes[i]) / kKb,
                       static_cast<double>(gpu.category_peak_bytes[i]) / kKb);
+        text += line;
+    }
+    for (std::uint32_t i = 0; i < gpu.heap_count && i < kGpuHeapSlots; ++i) {
+        std::snprintf(line, sizeof(line), "gpu.heap%u %s usage=%.1fMB budget=%.1fMB%s\n",
+                      static_cast<unsigned>(i), gpu.heap_device_local[i] ? "local" : "host",
+                      static_cast<double>(gpu.heap_usage_bytes[i]) / kMb,
+                      static_cast<double>(gpu.heap_budget_bytes[i]) / kMb,
+                      gpu.heap_driver_reported ? "" : " (estimated)");
         text += line;
     }
     return text;
