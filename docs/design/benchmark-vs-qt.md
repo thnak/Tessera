@@ -1,6 +1,7 @@
 # Benchmark: Tessera vs Qt
 
-Status: slice 1 landed (harness only). Tessera-side instrumentation is slices 2 and 3 below.
+Status: slices 1 and 2 landed (harness, Qt references, Tessera stats line and twin apps). The VRAM
+reporter and the driver script are slices 3 and 4 below.
 Tooling: [`tools/bench/`](../../tools/bench/README.md).
 
 The owner wants a defensible comparison of Tessera and Qt Quick on build size, performance, RAM and
@@ -85,17 +86,62 @@ Qt kit and toolchain: the `msvc2022_64` kit configured and built cleanly with ge
 override was needed. Only VS 2026 is installed on the box, so the VS 2022 generator is unavailable.
 There is no static Qt, so Qt's size is always the dynamic deployed folder.
 
+## Slice 2 smoke run (not golden)
+
+The Tessera twins (`tools/bench/tessera/{hello,list1000}`, same scenes, 800x600, same 8 px per frame
+scroll) print the same JSON schema as the Qt apps; `--bench-out FILE` (or `-` for stdout) is also
+accepted by `samples/gallery`. Three runs each through `sample_process.py`, 300 measured frames,
+`vs2026-release`, RTX 4060 (Vulkan 1.4.357), Windows 11, AC power, vsync on unless stated. Tessera
+uses the NotoSans test font; Qt its default. Smoke numbers only; they exist to prove the harness and
+to show what to look at next.
+
+| Scenario | First frame since process start | Frame p50 / p99 | Peak working set | CPU s | Peak VRAM (PDH) |
+| --- | --- | --- | --- | --- | --- |
+| qt hello (slice 1, D3D11) | 267 to 411 ms | 16.0 / 18.6 to 33.2 ms | 70 to 75 MB | 0.53 to 0.61 | 14.6 MB dedicated |
+| tessera hello, vsync | 303 to 311 ms | 17.4 / 18.3 to 20.2 ms | 136 MB | 0.66 to 0.88 | 43 MB dedicated, 42 shared |
+| tessera hello, vsync off | 146 to 177 ms | 0.15 / 0.4 ms | 76 MB | 0.23 to 0.28 | 4 to 11 MB dedicated |
+| qt list1000 (slice 1, D3D11) | 570 to 1955 ms | 5.57 / 5.7 ms | 72 to 77 MB | 0.61 to 0.78 | 14.8 MB dedicated |
+| tessera list1000, vsync | 410 to 471 ms | 24.5 to 29.7 / 35.7 to 125.6 ms | 156 MB | 8.7 to 9.6 | 45 MB dedicated, 43 shared |
+| tessera list1000, vsync off | 248 to 280 ms | 26.3 to 28.0 / 36.0 to 39.6 ms | 96 MB | 8.6 to 8.9 | 31 MB dedicated |
+
+In-process counters (identical in all four Tessera runs): 7.2 MB live GPU allocations in 18.9 MB of
+device blocks, of which a 4 MB glyph atlas, 2 MB vertex and 0.9 MB storage buffers.
+
+What the smoke run shows, none of it a claim:
+
+- **list1000 is CPU bound.** Frame time does not move with vsync and the process burns about one
+  core (8.7 CPU s over a run of about 8 s) against Qt's 0.7 s. The Tessera list is not virtualized
+  (all 1000 rows, 3000 nodes, are in the scene; Qt's `ListView` creates about 20 delegates), so the
+  scenarios are not like for like until a windowed list with the same cost model exists. This is the
+  first number worth chasing.
+- **Pacing differs.** Tessera hello under vsync lands near 17.4 ms while Qt followed the display
+  (about 180 Hz) in list1000; the pacer's refresh source on this display needs to be checked before a
+  vsync-on comparison means anything. The vsync-off hello figure (0.15 ms) is queue submission,
+  not displayed frames.
+- **Idle presents are not measured yet.** Both twins animate every frame; a static-scene run
+  (zero presents expected) is still open.
+- **First-frame timing** is taken after `present` returned in the window loop, the same point as
+  Qt's `frameSwapped`; `first_frame_ms_since_main` is measured from the first statement of `main`.
+- **Gallery** (`gallery --page lists --frames 120 --bench-out -`) reports first frame 678 ms and a
+  bimodal interval series (about 0 and 33 ms), so use p50/p95 there rather than the mean.
+
+`gallery --frames N` is the total number of forced frames, so it reports `N - 11` measured
+intervals (first present plus the 10-interval warmup are dropped, matching the Qt harness). The
+twins take `--frames N` as measured frames, like the Qt apps. `samples/stream_dashboard` paints
+into a CPU canvas without a window, so it has no present count and no stats line; it stays out of
+the Qt comparison per the null-RHI caveat above.
+
 ## Next slices
 
-1. **Slice 1 (this note):** `size.py`, `sample_process.py`, Qt hello and list1000 apps.
-2. **Slice 2: first-present stats JSON.** An opt-in flag on the Tessera window driver prints one
-   JSON line: time to first present since process creation, frame-time percentiles over N
-   frames, presents, and idle presents. Matching Tessera hello and 1000-row scrolling list scenes.
+1. **Slice 1:** `size.py`, `sample_process.py`, Qt hello and list1000 apps.
+2. **Slice 2 (landed):** `WindowFrameStats::frame_times`, `app::format_bench_json`, `--bench-out` on
+   the gallery, and the Tessera hello and list1000 twins. Open: idle presents on a static scene.
 3. **Slice 3: VRAM reporter (landed).** `rhi::DeviceMemoryStats::heaps` (RHI 1.23): per-heap usage
    and OS budget from `VK_EXT_memory_budget` through `vmaGetHeapBudgets`, with `driver_reported`
    false when only VMA's estimate exists (lavapipe). Surfaced as `gpu.heap.<n>.*` gauges and `gpu.heapN`
    lines in `format_memory_report`; never a deterministic budget row. The Vulkan heap numbers are
    what the driver says this process uses, the same quantity DXGI `QueryVideoMemoryInfo` reports on
-   Windows, so DXGI is not needed. The Qt apps keep PDH for both sides.
+   Windows, so DXGI is not needed. The Qt apps keep PDH for both sides. Open: copy the heaps into the
+   `--bench-out` JSON.
 4. **Slice 4:** a driver script that runs both sides N times, writes raw JSON under `build/`, and
    renders the comparison table with the caveats above.

@@ -406,6 +406,8 @@ struct WindowHost::Impl {
     ui::InputPump pump;
     bool auto_focus_applied = false;
     WindowFrameStats stats;
+    // Present timestamps of the current run(); storage is reserved at construction.
+    PresentRecorder present_times;
     // The offscreen pool's observable fallback (window_offscreen.cpp). The window's own stderr
     // logger backs it when the app supplied none.
     diagnostics::FileLogSink stderr_sink{stderr};
