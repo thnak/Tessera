@@ -14,6 +14,7 @@ add_library(tessera_corpus_measure_core STATIC
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp)
+target_link_libraries(tessera_corpus_measure_core PRIVATE tessera_message_format tessera_harness)
 
 target_include_directories(tessera_corpus_measure_core
     PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}

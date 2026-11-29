@@ -32,6 +32,15 @@ struct ProjectInput {
     // when it has none. A project with no manifest rejects `useService<T>()`, so a page that
     // previews a project that uses services must stage it.
     std::string_view services_manifest{};
+    // The text of the project's default-locale catalog
+    // (`<i18n.catalogDir>/<i18n.defaultLocale>.json`, docs/specs/i18n-v1.md section 8.1), or empty
+    // when it has none. With it the preview shows the pattern's text for a `t("key")` instead of
+    // the key, and the key check of the CLI applies (docs/specs/store-i18n-shims-v1.md section 4.2,
+    // #1105, #1120).
+    std::string_view catalog{};
+    // The default locale tag the catalog is written in; its language selects the plural rules.
+    // Empty means `en`.
+    std::string_view catalog_locale{};
 };
 
 // A stylesheet the entry reaches, with the bytes it was given. `path` is canonical, so a diagnostic
@@ -50,6 +59,8 @@ struct OwnedProject {
     std::vector<std::pair<std::string, std::string>> stylesheets;
     std::string entry;
     std::string services_manifest;
+    std::string catalog;
+    std::string catalog_locale;
 
     [[nodiscard]] static OwnedProject of(const ProjectInput& input) {
         OwnedProject out;
@@ -61,11 +72,14 @@ struct OwnedProject {
         }
         out.entry = std::string(input.entry);
         out.services_manifest = std::string(input.services_manifest);
+        out.catalog = std::string(input.catalog);
+        out.catalog_locale = std::string(input.catalog_locale);
         return out;
     }
 
     [[nodiscard]] bool same_as(const ProjectInput& input) const {
         if (entry != input.entry || services_manifest != input.services_manifest ||
+            catalog != input.catalog || catalog_locale != input.catalog_locale ||
             sources.size() != input.sources.size() ||
             stylesheets.size() != input.stylesheets.size()) {
             return false;

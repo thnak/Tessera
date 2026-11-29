@@ -109,15 +109,13 @@ public:
         // switch costs no re-evaluation and keeps the state the session has accumulated.
         tessera::hal::FoldPosture posture = tessera::hal::FoldPosture::None;
         // The simulated skin's safe area (issue #171's skins slice): the insets and cutout
-        // rectangles a device would report. Layout inputs like the size and the posture, so a skin
-        // change re-lays the tree out in place and keeps the state the session has accumulated.
+        // rectangles a device would report. Layout inputs: a skin change re-lays the tree out.
         tessera::hal::WindowInsets insets;
         tessera::hal::CutoutInfo cutouts;
         // The media-independent sheet and the media context it is resolved against (issue #436).
         // A session that owns the prepared form can re-resolve `@media` IN PLACE when its viewport
         // changes (`set_viewport`), instead of being re-evaluated from source. Empty `prepared`
-        // keeps the caller's already-compiled `sheet` for the session's whole life, which is what
-        // every caller before this issue passes.
+        // keeps the caller's already-compiled `sheet` for the session's whole life.
         std::optional<PreparedPreviewSheets> prepared;
         tessera::ui::style::MediaContext media;
         // State carried from the previous evaluation of an edited source. `live_component_ids` is
@@ -126,14 +124,16 @@ public:
         const CarriedState* carried = nullptr;
         const std::vector<std::string>* live_component_ids = nullptr;
         // The text measurement seam for every layout this session runs, including the one a
-        // post-dispatch rebuild performs. Null keeps the deterministic stub the font-free preview
-        // has always used; a real face measures the boxes its glyphs will actually fill (issue
-        // #387).
+        // post-dispatch rebuild performs. Null keeps the deterministic stub; a real face measures
+        // the boxes its glyphs will actually fill (issue #387).
         std::shared_ptr<const text::TextMeasurer> measurer;
         // The designer's override layer (designer-protocol-v1 section 9.2), or null for none. NOT
         // owned: the canvas session owns the layer and it outlives every tree, so each rebuild
         // re-applies the same entries to the tree it just built.
         const OverrideLayer* overrides = nullptr;
+        // The default-locale catalog for `message` reads (#1105); null shows the visible id. NOT
+        // owned: it is `EvaluatedScene::messages`, kept alive with the module.
+        const PreviewMessages* messages = nullptr;
     };
 
     PreviewSession(const ir::IrModule& module, const ir::Component& component,

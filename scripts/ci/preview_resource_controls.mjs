@@ -326,6 +326,28 @@ await check("the project snapshot carries ui/services.json as its buffer holds i
   assert.equal("servicesManifest" in blank, false);
 });
 
+// The default-locale catalog is handed over the same way (#1120): the file tessera.json's i18n names, with its
+// locale tag, and absent when the project has none or it is blank.
+await check("the project snapshot carries the default-locale catalog and its locale", async () => {
+  const { projectSnapshot } = await import(
+    pathToFileURL(resolve(HERE, "..", "..", "designer", "web", "src", "lib", "project-snapshot.ts")).href
+  );
+  const file = (path, kind) => ({ path, name: path, kind, text: "", editable: true });
+  const CATALOG = '{"greeting":"Hello, {name}!"}';
+  const files = [file("tessera.json", "config"), file("ui/App.tsx", "source"), file("i18n/de.json", "catalog")];
+  const texts = {
+    "tessera.json": '{"app":{"entry":"ui/App.tsx"},"i18n":{"catalogDir":"i18n","defaultLocale":"de"}}',
+    "ui/App.tsx": "x",
+    "i18n/de.json": CATALOG,
+  };
+  const snapshot = projectSnapshot(files, (path) => texts[path] ?? "", "ui/App.tsx");
+  assert.deepEqual(snapshot.catalog, { text: CATALOG, locale: "de" });
+  const without = projectSnapshot(files.slice(0, 2), (path) => texts[path] ?? "", "ui/App.tsx");
+  assert.equal("catalog" in without, false);
+  const blank = projectSnapshot(files, (path) => (path === "i18n/de.json" ? " \n" : (texts[path] ?? "")), "ui/App.tsx");
+  assert.equal("catalog" in blank, false);
+});
+
 const canvasModule = option("--canvas-module");
 if (canvasModule !== null) {
   const module = await (await import(pathToFileURL(resolve(canvasModule)).href)).default();

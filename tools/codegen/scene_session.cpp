@@ -128,6 +128,9 @@ PreviewSession::PreviewSession(const ir::IrModule& module, const ir::Component& 
             options_.live_component_ids != nullptr ? *options_.live_component_ids : only_this,
             scope_);
     }
+    if (options_.messages != nullptr) {
+        options_.messages->install(evaluator_);
+    }
     if (!component_.resources.empty()) {
         pending_ = std::make_unique<PendingPreview>(component_);
         evaluator_.set_pending_session(&pending_->session());
@@ -173,8 +176,9 @@ void PreviewSession::rebuild() {
     if (pending_) {
         pending_->sync();
     }
-    SceneBuildResult built = build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
-                                         pending_ ? &pending_->session() : nullptr);
+    SceneBuildResult built =
+        build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
+                    pending_ ? &pending_->session() : nullptr, options_.messages);
     // The new tree borrows the strings and scopes of this build; the old tree is already gone, so
     // the old strings can go with it.
     frames_ = built.frames;

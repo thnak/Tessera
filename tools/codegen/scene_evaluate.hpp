@@ -2,11 +2,13 @@
 
 #pragma once
 
+#include "scene_messages.hpp"
 #include "scene_project.hpp"
 #include "tessera/compiler/ir/module.hpp"
 
 #include <cstddef>
 #include <expected>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -34,6 +36,10 @@ struct EvaluatedScene {
     // no CSS, which is "no author CSS" and keeps the built-in sheet. A sheet that is present in the
     // project but never imported is NOT here: the preview applies what a native build would.
     std::vector<SheetUse> sheets;
+    // The project's default-locale catalog, parsed, or null when it staged none. A scene build and
+    // a session install it as the evaluator's message resolver so a `t("key")` shows the pattern's
+    // text (#1105); the session borrows it, so keep this alive with the scene.
+    std::shared_ptr<const PreviewMessages> messages;
 
     [[nodiscard]] const ir::Component& selected() const {
         return module.components[component];

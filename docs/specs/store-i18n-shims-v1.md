@@ -105,8 +105,17 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   (CLDR cardinal rules for about fifty languages, ordinals for en, fr, sv, it, hu, vi, ro, ms);
   a language outside it has only `other` until the ICU data pack is wired in.
 - **The evaluator** returns the visible message id for a `message` read unless the host installs
-  `Evaluator::set_message_resolver`; the designer preview does not yet install one (#1120), so it
-  shows the key rather than the default-locale text; the designer compile path has no catalog key check either.
+  `Evaluator::set_message_resolver`. The designer's in-memory path installs one (#1105, #1120):
+  `ProjectInput::catalog` and `catalog_locale` (staged by `tessera_project_set_catalog(text, locale)`
+  in the diagnostics, scene and canvas modules, from the studio's `ProjectSnapshot.catalog`) are parsed
+  by `PreviewMessages` (`tools/codegen/scene_messages.cpp`) with the same `appfw::ParsedMessage` the
+  runtime formats with, so the preview shows the default-locale text (plural rules of the catalog's
+  language). The same staged text gives the `ProjectWalk` its key set, so `diagnose_project` and the
+  scene evaluation apply the key check above; a catalog that is not a flat JSON object is one error
+  naming it, and a pattern that does not parse keeps showing its key. No staged catalog means no
+  key check and the visible key. The studio classifies `<i18n.catalogDir>/<i18n.defaultLocale>.json`
+  as the `catalog` file kind (text, editable). Unused keys stay a catalog-build report (the
+  designer shows one component at a time and would report keys used elsewhere).
 - `Trans` and `withTranslation` stay unsupported.
 
 ## 5. Package manifest examples

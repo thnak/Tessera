@@ -13,6 +13,13 @@ void ProjectStage::begin() {
     stylesheets_.clear();
     entry_.clear();
     services_manifest_.clear();
+    catalog_.clear();
+    catalog_locale_.clear();
+}
+
+void ProjectStage::set_catalog(std::string_view text, std::string_view locale) {
+    catalog_ = std::string(text);
+    catalog_locale_ = std::string(locale);
 }
 
 void ProjectStage::set_services_manifest(std::string_view text) {
@@ -54,7 +61,8 @@ ProjectInput ProjectStage::input() const {
     for (const Entry& entry : stylesheets_) {
         stylesheet_views_.push_back(ProjectFile{entry.path, entry.text});
     }
-    return ProjectInput{source_views_, stylesheet_views_, entry_, services_manifest_};
+    return ProjectInput{source_views_,      stylesheet_views_, entry_,
+                        services_manifest_, catalog_,          catalog_locale_};
 }
 
 ProjectStage& project_stage() {

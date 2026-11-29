@@ -68,6 +68,23 @@ target_link_libraries(tessera_appfw_storage
     PUBLIC tessera_appfw_core
     PRIVATE tessera_hal_filesystem)
 
+# The ICU MessageFormat engine alone (parser, formatter, plural rules, CLDR subset tables). It is a
+# leaf library: standard C++ only, no service contract, no text stack, no clock. The designer's
+# preview (`tools/codegen`, also built for Wasm) links it to show default-locale text instead of
+# the message id (#1105, #1120) without pulling `tessera_appfw_core` and the runtime into the module.
+add_library(tessera_message_format STATIC
+    message_format.cpp
+    message_format_apply.cpp
+    message_format_compact.cpp
+    message_format_datetime.cpp
+    message_format_number.cpp
+    plural_rules.cpp)
+
+target_include_directories(tessera_message_format PUBLIC
+    ${PROJECT_SOURCE_DIR}/include)
+
+target_compile_features(tessera_message_format PUBLIC cxx_std_23)
+
 # ADR-050 layer 1 module: `tessera_appfw_i18n` (AF8, issue #195). A separate static library for the
 # same reason as storage: an app that does not adopt i18n links none of it. It depends on
 # `tessera_appfw_core` for the service contract and `Observable<T>`, and on `tessera_text` for the
@@ -79,13 +96,7 @@ add_library(tessera_appfw_i18n STATIC
     i18n_catalog.cpp
     i18n_locale.cpp
     i18n_service.cpp
-    i18n_text.cpp
-    message_format.cpp
-    message_format_apply.cpp
-    message_format_compact.cpp
-    message_format_datetime.cpp
-    message_format_number.cpp
-    plural_rules.cpp)
+    i18n_text.cpp)
 
 target_include_directories(tessera_appfw_i18n PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -93,7 +104,7 @@ target_include_directories(tessera_appfw_i18n PUBLIC
 target_compile_features(tessera_appfw_i18n PUBLIC cxx_std_23)
 
 target_link_libraries(tessera_appfw_i18n
-    PUBLIC tessera_appfw_core tessera_text)
+    PUBLIC tessera_appfw_core tessera_text tessera_message_format)
 
 # ADR-050 layer 1 module: `tessera_appfw_navigation` (issue #196). A separate static library for the
 # same reason as storage and i18n: an app that does not adopt navigation links none of it.

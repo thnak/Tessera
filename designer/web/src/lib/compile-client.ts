@@ -50,7 +50,11 @@ export function createCompileClient(
       ]);
       const answer = (await service.withRecovery(async () => {
         await service.setSnapshot(entries);
-        return service.request("diagnostics", { entry: project.entry, servicesManifest: project.servicesManifest ?? null });
+        return service.request("diagnostics", {
+          entry: project.entry,
+          servicesManifest: project.servicesManifest ?? null,
+          catalog: project.catalog ?? null,
+        });
       })) as { document: DiagnosticsDocument };
       return answer.document;
     },

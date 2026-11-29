@@ -33,6 +33,8 @@ function kindLetter(kind: string): string {
       return "mock";
     case "services":
       return "svc";
+    case "catalog":
+      return "i18n";
     default:
       return "file";
   }
