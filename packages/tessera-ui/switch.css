@@ -1,11 +1,15 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Switch look (issue #240, ADR-047 item 5): a track and a thumb, theme tokens only. The thumb
+/* The Switch look (issue #240, ADR-047 item 5): a track and a thumb, theme tokens only. The track is a 40 x 24 border box with 3 px of padding all
+   round, so the 18 px thumb keeps an even 3 px gap on every side (a content-box track made the
+   gap 2 px at the ends and 4 px above and below). Track and thumb never shrink: in a row with a
+   long label Yoga would otherwise squeeze them. The thumb
    sits at the start when off and the end when on (the track is a row, so it mirrors in RTL).
    `tsw-on`/`tsw-off` carry the state, `tsw-disabled` replaces `tsw-enabled` (no rule). */
 
 .tsw {
   display: flex;
+  flex-shrink: 0;
   flex-direction: row;
   align-items: center;
   min-height: var(--control-height-compact);
@@ -21,17 +25,20 @@
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
-  width: 36px;
-  height: 20px;
-  padding: 2px;
-  border-radius: 10px;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 40px;
+  height: 24px;
+  padding: 3px;
+  border-radius: 12px;
   background-color: var(--border-strong);
 }
 
 .tsw-thumb {
-  width: 16px;
-  height: 16px;
-  border-radius: 8px;
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
   background-color: var(--surface-raised);
 }
 
