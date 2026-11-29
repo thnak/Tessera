@@ -438,14 +438,11 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     }
     emit_pending_declarations(writer, component, plan);
     for (const ir::Handler& handler : component.handlers) {
-        bool typed = false;
-        std::string param_name;
-        const std::optional<std::string> signature =
-            payload_signature(handler.params, typed, param_name);
-        if (!signature) {
+        const std::optional<PayloadParams> params = payload_params(handler.params);
+        if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }
-        writer.line("void " + method_name(handler.id) + "(" + *signature + ");");
+        writer.line("void " + method_name(handler.id) + "(" + params->decl + ");");
     }
     // ADR-040: the bindings are dispatch thunks into the developer class, not declarations.
     if (!emit_base_members(writer, module, component, bindings, instances, error)) {

@@ -100,7 +100,12 @@
             { "name": "chords", "ts": "string", "ir": "string" },
             { "name": "allowInTextInput", "ts": "boolean", "ir": "bool", "default": false },
             { "name": "repeat", "ts": "boolean", "ir": "bool", "default": false },
-            { "name": "onTrigger", "kind": "handler", "ts": "() => void", "payload": [] }
+            {
+              "name": "onTrigger",
+              "kind": "handler",
+              "ts": "(chord: string) => void",
+              "payload": [{ "name": "chord", "type": "string" }]
+            }
           ]
         }
       ],

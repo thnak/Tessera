@@ -27,7 +27,7 @@ there is nothing to attach it to. The options object is required because `chords
 | `chords` | `string` | required | a comma-separated chord list |
 | `allowInTextInput` | `boolean` | `false` | whether a chord fires while a text field has focus |
 | `repeat` | `boolean` | `false` | whether auto-repeat fires the chord more than once |
-| `onTrigger` | handler | none | an arrow of setter calls or the name of a declared handler; the owner runs it when a chord fires (rule 13); takes no parameters (the manifest payload is empty) |
+| `onTrigger` | handler | none | an arrow of setter calls or the name of a declared handler; the owner runs it when a chord fires (rule 13); may take one `string` parameter, the fired chord (the manifest payload, rule 14) |
 
 A chord is `[modifier+]*key`. A modifier is `ctrl` (or `control`), `alt`, `shift`, `meta` (or `cmd`,
 `super`). A key is a single letter or digit, or a name from `key_code.hpp` without its `k` prefix
@@ -80,7 +80,8 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
     preview and the generated base agree.
 14. **The callback's payload is the fired chord.** `Instance::payload_for_binding(fired)` returns one
     string value, `chord`: the chord as the option spelled it (`ctrl+s`), owned by the behavior so it
-    survives the option string. A handler may take it as one `string` parameter or ignore it.
+    survives the option string. The manifest declares `onTrigger` as `(chord: string) => void`, so a TSX
+    arrow `(chord) => setLast(chord)` is typed from it; a handler may take the string or ignore it.
 
 ## 5. Accessibility
 
@@ -120,13 +121,16 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
 | 11 | `test_chord_fires` (the binding is a marker; the router reports the id) |
 | 12 | `test_text_input_suppresses_by_default` |
 | 13 | `test_fired_binding_maps_to_handler`; `test_callback_option` (`codegen_behaviors`) and `codegen_behavior_callback_runtime`; `test_accelerator_runs_the_callback` (`scene_behavior`) |
+| 14 | `test_callback_payload_binds_the_parameter` (`scene_behavior`); `codegen_behavior_payload` (TSX to generated base to a fired chord) |
 
 ## 8. What this hook does not do
 
 - It does not run the handler: the generated base does, from the fired id (rules 11 and 13).
 - `onTrigger` is a manifest `handler` field (issue #1161): the analyzer checks it and the lowering writes
-  the callback arg. A callback payload is not carried: `onTrigger` declares an empty payload, and
-  codegen and the preview reject a handler that takes a record (#1169).
+  the callback arg. A callback handler takes the chord string (#1169, #1178); a record
+  parameter is rejected by codegen and the preview.
+- It does not reach a native window yet: the preview and the canvas session run the callback, but no
+  window host surfaces the router's fired binding to the generated base (#1189).
 - It does not implement scopes beyond the window. "Most specific scope wins" needs a scope stack the
   engine does not have; a component that needs it registers a chord and checks its own state.
 - It does not report conflicts between two components' chords. The registry's rule is "first

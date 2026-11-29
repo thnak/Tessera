@@ -65,12 +65,16 @@ std::uint32_t callback_id(const std::vector<CallbackSlot>& slots, const ir::Beha
     return 0;
 }
 
+// The most values the engine's CallbackPayload carries (behavior.hpp), mirrored here because the
+// compiler does not include engine headers.
+constexpr std::size_t kMaxCallbackValues = 4;
+
 // The C++ statements that run the handler a callback arg names. A payload-free handler is called
-// with an empty `Event`. A handler that takes one scalar or string parameter is called with the
-// first value of the behavior's `CallbackPayload` (a local named `payload` in the dispatch), after
-// a kind check: a behavior whose payload does not carry that kind runs nothing rather than reading
-// a field of the wrong type. Several parameters are not supported yet (the handler signature
-// machinery takes one), and a record parameter has no engine value to build it from.
+// with an empty `Event`. A handler that takes scalar or string parameters is called with the
+// values of the behavior's `CallbackPayload` (a local named `payload` in the dispatch), after a
+// kind check: a behavior whose payload does not carry that kind runs nothing rather than reading
+// a field of the wrong type. Each parameter takes the next value in order (#1178), up to the
+// engine's CallbackPayload::kMaxValues; a record parameter has no engine value to build it from.
 std::optional<std::vector<std::string>>
 callback_call(const ir::Component& component, const std::vector<const ir::Binding*>& bindings,
               const CallbackSlot& slot, std::string& error) {
@@ -108,36 +112,44 @@ callback_call(const ir::Component& component, const std::vector<const ir::Bindin
     if (params->empty()) {
         return std::vector<std::string>{"this->" + method + "(tessera::ui::Event{});"};
     }
-    if (params->size() > 1) {
-        error = where + ": handler `" + target +
-                "` takes more than one parameter, which a behavior callback does not support yet";
+    if (params->size() > kMaxCallbackValues) {
+        error = where + ": handler `" + target + "` takes more than " +
+                std::to_string(kMaxCallbackValues) +
+                " parameters, the most a behavior callback carries";
         return std::nullopt;
     }
-    const std::string& type = params->front().type;
-    std::string kind;
-    std::string value;
-    if (type == "bool") {
-        kind = "Bool";
-        value = "payload.values[0].boolean";
-    } else if (type == "int") {
-        kind = "Number";
-        value = "static_cast<int>(payload.values[0].number)";
-    } else if (type == "float") {
-        kind = "Number";
-        value = "static_cast<float>(payload.values[0].number)";
-    } else if (type == "string") {
-        kind = "String";
-        value = "std::string(payload.values[0].text)";
-    } else {
-        error = where + ": handler `" + target + "` takes `" + type +
-                "`, but a behavior callback carries only bool, int, float and string values";
-        return std::nullopt;
+    // One value per parameter, in the manifest's payload order (#1178). Each is checked for its
+    // kind before any is read, so a payload that is short or of another kind runs nothing.
+    std::string guard = "if (payload.count < " + std::to_string(params->size());
+    std::string args;
+    for (std::size_t i = 0; i < params->size(); ++i) {
+        const std::string& type = (*params)[i].type;
+        const std::string slot_value = "payload.values[" + std::to_string(i) + "]";
+        std::string kind;
+        std::string value;
+        if (type == "bool") {
+            kind = "Bool";
+            value = slot_value + ".boolean";
+        } else if (type == "int") {
+            kind = "Number";
+            value = "static_cast<int>(" + slot_value + ".number)";
+        } else if (type == "float") {
+            kind = "Number";
+            value = "static_cast<float>(" + slot_value + ".number)";
+        } else if (type == "string") {
+            kind = "String";
+            value = "std::string(" + slot_value + ".text)";
+        } else {
+            error = where + ": handler `" + target + "` takes `" + type +
+                    "`, but a behavior callback carries only bool, int, float and string values";
+            return std::nullopt;
+        }
+        guard += " || " + slot_value + ".kind != tessera::ui::behavior::OutputValue::Kind::" + kind;
+        args += (i == 0 ? "" : ", ") + value;
     }
-    return std::vector<std::string>{"if (payload.count < 1 || payload.values[0].kind != "
-                                    "tessera::ui::behavior::OutputValue::Kind::" +
-                                        kind + ") {",
-                                    "    return false;", "}",
-                                    "this->" + method + "(" + value + ");"};
+    guard += ") {";
+    return std::vector<std::string>{guard, "    return false;", "}",
+                                    "this->" + method + "(" + args + ");"};
 }
 
 // The C++ type a deferred value stores, or empty when the IR type has none (a record or a list).

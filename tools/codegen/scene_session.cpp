@@ -406,7 +406,7 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
         }
         run_handler(slot->handler_id, slot->can_run ? slot->actions : nullptr, slot->frame);
     }
-    run_behavior_accelerator(result.accelerator_fired);
+    const bool accelerated = run_behavior_accelerator(result.accelerator_fired);
     if (dirty_) {
         // The scope changed, so the tree's text and boxes are stale. Rebuilding is the preview's
         // `apply_state`: the scope is the source of truth and the scene is derived from it.
@@ -421,7 +421,7 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
     }
     settle_behavior_outputs();
     sync_text_fields(); // focus may have moved: show or hide the caret
-    return result.dispatched;
+    return result.dispatched || accelerated;
 }
 
 PreviewClickResult PreviewSession::click(std::uint64_t automation_id) {
