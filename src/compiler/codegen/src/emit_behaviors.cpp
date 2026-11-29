@@ -65,47 +65,79 @@ std::uint32_t callback_id(const std::vector<CallbackSlot>& slots, const ir::Beha
     return 0;
 }
 
-// The C++ statement that runs the handler a callback arg names. Only a payload-free handler is
-// supported: the manifest declares no callback payload yet, so a handler that takes a record has
-// nothing to be called with.
-std::optional<std::string> callback_call(const ir::Component& component,
-                                         const std::vector<const ir::Binding*>& bindings,
-                                         const CallbackSlot& slot, std::string& error) {
+// The C++ statements that run the handler a callback arg names. A payload-free handler is called
+// with an empty `Event`. A handler that takes one scalar or string parameter is called with the
+// first value of the behavior's `CallbackPayload` (a local named `payload` in the dispatch), after
+// a kind check: a behavior whose payload does not carry that kind runs nothing rather than reading
+// a field of the wrong type. Several parameters are not supported yet (the handler signature
+// machinery takes one), and a record parameter has no engine value to build it from.
+std::optional<std::vector<std::string>>
+callback_call(const ir::Component& component, const std::vector<const ir::Binding*>& bindings,
+              const CallbackSlot& slot, std::string& error) {
     const std::string& target = slot.arg->handler;
     const std::string where =
         "behavior `" + slot.behavior->id + "` option `" + slot.arg->name + "`";
+    const std::vector<ir::Param>* params = nullptr;
+    std::string method;
     if (target.rfind("handler::", 0) == 0) {
         for (const ir::Handler& handler : component.handlers) {
-            if (handler.id != target) {
-                continue;
+            if (handler.id == target) {
+                params = &handler.params;
+                method = method_name(handler.id);
+                break;
             }
-            if (!handler.params.empty()) {
-                error = where + ": handler `" + target +
-                        "` takes a payload, which a behavior callback does not carry yet";
-                return std::nullopt;
-            }
-            return "this->" + method_name(handler.id) + "(tessera::ui::Event{});";
         }
     } else if (target.rfind("bind::", 0) == 0) {
         for (const ir::Binding* binding : bindings) {
             if (binding->id != target) {
                 continue;
             }
-            if (!binding->params.empty()) {
-                error = where + ": binding `" + target +
-                        "` takes a payload, which a behavior callback does not carry yet";
-                return std::nullopt;
-            }
             if (binding->kind != ir::BindingKind::Event) {
                 error = where + ": binding `" + target + "` is not an event binding";
                 return std::nullopt;
             }
-            // An event binding's thunk takes the payload; a callback option carries none.
-            return "this->" + binding->region + "(tessera::ui::Event{});";
+            params = &binding->params;
+            method = binding->region;
+            break;
         }
     }
-    error = where + " names unknown handler `" + target + "`";
-    return std::nullopt;
+    if (params == nullptr) {
+        error = where + " names unknown handler `" + target + "`";
+        return std::nullopt;
+    }
+    if (params->empty()) {
+        return std::vector<std::string>{"this->" + method + "(tessera::ui::Event{});"};
+    }
+    if (params->size() > 1) {
+        error = where + ": handler `" + target +
+                "` takes more than one parameter, which a behavior callback does not support yet";
+        return std::nullopt;
+    }
+    const std::string& type = params->front().type;
+    std::string kind;
+    std::string value;
+    if (type == "bool") {
+        kind = "Bool";
+        value = "payload.values[0].boolean";
+    } else if (type == "int") {
+        kind = "Number";
+        value = "static_cast<int>(payload.values[0].number)";
+    } else if (type == "float") {
+        kind = "Number";
+        value = "static_cast<float>(payload.values[0].number)";
+    } else if (type == "string") {
+        kind = "String";
+        value = "std::string(payload.values[0].text)";
+    } else {
+        error = where + ": handler `" + target + "` takes `" + type +
+                "`, but a behavior callback carries only bool, int, float and string values";
+        return std::nullopt;
+    }
+    return std::vector<std::string>{"if (payload.count < 1 || payload.values[0].kind != "
+                                    "tessera::ui::behavior::OutputValue::Kind::" +
+                                        kind + ") {",
+                                    "    return false;", "}",
+                                    "this->" + method + "(" + value + ");"};
 }
 
 // The C++ type a deferred value stores, or empty when the IR type has none (a record or a list).
@@ -386,6 +418,8 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         writer.open("bool " + component.name +
                     "::dispatch_behavior_accelerator(std::uint32_t fired)");
         writer.line("std::uint32_t handler = 0;");
+        writer.line("tessera::ui::behavior::CallbackPayload payload;");
+        writer.line("(void)payload;");
         for (const ir::Behavior& behavior : component.behaviors) {
             if (model_backed_behavior(behavior)) {
                 continue;
@@ -399,16 +433,23 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             writer.line("if (handler == 0) {");
             writer.line("    handler = this->" + behavior_member(behavior) +
                         ".handler_for_binding(fired);");
+            writer.line("    if (handler != 0) {");
+            writer.line("        payload = this->" + behavior_member(behavior) +
+                        ".payload_for_binding(fired);");
+            writer.line("    }");
             writer.line("}");
         }
         writer.open("switch (handler)");
         for (const CallbackSlot& slot : callbacks) {
-            const std::optional<std::string> call = callback_call(component, bindings, slot, error);
+            const std::optional<std::vector<std::string>> call =
+                callback_call(component, bindings, slot, error);
             if (!call) {
                 return false;
             }
             writer.line("case " + std::to_string(slot.id) + ":");
-            writer.line("    " + *call);
+            for (const std::string& line : *call) {
+                writer.line("    " + line);
+            }
             writer.line("    return true;");
         }
         writer.line("default:");

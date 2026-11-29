@@ -148,6 +148,13 @@ std::optional<std::string> payload_signature(const std::vector<ir::Param>& param
         }
         return params.front().type + " " + param_name;
     }
+    if (params.front().type == "string") {
+        // A behavior callback payload (#1169): the generated base converts the engine's text view.
+        if (!params.front().name.empty()) {
+            param_name = params.front().name;
+        }
+        return "const std::string& " + param_name;
+    }
     const PayloadRecord* payload = find_payload(params.front().type);
     if (payload == nullptr) {
         return std::nullopt;
@@ -228,6 +235,11 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         if (!signature) {
             return fail(error, "event `" + jsx_name + "` payload record `" + params->front().type +
                                    "` has no C++ record");
+        }
+        if (!params->empty() && params->front().type == "string") {
+            return fail(error,
+                        "event `" + jsx_name +
+                            "` handler takes a string, which only a behavior callback passes");
         }
         EventAdapter adapter;
         adapter.ordinal = ordinal;

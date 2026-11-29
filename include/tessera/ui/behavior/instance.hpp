@@ -103,6 +103,9 @@ public:
     // when not attached). Allocates nothing.
     [[nodiscard]] std::uint32_t handler_for_binding(std::uint32_t fired) const;
 
+    // The payload that callback is called with (empty when none or not attached).
+    [[nodiscard]] CallbackPayload payload_for_binding(std::uint32_t fired) const;
+
     // The hash of the options the engine behavior currently holds. Exposed so a test can assert
     // that an unchanged update really was skipped rather than merely being cheap.
     [[nodiscard]] std::uint64_t args_hash() const noexcept {

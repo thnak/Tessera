@@ -2538,6 +2538,7 @@ class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Behavior
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::layout::LayoutReadModel
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgValue
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgsView
+struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::CallbackPayload
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::OutputValue
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Services
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Targets
