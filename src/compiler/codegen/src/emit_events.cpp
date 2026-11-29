@@ -172,12 +172,17 @@ std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params
         out.names = {name};
         return out;
     }
-    // Several parameters (#1178): a behavior callback with a multi-value payload. Every one is a
-    // scalar or string, since a record has no engine value to be built from.
+    // Several parameters (#1178): a behavior callback with a multi-value payload. Each is a
+    // scalar, a string, or (#1188) a `KeyEvent`/`PointerEvent` record the behavior carries by
+    // value.
     for (std::size_t i = 0; i < params.size(); ++i) {
-        const std::string type = scalar_type(params[i].type);
+        std::string type = scalar_type(params[i].type);
         if (type.empty()) {
-            return std::nullopt;
+            if (params[i].type != "KeyEvent" && params[i].type != "PointerEvent") {
+                return std::nullopt;
+            }
+            type =
+                "const tessera::ui::" + std::string(find_payload(params[i].type)->cpp_type) + "&";
         }
         const std::string name =
             params[i].name.empty() ? "arg" + std::to_string(i) : params[i].name;

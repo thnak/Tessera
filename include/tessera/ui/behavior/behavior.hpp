@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 #include <array>
@@ -174,12 +175,18 @@ struct OutputValue {
         Bool,
         Number,
         String,
+        // A record payload (#1188), carried by value so a callback can hand the input event to its
+        // handler without allocating. Only a callback payload holds one; no manifest output does.
+        KeyEvent,
+        PointerEvent,
     };
 
     Kind kind = Kind::Bool;
     bool boolean = false;
     double number = 0.0;
     std::string_view text;
+    KeyEventInfo key_event{};
+    PointerEventInfo pointer_event{};
 };
 
 // The values a behavior passes to a callback option's handler, in the order the manifest's
@@ -217,6 +224,26 @@ struct CallbackPayload {
         }
         values[count].kind = OutputValue::Kind::String;
         values[count].text = value;
+        ++count;
+        return true;
+    }
+    // A `KeyEvent` / `PointerEvent` record (#1188): copied in, so it outlives the behavior's own
+    // storage like a scalar does.
+    bool push_key(const KeyEventInfo& value) {
+        if (count >= kMaxValues) {
+            return false;
+        }
+        values[count].kind = OutputValue::Kind::KeyEvent;
+        values[count].key_event = value;
+        ++count;
+        return true;
+    }
+    bool push_pointer(const PointerEventInfo& value) {
+        if (count >= kMaxValues) {
+            return false;
+        }
+        values[count].kind = OutputValue::Kind::PointerEvent;
+        values[count].pointer_event = value;
         ++count;
         return true;
     }

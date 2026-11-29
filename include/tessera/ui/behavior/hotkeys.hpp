@@ -51,8 +51,9 @@ public:
     // The `onTrigger` handler id when `fired` is one of this behavior's bindings (every chord
     // shares the one callback), else 0.
     [[nodiscard]] std::uint32_t handler_for_binding(std::uint32_t fired) const override;
-    // The callback's one payload value: `chord`, the chord that fired, spelled as the option wrote
-    // it (`ctrl+s`). Empty when `fired` is not one of this behavior's bindings.
+    // The callback's payload: `chord`, the chord that fired, spelled as the option wrote it
+    // (`ctrl+s`), then `event`, the `KeyEventInfo` of that chord (#1188). Empty when `fired` is not
+    // one of this behavior's bindings.
     [[nodiscard]] CallbackPayload payload_for_binding(std::uint32_t fired) const override;
 
     // How many chords this behavior currently has registered. Exposed so a test can assert the
@@ -85,6 +86,10 @@ private:
     // string the owner evaluated.
     std::array<std::array<char, kMaxChordText>, kMaxChords> chord_text_{};
     std::array<std::uint8_t, kMaxChords> chord_text_size_{};
+    // The key event each chord stands for (its key code and modifiers), reported as the second
+    // payload value (#1188). `repeat` is false: the registry reports only the binding id, not the
+    // event that matched it.
+    std::array<KeyEventInfo, kMaxChords> chord_event_{};
     std::uint32_t handler_ = 0;
     std::array<OutputValue, kOutputCount> outputs_{};
 };

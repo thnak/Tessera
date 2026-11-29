@@ -250,15 +250,18 @@ component state, and the scene-driven `refresh` trigger is what covers interacti
 ### 9.1 Callback payload
 
 A callback with a `payload` list is called with a `CallbackPayload` (`behavior.hpp`): up to four
-values (`bool`, number or string, the `OutputValue` kinds) in manifest order, in a fixed array, so
+values (`bool`, number, string, or a `KeyEvent`/`PointerEvent` record carried by value, the
+`OutputValue` kinds) in manifest order, in a fixed array, so
 reporting one allocates nothing. The behavior fills it in `payload_for_binding(fired)`, owning any
 text it points into; the owner reads it right after `handler_for_binding` and converts it before
 returning to the loop. The generated base maps each handler parameter, in order, to the payload value
-at the same position by IR type (`bool`, `int`, `float`, `string`) and checks the count and every
+at the same position by IR type (`bool`, `int`, `float`, `string`, `KeyEvent`, `PointerEvent`) and checks the count and every
 value's kind first: a payload that is short or of another kind runs nothing. The preview binds the
-same values by parameter name. A handler with more than four parameters, or a record parameter
-(`KeyEvent`, `PointerEvent`: the payload carries no record kind yet, #1188), is a code generation
-error that names the callback; a handler with no parameter is called with an empty `Event`. A `string`
+same values by parameter name. A record parameter takes
+`payload.values[n].key_event` / `.pointer_event` (`push_key`/`push_pointer`; no allocation, no string
+view) and is a `const tessera::ui::KeyEventInfo&` in the handler; the preview binds the same value as
+an `eval::Value` record of the schema's fields (#1188). A handler with more than four parameters, or any
+other record parameter, is a code generation error that names the callback; a handler with no parameter is called with an empty `Event`. A `string`
 handler parameter is `const std::string&` and only a behavior callback passes it (a native event
 handler that takes one is refused).
 

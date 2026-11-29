@@ -372,14 +372,35 @@ void test_callback_option() {
     }
     const auto mixed =
         codegen::generate(make_callback_module({{"a", "string"}, {"e", "KeyEvent"}}));
-    check(!mixed.has_value(), "a record among several parameters is refused");
+    check(mixed.has_value(),
+          "a record among several parameters generates (#1188): " + first_error(mixed));
+    if (mixed) {
+        const std::string text = file_text(*mixed, "Saver.g.hpp");
+        check(contains(text,
+                       "void on_save(const std::string& a, const tessera::ui::KeyEventInfo& e)"),
+              "the binding takes the record by const reference");
+        check(contains(text, "this->on_save(std::string(payload.values[0].text), "
+                             "payload.values[1].key_event);"),
+              "the thunk passes the payload's KeyEvent");
+        check(contains(text, "payload.values[1].kind != "
+                             "tessera::ui::behavior::OutputValue::Kind::KeyEvent"),
+              "the record's kind is checked before it is read");
+    }
     const auto five = codegen::generate(make_callback_module(
         {{"a", "int"}, {"b", "int"}, {"c", "int"}, {"d", "int"}, {"e", "int"}}));
     check(!five.has_value() && contains(first_error(five), "more than 4 parameters"),
           "more values than a payload carries are refused: " + first_error(five));
-    const auto record = codegen::generate(make_callback_module({{"e", "KeyEvent"}}));
-    check(!record.has_value() && contains(first_error(record), "bool, int, float and string"),
-          "a record parameter is refused with a reason: " + first_error(record));
+    const auto key = codegen::generate(make_callback_module({{"e", "KeyEvent"}}));
+    check(key.has_value() && contains(file_text(*key, "Saver.g.hpp"),
+                                      "this->on_save(payload.values[0].key_event);"),
+          "a lone KeyEvent parameter reads the record value: " + first_error(key));
+    const auto pointer = codegen::generate(make_callback_module({{"e", "PointerEvent"}}));
+    check(pointer.has_value() && contains(file_text(*pointer, "Saver.g.hpp"),
+                                          "this->on_save(payload.values[0].pointer_event);"),
+          "a lone PointerEvent parameter reads the record value: " + first_error(pointer));
+    const auto record = codegen::generate(make_callback_module({{"e", "ClickEvent"}}));
+    check(!record.has_value() && contains(first_error(record), "KeyEvent and PointerEvent"),
+          "another record parameter is refused with a reason: " + first_error(record));
     const auto plain = codegen::generate(make_module());
     check(plain.has_value() &&
               !contains(file_text(*plain, "Pressable.g.hpp"), "dispatch_behavior_accelerator"),

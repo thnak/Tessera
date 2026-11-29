@@ -267,13 +267,18 @@ void test_callback_payload_is_the_fired_chord() {
     hotkeys.attach(Targets{}, Services{&scene.router}, ArgsView{args});
     const auto save = scene.router.dispatch(scene.root, key_down('S', Modifier::Control));
     const auto saved = hotkeys.payload_for_binding(save.accelerator_fired);
-    expect(saved.count == 1 &&
+    expect(saved.count == 2 &&
                saved.values[0].kind == tessera::ui::behavior::OutputValue::Kind::String &&
                saved.values[0].text == "ctrl+s",
            "the payload carries the chord that fired");
+    expect(saved.values[1].kind == tessera::ui::behavior::OutputValue::Kind::KeyEvent &&
+               saved.values[1].key_event.key == 'S' && saved.values[1].key_event.ctrl &&
+               !saved.values[1].key_event.shift && !saved.values[1].key_event.repeat,
+           "the second value is the KeyEvent of that chord (#1188)");
     const auto esc = scene.router.dispatch(scene.root, key_down(tessera::ui::key::kEscape));
     const auto escaped = hotkeys.payload_for_binding(esc.accelerator_fired);
-    expect(escaped.count == 1 && escaped.values[0].text == "escape",
+    expect(escaped.count == 2 && escaped.values[0].text == "escape" &&
+               escaped.values[1].key_event.key == tessera::ui::key::kEscape,
            "each chord reports its own spelling");
     expect(hotkeys.payload_for_binding(tessera::ui::kInvalidBindingId).count == 0,
            "no fired binding has no payload");

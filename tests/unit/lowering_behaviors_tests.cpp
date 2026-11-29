@@ -199,7 +199,7 @@ void test_callback_options_are_checked() {
     check(value_arrow->analyzed.has_errors(), "an arrow is not a value option");
     const auto too_many = parse_raw(component("  const [n, setN] = useState<int>(0);\n"
                                               "  const keys = useHotkeys({ chords: \"x\", "
-                                              "onTrigger: (chord, extra) => setN(n + 1) });\n"));
+                                              "onTrigger: (chord, e, extra) => setN(n + 1) });\n"));
     check(too_many->analyzed.has_errors(),
           "an arrow may not take more parameters than the payload");
     const auto unknown =
