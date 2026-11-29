@@ -141,5 +141,6 @@ endif ()
 # The TestApp tests are declared under tests/notes (the testing_isolated rule: a shipping tree never
 # names the test kit). Only with a checkout (route B): no SDK package carries the kit yet.
 if (TARGET tessera_testing AND EXISTS "${TESSERA_SOURCE_DIR}/tests/notes/CMakeLists.txt")
+    enable_testing()
     add_subdirectory("${TESSERA_SOURCE_DIR}/tests/notes" "${CMAKE_CURRENT_BINARY_DIR}/notes_tests_dir")
 endif ()

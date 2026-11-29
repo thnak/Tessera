@@ -6,5 +6,4 @@
 
 add_executable(notes_tests "${PROJECT_SOURCE_DIR}/tests/notes_tests.cpp")
 target_link_libraries(notes_tests PRIVATE notes_core tessera_testing)
-enable_testing()
 add_test(NAME notes_tests COMMAND notes_tests WORKING_DIRECTORY "${PROJECT_SOURCE_DIR}")
