@@ -91,8 +91,11 @@ There is no static Qt, so Qt's size is always the dynamic deployed folder.
 2. **Slice 2: first-present stats JSON.** An opt-in flag on the Tessera window driver prints one
    JSON line: time to first present since process creation, frame-time percentiles over N
    frames, presents, and idle presents. Matching Tessera hello and 1000-row scrolling list scenes.
-3. **Slice 3: VRAM reporter.** An in-process report of RHI allocations plus DXGI
-   `QueryVideoMemoryInfo` (current usage and budget) on Windows, so VRAM no longer depends on
-   per-process counters. Also run the Qt apps through an equivalent probe or keep PDH for both.
+3. **Slice 3: VRAM reporter (landed).** `rhi::DeviceMemoryStats::heaps` (RHI 1.23): per-heap usage
+   and OS budget from `VK_EXT_memory_budget` through `vmaGetHeapBudgets`, with `driver_reported`
+   false when only VMA's estimate exists (lavapipe). Surfaced as `gpu.heap.<n>.*` gauges and `gpu.heapN`
+   lines in `format_memory_report`; never a deterministic budget row. The Vulkan heap numbers are
+   what the driver says this process uses, the same quantity DXGI `QueryVideoMemoryInfo` reports on
+   Windows, so DXGI is not needed. The Qt apps keep PDH for both sides.
 4. **Slice 4:** a driver script that runs both sides N times, writes raw JSON under `build/`, and
    renders the comparison table with the caveats above.

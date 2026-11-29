@@ -58,6 +58,11 @@ private:
 // `kGpuMemoryCategoryCount` is the length both sides agree on.
 inline constexpr std::size_t kGpuMemoryCategoryCount = 11;
 
+// Per-heap usage and budget (RHI 1.23, `rhi::DeviceMemoryStats::heaps`), for reporting a process's
+// VRAM. Reporting only: the values are driver- and machine-dependent, so they are never a
+// deterministic budget row. Heaps beyond `kGpuHeapSlots` are dropped (devices expose two or three).
+inline constexpr std::size_t kGpuHeapSlots = 4;
+
 struct GpuMemory {
     std::uint64_t buffer_bytes = 0;
     std::uint64_t image_bytes = 0;
@@ -65,9 +70,15 @@ struct GpuMemory {
     std::uint64_t allocation_bytes = 0;
     std::array<std::uint64_t, kGpuMemoryCategoryCount> category_bytes{};
     std::array<std::uint64_t, kGpuMemoryCategoryCount> category_peak_bytes{};
+    std::uint32_t heap_count = 0;
+    bool heap_driver_reported = false;
+    std::array<std::uint64_t, kGpuHeapSlots> heap_usage_bytes{};
+    std::array<std::uint64_t, kGpuHeapSlots> heap_budget_bytes{};
+    std::array<bool, kGpuHeapSlots> heap_device_local{};
 };
 
-// Gauges `gpu.buffer_bytes`, `gpu.image_bytes`, `gpu.block_bytes` and `gpu.allocation_bytes`, plus
+// Gauges `gpu.heap.<n>.usage_bytes` / `.budget_bytes` per heap slot (RHI 1.23, not budget rows),
+// `gpu.buffer_bytes`, `gpu.image_bytes`, `gpu.block_bytes` and `gpu.allocation_bytes`, plus
 // one `gpu.category.<name>.bytes` and `gpu.category.<name>.peak_bytes` pair per category (issue
 // #703). Registration allocates once; `publish` does not.
 class GpuMemoryGauges {
@@ -105,6 +116,8 @@ private:
                            MetricsRegistry::kInvalidMetric, MetricsRegistry::kInvalidMetric};
     std::array<std::size_t, kGpuMemoryCategoryCount> category_ids_{};
     std::array<std::size_t, kGpuMemoryCategoryCount> category_peak_ids_{};
+    std::array<std::size_t, kGpuHeapSlots> heap_usage_ids_{};
+    std::array<std::size_t, kGpuHeapSlots> heap_budget_ids_{};
 };
 
 // The two snapshots as text, one `key=value` line each, for a CLI flag or a log: `process`

@@ -104,7 +104,11 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // 1.22 (2026-11-27): additive `ComputePipelineDesc::shader_id` (issue #684): the WGSL registry name
 // a backend without SPIR-V resolves a compute pipeline from. A new defaulted field, so no existing
 // caller changes; Vulkan and null ignore it. WebGPU answers `supports_compute()` from this version.
-inline constexpr std::uint32_t kRhiVersionMinor = 22;
+// 1.23 (2026-11-29): additive `HeapBudget`, `HeapBudgets` (heap_budget.hpp) and
+// `DeviceMemoryStats::heaps`: per-heap usage and OS budget for reporting (benchmark VRAM, issue
+// slice bench-s3). The field is appended and defaults to zero heaps, so no caller or backend
+// changes; `DeviceMemoryStats` grew, which is an ABI change for anything copying it by value.
+inline constexpr std::uint32_t kRhiVersionMinor = 23;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi
