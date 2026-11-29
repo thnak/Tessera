@@ -1082,22 +1082,22 @@
       "tag": "form"
     },
     {
-      "alternative": "Library `Select` (after V1)",
+      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
       "status": "unsupported",
       "tag": "select"
     },
     {
-      "alternative": "Library `Select` (after V1)",
+      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
       "status": "unsupported",
       "tag": "option"
     },
     {
-      "alternative": "Library `Select` (after V1)",
+      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
       "status": "unsupported",
       "tag": "optgroup"
     },
     {
-      "alternative": "Library `Select` (after V1)",
+      "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
       "status": "unsupported",
       "tag": "datalist"
     },
