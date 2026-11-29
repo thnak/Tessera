@@ -323,14 +323,15 @@ private:
         for (Shape& shape : shapes) {
             shape.paint.try_emplace("fill", "#000000");
         }
-        std::string d = shapes.front().d;
-        for (std::size_t i = 1; i < shapes.size(); ++i) {
-            if (shapes[i].paint != shapes.front().paint) {
-                fail("the shapes of this `<svg>` have different fill or stroke", svg_node.span,
-                     "a `Path` has one paint: write one `<svg>` per paint");
-                return;
+        // Consecutive shapes of one paint share a `Path`; a change of paint starts the next one, so
+        // the paint order of the source is the stacking order of the leaves.
+        std::vector<Shape> groups;
+        for (Shape& shape : shapes) {
+            if (!groups.empty() && groups.back().paint == shape.paint) {
+                groups.back().d += " " + shape.d;
+            } else {
+                groups.push_back(std::move(shape));
             }
-            d += " " + shapes[i].d;
         }
         const Span span = svg_node.span;
         std::optional<JsxAttribute> size;
@@ -368,12 +369,70 @@ private:
             attribute.expr = std::move(style);
             size = std::move(attribute);
         }
+        const bool has_class = std::ranges::any_of(
+            keep, [](const JsxAttribute* attribute) { return attribute->name == "className"; });
+        if (groups.size() > 1 && width == nullptr && height == nullptr && !has_style &&
+            !has_class) {
+            fail("an `<svg>` of several paints needs a size", span,
+                 "add width and height, a style or a className: the paint layers fill that box");
+            return;
+        }
+        std::vector<JsxPtr> layers;
+        for (const Shape& group : groups) {
+            auto layer = std::make_unique<JsxNode>();
+            layer->kind = JsxKind::Element;
+            layer->span = span;
+            layer->tag_span = span;
+            layer->tag = "Path";
+            layer->self_closing = true;
+            layer->height = 1;
+            layer->attributes = path_attributes(group, *box, span);
+            layers.push_back(std::move(layer));
+        }
+        if (layers.size() == 1) {
+            // One paint: the svg is the Path, so className, style and the rest stay on it.
+            std::vector<JsxAttribute> out = std::move(layers.front()->attributes);
+            for (JsxAttribute* attribute : keep) {
+                out.push_back(std::move(*attribute));
+            }
+            if (size) {
+                out.push_back(std::move(*size));
+            }
+            svg_node.tag = "Path";
+            svg_node.self_closing = true;
+            svg_node.children.clear();
+            svg_node.attributes = std::move(out);
+            svg_node.height = 1;
+            return;
+        }
+        // Several paints: a `Path` has one, so the svg becomes a `View` holding one `Path` per
+        // paint run. Each layer fills the view and the shared viewBox scales them alike.
+        for (JsxPtr& layer : layers) {
+            layer->attributes.push_back(fill_style(span));
+        }
         std::vector<JsxAttribute> out;
-        out.push_back(string_attribute("d", std::move(d), span));
-        out.push_back(string_attribute("viewBox", *box, span));
+        for (JsxAttribute* attribute : keep) {
+            out.push_back(std::move(*attribute));
+        }
+        if (size) {
+            out.push_back(std::move(*size));
+        }
+        svg_node.tag = "View";
+        svg_node.self_closing = false;
+        svg_node.children = std::move(layers);
+        svg_node.attributes = std::move(out);
+        svg_node.height = 2;
+    }
+
+    // The attributes of one `Path` leaf: data, box and the paint of its run.
+    static std::vector<JsxAttribute> path_attributes(const Shape& shape, const std::string& box,
+                                                     Span span) {
+        std::vector<JsxAttribute> out;
+        out.push_back(string_attribute("d", shape.d, span));
+        out.push_back(string_attribute("viewBox", box, span));
         for (const std::string_view name : kPaintNames) {
-            const auto found = shapes.front().paint.find(std::string(name));
-            if (found == shapes.front().paint.end()) {
+            const auto found = shape.paint.find(std::string(name));
+            if (found == shape.paint.end()) {
                 continue;
             }
             if (name == "strokeWidth") {
@@ -384,17 +443,35 @@ private:
                 out.push_back(string_attribute(std::string(name), found->second, span));
             }
         }
-        for (JsxAttribute* attribute : keep) {
-            out.push_back(std::move(*attribute));
-        }
-        if (size) {
-            out.push_back(std::move(*size));
-        }
-        svg_node.tag = "Path";
-        svg_node.self_closing = true;
-        svg_node.children.clear();
-        svg_node.attributes = std::move(out);
-        svg_node.height = 1;
+        return out;
+    }
+
+    // `style={{ position: "absolute", left: 0, top: 0, width: "100%", height: "100%" }}`.
+    static JsxAttribute fill_style(Span span) {
+        auto style = std::make_unique<Expr>();
+        style->kind = ExprKind::Object;
+        style->span = span;
+        style->height = 2;
+        const auto string_expr = [&](std::string text) {
+            auto expr = std::make_unique<Expr>();
+            expr->kind = ExprKind::String;
+            expr->span = span;
+            expr->text = std::move(text);
+            return expr;
+        };
+        style->properties.push_back(
+            ObjectProperty{"position", false, span, string_expr("absolute")});
+        style->properties.push_back(ObjectProperty{"left", false, span, number_expr(0.0, span)});
+        style->properties.push_back(ObjectProperty{"top", false, span, number_expr(0.0, span)});
+        style->properties.push_back(ObjectProperty{"width", false, span, string_expr("100%")});
+        style->properties.push_back(ObjectProperty{"height", false, span, string_expr("100%")});
+        JsxAttribute attribute;
+        attribute.name = "style";
+        attribute.name_span = span;
+        attribute.span = span;
+        attribute.kind = JsxAttrKind::Expression;
+        attribute.expr = std::move(style);
+        return attribute;
     }
 
     DiagnosticSink& sink_;

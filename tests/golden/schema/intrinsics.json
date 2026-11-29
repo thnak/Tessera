@@ -1109,6 +1109,480 @@
       "target": "View"
     },
     {
+      "kind": "rewriteRoot",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "viewBox",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "width",
+          "type": "number | string"
+        },
+        {
+          "name": "height",
+          "type": "number | string"
+        },
+        {
+          "name": "xmlns",
+          "type": "string"
+        },
+        {
+          "name": "version",
+          "type": "string"
+        },
+        {
+          "name": "focusable",
+          "type": "boolean | string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "svg",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "g",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "cx",
+          "type": "number | string"
+        },
+        {
+          "name": "cy",
+          "type": "number | string"
+        },
+        {
+          "name": "r",
+          "required": true,
+          "type": "number | string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "circle",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "x",
+          "type": "number | string"
+        },
+        {
+          "name": "y",
+          "type": "number | string"
+        },
+        {
+          "name": "width",
+          "required": true,
+          "type": "number | string"
+        },
+        {
+          "name": "height",
+          "required": true,
+          "type": "number | string"
+        },
+        {
+          "name": "rx",
+          "type": "number | string"
+        },
+        {
+          "name": "ry",
+          "type": "number | string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "rect",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "x1",
+          "type": "number | string"
+        },
+        {
+          "name": "y1",
+          "type": "number | string"
+        },
+        {
+          "name": "x2",
+          "type": "number | string"
+        },
+        {
+          "name": "y2",
+          "type": "number | string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "line",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "points",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "polyline",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "points",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "polygon",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "cx",
+          "type": "number | string"
+        },
+        {
+          "name": "cy",
+          "type": "number | string"
+        },
+        {
+          "name": "rx",
+          "required": true,
+          "type": "number | string"
+        },
+        {
+          "name": "ry",
+          "required": true,
+          "type": "number | string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "ellipse",
+      "target": "Path"
+    },
+    {
+      "kind": "rewrite",
+      "note": "written inside an `<svg viewBox>`, which folds onto one `Path`; elsewhere it is TESSERA_JSX_SUBSET_HTML_TAG",
+      "rewriteProps": [
+        {
+          "name": "d",
+          "required": true,
+          "type": "string"
+        },
+        {
+          "name": "key",
+          "type": "string | number"
+        },
+        {
+          "name": "id",
+          "type": "string"
+        },
+        {
+          "name": "fill",
+          "type": "string"
+        },
+        {
+          "name": "stroke",
+          "type": "string"
+        },
+        {
+          "name": "strokeWidth",
+          "type": "number | string"
+        },
+        {
+          "name": "strokeLinecap",
+          "type": "\"butt\" | \"round\" | \"square\""
+        },
+        {
+          "name": "strokeLinejoin",
+          "type": "\"miter\" | \"round\" | \"bevel\""
+        },
+        {
+          "name": "fillRule",
+          "type": "\"nonzero\" | \"evenodd\""
+        }
+      ],
+      "status": "partial",
+      "tag": "path",
+      "target": "Path"
+    },
+    {
       "alternative": "Planned (#1042; the popup waits for ADR-081). Until then `RadioGroup` with `Radio`s",
       "status": "unsupported",
       "tag": "select"
@@ -1131,46 +1605,6 @@
     {
       "alternative": "`Path` with `d` and `viewBox`",
       "status": "unsupported",
-      "tag": "svg"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "g"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "circle"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "rect"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "line"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "polyline"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "polygon"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "ellipse"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
       "tag": "text"
     },
     {
@@ -1182,11 +1616,6 @@
       "alternative": "`Path` with `d` and `viewBox`",
       "status": "unsupported",
       "tag": "use"
-    },
-    {
-      "alternative": "`Path` with `d` and `viewBox`",
-      "status": "unsupported",
-      "tag": "path"
     },
     {
       "alternative": "`CustomElement`",

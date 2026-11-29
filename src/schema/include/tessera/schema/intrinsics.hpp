@@ -53,6 +53,14 @@ enum class ConstraintKind : std::uint8_t {
 
 enum class AliasStatus : std::uint8_t { Mapped, Partial, Unsupported };
 
+// How a lowercase tag reaches its `target`. `Element` rows resolve in lowering as the target
+// intrinsic. `Rewrite` rows (the svg shapes and `g`) are folded onto `Path` by a front-end pass
+// before lowering, so the target's props do not describe them: the row lists its own typed
+// attributes in `rewrite_props`. `RewriteRoot` is the `svg` element, which also takes the common
+// props. A rewrite tag that reaches lowering (outside an `<svg>`) is still
+// TESSERA_JSX_SUBSET_HTML_TAG.
+enum class AliasKind : std::uint8_t { Element, Rewrite, RewriteRoot };
+
 // Attribute rewrites of an alias (html-aliases.md section 3).
 enum class AliasAttrKind : std::uint8_t {
     Keep,    // unchanged; the target's table applies
@@ -70,6 +78,7 @@ enum class StyleKind : std::uint8_t { Length, Number, Color, Keyword, List };
 [[nodiscard]] std::string_view to_string(ValueKind kind);
 [[nodiscard]] std::string_view to_string(ConstraintKind kind);
 [[nodiscard]] std::string_view to_string(AliasStatus status);
+[[nodiscard]] std::string_view to_string(AliasKind kind);
 [[nodiscard]] std::string_view to_string(AliasAttrKind kind);
 [[nodiscard]] std::string_view to_string(StyleKind kind);
 
@@ -166,6 +175,13 @@ struct AliasTypeMap {
     std::span<const AliasInject> inject;
 };
 
+// A typed attribute of a rewrite alias (`ts_type` is TypeScript, as in LibraryAttr).
+struct AliasRewriteProp {
+    std::string_view name;
+    std::string_view ts_type;
+    bool required = false;
+};
+
 // One lowercase tag. A tag with no mapping has status Unsupported, an empty `target` and the
 // `alternative` text of html-aliases.md section 5. Section 5 groups are expanded to one row per
 // tag so machines need no group lookup.
@@ -179,6 +195,14 @@ struct AliasRow {
     bool type_map_closed = false; // an unlisted `type` literal is rejected
     std::string_view alternative;
     std::string_view note;
+};
+
+// The typings of a tag the front end rewrites (a row of kind Rewrite or RewriteRoot), kept apart
+// from AliasRow because only nine tags have one. `find_alias_rewrite` is null for every other tag.
+struct AliasRewrite {
+    std::string_view tag;
+    AliasKind kind = AliasKind::Rewrite;
+    std::span<const AliasRewriteProp> props;
 };
 
 // One attribute of a tag that lowers onto a library component (ADR-059 group E, issue #1041).
@@ -231,6 +255,9 @@ struct DomType {
 [[nodiscard]] std::span<const DomType> dom_types();
 // Tags that lower onto a library component (html-aliases.md section 3.8), in table order.
 [[nodiscard]] std::span<const LibraryLowering> library_lowerings();
+// The svg rewrite typings of html-aliases.md section 5.1 (issue #1159), one row per tag.
+[[nodiscard]] std::span<const AliasRewrite> alias_rewrites();
+[[nodiscard]] const AliasRewrite* find_alias_rewrite(std::string_view tag);
 
 // Null when the tag is not an intrinsic or the name is not a payload record.
 [[nodiscard]] const ElementRow* find_element(std::string_view tag);
