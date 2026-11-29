@@ -8,6 +8,7 @@
 #include "emit_events.hpp"
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
+#include "emit_services.hpp"
 #include "emit_types_header.hpp"
 
 #include <optional>
@@ -237,6 +238,11 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
             return;
         }
         for (const ComponentInstance* instance : static_instances) {
+            if (method == "mount" && instance->services) {
+                writer.line("tessera::appfw::mount_child(" + instance_member(instance->ordinal) +
+                            ", mount_context_);");
+                continue;
+            }
             writer.line(instance_member(instance->ordinal) + "." + std::string(method) + "();");
         }
     };
@@ -244,7 +250,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     // so an item created later mounts immediately (docs/design/compiler-node-state.md section 3).
     const auto item_calls = [&](std::string_view method, bool reverse) {
         if (item_instances) {
-            emit_item_instance_calls(writer, plan, method, {}, reverse);
+            emit_item_instance_calls(writer, plan, method, {}, reverse, nullptr, &instances);
         }
     };
     // A hand call of update() evaluates every binding (ADR-056 decision 7); the scheduler runs
@@ -262,6 +268,12 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         }
         item_calls("mount", false);
         writer.line("mounted_ = true;");
+    };
+    // The context mount(context) kept for later items (#1216) must not outlive the mount.
+    const auto clear_context = [&]() {
+        if (forwards_services(instances)) {
+            writer.line("mount_context_ = nullptr;");
+        }
     };
     const auto unmount_items = [&]() {
         if (!item_instances) {
@@ -301,6 +313,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         emit_observable_unmount(writer, component);
         unmount_items();
         instance_calls("unmount", true);
+        clear_context();
         writer.close("");
         writer.line("");
         hand_update();
@@ -404,6 +417,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     }
     unmount_items();
     instance_calls("unmount", true);
+    clear_context();
     writer.close("");
     writer.line("");
     return true;

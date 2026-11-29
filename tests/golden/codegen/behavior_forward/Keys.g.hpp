@@ -65,8 +65,8 @@ namespace behavior_forward {
       // Detach every behavior in reverse declaration order. Idempotent.
       void detach_behaviors();
       // Run the callback option bound to a fired accelerator binding (pass
-      // InputDispatchResult::accelerator_fired after a dispatch). True when a
-      // handler ran.
+      // InputDispatchResult::accelerator_fired after a dispatch), here or in a
+      // nested component. True when a handler ran.
       bool dispatch_behavior_accelerator(std::uint32_t fired);
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();

@@ -54,6 +54,7 @@ add_library(tessera_codegen STATIC
     src/emit_header.cpp
     src/emit_item_props.cpp
     src/emit_lifecycle.cpp
+    src/emit_item_instances.cpp
     src/emit_list.cpp
     # The `#line` map of issue #78: markers the ADR-040 reshaping writes become directives before
     # the file is returned. Off by default, so the committed goldens stay byte-identical.

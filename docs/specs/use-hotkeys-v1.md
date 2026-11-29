@@ -70,8 +70,8 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
     into the component's handler call. A behavior may not invoke a callback
     (behavior-hooks-v1.md section 8). On a native window the route is `InputPump` ->
     `WindowHost::set_input_hook` -> `bind_behaviors` -> the root's
-    `dispatch_behavior_accelerator` (section 9 of that spec; the dispatch does not yet recurse into
-    nested components, see its section 14).
+    `dispatch_behavior_accelerator` (section 9 of that spec). The dispatch recurses into nested components and per-item
+    instances (#1217), so a hook declared in the screen that uses it fires.
 12. **A text field suppresses a chord unless `allowInTextInput` is set.** While the focused node is a
     `TextInput` or `TextArea`, the behavior registers nothing and reports `registered = false`; with
     the option set it registers normally.

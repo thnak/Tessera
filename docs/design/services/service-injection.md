@@ -61,6 +61,12 @@ through the accessor), so an accessor that did nothing could not pass. The docum
 0.37 ns, the same machine code as the cached-pointer case, while resolving from a retained context on
 every use costs 4.61 ns, about 12x even with the registry entirely in cache.
 
+Forwarding (#1216): `mount(context)` also reaches child components. A component with no requirement
+of its own but an instance that has one gets only `mount(context)`; every owner of such an instance
+keeps the context pointer (`mount_context_`, cleared by `unmount()`) so that an instance created
+later, a list item, resolves its services from the same context. The pointer is never used for a
+lookup.
+
 ### 11.6 The TSX half of `useService<T>()` (#177)
 
 Landed: the `ui/services.json` schema and reader ([`services-manifest-v1.md`](../../specs/services-manifest-v1.md)),

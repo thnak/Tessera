@@ -138,8 +138,10 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     // ADR-050 section 3.1 (AF5): a component that declares a `useService` requirement includes the
     // runtime seam and the project headers that name its service interfaces. Emitted only then, so
     // a component without a requirement gains no include line.
-    if (uses_services(component)) {
+    if (uses_services(component) || forwards_services(instances)) {
         writer.line("#include \"tessera/appfw/service_context.hpp\"");
+    }
+    if (uses_services(component)) {
         writer.line("#include \"tessera/appfw/service_requirements.hpp\"");
         for (const std::string& header : service_headers(component)) {
             writer.line("#include \"" + header + "\"");
@@ -166,6 +168,11 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     } else if (has_behavior_seam(component, instances)) {
         // Only nested components use behaviors: the owner forwards the seam, needing the router.
         writer.line("#include \"tessera/ui/scene/input_dispatch.hpp\"");
+    }
+    if (std::any_of(instances.begin(), instances.end(),
+                    [](const ComponentInstance& instance) { return instance.behaviors; })) {
+        // The nested accelerator dispatch (issue #1217) asks each instance through this helper.
+        writer.line("#include \"tessera/ui/scene/behavior_forward.hpp\"");
     }
     const bool observes = observes_size(component, module);
     if (observes) {
@@ -360,7 +367,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!emit_behavior_fields(writer, component, error)) {
         return false;
     }
-    if (!emit_service_fields(writer, component, error) ||
+    if (!emit_service_fields(writer, component, instances, error) ||
         !emit_observable_fields(writer, component, module, error)) {
         return false;
     }
@@ -422,10 +429,11 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("void refresh_behaviors();");
         writer.line("// Detach every behavior in reverse declaration order. Idempotent.");
         writer.line("void detach_behaviors();");
-        if (has_behavior_callbacks(component)) {
+        if (has_behavior_dispatch(component, instances)) {
             writer.line("// Run the callback option bound to a fired accelerator binding (pass");
-            writer.line("// InputDispatchResult::accelerator_fired after a dispatch). True when a");
-            writer.line("// handler ran.");
+            writer.line(
+                "// InputDispatchResult::accelerator_fired after a dispatch), here or in a");
+            writer.line("// nested component. True when a handler ran.");
             writer.line("bool dispatch_behavior_accelerator(std::uint32_t fired);");
         }
     }

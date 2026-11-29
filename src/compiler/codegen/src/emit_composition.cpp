@@ -13,6 +13,7 @@
 #include "emit_layout_observe.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
+#include "emit_services.hpp"
 #include "form_binding.hpp"
 
 #include <algorithm>
@@ -122,6 +123,8 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
         entry.template_ordinal = template_ordinal;
         entry.behaviors =
             uses_behaviors(*target) || node_instances_use_behaviors(module, target->root, 1);
+        entry.services =
+            uses_services(*target) || node_instances_use_services(module, target->root, 1);
         if (!collect_instance_props(module, owner, node, *target, entry, error)) {
             return false;
         }
@@ -433,7 +436,12 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         // mounted starts mounted, and its ticket joins the scheduler the owner was given.
         writer.line("if (this->mounted_) {");
         writer.indent += 1;
-        writer.line(field + "->mount();");
+        if (collected->services) {
+            // The context mount(context) was given (#1216): the item resolves its services too.
+            writer.line("tessera::appfw::mount_child(*" + field + ", this->mount_context_);");
+        } else {
+            writer.line(field + "->mount();");
+        }
         writer.indent -= 1;
         writer.line("}");
         writer.line("if (this->scheduler_ != nullptr) {");

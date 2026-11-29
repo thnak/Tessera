@@ -121,4 +121,16 @@ private:
     const ServiceContext* parent_ = nullptr;
 };
 
+// Mounts a generated component instance from its owner's mount(). With a context the instance
+// resolves its own services and renders once, because its first render ran in build() before any
+// service existed (issue #1216); without one it takes the ordinary mount().
+template<class Child> void mount_child(Child& child, const ServiceContext* context) {
+    if (context != nullptr) {
+        child.mount(*context);
+        child.update();
+    } else {
+        child.mount();
+    }
+}
+
 } // namespace tessera::appfw

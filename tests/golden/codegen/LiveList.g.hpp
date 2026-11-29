@@ -14,6 +14,7 @@
 #include "tessera/ui/scene/node_ids.hpp"
 #include "Chip.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/behavior_forward.hpp"
 
 #include <cstdint>
 #include <array>
@@ -123,6 +124,10 @@ namespace livelist {
       void refresh_behaviors();
       // Detach every behavior in reverse declaration order. Idempotent.
       void detach_behaviors();
+      // Run the callback option bound to a fired accelerator binding (pass
+      // InputDispatchResult::accelerator_fired after a dispatch), here or in a
+      // nested component. True when a handler ran.
+      bool dispatch_behavior_accelerator(std::uint32_t fired);
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // Refresh the declared props of the component instances this component owns.
@@ -817,6 +822,21 @@ namespace livelist {
         }
         tessera_slot.child_4->refresh_behaviors();
       }
+    }
+    template <class Self>
+    inline bool LiveListBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+      using namespace LiveList_detail;
+      if (tessera::ui::dispatch_behavior_accelerator_of(child_5_, fired)) {
+          return true;
+      }
+      for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_4_items_[tessera_item];
+        if (tessera_slot.child_4 != nullptr &&
+            tessera::ui::dispatch_behavior_accelerator_of(*tessera_slot.child_4, fired)) {
+            return true;
+        }
+      }
+      return false;
     }
     template <class Self>
     inline void LiveListBase<Self>::detach_behaviors() {

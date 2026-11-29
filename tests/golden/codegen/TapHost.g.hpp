@@ -13,6 +13,7 @@
 #include "tessera/ui/scene/node_ids.hpp"
 #include "Tap.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/behavior_forward.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -53,6 +54,10 @@ namespace nested {
       void refresh_behaviors();
       // Detach every behavior in reverse declaration order. Idempotent.
       void detach_behaviors();
+      // Run the callback option bound to a fired accelerator binding (pass
+      // InputDispatchResult::accelerator_fired after a dispatch), here or in a
+      // nested component. True when a handler ran.
+      bool dispatch_behavior_accelerator(std::uint32_t fired);
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // A hand call: marks every cell dirty, then runs flush_update() (headless tests).
@@ -166,6 +171,13 @@ namespace nested {
     template <class Self>
     inline void TapHostBase<Self>::refresh_behaviors() {
       child_2_.refresh_behaviors();
+    }
+    template <class Self>
+    inline bool TapHostBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+      if (tessera::ui::dispatch_behavior_accelerator_of(child_2_, fired)) {
+          return true;
+      }
+      return false;
     }
     template <class Self>
     inline void TapHostBase<Self>::detach_behaviors() {

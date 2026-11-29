@@ -234,9 +234,17 @@ struct EventAdapter;
 // the teardown paths need (a later item unmounts first).
 // `only_behaviors`, when set, skips the instances whose component declares no behavior (the
 // attach/refresh/detach_behaviors recursion, issue #1174).
+// `mount_context`, when set, makes a "mount" call of an instance that uses services go through
+// `tessera::appfw::mount_child` with the owner's kept context (issue #1216).
 void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::string_view method,
                               std::string_view argument = {}, bool reverse = false,
-                              const std::vector<ComponentInstance>* only_behaviors = nullptr);
+                              const std::vector<ComponentInstance>* only_behaviors = nullptr,
+                              const std::vector<ComponentInstance>* mount_context = nullptr);
+// Per-item dispatch of a fired accelerator to the item instances that have behaviors: emits a
+// `return true` the moment one handled it (#1217).
+void emit_item_instance_dispatch(CppWriter& writer, const DynamicPlan& plan,
+                                 std::string_view argument,
+                                 const std::vector<ComponentInstance>& instances);
 
 // True when the instance with this ordinal references a component that uses behaviors.
 [[nodiscard]] bool instance_has_behaviors(const std::vector<ComponentInstance>& instances,

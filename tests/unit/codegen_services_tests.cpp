@@ -28,6 +28,7 @@
 namespace {
 
 namespace codegen = tessera::compiler::codegen;
+using tessera::test::codegen_services::make_forwarding_module;
 using tessera::test::codegen_services::make_mixed_module;
 using tessera::test::codegen_services::make_services_module;
 
@@ -140,6 +141,33 @@ void test_without_services_is_unchanged() {
 
 // ADR-050 section 3.1 item 2: a duplicate requirement is a codegen error, not a generated-C++
 // error. Two requirements on the same interface would also make `std::get<T*>` ambiguous.
+// Issue #1216: an owner of a component that uses services forwards the context. The owner with no
+// requirement of its own gets only mount(context); it keeps the pointer for items created later
+// and mounts its instance through mount_child, which resolves the child's services and renders it.
+void test_context_reaches_instances() {
+    const auto result = codegen::generate(make_forwarding_module(), {}, std::nullopt);
+    check(result.has_value(), "the forwarding module generates");
+    if (!result) {
+        return;
+    }
+    std::string page;
+    std::string inbox;
+    generated_text(result, "Page.g.hpp", page);
+    generated_text(result, "Inbox.g.hpp", inbox);
+    check(contains(page, "void mount(const tessera::appfw::ServiceContext& context)") &&
+              contains(page, "mount_context_ = &context;"),
+          "a component whose instance uses services declares mount(context)");
+    check(!contains(page, "attach_services") && !contains(page, "service<"),
+          "the forwarding owner resolves no service of its own");
+    check(contains(page, "tessera::appfw::mount_child(child_2_, mount_context_);") ||
+              contains(page, "tessera::appfw::mount_child(child_"),
+          "its instance is mounted with the context");
+    check(contains(page, "mount_context_ = nullptr;"), "unmount drops the kept context pointer");
+    check(contains(page, "#include \"tessera/appfw/service_context.hpp\""),
+          "the owner includes the ServiceContext seam");
+    check(!contains(inbox, "mount_context_"), "a component without instances keeps no context");
+}
+
 void test_duplicate_requirement() {
     auto module = make_services_module();
     module.components.front().services.push_back({"svc::nav2", "nav2", "demo::Navigator",
@@ -187,6 +215,7 @@ int main(int argc, char** argv) {
     }
     test_shape();
     test_without_services_is_unchanged();
+    test_context_reaches_instances();
     test_duplicate_requirement();
     test_determinism();
     test_golden(false);
