@@ -37,7 +37,8 @@ module that writes neither is byte-identical to the IR before them, so `irVersio
 base yields an absent result, so a chain short-circuits. `coalesce` takes two operands and evaluates
 the fallback only when the value is absent, exactly as a `conditional` evaluates one branch. The
 evaluator and the generated C++ implement the same rule: the evaluator's `null` and C++'s empty
-`std::optional` are the absent value.
+`std::optional` are the absent value. In a text position `coalesce` is typed as its fallback and
+`optionalField` as the (unwrapped) field; a bare `optionalField` prints the zero value when absent.
 
 **`listFilter`, `listSlice` and `recordUpdate` (additive, ADR-066 item 3).** All three are optional in
 the format, so a module that writes none of them is byte-identical to the IR before them and
