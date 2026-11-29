@@ -92,4 +92,17 @@ namespace tessera::compiler::jsx::shim {
     return make_const(std::move(name), std::move(observe), span);
 }
 
+// `const <name> = useObservable(<service>.<member>("<key>"));`, a keyed observable (issue #1118).
+[[nodiscard]] inline Statement make_keyed_observable_read(std::string name,
+                                                          const std::string& service,
+                                                          std::string member, std::string key,
+                                                          const Span& span) {
+    auto observe = make_call("useObservable", span);
+    auto read = make_call(std::string(), span);
+    read->operands[0] = make_member(make_identifier(service, span), std::move(member), span);
+    read->operands.push_back(make_string(std::move(key), span));
+    observe->operands.push_back(std::move(read));
+    return make_const(std::move(name), std::move(observe), span);
+}
+
 } // namespace tessera::compiler::jsx::shim

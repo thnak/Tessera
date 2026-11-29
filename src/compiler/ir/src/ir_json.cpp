@@ -264,6 +264,9 @@ JsonValue to_json(const Component& component) {
         entry.set("service", JsonValue::string(observable.service));
         entry.set("member", JsonValue::string(observable.member));
         entry.set("type", JsonValue::string(observable.type));
+        if (observable.keyed) {
+            entry.set("key", JsonValue::string(observable.key));
+        }
         entry.set("source", to_json(observable.source));
         observables.push(std::move(entry));
     }

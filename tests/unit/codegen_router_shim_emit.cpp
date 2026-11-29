@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: MIT
+//
+// Build-time tool of the `codegen_router_shim` runtime test (issue #1118): it compiles a TSX file
+// that routes with the react-router-dom shim (Routes, nested and index Route, Outlet, NavLink,
+// useLocation, useParams) through the real front end (parse, shim pass, analyse, lower, generate)
+// and writes the generated bases (`Shell.g.hpp`, `Frame.g.hpp`) into the directory given as
+// argv[1]. The runtime test mounts them over a real `NavRouterService`. Exit 1 with the first
+// diagnostic on any front-end failure.
+
+#include "tessera/compiler/codegen/codegen.hpp"
+#include "tessera/compiler/jsx/hook_expansion.hpp"
+#include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/lowering/node_lowering.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <utility>
+#include <vector>
+
+namespace {
+
+namespace codegen = tessera::compiler::codegen;
+namespace ir = tessera::compiler::ir;
+namespace jsx = tessera::compiler::jsx;
+namespace lowering = tessera::compiler::lowering;
+namespace rules = tessera::compiler::rules;
+
+constexpr const char* kSource =
+    "import { Routes, Route, Outlet, NavLink, useLocation, useParams } from "
+    "\"react-router-dom\";\n"
+    "import { Children } from \"tessera\";\n"
+    "export type FrameProps = { children: Children };\n"
+    "export function Frame({ children }: FrameProps) {\n"
+    "  return <View><Text>frame</Text><Outlet /></View>;\n"
+    "}\n"
+    "export function Shell() {\n"
+    "  const { pathname } = useLocation();\n"
+    "  const { id } = useParams();\n"
+    "  return <View>\n"
+    "    <Text>{pathname}</Text>\n"
+    "    <Text>{`id=${id}`}</Text>\n"
+    "    <NavLink to=\"/orders\" className=\"nav\">Orders</NavLink>\n"
+    "    <Routes>\n"
+    "      <Route path=\"/\" element={<Text>home</Text>} />\n"
+    "      <Route path=\"/orders\" element={<Frame />}>\n"
+    "        <Route index element={<Text>list</Text>} />\n"
+    "        <Route path=\":id\" element={<Text>detail</Text>} />\n"
+    "      </Route>\n"
+    "    </Routes>\n"
+    "  </View>;\n"
+    "}\n";
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 2) {
+        std::cerr << "usage: codegen_router_shim_emit <out-dir>\n";
+        return 2;
+    }
+
+    const std::string text = kSource;
+    const jsx::ModuleParseResult parsed = jsx::parse_module(text);
+    const jsx::SourceMap map(text);
+    jsx::DiagnosticSink sink(map, jsx::Limits{});
+    if (!parsed.ok()) {
+        std::cerr << "the fixture does not parse\n";
+        return 1;
+    }
+    const jsx::ExpansionMetrics metrics =
+        jsx::expand_custom_hooks(*parsed.root, map, jsx::FrontEndOptions{}, sink);
+    for (const jsx::Diagnostic& diagnostic : sink.diagnostics()) {
+        if (diagnostic.severity == jsx::Severity::Error) {
+            std::cerr << "shim: " << diagnostic.code << ": " << diagnostic.message << "\n";
+            return 1;
+        }
+    }
+    const rules::AnalyzedModule analyzed =
+        rules::analyze_module(*parsed.root, map, jsx::Limits{}, nullptr, &metrics.call_sites);
+    if (analyzed.has_errors()) {
+        std::cerr << "analysis: " << analyzed.diagnostics.front().code << ": "
+                  << analyzed.diagnostics.front().message << "\n";
+        return 1;
+    }
+    const std::vector<lowering::ModuleSource> sources{
+        lowering::ModuleSource{"ui/Shell.tsx", parsed.root.get(), &analyzed, &map}};
+    lowering::ModuleLoweringResult lowered = lowering::lower_project(sources, "demo");
+    if (!lowered) {
+        std::cerr << "lowering: " << lowered.error().front().code << ": "
+                  << lowered.error().front().message << "\n";
+        return 1;
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    module.types = std::move(lowered->types);
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    if (!generated) {
+        std::cerr << "codegen: " << generated.error().front() << "\n";
+        return 1;
+    }
+    for (const codegen::GeneratedFile& file : *generated) {
+        std::ofstream out(std::filesystem::path(argv[1]) / file.path, std::ios::binary);
+        out << file.text;
+    }
+    return 0;
+}

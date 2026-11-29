@@ -25,8 +25,8 @@ emulating a browser history:
 |---|---|
 | `navigate(to, { replace })` | `RouterService.push` / `replace`: the controller's request, committed at the frame boundary |
 | `navigate(-1)` | `RouterService.back`: the controller's back, in its section 10.1 priority |
-| `<Routes>`, `<Route>` | a route-switched child over the pattern of the active route; `<Outlet>` is pending (#1118) |
-| `useLocation` | a render-time read of the route observables; `useParams` is pending (#1118) |
+| `<Routes>`, `<Route>` | a route-switched child over the pattern of the active route; a nested `<Route>` is a layout over its descendants' patterns and `<Outlet>` is the layout's children slot (decision 9) |
+| `useLocation` | a render-time read of the route observables; `useParams` is one keyed observable read per name (decision 10) |
 | `<Link>`, `<NavLink>` | rewritten to `a href` (ADR-059 group B, #542): one behaviour for `a href` and `Link`; `NavLink` adds the active state (decision 8) |
 | `BrowserRouter` and the other providers | deleted: the app root provides the controller |
 
@@ -67,12 +67,31 @@ emulating a browser history:
    the active route (`RouterService::pattern()`), never a second declaration the compiler would have to
    keep in step with C++. The cost is that a path with no table row is caught by the controller at run
    time, not by the compiler; accepted, because the table is C++ the front end does not read.
-   Nesting and `Outlet` are left out until a layout slot exists (#1118).
 8. **`NavLink` is a `Link` plus a conditional class, folded at compile time.** `to` and `end` are
    static, so the match (equal, or prefix at a `/` boundary) becomes an expression over the
    `pathname` observable; there is no run-time matcher to test or to drift from react-router's rule.
    Only `isActive` exists (no pending state: there is no route loader). A plain `NavLink` gets the
    `active` class, because react-router ports style it by that name.
+
+9. **Nested routes are flat rows; `Outlet` is the existing `children` slot.** The table stays flat
+   (typed params, guards and deep links all key on one pattern per row), so a nested `<Route>` is a
+   *view* over rows: the child's full pattern is the parent's joined with its relative path, an index
+   route is the parent's pattern, and a route with children is a layout shown for its own pattern and
+   every pattern beneath it. The layout is an ordinary component with `children: Children` and
+   `<Outlet />` is rewritten to its `{children}`, with the matching branch passed as the layout
+   element's children. Nothing new is needed in the IR or the compiler core: the slot, conditional
+   children and composition already exist, and the rewrite is local to the shim pass. The cost is that
+   an `Outlet` and its layout are tied by the component declaring the slot, not by a route context
+   (`useOutletContext` stays pending: pass data through a service or a prop).
+10. **`useParams` is a keyed observable, not a record.** The route's params differ per row, so no
+    fixed member or hand-written record type can carry them. The services manifest gains one
+    additive field, `observables[].keyed`: the accessor takes a string key and TSX reads
+    `useObservable(router.param("id"))` with a literal key, which also keeps the dependency of every
+    read static (one observable, one dirty bit, per name). `NavRouterService` owns one string
+    observable per key, created on first use and updated at the frame boundary with the rest of the
+    location. Values are strings as in react-router; a typed read stays on the C++ side. A literal
+    key keeps the manifest shape (no dynamic subscription, no record) and the change is additive in
+    services-manifest-v1 and ir-v1 (an optional `key`), so neither needs a new version.
 
 ## Alternatives rejected
 
@@ -92,8 +111,9 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `Outlet`/nested routes and `useParams` (#1119s): a layout slot, and a keyed or typed
-  param observable the service manifest can express.
+- `useOutletContext` (pending): a context from layout to screens.
+- A relative `<Route path>` at the top of `<Routes>` (react-router resolves it against the parent
+  route); only absolute paths are accepted there.
 - Destructured arrow parameters (`({ isActive }) =>`) are not parsed, so the `NavLink` function is
   written `(state) => state.isActive ? ...`; supporting the idiom is a parser change.
 - `aria-current="page"` on an active `NavLink`.

@@ -28,6 +28,8 @@ void lower_observable_hook(HookState& state, std::size_t index, LoweredHooks& ou
     observable.id = "obs::" + info->name;
     observable.service = "svc::" + info->service_binding;
     observable.member = info->member;
+    observable.key = info->key;
+    observable.keyed = info->keyed;
     observable.type = info->type;
     observable.source = to_source_span(context.source_map, statement.span, context.file);
     out.observables.push_back(std::move(observable));
