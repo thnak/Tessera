@@ -230,6 +230,8 @@ public final class TesseraView extends SurfaceView implements SurfaceHolder.Call
             // The shell exists now, so the clipboard cache can be installed. Doing it here rather
             // than in the constructor is what gives the bridge a live handle.
             nativeClipboardAttach(nativeHandle, this);
+            // The shell back end's OpenUrl launches intents from this context (issue #1129).
+            TesseraUrlOpener.attach(getContext());
         }
         nativeSurfaceCreated(nativeHandle, holder.getSurface());
         requestApplyInsets();

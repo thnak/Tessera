@@ -285,11 +285,12 @@ endif()
 # `posix_spawnp` (Linux) or the `tessera_js_open_url` import (Emscripten, host/library_tessera_web.js).
 if (UNIX AND NOT APPLE AND NOT ANDROID AND NOT EMSCRIPTEN)
     add_library(tessera_appfw_shell_linux STATIC
-        ${PROJECT_SOURCE_DIR}/src/platform/linux/shell_linux.cpp)
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/shell_linux.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/portal_open_uri.cpp)
     target_include_directories(tessera_appfw_shell_linux PUBLIC
         ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/linux)
     target_compile_features(tessera_appfw_shell_linux PUBLIC cxx_std_23)
-    target_link_libraries(tessera_appfw_shell_linux PUBLIC tessera_appfw_shell)
+    target_link_libraries(tessera_appfw_shell_linux PUBLIC tessera_appfw_shell tessera_dbus)
 endif()
 
 add_library(tessera_appfw_shell_web STATIC
@@ -298,6 +299,16 @@ target_include_directories(tessera_appfw_shell_web PUBLIC
     ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/web)
 target_compile_features(tessera_appfw_shell_web PUBLIC cxx_std_23)
 target_link_libraries(tessera_appfw_shell_web PUBLIC tessera_appfw_shell)
+
+# The Android OpenUrl back end (issue #1129): pure C++ over an injected launcher, so it builds and is
+# tested on every lane with no NDK. The JNI launcher is `android/app/src/main/cpp/open_url_bridge.cpp`,
+# compiled only into the APK's native library.
+add_library(tessera_appfw_shell_android STATIC
+    ${PROJECT_SOURCE_DIR}/src/platform/android/shell_android.cpp)
+target_include_directories(tessera_appfw_shell_android PUBLIC
+    ${PROJECT_SOURCE_DIR}/include ${PROJECT_SOURCE_DIR}/src/platform/android)
+target_compile_features(tessera_appfw_shell_android PUBLIC cxx_std_23)
+target_link_libraries(tessera_appfw_shell_android PUBLIC tessera_appfw_shell)
 
 # ADR-050 layer 1 module: `tessera_appfw_permission` (issue #451, docs/specs/permissions-v1.md). A
 # separate static library for the same reason as storage, i18n, navigation, net and shell: an app that
@@ -666,6 +677,22 @@ if (TESSERA_BUILD_TESTS)
         target_compile_definitions(appfw_shell_open_url_tests PRIVATE TESSERA_TEST_LINUX_SHELL=1)
     endif()
     add_test(NAME appfw_shell_open_url COMMAND appfw_shell_open_url_tests)
+
+    # The Android back end over an injected launcher (issue #1129); host-only, no NDK.
+    add_executable(appfw_shell_android_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_shell_android_tests.cpp)
+    target_link_libraries(appfw_shell_android_tests PRIVATE
+        tessera_appfw_shell_android tessera_runtime)
+    add_test(NAME appfw_shell_android COMMAND appfw_shell_android_tests)
+
+    # The portal OpenURI launcher over the loopback bus and the PATH lookup (issue #1129).
+    if (TARGET tessera_appfw_shell_linux)
+        add_executable(appfw_shell_portal_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/appfw_shell_portal_tests.cpp)
+        target_link_libraries(appfw_shell_portal_tests PRIVATE
+            tessera_appfw_shell_linux tessera_dbus tessera_runtime)
+        add_test(NAME appfw_shell_portal COMMAND appfw_shell_portal_tests)
+    endif()
 
     # `LinkRouter` (issue #542): internal href through NavController, external URL through the fake
     # shell, scheme policy. Deterministic like both suites it borrows fixtures from.
