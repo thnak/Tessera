@@ -1,0 +1,76 @@
+# notes
+
+A complete native Notes app, scaffolded with `tessera new --template settings` (issue #77) and grown into a real
+application: routes, a virtual list, search, a create/edit/delete form, a store, saved notes, English and
+Vietnamese, light and dark themes, hotkeys, tests and lavapipe goldens. The walkthrough and the list of
+framework gaps it found are in [docs/guides/native-app.md](../../docs/guides/native-app.md).
+
+`ui/` holds the screens, `src/` the developer classes, the `NotesService`, persistence and the composition
+root; the tree below is the original scaffold.
+
+## What is here
+
+```text
+notes/
+|-- tessera.json        project configuration (docs/specs/project-config-v1.md)
+|-- CMakeLists.txt      builds the app against a Tessera checkout or SDK
+|-- CMakePresets.json   dev/release presets
+|-- .clang-format       the framework's formatting
+|-- README.md
+|-- src/
+|   |-- main.cpp        entry point (samples/click-demo shape)
+|   |-- App.hpp         developer class, derives from gen::AppBase<App> (ADR-040)
+|   `-- App.cpp
+`-- ui/
+    |-- App.tsx         the UI (JSX/TSX)
+    |-- app.css         the app stylesheet
+    `-- elements.json   custom-element manifest (empty)
+```
+
+`generated/` and `build/` are build output: `tessera_codegen` writes `App.g.hpp` there and
+they are gitignored. Never edit `App.g.hpp`; change `ui/App.tsx` and regenerate.
+
+## Build it
+
+`tessera new` downloaded nothing, so the framework has to be somewhere already.
+
+```bash
+# Route B (works today): build against a Tessera checkout.
+cmake --preset dev -DTESSERA_SOURCE_DIR=/path/to/Tessera
+cmake --build --preset dev
+./build/dev/notes --frames 120
+
+# Route A: an installed Tessera SDK providing TesseraConfig.cmake (issue #77 task 2,
+# not released yet).
+cmake --preset dev -DCMAKE_PREFIX_PATH=/path/to/tessera-sdk
+```
+
+Requirements are the framework's (docs/guides/getting-started.md): CMake >= 3.24, a C++23
+compiler, the Vulkan SDK with `VULKAN_SDK` set and `glslc` on `PATH`, and a font.
+
+## Regenerate
+
+```bash
+tessera_codegen --write --out generated --namespace notes --root . ui/App.tsx
+```
+
+CMake runs that for you. The developer class `src/App.hpp`/`App.cpp` is written once and is
+never rewritten by the generator (ADR-040).
+
+## Add a component
+
+1. Create `ui/Widget.tsx`.
+2. Put `// Note: bind::<id>` next to logic that needs developer C++.
+3. Regenerate; the generator scaffolds `Widget.hpp`/`.cpp` into `generated/` once.
+4. Move or copy that class next to `src/App.hpp` and fill in the members.
+
+
+## The component library
+
+This template imports Heading, Divider, Spacer, Stack, Switch, RadioGroup, Radio and Button from
+the bundled `tessera-ui` package (the `packages` entry of `tessera.json`). CMake copies the
+package into `packages/` (gitignored) from `-DTESSERA_SOURCE_DIR` or `-DTESSERA_PACKAGES_DIR`; the
+app loads its stylesheets and the Instrument theme from there at run time, so run it from the
+project root.
+
+Version control is yours to initialise: `tessera new` does not run `git init`.

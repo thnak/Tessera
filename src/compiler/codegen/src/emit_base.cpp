@@ -97,6 +97,12 @@ bool used_as_type(const std::string& text, std::size_t at, std::size_t size) {
     while (next < text.size() && text[next] == ' ') {
         ++next;
     }
+    if (next < text.size() && text[next] == ':' && at > 0 && text[at - 1] == '&') {
+        // `&Name::member`: the address of one of the component's own members (an environment
+        // consumer's thunk). A qualified name that merely starts with the component's spelling
+        // stays.
+        return text.compare(next, 2, "::") == 0;
+    }
     return next < text.size() && (text[next] == '*' || text[next] == '&' || text[next] == '>');
 }
 

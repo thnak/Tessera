@@ -1,0 +1,94 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "tessera.sample.notes",
+      "name": "NotesService",
+      "cpp": {
+        "type": "notes::NotesService",
+        "header": "notes_service.hpp"
+      },
+      "methods": [
+        {
+          "name": "search",
+          "params": [
+            {
+              "name": "query",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "open",
+          "params": [
+            {
+              "name": "id",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "edit_title",
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "edit_body",
+          "params": [
+            {
+              "name": "text",
+              "type": "string"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "commit",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "remove_current",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "move",
+          "params": [
+            {
+              "name": "delta",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "open_selected",
+          "params": [],
+          "returns": "void"
+        }
+      ],
+      "observables": [
+        {
+          "name": "items",
+          "type": "list<Note>"
+        },
+        {
+          "name": "current",
+          "type": "Note"
+        },
+        {
+          "name": "count",
+          "type": "int"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,177 @@
+/* SPDX-License-Identifier: MIT */
+
+/* Notes: the frame, the app bar, the list and the editor. Controls are styled by the library sheets
+   (button, switch, radio, divider, layout, card, textfield); everything here reads theme tokens, so
+   the light and dark themes restyle it without a rule of their own. */
+
+/* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds. */
+Shell,
+NoteList,
+NoteEditor,
+SettingsPage {
+  display: contents;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  background-color: var(--surface);
+}
+
+.shell {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+}
+
+.bar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--surface-raised);
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+
+.brand {
+  margin-right: var(--space-4);
+  font-size: var(--font-size-title);
+  font-weight: 600;
+}
+
+.nav {
+  margin-right: var(--space-3);
+  text-decoration: none;
+  color: var(--accent);
+  font-size: var(--font-size-body);
+}
+
+.nav.active {
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.count {
+  margin-right: var(--space-3);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.screen {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  padding: var(--space-4);
+}
+
+.list-page {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.tools {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  margin-bottom: var(--space-3);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.tools .tbtn,
+.actions .tbtn {
+  margin-left: var(--space-2);
+}
+
+.search {
+  height: 34px;
+  flex-grow: 1;
+  margin-right: var(--space-2);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--font-size-body);
+}
+
+.empty {
+  margin-top: var(--space-6);
+  color: var(--on-surface-muted);
+}
+
+.row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  height: 56px;
+  padding: 0px var(--space-3);
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+}
+
+.row-mark {
+  width: 16px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.row-title {
+  flex-grow: 1;
+  font-size: var(--font-size-body);
+}
+
+.row-meta {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.editor {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.crumb {
+  margin-bottom: var(--space-3);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.ttf-area {
+  height: 220px;
+}
+
+.actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  margin-top: var(--space-3);
+}
+
+.s-page {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+}

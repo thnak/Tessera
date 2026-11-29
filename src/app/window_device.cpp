@@ -69,6 +69,17 @@ void WindowDevice::set_completion_wake(runtime::CompletionQueue* completions) {
     }
 }
 
+// A window that joins after `set_completion_wake` joins the same wake, so its park is not the
+// one place an async result still waits out the clamp (issue #842).
+void WindowDevice::join_wake(WindowHost& window) noexcept {
+    if (wake_ == nullptr) {
+        return;
+    }
+    if (hal::Window* native = window.window(); native != nullptr) {
+        native->set_wake_source(wake_.get());
+    }
+}
+
 bool WindowDevice::register_window(WindowHost& window) noexcept {
     if (window_list_size_ >= kMaxWindowsPerDevice) {
         return false;
@@ -77,18 +88,13 @@ bool WindowDevice::register_window(WindowHost& window) noexcept {
     // `pump_windows_once` drive it twice per iteration.
     for (std::size_t index = 0; index < window_list_size_; ++index) {
         if (windows_[index] == &window) {
+            join_wake(window);
             return true;
         }
     }
     windows_[window_list_size_] = &window;
     ++window_list_size_;
-    // A window that joins after `set_completion_wake` joins the same wake, so its park is not the
-    // one place an async result still waits out the clamp (issue #842).
-    if (wake_ != nullptr) {
-        if (hal::Window* native = window.window(); native != nullptr) {
-            native->set_wake_source(wake_.get());
-        }
-    }
+    join_wake(window);
     return true;
 }
 

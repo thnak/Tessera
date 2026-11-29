@@ -1,0 +1,57 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 1,
+  "app": {
+    "name": "notes",
+    "version": "0.1.0",
+    "entry": "ui/App.tsx",
+    "namespace": "notes",
+    "targets": ["windows", "linux"],
+    "renderer": "vulkan"
+  },
+  "window": {
+    "title": "Notes",
+    "width": 900,
+    "height": 620
+  },
+  "packages": [
+    {
+      "name": "tessera-ui",
+      "root": "packages/tessera-ui"
+    }
+  ],
+  "ui": {
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"],
+    "hooks": {
+      "allowed": ["useState", "useEffect", "useHotkeys", "useThemeState"],
+      "strict": true
+    },
+    "bindings": {
+      "annotation": "// Note: bind::",
+      "manifest": "generated/bindings.json"
+    }
+  },
+  "codegen": {
+    "outDir": "generated",
+    "namespace": "notes::gen",
+    "deterministic": true
+  },
+  "i18n": {
+    "defaultLocale": "en",
+    "locales": ["en", "vi"],
+    "catalogDir": "locales"
+  },
+  "build": {
+    "preset": "dev",
+    "staticRuntime": true
+  },
+  "runtime": {
+    "fixedTimestepHz": 60,
+    "renderOnDemand": true
+  },
+  "diagnostics": {
+    "level": "info",
+    "telemetry": false
+  }
+}

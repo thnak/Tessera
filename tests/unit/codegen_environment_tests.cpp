@@ -138,6 +138,13 @@ void test_generated_surface() {
     // The setter body is equality-gated and schedules an update, like a state setter.
     check(contains(header, "if (env_bp_ == value)"), "the setter is equality-gated");
     check(contains(header, "schedule_update();"), "a changed class schedules an update");
+    // The consumer registers the thunk of the base, not of the component: a base is a template over
+    // its developer class, so `&Breakpoints::...` named no class and the header did not compile
+    // (found building samples/notes, where useThemeState is the first environment hook in a real
+    // app).
+    check(contains(header, "&BreakpointsBase<Self>::set_environment_bp_thunk") &&
+              !contains(header, "&Breakpoints::set_environment_bp_thunk"),
+          "the environment consumer names the base's thunk");
     // The text binding reads the field, so the value reaches the pixels.
     check(contains(header, "env_bp_"), "the binding reads the environment field");
     // The host-facing registration, mirroring attach_scheduler.
