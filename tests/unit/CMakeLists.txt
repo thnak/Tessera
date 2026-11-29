@@ -3828,6 +3828,18 @@ target_link_libraries(services_typings_tests PRIVATE tessera_services_manifest)
 
 add_test(NAME services_typings COMMAND services_typings_tests)
 
+# The add-on fields of `tessera-package.json` (ADR-082 slice 1, docs/specs/add-on-manifest-v1.md): the
+# parser alone, linked from the driver sources it covers.
+add_executable(add_on_manifest_tests
+    add_on_manifest_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp)
+
+target_include_directories(add_on_manifest_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(add_on_manifest_tests PRIVATE tessera_harness)
+
+add_test(NAME add_on_manifest COMMAND add_on_manifest_tests)
+
 # `useService<T>()` from TSX (ADR-050 section 3.1, docs/specs/services-manifest-v1.md, issue #177):
 # the rules, the lowering and the evaluator half.
 add_executable(services_frontend_tests

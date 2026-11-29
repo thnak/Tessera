@@ -244,7 +244,10 @@ void test_navlink_active_state_reads_the_pathname() {
     for (std::string_view root :
          {"<Nav to=\"/settings\">Settings</Nav>", "<Nav to=\"/settings/\" end>Settings</Nav>",
           "<Nav to=\"/\" end={true} className=\"nav\">Home</Nav>",
-          "<Nav to=\"/a\" className={(s) => s.isActive ? \"on\" : \"off\"}>A</Nav>"}) {
+          "<Nav to=\"/a\" className={(s) => s.isActive ? \"on\" : \"off\"}>A</Nav>",
+          "<Nav to=\"/a\" className={({ isActive }) => isActive ? \"on\" : \"off\"}>A</Nav>",
+          "<Nav to=\"/a\" className={({ isActive: on }) => \"nav \" + (on ? \"on\" : "
+          "\"off\")}>A</Nav>"}) {
         const Lowered lowered = lower(root);
         check(lowered.nav != nullptr, std::string("lowers: ") + std::string(root));
         if (lowered.nav == nullptr) {
@@ -331,6 +334,14 @@ void test_rejected_link_forms() {
     expect_code("NavLink state passed on",
                 link("<Nav to=\"/a\" className={(s) => s ? \"a\" : \"b\"}>x</Nav>"),
                 "TESSERA_SHIM_FORM");
+    expect_code(
+        "NavLink destructured state other than isActive",
+        link("<Nav to=\"/a\" className={({ isPending }) => isPending ? \"a\" : \"b\"}>x</Nav>"),
+        "TESSERA_SHIM_FORM");
+    expect_code(
+        "Link destructured className",
+        link("<Link to=\"/a\" className={({ isActive }) => isActive ? \"a\" : \"b\"}>x</Link>"),
+        "TESSERA_SHIM_FORM");
     expect_code("NavLink className of another shape", link("<Nav to=\"/a\" className={id}>x</Nav>"),
                 "TESSERA_SHIM_FORM");
 }

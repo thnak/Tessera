@@ -563,6 +563,11 @@ constant include/tessera/appfw/shell_types.hpp tessera::appfw::kMaxShellDropFile
 constant include/tessera/appfw/shell_types.hpp tessera::appfw::kMaxShellUrlBytes
 constant include/tessera/appfw/shell_types.hpp tessera::appfw::kShellCapabilityCount
 
+header include/tessera/appfw/shell_url.hpp
+enum include/tessera/appfw/shell_url.hpp tessera::appfw::UrlRejection
+function include/tessera/appfw/shell_url.hpp tessera::appfw::check_open_url
+function include/tessera/appfw/shell_url.hpp tessera::appfw::url_rejection_name
+
 header include/tessera/appfw/sql.hpp
 class include/tessera/appfw/sql.hpp tessera::appfw::sql::Database
 class include/tessera/appfw/sql.hpp tessera::appfw::sql::Transaction
@@ -586,7 +591,10 @@ struct include/tessera/appfw/storage.hpp tessera::appfw::StorageDiagnostic
 struct include/tessera/appfw/storage.hpp tessera::appfw::StorageDiagnostics
 struct include/tessera/appfw/storage.hpp tessera::appfw::StorageError
 struct include/tessera/appfw/storage.hpp tessera::appfw::StoredValue
+struct include/tessera/appfw/storage.hpp tessera::appfw::StreamChunk
 enum include/tessera/appfw/storage.hpp tessera::appfw::StorageErrorCode
+alias include/tessera/appfw/storage.hpp tessera::appfw::ChunkSink
+alias include/tessera/appfw/storage.hpp tessera::appfw::ChunkSource
 alias include/tessera/appfw/storage.hpp tessera::appfw::Settings
 function include/tessera/appfw/storage.hpp tessera::appfw::atomic_replace
 function include/tessera/appfw/storage.hpp tessera::appfw::is_valid_entry_name
@@ -1064,6 +1072,12 @@ function include/tessera/hal/synthetic_events.hpp tessera::hal::make_scale_chang
 constant include/tessera/hal/synthetic_events.hpp tessera::hal::kMaxSyntheticEvents
 constant include/tessera/hal/synthetic_events.hpp tessera::hal::kMaxSyntheticInputEvents
 
+header include/tessera/hal/text_input.hpp
+struct include/tessera/hal/text_input.hpp tessera::hal::TextInputRect
+struct include/tessera/hal/text_input.hpp tessera::hal::TextInputSurrounding
+enum include/tessera/hal/text_input.hpp tessera::hal::TextInputPurpose
+constant include/tessera/hal/text_input.hpp tessera::hal::kMaxSurroundingTextBytes
+
 header include/tessera/hal/timer/steady_time.hpp
 function include/tessera/hal/timer/steady_time.hpp tessera::hal::seconds_until
 function include/tessera/hal/timer/steady_time.hpp tessera::hal::steady_now_seconds
@@ -1078,7 +1092,6 @@ header include/tessera/hal/window.hpp
 class include/tessera/hal/window.hpp tessera::hal::Window
 class include/tessera/hal/window.hpp tessera::ui::InputQueue
 struct include/tessera/hal/window.hpp tessera::hal::AccessibilityRoot
-struct include/tessera/hal/window.hpp tessera::hal::TextInputRect
 struct include/tessera/hal/window.hpp tessera::hal::WindowEvent
 struct include/tessera/hal/window.hpp tessera::hal::WindowMetrics
 struct include/tessera/hal/window.hpp tessera::ui::InputEvent
@@ -4192,7 +4205,10 @@ component packages/tessera-ui/Chip.tsx Chip
 prop packages/tessera-ui/Chip.tsx Chip.children
 prop packages/tessera-ui/Chip.tsx Chip.disabled
 prop packages/tessera-ui/Chip.tsx Chip.label
+prop packages/tessera-ui/Chip.tsx Chip.onRemove
 prop packages/tessera-ui/Chip.tsx Chip.onToggle
+prop packages/tessera-ui/Chip.tsx Chip.removable
+prop packages/tessera-ui/Chip.tsx Chip.removeLabel
 prop packages/tessera-ui/Chip.tsx Chip.selected
 
 component packages/tessera-ui/Details.tsx Details

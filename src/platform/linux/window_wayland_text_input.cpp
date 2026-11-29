@@ -60,11 +60,14 @@ struct WaylandTextInputCallbacks {
     static void commit_string(void* data, zwp_text_input_v3*, const char* text) {
         self(data).on_commit(text);
     }
-    // No surrounding text is ever sent, so there is nothing to delete; see the header.
-    static void delete_surrounding_text(void*, zwp_text_input_v3*, std::uint32_t, std::uint32_t) {}
+    static void delete_surrounding_text(void* data, zwp_text_input_v3*, std::uint32_t before,
+                                        std::uint32_t after) {
+        self(data).on_delete(before, after);
+    }
     static void done(void* data, zwp_text_input_v3*, std::uint32_t) {
         // The serial is not compared: a stale done still carries text the user typed, and dropping
-        // it would lose input. The client keeps no surrounding state the serial would protect.
+        // it would lose input. A stale delete is the one hazard: its byte counts were computed
+        // against surrounding text this client may have moved on from, so the app clamps them.
         self(data).on_done();
     }
 };
@@ -125,10 +128,101 @@ void WaylandTextInput::send_cursor_rect() {
     sent_rect_ = rect_;
 }
 
+void WaylandTextInput::set_surrounding(const std::string& text, std::uint32_t cursor,
+                                       std::uint32_t anchor) {
+    const std::size_t size = text.size();
+    std::size_t begin = 0;
+    std::size_t end = size;
+    if (size > hal::kMaxSurroundingTextBytes) {
+        // A window of at most 4000 bytes around the caret, cut on character boundaries.
+        const std::size_t half = hal::kMaxSurroundingTextBytes / 2;
+        begin = cursor > half ? cursor - half : 0;
+        while (begin < size && is_continuation(text[begin])) {
+            ++begin;
+        }
+        end = std::min(size, begin + hal::kMaxSurroundingTextBytes);
+        while (end > begin && end < size && is_continuation(text[end])) {
+            --end;
+        }
+    }
+    const auto clamp = [&](std::uint32_t offset) {
+        return static_cast<std::uint32_t>(std::clamp<std::size_t>(offset, begin, end) - begin);
+    };
+    surrounding_.assign(text, begin, end - begin);
+    surrounding_cursor_ = clamp(cursor);
+    surrounding_anchor_ = clamp(anchor);
+    has_surrounding_ = true;
+    if (enabled_ && input_ != nullptr) {
+        if (send_surrounding()) {
+            zwp_text_input_v3_commit(input_);
+        }
+    }
+}
+
+bool WaylandTextInput::send_surrounding() {
+    if (surrounding_sent_ && sent_surrounding_ == surrounding_ &&
+        sent_cursor_ == surrounding_cursor_ && sent_anchor_ == surrounding_anchor_) {
+        return false;
+    }
+    zwp_text_input_v3_set_surrounding_text(input_, surrounding_.c_str(),
+                                           static_cast<std::int32_t>(surrounding_cursor_),
+                                           static_cast<std::int32_t>(surrounding_anchor_));
+    zwp_text_input_v3_set_text_change_cause(
+        input_, input_method_edit_ ? ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_INPUT_METHOD
+                                   : ZWP_TEXT_INPUT_V3_CHANGE_CAUSE_OTHER);
+    input_method_edit_ = false;
+    sent_surrounding_ = surrounding_;
+    sent_cursor_ = surrounding_cursor_;
+    sent_anchor_ = surrounding_anchor_;
+    surrounding_sent_ = true;
+    return true;
+}
+
+void WaylandTextInput::set_purpose(hal::TextInputPurpose purpose) {
+    if (purpose == purpose_) {
+        return;
+    }
+    purpose_ = purpose;
+    if (enabled_ && input_ != nullptr) {
+        send_content_type();
+        zwp_text_input_v3_commit(input_);
+    }
+}
+
+void WaylandTextInput::send_content_type() {
+    std::uint32_t hint = ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE;
+    std::uint32_t purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NORMAL;
+    switch (purpose_) {
+    case hal::TextInputPurpose::Normal:
+        break;
+    case hal::TextInputPurpose::Password:
+        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PASSWORD;
+        hint = ZWP_TEXT_INPUT_V3_CONTENT_HINT_SENSITIVE_DATA;
+        break;
+    case hal::TextInputPurpose::Number:
+        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NUMBER;
+        break;
+    case hal::TextInputPurpose::Email:
+        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_EMAIL;
+        break;
+    case hal::TextInputPurpose::Url:
+        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_URL;
+        break;
+    case hal::TextInputPurpose::Phone:
+        purpose = ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_PHONE;
+        break;
+    }
+    zwp_text_input_v3_set_content_type(input_, hint, purpose);
+}
+
 void WaylandTextInput::send_enable() {
     zwp_text_input_v3_enable(input_);
-    zwp_text_input_v3_set_content_type(input_, ZWP_TEXT_INPUT_V3_CONTENT_HINT_NONE,
-                                       ZWP_TEXT_INPUT_V3_CONTENT_PURPOSE_NORMAL);
+    // Enable resets the compositor-side state, so everything is resent.
+    send_content_type();
+    if (has_surrounding_) {
+        surrounding_sent_ = false;
+        (void)send_surrounding();
+    }
     if (has_rect_) {
         send_cursor_rect();
     }
@@ -147,6 +241,8 @@ void WaylandTextInput::on_leave() {
     pending_preedit_.clear();
     pending_commit_.clear();
     pending_cursor_begin_ = -1;
+    pending_delete_before_ = 0;
+    pending_delete_after_ = 0;
     if (input_ != nullptr && enabled_) {
         zwp_text_input_v3_disable(input_);
         zwp_text_input_v3_commit(input_);
@@ -165,10 +261,25 @@ void WaylandTextInput::on_commit(const char* text) {
     pending_commit_ = text != nullptr ? text : "";
 }
 
+void WaylandTextInput::on_delete(std::uint32_t before, std::uint32_t after) {
+    pending_delete_before_ = before;
+    pending_delete_after_ = after;
+}
+
 void WaylandTextInput::on_done() {
-    // The protocol's order: the old pre-edit goes, the committed text lands, then the new pre-edit
-    // shows. An empty batch pre-edit means "no pre-edit", so a composition in progress ends.
+    // The protocol's order: the old pre-edit goes, text around the caret is deleted, the committed
+    // text lands, then the new pre-edit shows. An empty batch pre-edit means "no pre-edit", so a
+    // composition in progress ends.
     const bool committed = !pending_commit_.empty();
+    const bool deleted = pending_delete_before_ != 0 || pending_delete_after_ != 0;
+    if (deleted) {
+        ui::InputEvent event;
+        event.type = ui::InputEventType::DeleteSurrounding;
+        event.selection_start = pending_delete_before_;
+        event.selection_end = pending_delete_after_;
+        push(event);
+    }
+    input_method_edit_ = input_method_edit_ || committed || deleted;
     if (committed) {
         push_committed(pending_commit_);
     }
@@ -182,6 +293,8 @@ void WaylandTextInput::on_done() {
     pending_preedit_.clear();
     pending_commit_.clear();
     pending_cursor_begin_ = -1;
+    pending_delete_before_ = 0;
+    pending_delete_after_ = 0;
 }
 
 void WaylandTextInput::push(ui::InputEvent event) const {
@@ -235,6 +348,8 @@ WaylandTextInput::~WaylandTextInput() = default;
 void WaylandTextInput::bind_manager(wl_registry*, std::uint32_t, std::uint32_t) {}
 void WaylandTextInput::attach_seat(wl_seat*) {}
 void WaylandTextInput::set_cursor_rect(float, float, float, float) {}
+void WaylandTextInput::set_surrounding(const std::string&, std::uint32_t, std::uint32_t) {}
+void WaylandTextInput::set_purpose(hal::TextInputPurpose) {}
 void WaylandTextInput::destroy() noexcept {}
 
 #endif

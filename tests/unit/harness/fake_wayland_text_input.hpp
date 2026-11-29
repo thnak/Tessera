@@ -40,6 +40,12 @@ struct TextInputObserved {
     int commits = 0;
     int enables = 0;
     int surrounding_requests = 0;
+    // The surrounding text the client committed, with its byte cursor/anchor and change cause
+    // (0 input method, 1 other; 99 none yet).
+    std::string surrounding;
+    std::int32_t cursor = -1;
+    std::int32_t anchor = -1;
+    std::uint32_t cause = 99;
 };
 
 class FakeTextInput {
@@ -181,11 +187,15 @@ private:
                 self(r).pending_enable_seen_ = true;
             },
             [](wl_client*, wl_resource* r) { self(r).pending_enabled_ = false; },
-            [](wl_client*, wl_resource* r, const char*, std::int32_t, std::int32_t) {
+            [](wl_client*, wl_resource* r, const char* text, std::int32_t cursor,
+               std::int32_t anchor) {
                 const std::lock_guard<std::mutex> lock(self(r).observed_mutex_);
                 ++self(r).observed_.surrounding_requests;
+                self(r).pending_surrounding_ = text;
+                self(r).pending_cursor_ = cursor;
+                self(r).pending_anchor_ = anchor;
             },
-            [](wl_client*, wl_resource*, std::uint32_t) {},
+            [](wl_client*, wl_resource* r, std::uint32_t cause) { self(r).pending_cause_ = cause; },
             [](wl_client*, wl_resource* r, std::uint32_t hint, std::uint32_t purpose) {
                 self(r).pending_hint_ = hint;
                 self(r).pending_purpose_ = purpose;
@@ -223,6 +233,10 @@ private:
         o.observed_.y = o.pending_rect_[1];
         o.observed_.width = o.pending_rect_[2];
         o.observed_.height = o.pending_rect_[3];
+        o.observed_.surrounding = o.pending_surrounding_;
+        o.observed_.cursor = o.pending_cursor_;
+        o.observed_.anchor = o.pending_anchor_;
+        o.observed_.cause = o.pending_cause_;
         o.observed_.commits = o.commits_seen_;
     }
 
@@ -241,6 +255,10 @@ private:
     std::uint32_t pending_hint_ = 99;
     std::uint32_t pending_purpose_ = 99;
     std::int32_t pending_rect_[4] = {0, 0, 0, 0};
+    std::string pending_surrounding_;
+    std::int32_t pending_cursor_ = -1;
+    std::int32_t pending_anchor_ = -1;
+    std::uint32_t pending_cause_ = 99;
 };
 
 } // namespace fake_wayland
