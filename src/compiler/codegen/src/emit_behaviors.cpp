@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "emit_behavior_callbacks.hpp"
 #include "emit_behaviors.hpp"
 #include "emit_events.hpp"
 #include "emit_suspense.hpp"
@@ -13,14 +14,6 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-// `useTransition` and `useDeferredValue` are registered engine behaviors, but the generated base
-// reads the component's own pending model for them (a `TransitionMark`, a `DeferredScalar`) because
-// the marked setter and the resource subscription already drive that state; there is no scene
-// target to attach to and nothing for an `Instance` slot to own.
-bool model_backed_behavior(const ir::Behavior& behavior) {
-    return behavior.behavior == "transition" || behavior.behavior == "deferred_value";
-}
-
 std::string deferred_member(const ir::Behavior& behavior) {
     return member_name(behavior.id) + "deferred_";
 }
@@ -30,126 +23,6 @@ std::string deferred_member(const ir::Behavior& behavior) {
 // partitioning.
 std::string behavior_member(const ir::Behavior& behavior) {
     return member_name(behavior.id);
-}
-
-// A callback option's handler id. Ids are 1-based ordinals over the component's callback args in
-// declaration order (0 is "no handler"), so the id table is a pure function of the IR and the
-// generated base needs no registry.
-struct CallbackSlot {
-    const ir::Behavior* behavior = nullptr;
-    const ir::BehaviorArg* arg = nullptr;
-    std::uint32_t id = 0;
-};
-
-std::vector<CallbackSlot> callback_slots(const ir::Component& component) {
-    std::vector<CallbackSlot> slots;
-    for (const ir::Behavior& behavior : component.behaviors) {
-        if (model_backed_behavior(behavior)) {
-            continue;
-        }
-        for (const ir::BehaviorArg& arg : behavior.args) {
-            if (!arg.handler.empty()) {
-                slots.push_back({&behavior, &arg, static_cast<std::uint32_t>(slots.size() + 1)});
-            }
-        }
-    }
-    return slots;
-}
-
-std::uint32_t callback_id(const std::vector<CallbackSlot>& slots, const ir::BehaviorArg& arg) {
-    for (const CallbackSlot& slot : slots) {
-        if (slot.arg == &arg) {
-            return slot.id;
-        }
-    }
-    return 0;
-}
-
-// The most values the engine's CallbackPayload carries (behavior.hpp), mirrored here because the
-// compiler does not include engine headers.
-constexpr std::size_t kMaxCallbackValues = 4;
-
-// The C++ statements that run the handler a callback arg names. A payload-free handler is called
-// with an empty `Event`. A handler that takes scalar or string parameters is called with the
-// values of the behavior's `CallbackPayload` (a local named `payload` in the dispatch), after a
-// kind check: a behavior whose payload does not carry that kind runs nothing rather than reading
-// a field of the wrong type. Each parameter takes the next value in order (#1178), up to the
-// engine's CallbackPayload::kMaxValues; a record parameter has no engine value to build it from.
-std::optional<std::vector<std::string>>
-callback_call(const ir::Component& component, const std::vector<const ir::Binding*>& bindings,
-              const CallbackSlot& slot, std::string& error) {
-    const std::string& target = slot.arg->handler;
-    const std::string where =
-        "behavior `" + slot.behavior->id + "` option `" + slot.arg->name + "`";
-    const std::vector<ir::Param>* params = nullptr;
-    std::string method;
-    if (target.rfind("handler::", 0) == 0) {
-        for (const ir::Handler& handler : component.handlers) {
-            if (handler.id == target) {
-                params = &handler.params;
-                method = method_name(handler.id);
-                break;
-            }
-        }
-    } else if (target.rfind("bind::", 0) == 0) {
-        for (const ir::Binding* binding : bindings) {
-            if (binding->id != target) {
-                continue;
-            }
-            if (binding->kind != ir::BindingKind::Event) {
-                error = where + ": binding `" + target + "` is not an event binding";
-                return std::nullopt;
-            }
-            params = &binding->params;
-            method = binding->region;
-            break;
-        }
-    }
-    if (params == nullptr) {
-        error = where + " names unknown handler `" + target + "`";
-        return std::nullopt;
-    }
-    if (params->empty()) {
-        return std::vector<std::string>{"this->" + method + "(tessera::ui::Event{});"};
-    }
-    if (params->size() > kMaxCallbackValues) {
-        error = where + ": handler `" + target + "` takes more than " +
-                std::to_string(kMaxCallbackValues) +
-                " parameters, the most a behavior callback carries";
-        return std::nullopt;
-    }
-    // One value per parameter, in the manifest's payload order (#1178). Each is checked for its
-    // kind before any is read, so a payload that is short or of another kind runs nothing.
-    std::string guard = "if (payload.count < " + std::to_string(params->size());
-    std::string args;
-    for (std::size_t i = 0; i < params->size(); ++i) {
-        const std::string& type = (*params)[i].type;
-        const std::string slot_value = "payload.values[" + std::to_string(i) + "]";
-        std::string kind;
-        std::string value;
-        if (type == "bool") {
-            kind = "Bool";
-            value = slot_value + ".boolean";
-        } else if (type == "int") {
-            kind = "Number";
-            value = "static_cast<int>(" + slot_value + ".number)";
-        } else if (type == "float") {
-            kind = "Number";
-            value = "static_cast<float>(" + slot_value + ".number)";
-        } else if (type == "string") {
-            kind = "String";
-            value = "std::string(" + slot_value + ".text)";
-        } else {
-            error = where + ": handler `" + target + "` takes `" + type +
-                    "`, but a behavior callback carries only bool, int, float and string values";
-            return std::nullopt;
-        }
-        guard += " || " + slot_value + ".kind != tessera::ui::behavior::OutputValue::Kind::" + kind;
-        args += (i == 0 ? "" : ", ") + value;
-    }
-    guard += ") {";
-    return std::vector<std::string>{guard, "    return false;", "}",
-                                    "this->" + method + "(" + args + ");"};
 }
 
 // The C++ type a deferred value stores, or empty when the IR type has none (a record or a list).
@@ -203,6 +76,37 @@ std::vector<std::string> deferred_accessor_calls(const ir::Component& component)
         }
     }
     return calls;
+}
+
+bool node_instances_use_behaviors(const ir::IrModule& module, const ir::Node& node,
+                                  unsigned depth) {
+    if (node.kind == ir::NodeKind::Component) {
+        const ir::Component* target = find_module_component(module, node.component);
+        // A reference cycle is rejected elsewhere; the depth bound only keeps this walk finite.
+        if (target != nullptr && depth < 64 &&
+            (uses_behaviors(*target) ||
+             node_instances_use_behaviors(module, target->root, depth + 1))) {
+            return true;
+        }
+    }
+    for (const ir::Node& child : node.children) {
+        if (node_instances_use_behaviors(module, child, depth)) {
+            return true;
+        }
+    }
+    if (node.fallback && node_instances_use_behaviors(module, *node.fallback, depth)) {
+        return true;
+    }
+    return node.item_template && node_instances_use_behaviors(module, *node.item_template, depth);
+}
+
+bool has_behavior_seam(const ir::Component& component,
+                       const std::vector<ComponentInstance>& instances) {
+    if (uses_behaviors(component)) {
+        return true;
+    }
+    return std::any_of(instances.begin(), instances.end(),
+                       [](const ComponentInstance& instance) { return instance.behaviors; });
 }
 
 bool uses_behaviors(const ir::Component& component) {
@@ -342,9 +246,25 @@ bool has_behavior_callbacks(const ir::Component& component) {
 }
 
 bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
-                          const std::vector<const ir::Binding*>& bindings, std::string& error) {
-    if (!uses_behaviors(component)) {
+                          const std::vector<const ir::Binding*>& bindings,
+                          const std::vector<ComponentInstance>& instances, const DynamicPlan& plan,
+                          std::string& error) {
+    if (!has_behavior_seam(component, instances)) {
         return true;
+    }
+    const bool own = uses_behaviors(component);
+    bool item_behaviors = false;
+    // Static instances forward in declaration order; per-item instances through the item tables.
+    std::vector<const ComponentInstance*> forwarded;
+    for (const ComponentInstance& instance : instances) {
+        if (!instance.behaviors) {
+            continue;
+        }
+        if (instance.in_template()) {
+            item_behaviors = true;
+        } else {
+            forwarded.push_back(&instance);
+        }
     }
     const std::vector<CallbackSlot> callbacks = callback_slots(component);
     // The attach pass. Every target ref must hold a node before the behavior attaches, which is the
@@ -352,7 +272,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     // target that did not resolve (a conditional branch that did not take, an empty list) leaves
     // the behavior detached rather than attached to nothing.
     writer.open("void " + component.name + "::attach_behaviors(tessera::ui::InputRouter& router)");
-    writer.line("const tessera::ui::behavior::Services services{&router};");
+    if (own) {
+        writer.line("const tessera::ui::behavior::Services services{&router};");
+    }
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
             continue;
@@ -403,12 +325,40 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
                     "\", tessera::ui::behavior::Targets{targets_" + member +
                     "}, services, tessera::ui::behavior::ArgsView{args_" + member + "});");
     }
+    for (const ComponentInstance* instance : forwarded) {
+        writer.line(instance_member(instance->ordinal) + ".attach_behaviors(router);");
+    }
+    if (item_behaviors) {
+        writer.line("behavior_router_ = &router;");
+        emit_item_instance_calls(writer, plan, "attach_behaviors", "router", false, &instances);
+    }
     writer.close("");
     writer.line("");
     // The scene-driven refresh: after an input dispatch the interaction state moved while the
     // component's options did not, so the outputs are recomputed without consulting the hash
     // (behavior-hooks-v1.md section 8, the `refresh` trigger).
     writer.open("void " + component.name + "::refresh_behaviors()");
+    // The outputs are read by the component's own bindings, so a refresh that moved one marks the
+    // component dirty and asks the scheduler for an update (a no-op while detached): without it a
+    // class bound to `press.pressed` would never repaint after an input dispatch.
+    std::vector<std::string> output_reads;
+    for (const ir::Behavior& behavior : component.behaviors) {
+        if (model_backed_behavior(behavior)) {
+            continue;
+        }
+        for (const ir::BehaviorOutput& output : behavior.outputs) {
+            output_reads.push_back("this->" + behavior_member(behavior) + output.name + "()");
+        }
+    }
+    const auto emit_output_hash = [&](const std::string& name) {
+        writer.line("std::uint64_t " + name + " = tessera::ui::kEffectHashSeed;");
+        for (const std::string& read : output_reads) {
+            writer.line(name + " = tessera::ui::effect_hash(" + name + ", " + read + ");");
+        }
+    };
+    if (!output_reads.empty()) {
+        emit_output_hash("outputs_before");
+    }
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
             continue;
@@ -420,6 +370,19 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
                     "});");
         --writer.indent;
         writer.line("}");
+    }
+    if (!output_reads.empty()) {
+        emit_output_hash("outputs_after");
+        writer.line("if (outputs_after != outputs_before) {");
+        writer.line("    this->mark_all_dirty();");
+        writer.line("    this->schedule_update();");
+        writer.line("}");
+    }
+    for (const ComponentInstance* instance : forwarded) {
+        writer.line(instance_member(instance->ordinal) + ".refresh_behaviors();");
+    }
+    if (item_behaviors) {
+        emit_item_instance_calls(writer, plan, "refresh_behaviors", {}, false, &instances);
     }
     writer.close("");
     writer.line("");
@@ -472,6 +435,13 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     }
     // Detach in reverse declaration order, as the spec requires (section 8, "order").
     writer.open("void " + component.name + "::detach_behaviors()");
+    if (item_behaviors) {
+        emit_item_instance_calls(writer, plan, "detach_behaviors", {}, true, &instances);
+        writer.line("behavior_router_ = nullptr;");
+    }
+    for (std::size_t i = forwarded.size(); i-- > 0;) {
+        writer.line(instance_member(forwarded[i]->ordinal) + ".detach_behaviors();");
+    }
     for (std::size_t index = component.behaviors.size(); index-- > 0;) {
         if (!model_backed_behavior(component.behaviors[index])) {
             writer.line("this->" + behavior_member(component.behaviors[index]) + ".detach();");

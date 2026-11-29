@@ -234,7 +234,7 @@ The three calls are:
 | Call | When | What it does |
 |---|---|---|
 | `attach_behaviors(router)` | once, after `build()` | evaluates each value option, then attaches each behavior in declaration order through the router |
-| `refresh_behaviors()` | after an input dispatch | recomputes every attached behavior's outputs from the interaction state, without consulting the options hash |
+| `refresh_behaviors()` | after an input dispatch | recomputes every attached behavior's outputs from the interaction state, without consulting the options hash; when an output changed it marks the component dirty and schedules an update, so bindings that read it repaint |
 | `detach_behaviors()` | before the tree goes away | detaches in reverse declaration order; idempotent |
 
 The router is the only service a behavior needs: it owns the scene's `FocusManager` and its
@@ -261,6 +261,15 @@ same values by parameter name. A handler with more than four parameters, or a re
 error that names the callback; a handler with no parameter is called with an empty `Event`. A `string`
 handler parameter is `const std::string&` and only a behavior callback passes it (a native event
 handler that takes one is refused).
+
+**Nested components (#1174).** The triple recurses. A component that instantiates a component using
+behaviors, directly or transitively, gets the same three methods even when it calls no behavior hook
+itself, and each forwards to the instance: `attach_behaviors` and `refresh_behaviors` in declaration
+order after the component's own behaviors, `detach_behaviors` in reverse before them. Per-item
+instances in a list template forward through the item tables; the owner keeps the router it was
+attached with, so an item created later attaches at once and a removed item detaches before it
+unmounts. A component whose instances use no behavior keeps its exact previous bytes. The
+`dispatch_behavior_accelerator` seam does not recurse (see section 14).
 
 ## 10. Preview
 
@@ -337,7 +346,7 @@ the machinery's.
 | 8 | attach/update/detach are the only calls the base makes | `codegen_behaviors` |
 | 8 | `refresh` recomputes without the options hash | `codegen_behaviors` |
 | 8 | a behavior may not invoke a callback | `codegen_behaviors_runtime` |
-| 9 | the generated base declares `attach_behaviors`/`refresh_behaviors`/`detach_behaviors` | `codegen_behaviors` |
+| 9 | the generated base declares `attach_behaviors`/`refresh_behaviors`/`detach_behaviors`, and they recurse into nested components | `codegen_behaviors`, `codegen_nested_behaviors_runtime` |
 | 9 | attach is a separate call, not part of `build()` | `codegen_behaviors` |
 | 9 | the attach call names the registry entry and the target nodes | `codegen_behaviors` |
 | 9 | an output has a read accessor | `codegen_behaviors` |
@@ -347,6 +356,9 @@ the machinery's.
 
 ## 14. Open items
 
+- The owner must still call the triple. The window driver and the generated app host do not yet:
+  attaching and refreshing from the driver's input path, and `dispatch_behavior_accelerator` of a
+  nested component, are tracked in #1183, and moving the library Button onto `usePressFeedback` in #1184.
 - Opaque handle outputs and package-declared hooks are not part of V1: the Table plugins of ADR-064
   item 8 are typed props, not hooks that return a handle ([`behavior-hooks.md`](../design/behavior-hooks.md)
   sections 8 and 10). Both can be added later without changing this spec's entries.

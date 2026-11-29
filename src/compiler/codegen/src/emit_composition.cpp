@@ -7,6 +7,7 @@
 // instance keeps its own state, so a referenced component is never inlined.
 
 #include "codegen_internal.hpp"
+#include "emit_behaviors.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_layout_observe.hpp"
@@ -119,6 +120,8 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
         // prop name (docs/specs/component-model-v1.md section 3).
         ComponentInstance entry{self, node.component, target->name, takes, {}};
         entry.template_ordinal = template_ordinal;
+        entry.behaviors =
+            uses_behaviors(*target) || node_instances_use_behaviors(module, target->root, 1);
         if (!collect_instance_props(module, owner, node, *target, entry, error)) {
             return false;
         }
@@ -438,6 +441,15 @@ bool emit_component_node(CppWriter& writer, const ir::Node& node, NodeEmitState&
         writer.line(field + "->attach_scheduler(*this->scheduler_);");
         writer.indent -= 1;
         writer.line("}");
+        if (collected->behaviors) {
+            // An item created after the owner attached its behaviors joins through the stored
+            // router (issue #1174).
+            writer.line("if (this->behavior_router_ != nullptr) {");
+            writer.indent += 1;
+            writer.line(field + "->attach_behaviors(*this->behavior_router_);");
+            writer.indent -= 1;
+            writer.line("}");
+        }
         return true;
     }
     // The caller's slot content: nodes owned by the caller, attached by the callee at its Slot.

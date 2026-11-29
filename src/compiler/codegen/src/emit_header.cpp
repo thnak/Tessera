@@ -155,6 +155,9 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("#include \"tessera/ui/behavior/instance.hpp\"");
         writer.line("#include \"tessera/ui/behavior/registry.hpp\"");
         writer.line("#include \"tessera/ui/scene/input_dispatch.hpp\"");
+    } else if (has_behavior_seam(component, instances)) {
+        // Only nested components use behaviors: the owner forwards the seam, needing the router.
+        writer.line("#include \"tessera/ui/scene/input_dispatch.hpp\"");
     }
     const bool observes = observes_size(component, module);
     if (observes) {
@@ -290,7 +293,17 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
             writer.line("int " + animated_on_complete_name(value.id) + " = 0;");
         }
     }
+    bool router_declared = false;
     for (const ComponentInstance& instance : instances) {
+        if (instance.in_template() && instance.behaviors) {
+            // A per-item instance created after attach_behaviors() joins through this router.
+            if (!router_declared) {
+                writer.line("// The router attach_behaviors() was given, so an item created later "
+                            "joins it.");
+                writer.line("tessera::ui::InputRouter* behavior_router_ = nullptr;");
+                router_declared = true;
+            }
+        }
         if (instance.in_template()) {
             continue; // owned per item by the keyed item record, not by a caller member
         }
@@ -388,7 +401,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     writer.line("void mount();");
     writer.line("void update_effects();");
     writer.line("void unmount();");
-    if (uses_behaviors(component)) {
+    if (has_behavior_seam(component, instances)) {
         // The behavior seam (ADR-064 item 7, behavior-hooks-v1.md section 9). The owner calls
         // attach_behaviors() once the tree is built, refresh_behaviors() after an input dispatch,
         // and detach_behaviors() before the tree goes away. Without these the slots would never be
