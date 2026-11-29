@@ -138,11 +138,8 @@ else ()
     target_compile_options(notes_core PUBLIC -Wall -Wextra -Wpedantic)
 endif ()
 
-# The TestApp tests (tests/notes_tests.cpp): no window, no Vulkan, no font. Only with a checkout
-# (route B): tessera_testing is a framework-internal test kit and no SDK package carries it yet.
-if (TARGET tessera_testing)
-    add_executable(notes_tests tests/notes_tests.cpp)
-    target_link_libraries(notes_tests PRIVATE notes_core tessera_testing)
-    enable_testing()
-    add_test(NAME notes_tests COMMAND notes_tests WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
+# The TestApp tests are declared under tests/notes (the testing_isolated rule: a shipping tree never
+# names the test kit). Only with a checkout (route B): no SDK package carries the kit yet.
+if (TARGET tessera_testing AND EXISTS "${TESSERA_SOURCE_DIR}/tests/notes/CMakeLists.txt")
+    add_subdirectory("${TESSERA_SOURCE_DIR}/tests/notes" "${CMAKE_CURRENT_BINARY_DIR}/notes_tests_dir")
 endif ()
