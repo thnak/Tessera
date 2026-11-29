@@ -75,6 +75,7 @@ bool actions_and_states() {
     Node& decorated = child(root, 6);
     decorated.set_element_kind("Button");
     decorated.set_aria("aria-selected", "true");
+    decorated.set_aria("aria-current", "page");
     decorated.set_aria("aria-checked", "mixed");
     decorated.set_aria("aria-expanded", "true");
     decorated.set_bounds({0, 150, 20, 20});
@@ -100,7 +101,8 @@ bool actions_and_states() {
                   "disabled state") &&
            expect(tessera::ui::a11y::has_state(decorated_node.states, State::Selected) &&
                       tessera::ui::a11y::has_state(decorated_node.states, State::Checked) &&
-                      tessera::ui::a11y::has_state(decorated_node.states, State::Expanded),
+                      tessera::ui::a11y::has_state(decorated_node.states, State::Expanded) &&
+                      tessera::ui::a11y::has_state(decorated_node.states, State::Current),
                   "aria states");
 }
 

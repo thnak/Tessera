@@ -165,6 +165,10 @@ State states_for(Role /*role*/, bool focusable, bool focused, bool disabled, con
     if (detail::is_true(aria_value(node, "aria-expanded"))) {
         states = states | State::Expanded;
     }
+    const std::string_view current = detail::trim(aria_value(node, "aria-current"));
+    if (!current.empty() && !detail::equal_ci(current, "false")) {
+        states = states | State::Current;
+    }
     return states;
 }
 

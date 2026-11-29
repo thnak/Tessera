@@ -174,6 +174,18 @@ bool rewrite_navlink_state(JsxNode& node, DiagnosticSink& sink, const std::strin
                    class_name->span, "write className=\"nav\" or (state) => ...");
         return false;
     }
+    const bool author_current = std::ranges::any_of(
+        node.attributes, [](const JsxAttribute& a) { return a.name == "aria-current"; });
+    if (!author_current) {
+        JsxAttribute current;
+        current.name = "aria-current";
+        current.kind = JsxAttrKind::Expression;
+        current.expr = conditional(active_expression(to, end, span), make_string("page", span),
+                                   make_string("false", span), span);
+        current.span = span;
+        current.name_span = span;
+        node.attributes.push_back(std::move(current));
+    }
     std::erase_if(node.attributes, [](const JsxAttribute& a) { return a.name == "end"; });
     const auto existing = std::ranges::find_if(
         node.attributes, [](const JsxAttribute& a) { return a.name == "className"; });
