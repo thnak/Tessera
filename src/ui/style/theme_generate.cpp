@@ -218,6 +218,14 @@ generate_theme_asset(std::string_view seed, const ThemeGenerateOptions& options,
             add_color_token(theme, "--on-" + std::string(semantic_hues[i].role), spec.ink_on_fill);
         }
         add_color_token(theme, "--focus-ring", *focus_ring);
+        {
+            const std::string message = detail::append_derived_roles(
+                theme, detail::DerivedRoleInput{spec, surfaces, hue, accent_chroma, *accent,
+                                                *on_surface, semantic_hues, semantic});
+            if (!message.empty()) {
+                return error(ThemeGenerateErrorCode::Unsolvable, message);
+            }
+        }
         // The reserved chrome pair (stylesheet-v1.md 9.2) follows the page surface and its ink, so
         // the pre-first-frame window and the loading screen match the app.
         add_color_token(theme, kChromeBackgroundToken, surfaces.colors[0]);

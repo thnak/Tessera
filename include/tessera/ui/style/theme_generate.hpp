@@ -64,7 +64,7 @@ struct ThemeGenerateOptions {
     // theme-id fragment, so it must match `[a-z][a-z0-9-]*` and leave room for the suffix.
     std::string id_prefix = "instrument";
     // `themeVersions` entry for every theme. Empty writes an unversioned asset.
-    std::string version = "1.0.0";
+    std::string version = "1.1.0";
     // Emit `--accent-<step>` for every step of `instrument_accent_scale()`.
     bool include_accent_scale = true;
 };

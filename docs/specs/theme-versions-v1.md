@@ -46,7 +46,7 @@ stored.
   parse errors, `check_theme_pins`, the blob round trip, and that the version is never injected.
 - `tests/unit/codegen_theme_embed_tests.cpp` (`test_cli_theme_pins`): a satisfied pin embeds, an
   unsatisfied pin exits 1 with `TESSERA_THEME_VERSION_PIN`, a malformed pin exits 1.
-- `tests/unit/instrument_theme_tests.cpp`: the shipped Instrument theme is version `1.0.0` in all
+- `tests/unit/instrument_theme_tests.cpp`: the shipped Instrument theme is version `1.1.0` (1.1.0 added state, subtle and data roles and size tokens, #618) in all
   three themes and satisfies pin `1`.
 - `tests/unit/font_pack_tests.cpp`: section 5 (manifest, hashes, license text, exact pins, tabular figures).
 - Implementation: `include/tessera/ui/style/theme_asset.hpp` (`is_theme_version`,
