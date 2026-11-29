@@ -371,12 +371,12 @@ bool span_links_and_labels() {
     link_span->set_role("link");
     const std::string long_href = "https://example.com/" + std::string(300, 'a');
     link_span->set_aria("aria-href", long_href);
-    link_span->set_span_bounds({210, 10, 20, 20});
+    link_span->set_span_bounds({10, 0, 20, 20});
     paragraph.add_child(std::move(link_span));
     auto label_span = std::make_unique<Node>(22);
     label_span->set_element_kind("Text");
     label_span->set_aria("aria-for", "agree");
-    label_span->set_span_bounds({240, 10, 20, 20});
+    label_span->set_span_bounds({40, 0, 20, 20});
     paragraph.add_child(std::move(label_span));
 
     InputRouter router;
