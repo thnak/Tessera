@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Heading, Spacer and Stack looks (issue #1063): theme tokens only. */
+/* The Heading, Spacer and Stack looks (issues #1063 and #1083): theme tokens only. */
 
 .thd {
   font-family: var(--font-sans);
@@ -22,6 +22,13 @@
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
   color: var(--on-surface-muted);
+}
+
+/* The component host box sizes to its content, so a flex-grow on .tspc alone never reaches the
+   Stack: the host is the flex item. The author type selector matches the host by component name. */
+Spacer,
+Stack {
+  display: contents;
 }
 
 .tspc {

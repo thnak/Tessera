@@ -38,7 +38,8 @@ set(_gallery_charts
 set(_gallery_foundations
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Heading.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/VisuallyHidden.tsx
-    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Stack.tsx)
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Stack.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spacer.tsx)
 set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Range.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/ProgressBar.tsx
@@ -135,6 +136,7 @@ set(_gallery_outputs
     ${_gallery_gen}/VisuallyHidden.g.hpp ${_gallery_gen}/VisuallyHidden.hpp
     ${_gallery_gen}/VisuallyHidden.cpp
     ${_gallery_gen}/Stack.g.hpp ${_gallery_gen}/Stack.hpp ${_gallery_gen}/Stack.cpp
+    ${_gallery_gen}/Spacer.g.hpp ${_gallery_gen}/Spacer.hpp ${_gallery_gen}/Spacer.cpp
     ${_gallery_widget_outputs})
 add_custom_command(
     OUTPUT ${_gallery_outputs}
@@ -186,7 +188,7 @@ add_custom_command(
             ${_gallery_gen}/src/WidgetsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
             ${_gallery_widget_srcs}
             ${_gallery_gen}/src/SettingsPage.tsx
-            ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx
+            ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx ${_gallery_gen}/src/Spacer.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
             ${_gallery_gen}/src/ChartsPage.tsx ${_gallery_gen}/src/AreaChart.tsx ${_gallery_gen}/src/BarChart.tsx
             ${_gallery_gen}/src/DonutChart.tsx ${_gallery_gen}/src/PieChart.tsx

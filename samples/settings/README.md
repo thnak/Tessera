@@ -2,8 +2,8 @@
 
 The Settings starter template (issues #240 and #527, [component-library.md](../../docs/design/component-library.md)
 section 8, stage 1): one screen a stranger can read, build and run. `SettingsPage.tsx` is built only from
-public library components (`Switch`, `Checkbox`, `RadioGroup`/`Radio`, `ProgressBar`, `Details`, `TextField`, `Button`)
-plus the intrinsic `View` and `Text`; `settings.css` uses theme tokens only, so every theme, density, text
+public library components (`Card`, `Stack`, `Heading`, `Divider`, `Spacer`, `Switch`, `Checkbox`, `RadioGroup`/`Radio`,
+`ProgressBar`, `Details`, `TextField`, `Button`) plus the intrinsic `View` and `Text` (a text run stays the intrinsic, #1063); `settings.css` uses theme tokens only, so every theme, density, text
 scale and direction restyles it.
 
 It has no `tessera.json` for the reason the gallery has none: it imports library components by relative path
@@ -22,8 +22,11 @@ gallery --page settings [--theme instrument-dark] [--density compact] [--text-sc
 
 ## Gaps the template exposed
 
-What the page fakes with plain `View`s because the library component does not exist yet (V1 widget set,
-[v1-widget-set.md](../../docs/design/v1-widget-set.md)): Heading, Text, Divider, Spacer, Card and Stack (here
-`s-title`, `s-rule`, `s-spacer`, `s-card`, `s-section` classes), Select, Badge,
-Tooltip, and a navigation shell. Each is tracked as an issue. The display name is the library
+Heading, Divider, Spacer, Card and Stack replaced the plain `View` classes the first version used (#1063), and
+`Text` stays the intrinsic by decision. Still open: the `ProgressBar` track is a fixed 240 px (it does not fill
+the card; tracked in #1167), Select, Badge, Tooltip and a navigation shell, each an issue. The display name is the library
 `TextField` (it restates `Field`'s label/helper/error because `Field` needs a surrounding `Form`, #1064).
+
+`Spacer` and `Stack` rely on two author type selectors in `layout.css` (`Spacer`, `Stack` match the component host by
+name, `display: contents`): a component host box otherwise sizes to its content, so a grow or a cross-axis stretch never
+reached the flex parent.
