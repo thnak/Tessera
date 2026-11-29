@@ -120,8 +120,14 @@ removes the whole boundary (the other side's border included). Rows and row grou
 with their own boxes, in the CSS source order: cell, row, row group, table (a wider row border wins
 over a cell border, an equal one loses to the cell). A vertical strip runs the full height of its box,
 so at a join of unequal widths the corner belongs to the wider border (strips are painted weakest
-first). Layout still overlaps cells by their own borders only, so a row border wider than its cells'
-borders paints over the cell padding instead of pushing the cells.
+first).
+
+**Row and group borders push cells** (#1093). Layout resolves a cell's border on each table-facing
+edge against the row's and row group's (top of the first row, bottom of the last, left and right at
+the outer columns): when they are wider than the cell's own, the cell box is inset by the difference
+(`Cell::push`, `push_cells_from_row_borders` in `table_columns.cpp`) inside its slot, the slot grows
+by it, and the overlap model sees the wider border. The row's strip then paints in the band the cell
+left, and the cell's own border falls under it.
 
 What this does not do: column and column-group borders (a `col` has no box to paint on).
 
@@ -190,6 +196,7 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 |---|---|
 | `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
 | `table_gap` | baseline alignment of cells (#1049) |
+| `table_row_border` | a row border wider than its cells' borders pushes them in (#1093) |
 | `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged, `hidden` removes a boundary, a row border takes part |
 | `lowering_inline_span` | `th scope` values and the rejection of an unknown one |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
@@ -201,7 +208,7 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 Baseline alignment, the `rowheader`/`rowgroup` roles and the AT-SPI role numbers landed with #1049; the
 wrapper box (caption outside the border, anonymous table) and the collapsed-border resolution landed
 with #1066; `border-style: hidden`, row and row-group borders, the corner join and `th scope` landed
-with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that excludes the captions landed with #1093 for a point height. Still open, tracked
+with #1073 and #1049; the AT-SPI/UIA table interfaces landed with #1092. The table `height` that excludes the captions (point heights) and row/group borders pushing cells (section 4) landed with #1093. Still open, tracked
 in #1093, with the seam each needs:
 
 - **Percentage `height`.** Needs the containing block's height in the measure callback (today it gets
@@ -212,5 +219,3 @@ in #1093, with the seam each needs:
 - **Column and column-group borders.** A `col` has no box. The engine knows the column geometry, so it
   would export column lines (x, width, border) with the table's boxes and the paint pass would join them
   into the collapsed resolution after the cell rank.
-- **Row/group border pushing cells.** A layout-model change: the per-boundary overlap would take the
-  widest of cell, row and group borders instead of cells only.

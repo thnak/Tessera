@@ -76,6 +76,75 @@ void TableEngine::compute_overlaps() {
     }
 }
 
+// CSS 2.1 17.6.2: a row or row-group border on the table's edge of a cell is resolved against the
+// cell's own. The wider one is the line, so the cell is pushed in by the difference (its box
+// shrinks, its slot does not) and the overlap model below sees the wider border.
+void TableEngine::push_cells_from_row_borders() {
+    const int start_side = rtl_ ? 2 : 0;
+    const int end_side = rtl_ ? 0 : 2;
+    for (Row& row : rows_) {
+        for (int side = 0; side < 4 && row.input != nullptr; ++side) {
+            row.border[side] = table_border_px(row.input->style, side, viewport_);
+        }
+    }
+    for (Group& group : groups_) {
+        for (int side = 0; side < 4 && group.input != nullptr; ++side) {
+            group.border[side] = table_border_px(group.input->style, side, viewport_);
+        }
+    }
+    const auto widest = [this](int row_index, int side) {
+        const Row& row = rows_[static_cast<std::size_t>(row_index)];
+        float width = row.border[side];
+        if (row.group >= 0) {
+            width = std::max(width, groups_[static_cast<std::size_t>(row.group)].border[side]);
+        }
+        return width;
+    };
+    const auto first_in_group = [this](int row_index) {
+        const int group = rows_[static_cast<std::size_t>(row_index)].group;
+        return group < 0 || groups_[static_cast<std::size_t>(group)].first_row == row_index;
+    };
+    const auto last_in_group = [this](int row_index) {
+        const int group = rows_[static_cast<std::size_t>(row_index)].group;
+        return group < 0 || groups_[static_cast<std::size_t>(group)].first_row +
+                                    groups_[static_cast<std::size_t>(group)].row_count - 1 ==
+                                row_index;
+    };
+    for (Cell& cell : cells_) {
+        const int last_row = cell.row + cell.row_span - 1;
+        const Row& top_row = rows_[static_cast<std::size_t>(cell.row)];
+        const Row& bottom_row = rows_[static_cast<std::size_t>(last_row)];
+        float edge[4] = {0, 0, 0, 0};
+        edge[1] = top_row.border[1];
+        edge[3] = bottom_row.border[3];
+        if (top_row.group >= 0 && first_in_group(cell.row)) {
+            edge[1] = std::max(edge[1], groups_[static_cast<std::size_t>(top_row.group)].border[1]);
+        }
+        if (bottom_row.group >= 0 && last_in_group(last_row)) {
+            edge[3] =
+                std::max(edge[3], groups_[static_cast<std::size_t>(bottom_row.group)].border[3]);
+        }
+        for (int r = cell.row; r <= last_row; ++r) {
+            if (cell.column == 0) {
+                edge[start_side] = std::max(edge[start_side], widest(r, start_side));
+            }
+            if (cell.column + cell.column_span == column_count_) {
+                edge[end_side] = std::max(edge[end_side], widest(r, end_side));
+            }
+        }
+        for (int side = 0; side < 4; ++side) {
+            cell.push[side] = std::max(0.0f, edge[side] - cell.border[side]);
+            cell.border[side] += cell.push[side];
+        }
+        const float across = cell.push[0] + cell.push[2];
+        cell.min_width += across;
+        cell.max_width += across;
+        if (cell.fixed_width >= 0.0f) {
+            cell.fixed_width += across;
+        }
+    }
+}
+
 void TableEngine::measure_cells() {
     for (const Caption& caption : captions_) {
         const GridItemLayout maximum = layouter_.layout(*caption.input, -1.0f, -1.0f, nullptr);
@@ -92,6 +161,9 @@ void TableEngine::measure_cells() {
             cell.border[side] =
                 collapse_ ? table_border_px(cell.input->style, side, viewport_) : 0.0f;
         }
+    }
+    if (collapse_) {
+        push_cells_from_row_borders();
     }
 }
 
