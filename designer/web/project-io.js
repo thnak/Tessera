@@ -18,6 +18,7 @@
 import {
   FILE_KIND,
   LIMITS,
+  catalogPathOf,
   classifyPath,
   confinePath,
   isTextKind,
@@ -86,10 +87,12 @@ export { assetTooLarge };
 /** `tessera.json`'s declared assets, which decide what the accepted-file rule means for a path. */
 function contextOf(text) {
   try {
-    const assets = JSON.parse(text)?.assets ?? {};
+    const config = JSON.parse(text);
+    const assets = config?.assets ?? {};
     const strings = (value) => (Array.isArray(value) ? value.filter((v) => typeof v === 'string') : []);
     return {
       themePath: typeof assets.theme === 'string' ? assets.theme : undefined,
+      catalogPath: catalogPathOf(config?.i18n),
       assetPaths: [...strings(assets.fonts), ...strings(assets.images)],
     };
   } catch {

@@ -121,6 +121,16 @@ evaluate_project(const ProjectInput& input, std::string_view salt, std::string_v
     evaluated.module.stylesheets = std::move(lowered->stylesheets);
     evaluated.module.stores = std::move(lowered->stores);
     evaluated.sheets = walk.take_sheets();
+    if (!input.catalog.empty()) {
+        // The walk already parsed the key set, so a catalog that is not a flat object failed
+        // there; here only the patterns are compiled, and one that does not parse keeps its id.
+        auto messages = PreviewMessages::create(input.catalog, input.catalog_locale);
+        if (!messages) {
+            return std::unexpected(
+                EvaluateError(EvaluateErrorCode::File, "catalog: " + messages.error(), "catalog"));
+        }
+        evaluated.messages = std::move(*messages);
+    }
 
     if (!salt.empty()) {
         if (auto assigned = ids::assign_identity(evaluated.module, salt); !assigned) {

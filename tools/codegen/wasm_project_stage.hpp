@@ -30,6 +30,9 @@ public:
     void add_stylesheet(std::string_view path, std::string_view text);
     // The text of the project's `ui/services.json`; empty for a project with none.
     void set_services_manifest(std::string_view text);
+    // The text of the project's default-locale catalog and the locale tag it is written in; empty
+    // text for a project with none.
+    void set_catalog(std::string_view text, std::string_view locale);
 
     // True once an entry has been named. A stage with no entry previews nothing, and the
     // exports say so instead of choosing a file.
@@ -48,6 +51,8 @@ private:
     std::vector<Entry> stylesheets_;
     std::string entry_;
     std::string services_manifest_;
+    std::string catalog_;
+    std::string catalog_locale_;
     // Rebuilt by `input()`; a member so the returned spans have somewhere to live.
     mutable std::vector<ProjectFile> source_views_;
     mutable std::vector<ProjectFile> stylesheet_views_;

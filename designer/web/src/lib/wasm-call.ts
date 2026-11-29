@@ -82,6 +82,16 @@ export interface ThemeHandover {
   themeId: string;
 }
 
+/**
+ * The default-locale message catalog the preview formats a `t("key")` with (#1120): the text of
+ * `<i18n.catalogDir>/<i18n.defaultLocale>.json` as the editor holds it, and the locale tag whose
+ * language selects the plural rules.
+ */
+export interface CatalogHandover {
+  text: string;
+  locale: string;
+}
+
 /** What a module is staged with before it previews a project: see `ProjectSnapshot` in `views.ts`. */
 export interface StagedProject {
   entry: string | null;
@@ -89,6 +99,8 @@ export interface StagedProject {
   stylesheets: readonly { path: string; text: string }[];
   /** The text of the project's `ui/services.json`; omitted or null for a project with none. */
   servicesManifest?: string | null;
+  /** The default-locale catalog; omitted or null for a project with none. */
+  catalog?: CatalogHandover | null;
 }
 
 function callVoid(module: WasmModule, name: string, strings: string[]): void {
@@ -129,6 +141,9 @@ export function stageProject(module: WasmModule, project: StagedProject): void {
   }
   if (project.servicesManifest) {
     callVoid(module, "_tessera_project_set_services", [project.servicesManifest]);
+  }
+  if (project.catalog) {
+    callVoid(module, "_tessera_project_set_catalog", [project.catalog.text, project.catalog.locale]);
   }
   if (project.entry !== null) {
     callVoid(module, "_tessera_project_set_entry", [project.entry]);

@@ -85,7 +85,9 @@ The styles read small CLDR-subset tables compiled in (`message_format_number.cpp
 
 Second slice (#1154): DecimalFormat patterns (`{n, number, #,##0.00}`, `000.#`, `#,##0.0%`, quoted literal prefix and suffix; grouping sizes and symbols follow the locale, a comma only switches grouping on; negative subpatterns, `¤` and exponent patterns are rejected), `::compact-short` / `::compact-long` (`message_format_compact.cpp`: two significant digits below 100 of the scale, carry into the next scale, en/fr/es/de plus CLDR root `K M G T`; de does not abbreviate thousands; long names are en only and other languages fall back to short), `::scientific` (`1.235E5`, fraction digits per the style), regional number overrides (de-CH `U+2019` and `.`, de-AT, pt-PT minimum grouping 2 and suffix currency, es-MX) and date tables for it, pt, nl, ja and zh (ja/zh print numeric dates with weekday names).
 
-Not covered, tracked in #1154 follow-ups: unit styles, date skeletons and field widths beyond the four styles, non-Gregorian calendars, local time zones, currency display names, per-locale currency symbols beyond the table, non-Latin digits, compact long names beyond en, and more date locales (ru, ko, pl, tr, ...).
+Third slice (#1172): date tables for ru, pl, tr and ko (`message_format_datetime.cpp`; ru and pl use the genitive month names a date takes, ru adds the `г.` suffix, tr puts the weekday last in `full`, ko writes numeric dates and puts the day period first: `오전`/`오후` before `h:mm`). The engine alone is the leaf library `tessera_message_format` (no service contract, no text stack), so the designer preview and its Wasm modules link it without `tessera_appfw_core` (#1120).
+
+Not covered, tracked in #1172 follow-ups: unit styles, date skeletons and field widths beyond the four styles, non-Gregorian calendars, local time zones, currency display names, per-locale currency symbols beyond the table, non-Latin digits, compact long names beyond en, and date locales beyond en, de, fr, es, it, pt, nl, ja, zh, ru, pl, tr and ko (sv, da, nb, fi, cs, uk, ar, hi, th, vi, id, ...).
 
 ## 7. Tests
 

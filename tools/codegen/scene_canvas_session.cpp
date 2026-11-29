@@ -152,6 +152,7 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     options.live_component_ids = &live_ids;
     options.measurer = source.measurer;
     options.overrides = &overrides_;
+    options.messages = evaluated_.messages.get();
     options.prepared = std::move(prepared);
     options.media = media;
 

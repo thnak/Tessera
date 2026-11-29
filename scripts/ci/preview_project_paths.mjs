@@ -44,6 +44,7 @@ import {
   FILE_KIND,
   LIMITS,
   PathError,
+  catalogPathOf,
   classifyPath,
   confinePath,
   extensionOf,
@@ -233,6 +234,15 @@ test('classifyPath accepts the spec’s set and locks everything else', () => {
   assert.equal(classifyPath('ui/theme.json', context), FILE_KIND.theme);
   assert.equal(classifyPath('ui/services.json', context), FILE_KIND.services);
   assert.equal(isTextKind(FILE_KIND.services), true);
+  // The default-locale catalog is the file tessera.json's i18n names, not any json under locales/.
+  const withCatalog = { ...context, catalogPath: 'locales/en-US.json' };
+  assert.equal(classifyPath('locales/en-US.json', withCatalog), FILE_KIND.catalog);
+  assert.equal(isTextKind(FILE_KIND.catalog), true);
+  assert.equal(classifyPath('locales/de-DE.json', withCatalog), FILE_KIND.viewOnly);
+  assert.equal(catalogPathOf(undefined), 'locales/en-US.json');
+  assert.equal(catalogPathOf({ catalogDir: 'i18n/', defaultLocale: 'de' }), 'i18n/de.json');
+  assert.equal(catalogPathOf({ catalogDir: '../x' }), undefined);
+  assert.equal(catalogPathOf({ defaultLocale: 'a/b' }), undefined);
   assert.equal(classifyPath('assets/fonts/Inter.ttf', context), FILE_KIND.asset);
   assert.equal(classifyPath('assets/images/logo.png', context), FILE_KIND.asset);
   assert.equal(classifyPath('assets/images/nested/dot.webp', context), FILE_KIND.asset);
