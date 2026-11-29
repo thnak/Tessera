@@ -108,11 +108,13 @@ void TableEngine::size_rows(const GridContentBox& content) {
     compute_row_overlaps();
     for (Cell& cell : cells_) {
         const float width = span_width(cell.column, cell.column_span);
-        const GridItemLayout natural =
-            layouter_.layout(*cell.input, width, -1.0f, nullptr, /*fill=*/true);
-        cell.height = natural.height;
+        const GridItemLayout natural = layouter_.layout(
+            *cell.input, width - cell.push[0] - cell.push[2], -1.0f, nullptr, /*fill=*/true);
+        cell.height = natural.height + cell.push[1] + cell.push[3];
         // A spanning cell keeps the top alignment: its baseline would belong to the first row only.
-        cell.baseline = cell.row_span == 1 ? natural.baseline : -1.0f;
+        cell.baseline = cell.row_span == 1 && natural.baseline >= 0.0f
+                            ? natural.baseline + cell.push[1]
+                            : -1.0f;
     }
     for (Row& row : rows_) {
         row.height = row.specified_height;
@@ -243,14 +245,16 @@ void TableEngine::position() {
             cell_height += rows_[static_cast<std::size_t>(cell.row + i)].height;
         }
         std::vector<LayoutBox> local;
-        (void)layouter_.layout(*cell.input, cell_width, cell_height, &local, /*fill=*/true);
+        (void)layouter_.layout(*cell.input, cell_width - cell.push[0] - cell.push[2],
+                               cell_height - cell.push[1] - cell.push[3], &local, /*fill=*/true);
         // The cell box keeps its slot; its content moves down so the row's baselines line up.
         for (std::size_t i = 1; i < local.size() && cell.baseline_shift > 0.0f; ++i) {
             local[i].bounds.y += cell.baseline_shift;
         }
         append_shifted(boxes_, local,
-                       mirror(columns_[static_cast<std::size_t>(cell.column)].x, cell_width),
-                       first.y);
+                       mirror(columns_[static_cast<std::size_t>(cell.column)].x, cell_width) +
+                           cell.push[0],
+                       first.y + cell.push[1]);
     }
     // `display: none`, `col` and `colgroup` take no space: zero boxes at the origin keep every
     // node id answered, as the flex and grid paths do.
