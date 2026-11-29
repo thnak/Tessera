@@ -68,6 +68,58 @@ bool tree_has_slot(const ir::Node& node) {
     return node.item_template && tree_has_slot(*node.item_template);
 }
 
+namespace {
+
+bool expr_substitutes(const ir::Expr* expr) {
+    if (expr == nullptr) {
+        return false;
+    }
+    for (const ir::TemplatePart& part : expr->parts) {
+        if (part.expr != nullptr) {
+            return true;
+        }
+    }
+    for (const ir::ExprPtr& operand : expr->operands) {
+        if (expr_substitutes(operand.get())) {
+            return true;
+        }
+    }
+    for (const ir::RecordField& field : expr->fields) {
+        if (expr_substitutes(field.value.get())) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool actions_substitute(const std::vector<ir::Action>& actions) {
+    for (const ir::Action& action : actions) {
+        bool found = expr_substitutes(action.value.get()) || expr_substitutes(action.guard.get()) ||
+                     actions_substitute(action.then_actions) ||
+                     actions_substitute(action.else_actions);
+        for (const ir::ExprPtr& arg : action.args) {
+            found = found || expr_substitutes(arg.get());
+        }
+        if (found) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A handler argument such as `navigate(\`/note/\${id}\`)` formats through the per-file helpers
+// the text bindings use, so they must be emitted for it too (#1222).
+bool handlers_substitute(const ir::Component& component) {
+    for (const ir::Handler& handler : component.handlers) {
+        if (actions_substitute(handler.actions)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const std::vector<const ir::Binding*>& bindings,
                  const std::vector<DynamicText>& dynamic_text,
@@ -76,6 +128,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
                  const FormPlan& forms, const std::vector<ComponentInstance>& instances,
                  GeneratedFile& file, std::string& error) {
     const bool has_interpolation = !dynamic_text.empty() || !dynamic_metadata.empty();
+    const bool needs_format = has_interpolation || handlers_substitute(component);
     bool has_props = needs_apply_props(component, instances);
     bool has_callbacks = false;
     for (const ComponentInstance& instance : instances) {
@@ -105,7 +158,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (has_callbacks) {
         writer.line("#include <functional>");
     }
-    if (has_interpolation || plan.has_lists) {
+    if (needs_format || plan.has_lists) {
         writer.line("#include <charconv>");
         writer.line("#include <cstdint>");
         writer.line("#include <string>");
@@ -122,7 +175,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     writer.open("namespace " + ns);
     writer.open("namespace gen");
     writer.line("");
-    if (has_interpolation || plan.has_lists) {
+    if (needs_format || plan.has_lists) {
         emit_format_helpers(writer);
     }
     emit_dynamic_helpers(writer, plan);

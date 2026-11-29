@@ -112,6 +112,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp

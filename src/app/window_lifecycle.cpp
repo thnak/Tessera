@@ -260,8 +260,8 @@ void WindowHost::Impl::pump_input() {
     // list stale; it is re-read here, once per tick, never inside the platform callback. Both
     // driver paths call this immediately after their event drain, so the boundary is the same.
     (void)sync_display_topology();
-    const ui::InputPumpStats pumped = pump.pump(root, *loop);
-    stats.input_events += static_cast<std::uint32_t>(pumped.consumed);
+    stats.input_events += static_cast<std::uint32_t>(pump.pump(root, *loop).consumed);
+    call_frame_hook(); // #1225: before the dirty check, so its commit is part of this frame
     if (subtree_dirty(root)) {
         loop->mark_render_dirty();
         // Input changes focus, hover, selection and text values: the semantics snapshot is stale

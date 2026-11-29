@@ -1451,6 +1451,16 @@ if (TARGET tessera_app_window)
             SKIP_REGULAR_EXPRESSION "skipped")
     endif()
 
+    # The frame-boundary hook of the window driver (#1225).
+    add_executable(app_window_frame_hook_tests
+        app_window_frame_hook_tests.cpp)
+    target_compile_definitions(app_window_frame_hook_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_frame_hook_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_frame_hook COMMAND app_window_frame_hook_tests)
+    set_tests_properties(app_window_frame_hook PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # The behavior route on the window path (issue #1183): bind_behaviors over the generated
     # behavior_forward components (goldens owned by behavior_forward_tests).
     if (EXISTS ${PROJECT_SOURCE_DIR}/tests/golden/codegen/behavior_forward/Shell.g.hpp)

@@ -4,10 +4,10 @@
 // Heading, Divider, Switch, RadioGroup, Radio, Button, Spacer; imports resolve through the
 // `packages` entry of tessera.json). samples/settings/SettingsPage.tsx is the page this one is cut
 // from: a project cannot import a file outside its own source directories, so it is a copy, and
-// here the controls drive the real things: the theme (`useThemeState`), the language
-// (`i18n.changeLanguage`) and the persisted store.
+// here the controls drive the real things: the theme (the `dark` flag of the store, which the
+// developer class applies with `AppHost::set_theme`), the language (`i18n.changeLanguage`) and the
+// persisted store.
 
-import { useThemeState } from "tessera";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
 import { Switch } from "tessera-ui/Switch";
@@ -22,7 +22,6 @@ import { useNotesUi } from "./store";
 
 export function SettingsPage() {
   const { t, i18n } = useTranslation();
-  const [theme, setTheme] = useThemeState();
   const dark = useNotesUi((s) => s.dark);
   const setDark = useNotesUi((s) => s.setDark);
   const setLang = useNotesUi((s) => s.setLang);
@@ -39,13 +38,7 @@ export function SettingsPage() {
               controlled={true}
               checked={dark}
               onToggle={() => {
-                if (dark) {
-                  setDark(false);
-                  setTheme("instrument-light");
-                } else {
-                  setDark(true);
-                  setTheme("instrument-dark");
-                }
+                setDark(!dark);
               }}
             >
               <Text>{t("settings.dark")}</Text>

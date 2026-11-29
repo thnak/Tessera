@@ -12,6 +12,7 @@
 #include "tessera/compiler/ir/module.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -176,7 +177,32 @@ void test_validation_rejects_a_malformed_if() {
 
 } // namespace
 
+// #1222: a template with substitutions in a handler argument (`navigate(\`/note/\${id}\`)`) is
+// built from the same formatting helpers as the text bindings, and the component has no text
+// binding that would have emitted them otherwise.
+void test_template_substitution_in_a_handler() {
+    ir::IrModule module = module_with_handler({});
+    ir::Component& component = module.components.front();
+    component.state.push_back(ir::State{"state::label", "label", "string", ir::make_literal("")});
+    component.state.push_back(ir::State{"state::n", "n", "int", ir::make_literal(std::int64_t{0})});
+    std::vector<ir::TemplatePart> parts;
+    parts.push_back(ir::text_part("/note/"));
+    parts.push_back(ir::expr_part(ir::make_ref("state::n")));
+    ir::Action action;
+    action.kind = ir::ActionKind::Set;
+    action.target = "state::label";
+    action.value = ir::make_template(std::move(parts));
+    component.handlers.front().actions.push_back(std::move(action));
+    const std::string text = generate(module);
+    check(contains(text, "std::string tessera_text;"), "the template builds a string");
+    check(contains(text, "tessera_text += \"/note/\";"), "the literal part is appended");
+    check(contains(text, "tessera_text += format_value(state_n_);"),
+          "the substitution is formatted");
+    check(contains(text, "std::string format_value(int value)"), "the format helpers are emitted");
+}
+
 int main() {
+    test_template_substitution_in_a_handler();
     test_if_else_emits_a_cpp_if();
     test_bare_if_has_no_else();
     test_nested_if();

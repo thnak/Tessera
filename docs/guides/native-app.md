@@ -44,10 +44,9 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | A list item template cannot take a dynamic `className`, `aria-label` or `id` (the sample prints a marker) | [#1240](https://github.com/thnak/Tessera/issues/1240) |
 | Automation ids repeat across list rows that hold a component instance (the sample taps by bounds) | [#1241](https://github.com/thnak/Tessera/issues/1241) |
 | A service call cannot take an event payload (`e.value`) | [#1221](https://github.com/thnak/Tessera/issues/1221) |
-| Handler argument papercuts (template literal, ternary, `boolean` vs `bool`) | [#1222](https://github.com/thnak/Tessera/issues/1222) |
-| Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
-| Multi-component layout: developer classes live in `--out`, host boxes need `display: contents` | [#1224](https://github.com/thnak/Tessera/issues/1224) |
-| No frame-boundary hook or app runtime helper (router commit, row sync) | [#1225](https://github.com/thnak/Tessera/issues/1225) |
+| The setter of `useThemeState` cannot be called from a handler (the call is rejected with its reason; the sample switches the theme from the developer class) | [#1236](https://github.com/thnak/Tessera/issues/1236) |
+| Host boxes of components shrink-wrap (`display: contents` is hand-written), `<Routes>` takes no class, the generated-output list is kept by hand | [#1237](https://github.com/thnak/Tessera/issues/1237) |
+| No app runtime helper that owns the loop, the completion queue and the executor (the frame hook exists) | [#1238](https://github.com/thnak/Tessera/issues/1238) |
 | No runtime loader or generator for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226) |
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
 | Library `TextField` string payload | [#1091](https://github.com/thnak/Tessera/issues/1091) |
@@ -55,6 +54,12 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 Fixed since: the window host and `TestApp` drive `VirtualList` (the generated `sync_virtual_lists()`
 is an `UpdateTicket::sync` hook the host calls after layout, and `tessera_app` links `tessera_virtual`,
 #1218); a `VirtualList` item template takes a component instance (#1219).
+
+Fixed since (#1222-#1225): a template literal in a handler argument (`navigate(\`/note/\${id}\`)`; a
+substitution that reads a member of a record-typed observable is not printable there yet), a store
+action parameter spelled `boolean`, diagnostics naming the imported file, `tessera_codegen
+--dev-dir`/`--list-outputs` (the sample keeps its developer classes in `src/`), and
+`WindowHost::set_frame_hook`, the per-iteration hook after input dispatch.
 
 Fixed directly while building the sample:
 

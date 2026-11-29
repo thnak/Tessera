@@ -328,16 +328,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         text += " return updated; }())";
         return ExprEmission{std::move(text), {}};
     }
-    case ir::ExprKind::Template: {
-        std::string folded;
-        for (const ir::TemplatePart& part : expr.parts) {
-            if (part.expr) {
-                return fail("a text template with substitutions needs the text runtime, deferred");
-            }
-            folded += part.text;
-        }
-        return ExprEmission{escape_string(folded), {}};
-    }
+    case ir::ExprKind::Template:
+        return emit_template(expr, component, locals);
     case ir::ExprKind::Call: {
         static constexpr std::pair<std::string_view, std::string_view> kCalls[] = {
             {"min", "std::min"},     {"max", "std::max"},     {"clamp", "std::clamp"},

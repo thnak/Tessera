@@ -113,6 +113,12 @@ struct ExprEmission {
 [[nodiscard]] ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
                                         const LocalBindings& locals);
 
+// Emits an IR template: folded text when no part substitutes, else one immediately invoked lambda
+// that appends each part with the formatting of the text bindings (#1222). Defined in
+// emit_message.cpp.
+[[nodiscard]] ExprEmission emit_template(const ir::Expr& expr, const ir::Component& component,
+                                         const LocalBindings& locals);
+
 // Emits an initializer expression: a state/prop/animated initial value position, where an IR array
 // literal becomes a braced C++ list (`std::vector<std::string> items_ = {"a", "b"};`). Everywhere
 // else `emit_expr` rejects an array literal loudly.

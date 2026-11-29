@@ -46,6 +46,15 @@ constexpr std::string_view kUsage =
     "  --line-directives emit `#line <TSX line> \"<TSX file>\"` into the generated base, so a C++\n"
     "                    compiler error or debugger frame points at the TSX statement the code\n"
     "                    came from (issue #78). Off by default; a dev-build switch, not release\n"
+    "  --dev-dir DIR     where the developer classes (<Component>.hpp/.cpp) of every component "
+    "live,\n"
+    "                    instead of --out: a missing one is scaffolded there once, and the\n"
+    "                    generated base finds it through the include path (-I DIR). --out then\n"
+    "                    holds generated files only, so a child component has one definition\n"
+    "  --list-outputs FILE\n"
+    "                    after a successful run, write the path of every generated file of the\n"
+    "                    import graph, one per line, sorted; a build system reads it for the\n"
+    "                    output list of its custom command (developer files are not outputs)\n"
     "  --namespace NAME  C++ namespace / IR module name (default: first file stem)\n"
     "  --salt SALT       id salt, overriding `app.namespace` of tessera.json (found at --root or\n"
     "                    above the first input); with a salt every node gets a numeric uiId\n"
@@ -81,7 +90,8 @@ int main(int argc, char** argv) {
             options.strict_catalog = true;
         } else if (arg == "--out" || arg == "--namespace" || arg == "--salt" || arg == "--root" ||
                    arg == "--emit-ir" || arg == "--ir-out" || arg == "--emit-library-cpp" ||
-                   arg == "--diagnostics-json" || arg == "--catalog") {
+                   arg == "--diagnostics-json" || arg == "--catalog" || arg == "--dev-dir" ||
+                   arg == "--list-outputs") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -97,6 +107,10 @@ int main(int argc, char** argv) {
                 options.emit_ir_path = value;
             } else if (arg == "--emit-library-cpp") {
                 options.emit_library_cpp_path = value;
+            } else if (arg == "--dev-dir") {
+                options.dev_dir = value;
+            } else if (arg == "--list-outputs") {
+                options.list_outputs_path = value;
             } else if (arg == "--catalog") {
                 options.catalog_path = value;
             } else if (arg == "--diagnostics-json") {

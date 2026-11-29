@@ -443,6 +443,48 @@ int main(int argc, char** argv) {
               "a staged project with the manifest is clean");
     }
 
+    // --- 4. #1223: a lowering error of an imported component names that file and its own line.
+    // --- 5. #1224: --dev-dir keeps developer classes out of --out, --list-outputs names the bases.
+    {
+        const fs::path app = work / "imp";
+        const auto project = [&](std::string_view child) {
+            write_file(app / "ui" / "App.tsx", "import { Child } from \"./Child\";\n"
+                                               "export function App() {\n  return <Child />;\n}\n");
+            write_file(app / "ui" / "Child.tsx", child);
+            cli::Options options;
+            options.inputs.push_back((app / "ui" / "App.tsx").string());
+            options.root = app.string();
+            options.salt = "imp"; // project-relative paths, and with them import following
+            options.output_dir = (work / "imp-out").string();
+            return options;
+        };
+        cli::Outcome outcome =
+            cli::run(project("export function Child() {\n"
+                             "  const [n, setN] = useState<int>(0);\n"
+                             "  return <View onClick={() => { window.open(n); }} />;\n}\n"));
+        const std::string text =
+            outcome.messages.empty() ? std::string() : outcome.messages.front().text;
+        check(outcome.exit_code == 1 && text.find("Child.tsx:3:") != std::string::npos &&
+                  text.find("App.tsx:") == std::string::npos,
+              "the diagnostic names the imported file and its own line: " + text);
+
+        cli::Options options = project("export function Child() {\n  return <View />;\n}\n");
+        options.dev_dir = (work / "imp-src").string();
+        options.list_outputs_path = (work / "imp-outputs.txt").string();
+        outcome = cli::run(options);
+        check(outcome.exit_code == 0, "a two-component project generates");
+        check(fs::exists(work / "imp-src" / "Child.hpp") &&
+                  fs::exists(work / "imp-src" / "Child.cpp") &&
+                  !fs::exists(work / "imp-out" / "Child.hpp") &&
+                  fs::exists(work / "imp-out" / "Child.g.hpp"),
+              "the developer class is scaffolded in the dev dir, the base in --out");
+        const std::string list = read_file(work / "imp-outputs.txt");
+        check(list.find("Child.g.hpp\n") != std::string::npos &&
+                  list.find("App.g.hpp\n") != std::string::npos &&
+                  list.find("Child.hpp") == std::string::npos,
+              "the output list names every base and no developer file: " + list);
+    }
+
     fs::remove_all(work, error);
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

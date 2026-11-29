@@ -14,6 +14,6 @@ export const useNotesUi = create<NotesUi>()((set) => ({
   dark: false,
   lang: "en",
   setQuery: (q: string) => set({ query: q }),
-  setDark: (d: bool) => set({ dark: d }),
+  setDark: (d: boolean) => set({ dark: d }),
   setLang: (l: string) => set({ lang: l }),
 }));

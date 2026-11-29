@@ -78,6 +78,40 @@ void test_theme_state_is_writable() {
     check(result->environment.front().provider == "theme", "the provider is theme");
 }
 
+// #1222: the setter of `useThemeState` has no action form yet. A call used to be dropped without a
+// word inside an `if` branch and rejected with the generic body rule elsewhere; both now name the
+// setter and the reason.
+void test_theme_setter_call_is_rejected_with_its_reason() {
+    const char* const bodies[] = {
+        "setTheme(\"instrument-dark\")",
+        "setTheme(dark ? \"instrument-light\" : \"instrument-dark\")",
+    };
+    for (const char* body : bodies) {
+        const Fixture fixture(std::string("function A() {\n"
+                                          "  const [theme, setTheme] = useThemeState();\n"
+                                          "  const dark = theme === \"instrument-dark\";\n"
+                                          "  const flip = () => ") +
+                              body + ";\n  return <View onClick={flip}/>;\n}\n");
+        const auto result = lower(fixture);
+        check(!result.has_value(), std::string("a theme setter call is rejected: ") + body);
+        const std::string text = describe(result);
+        check(text.find("setter of an environment hook") != std::string::npos,
+              "the message names the setter: " + text);
+    }
+    const Fixture branch("function A() {\n"
+                         "  const [theme, setTheme] = useThemeState();\n"
+                         "  const [on, setOn] = useState<bool>(false);\n"
+                         "  const flip = () => {\n"
+                         "    if (on) {\n"
+                         "      setOn(false);\n"
+                         "      setTheme(\"instrument-light\");\n"
+                         "    }\n"
+                         "  };\n"
+                         "  return <View onClick={flip}/>;\n}\n");
+    check(!lower(branch).has_value(),
+          "a theme setter call in an if branch is not dropped silently");
+}
+
 void test_a_bare_statement_is_a_form_error() {
     // An environment value nobody reads is dead code, and the IR has no id for it.
     const Fixture fixture("function A() {\n"
@@ -96,6 +130,7 @@ void test_a_bare_statement_is_a_form_error() {
 int main() {
     test_breakpoint_lowers();
     test_theme_state_is_writable();
+    test_theme_setter_call_is_rejected_with_its_reason();
     test_a_bare_statement_is_a_form_error();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

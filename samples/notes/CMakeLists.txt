@@ -67,15 +67,15 @@ if (COMMAND tessera_add_on_files)
     tessera_add_on_files(ADD_ON_OUTPUTS ADD_ON_INPUTS NAMESPACE notes GENERATED_DIR ${GENERATED_DIR})
 endif ()
 
-# `tessera_codegen` writes one generated base per component of the import graph into --out, and
-# scaffolds the developer class (`X.hpp`/`X.cpp`) there only when the file is missing; the generated
-# `App.g.hpp` includes `"Shell.hpp"` and the like from its own directory, so the developer classes
-# have to BE in that directory or two different `notes::Shell` definitions meet in one program.
-# `tessera new` does not say so (its README sends the developer class to src/ next to App.hpp, which
-# is only right for the root, whose header nothing includes). The classes this project owns live in
-# src/, and the generation step copies them into GENERATED_DIR first, so the scaffold finds them and
-# writes nothing. A custom command has to list its outputs and the CLI offers no way to ask for
-# them, so the list is kept by hand (docs/guides/native-app.md, "Gaps").
+# `tessera_codegen` writes one generated base per component of the import graph into --out. The
+# developer classes this project owns (`X.hpp`/`X.cpp` of NOTES_COMPONENTS) live in src/ and
+# `--dev-dir` tells the generator so: it scaffolds a missing one there and writes none into --out,
+# and the generated `App.g.hpp`'s `#include "Shell.hpp"` finds the one definition through the
+# include path (src/ is on notes_core's), so no second `notes::Shell` exists (#1224). The scaffolds
+# of the bundled library components (a package root) stay in --out. A custom command has to list
+# its outputs at configure time, which the CLI cannot give before it is built, so the list of
+# generated files is kept by hand (`--list-outputs` writes the real one for a check:
+# docs/guides/native-app.md, "Gaps").
 set(NOTES_LIBRARY_COMPONENTS Button Card Divider Heading Radio RadioGroup Spacer Stack Switch)
 set(NOTES_COMPONENTS App Shell NoteList NoteRow NoteEditor SettingsPage)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp)
@@ -86,23 +86,21 @@ foreach (component IN LISTS NOTES_LIBRARY_COMPONENTS)
     list(APPEND GENERATED_SOURCES ${GENERATED_DIR}/${component}.cpp)
 endforeach ()
 foreach (component IN LISTS NOTES_COMPONENTS)
-    list(APPEND GENERATED_OUTPUTS ${GENERATED_DIR}/${component}.g.hpp ${GENERATED_DIR}/${component}.hpp
-         ${GENERATED_DIR}/${component}.cpp)
+    list(APPEND GENERATED_OUTPUTS ${GENERATED_DIR}/${component}.g.hpp)
 endforeach ()
 set(NOTES_DEV_FILES "")
 foreach (component IN LISTS NOTES_COMPONENTS)
     list(APPEND NOTES_DEV_FILES ${CMAKE_CURRENT_SOURCE_DIR}/src/${component}.hpp
          ${CMAKE_CURRENT_SOURCE_DIR}/src/${component}.cpp)
-    list(APPEND GENERATED_SOURCES ${GENERATED_DIR}/${component}.cpp)
+    list(APPEND GENERATED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/${component}.cpp)
 endforeach ()
 file(GLOB NOTES_UI_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.tsx
      ${CMAKE_CURRENT_SOURCE_DIR}/ui/services.json ${CMAKE_CURRENT_SOURCE_DIR}/locales/*.json)
 
 add_custom_command(
     OUTPUT ${GENERATED_OUTPUTS} ${ADD_ON_OUTPUTS}
-    COMMAND ${CMAKE_COMMAND} -E copy_if_different ${NOTES_DEV_FILES} ${GENERATED_DIR}
     COMMAND $<TARGET_FILE:tessera_codegen_cli> --write --out ${GENERATED_DIR}
-            --namespace notes --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}
+            --dev-dir ${CMAKE_CURRENT_SOURCE_DIR}/src --namespace notes --root ${CMAKE_CURRENT_SOURCE_DIR} ${APP_TSX}
     DEPENDS tessera_codegen_cli ${NOTES_UI_INPUTS} ${NOTES_DEV_FILES} ${TESSERA_PACKAGES_DIR}/tessera-ui ${ADD_ON_INPUTS}
     COMMENT "Generating the notes components from ui/*.tsx"
     VERBATIM)

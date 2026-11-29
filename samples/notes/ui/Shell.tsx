@@ -4,7 +4,7 @@
 // toggle) over the matching screen, which the `Outlet` shows. `useHotkeys` makes Ctrl+N a window
 // shortcut that opens a blank note, from any route.
 
-import { Children, useHotkeys, useService, useObservable, useThemeState } from "tessera";
+import { Children, useHotkeys, useService, useObservable } from "tessera";
 import { Outlet, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
@@ -22,7 +22,6 @@ export function Shell({ children }: ShellProps) {
     allowInTextInput: true,
     onTrigger: () => notes.open(0),
   });
-  const [theme, setTheme] = useThemeState();
   const dark = useNotesUi((s) => s.dark);
   const setDark = useNotesUi((s) => s.setDark);
   return (
@@ -36,13 +35,7 @@ export function Shell({ children }: ShellProps) {
         <Button
           label={t("bar.theme")}
           onPress={() => {
-            if (dark) {
-              setDark(false);
-              setTheme("instrument-light");
-            } else {
-              setDark(true);
-              setTheme("instrument-dark");
-            }
+            setDark(!dark);
           }}
         >
           <Text>{t("bar.theme")}</Text>

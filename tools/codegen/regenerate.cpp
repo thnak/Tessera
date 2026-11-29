@@ -13,6 +13,7 @@
 #include "regenerate.hpp"
 #include "regenerate_assets.hpp"
 #include "regenerate_catalog.hpp"
+#include "regenerate_developer.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -64,6 +65,7 @@ namespace rules = tessera::compiler::rules;
 namespace services = tessera::compiler::services;
 using detail::derive_module_name;
 using detail::diagnostic_text;
+using detail::handle_developer_files;
 using detail::ir_diagnostic_text;
 using detail::safe_file_name;
 using detail::SourceFile;
@@ -92,112 +94,6 @@ bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed>
         report(outcome, false, std::string(input) + ": warning: " + warning);
     }
     return true;
-}
-
-bool is_word_char(char c) {
-    return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_';
-}
-
-// True when `text` contains `member(` as a whole word, i.e. a declaration, definition or call.
-bool defines_member(std::string_view text, std::string_view member) {
-    const std::string needle = std::string(member) + "(";
-    for (std::size_t at = text.find(needle); at != std::string_view::npos;
-         at = text.find(needle, at + 1)) {
-        if (at == 0 || !is_word_char(text[at - 1])) {
-            return true;
-        }
-    }
-    return false;
-}
-
-// ADR-040 decision item 6: the developer files are written once, never edited afterwards. An
-// existing developer file is only checked: a binding it does not define yet is reported with the
-// stub to add, and a stub marker (`// bind::<id>`) whose binding left the TSX is reported unused.
-void handle_developer_files(const ir::IrModule& module, const fs::path& output_dir, bool check_only,
-                            bool verbose, Outcome& outcome) {
-    const auto stubs = scaffold(module);
-    if (!stubs) {
-        report(outcome, true, "tessera_codegen: " + stubs.error().front());
-        outcome.exit_code = 1;
-        return;
-    }
-    std::string error;
-    const std::vector<RequiredBinding> required = required_bindings(module, error);
-    std::set<std::string> components;
-    for (const GeneratedFile& stub : *stubs) {
-        components.insert(fs::path(stub.path).stem().string());
-    }
-    for (const std::string& component : components) {
-        const fs::path header = output_dir / (component + ".hpp");
-        const fs::path source = output_dir / (component + ".cpp");
-        const bool exists = fs::exists(header) || fs::exists(source);
-        if (!exists) {
-            for (const GeneratedFile& stub : *stubs) {
-                if (fs::path(stub.path).stem().string() == component) {
-                    outcome.scaffolded.push_back(stub.path);
-                }
-            }
-            if (check_only) {
-                continue; // developer files are not generated content: nothing to drift from
-            }
-            for (const GeneratedFile& stub : *stubs) {
-                if (fs::path(stub.path).stem().string() != component) {
-                    continue;
-                }
-                std::ofstream out(output_dir / stub.path, std::ios::binary | std::ios::trunc);
-                out << stub.text;
-                if (!out) {
-                    report(outcome, true,
-                           "tessera_codegen: cannot write `" + (output_dir / stub.path).string() +
-                               "`");
-                    outcome.exit_code = 2;
-                    return;
-                }
-                if (verbose) {
-                    report(outcome, false, (output_dir / stub.path).string() + ": scaffolded");
-                }
-            }
-            continue;
-        }
-        const std::string text =
-            read_file(header).value_or("") + "\n" + read_file(source).value_or("");
-        std::set<std::string> ids;
-        for (const RequiredBinding& binding : required) {
-            if (binding.component != component) {
-                continue;
-            }
-            ids.insert(binding.id);
-            if (!defines_member(text, binding.member)) {
-                report(outcome, false,
-                       header.string() + ": warning: TESSERA_CG_MISSING_BINDING: component `" +
-                           component + "` needs `" + binding.signature + "` for " + binding.id +
-                           " (" + binding.source + "); add it to the developer class");
-            }
-        }
-        std::size_t line_start = 0;
-        while (line_start < text.size()) {
-            const std::size_t line_end = text.find('\n', line_start);
-            std::string_view line(text.data() + line_start,
-                                  (line_end == std::string::npos ? text.size() : line_end) -
-                                      line_start);
-            line_start = line_end == std::string::npos ? text.size() : line_end + 1;
-            while (!line.empty() && (line.front() == ' ' || line.front() == '\t')) {
-                line.remove_prefix(1);
-            }
-            constexpr std::string_view kMarker = "// bind::";
-            if (line.substr(0, kMarker.size()) != kMarker) {
-                continue;
-            }
-            std::string id(line.substr(3));
-            id = id.substr(0, id.find_first_of(" ("));
-            if (ids.count(id) == 0) {
-                report(outcome, false,
-                       header.string() + ": warning: TESSERA_CG_BINDING_UNUSED: `" + id +
-                           "` is no longer in the TSX of component `" + component +
-                           "`; its developer member is now unused");
-            }
-        }
-    }
 }
 
 } // namespace
@@ -401,7 +297,11 @@ Outcome run_impl(const Options& options) {
         if (errors.empty()) {
             report(outcome, true, "lowering failed");
         } else {
-            report_diagnostic(outcome, sources.front()->path, errors.front());
+            // The lowering names the project file a diagnostic belongs to; the entry's path is only
+            // the fallback for the few errors that are about the whole project (#1223).
+            const jsx::Diagnostic& first = errors.front();
+            report_diagnostic(outcome, first.file.empty() ? sources.front()->path : first.file,
+                              first);
         }
         outcome.exit_code = 1;
         return outcome;
@@ -607,8 +507,18 @@ Outcome run_impl(const Options& options) {
         }
     }
     if (outcome.exit_code == 0) {
-        handle_developer_files(module, output_dir, options.check_only || options.dry_run,
-                               options.verbose, outcome);
+        const fs::path developer_dir =
+            options.dev_dir.empty() ? output_dir : fs::path(options.dev_dir);
+        std::error_code dev_error;
+        if (!options.dev_dir.empty() && !options.check_only && !options.dry_run) {
+            fs::create_directories(developer_dir, dev_error);
+        }
+        std::vector<std::string> package_roots;
+        for (const PackageRootSpec& spec : identity->packages) {
+            package_roots.push_back(spec.root);
+        }
+        handle_developer_files(module, output_dir, developer_dir, package_roots,
+                               options.check_only || options.dry_run, options.verbose, outcome);
     }
     if (drift) {
         outcome.exit_code = 1;
@@ -641,8 +551,39 @@ std::string diagnostics_document(const Options& options, const Outcome& outcome)
     return write_diagnostics_json(primary_file, diagnostic_records(outcome));
 }
 
+namespace {
+
+// #1224: the paths of the generated files, so a build rule can list them as outputs. Sorted, one
+// per line, with the output directory in front; a failed run lists nothing.
+void write_output_list(const Options& options, Outcome& outcome) {
+    std::vector<std::string> paths;
+    for (const GeneratedEntry& entry : outcome.generated) {
+        paths.push_back((fs::path(options.output_dir) / entry.path).generic_string());
+    }
+    std::sort(paths.begin(), paths.end());
+    std::string text;
+    for (const std::string& path : paths) {
+        text += path + "\n";
+    }
+    std::ofstream out(options.list_outputs_path, std::ios::binary | std::ios::trunc);
+    out << text;
+    if (!out) {
+        report(outcome, true, "tessera_codegen: cannot write `" + options.list_outputs_path + "`");
+        outcome.exit_code = 2;
+    }
+}
+
+} // namespace
+
 Outcome run(const Options& options) {
-    Outcome outcome = run_impl(options);
+    Options effective = options;
+    if (!options.list_outputs_path.empty()) {
+        effective.collect_generated = true;
+    }
+    Outcome outcome = run_impl(effective);
+    if (!options.list_outputs_path.empty() && outcome.exit_code == 0) {
+        write_output_list(options, outcome);
+    }
     if (options.diagnostics_json_path.empty()) {
         return outcome;
     }

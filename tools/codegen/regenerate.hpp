@@ -72,6 +72,15 @@ struct Options {
     // `collect_generated`: keep the generated files' text in `Outcome::generated` on any run that
     // reaches generation (a write run too), so a caller can return it without reading the disk.
     bool collect_generated = false;
+    // --dev-dir: the directory that holds the developer classes (`<Component>.hpp/.cpp`). Empty
+    // keeps them in `output_dir`, next to the generated base. With a directory, a missing class is
+    // scaffolded there and `output_dir` receives generated files only, so a child component's
+    // header resolves through the include path to the one developer class instead of a scaffold
+    // stub that sits beside the generated include (#1224).
+    std::string dev_dir;
+    // --list-outputs: after a successful run, write the generated files' paths (in `output_dir`,
+    // sorted, one per line) to this file so a build rule can declare them as outputs (#1224).
+    std::string list_outputs_path;
 };
 
 // One reported message. `text` is the human form the CLI prints (unchanged); `record` is the same
