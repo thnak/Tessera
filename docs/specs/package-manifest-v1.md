@@ -22,8 +22,10 @@ defines how the package states the version it has and how the compiler compares 
 | `name` | string | Required; equals the `packages` entry's `name` |
 | `version` | string | Required; `X.Y.Z`, decimal components without leading zeros; no pre-release or build suffix in V1 |
 
-Unknown fields are ignored so later versions can add metadata (for example a minimum compiler
-version) without breaking this check.
+Unknown top-level fields are ignored so later versions can add metadata (for example a minimum compiler
+version) without breaking this check. The exceptions are the add-on fields `requires`, `contributes`,
+`native` and `capabilities`, which [`add-on-manifest-v1.md`](add-on-manifest-v1.md) defines and
+validates ([ADR-082](../../decisions/ADR-082-add-on-packages-and-extension-api.md)).
 
 The repository's own library package, `packages/tessera-ui/`, carries this manifest (version
 `0.1.0`). The bundled copy of that library that the compiler resolves when a project does not
@@ -62,7 +64,8 @@ first failure stops the run with exit code 1 and one message in the form
 | `TESSERA_PACKAGE_VERSION` | The requirement is not `X.Y.Z` or `^X.Y.Z`, or the manifest version does not satisfy it |
 | `TESSERA_PACKAGE_MANIFEST` | The manifest is missing or unreadable, not JSON, lacks a string `name` or `version`, names another package, or its `version` is not `X.Y.Z` |
 
-A `packages[].version` that is not `X.Y.Z` or `^X.Y.Z` is also a `tessera.json` read error.
+A `packages[].version` that is not `X.Y.Z` or `^X.Y.Z` is also a `tessera.json` read error. The
+add-on fields have their own `TESSERA_PACKAGE_*` codes, listed in the add-on spec.
 
 ## Tests
 
@@ -73,5 +76,5 @@ plus the `tessera-ui/primitives` subpath.
 
 ## Versioning
 
-The manifest is schema-less beyond the table above. Adding an optional field is not a version
+The manifest is schema-less beyond the table above and the add-on fields. Adding an optional field is not a version
 change; changing the meaning of `name`, `version` or the requirement forms is a new spec version.

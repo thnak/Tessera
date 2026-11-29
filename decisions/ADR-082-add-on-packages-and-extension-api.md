@@ -295,9 +295,11 @@ Sources: [How to Create Qt Plugins](https://doc.qt.io/qt-6/plugins-howto.html),
 
 ## Follow-up
 
-- First code slice: parse `requires` and `contributes` in `tessera-package.json`. Merge code goes in new
-  files, not `module_lowering.cpp` (already 579 lines, over the code-style file limit).
-- Write `docs/specs/add-on-package-v1.md` (manifest, merge rules, diagnostics) and
+- First code slice (landed on its branch, pending merge): parse and validate `requires`, `contributes`
+  and the reserved `native` and `capabilities` in `tessera-package.json`
+  ([add-on-manifest-v1](../docs/specs/add-on-manifest-v1.md), `tools/codegen/add_on_manifest.*`). Merge
+  code goes in new files, not `module_lowering.cpp` (already 579 lines, over the code-style file limit).
+- Write `docs/specs/add-on-manifest-v1.md` (manifest, merge rules, diagnostics) and
   `docs/specs/extension-api-v1.md` (surface, version, conformance) once this ADR is Accepted.
 - Add `kExtensionApiVersion*` and a first conformance fixture (one add-on carrying an element, a
   service and a stylesheet) as the vertical slice.
