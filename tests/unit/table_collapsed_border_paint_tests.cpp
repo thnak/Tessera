@@ -185,11 +185,63 @@ bool row_border_resolves() {
            expect(with_row.is(10, 22, 255, 0, 0), "a 4px cell border still beats the row");
 }
 
+// A column and a column group take part: a 3px col border beats the cell's 1px, and a 5px group
+// border beats the col's.
+bool column_borders_resolve() {
+    Node table{1};
+    table.set_bounds({2.0f, 2.0f, 30.0f, 22.0f});
+    auto group = std::make_unique<Node>(5);
+    group->set_bounds({0.0f, 0.0f, 30.0f, 22.0f});
+    auto column = std::make_unique<Node>(6);
+    column->set_bounds({0.0f, 0.0f, 30.0f, 22.0f});
+    group->add_child(std::move(column));
+    table.add_child(std::move(group));
+    auto row = std::make_unique<Node>(2);
+    row->set_bounds({0.0f, 0.0f, 30.0f, 22.0f});
+    row->add_child(std::make_unique<Node>(3));
+    row->children().front()->set_bounds({0.0f, 0.0f, 30.0f, 22.0f});
+    table.add_child(std::move(row));
+    StubStyles styles;
+    styles.set(1, styled({{"display", "table"}, {"border-collapse", "collapse"}}));
+    styles.set(2, styled({{"display", "table-row"}}));
+    styles.set(3, bordered("table-cell", "collapse", "1px", "#ff0000"));
+    ComputedStyle column_style =
+        styled({{"display", "table-column"}, {"border-collapse", "collapse"}});
+    column_style.set("border-left-width", "3px");
+    column_style.set("border-left-style", "solid");
+    column_style.set("border-left-color", "#00ff00");
+    column_style.set("border-top-width", "3px");
+    column_style.set("border-top-style", "solid");
+    column_style.set("border-top-color", "#00ff00");
+    styles.set(6, std::move(column_style));
+    ComputedStyle group_style =
+        styled({{"display", "table-column-group"}, {"border-collapse", "collapse"}});
+    group_style.set("border-top-width", "5px");
+    group_style.set("border-top-style", "solid");
+    group_style.set("border-top-color", "#0000ff");
+    styles.set(5, std::move(group_style));
+    clear_tree(table);
+    CpuCanvas canvas{kWidth, kHeight};
+    canvas.clear({1.0f, 1.0f, 1.0f, 1.0f});
+    CpuPaintSink sink(canvas);
+    (void)paint_scene(table, styles, sink, PaintContext{});
+    const auto is = [&](std::uint32_t x, std::uint32_t y, int red, int green, int blue) {
+        const std::size_t at = (static_cast<std::size_t>(y) * kWidth + x) * 4;
+        const auto pixels = canvas.pixels();
+        const auto near = [](int lhs, int rhs) { return lhs - rhs <= 2 && rhs - lhs <= 2; };
+        return near(pixels[at], red) && near(pixels[at + 1], green) && near(pixels[at + 2], blue);
+    };
+    return expect(is(3, 15, 0, 255, 0), "the col's left border beats the cell's") &&
+           expect(is(20, 3, 0, 0, 255), "the group's wider top border beats the col's") &&
+           expect(is(20, 22, 255, 255, 255) || is(20, 12, 255, 255, 255),
+                  "the cell interior is untouched");
+}
+
 } // namespace
 
 int main() {
     return wider_border_wins() && table_edge_and_style() && painted_once() &&
-                   hidden_suppresses_boundary() && row_border_resolves()
+                   hidden_suppresses_boundary() && row_border_resolves() && column_borders_resolve()
                ? 0
                : 1;
 }

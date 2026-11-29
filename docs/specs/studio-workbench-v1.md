@@ -489,7 +489,7 @@ VS = Visual Studio. "Chord" = VS Code default unless noted.
 | Quick open | `Ctrl+P`, fuzzy file search, `:line`, `@symbol` | none | W3 (files), IDE (symbols) |
 | Go to line / symbol | `Ctrl+G`, `Ctrl+Shift+O` | CodeMirror has none bound | W3 / IDE |
 | Activity bar | icon column switching side bar views | `ActivityBar.tsx`, `view.toggleActivityBar` (#561); gated in `workbench_commands_dock.mjs` | done |
-| Side bar | Explorer, Search, Source Control, Run views | project tree only (fixed left column) | W5b |
+| Side bar | Explorer, Search, Source Control, Run views | group at either edge: `view.moveSideBar` (#1165) | W5b |
 | Explorer | tree, new/rename/delete, context menu | tree + buttons (#439) | W2 (menu), W3 (context menu) |
 | Search (project-wide) | `Ctrl+Shift+F` | live (#580): the `search` panel, worker-backed ([studio-services-v1.md](studio-services-v1.md) section 15) | done |
 | Source control | `Ctrl+Shift+G`, badges | none | IDE (placeholder in W5b) |

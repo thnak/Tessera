@@ -259,6 +259,58 @@ void corrupt_blob_leaves_the_theme() {
     check(host.active_theme() == "light", "the new asset's start theme applies");
 }
 
+void live_reload_of_the_asset_text() {
+    Fixture fixture;
+    tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
+                               fixture.config);
+    host.register_embedded_theme(theme_blob());
+    check(host.set_theme("dark"), "the dark theme activates before the reload");
+    (void)host.begin_frame(0.0);
+    CpuSink first(320, 200);
+    (void)host.paint(first);
+    host.end_frame();
+
+    // An edited token reaches the next painted frame and the chosen theme survives the reload.
+    check(host.reload_theme_asset(R"({"schemaVersion": 1, "start": "light", "themes": {
+        "light": { "--color-bg": "#ffffff" },
+        "dark":  { "--color-bg": "#00ff00" }}})"),
+          "a valid edited asset reloads");
+    check(host.active_theme() == "dark", "a reload keeps the active theme when it still exists");
+    const tessera::app::HostFrame frame = host.begin_frame(1.0 / 60.0);
+    CpuSink edited(320, 200);
+    (void)host.paint(edited);
+    check(frame.style_rebuilt && frame.frame_due,
+          "a changed asset dirties style and makes a frame due");
+    check(is_rgb(edited.pixel(10, 10), 0, 255, 0), "the edited token paints without a restart");
+    host.end_frame();
+
+    // The same content again (formatting aside) is a no-op: no rebuild, no frame.
+    check(
+        host.reload_theme_asset(
+            R"({"schemaVersion":1,"start":"light","themes":{"light":{"--color-bg":"#ffffff"},"dark":{"--color-bg":"#00ff00"}}})"),
+        "an identical asset reloads");
+    const tessera::app::HostFrame idle = host.begin_frame(2.0 / 60.0);
+    check(!idle.style_rebuilt, "an identical asset does not rebuild the selector tree");
+    host.end_frame();
+
+    // Text that does not parse (a half-typed edit) keeps the installed asset and is counted.
+    check(!host.reload_theme_asset("{ \"schemaVersion\": 1, \"themes\": {"),
+          "broken text is refused");
+    check(host.rejected_theme_count() == 1, "the refusal is counted");
+    check(host.theme_ids() == (std::vector<std::string>{"default", "light", "dark"}),
+          "a refused reload leaves the asset");
+    const std::optional<std::string_view> kept = host.theme_token("--color-bg");
+    check(kept.has_value() && *kept == "#00ff00", "a refused reload keeps the previous tokens");
+
+    // The active theme going away falls back to the new asset's start.
+    check(host.reload_theme_asset(R"({"schemaVersion": 1, "start": "light", "themes": {
+        "light": { "--color-bg": "#ffffff" }}})"),
+          "an asset without the active theme reloads");
+    check(host.active_theme() == "light",
+          "the new asset's start applies when the active theme is gone");
+    check(host.rejected_theme_count() == 0, "a good reload clears the rejected count");
+}
+
 void reserved_pair_falls_back() {
     Fixture fixture;
     tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
@@ -281,6 +333,7 @@ void reserved_pair_falls_back() {
 int main() {
     registration_and_switch();
     corrupt_blob_leaves_the_theme();
+    live_reload_of_the_asset_text();
     reserved_pair_falls_back();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

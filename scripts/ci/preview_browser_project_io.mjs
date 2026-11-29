@@ -397,7 +397,7 @@ check('Reopen loads the remembered folder without the picker', (await page.locat
 // --- 8. unsaved drafts survive a reload and are offered, never applied silently -----------------------
 await page.locator('.tree-row[data-path="ui/Home.tsx"]').click();
 await editHome('Mine again', 'Draft text');
-await page.waitForTimeout(2600);
+await page.waitForTimeout(3000);
 await page.reload({ waitUntil: 'load' });
 await page.waitForFunction(() => window.__tesseraWorkbench?.context()['project.hasRecent'] === true);
 await page.evaluate(async () => {
@@ -410,10 +410,7 @@ check('the unsaved edit is offered back after a reload', /1 file/.test((await pa
 check('the draft is not applied before the person chooses', !(await page.evaluate(() => window.__tesseraEditor.text())).includes('Draft text'));
 await page.locator('#restore-draft').click();
 await page.waitForFunction(() => /restored 1/.test(document.getElementById('project-note')?.textContent ?? ''));
-// Reselect through another file: restoring over the file that is already open does not refresh its editor buffer (#1173).
-await page.locator('.tree-row[data-path="ui/Renamed.tsx"]').click();
-await page.locator('.tree-row[data-path="ui/Home.tsx"]').click();
-await page.waitForTimeout(500);
+await page.waitForTimeout(300);
 check('Restore brings the edit back, marked unsaved', (await page.evaluate(() => window.__tesseraEditor.text())).includes('Draft text') && (await page.locator('.tree-row[data-path="ui/Home.tsx"] .tree-dirty').count()) === 1);
 
 // A file that changed on disk since the draft was kept is never overwritten by it.

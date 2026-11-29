@@ -34,6 +34,7 @@
   "view.togglePanelArea",
   "view.toggleStatusBar",
   "view.toggleActivityBar",
+  "view.moveSideBar",
   "view.zenMode",
   "view.focusNextRegion",
   "view.focusPreviousRegion",

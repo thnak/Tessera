@@ -147,6 +147,7 @@ struct AppHost::Impl {
     bool handle_back_request();
     void register_embedded_stylesheets(std::span<const ui::style::EmbeddedStylesheet> sheets);
     void register_embedded_theme(std::span<const std::uint8_t> bytes);
+    bool reload_theme_asset(std::string_view json);
 
     // The adaptive-quality stage's callbacks. Static members rather than file-local functions
     // because `Impl` is a private nested type, so a free function cannot name it; defined inline

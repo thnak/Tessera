@@ -78,6 +78,9 @@ Each rule is normative and has a test in `tests/unit/hotkeys_tests.cpp`.
     (`dispatch_behavior_accelerator(fired)`, emitted only when a behavior has a callback option) and the
     preview session (`PreviewSession::dispatch`) both resolve the id and run the IR handler, so the
     preview and the generated base agree.
+14. **The callback's payload is the fired chord.** `Instance::payload_for_binding(fired)` returns one
+    string value, `chord`: the chord as the option spelled it (`ctrl+s`), owned by the behavior so it
+    survives the option string. A handler may take it as one `string` parameter or ignore it.
 
 ## 5. Accessibility
 

@@ -260,6 +260,14 @@ void test_navlink_active_state_reads_the_pathname() {
         check(lowered.nav->root.props.find("aria-href") != lowered.nav->root.props.end(),
               "the link is still an anchor");
     }
+    const Lowered current(app(kLinkImport, "", "<Nav to=\"/a\">A</Nav>"));
+    check(current.nav != nullptr &&
+              current.nav->root.props.find("aria-current") != current.nav->root.props.end(),
+          "a NavLink carries aria-current");
+    const Lowered written(app(kLinkImport, "", "<Nav to=\"/a\" aria-current=\"step\">A</Nav>"));
+    check(written.nav != nullptr &&
+              written.nav->root.props.find("aria-current") != written.nav->root.props.end(),
+          "an authored aria-current stays");
     const Lowered two(
         app(kLinkImport, "", "<View><Nav to=\"/a\">A</Nav><Nav to=\"/b\">B</Nav></View>"));
     check(two.nav != nullptr && two.nav->observables.size() == 1,

@@ -16,6 +16,7 @@
 #include "tessera/ui/input/key_bindings.hpp"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -232,9 +233,42 @@ void PreviewSession::run_behavior_accelerator(std::uint32_t fired) {
         const std::vector<ir::Param>* params = nullptr;
         const std::vector<ir::Action>* actions = nullptr;
         (void)resolve_body(module_, component_, handler_id, params, actions);
-        // A payload-taking handler needs a record the evaluator cannot build (the same limit as a
-        // scene event), and a behavior callback carries no payload: reported as not run.
-        run_handler(handler_id, params != nullptr && !params->empty() ? nullptr : actions, 0);
+        if (params == nullptr || params->empty()) {
+            run_handler(handler_id, actions, 0);
+            return;
+        }
+        // The same record the generated base builds: the behavior's own payload, whose first value
+        // binds the handler's one parameter. A second parameter, a record type or a value of
+        // another kind than the parameter's has nothing to bind, so it is reported as not run (the
+        // generated base refuses the same cases at build or run time).
+        const ui::behavior::CallbackPayload payload = slot.instance.payload_for_binding(fired);
+        std::optional<eval::Value> bound;
+        if (params->size() == 1 && payload.count >= 1) {
+            const ir::Param& param = params->front();
+            const ui::behavior::OutputValue& value = payload.values[0];
+            using Kind = ui::behavior::OutputValue::Kind;
+            if (param.type == "bool" && value.kind == Kind::Bool) {
+                bound = eval::Value::of_bool(value.boolean);
+            } else if (param.type == "int" && value.kind == Kind::Number) {
+                bound = eval::Value::of_int(static_cast<std::int32_t>(value.number));
+            } else if (param.type == "float" && value.kind == Kind::Number) {
+                bound = eval::Value::of_float(value.number);
+            } else if (param.type == "string" && value.kind == Kind::String) {
+                bound = eval::Value::of_string(std::string(value.text));
+            }
+        }
+        if (!bound) {
+            run_handler(handler_id, nullptr, 0);
+            return;
+        }
+        // The parameter is read by name, so it lives in the component's scope for the run only: a
+        // state id is `state::...`, so no state can share the name, and the entry is gone before
+        // the tree is rebuilt from the scope.
+        eval::Scope& scope = *frames_[0].scope;
+        const std::string& name = params->front().name;
+        scope[name] = std::move(*bound);
+        run_handler(handler_id, actions, 0);
+        scope.erase(name);
         return;
     }
 }

@@ -95,6 +95,7 @@ enum class State : std::uint32_t {
     Selected = 1U << 3,
     Checked = 1U << 4,
     Expanded = 1U << 5,
+    Current = 1U << 6, // aria-current set to anything but "false"; no platform bridge maps it yet
 };
 
 constexpr State operator|(State lhs, State rhs) {

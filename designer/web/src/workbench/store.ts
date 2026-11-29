@@ -98,6 +98,8 @@ export interface WorkbenchCommands {
   setStatusBar(visible: boolean): Result;
   /** The activity bar (icon column choosing the side bar view) is a persisted shell flag. */
   setActivityBar(visible: boolean): Result;
+  /** Moves the side bar group to the `side` edge of the root split and keeps `shell.sideBar` in step. */
+  setSideBarSide(side: "left" | "right"): Result;
   resetLayout(): Result;
   isDefault(): boolean;
 }
@@ -151,6 +153,7 @@ export function createCommands(store: LayoutStore, ctx: Context = defaultContext
     setZen: (zen) => run({ kind: "shell", patch: { zen } }),
     setStatusBar: (visible) => run({ kind: "shell", patch: { statusBar: visible } }),
     setActivityBar: (visible) => run({ kind: "shell", patch: { activityBar: visible } }),
+    setSideBarSide: (side) => run({ kind: "sideBar", side }),
     layoutPreset: (presetId) => run({ kind: "preset", presetId }),
     resetLayout: () => run({ kind: "reset" }),
     isDefault: () => JSON.stringify(store.get()) === JSON.stringify(resetLayout(store.get(), ctx).layout),

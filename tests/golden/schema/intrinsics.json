@@ -1523,6 +1523,18 @@
       "value": "expr"
     },
     {
+      "lowersTo": "props.aria-current",
+      "name": "aria-current",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense"
+      ],
+      "note": "marks the current item of a set (\"page\", \"step\", \"location\", \"date\", \"time\", \"true\"); \"false\" and empty are not current; a `NavLink` emits \"page\" while its route is active",
+      "type": "string",
+      "value": "expr"
+    },
+    {
       "lowersTo": "props.aria-for",
       "name": "aria-for",
       "notOn": [

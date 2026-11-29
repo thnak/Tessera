@@ -7,16 +7,21 @@
 
 #include "Saver.g.hpp"
 
+#include <string>
+
 namespace saver {
 
 class Saver final : public gen::SaverBase<Saver> {
 public:
-    // The `bind::save` handler a fired `ctrl+s` reaches through the behavior's callback option.
-    void on_save(const tessera::ui::Event& /*event*/) {
+    // The `bind::save` handler a fired `ctrl+s` reaches through the behavior's callback option. It
+    // takes the callback's payload (#1169): the chord that fired.
+    void on_save(const std::string& chord) {
         ++saves;
+        last_chord = chord;
     }
 
     int saves = 0;
+    std::string last_chord;
 
 private:
     friend struct gen::SaverBase<Saver>;

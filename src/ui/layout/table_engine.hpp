@@ -112,6 +112,9 @@ private:
     struct ColumnSpec {
         float fixed = -1.0f;
         float percent = -1.0f;
+        // Collapse model: the physical borders (left, top, right, bottom) this column's `col` and
+        // `colgroup` put on its cells. A group's left and right sit on its outermost columns only.
+        float border[4] = {0, 0, 0, 0};
     };
 
     struct Caption {
@@ -131,7 +134,8 @@ private:
 
     struct Hidden {
         const LayoutInput* input = nullptr;
-        bool structural = false; // a `col`/`colgroup`: no box of its own, so zero at the origin
+        bool structural = false; // a `col`/`colgroup`: a box only in the collapse model
+        int first_column = 0;    // structural: index of its first column
     };
 
     // table_model.cpp
@@ -142,6 +146,8 @@ private:
     void add_cell(const LayoutInput& input, int row);
     void add_columns(const LayoutInput& input, Kind kind);
     void finalize_order();
+    void emit_structural(const Hidden& hidden, float width);
+    [[nodiscard]] float column_border_for(const Cell& cell, int side) const;
     void place_cells();
     void read_style();
 

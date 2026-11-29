@@ -46,6 +46,8 @@ struct WalkTarget {
     // A per-item walk: a list child inside a list template would be a nested template, which the
     // plan already rejects, so reaching one here is an internal error.
     bool item = false;
+    // The position the walk starts at: 0, or the callee's Slot index for a slot host (#1171).
+    std::string start = "0";
 };
 
 bool emit_walk(CppWriter& writer, const ir::Component& component,
@@ -66,7 +68,7 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
         }
     }
     writer.line("tessera::ui::Node& parent = " + target.parent + ";");
-    writer.line("std::size_t position = 0;");
+    writer.line("std::size_t position = " + target.start + ";");
     for (const DynamicChild& child : group.children) {
         switch (child.kind) {
         case DynamicChildKind::Static:
@@ -160,6 +162,9 @@ bool emit_apply_children(CppWriter& writer, const ir::Component& component,
     target.parent = "*children_parent_" + ordinal + "_";
     target.branch_prefix = "branch_";
     target.field_suffix = "_";
+    if (group.slot_host) {
+        target.start = "this->" + instance_member(group.parent_ordinal) + ".slot_index()";
+    }
     return emit_walk(writer, component, records, plan, group, target, error);
 }
 
@@ -185,6 +190,9 @@ bool emit_item_apply_children(CppWriter& writer, const ir::Component& component,
     target.parent = "*tessera_out.group_parent_" + ordinal;
     target.branch_prefix = "tessera_out.branch_";
     target.item = true;
+    if (group.slot_host) {
+        target.start = "tessera_out.child_" + ordinal + "->slot_index()";
+    }
     target.void_params = "(void)" + owner->item + ";\n(void)tessera_index;";
     target.locals.push_back(LocalBinding{owner->item, owner->item, owner->element_type});
     if (!owner->index.empty()) {

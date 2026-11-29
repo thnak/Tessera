@@ -346,9 +346,43 @@ void test_deferred_forms_are_rejected() {
     }
     {
         ir::IrModule module = make_composition_module();
+        // #1171: a conditional directly in slot content is a branch slot of the caller; the walk
+        // attaches it inside the callee's Slot parent at the callee's Slot index.
         module.components[1].root.children[0].children[0].condition = ir::make_literal(true);
-        check(!generate(module).has_value(),
-              "a conditional direct child of slot content is deferred");
+        const auto result = generate(module);
+        check(result.has_value(), "a conditional direct child of slot content generates");
+        if (result) {
+            const std::string page_source = file_text(*result, "CardPage.g.hpp");
+            const std::string card = file_text(*result, "Card.g.hpp");
+            check(contains_text(card, "slot_parent() const"),
+                  "the callee exposes its Slot parent only because a caller needs it");
+            check(contains_text(page_source, "this->branch_3_owned_ = std::move(node_3);"),
+                  "the conditional slot child is stored in its branch slot");
+            check(!contains_text(page_source, "slot_2.push_back(std::move(node_3));"),
+                  "the conditional slot child is not handed to build()");
+            check(contains_text(page_source,
+                                "this->children_parent_2_ = this->child_2_.slot_parent();"),
+                  "the group parent is the callee's Slot parent");
+            check(contains_text(page_source, "std::size_t position = this->child_2_.slot_index();"),
+                  "the walk starts at the callee's Slot index");
+        }
+    }
+    {
+        ir::IrModule module = make_composition_module();
+        module.components[1].root.children[0].children[0].loop =
+            ir::Loop{"item", std::string(), ir::make_ref("state::items")};
+        const auto result = generate(module);
+        check(!result.has_value() &&
+                  result.error().front().find("a list node directly") != std::string::npos,
+              "a list directly in slot content stays deferred");
+    }
+    {
+        // The callee's Slot must have only static siblings for a conditional slot child.
+        ir::IrModule module = make_composition_module();
+        module.components[1].root.children[0].children[0].condition = ir::make_literal(true);
+        module.components[0].root.children[0].condition = ir::make_literal(true);
+        const auto result = generate(module);
+        check(!result.has_value(), "a conditional slot child needs static Slot siblings");
     }
     {
         ir::IrModule module = make_composition_module();

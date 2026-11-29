@@ -35,6 +35,8 @@ public:
     // itself caps at 64 bindings for the whole window, and one component declaring more than this
     // is a design error the analyzer reports.
     static constexpr std::size_t kMaxChords = 8;
+    // The longest chord spelling kept for the payload (`ctrl+shift+alt+meta+arrowright` is 30).
+    static constexpr std::size_t kMaxChordText = 32;
 
     Hotkeys() = default;
     ~Hotkeys() override;
@@ -49,6 +51,9 @@ public:
     // The `onTrigger` handler id when `fired` is one of this behavior's bindings (every chord
     // shares the one callback), else 0.
     [[nodiscard]] std::uint32_t handler_for_binding(std::uint32_t fired) const override;
+    // The callback's one payload value: `chord`, the chord that fired, spelled as the option wrote
+    // it (`ctrl+s`). Empty when `fired` is not one of this behavior's bindings.
+    [[nodiscard]] CallbackPayload payload_for_binding(std::uint32_t fired) const override;
 
     // How many chords this behavior currently has registered. Exposed so a test can assert the
     // attach/detach lifecycle without reaching into private state.
@@ -76,6 +81,10 @@ private:
     InputRouter* router_ = nullptr;
     std::array<std::uint32_t, kMaxChords> ids_{};
     std::size_t count_ = 0;
+    // The spelling of each registered chord, owned here so the payload's view outlives the option
+    // string the owner evaluated.
+    std::array<std::array<char, kMaxChordText>, kMaxChords> chord_text_{};
+    std::array<std::uint8_t, kMaxChords> chord_text_size_{};
     std::uint32_t handler_ = 0;
     std::array<OutputValue, kOutputCount> outputs_{};
 };

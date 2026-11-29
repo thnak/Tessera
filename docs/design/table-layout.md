@@ -129,7 +129,12 @@ the outer columns): when they are wider than the cell's own, the cell box is ins
 by it, and the overlap model sees the wider border. The row's strip then paints in the band the cell
 left, and the cell's own border falls under it.
 
-What this does not do: column and column-group borders (a `col` has no box to paint on).
+**Column and column-group borders** (#1093). In the collapse model a `col` and a `colgroup` get the
+column's box (the grid's height; a group spans its columns, zero boxes in the separate model), so
+paint resolves their borders after the cell, row and row-group ranks (source order: cell, row, row group,
+column, column group, table) and they never paint their own. Layout pushes cells like a row border does:
+a column's left/right border on the cell's outer physical column, a group's on its outermost columns, top
+(first row) and bottom (last row) on every column it covers (`ColumnSpec::border`, `column_border_for`).
 
 ## 5. Captions, boxes and direction
 
@@ -157,7 +162,7 @@ result, so there is one box per scene node in tree order. The copy is made only 
 stray part. A flex or grid container blockifies its items instead and does not wrap.
 
 The engine emits one box per node id: captions and cells with their subtrees, a box for each row and
-row group, and zero boxes for `col`, `colgroup` and hidden subtrees. `direction: rtl` mirrors the
+row group, and zero boxes for hidden subtrees (and for `col`/`colgroup` outside the collapse model). `direction: rtl` mirrors the
 columns.
 
 A table in a block parent is shrink-to-fit through the user-agent sheet's inline marker
@@ -196,7 +201,7 @@ The AT-SPI role numbers are those of `atspi-constants.h`. Both bridges answer fr
 |---|---|
 | `table_layout` | hand-computed corpus: auto sizing, spacing, colspan, rowspan, `rowspan=0`, header/footer order, captions (inside the border box and outside it), the anonymous wrapper on the retained and cold paths, definite and percentage widths, `col`, fixed layout, collapse, RTL, vertical-align, anonymous rows, hidden nodes, nested tables, span signature |
 | `table_gap` | baseline alignment of cells (#1049) |
-| `table_row_border` | a row border wider than its cells' borders pushes them in (#1093) |
+| `table_row_border` | a row, `col` or `colgroup` border wider than its cells' borders pushes them in; column boxes (#1093) |
 | `table_collapsed_border_paint` | the resolved lines: the wider border shows, a cell beats the table edge, separate borders unchanged, `hidden` removes a boundary, a row border takes part |
 | `lowering_inline_span` | `th scope` values and the rejection of an unknown one |
 | `ua_stylesheet`, `schema`, `schema_golden` | the tag defaults, alias rows, role tokens, typings |
@@ -216,6 +221,5 @@ in #1093, with the seam each needs:
 - **Percentage padding in the caption width.** Yoga resolves it against the containing block's width,
   which the callback is not given; the callback would take the available width of the parent (a new
   field on the measure context) so `inset_` can resolve percentages.
-- **Column and column-group borders.** A `col` has no box. The engine knows the column geometry, so it
-  would export column lines (x, width, border) with the table's boxes and the paint pass would join them
-  into the collapsed resolution after the cell rank.
+
+Column and column-group borders landed with #1093 (section 4).

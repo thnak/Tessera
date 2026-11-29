@@ -496,6 +496,8 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     const usable = applicableDraft(offer.draft, current.state.files);
     // A file the person has already started editing again is theirs: the draft does not overwrite it.
     const typing = new Set(current.state.dirty);
+    // Creating a file the draft adds opens it; the file the person had open stays the shown one (#1173).
+    const shown = current.state.files.find((file) => file.path === current.state.active) ?? null;
     let restored = 0;
     for (const edit of usable.edits) {
       if (typing.has(edit.path)) {
@@ -515,6 +517,9 @@ export function useProjectIo(workspace: Workspace, history?: MutableRefObject<Pr
     for (const path of usable.removed) {
       current.deleteFile(path);
       restored += 1;
+    }
+    if (shown !== null && !usable.removed.includes(shown.path)) {
+      current.openFile(shown);
     }
     pendingDraft.current = null;
     setState((previous) => ({

@@ -256,13 +256,68 @@ void TableEngine::position() {
                            cell.push[0],
                        first.y + cell.push[1]);
     }
-    // `display: none`, `col` and `colgroup` take no space: zero boxes at the origin keep every
-    // node id answered, as the flex and grid paths do.
+    // `display: none` takes no space: zero boxes at the origin keep every node id answered, as the
+    // flex and grid paths do. `col` and `colgroup` do the same, except in the collapse model, where
+    // they get the column's box so paint can resolve their borders.
     for (const Hidden& hidden : hidden_) {
+        if (hidden.structural && collapse_ && !rows_.empty()) {
+            emit_structural(hidden, width);
+            continue;
+        }
         LayoutResult zero;
         emit_zero_boxes(*hidden.input, 0.0f, 0.0f, zero);
         for (LayoutBox& box : zero.boxes) {
             boxes_.push_back(std::move(box));
+        }
+    }
+}
+
+namespace {
+constexpr int kMaxSpan = 1000; // the model's cap on a span
+} // namespace
+
+// A column's box spans the grid from the first row to the last, a column group's its columns.
+void TableEngine::emit_structural(const Hidden& hidden, float width) {
+    const Row& first = rows_.front();
+    const float top = first.y;
+    const float height = rows_.back().y + rows_.back().height - top;
+    const auto count = static_cast<int>(columns_.size());
+    const auto span_box = [&](const LayoutInput& input, int from, int span) {
+        float left = width;
+        float right = 0.0f;
+        for (int c = from; c < std::min(count, from + span); ++c) {
+            const Column& column = columns_[static_cast<std::size_t>(c)];
+            left = std::min(left, rtl_ ? width - column.x - column.width : column.x);
+            right = std::max(right, rtl_ ? width - column.x : column.x + column.width);
+        }
+        const rhi::Rect bounds = right > left ? rhi::Rect{left, top, right - left, height}
+                                              : rhi::Rect{0.0f, 0.0f, 0.0f, 0.0f};
+        boxes_.push_back(LayoutBox{input.id, bounds, LayoutInsets{}});
+        return bounds;
+    };
+    const auto spanned = [](const LayoutInput& input) {
+        return std::clamp<int>(input.col_span, 1, kMaxSpan);
+    };
+    if (classify(*hidden.input) == Kind::Column) {
+        span_box(*hidden.input, hidden.first_column, spanned(*hidden.input));
+        return;
+    }
+    int held = 0;
+    for (const LayoutInput& child : hidden.input->children) {
+        held += classify(child) == Kind::Column ? spanned(child) : 0;
+    }
+    span_box(*hidden.input, hidden.first_column, held > 0 ? held : spanned(*hidden.input));
+    int next = hidden.first_column;
+    for (const LayoutInput& child : hidden.input->children) {
+        if (classify(child) == Kind::Column) {
+            span_box(child, next, spanned(child));
+            next += spanned(child);
+        } else {
+            LayoutResult zero;
+            emit_zero_boxes(child, 0.0f, 0.0f, zero);
+            for (LayoutBox& box : zero.boxes) {
+                boxes_.push_back(std::move(box));
+            }
         }
     }
 }

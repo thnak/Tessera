@@ -441,6 +441,28 @@ await page.close();
   await ab.context.close();
 }
 
+// Side bar on the right (#1165): the group moves with the activity bar, and the flag follows.
+{
+  const sb = await open(1440, 900);
+  const p = sb.page;
+  const xOf = (selector) => p.evaluate((sel) => document.querySelector(sel)?.getBoundingClientRect().left ?? -1, selector);
+  const layout = () => p.evaluate(() => window.__tesseraWorkbench.layout());
+  await p.waitForSelector('.editor-group', { timeout: 15000 });
+  check('the side bar starts left of the editor', (await xOf('#project-tree')) < (await xOf('.editor-group')));
+  await p.evaluate(() => window.__tesseraWorkbench.run('view.moveSideBar', { side: 'right' }));
+  await p.waitForTimeout(400);
+  const moved = await layout();
+  check('Move Side Bar right sets shell.sideBar and puts the group last at the root', moved.shell.sideBar === 'right' && moved.root.children.at(-1).id === 'g-project', JSON.stringify(moved.shell));
+  check('the side bar panel is drawn right of the editor', (await xOf('#project-tree')) > (await xOf('.editor-group')));
+  check('the activity bar is beside it, at the right edge', (await xOf('#activity-bar')) > (await xOf('#project-tree')));
+  await p.evaluate(() => window.__tesseraWorkbench.run('view.moveSideBar'));
+  await p.waitForTimeout(400);
+  const back = await layout();
+  check('Move Side Bar with no side flips it back to the left', back.shell.sideBar === 'left' && back.root.children[0].id === 'g-project' && (await xOf('#project-tree')) < (await xOf('.editor-group')));
+  check('side bar placement: no page errors', sb.errors.length === 0, sb.errors.join(' | '));
+  await sb.context.close();
+}
+
 // Dark.
 {
   const dk = await open(1440, 900, { dark: true });

@@ -175,6 +175,15 @@ export function layoutHandlers(host: LayoutHost): Record<string, (args: CommandA
       const d = dock();
       return d.commands.setActivityBar(!d.layout.shell.activityBar);
     },
+    // #1165: no argument flips the side; the group, not just the activity bar column, goes to that edge.
+    "view.moveSideBar": (args) => {
+      const d = dock();
+      const side = args.side === undefined ? (d.layout.shell.sideBar === "left" ? "right" : "left") : String(args.side);
+      if (side !== "left" && side !== "right") {
+        throw new Error("The side bar goes to 'left' or 'right'.");
+      }
+      return d.commands.setSideBarSide(side);
+    },
     "view.zenMode": () => {
       const d = dock();
       const entering = !d.layout.shell.zen;

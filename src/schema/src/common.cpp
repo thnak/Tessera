@@ -191,6 +191,17 @@ constexpr PropRow kCommonProps[] = {
      tags(kHiddenExcept),
      "where a link goes: an absolute route path or a URL; `a href` is rewritten to it (a static "
      "string of at most 2048 bytes)"},
+    {"aria-current",
+     "string",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.aria-current",
+     {},
+     tags(kHiddenExcept),
+     "marks the current item of a set (\"page\", \"step\", \"location\", \"date\", \"time\", "
+     "\"true\"); "
+     "\"false\" and empty are not current; a `NavLink` emits \"page\" while its route is active"},
     {"aria-for",
      "string",
      ValueKind::Expression,

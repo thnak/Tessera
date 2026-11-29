@@ -11,6 +11,7 @@ import { defaultContext } from "./layout-context";
 import { defaultTarget, detachPanel, finish, insertPanel } from "./place";
 import { reconcile } from "./reconcile";
 import { resizeVisibleSplit } from "./resize";
+import { setSideBar } from "./sidebar";
 import { dragSash, resetSplit } from "./sash";
 import {
   canonicalSizes,
@@ -240,5 +241,7 @@ export function applyOperation(layout: Layout, op: Operation, ctx: Context = def
       return applyPreset(layout, op.presetId, ctx);
     case "shell":
       return setShell(layout, op.patch);
+    case "sideBar":
+      return setSideBar(layout, op.side);
   }
 }

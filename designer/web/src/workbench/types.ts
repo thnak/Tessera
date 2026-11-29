@@ -108,6 +108,8 @@ export type Operation =
   | { kind: "sash"; path: number[]; index: number; position: number; extentPx: number; origin?: number[] }
   /** Double-click on a sash: the visible split at `path` goes back to its default fractions. */
   | { kind: "resetSplit"; path: number[] }
+  /** Moves the side bar group (the one holding Project) to the left or right edge and sets `shell.sideBar`. */
+  | { kind: "sideBar"; side: "left" | "right" }
   /** Flips shell flags (`zen`, `statusBar`, `toolbar`, `activityBar`); `sideBar` is a side, not a flag. */
   | { kind: "shell"; patch: Partial<Pick<Shell, "activityBar" | "statusBar" | "toolbar" | "zen">> };
 

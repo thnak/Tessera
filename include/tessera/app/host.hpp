@@ -296,6 +296,16 @@ public:
     // left untouched, and rejected_theme_count() reports it.
     void register_embedded_theme(std::span<const std::uint8_t> bytes);
 
+    // Live reload of the theme asset for the design-time preview (issue #1017): parses the asset
+    // *text* with `parse_theme_asset` (a development path; a shipped app never parses JSON at run
+    // time) and replaces the installed asset. The active theme id is kept when the new asset still
+    // has it, else the new asset's `start` applies. Text that does not parse never applies: one
+    // `TESSERA_THEME_RELOAD_INVALID` line goes to stderr, rejected_theme_count() counts it and the
+    // installed asset stays. Text that parses to the installed asset changes nothing (no dirty, no
+    // frame), so a save that touched only whitespace does not repaint. Returns true when the asset
+    // is installed (changed or identical).
+    bool reload_theme_asset(std::string_view json);
+
     // Activates one theme id of the installed asset; false (and no change) for an unknown id.
     // Only that theme's tokens are injected: the host rebuilds the cascade with the generated
     // `:root` rule, marks style, paint and render dirty, rebuilds the selector tree and drops the

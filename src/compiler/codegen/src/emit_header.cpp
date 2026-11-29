@@ -362,6 +362,19 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("// is attached where this component places its Slot (ir-v1.md section 3.4).");
         writer.line("void build(tessera::ui::Node& parent, "
                     "std::vector<std::unique_ptr<tessera::ui::Node>> slot);");
+        if (component_needs_slot_position(module, component)) {
+            writer.line(
+                "// A caller puts a conditional directly in the slot (#1171): where the Slot");
+            writer.line("// sits, so the caller can attach and detach its nodes in place.");
+            writer.line("tessera::ui::Node* slot_parent_ = nullptr;");
+            writer.line("std::size_t slot_index_ = 0;");
+            writer.line("tessera::ui::Node* slot_parent() const {");
+            writer.line("    return slot_parent_;");
+            writer.line("}");
+            writer.line("std::size_t slot_index() const {");
+            writer.line("    return slot_index_;");
+            writer.line("}");
+        }
     }
     writer.line("// Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;");
     writer.line("// unmount() runs cleanups in reverse declaration order.");

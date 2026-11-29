@@ -157,6 +157,7 @@ export interface CommonProps {
   'aria-colspan'?: string;
   'aria-rowspan'?: string;
   'aria-href'?: string;
+  'aria-current'?: string;
   'aria-for'?: string;
   'aria-hidden'?: boolean;
   'aria-disabled'?: boolean;
