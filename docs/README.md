@@ -345,7 +345,7 @@ This page is the map and reading order for the framework.
   eQuantic.UI (C# web + native GPU engine): architecture, maturity, lessons, playground slice plan
 - [`design/security.md`](design/security.md) — threat model, compiler/runtime/designer,
   supply chain, privacy
-- [`design/testing.md`](design/testing.md) — test pyramid, determinism, goldens, CI
+- [`design/testing.md`](design/testing.md) — test pyramid, determinism, goldens, CI; [`app-testing-tsx.md`](design/app-testing-tsx.md) framework adoption, JUnit, TSX/typed-locator app tests
 - [`design/build-and-packaging.md`](design/build-and-packaging.md) — CMake, static linking,
   assets, notices, SBOM (software bill of materials), release
 - [`design/component-library.md`](design/component-library.md) — tokens, accessible primitives, data grid, packaging, roadmap; [`library-farm-plan.md`](design/library-farm-plan.md) build order and parity gate; [`v1-widget-set.md`](design/v1-widget-set.md) V1 widget set decision note (#527)

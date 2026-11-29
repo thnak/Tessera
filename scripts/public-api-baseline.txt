@@ -2071,7 +2071,14 @@ function include/tessera/testing/expect.hpp tessera::testing::expect_eq
 function include/tessera/testing/expect.hpp tessera::testing::failures
 function include/tessera/testing/expect.hpp tessera::testing::note_case
 function include/tessera/testing/expect.hpp tessera::testing::print_value
+function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
+variable include/tessera/testing/expect.hpp tessera::testing::g_messages
+
+header include/tessera/testing/junit.hpp
+class include/tessera/testing/junit.hpp tessera::testing::JunitReport
+struct include/tessera/testing/junit.hpp tessera::testing::JunitCase
+function include/tessera/testing/junit.hpp tessera::testing::xml_escape
 
 header include/tessera/testing/test_app.hpp
 class include/tessera/testing/test_app.hpp tessera::appfw::FakeNet
