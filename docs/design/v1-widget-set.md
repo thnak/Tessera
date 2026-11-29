@@ -140,7 +140,8 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   accessible `label`, `aria-disabled`, and a disabled control never calls its callback. An
   `IconButton` is named by `label`, its glyph is decorative.
 - Roles: `tablist`/`tab`/`tabpanel`; `button`; `link` (Enter follows, Space does not); a Chip is a
-  `checkbox` (Space toggles); a Banner and an EmptyState are a
+  `checkbox` (Space toggles; `removable` adds a sibling `button` named `removeLabel` that calls
+  `onRemove`, #1077); a Banner and an EmptyState are a
   `status` (an `alert` Banner variant needs a conditional `role` and a second Slot, which codegen
   rejects today; left to a follow-up).
 - Runtime (the only engine change): `Tabs` is a `focusGroup="horizontal"`, so one Tab stop and the
@@ -150,7 +151,7 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
 - Gallery: the `widgets` page with goldens per theme and right-to-left
   (`tests/golden/gallery/widgets_*.png`) and `gallery_widgets_runtime`, a headless test through the
   real `InputRouter`.
-- Not done: removable Chips, a Banner action slot beyond Dismiss, vertical Tabs, parity twins
+- Not done: a Banner action slot beyond Dismiss, vertical Tabs, parity twins
   (`tools/parity`) for these pages.
 
 ## 8. TextField, TextAreaField, List and ListItem (#240, #1083)
