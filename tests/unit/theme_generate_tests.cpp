@@ -98,7 +98,7 @@ constexpr std::string_view kRequiredTokens[]{
 
 void check_variant(const style::ThemeAsset& asset, const style::Theme& theme) {
     const std::string label = theme.id + " (" + asset.start + ")";
-    check(theme.version == "1.0.0", label + " carries the theme version");
+    check(theme.version == "1.1.0", label + " carries the theme version");
     for (const std::string_view name : kRequiredTokens) {
         check(theme.find(name) != nullptr, label + " defines " + std::string(name));
     }
@@ -119,6 +119,47 @@ void check_variant(const style::ThemeAsset& asset, const style::Theme& theme) {
         const style::ThemeToken* token = theme.find(radius);
         const int px = token != nullptr ? std::atoi(token->value.c_str()) : -1;
         check(px >= 2 && px <= 8, label + " " + std::string(radius) + " is 2 to 8 px");
+    }
+}
+
+style::OklchColor oklch_of(const style::Theme& theme, std::string_view name) {
+    const style::ThemeToken* token = theme.find(name);
+    const style::ColorParseResult parsed =
+        token != nullptr ? style::parse_color(token->value) : style::ColorParseResult{};
+    return parsed.ok ? style::to_oklch(parsed.color) : style::OklchColor{};
+}
+
+// The roles derived from the primary ones (issue #618): a state must be visibly different from its
+// base and ordered (pressed further than hover), and the data palette must keep its colors apart.
+void check_derived_roles(const std::string& label, const style::Theme& theme) {
+    for (const std::string_view role : {"accent", "danger", "success", "warning"}) {
+        const std::string base = "--" + std::string(role);
+        const double fill = oklch_of(theme, base).lightness;
+        const double hover = std::abs(oklch_of(theme, base + "-hover").lightness - fill);
+        const double pressed = std::abs(oklch_of(theme, base + "-pressed").lightness - fill);
+        check(hover >= 0.02, label + " " + base + "-hover is visibly different from the fill");
+        check(pressed > hover, label + " " + base + "-pressed is further from the fill than hover");
+        check(theme.find(base + "-subtle") != nullptr &&
+                  theme.find("--on-" + std::string(role) + "-subtle") != nullptr,
+              label + " defines the subtle background of " + std::string(role));
+    }
+    for (const std::string_view name :
+         {"--surface-hover", "--surface-pressed", "--surface-selected"}) {
+        check(theme.find(name) != nullptr, label + " defines " + std::string(name));
+    }
+    for (int a = 1; a <= 8; ++a) {
+        const style::OklchColor first = oklch_of(theme, "--data-" + std::to_string(a));
+        for (int b = a + 1; b <= 8; ++b) {
+            const style::OklchColor second = oklch_of(theme, "--data-" + std::to_string(b));
+            constexpr double kRadians = 3.14159265358979 / 180.0;
+            const double da = first.chroma * std::cos(first.hue * kRadians) -
+                              second.chroma * std::cos(second.hue * kRadians);
+            const double db = first.chroma * std::sin(first.hue * kRadians) -
+                              second.chroma * std::sin(second.hue * kRadians);
+            const double distance = std::hypot(first.lightness - second.lightness, da, db);
+            check(distance >= 0.05, label + " --data-" + std::to_string(a) + " and --data-" +
+                                        std::to_string(b) + " are distinguishable");
+        }
     }
 }
 
@@ -162,6 +203,7 @@ int main() {
         }
         for (const style::Theme& theme : asset->themes) {
             check_variant(*asset, theme);
+            check_derived_roles("seed " + seed + " " + theme.id, theme);
         }
         // The generator ran the shipped checker over its own output, so this must be empty.
         const std::vector<style::ContrastFinding> findings =

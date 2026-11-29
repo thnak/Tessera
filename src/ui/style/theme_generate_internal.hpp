@@ -10,6 +10,7 @@
 #include <cmath>
 #include <optional>
 #include <span>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -73,6 +74,28 @@ struct SolveSurfaces {
 
 // The surfaces, floors and ink of one variant, which every solve below is measured against.
 SolveSurfaces solve_surfaces(const ThemeVariantSpec& spec, double hue);
+
+// The inputs of the derived roles: everything the main derivation has already solved.
+struct DerivedRoleInput {
+    const ThemeVariantSpec& spec;
+    const SolveSurfaces& surfaces;
+    double hue;           // the seed hue (or the Instrument hue for an achromatic seed)
+    double accent_chroma; // the clamped accent chroma
+    ColorRgba accent;
+    ColorRgba on_surface;
+    std::span<const SemanticHue> semantic_hues;
+    std::span<const ColorRgba> semantic; // one fill per entry of `semantic_hues`
+};
+
+// Appends the roles derived from the solved ones (issue #618): the hover and pressed fill of the
+// accent and every status color, the neutral hover, pressed and selected surfaces, the subtle
+// (tinted) background of the accent and every status color with the text that sits on it, and the
+// eight-color categorical data palette. Returns an empty string on success, else a message naming
+// the role that no lightness could satisfy.
+[[nodiscard]] std::string append_derived_roles(Theme& theme, const DerivedRoleInput& input);
+
+// The hues of the categorical data palette, in emission order (`--data-1` ... `--data-8`).
+[[nodiscard]] std::span<const double> instrument_data_hues();
 
 // An OKLCH lightness/hue/chroma request, quantized to the 8-bit sRGB the app will paint. The chroma
 // is clamped to the gamut first so `to_srgb` never has to clamp a channel, which would shift the

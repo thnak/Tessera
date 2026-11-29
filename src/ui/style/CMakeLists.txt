@@ -92,6 +92,7 @@ add_library(tessera_style STATIC
     theme_asset_blob.cpp
     theme_generate.cpp
     theme_generate_json.cpp
+    theme_generate_roles.cpp
     theme_generate_tokens.cpp
     theme_solve.cpp
     theme_source_build.cpp

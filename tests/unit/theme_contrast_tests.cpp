@@ -49,15 +49,50 @@ style::ThemeAsset asset_with(std::string_view id, std::vector<style::ThemeToken>
 // A complete Instrument light token set that passes every floor, used as the baseline for the
 // deliberately broken variants below.
 std::vector<style::ThemeToken> passing_tokens() {
-    return {{"--surface", "#ffffff"},          {"--surface-raised", "#f1f6fd"},
-            {"--surface-sunken", "#e7ecf2"},   {"--on-surface", "#171b1f"},
-            {"--on-surface-muted", "#54585e"}, {"--on-accent", "#ffffff"},
-            {"--accent", "#3064a2"},           {"--on-danger", "#ffffff"},
-            {"--danger", "#ac3031"},           {"--on-success", "#ffffff"},
-            {"--success", "#1d7635"},          {"--on-warning", "#ffffff"},
-            {"--warning", "#7e5e00"},          {"--focus-ring", "#1663b4"},
-            {"--border-strong", "#6e7277"},    {"--window-background", "#ffffff"},
-            {"--window-foreground", "#171b1f"}};
+    return {{"--surface", "#ffffff"},
+            {"--surface-raised", "#f1f6fd"},
+            {"--surface-sunken", "#e7ecf2"},
+            {"--on-surface", "#171b1f"},
+            {"--on-surface-muted", "#54585e"},
+            {"--on-accent", "#ffffff"},
+            {"--accent", "#3064a2"},
+            {"--on-danger", "#ffffff"},
+            {"--danger", "#ac3031"},
+            {"--on-success", "#ffffff"},
+            {"--success", "#1d7635"},
+            {"--on-warning", "#ffffff"},
+            {"--warning", "#7e5e00"},
+            {"--focus-ring", "#1663b4"},
+            {"--border-strong", "#6e7277"},
+            {"--window-background", "#ffffff"},
+            {"--window-foreground", "#171b1f"},
+            {"--accent-hover", "#245895"},
+            {"--accent-pressed", "#184d89"},
+            {"--danger-hover", "#9e2126"},
+            {"--danger-pressed", "#910f1a"},
+            {"--success-hover", "#086a2a"},
+            {"--success-pressed", "#005e22"},
+            {"--warning-hover", "#705300"},
+            {"--warning-pressed", "#634900"},
+            {"--surface-hover", "#eaeff5"},
+            {"--surface-pressed", "#dadee5"},
+            {"--surface-selected", "#c8e0ff"},
+            {"--accent-subtle", "#e4f0ff"},
+            {"--on-accent-subtle", "#255996"},
+            {"--danger-subtle", "#ffe9e6"},
+            {"--on-danger-subtle", "#9e2126"},
+            {"--success-subtle", "#dff5e2"},
+            {"--on-success-subtle", "#096a2a"},
+            {"--warning-subtle", "#f9edd5"},
+            {"--on-warning-subtle", "#705300"},
+            {"--data-1", "#3d73b6"},
+            {"--data-2", "#a65c20"},
+            {"--data-3", "#33854a"},
+            {"--data-4", "#985593"},
+            {"--data-5", "#008287"},
+            {"--data-6", "#817200"},
+            {"--data-7", "#7761b0"},
+            {"--data-8", "#ac5154"}};
 }
 
 } // namespace
@@ -133,6 +168,27 @@ int main() {
     }
     check(has_pair("--window-foreground", "--window-background"),
           "the reserved chrome pair is checked");
+    // The state, subtle and data roles of issue #618 are checked on what they sit on.
+    for (const std::string_view fill : {"--accent", "--danger", "--success", "--warning"}) {
+        for (const std::string_view state : {"-hover", "-pressed"}) {
+            const std::string name = std::string(fill) + std::string(state);
+            check(has_pair("--on" + std::string(fill.substr(1)), name), name + " carries its ink");
+            check(has_pair(name, "--surface-sunken"),
+                  name + " is an indicator on the sunken surface");
+        }
+        const std::string subtle = std::string(fill) + "-subtle";
+        check(has_pair("--on-surface", subtle), subtle + " carries the page ink");
+        check(has_pair("--on" + std::string(fill.substr(1)) + "-subtle", subtle),
+              subtle + " carries its role text");
+    }
+    for (const std::string_view surface :
+         {"--surface-hover", "--surface-pressed", "--surface-selected"}) {
+        check(has_pair("--on-surface", surface), std::string(surface) + " carries the page ink");
+    }
+    for (int n = 1; n <= 8; ++n) {
+        check(has_pair("--data-" + std::to_string(n), "--surface"),
+              "--data-" + std::to_string(n) + " is checked as a graphical object");
+    }
 
     // The accent is large text, not normal text: ADR-047 item 5 forbids the accent as the only
     // carrier of small text, so the table must not grant it the 4.5:1 text floor as a fill.
@@ -152,11 +208,11 @@ int main() {
     }
     const std::vector<style::ContrastFinding> broken_findings =
         style::check_theme_contrast(broken, "instrument-high-contrast");
-    check(broken_findings.size() == 3, "three on-surface pairs fail on a near-white ink (got " +
-                                           std::to_string(broken_findings.size()) + ")");
+    check(broken_findings.size() == 10, "ten on-surface pairs fail on a near-white ink (got " +
+                                            std::to_string(broken_findings.size()) + ")");
     for (const style::ContrastFinding& finding : broken_findings) {
         check(finding.theme == "instrument-light", "the finding names the theme");
-        check(finding.pair.starts_with("--on-surface on --surface"),
+        check(finding.pair.starts_with("--on-surface on --"),
               "the finding names the tokens (" + finding.pair + ")");
         check(finding.requirement == style::ContrastRequirement::NormalText,
               "on-surface is normal text");
