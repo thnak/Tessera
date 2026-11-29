@@ -207,7 +207,7 @@ and an emptied folder stays on disk), rewriting imports on rename, and the picke
 automation. Renaming/moving and deleting a directory are done as plans over the files under the prefix
 (`designer/web/project-folder-ops.js`, gate `preview_project_folder_ops.mjs`): Rename and Delete act on a
 selected folder row, every file moves or goes together (a new path plus a pending delete each, written at Save),
-a folder holding a locked file is refused naming it, and the target is confined like any path. The probe's section 6 and 7 cover the file operations and the remembered folder. Version history (#583) has no panel, save hook or Playwright probe yet: the modules and Node gate exist, the wiring waits on #560 and #558.
+a folder holding a locked file is refused naming it, and the target is confined like any path. The probe's section 6 and 7 cover the file operations and the remembered folder. Version history (#583) is wired (panel, save/format/rename hooks, restore command); `scripts/ci/preview_browser_history.mjs` is its by-hand Playwright probe (a folder project: two saves, `history.restorePrevious`, the Before restore version, one Ctrl+Z per restore).
 
 ## 7. The project package (version 1)
 
