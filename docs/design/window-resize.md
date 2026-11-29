@@ -49,8 +49,8 @@ The B3 seams now have real Windows and Linux/X11 implementations:
   also run a 12-frame `submit_async` loop with two frames in flight (present queued right behind
   the submit, waiting through the image's semaphore) under validation, which fails on a
   `[vulkan]` hazard message. Missing
-  handles, unsupported surface formats, a surface-incapable queue,
-  and builds without either platform surface extension report `NotSupported`.
+  handles, unsupported formats, a surface-incapable queue or no surface extension report
+  `NotSupported`. A stale present (`present_needs_repaint`) recreates the swapchain and repaints in full.
 - Event-driven idling exists at the HAL seam: `hal::Window::wait_for_events` (Win32
   `MsgWaitForMultipleObjectsEx` message pump; X11 `poll()` on the connection fd followed by an
   `XPending` drain) and
