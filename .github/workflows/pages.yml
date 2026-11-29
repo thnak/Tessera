@@ -58,6 +58,7 @@ on:
       - 'scripts/ci/preview_canvas_pane_states.mjs'
       - 'scripts/ci/preview_canvas_zoom.mjs'
       - 'scripts/ci/preview_canvas_text.mjs'
+      - 'scripts/ci/preview_scene_boxes.mjs'
       - 'scripts/ci/preview_canvas_resize.mjs'
       - 'scripts/ci/preview_canvas_motion.mjs'
       - 'scripts/ci/preview_viewport_limits.mjs'
@@ -129,6 +130,7 @@ on:
       - 'scripts/ci/preview_canvas_pane_states.mjs'
       - 'scripts/ci/preview_canvas_zoom.mjs'
       - 'scripts/ci/preview_canvas_text.mjs'
+      - 'scripts/ci/preview_scene_boxes.mjs'
       - 'scripts/ci/preview_canvas_resize.mjs'
       - 'scripts/ci/preview_canvas_motion.mjs'
       - 'scripts/ci/preview_viewport_limits.mjs'
@@ -468,6 +470,9 @@ jobs:
 
       - name: Canvas pane states (not applied, nothing to draw; never a silent blank)
         run: node scripts/ci/preview_canvas_pane_states.mjs
+
+      - name: Scene box picture (one rect per painted node, tied to the snapshot JSON; fake DOM)
+        run: node scripts/ci/preview_scene_boxes.mjs
 
       - name: Canvas zoom (fit, steps, anchored wheel zoom; never an input to the app)
         run: node scripts/ci/preview_canvas_zoom.mjs

@@ -28,6 +28,7 @@ import { callExport, requireExports, stageProject, type WasmModule } from "../li
 import { createInputPane } from "./scene-input";
 import { describeCss, cssProblem, readCssDiagnostics } from "./css-diagnostics";
 import { DEFAULT_VIEWPORT } from "./scene-export";
+import { renderSceneBoxes } from "./scene-boxes";
 import { noSceneBox, renderNodes, unavailableBox, type SceneDocument } from "./scene-render";
 
 /** The module factory `tessera_scene_preview.js` exports. */
@@ -61,6 +62,8 @@ export interface SceneElements {
   inputStatus: HTMLElement;
   cells: HTMLElement;
   runInput: HTMLButtonElement | null;
+  /** The no-GPU box picture's host (issue #378); absent in a host that has no such pane. */
+  boxes?: HTMLElement | null;
 }
 
 export interface SceneSessionOptions {
@@ -153,6 +156,9 @@ export function createSceneSession(options: SceneSessionOptions): SceneSession {
       emptyState.hidden = true;
       const document = JSON.parse(json) as SceneDocument;
       const count = renderNodes(nodes, document, (id) => input.append(id));
+      if (options.elements.boxes) {
+        renderSceneBoxes(options.elements.boxes, document, viewport);
+      }
       // The stylesheet's own problems are reported beside the snapshot, not instead of it (issue
       // #390): the parser is tolerant, so a bad rule costs that rule and the tree still renders. When
       // the sheet is set but the artifact cannot apply it, say so rather than implying it was used.

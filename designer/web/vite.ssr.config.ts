@@ -103,6 +103,8 @@ export default defineConfig({
         // drives the engine's `tessera_canvas_resource`. `scripts/ci/preview_resource_controls.mjs`.
         "resource-controls": "src/lib/resource-controls.ts",
         "canvas-resource": "src/views/canvas-resource.ts",
+        // The no-GPU scene box picture (issue #378); `scripts/ci/preview_scene_boxes.mjs`.
+        "scene-boxes": "src/views/scene-boxes.ts",
       },
       output: {
         format: "es",
