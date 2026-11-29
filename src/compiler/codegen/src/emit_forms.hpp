@@ -3,9 +3,11 @@
 #pragma once
 
 #include "codegen_internal.hpp"
+#include "emit_events.hpp"
 #include "form_binding.hpp"
 
 #include <string>
+#include <vector>
 
 // Emission of the generated form-state binding of the library `Form` component
 // (docs/specs/forms-and-validation-v1.md section 5.2, docs/design/compiler.md section 11). The
@@ -30,6 +32,14 @@ void emit_form_state_calls(CppWriter& writer, const FormPlan& plan);
 
 // The anonymous-namespace edit adapters (one per text Field) plus the focus helper.
 void emit_form_adapters(CppWriter& writer, const ir::Component& component, const FormPlan& plan);
+
+// One click adapter per `<button type="submit"|"reset">` of the plan, appended to the scene event
+// adapters so emit_event_bindings binds them like any other onClick.
+void append_form_button_adapters(const FormPlan& plan, std::vector<EventAdapter>& adapters);
+
+// `reset_form_N()`: restores the seeded values, clears touched/dirty/issues and the report.
+void emit_form_reset_source(CppWriter& writer, const ir::Component& component,
+                            const FormBinding& form);
 
 // The binding method bodies: seeding, field refresh, validate, submit, focus setter and the edit
 // handlers.

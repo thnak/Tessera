@@ -312,10 +312,14 @@ void test_aliases() {
               find_attr(*cell, "colSpan")->rename == "aria-colspan" &&
               find_attr(*cell, "rowSpan")->rename == "aria-rowspan",
           "td spans are renamed to aria-colspan and aria-rowspan");
+    const schema::AliasRow* select = schema::find_alias("select");
+    check(select != nullptr && select->status == schema::AliasStatus::Unsupported &&
+              !select->alternative.empty(),
+          "select has no mapping and an alternative");
     const schema::AliasRow* form = schema::find_alias("form");
-    check(form != nullptr && form->status == schema::AliasStatus::Unsupported &&
-              !form->alternative.empty(),
-          "form has no mapping and an alternative");
+    check(form != nullptr && form->status == schema::AliasStatus::Mapped &&
+              schema::find_library_lowering("form", "") != nullptr,
+          "form is mapped and lowers onto the library Form (#1134)");
     check(schema::find_alias("nosuchtag") == nullptr, "an unknown lowercase tag is not found");
 
     // Issue #1041: tags that lower onto a library component resolve through their own table.
@@ -332,7 +336,7 @@ void test_aliases() {
               schema::find_library_lowering("input", "range") != nullptr &&
               schema::find_library_lowering("input", "radio") != nullptr,
           "progress, meter, details, range and radio lower onto library components");
-    check(schema::library_lowerings().size() == 6, "six library lowerings");
+    check(schema::library_lowerings().size() == 7, "seven library lowerings");
     for (const schema::LibraryLowering& lowering : schema::library_lowerings()) {
         const schema::AliasRow* row = schema::find_alias(lowering.tag);
         check(row != nullptr && row->status == schema::AliasStatus::Mapped,

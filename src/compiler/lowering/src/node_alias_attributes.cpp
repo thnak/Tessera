@@ -136,6 +136,38 @@ bool lower_header_scope(NodeState& state, const ElementInfo& element,
     return false;
 }
 
+// `button type` (html-aliases.md section 3.3, issue #1134): `"button"` is dropped; `"submit"` and
+// `"reset"` bind the click to the enclosing `form`'s controller as the `form::submit` /
+// `form::reset` action, which codegen resolves (a button outside a form is its error). A button
+// that also writes `onClick` would have two meanings for one click, so it is refused.
+bool lower_button_type(NodeState& state, const ElementInfo& element,
+                       const schema::AliasAttr& rewrite, const jsx::JsxAttribute& attribute,
+                       ir::Node& node) {
+    std::optional<std::string> text;
+    if (attribute.kind == jsx::JsxAttrKind::String) {
+        text = attribute.string_value;
+    } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr &&
+               attribute.expr->kind == jsx::ExprKind::String) {
+        text = attribute.expr->text;
+    }
+    if (text) {
+        for (const schema::AliasValue& accepted : rewrite.values) {
+            if (accepted.rejected || accepted.value != *text) {
+                continue;
+            }
+            if (!accepted.replacement.empty()) {
+                node.events["onClick"] = std::string(accepted.replacement);
+            }
+            return true;
+        }
+    }
+    fail_node(state, "TESSERA_JSX_SUBSET_HTML_ATTR",
+              "`type` on `<" + std::string(element.alias_tag) +
+                  ">` takes the literal \"button\", \"submit\" or \"reset\"",
+              attribute.span, std::string(rewrite.suggestion));
+    return false;
+}
+
 } // namespace
 
 // `ol start`, `ol reversed` and `li value` (html-aliases.md section 3.7): the alias row renames
@@ -156,6 +188,10 @@ std::optional<bool> lower_alias_attribute(NodeState& state, const ElementInfo& e
         if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
             element.alias_tag == "a") {
             return drop_alias_value(state, element, rewrite, attribute);
+        }
+        if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
+            element.alias_tag == "button") {
+            return lower_button_type(state, element, rewrite, attribute, node);
         }
         if (rewrite.name == attribute.name && rewrite.kind == schema::AliasAttrKind::ValueMap &&
             element.alias_tag == "th") {

@@ -272,7 +272,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `key` | string/int/null/Expr | no | Stable list identity; an Expression (section 4) on a node that carries `loop`, a literal otherwise |
 | `props` | object | no | Typed intrinsic props |
 | `style` | object | no | Style tokens; inline style |
-| `events` | object | no | Event name -> binding id (`bind::...`) or inline handler id (`handler::...`, section 2.1) |
+| `events` | object | no | Event name -> binding id (`bind::...`) or inline handler id (`handler::...`, section 2.1). A `Button` `onClick` may instead be the form action `form::submit` or `form::reset` (#1134), resolved by codegen to the enclosing library `Form`'s controller |
 | `text` | Expr/null | no | Text content; only a `Text` node has this field. Empty when the node carries inline spans (section 3.6) |
 | `children` | Node[] | no | Paint order. A `Text` node's children are its inline spans (section 3.6) |
 | `condition` | Expr/null | no | Static conditional; V1 bool expression (never a template or a non-bool literal) |

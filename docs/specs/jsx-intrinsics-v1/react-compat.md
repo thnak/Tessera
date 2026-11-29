@@ -74,16 +74,16 @@ none for React code of the form `e => setX(e.target.value)`; React code that rea
 Synthetic event objects versus typed records: Tessera passes a typed record, never an object with
 methods. `e.preventDefault()` and `e.stopPropagation()` are therefore not callable in TSX; they exist in
 the developer C++ of native handlers only (Q3). The practical effect on ports: `<form onSubmit={e =>
-{ e.preventDefault(); ... }}>` has no equivalent (no `form`, `html-aliases.md` section 5); the common
+{ e.preventDefault(); ... }}>` has no `e.preventDefault()` form (`<form onSubmit={() => ...}>` lowers onto the library `Form`, `html-aliases.md` section 3.8; the handler takes no event); the common
 `onKeyDown` check `if (e.key === "Enter")` is also not expressible because handlers have no `if` (subset
-9.2). The accepted workaround is `onSubmit` of `TextInput`, or a native handler.
+9.2). The accepted workaround is `onSubmit` of `TextInput`, the `form` handler without a parameter, or a native handler.
 
 Other event props: `onClick` (pointer, keyboard activation, assistive activate), `onFocus`, `onBlur`,
 `onKeyDown`, `onKeyUp` keep their React names and meaning on the elements that table them
 ([`common-and-events.md`](common-and-events.md) section 4). `onMouse*` are not aliased to the pointer
 events because a mouse event fires only for a mouse and a pointer event also for touch and pen: the
 meaning would silently change (Q21). The diagnostic carries the one-token fix `onMouseDown` to
-`onPointerDown`. `onSubmit` on `form` is unsupported; on `TextInput` it is Enter.
+`onPointerDown`. `onSubmit` on `form` runs after a successful controller submit (no event parameter); on `TextInput` it is Enter.
 
 ## 3. Change to the subset spec: event payload rules (Q1, decided and applied)
 

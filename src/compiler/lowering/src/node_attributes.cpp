@@ -338,6 +338,36 @@ bool lower_spread(NodeState& state, const ElementInfo& element, const jsx::JsxAt
     return true;
 }
 
+// `type="submit"|"reset"` owns the click (#1134): an `onClick` beside it would give one click two
+// meanings, whichever attribute is written first.
+bool check_button_click_owner(NodeState& state, const jsx::JsxNode& element,
+                              const ElementInfo& info) {
+    if (info.alias_tag != "button") {
+        return true;
+    }
+    bool owns_click = false;
+    for (const jsx::JsxAttribute& attribute : element.attributes) {
+        const std::string_view value = attribute.kind == jsx::JsxAttrKind::String
+                                           ? std::string_view(attribute.string_value)
+                                           : std::string_view();
+        owns_click =
+            owns_click || (attribute.name == "type" && (value == "submit" || value == "reset"));
+    }
+    if (!owns_click) {
+        return true;
+    }
+    for (const jsx::JsxAttribute& attribute : element.attributes) {
+        if (attribute.name == "onClick") {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "a `<button type=\"submit\"|\"reset\">` clicks its form; it cannot also take "
+                      "`onClick`",
+                      attribute.span, "move the work into the form's `onSubmit`");
+            return false;
+        }
+    }
+    return true;
+}
+
 bool lower_attribute(NodeState& state, const ElementInfo& element,
                      const jsx::JsxAttribute& attribute, ir::Node& node) {
     if (attribute.kind != jsx::JsxAttrKind::Spread) {
@@ -374,6 +404,9 @@ bool lower_attribute(NodeState& state, const ElementInfo& element,
 
 bool lower_attributes(NodeState& state, const jsx::JsxNode& element, const ElementInfo& info,
                       ir::Node& node) {
+    if (!check_button_click_owner(state, element, info)) {
+        return false;
+    }
     for (const jsx::JsxAttribute& attribute : element.attributes) {
         if (!lower_attribute(state, info, attribute, node)) {
             return false;

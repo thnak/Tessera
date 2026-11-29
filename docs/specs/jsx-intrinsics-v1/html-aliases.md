@@ -98,7 +98,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `accessKey`, `title`, `lang`, `dir`, `draggable`, `contentEditable`, `data-*` | `HTML_ATTR`: no V1 meaning; `title` is not a tooltip (use the overlay service or `aria-label`) |
 | `hidden` | `HTML_ATTR`: use `{cond && <X />}` or `style={{ display: "none" }}` |
 | `button type="button"` | accepted, dropped |
-| `button type="submit"` or `"reset"` | `HTML_ATTR`: V1 has no `form` element; use `onClick` |
+| `button type="submit"` or `"reset"` | the click runs the enclosing `form`'s submit or reset (section 3.8); outside a `form` it is a codegen error, with `onClick` beside it `TESSERA_IR_UNSUPPORTED`; any other `type` is `HTML_ATTR` |
 | `disabled` | unchanged (`props.disabled`) |
 
 ### 3.2 `input` (to `TextInput`)
@@ -196,7 +196,7 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 
 ### 3.8 Tags that lower onto library components (issue #1041, ADR-059 group E)
 
-`input type="checkbox"|"radio"|"range"`, `progress`, `meter` and `details` resolve to a component of the library instead of an intrinsic ([`library_lowering.cpp`](../../../src/schema/src/library_lowering.cpp), `schema::find_library_lowering`). The file **imports the component under its library name** (`import { Checkbox } from "tessera-ui/Checkbox"`); a file without the import is `TESSERA_IR_UNRESOLVED` and the suggestion is the import line. The import is also how a project picks the styled component or its own. The `type` literal is dropped; every attribute below is rewritten onto a prop, and any other attribute (except `className`, `key`, `ref`, `automationId`) is `TESSERA_JSX_SUBSET_HTML_ATTR`.
+`input type="checkbox"|"radio"|"range"`, `progress`, `meter`, `details` and `form` (#1134) resolve to a component of the library instead of an intrinsic ([`library_lowering.cpp`](../../../src/schema/src/library_lowering.cpp), `schema::find_library_lowering`). The file **imports the component under its library name** (`import { Checkbox } from "tessera-ui/Checkbox"`); a file without the import is `TESSERA_IR_UNRESOLVED` and the suggestion is the import line. The import is also how a project picks the styled component or its own. The `type` literal is dropped; every attribute below is rewritten onto a prop, and any other attribute (except `className`, `key`, `ref`, `automationId`) is `TESSERA_JSX_SUBSET_HTML_ATTR`.
 
 | Tag | Component | Rewrites | Rejected |
 |---|---|---|---|
@@ -206,8 +206,9 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
 | `meter` | `Meter` | `value`, `min`, `max`, `low`, `high`, `optimum`; `aria-label` to `label` | anything else |
 | `details` | `Details` | `open` to `defaultOpen`; the first `<summary>` child is the `summary` prop | `name`, `onToggle` |
+| `form` | `Form` | `onSubmit` (a handler with no parameter; it runs after a successful submit) | `action`, `method`, `noValidate`, `name`, and the props of the library `Form` that are not HTML (`initial`, `validate`): use the TSX `Form` for those |
 
-Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
+Values are integers (the primitives are `int`): `progress` and `meter` have no fractional value, and a `progress` without `max` has `max=100`, not 1 as in a browser. A callback attribute takes no parameter (`onChange={() => setOn(!on)}`), as every component callback does, except the `onChange` of `type="range"`: it takes the new `int` value, `onChange={(v) => setLevel(v)}` (the parameter needs no annotation; an annotation must be `int`). A written `value` makes the range controlled (the lowering sets `controlled`); without `value` it is uncontrolled and `defaultValue` seeds it. The `<summary>` of a `details` holds static text; a `summary` anywhere else, a `details` without one, or a summary with elements is `TESSERA_IR_UNSUPPORTED`. `form` and its `type="submit"|"reset"` buttons are specified in [`forms-and-validation-v1.md`](../forms-and-validation-v1.md) section 5.3. The styled components are in [`component-library.md`](../../design/component-library.md); the typings carry the attributes of every row (`checked?`, `min?`, `open?`, ...).
 
 ### 3.9 Table spans
 
@@ -240,7 +241,6 @@ All of these are `TESSERA_JSX_SUBSET_HTML_TAG`; the suggestion is the Alternativ
 
 | Tags | Alternative |
 |---|---|
-| `form` | **Planned** (#544). Until then `TextInput` `onSubmit` plus `Button` `onClick`; the library `Form` and `Field` |
 | `select`, `option`, `optgroup`, `datalist` | **Planned** (#544). Until then library `Select` |
 | `svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `text`, `defs`, `use`, `path` | `Path` with `d` and `viewBox` ([Q17] for an automatic single-path rewrite) |
 | `video`, `audio`, `picture`, `source`, `track`, `canvas` | **Planned** (#545). Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |

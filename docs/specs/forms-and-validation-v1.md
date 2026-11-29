@@ -203,6 +203,33 @@ keeps a `Form` instance member; no state or validation logic lives in the librar
   submit that focuses/reports the first invalid Field, async `Pending` through a
   `CompletionQueue`, no GPU); goldens `tests/golden/codegen/{Field,Form,FieldPage,FormPage}.*`.
 
+### 5.3 `<form>` and submit/reset buttons (#1134)
+
+The lowercase `form` tag is the library `Form` (`html-aliases.md` section 3.8, `library_lowering.cpp`), so
+the controller binding of section 5.2 applies unchanged: `<form onSubmit={() => ...}>` is a `Form` whose
+`onSubmit` callback prop runs after a successful submit. The file imports `Form` from `tessera-ui/Form`
+like any library-lowered tag.
+
+- **Buttons.** `<button type="submit">` and `<button type="reset">` lower to an ordinary Button whose
+  click carries the IR action `form::submit` / `form::reset` ([`ir-v1.md`](ir-v1.md) node `events`)
+  instead of a handler id. Codegen resolves it to the nearest enclosing `Form` instance (the plan of
+  section 5.2): the click adapter calls `submit_form_N()` (the controller's submit with focus and report)
+  or the new `reset_form_N()`. A button of either type outside a `form` is a codegen error
+  (`TESSERA_CODEGEN_UNSUPPORTED`); `onClick` beside `type="submit"|"reset"` is
+  `TESSERA_IR_UNSUPPORTED`; `type="button"` is dropped. Enter inside a `TextInput` does not yet submit
+  the form (its `onSubmit` is the input's own Enter event).
+- **Reset.** `reset_form_N()` calls the controller's `reset()` (initial values, cleared touched/dirty/
+  issues), hides the surfaced errors, clears the submit report and repaints every Field.
+- **Native `name`/`required` (design note).** The library Field is the unit that carries `name`,
+  `label`, `required` and `validators`; a bare `<input name required>` has no Field to bind. So the
+  mapping stays explicit in this slice: write `<Field name="email" required>` around the input, and
+  `input`'s `name`/`required`/`form` keep their `TESSERA_JSX_SUBSET_HTML_ATTR` rejection with the
+  pointer to `Field`. The follow-up is the lowering of a `label` + `input name` pair onto a synthesized
+  Field (#1140); `select` and the date/time/file inputs are #1132 and #1133.
+- **Tests:** `lowering_tag_controls` (form and button lowering, diagnostics), `forms_form_codegen`
+  (button outside a Form), `forms_codegen_runtime` (a submit click focuses/reports and runs `onSubmit`;
+  a reset click restores the seeds); golden `tests/golden/codegen/FormPage.*`.
+
 ## 6. Accessibility
 
 - Every field has a programmatic label; placeholders are not labels.

@@ -334,25 +334,23 @@
           "kind": "valueMap",
           "name": "type",
           "note": "must be a string literal",
-          "suggestion": "V1 has no form element; use `onClick`",
+          "suggestion": "use `type=\"button\"`, `\"submit\"` or `\"reset\"`",
           "values": [
             {
               "value": "button"
             },
             {
-              "rejected": true,
-              "suggestion": "V1 has no form element; use `onClick`",
+              "replacement": "form::submit",
               "value": "submit"
             },
             {
-              "rejected": true,
-              "suggestion": "V1 has no form element; use `onClick`",
+              "replacement": "form::reset",
               "value": "reset"
             }
           ]
         }
       ],
-      "note": "`type=\"button\"` is accepted and dropped; submit/reset are rejected",
+      "note": "`type=\"button\"` is accepted and dropped; `submit`/`reset` click the enclosing `form` (a `form::` click action, no `onClick` alongside)",
       "status": "mapped",
       "tag": "button",
       "target": "Button"
@@ -1071,15 +1069,44 @@
       "target": "View"
     },
     {
+      "library": [
+        {
+          "attrs": [
+            {
+              "name": "onSubmit",
+              "rename": "onSubmit"
+            },
+            {
+              "name": "action",
+              "suggestion": "a submit runs `onSubmit`; there is no request target"
+            },
+            {
+              "name": "method",
+              "suggestion": "a submit runs `onSubmit`; there is no request method"
+            },
+            {
+              "name": "noValidate",
+              "suggestion": "the controller always validates on submit"
+            },
+            {
+              "name": "name",
+              "suggestion": "a form has no name in V1"
+            }
+          ],
+          "component": "Form",
+          "import": "tessera-ui/Form"
+        }
+      ],
+      "note": "lowers onto the library `Form` (`onSubmit` runs after a successful submit); a `button type=\"submit\"|\"reset\"` inside it submits or resets its controller",
+      "status": "mapped",
+      "tag": "form",
+      "target": "View"
+    },
+    {
       "note": "only as a child of `details`; a `summary` anywhere else is TESSERA_IR_UNSUPPORTED",
       "status": "mapped",
       "tag": "summary",
       "target": "View"
-    },
-    {
-      "alternative": "No `form` in V1: `TextInput` `onSubmit` plus `Button` `onClick`; library `Form`/`Field` after V1",
-      "status": "unsupported",
-      "tag": "form"
     },
     {
       "alternative": "Library `Select` (after V1)",
