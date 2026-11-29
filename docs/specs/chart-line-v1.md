@@ -303,8 +303,9 @@ linked through a deferred CMake call: `tessera_rhi_vulkan` is defined by a direc
   accessibility hookup are #1086, the frame-loop host #1097 (section 9).
 - Axes, ticks, grid and legend are built as shared TSX parts (same spec); crosshair is not.
 - Pie/Donut: geometry (`chart_pie.hpp`), raster and surface (section 9) and the TSX boxes are built.
-  Still open: on-chart labels and a crosshair/tooltip (#1076).
-- Auto-fit y for the Line chart and the GPU rasterizer route for
+  Still open: on-chart labels and a crosshair/tooltip overlay (#1076).
+- Probing (`chart_probe.hpp`, #1128, verified by `chart_probe`): `probe_nearest_sample` maps a plot-space pointer to the nearest finite sample and the pixel the raster drew it at (crosshair/tooltip anchor, optional max distance), `pie_label_anchor` gives a slice's label point, and `fit_value_range` computes an auto-fit y domain (padding, minimum span) to feed `set_value_range`. Still open: the crosshair/tooltip overlay and pie legend as drawn parts, and wiring auto-fit into `ChartSurface`.
+- The GPU rasterizer route for
   dense charts ([ADR-071](../../decisions/ADR-071-gpu-compute-tile-rasterizer.md)).
 - Forcing the newest sample into the decimated output (section 2) if a component needs a
   last-value-exact line end.
