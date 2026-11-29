@@ -268,7 +268,8 @@ void test_determinism() {
 
 // A callback option is passed as a 1-based handler id, and the base gains the accelerator seam that
 // maps a fired binding back to the handler (issue #1145).
-ir::IrModule make_callback_module() {
+// `params` is the callback handler's parameter list: the golden fixture takes the fired chord.
+ir::IrModule make_callback_module(std::vector<ir::Param> params = {{"chord", "string"}}) {
     ir::IrModule module;
     module.name = "saver";
     ir::Component component;
@@ -281,6 +282,7 @@ ir::IrModule make_callback_module() {
     binding.component = component.id;
     binding.kind = ir::BindingKind::Event;
     binding.region = "on_save";
+    binding.params = std::move(params);
     binding.source = span(5, 4);
     module.bindings.push_back(std::move(binding));
     ir::Behavior behavior;
@@ -324,8 +326,35 @@ void test_callback_option() {
           "the accelerator seam is declared");
     check(contains(header, "beh_keys_.handler_for_binding(fired)"),
           "the behavior maps the fired binding to its handler id");
-    check(contains(header, "case 1:") && contains(header, "this->on_save(tessera::ui::Event{});"),
-          "the handler id runs the developer-owned binding");
+    check(contains(header, "case 1:") &&
+              contains(header, "this->on_save(std::string(payload.values[0].text));"),
+          "the handler id runs the developer-owned binding with the payload's chord");
+    check(contains(header, "payload = this->beh_keys_.payload_for_binding(fired);"),
+          "the dispatch reads the payload of the behavior that owns the binding");
+    check(contains(header, "void on_save(const std::string& chord)"),
+          "the binding is declared with the typed parameter");
+    check(contains(header,
+                   "payload.values[0].kind != tessera::ui::behavior::OutputValue::Kind::String"),
+          "a payload of the wrong kind runs nothing");
+    const auto bare = codegen::generate(make_callback_module({}));
+    check(bare.has_value() &&
+              contains(file_text(*bare, "Saver.g.hpp"), "this->on_save(tessera::ui::Event{});"),
+          "a payload-free handler is still called with an empty event");
+    const auto scalar = codegen::generate(make_callback_module({{"n", "int"}}));
+    check(scalar.has_value() &&
+              contains(file_text(*scalar, "Saver.g.hpp"),
+                       "this->on_save(static_cast<int>(payload.values[0].number));"),
+          "an int parameter reads the number value");
+    const auto flag = codegen::generate(make_callback_module({{"on", "bool"}}));
+    check(flag.has_value() && contains(file_text(*flag, "Saver.g.hpp"),
+                                       "this->on_save(payload.values[0].boolean);"),
+          "a bool parameter reads the bool value");
+    const auto two = codegen::generate(make_callback_module({{"a", "string"}, {"b", "string"}}));
+    check(!two.has_value() && contains(first_error(two), "more than one parameter"),
+          "several parameters are refused with a reason: " + first_error(two));
+    const auto record = codegen::generate(make_callback_module({{"e", "KeyEvent"}}));
+    check(!record.has_value() && contains(first_error(record), "bool, int, float and string"),
+          "a record parameter is refused with a reason: " + first_error(record));
     const auto plain = codegen::generate(make_module());
     check(plain.has_value() &&
               !contains(file_text(*plain, "Pressable.g.hpp"), "dispatch_behavior_accelerator"),

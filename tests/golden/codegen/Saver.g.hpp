@@ -90,7 +90,7 @@ namespace saver {
     private:
       // ADR-040 dispatch thunks: each calls the same-named member the developer class
       // defines; build() static_asserts that it does (static dispatch, no vtable).
-      void on_save(const tessera::ui::Event& event) { return static_cast<Self&>(*this).on_save(event); }
+      void on_save(const std::string& chord) { return static_cast<Self&>(*this).on_save(chord); }
     public:
       // Accessors for developer code: names come from the TSX, not the generated fields.
       // The behavior outputs, read by the expressions that reference them. Before the
@@ -105,13 +105,13 @@ namespace saver {
     };
     template <class Self>
     concept SaverContract = requires {
-      requires std::is_convertible_v<decltype(&Self::on_save), void (Self::*)(const tessera::ui::Event&)>;
+      requires std::is_convertible_v<decltype(&Self::on_save), void (Self::*)(const std::string&)>;
     };
     template <class Self>
     inline void SaverBase<Self>::build(tessera::ui::Node& parent) {
       static_assert(!std::is_same_v<decltype(&Self::on_save), decltype(&SaverBase<Self>::on_save)> &&
-                        std::is_convertible_v<decltype(&Self::on_save), void (Self::*)(const tessera::ui::Event&)>,
-                    "TESSERA_CG_MISSING_BINDING: component `Saver` needs `void on_save(const tessera::ui::Event& event)` for bind::save (ui/Pressable.tsx:1:3); define it in the developer class (ADR-040)");
+                        std::is_convertible_v<decltype(&Self::on_save), void (Self::*)(const std::string&)>,
+                    "TESSERA_CG_MISSING_BINDING: component `Saver` needs `void on_save(const std::string& chord)` for bind::save (ui/Pressable.tsx:1:3); define it in the developer class (ADR-040)");
       // node::1
       auto node_1 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(901ull + node_id_base_));
       node_1->set_element_kind("View");
@@ -184,12 +184,20 @@ namespace saver {
     template <class Self>
     inline bool SaverBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
       std::uint32_t handler = 0;
+      tessera::ui::behavior::CallbackPayload payload;
+      (void)payload;
       if (handler == 0) {
           handler = this->beh_keys_.handler_for_binding(fired);
+          if (handler != 0) {
+              payload = this->beh_keys_.payload_for_binding(fired);
+          }
       }
       switch (handler) {
         case 1:
-            this->on_save(tessera::ui::Event{});
+            if (payload.count < 1 || payload.values[0].kind != tessera::ui::behavior::OutputValue::Kind::String) {
+                return false;
+            }
+            this->on_save(std::string(payload.values[0].text));
             return true;
         default:
             return false;

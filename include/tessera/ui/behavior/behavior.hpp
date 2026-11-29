@@ -4,6 +4,7 @@
 
 #include "tessera/ui/scene/node_fwd.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -181,6 +182,46 @@ struct OutputValue {
     std::string_view text;
 };
 
+// The values a behavior passes to a callback option's handler, in the order the manifest's
+// `payload` list declares them (behavior-hooks-v1.md section 4). A fixed array, so reporting a
+// payload allocates nothing; `text` views storage the behavior owns and is valid only until the
+// next `attach`/`update`/`detach`, so the owner converts it before it returns to the loop.
+struct CallbackPayload {
+    static constexpr std::size_t kMaxValues = 4;
+
+    std::array<OutputValue, kMaxValues> values{};
+    std::size_t count = 0;
+
+    // Appends one value; false when the payload is full (a manifest declares at most kMaxValues).
+    bool push_bool(bool value) {
+        if (count >= kMaxValues) {
+            return false;
+        }
+        values[count].kind = OutputValue::Kind::Bool;
+        values[count].boolean = value;
+        ++count;
+        return true;
+    }
+    bool push_number(double value) {
+        if (count >= kMaxValues) {
+            return false;
+        }
+        values[count].kind = OutputValue::Kind::Number;
+        values[count].number = value;
+        ++count;
+        return true;
+    }
+    bool push_string(std::string_view value) {
+        if (count >= kMaxValues) {
+            return false;
+        }
+        values[count].kind = OutputValue::Kind::String;
+        values[count].text = value;
+        ++count;
+        return true;
+    }
+};
+
 // The engine interface every behavior implements. Instances live in bounded slots counted from the
 // IR (as `useEffect` slots do, `component_lifecycle.hpp`), so mounting, updating and unmounting a
 // component allocate nothing after the first attach.
@@ -211,6 +252,12 @@ public:
     // preview session) resolves it and runs the handler, because a behavior never invokes one.
     [[nodiscard]] virtual std::uint32_t handler_for_binding(std::uint32_t /*fired*/) const {
         return 0;
+    }
+    // The payload for the callback `handler_for_binding(fired)` named, empty when the callback
+    // declares none. The owner reads it right after `handler_for_binding`, passes it to the thunk
+    // and drops it: a behavior never invokes a callback itself.
+    [[nodiscard]] virtual CallbackPayload payload_for_binding(std::uint32_t /*fired*/) const {
+        return {};
     }
 
 protected:

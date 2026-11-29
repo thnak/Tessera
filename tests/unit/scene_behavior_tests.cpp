@@ -23,6 +23,7 @@
 #include "scene_dynamic_test_support.hpp"
 #include "scene_prepare.hpp"
 #include "scene_session.hpp"
+#include "tessera/ui/key_code.hpp"
 
 #include <cstddef>
 #include <iostream>
@@ -335,9 +336,64 @@ void test_accelerator_runs_the_callback() {
     expect(painted(*session, "Saved"), "the registered chord runs the callback handler");
 }
 
+// The callback payload (#1169): the handler takes the fired chord as a string parameter, and the
+// preview binds it from the same `CallbackPayload` the generated base passes to the thunk.
+inline constexpr std::string_view kChordLabel = R"(export function Keys(): Node {
+  const [last, setLast] = useState("none");
+  const keys = useHotkeys({ chords: "ctrl+s,escape" });
+  return (
+    <View>
+      <Button automationId="7" onClick={() => setLast("clicked")}>
+        {last}
+      </Button>
+    </View>
+  );
+}
+)";
+
+void test_callback_payload_binds_the_parameter() {
+    cli::PreparedScene scene = cli::prepare_scene(kChordLabel, options_for("ui/Keys.tsx"));
+    if (!scene.error.empty()) {
+        expect(false, "the chord component prepares: " + scene.error);
+        return;
+    }
+    tessera::compiler::ir::Component& component = scene.module.components.back();
+    if (component.behaviors.size() != 1 || component.handlers.empty() ||
+        component.handlers.front().actions.empty()) {
+        expect(false, "the chord component lowers one behavior and one handler with an action");
+        return;
+    }
+    // The lowering of a payload-typed arrow is #1161's; the IR is written the way it will be.
+    tessera::compiler::ir::Handler& handler = component.handlers.front();
+    handler.params.push_back({"chord", "string"});
+    handler.actions.front().value = tessera::compiler::ir::make_ref("chord");
+    tessera::compiler::ir::BehaviorArg callback;
+    callback.name = "onTrigger";
+    callback.handler = handler.id;
+    component.behaviors.front().args.push_back(std::move(callback));
+    const auto session = session_for(scene);
+    if (!session || session->behavior_count() != 1) {
+        return;
+    }
+    expect(painted(*session, "none"), "the label starts at its initial value");
+    cli::PreviewInput save;
+    save.kind = cli::PreviewInput::Kind::KeyDown;
+    save.key = 'S';
+    save.modifiers = static_cast<std::uint32_t>(ui::Modifier::Control);
+    session->dispatch(save);
+    expect(painted(*session, "ctrl+s"), "the handler read the chord that fired as its parameter");
+    expect(session->last_unrun().empty(), "the payload handler ran rather than being reported");
+    cli::PreviewInput escape;
+    escape.kind = cli::PreviewInput::Kind::KeyDown;
+    escape.key = ui::key::kEscape;
+    session->dispatch(escape);
+    expect(painted(*session, "escape"), "a second chord reports its own spelling");
+}
+
 } // namespace
 
 int main() {
+    test_callback_payload_binds_the_parameter();
     test_accelerator_runs_the_callback();
     test_behavior_attaches();
     test_press_reaches_the_behavior();

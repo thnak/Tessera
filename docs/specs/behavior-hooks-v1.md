@@ -237,8 +237,21 @@ sees a window handle (ADR-020).
 Callback options are emitted as the thunks `bind::` handlers use, so a callback needs no new
 mechanism: the option is a 1-based handler id, and a component with a callback option also gets
 `dispatch_behavior_accelerator(fired)`, which asks each behavior `handler_for_binding(fired)` and runs the
-handler in a switch (the owner passes `InputDispatchResult::accelerator_fired` after a dispatch). A value option is evaluated once at attach, not per pointer move: a behavior's options are
+handler in a switch (a `CallbackPayload`, section 9.1, is read from the same behavior right after) (the owner passes `InputDispatchResult::accelerator_fired` after a dispatch). A value option is evaluated once at attach, not per pointer move: a behavior's options are
 component state, and the scene-driven `refresh` trigger is what covers interaction state.
+
+### 9.1 Callback payload
+
+A callback with a `payload` list is called with a `CallbackPayload` (`behavior.hpp`): up to four
+values (`bool`, number or string, the `OutputValue` kinds) in manifest order, in a fixed array, so
+reporting one allocates nothing. The behavior fills it in `payload_for_binding(fired)`, owning any
+text it points into; the owner reads it right after `handler_for_binding` and converts it before
+returning to the loop. The generated base maps the handler's one parameter by IR type (`bool`,
+`int`, `float`, `string`) and checks the value's kind first: a payload of another kind runs
+nothing. A handler with more than one parameter, or a record parameter, is a code generation error
+that names the callback; a handler with no parameter is called with an empty `Event`. A `string`
+handler parameter is `const std::string&` and only a behavior callback passes it (a native event
+handler that takes one is refused).
 
 ## 10. Preview
 
@@ -261,7 +274,8 @@ value from the next rebuild, not during the press; `hovered` and `focused` follo
 
 A callback arg is passed as a 1-based handler id into a per-behavior table (the generated base numbers the
 component's callback args the same way), and a fired accelerator binding is mapped back through
-`Instance::handler_for_binding` to run the IR handler in `PreviewSession::dispatch`
+`Instance::handler_for_binding` to run the IR handler in `PreviewSession::dispatch`, with the handler's
+parameter bound by name from `Instance::payload_for_binding` (the same kinds the generated base accepts)
 ([`use-hotkeys-v1.md`](use-hotkeys-v1.md) rule 13). A behavior with no target attaches through
 `attach_untargeted` in the preview too. One gap the preview still has, stated so a user is not
 misled: a behavior the registry lacks is reported in the session's error list rather than failing the build, because the

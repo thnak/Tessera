@@ -51,6 +51,7 @@ void test_chord_runs_the_callback() {
     check(component.dispatch_behavior_accelerator(fired.accelerator_fired),
           "the fired binding resolves to the callback");
     check(component.saves == 1, "the developer-owned handler ran once");
+    check(component.last_chord == "ctrl+s", "the handler received the chord from the payload");
 
     component.detach_behaviors();
     const ui::InputDispatchResult gone =

@@ -32,7 +32,8 @@ namespace tessera::compiler::codegen::internal {
 LocalBindings payload_field_locals(std::span<const ir::Param> params) {
     LocalBindings locals;
     for (const ir::Param& param : params) {
-        if ((param.type == "int" || param.type == "float" || param.type == "bool") &&
+        if ((param.type == "int" || param.type == "float" || param.type == "bool" ||
+             param.type == "string") &&
             !param.name.empty()) {
             locals.push_back({param.name, param.name, param.type}); // a scalar callback payload
             continue;

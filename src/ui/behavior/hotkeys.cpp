@@ -179,6 +179,20 @@ std::uint32_t Hotkeys::handler_for_binding(std::uint32_t fired) const {
     return 0;
 }
 
+CallbackPayload Hotkeys::payload_for_binding(std::uint32_t fired) const {
+    CallbackPayload payload;
+    if (fired == kInvalidBindingId) {
+        return payload;
+    }
+    for (std::size_t i = 0; i < count_; ++i) {
+        if (ids_[i] == fired) {
+            payload.push_string(std::string_view(chord_text_[i].data(), chord_text_size_[i]));
+            break;
+        }
+    }
+    return payload;
+}
+
 void Hotkeys::release() {
     if (router_ == nullptr) {
         count_ = 0;
@@ -235,6 +249,12 @@ void Hotkeys::apply(const ArgsView& args) {
                     KeyChord{chord.key, static_cast<Modifier>(chord.modifiers)}, &no_op_accelerator,
                     this, allow_repeat);
                 if (id != kInvalidBindingId) {
+                    const std::size_t kept =
+                        one.size() < kMaxChordText ? one.size() : kMaxChordText;
+                    for (std::size_t at = 0; at < kept; ++at) {
+                        chord_text_[count_][at] = one[at];
+                    }
+                    chord_text_size_[count_] = static_cast<std::uint8_t>(kept);
                     ids_[count_++] = id;
                 }
             }

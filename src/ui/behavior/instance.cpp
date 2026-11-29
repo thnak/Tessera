@@ -138,6 +138,10 @@ std::uint32_t Instance::handler_for_binding(std::uint32_t fired) const {
     return behavior_ ? behavior_->handler_for_binding(fired) : 0;
 }
 
+CallbackPayload Instance::payload_for_binding(std::uint32_t fired) const {
+    return behavior_ ? behavior_->payload_for_binding(fired) : CallbackPayload{};
+}
+
 std::span<const OutputValue> Instance::outputs() const {
     if (!behavior_) {
         return {};

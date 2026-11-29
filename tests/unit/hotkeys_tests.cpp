@@ -256,9 +256,41 @@ void test_fired_binding_maps_to_handler() {
            "a build without the callback option has no handler");
 }
 
+// The callback's payload is the chord that fired, spelled as written (#1169): the handler learns
+// which of several chords ran without the behavior invoking anything.
+void test_callback_payload_is_the_fired_chord() {
+    Scene scene;
+    Hotkeys hotkeys;
+    auto base = options("ctrl+s,escape");
+    std::array<ArgValue, 4> args{base[0], base[1], base[2],
+                                 tessera::ui::behavior::make_handler_arg(7)};
+    hotkeys.attach(Targets{}, Services{&scene.router}, ArgsView{args});
+    const auto save = scene.router.dispatch(scene.root, key_down('S', Modifier::Control));
+    const auto saved = hotkeys.payload_for_binding(save.accelerator_fired);
+    expect(saved.count == 1 &&
+               saved.values[0].kind == tessera::ui::behavior::OutputValue::Kind::String &&
+               saved.values[0].text == "ctrl+s",
+           "the payload carries the chord that fired");
+    const auto esc = scene.router.dispatch(scene.root, key_down(tessera::ui::key::kEscape));
+    const auto escaped = hotkeys.payload_for_binding(esc.accelerator_fired);
+    expect(escaped.count == 1 && escaped.values[0].text == "escape",
+           "each chord reports its own spelling");
+    expect(hotkeys.payload_for_binding(tessera::ui::kInvalidBindingId).count == 0,
+           "no fired binding has no payload");
+    expect(hotkeys.payload_for_binding(save.accelerator_fired + 100).count == 0,
+           "a binding the behavior does not own has no payload");
+    // The text is owned by the behavior, so it survives the option string it was parsed from.
+    auto reread = options("ctrl+s");
+    hotkeys.update(ArgsView{reread});
+    const auto again = scene.router.dispatch(scene.root, key_down('S', Modifier::Control));
+    expect(hotkeys.payload_for_binding(again.accelerator_fired).values[0].text == "ctrl+s",
+           "an update re-registers the chord with its spelling");
+}
+
 } // namespace
 
 int main() {
+    test_callback_payload_is_the_fired_chord();
     test_fired_binding_maps_to_handler();
     test_parse_chord();
     test_attach_registers();
