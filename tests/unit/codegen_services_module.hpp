@@ -86,4 +86,21 @@ inline ir::IrModule make_mixed_module() {
     return module;
 }
 
+// Issue #1216: a `Page` with no requirement of its own that hosts the `Inbox` (which has two). The
+// context has to travel through the page's mount(context) to reach it.
+inline ir::IrModule make_forwarding_module() {
+    ir::IrModule module = make_services_module();
+    ir::Component page;
+    page.id = "comp::Page";
+    page.component_id = "73";
+    page.name = "Page";
+    page.source = span(300, 1, 1);
+    page.root = leaf(ir::NodeKind::View, "node::1", "901", 310);
+    ir::Node instance = leaf(ir::NodeKind::Component, "node::2", "902", 320);
+    instance.component = "comp::Inbox";
+    page.root.children.push_back(std::move(instance));
+    module.components.push_back(std::move(page));
+    return module;
+}
+
 } // namespace tessera::test::codegen_services

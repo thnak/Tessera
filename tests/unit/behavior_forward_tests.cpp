@@ -145,6 +145,16 @@ int main(int argc, char** argv) {
             check(contains(file.text, "void attach_behaviors(tessera::ui::InputRouter& router);") &&
                       contains(file.text, ".attach_behaviors(router);"),
                   "Shell declares the behavior triple and forwards to its children");
+            // Issue #1217: the accelerator dispatch recurses too, static and per-item children.
+            check(contains(file.text, "bool dispatch_behavior_accelerator(std::uint32_t fired);") &&
+                      contains(file.text,
+                               "tessera::ui::dispatch_behavior_accelerator_of(child_4_, fired)"),
+                  "Shell forwards a fired accelerator to its nested components");
+        }
+        if (file.path == "Rows.g.hpp") {
+            check(
+                contains(file.text, "tessera::ui::dispatch_behavior_accelerator_of(*tessera_slot."),
+                "Rows forwards a fired accelerator to its per-item components");
         }
     }
     return jsx_test::finish("behavior forward");

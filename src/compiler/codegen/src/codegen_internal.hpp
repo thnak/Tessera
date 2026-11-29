@@ -176,6 +176,9 @@ struct ComponentInstance {
     // True when the referenced component (or one nested under it) declares a behavior, so the
     // owner's attach/refresh/detach_behaviors must recurse into this instance (issue #1174).
     bool behaviors = false;
+    // True when the referenced component (or one nested under it) declares a `useService`, so the
+    // owner's mount(context) must hand the context to this instance (issue #1216).
+    bool services = false;
 
     [[nodiscard]] bool in_template() const {
         return template_ordinal != 0;

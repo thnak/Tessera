@@ -29,7 +29,7 @@ cmake --build --preset dev
 
 1. Declare the data as a service (`services.json`) and keep the rules in C++; TSX reads observables.
 2. Build the composition root once and hand its `ServiceContext` to the generated root.
-3. Put every `useHotkeys` on the root component (see #1217) and guard by route in the service.
+3. Declare each `useHotkeys` in the screen that uses it; the context and the accelerator dispatch reach every nested component. Guard by route in the service when a screen stays mounted.
 4. Let the host drive virtual lists: the window driver and `TestApp` realize the rows after layout (#1218), and a row can be a component (#1219).
 5. Persist through `Storage`; deliver results with the completion queue.
 6. Test with `TestApp` and capture goldens from lavapipe only, never by hand.
@@ -40,8 +40,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 
 | Gap | Issue |
 | --- | --- |
-| Child components never receive the `ServiceContext` (the sample attaches each child by hand) | [#1216](https://github.com/thnak/Tessera/issues/1216) |
-| `useHotkeys` in a child component never fires | [#1217](https://github.com/thnak/Tessera/issues/1217) |
 | A handler or callback prop in a list item template cannot read a loop record (the sample passes the row id) | [#1239](https://github.com/thnak/Tessera/issues/1239) |
 | A list item template cannot take a dynamic `className`, `aria-label` or `id` (the sample prints a marker) | [#1240](https://github.com/thnak/Tessera/issues/1240) |
 | Automation ids repeat across list rows that hold a component instance (the sample taps by bounds) | [#1241](https://github.com/thnak/Tessera/issues/1241) |
@@ -69,9 +67,10 @@ Fixed directly while building the sample:
 - A handler passes a text field's `e.value` to a service call (#1221).
 - A `useEffect` whose body is setter and service calls needs no `bind::` region, and `[current.id]`
   lists a field of a `useObservable` record (#1228).
+- The generated `mount(context)` reaches nested components and the accelerator dispatch recurses
+  into them (#1216, #1217), so services, `t()` and `useHotkeys` work in every screen.
 
 ## What a complete-app author still cannot do
 
 - Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240); a row is a component with an id callback, and the selection marker is a character.
-- Use hotkeys, services or `t()` in nested components without the manual attach (#1216, #1217).
 - Load a locale or persist a store without hand-written glue (#1226, #1227).

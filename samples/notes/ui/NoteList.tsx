@@ -7,9 +7,9 @@
 //
 // A row is a NoteRow component (ui/NoteRow.tsx), so the pointer opens a note: its `onOpen` callback
 // gets the row's id. The keyboard works too: Up and Down move the selection (the `marker`), Enter
-// opens it, and the Open button does the same (the chords are declared on the root, ui/App.tsx).
+// opens it, and the Open button does the same (the chords are declared below).
 
-import { TextChangeEvent, useService, useObservable } from "tessera";
+import { TextChangeEvent, useHotkeys, useService, useObservable } from "tessera";
 import { Note } from "./note";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
@@ -21,6 +21,17 @@ export function NoteList() {
   const notes = useService<NotesService>();
   const items = useObservable(notes.items);
   const count = useObservable(notes.count);
+  const down = useHotkeys({
+    chords: "arrowdown",
+    allowInTextInput: true,
+    onTrigger: () => notes.move(1),
+  });
+  const up = useHotkeys({
+    chords: "arrowup",
+    allowInTextInput: true,
+    onTrigger: () => notes.move(-1),
+  });
+  const enter = useHotkeys({ chords: "enter", onTrigger: () => notes.open_selected() });
   const query = useNotesUi((s) => s.query);
   // Note: bind::search_changed
   const onSearch = (e: TextChangeEvent): void => {};

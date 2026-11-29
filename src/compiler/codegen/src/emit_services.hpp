@@ -28,10 +28,21 @@ namespace tessera::compiler::codegen::internal {
 // `#include "..."` spelling (no quotes). Empty without services.
 [[nodiscard]] std::vector<std::string> service_headers(const ir::Component& component);
 
-// Emits the service fields of a component: the private typed slot tuple. `apply_access` puts it in
-// the struct's private run (its name ends in `_`, like every generated field). Emits nothing for a
-// component without services. Fails on two requirements that name the same interface or binding.
+// True when a component instance under `node` references a component that uses services (itself or
+// through its own instances), so the owner's mount(context) must forward the context (#1216).
+[[nodiscard]] bool node_instances_use_services(const ir::IrModule& module, const ir::Node& node,
+                                               unsigned depth);
+
+// True when any of the owner's instances (static or per-item) needs the forwarded context.
+[[nodiscard]] bool forwards_services(const std::vector<ComponentInstance>& instances);
+
+// Emits the service fields of a component: the private typed slot tuple, plus the kept context
+// pointer a component forwards to its instances. `apply_access` puts them in the struct's private
+// run (their names end in `_`, like every generated field). Emits nothing for a component without
+// services and without service-using instances. Fails on two requirements that name the same
+// interface or binding.
 [[nodiscard]] bool emit_service_fields(CppWriter& writer, const ir::Component& component,
+                                       const std::vector<ComponentInstance>& instances,
                                        std::string& error);
 
 // Claims every generated service member name in the component's `names` set (the accessors, the
@@ -42,8 +53,10 @@ namespace tessera::compiler::codegen::internal {
 
 // Emits the public service surface: `attach_services()`, `mount(context)`, the `service<T>()`
 // accessor with its `TESSERA_CG_SERVICE_*` diagnostics, and one `<name>()` accessor per
-// requirement. Emits nothing for a component without services.
+// requirement. A component that only forwards (no requirement of its own, but an instance that has
+// one) gets just `mount(context)`. Emits nothing for a component with neither.
 [[nodiscard]] bool emit_service_accessors(CppWriter& writer, const ir::Component& component,
+                                          const std::vector<ComponentInstance>& instances,
                                           std::string& error);
 
 } // namespace tessera::compiler::codegen::internal

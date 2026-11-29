@@ -491,6 +491,7 @@ header include/tessera/appfw/service_context.hpp
 class include/tessera/appfw/service_context.hpp tessera::appfw::FrameScope
 class include/tessera/appfw/service_context.hpp tessera::appfw::ServiceContext
 struct include/tessera/appfw/service_context.hpp tessera::appfw::ServiceLookupAudit
+function include/tessera/appfw/service_context.hpp tessera::appfw::mount_child
 function include/tessera/appfw/service_context.hpp tessera::appfw::reset_service_lookup_audit
 function include/tessera/appfw/service_context.hpp tessera::appfw::service_lookup_audit
 

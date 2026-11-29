@@ -90,4 +90,9 @@ namespace tessera::compiler::codegen::internal {
 // `dispatch_behavior_accelerator` member.
 [[nodiscard]] bool has_behavior_callbacks(const ir::Component& component);
 
+// True when the component declares `dispatch_behavior_accelerator`: its own callback option, or an
+// instance with behaviors it forwards the fired binding to (issue #1217).
+[[nodiscard]] bool has_behavior_dispatch(const ir::Component& component,
+                                         const std::vector<ComponentInstance>& instances);
+
 } // namespace tessera::compiler::codegen::internal

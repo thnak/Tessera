@@ -14,6 +14,7 @@
 #include "tessera/ui/scene/node_ids.hpp"
 #include "Button.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/behavior_forward.hpp"
 
 #include <cstdint>
 #include <array>
@@ -88,6 +89,10 @@ namespace behavior_forward {
       void refresh_behaviors();
       // Detach every behavior in reverse declaration order. Idempotent.
       void detach_behaviors();
+      // Run the callback option bound to a fired accelerator binding (pass
+      // InputDispatchResult::accelerator_fired after a dispatch), here or in a
+      // nested component. True when a handler ran.
+      bool dispatch_behavior_accelerator(std::uint32_t fired);
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // Refresh the declared props of the component instances this component owns.
@@ -505,6 +510,18 @@ namespace behavior_forward {
         }
         tessera_slot.child_2->refresh_behaviors();
       }
+    }
+    template <class Self>
+    inline bool RowsBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+      using namespace Rows_detail;
+      for (std::size_t tessera_item = 0; tessera_item < list_2_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_2_items_[tessera_item];
+        if (tessera_slot.child_2 != nullptr &&
+            tessera::ui::dispatch_behavior_accelerator_of(*tessera_slot.child_2, fired)) {
+            return true;
+        }
+      }
+      return false;
     }
     template <class Self>
     inline void RowsBase<Self>::detach_behaviors() {

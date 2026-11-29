@@ -245,6 +245,13 @@ bool has_behavior_callbacks(const ir::Component& component) {
     return !callback_slots(component).empty();
 }
 
+bool has_behavior_dispatch(const ir::Component& component,
+                           const std::vector<ComponentInstance>& instances) {
+    return has_behavior_callbacks(component) ||
+           std::any_of(instances.begin(), instances.end(),
+                       [](const ComponentInstance& instance) { return instance.behaviors; });
+}
+
 bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
                           const std::vector<const ir::Binding*>& bindings,
                           const std::vector<ComponentInstance>& instances, const DynamicPlan& plan,
@@ -386,16 +393,22 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     }
     writer.close("");
     writer.line("");
-    if (!callbacks.empty()) {
+    if (has_behavior_dispatch(component, instances)) {
         // The accelerator seam: the owner passes `InputDispatchResult::accelerator_fired` after a
         // dispatch, the behavior maps the binding to a handler id, and the base runs the handler
         // here, on the UI thread inside the dispatch (a behavior never invokes a callback).
         writer.open("bool " + component.name +
                     "::dispatch_behavior_accelerator(std::uint32_t fired)");
-        writer.line("std::uint32_t handler = 0;");
-        writer.line("tessera::ui::behavior::CallbackPayload payload;");
-        writer.line("(void)payload;");
+        const bool nested = !forwarded.empty() || item_behaviors;
+        if (!callbacks.empty()) {
+            writer.line("std::uint32_t handler = 0;");
+            writer.line("tessera::ui::behavior::CallbackPayload payload;");
+            writer.line("(void)payload;");
+        }
         for (const ir::Behavior& behavior : component.behaviors) {
+            if (callbacks.empty()) {
+                break;
+            }
             if (model_backed_behavior(behavior)) {
                 continue;
             }
@@ -414,7 +427,9 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             writer.line("    }");
             writer.line("}");
         }
-        writer.open("switch (handler)");
+        if (!callbacks.empty()) {
+            writer.open("switch (handler)");
+        }
         for (const CallbackSlot& slot : callbacks) {
             const std::optional<std::vector<std::string>> call =
                 callback_call(component, bindings, slot, error);
@@ -427,9 +442,26 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
             }
             writer.line("    return true;");
         }
-        writer.line("default:");
-        writer.line("    return false;");
-        writer.close("");
+        if (!callbacks.empty()) {
+            writer.line("default:");
+            writer.line(nested ? "    break;" : "    return false;");
+            writer.close("");
+        }
+        // A hook declared in a nested component fires from here (#1217): the owner only knows the
+        // fired binding id, so each instance that has behaviors is asked in declaration order and
+        // the first one whose behavior maps it runs its handler.
+        for (const ComponentInstance* instance : forwarded) {
+            writer.line("if (tessera::ui::dispatch_behavior_accelerator_of(" +
+                        instance_member(instance->ordinal) + ", fired)) {");
+            writer.line("    return true;");
+            writer.line("}");
+        }
+        if (item_behaviors) {
+            emit_item_instance_dispatch(writer, plan, "fired", instances);
+        }
+        if (nested) {
+            writer.line("return false;");
+        }
         writer.close("");
         writer.line("");
     }

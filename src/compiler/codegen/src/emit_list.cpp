@@ -17,6 +17,7 @@
 #include "emit_virtual.hpp"
 #include "value_ops.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -396,86 +397,6 @@ bool plan_has_virtual_lists(const DynamicPlan& plan) {
         }
     }
     return false;
-}
-
-bool plan_has_item_instances(const DynamicPlan& plan) {
-    for (const ListTemplate& list : plan.lists) {
-        if (!list.instance_ordinals.empty()) {
-            return true;
-        }
-    }
-    return false;
-}
-
-bool instance_has_behaviors(const std::vector<ComponentInstance>& instances, unsigned ordinal) {
-    for (const ComponentInstance& instance : instances) {
-        if (instance.ordinal == ordinal) {
-            return instance.behaviors;
-        }
-    }
-    return false;
-}
-
-void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
-                        const std::vector<ComponentInstance>& instances) {
-    // A removed key drops its record: unmount its component instances (cleanups) and leave the
-    // owner's scheduler before the subtree dies (docs/design/compiler-node-state.md section 3).
-    if (list.instance_ordinals.empty()) {
-        return;
-    }
-    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
-                "++tessera_slot)");
-    writer.open("if (tessera_reused[tessera_slot])");
-    writer.line("continue;");
-    writer.close("");
-    for (const unsigned instance_ordinal : list.instance_ordinals) {
-        const std::string field =
-            "tessera_old_items[tessera_slot].child_" + std::to_string(instance_ordinal);
-        writer.open("if (" + field + " != nullptr)");
-        if (instance_has_behaviors(instances, instance_ordinal)) {
-            writer.line("if (behavior_router_ != nullptr) { " + field + "->detach_behaviors(); }");
-        }
-        writer.line("if (mounted_) { " + field + "->unmount(); }");
-        writer.line("if (scheduler_ != nullptr) { " + field +
-                    "->detach_scheduler(*scheduler_); "
-                    "}");
-        writer.close("");
-    }
-    writer.close("");
-}
-
-void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::string_view method,
-                              std::string_view argument, bool reverse,
-                              const std::vector<ComponentInstance>* only_behaviors) {
-    for (const ListTemplate& list : plan.lists) {
-        const std::string table = item_table_prefix(list) + "_items_";
-        for (const unsigned ordinal : list.instance_ordinals) {
-            if (only_behaviors != nullptr && !instance_has_behaviors(*only_behaviors, ordinal)) {
-                continue;
-            }
-            const std::string child = "tessera_slot.child_" + std::to_string(ordinal);
-            if (reverse) {
-                writer.open("for (std::size_t tessera_item = " + table +
-                            ".size(); tessera_item-- > 0;)");
-            } else {
-                writer.open("for (std::size_t tessera_item = 0; tessera_item < " + table +
-                            ".size(); ++tessera_item)");
-            }
-            writer.line("auto& tessera_slot = " + table + "[tessera_item];");
-            writer.line("if (" + child + " == nullptr) {");
-            writer.indent += 1;
-            writer.line("continue;");
-            writer.indent -= 1;
-            writer.line("}");
-            if (argument.empty()) {
-                writer.line(child + "->" + std::string(method) + "();");
-            } else {
-                writer.line(child + "->" + std::string(method) + "(" + std::string(argument) +
-                            ");");
-            }
-            writer.close("");
-        }
-    }
 }
 
 } // namespace tessera::compiler::codegen::internal

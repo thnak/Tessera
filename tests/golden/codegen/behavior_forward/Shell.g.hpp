@@ -15,6 +15,7 @@
 #include "Keys.hpp"
 #include "Rows.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/behavior_forward.hpp"
 
 #include <cstdint>
 #include <functional>
@@ -64,6 +65,10 @@ namespace behavior_forward {
       void refresh_behaviors();
       // Detach every behavior in reverse declaration order. Idempotent.
       void detach_behaviors();
+      // Run the callback option bound to a fired accelerator binding (pass
+      // InputDispatchResult::accelerator_fired after a dispatch), here or in a
+      // nested component. True when a handler ran.
+      bool dispatch_behavior_accelerator(std::uint32_t fired);
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
       // Refresh the declared props of the component instances this component owns.
@@ -288,6 +293,20 @@ namespace behavior_forward {
       child_2_.refresh_behaviors();
       child_4_.refresh_behaviors();
       child_5_.refresh_behaviors();
+    }
+    template <class Self>
+    inline bool ShellBase<Self>::dispatch_behavior_accelerator(std::uint32_t fired) {
+      using namespace Shell_detail;
+      if (tessera::ui::dispatch_behavior_accelerator_of(child_2_, fired)) {
+          return true;
+      }
+      if (tessera::ui::dispatch_behavior_accelerator_of(child_4_, fired)) {
+          return true;
+      }
+      if (tessera::ui::dispatch_behavior_accelerator_of(child_5_, fired)) {
+          return true;
+      }
+      return false;
     }
     template <class Self>
     inline void ShellBase<Self>::detach_behaviors() {

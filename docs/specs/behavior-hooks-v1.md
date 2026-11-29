@@ -272,7 +272,11 @@ order after the component's own behaviors, `detach_behaviors` in reverse before 
 instances in a list template forward through the item tables; the owner keeps the router it was
 attached with, so an item created later attaches at once and a removed item detaches before it
 unmounts. A component whose instances use no behavior keeps its exact previous bytes. The
-`dispatch_behavior_accelerator` seam does not recurse (see section 14).
+`dispatch_behavior_accelerator` seam recurses the same way (#1217): after its own callbacks the
+owner asks each instance that has behaviors, static ones in declaration order and then the per-item
+ones, through `tessera::ui::dispatch_behavior_accelerator_of`, and returns true at the first
+handler that ran. An owner with no callback of its own but an instance with behaviors still gets the
+member.
 
 **The owners (#1183).** An output that moved on a refresh marks the component dirty and schedules an
 update (`Instance::refresh` returns the change), so a binding that reads the output re-renders. The
@@ -376,9 +380,6 @@ the machinery's.
 
 ## 14. Open items
 
-- `dispatch_behavior_accelerator` of a nested component: the hosts forward the root's fired accelerators,
-  but the dispatch does not recurse into child instances, so a `useHotkeys` callback inside a child
-  component does not run yet (tracked in #1183).
 - Opaque handle outputs and package-declared hooks are not part of V1: the Table plugins of ADR-064
   item 8 are typed props, not hooks that return a handle ([`behavior-hooks.md`](../design/behavior-hooks.md)
   sections 8 and 10). Both can be added later without changing this spec's entries.

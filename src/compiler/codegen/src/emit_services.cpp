@@ -148,16 +148,50 @@ std::vector<std::string> service_headers(const ir::Component& component) {
     return headers;
 }
 
-bool emit_service_fields(CppWriter& writer, const ir::Component& component, std::string& error) {
-    if (!uses_services(component)) {
+bool node_instances_use_services(const ir::IrModule& module, const ir::Node& node, unsigned depth) {
+    if (node.kind == ir::NodeKind::Component) {
+        const ir::Component* target = find_module_component(module, node.component);
+        // A reference cycle is rejected elsewhere; the depth bound only keeps this walk finite.
+        if (target != nullptr && depth < 64 &&
+            (uses_services(*target) ||
+             node_instances_use_services(module, target->root, depth + 1))) {
+            return true;
+        }
+    }
+    for (const ir::Node& child : node.children) {
+        if (node_instances_use_services(module, child, depth)) {
+            return true;
+        }
+    }
+    if (node.fallback && node_instances_use_services(module, *node.fallback, depth)) {
         return true;
     }
-    if (!check_requirements(component, error)) {
-        return false;
+    return node.item_template && node_instances_use_services(module, *node.item_template, depth);
+}
+
+bool forwards_services(const std::vector<ComponentInstance>& instances) {
+    return std::any_of(instances.begin(), instances.end(),
+                       [](const ComponentInstance& instance) { return instance.services; });
+}
+
+bool emit_service_fields(CppWriter& writer, const ir::Component& component,
+                         const std::vector<ComponentInstance>& instances, std::string& error) {
+    if (uses_services(component)) {
+        if (!check_requirements(component, error)) {
+            return false;
+        }
+        writer.line(
+            "// ADR-050 section 3.1: the `useService<T>()` requirements. attach_services()");
+        writer.line("// resolves each one exactly once and keeps only the typed pointer.");
+        writer.line("std::tuple<" + pointer_list(component) + "> services_ = {};");
     }
-    writer.line("// ADR-050 section 3.1: the `useService<T>()` requirements. attach_services()");
-    writer.line("// resolves each one exactly once and keeps only the typed pointer.");
-    writer.line("std::tuple<" + pointer_list(component) + "> services_ = {};");
+    if (forwards_services(instances)) {
+        writer.line(
+            "// The context mount(context) was given: an instance mounted later (a list item)");
+        writer.line(
+            "// resolves its services from it. Cleared by unmount(); never used for lookups.");
+        writer.line("const tessera::appfw::ServiceContext* mount_context_ = nullptr;");
+    }
     return true;
 }
 
@@ -170,8 +204,20 @@ bool claim_service_names(const ir::Component& component, std::set<std::string>& 
 }
 
 bool emit_service_accessors(CppWriter& writer, const ir::Component& component,
+                            const std::vector<ComponentInstance>& instances,
                             std::string& /*error*/) {
+    const bool forwards = forwards_services(instances);
     if (!uses_services(component)) {
+        if (forwards) {
+            writer.line(
+                "// Issue #1216: this component has no requirement, but an instance does. The");
+            writer.line(
+                "// context reaches it through mount(), which mounts each instance with it.");
+            writer.line("void mount(const tessera::appfw::ServiceContext& context) {");
+            writer.line("    mount_context_ = &context;");
+            writer.line("    mount();");
+            writer.line("}");
+        }
         return true;
     }
     const std::string pointers = pointer_list(component);
@@ -212,6 +258,9 @@ bool emit_service_accessors(CppWriter& writer, const ir::Component& component,
     writer.line("// ADR-050 section 3.1 item 3: resolve at mount, then run the ordinary mount().");
     writer.line("void mount(const tessera::appfw::ServiceContext& context) {");
     writer.line("    attach_services(context);");
+    if (forwards) {
+        writer.line("    mount_context_ = &context;");
+    }
     writer.line("    mount();");
     writer.line("}");
     writer.line(

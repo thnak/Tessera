@@ -2,8 +2,9 @@
 //
 // The layout of every route: the app bar (title, the two NavLinks, the note count, the theme
 // toggle) over the matching screen, which the `Outlet` shows. `useHotkeys` makes Ctrl+N a window
-//
-import { Children, useService, useObservable, useThemeState } from "tessera";
+// shortcut that opens a blank note, from any route.
+
+import { Children, useHotkeys, useService, useObservable, useThemeState } from "tessera";
 import { Outlet, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
@@ -16,6 +17,11 @@ export function Shell({ children }: ShellProps) {
   const { t } = useTranslation();
   const notes = useService<NotesService>();
   const count = useObservable(notes.count);
+  const create = useHotkeys({
+    chords: "ctrl+n",
+    allowInTextInput: true,
+    onTrigger: () => notes.open(0),
+  });
   const [theme, setTheme] = useThemeState();
   const dark = useNotesUi((s) => s.dark);
   const setDark = useNotesUi((s) => s.setDark);

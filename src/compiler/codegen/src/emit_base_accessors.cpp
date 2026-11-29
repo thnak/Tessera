@@ -320,7 +320,7 @@ bool emit_base_members(CppWriter& writer, const ir::IrModule& module,
     if (!emit_behavior_accessors(writer, component, error)) {
         return false;
     }
-    if (!emit_service_accessors(writer, component, error)) {
+    if (!emit_service_accessors(writer, component, instances, error)) {
         return false;
     }
     // ADR-050 open question 6: the `obs_<name>_value()` accessors of `useObservable` reads.
