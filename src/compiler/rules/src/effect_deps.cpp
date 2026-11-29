@@ -36,6 +36,36 @@ std::string_view kind_text(SymbolKind kind) {
     return "not a dependency";
 }
 
+// `current.id` where `current` is a `useObservable` binding.
+bool is_observable_field(const Context& ctx, const std::string& name) {
+    const std::size_t dot = name.find('.');
+    const Symbol* base = dot == std::string::npos ? nullptr : ctx.out.find(name.substr(0, dot));
+    if (base == nullptr || base->kind != SymbolKind::Observable) {
+        return false;
+    }
+    // Only a record has fields: a scalar, list or optional observable is listed by its own name.
+    for (const ObservableInfo& info : ctx.out.observables) {
+        if (info.name == base->name) {
+            return !(info.type == "string" || info.type == "int" || info.type == "float" ||
+                     info.type == "bool" || info.type.starts_with("list<") ||
+                     info.type.starts_with("optional<"));
+        }
+    }
+    return false;
+}
+
+// A read of an observable record is covered when the effect lists one of its fields: the author
+// narrowed the trigger to those fields on purpose.
+bool covered_by_observable_field(const Context& ctx, const EffectInfo& effect,
+                                 const std::string& read) {
+    const Symbol* symbol = ctx.out.find(read);
+    if (symbol == nullptr || symbol->kind != SymbolKind::Observable) {
+        return false;
+    }
+    return std::any_of(effect.dependencies.begin(), effect.dependencies.end(),
+                       [&](const std::string& dep) { return dep.starts_with(read + "."); });
+}
+
 // Checks each listed entry; fills `listed` with the valid names.
 void check_listed(Context& ctx, EffectInfo& effect, const Expr& array,
                   const std::vector<std::string>& required) {
@@ -53,14 +83,34 @@ void check_listed(Context& ctx, EffectInfo& effect, const Expr& array,
         const std::string name =
             member ? element->operands[0]->text + "." + element->text : element->text;
         effect.dependencies.push_back(name);
+        if (member && is_observable_field(ctx, name)) {
+            // `current.id` of a record observable (#1228): the effect re-runs when that field's
+            // value changes, however many other fields the body reads. It is a dependency when
+            // the body reads the observable at all.
+            const std::string base = element->operands[0]->text;
+            const auto first =
+                std::find(effect.dependencies.begin(), effect.dependencies.end(), name);
+            if (first != effect.dependencies.end() - 1) {
+                ctx.error("TESSERA_REACT_EFFECT_DEPS", "`" + name + "` is listed twice",
+                          element->span, "remove the duplicate");
+            } else if (!contains(required, base)) {
+                ctx.error("TESSERA_REACT_EFFECT_DEPS",
+                          "`" + name + "` is listed but the effect body does not read `" + base +
+                              "`",
+                          element->span, "remove `" + name + "` from the dependency array");
+            }
+            continue;
+        }
         if (member) {
             if (!is_resource_read(ctx, name)) {
                 ctx.error("TESSERA_REACT_EFFECT_DEPS",
                           "`" + name +
                               "` is not a dependency; only `status`, `data` and `error` of a "
-                              "`useResource` binding can be listed with a dot",
+                              "`useResource` binding, or a field of a `useObservable` record, can "
+                              "be listed with a dot",
                           element->span,
-                          "list props, state variables, animated values and resource fields only");
+                          "list props, state variables, animated values, resource fields and "
+                          "observable fields only");
                 continue;
             }
         }
@@ -103,7 +153,7 @@ void check_effect(Context& ctx, EffectInfo& effect) {
     }
     check_listed(ctx, effect, array, effect.reads);
     for (const auto& name : effect.reads) {
-        if (contains(effect.dependencies, name)) {
+        if (contains(effect.dependencies, name) || covered_by_observable_field(ctx, effect, name)) {
             continue;
         }
         const bool props_member =

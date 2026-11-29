@@ -275,8 +275,27 @@ void ComponentChecker::check_effects_and_refs() {
                                effect.source);
             }
         }
-        resolve_effect_binding(effect.handler, "effect `" + effect.id + "`");
-        if (!effect.cleanup.empty()) {
+        if (starts_with(effect.handler, "handler::")) {
+            // An effect made of setter and service calls runs an inline handler (#1228).
+            const bool found =
+                std::any_of(component.handlers.begin(), component.handlers.end(),
+                            [&](const Handler& handler) { return handler.id == effect.handler; });
+            if (!found) {
+                context.report("TESSERA_IR_UNRESOLVED",
+                               "effect `" + effect.id + "` runs `" + effect.handler +
+                                   "`, which is not a handler of this component",
+                               effect.source);
+            }
+            if (!effect.cleanup.empty()) {
+                context.report("TESSERA_IR_BINDING",
+                               "effect `" + effect.id +
+                                   "` runs an inline handler, so it has no cleanup",
+                               effect.source);
+            }
+        } else {
+            resolve_effect_binding(effect.handler, "effect `" + effect.id + "`");
+        }
+        if (!effect.cleanup.empty() && !starts_with(effect.handler, "handler::")) {
             resolve_effect_binding(effect.cleanup, "effect `" + effect.id + "` cleanup");
         }
     }

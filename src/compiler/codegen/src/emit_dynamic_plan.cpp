@@ -109,7 +109,8 @@ bool PlanWalk::validate_template_node(const ir::Node& node, bool is_template_roo
     // not the node's metadata, so only element nodes are checked (#1220).
     for (const auto& [name, value] : node.props) {
         const bool metadata =
-            node.kind != ir::NodeKind::Component && (name == "id" || name == "className" || name == "role" || starts_with(name, "aria-"));
+            node.kind != ir::NodeKind::Component &&
+            (name == "id" || name == "className" || name == "role" || starts_with(name, "aria-"));
         if (metadata && value && !static_text_value(value.get())) {
             return fail(error, "dynamic `" + name + "` on `" + node.id +
                                    "` inside a list template is deferred (per-item metadata "

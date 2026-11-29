@@ -45,6 +45,11 @@ section 6. A derived value stays a C++ concern (`Computed<T>` is deferred by the
   effect `obs::title`, and the generated dependency hash reads the live value through
   `obs_title_value()` (a record uses its generated `hash_value`). The observable's notification
   schedules the component, so `update_effects()` re-runs the effect only when the hash changed.
+  A field of a record observable is a dependency too (#1228): `[current.id]` lowers to
+  `obs::current.id` and hashes only `obs_current_value().id`, so the effect ignores the record's
+  other fields. It is valid when the body reads `current`, and a scalar, list or optional observable
+  has no fields to list. An effect whose body is setter and service calls has no native body either:
+  it lowers to an inline handler, so `useEffect(() => { notes.open(id); }, [id]);` needs no `bind::`.
 - **Item templates.** A read inside a `.map` item template, and inside a `VirtualList` item template
   (the item text is emitted in the component's own member function, so the service pointer is in
   reach), works and is pinned by the runtime test: every item shows the live value and re-renders on

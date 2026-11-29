@@ -55,7 +55,9 @@ int main() {
     tessera::ui::Node root(900);
     inbox.build(root);
     inbox.mount(services);
-    check(navigator.pushes() == 0, "mounting does not call the service");
+    // The inline effect (`useEffect(() => { nav.push(route); }, [route])`, #1228) runs at mount.
+    check(navigator.pushes() == 1 && navigator.last_route() == "/home",
+          "mounting runs only the inline effect, which called the service once");
 
     tessera::appfw::reset_service_lookup_audit();
     {
@@ -67,12 +69,20 @@ int main() {
     }
     check(tessera::appfw::service_lookup_audit().in_frame == 0,
           "the handler's service call performs no registry lookup");
-    check(navigator.pushes() == 1, "the click called Navigator::push once");
+    check(navigator.pushes() == 2, "the click called Navigator::push once");
     check(navigator.last_route() == "/compose", "with the route the TSX wrote");
 
+    // #1228: an effect whose body is a service call needs no native member. The update after the
+    // click runs it once for the new dependency value and not again while the value is unchanged.
+    inbox.update();
+    check(navigator.pushes() == 3 && navigator.last_route() == "/next",
+          "the inline effect called Navigator::push with the state it reads");
+    inbox.update();
+    check(navigator.pushes() == 3, "an update with an unchanged dependency does not re-run it");
+
     // #1221: a text field's `e.value` is a service-call argument, no native handler needed.
-    inbox.handler_2(tessera::ui::TextChangeEvent{"query", "query", 5, 5});
-    check(navigator.pushes() == 2, "the text change called Navigator::push");
+    inbox.handler_3(tessera::ui::TextChangeEvent{"query", "query", 5, 5});
+    check(navigator.pushes() == 4, "the text change called Navigator::push");
     check(navigator.last_route() == "query", "with the field's text as the argument");
 
     if (failures != 0) {

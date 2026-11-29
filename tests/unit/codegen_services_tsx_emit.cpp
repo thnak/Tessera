@@ -30,12 +30,15 @@ namespace rules = tessera::compiler::rules;
 namespace services = tessera::compiler::services;
 
 constexpr const char* kSource =
-    "import { useState, useService } from \"tessera\";\n"
+    "import { useState, useEffect, useService } from \"tessera\";\n"
     "export function Inbox() {\n"
     "  const nav = useService<Navigator>();\n"
     "  const [count, setCount] = useState<int>(0);\n"
+    "  const [route, setRoute] = useState<string>(\"/home\");\n"
+    "  useEffect(() => { nav.push(route); }, [route]);\n"
     "  return (\n"
-    "    <View onClick={() => { nav.push(\"/compose\"); setCount(count + 1); }}>\n"
+    "    <View onClick={() => { nav.push(\"/compose\"); setCount(count + 1); setRoute(\"/next\"); "
+    "}}>\n"
     "      <TextInput onChange={(e: TextChangeEvent) => nav.push(e.value)} />\n"
     "    </View>\n"
     "  );\n"

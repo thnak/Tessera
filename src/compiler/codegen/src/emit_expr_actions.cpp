@@ -41,7 +41,8 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
         if (param.type == "TextChangeEvent" && !param.name.empty()) {
             // `e.value` of a text field's edit: the same string a setter handler stores, so a
             // service call or a condition can read it too (#1221).
-            locals.push_back({param.name + ".value", "std::string(" + param.name + ".value)", "string"});
+            locals.push_back(
+                {param.name + ".value", "std::string(" + param.name + ".value)", "string"});
             continue;
         }
         if (param.type == "KeyEvent" && !param.name.empty()) {
