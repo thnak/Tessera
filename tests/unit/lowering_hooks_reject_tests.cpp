@@ -17,7 +17,8 @@ void test_effect_needs_a_binding() {
     check(!result.has_value(), "an unannotated effect has no IR form");
     check_eq(describe_errors(*fixture, result),
              "TESSERA_IR_BINDING | 2:3 | useEffect(() => { go(); }, []); | a `useEffect` needs a "
-             "`// Note: bind::<id>` annotation: its body is a protected region in generated C++\n",
+             "`// Note: bind::<id>` annotation: its body is a protected region in generated C++, "
+             "unless it is made of setter and service calls only\n",
              "the missing annotation is reported at the statement");
 }
 

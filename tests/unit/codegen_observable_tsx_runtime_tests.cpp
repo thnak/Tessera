@@ -139,6 +139,16 @@ int main() {
     navigator.title().set("Drafts");
     (void)scheduler.flush();
 
+    // #1228: an effect that lists `me.age` re-runs for that field only, not when `me.name`
+    // changes, although its body reads the whole observable.
+    check(header.track_runs() == 1, "the field-dependency effect ran once at mount");
+    navigator.me().set(demo::gen::Person{"Amy", 40});
+    (void)scheduler.flush();
+    check(header.track_runs() == 1, "a change of another field does not re-run the effect");
+    navigator.me().set(demo::gen::Person{"Amy", 41});
+    (void)scheduler.flush();
+    check(header.track_runs() == 2, "a change of the listed field re-runs the effect");
+
     // Unmount releases the subscriptions: a later write does not reach the component.
     header.unmount();
     check(navigator.title().observer_count() == 0 && navigator.unread().observer_count() == 0,

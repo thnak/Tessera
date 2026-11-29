@@ -137,6 +137,37 @@ bool resource_dep_hash_expression(const ir::Component& component, const std::str
     return fail(error, "effect dep `" + dep + "` names no resource of this component");
 }
 
+// `obs::current.id`: the field of a record observable read through the generated accessor (the
+// zero record before attach), so a field dependency re-runs the effect only when that field
+// changes.
+bool observable_field_dep(const ir::Component& component, const ir::IrModule& module,
+                          const std::string& dep, std::string& expression, bool& is_record,
+                          std::string& error) {
+    const std::size_t dot = dep.find('.');
+    const std::string id = dep.substr(0, dot);
+    const std::string field = dep.substr(dot + 1);
+    for (const ir::Observable& observable : component.observables) {
+        if (observable.id != id) {
+            continue;
+        }
+        const ir::RecordType* record = find_record_type(module, observable.type);
+        if (record == nullptr) {
+            return fail(error, "effect dep `" + dep + "` names a field of `" + observable.type +
+                                   "`, which is not a declared record");
+        }
+        for (const ir::RecordMember& member : record->members) {
+            if (member.name == field) {
+                expression = "component." + observable_accessor_name(observable) + "()." + field;
+                is_record = find_record_type(module, member.type) != nullptr;
+                return true;
+            }
+        }
+        return fail(error, "effect dep `" + dep + "`: record `" + observable.type +
+                               "` has no field `" + field + "`");
+    }
+    return fail(error, "effect dep `" + dep + "` names no observable of this component");
+}
+
 bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::IrModule& module,
                    std::size_t index, const ir::Effect& effect, std::string& error) {
     writer.line("std::uint64_t dep_hash_" + std::to_string(index) + "(const " + component.name +
@@ -150,6 +181,17 @@ bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::
                 return false;
             }
             writer.line("hash = tessera::ui::effect_hash(hash, " + expression + ");");
+            continue;
+        }
+        if (dep.rfind("obs::", 0) == 0 && dep.find('.') != std::string::npos) {
+            // `current.id` of a record observable (#1228): the live field through the accessor.
+            std::string expression;
+            bool is_record = false;
+            if (!observable_field_dep(component, module, dep, expression, is_record, error)) {
+                return false;
+            }
+            writer.line("hash = tessera::ui::effect_hash(hash, " +
+                        (is_record ? "hash_value(" + expression + ")" : expression) + ");");
             continue;
         }
         std::string member;
@@ -295,8 +337,12 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     for (std::size_t i = 0; i < component.effects.size(); ++i) {
         const ir::Effect& effect = component.effects[i];
         const std::string state = effect_state_name(effect.id);
-        const ir::Binding* handler = find_binding(bindings, effect.handler);
-        if (handler == nullptr) {
+        // An inline handler (#1228) is the component's own generated member; a native one is the
+        // developer's, reached through its `bind::` thunk.
+        const bool inline_handler = effect.handler.rfind("handler::", 0) == 0;
+        const ir::Binding* handler =
+            inline_handler ? nullptr : find_binding(bindings, effect.handler);
+        if (handler == nullptr && !inline_handler) {
             return fail(error, "effect `" + effect.id + "` names unknown handler `" +
                                    effect.handler + "`");
         }
@@ -318,7 +364,8 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         }
         writer.line("if (tessera::ui::effect_needs_run(" + state + ", " + hash + ")) {");
         ++writer.indent;
-        writer.line(handler->region + "();");
+        writer.line(inline_handler ? method_name(effect.handler) + "(tessera::ui::Event{});"
+                                   : handler->region + "();");
         --writer.indent;
         writer.line("}");
     }

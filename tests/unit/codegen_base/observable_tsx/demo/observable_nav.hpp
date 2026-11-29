@@ -26,6 +26,7 @@ public:
     virtual tessera::appfw::Observable<std::vector<std::string>>& tags() = 0;
     virtual tessera::appfw::Observable<std::optional<std::string>>& note() = 0;
     virtual tessera::appfw::Observable<std::optional<gen::Person>>& person() = 0;
+    virtual tessera::appfw::Observable<gen::Person>& me() = 0;
 };
 
 // What the composition root provides: the service owns its observables and writes them.
@@ -36,7 +37,8 @@ public:
           unread_(scheduler, 0),
           tags_(scheduler, std::vector<std::string>{"a", "b"}),
           note_(scheduler, std::nullopt),
-          person_(scheduler, std::nullopt) {}
+          person_(scheduler, std::nullopt),
+          me_(scheduler, gen::Person{"Zed", 40}) {}
     tessera::appfw::Observable<std::string>& title() override {
         return title_;
     }
@@ -52,6 +54,9 @@ public:
     tessera::appfw::Observable<std::optional<gen::Person>>& person() override {
         return person_;
     }
+    tessera::appfw::Observable<gen::Person>& me() override {
+        return me_;
+    }
 
 private:
     tessera::appfw::Observable<std::string> title_;
@@ -59,6 +64,7 @@ private:
     tessera::appfw::Observable<std::vector<std::string>> tags_;
     tessera::appfw::Observable<std::optional<std::string>> note_;
     tessera::appfw::Observable<std::optional<gen::Person>> person_;
+    tessera::appfw::Observable<gen::Person> me_;
 };
 
 } // namespace demo

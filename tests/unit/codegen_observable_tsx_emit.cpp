@@ -39,6 +39,9 @@ constexpr const char* kSource =
     "  const tags = useObservable(nav.tags);\n"
     "  const note = useObservable(nav.note);\n"
     "  const person = useObservable(nav.person);\n"
+    "  const me = useObservable(nav.me);\n"
+    "  // Note: bind::track\n"
+    "  useEffect(() => { remember(me.name); }, [me.age]);\n"
     "  // Note: bind::sync\n"
     "  useEffect(() => { remember(title); }, [title]);\n"
     "  const [items, setItems] = useState<string[]>([\"a\", \"b\"]);\n"
@@ -70,6 +73,7 @@ int main(int argc, char** argv) {
     nav.observables.push_back({"tags", "list<string>"});
     nav.observables.push_back({"note", "optional<string>"});
     nav.observables.push_back({"person", "optional<Person>"});
+    nav.observables.push_back({"me", "Person"});
     services::ServicesManifest manifest;
     manifest.services.push_back(std::move(nav));
 

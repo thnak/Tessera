@@ -20,9 +20,17 @@ public:
     [[nodiscard]] int effect_runs() const {
         return effect_runs_;
     }
+    // The effect over `me.age` (#1228): a field dependency of a record observable.
+    void track() {
+        ++track_runs_;
+    }
+    [[nodiscard]] int track_runs() const {
+        return track_runs_;
+    }
 
 private:
     int effect_runs_ = 0;
+    int track_runs_ = 0;
     friend struct gen::HeaderBase<Header>;
 };
 
