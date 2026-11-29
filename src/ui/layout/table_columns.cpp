@@ -133,6 +133,7 @@ void TableEngine::push_cells_from_row_borders() {
             }
         }
         for (int side = 0; side < 4; ++side) {
+            edge[side] = std::max(edge[side], column_border_for(cell, side));
             cell.push[side] = std::max(0.0f, edge[side] - cell.border[side]);
             cell.border[side] += cell.push[side];
         }
@@ -143,6 +144,26 @@ void TableEngine::push_cells_from_row_borders() {
             cell.fixed_width += across;
         }
     }
+}
+
+// The widest `col`/`colgroup` border on one physical side of a cell: its outer column's on the left
+// and right, any of its columns' on the top (first row) and bottom (last row).
+float TableEngine::column_border_for(const Cell& cell, int side) const {
+    const auto border_of = [this, side](int column) {
+        const auto index = static_cast<std::size_t>(column);
+        return index < column_specs_.size() ? column_specs_[index].border[side] : 0.0f;
+    };
+    const int last_column = cell.column + cell.column_span - 1;
+    if (side == 0 || side == 2) {
+        return border_of((side == 0) != rtl_ ? cell.column : last_column);
+    }
+    const bool at_edge =
+        side == 1 ? cell.row == 0 : cell.row + cell.row_span == static_cast<int>(rows_.size());
+    float width = 0.0f;
+    for (int c = cell.column; at_edge && c <= last_column; ++c) {
+        width = std::max(width, border_of(c));
+    }
+    return width;
 }
 
 void TableEngine::measure_cells() {

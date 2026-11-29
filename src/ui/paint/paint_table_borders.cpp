@@ -21,8 +21,8 @@ struct Segment {
     rhi::Color color;
     float width = 0.0f;
     int style_rank = 0;
-    // CSS 17.6.2.1 source order: 0 a cell, 1 a row, 2 a row group, 3 the table. Columns and column
-    // groups have no box, so they take no part.
+    // CSS 17.6.2.1 source order: 0 a cell, 1 a row, 2 a row group, 3 a column, 4 a column group,
+    // 5 the table.
     int origin = 0;
     std::size_t order = 0;
     bool horizontal = false;
@@ -152,6 +152,11 @@ void collect_cells(const Node& parent, StyleProvider& styles, float x, float y,
         } else if (is_part(style, "table-row")) {
             add_box(out, style, box, device_scale, 1);
             collect_cells(*child, styles, child_x, child_y, table, device_scale, out);
+        } else if (is_part(style, "table-column")) {
+            add_box(out, style, box, device_scale, 3);
+        } else if (is_part(style, "table-column-group")) {
+            add_box(out, style, box, device_scale, 4);
+            collect_cells(*child, styles, child_x, child_y, table, device_scale, out);
         } else if (is_part(style, "table-row-group") || is_part(style, "table-header-group") ||
                    is_part(style, "table-footer-group")) {
             add_box(out, style, box, device_scale, 2);
@@ -205,6 +210,7 @@ bool collapses_borders(const style::ComputedStyle& style) {
     return is_collapsed_table(style) ||
            (collapse != nullptr && *collapse == "collapse" &&
             (is_part(style, "table-cell") || is_part(style, "table-row") ||
+             is_part(style, "table-column") || is_part(style, "table-column-group") ||
              is_part(style, "table-row-group") || is_part(style, "table-header-group") ||
              is_part(style, "table-footer-group")));
 }
@@ -213,7 +219,7 @@ void paint_collapsed_table_borders(const Node& node, const style::ComputedStyle&
                                    StyleProvider& styles, const rhi::Rect& rect, float opacity,
                                    float device_scale, PaintSink& sink, PaintStats& stats) {
     std::vector<Segment> segments;
-    add_box(segments, table_style, rect, device_scale, 3);
+    add_box(segments, table_style, rect, device_scale, 5);
     collect_cells(node, styles, 0.0f, 0.0f, rect, device_scale, segments);
     if (segments.empty()) {
         return;
