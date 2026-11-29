@@ -84,6 +84,39 @@ enum class PropGuard : std::uint8_t { None, Value, Callback };
 [[nodiscard]] bool collect_providers(const ir::Component& owner,
                                      std::map<std::string, const ir::Node*>& out);
 
+// A provider that wraps the component's own `{children}` slot (issue #1170): the context's name,
+// the provider node, the C++ type of its value and whether that is a record.
+struct SlotContext {
+    std::string context;
+    const ir::Node* provider = nullptr;
+    std::string cpp_type;
+    bool record = false;
+};
+
+// The slot-wrapping providers of `owner` whose context some component in `module` consumes (that
+// consumer names the value's C++ type).
+[[nodiscard]] std::vector<SlotContext> slot_contexts(const ir::Component& owner,
+                                                     const ir::IrModule& module);
+
+// True when `apply_props()` has anything to do: an instance prop or a provider.
+[[nodiscard]] bool needs_apply_props(const ir::Component& owner,
+                                     const std::vector<ComponentInstance>& instances);
+
+// Provider side: the sink registry declaration, its `on_slot_context_<Ctx>` definition and the
+// per-update delivery to the registered sinks (emitted inside `apply_props()`).
+void emit_slot_context_declarations(CppWriter& writer, const std::vector<SlotContext>& contexts);
+[[nodiscard]] bool emit_slot_context_definitions(CppWriter& writer, const ir::Component& owner,
+                                                 const std::vector<SlotContext>& contexts,
+                                                 std::string& error);
+void emit_slot_context_pushes(CppWriter& writer, const ir::Component& owner,
+                              const std::vector<SlotContext>& contexts, std::string& error);
+
+// Caller side: after `build()` of the instance `ordinal` of `target`, one sink per slot context
+// that sets the consumers inside `instance_node`'s slot content. True when anything was emitted.
+bool emit_slot_context_hookup(CppWriter& writer, const ir::IrModule& module,
+                              const ir::Node& instance_node, unsigned ordinal,
+                              const ir::Component& target);
+
 // The provider half of `apply_props()`: one push per instance under a provider of a context it
 // consumes, into the instance's consumer setter. Emits nothing when the component provides no
 // context.

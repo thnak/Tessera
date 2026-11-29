@@ -2,9 +2,9 @@
 
 // `RadioOption`, one choice of `RadioOptions` (issue #1166, ADR-047): the `Radio` look and
 // accessibility (Radio.tsx, `radio.css`: `trad`, `trad-dot`, `trad-mark`, `trad-label`) without a
-// slot. A component instance with slot children cannot sit in a list template yet (codegen defers
-// it), so the group's per-option instance takes a `label` string and reports its `index` through
-// `onPick(index: int)` instead of a payload-free `onSelect`. `selected` and `disabled` come from the
+// slot. A handler inside a list template cannot read the loop variable yet (#1196), so the group's
+// per-option instance takes a `label` string and reports its `index` through `onPick(index: int)`
+// instead of a payload-free `onSelect` closing over `i`. `selected` and `disabled` come from the
 // group. Same `radio` semantics as `Radio`: focusable, `aria-checked`, `aria-disabled`; a click and
 // Space pick it, and the runtime selects the radio an arrow lands on.
 

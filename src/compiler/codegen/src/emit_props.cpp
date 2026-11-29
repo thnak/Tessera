@@ -404,6 +404,10 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
     if (!emit_provider_pushes(writer, owner, module, provided, instances, error)) {
         return false;
     }
+    emit_slot_context_pushes(writer, owner, slot_contexts(owner, module), error);
+    if (!error.empty()) {
+        return false;
+    }
     for (const ComponentInstance& instance : instances) {
         if (instance.in_template()) {
             continue; // a per-item instance's props are set by its item builder/content pass

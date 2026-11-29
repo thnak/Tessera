@@ -194,8 +194,7 @@ void test_the_coverage_table_diagnostics() {
                 with("import { useRoutes } from \"react-router-dom\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
     expect_code("a covered name whose lowering is pending",
-                with("import { useOutletContext } from \"react-router-dom\";"),
-                "TESSERA_SHIM_PENDING");
+                with("import { useOutlet } from \"react-router-dom\";"), "TESSERA_SHIM_PENDING");
     expect_code("useParams is covered", with("import { useParams } from \"react-router-dom\";"),
                 "");
     expect_code("Outlet is covered", with("import { Outlet } from \"react-router-dom\";"), "");
@@ -213,7 +212,7 @@ void test_the_coverage_table_diagnostics() {
     const ShimFile wrapper(with("import { BrowserRouter } from \"react-router-dom\";"));
     check(wrapper.first_suggestion().find("NavController") != std::string::npos,
           "the hint names the replacement: " + wrapper.first_suggestion());
-    const ShimFile pending(with("import { useOutletContext } from \"react-router-dom\";"));
+    const ShimFile pending(with("import { useOutlet } from \"react-router-dom\";"));
     check(!pending.first_suggestion().empty(), "a pending name's hint names a form");
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "shim_ast_build.hpp"
+#include "shim_outlet_context.hpp"
 #include "shim_routes.hpp"
 
 #include <algorithm>
@@ -181,13 +182,9 @@ private:
             return false;
         }
         layout.children.clear();
-        // Slot content cannot be a bare conditional (codegen defers it), so the matching child
-        // sits in one View, which is what `<Outlet />` renders.
-        auto outlet = std::make_unique<JsxNode>();
-        outlet->kind = JsxKind::Element;
-        outlet->tag = "View";
-        outlet->span = route.span;
-        outlet->tag_span = route.tag_span;
+        // The matching branch is a bare conditional directly in slot content (#1171): the layout's
+        // `<Outlet />` (`{children}`) shows whichever one holds. A layout whose Slot has a dynamic
+        // sibling is reported by codegen (#1180).
         bool ok = true;
         for (JsxPtr& child : route.children) {
             if (child && child->kind == JsxKind::Text) {
@@ -201,14 +198,12 @@ private:
                 continue;
             }
             if (JsxPtr branch = route_branch(*child, full, true, covered)) {
-                outlet->children.push_back(std::move(branch));
+                layout.height = std::max(layout.height, branch->height + 1);
+                layout.children.push_back(std::move(branch));
             } else {
                 ok = false;
             }
         }
-        outlet->height = 2;
-        layout.height = std::max(layout.height, outlet->height + 1);
-        layout.children.push_back(std::move(outlet));
         layout.self_closing = false;
         return ok;
     }
@@ -299,12 +294,16 @@ namespace {
 // `<Outlet />` -> `{children}`: the layout component's slot, filled by the nested routes the
 // enclosing `Route` hands its element. `root` is true for the component's returned element.
 void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children_prop,
-                     DiagnosticSink& sink, bool root) {
+                     DiagnosticSink& sink, bool root, const ModuleItem& layout,
+                     std::set<std::string>& types) {
     if (node.kind == JsxKind::Element && node.tag == outlet) {
         const Span at = node.tag_span;
-        if (!node.attributes.empty() || !node.children.empty()) {
-            sink.error(kForm, "`Outlet` takes no props and no children", at,
-                       "write <Outlet />; pass data to the screens through a service or props");
+        const bool has_context =
+            !node.attributes.empty() && node.attributes.front().name == "context";
+        if ((!node.attributes.empty() && !has_context) ||
+            (!has_context && !node.children.empty())) {
+            sink.error(kForm, "`Outlet` takes no props but `context`, and no children", at,
+                       "write <Outlet /> or <Outlet context={ctx} />");
             return;
         }
         if (root || !has_children_prop) {
@@ -317,6 +316,11 @@ void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children
                               "keep <Outlet /> in its body");
             return;
         }
+        if (has_context) {
+            // The provider wraps the same `{children}` slot (decision 11).
+            wrap_outlet_context(node, layout, sink, types);
+            return;
+        }
         node.kind = JsxKind::ExprContainer;
         node.tag.clear();
         node.self_closing = false;
@@ -325,22 +329,24 @@ void convert_outlets(JsxNode& node, const std::string& outlet, bool has_children
     }
     for (JsxAttribute& attribute : node.attributes) {
         if (attribute.expr && attribute.expr->jsx) {
-            convert_outlets(*attribute.expr->jsx, outlet, has_children_prop, sink, false);
+            convert_outlets(*attribute.expr->jsx, outlet, has_children_prop, sink, false, layout,
+                            types);
         }
     }
     for (JsxPtr& child : node.children) {
         if (child) {
-            convert_outlets(*child, outlet, has_children_prop, sink, false);
+            convert_outlets(*child, outlet, has_children_prop, sink, false, layout, types);
         }
     }
     if (node.expr && node.expr->jsx) {
-        convert_outlets(*node.expr->jsx, outlet, has_children_prop, sink, false);
+        convert_outlets(*node.expr->jsx, outlet, has_children_prop, sink, false, layout, types);
     }
 }
 
 } // namespace
 
-void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& outlet) {
+void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& outlet,
+                     std::set<std::string>& context_types) {
     if (outlet.empty()) {
         return;
     }
@@ -353,7 +359,7 @@ void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& ou
             std::ranges::any_of(item.props_bindings, [](const PropBinding& binding) {
                 return binding.name == "children";
             });
-        convert_outlets(*item.returned, outlet, has_children, sink, true);
+        convert_outlets(*item.returned, outlet, has_children, sink, true, item, context_types);
     }
 }
 

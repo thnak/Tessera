@@ -90,8 +90,8 @@ definition of done and the parity page from the farm plan.
 
 - `RadioOptions` (`packages/tessera-ui/RadioOptions.tsx`) is the uncontrolled radio group. A slot
   child cannot read its group (component-model-v1 has no context), so the group renders one
-  `RadioOption` (`RadioOption.tsx`, the `Radio` look without a slot: codegen defers slot children
-  of an instance inside a list template) per `options` entry and owns the selection:
+  `RadioOption` (`RadioOption.tsx`, the `Radio` look without a slot: a handler inside a list template
+  cannot read the loop variable yet, #1196, so the option reports its index) per `options` entry and owns the selection:
   `defaultValue`, or `value` with `controlled`, plus `onChange(value: int)`. The value is the
   1-based option position (0 = none; a negative prop default is not a literal) because
   `callback<string>` is still proposed (#1091); a string-valued form waits on it. `RadioGroup` stays

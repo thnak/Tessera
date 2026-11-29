@@ -210,14 +210,84 @@ void test_rejected_nested_forms() {
                     "export type LayoutProps = { children: Children };\n"
                     "export function Nav({ children }: LayoutProps) {\n  return <Outlet />;\n}\n",
                 "TESSERA_SHIM_FORM");
-    expect_code("useOutletContext is still pending",
-                app("import { useOutletContext } from \"react-router-dom\";", "", "<View />"),
-                "TESSERA_SHIM_PENDING");
+}
+
+// Decision 11 (#1170): the layout's typed const is the provider value, the screen reads the context
+// the type names.
+std::string outlet_context_module(std::string_view layout_root, std::string_view screen_body) {
+    return std::string(
+               "import { Routes, Route, Outlet, useOutletContext } from \"react-router-dom\";\n"
+               "import { Children } from \"tessera\";\n"
+               "export type Row = { id: string; count: int };\n"
+               "export type LayoutProps = { children: Children };\n"
+               "export function Layout({ children }: LayoutProps) {\n"
+               "  const ctx: Row = { id: \"a\", count: 2 };\n  return ") +
+           std::string(layout_root) +
+           ";\n}\n"
+           "export function Screen() {\n" +
+           std::string(screen_body) +
+           "  return <Text>{row.id}</Text>;\n}\n"
+           "export function Nav() {\n  return <Routes><Route path=\"/o\" element={<Layout />}>"
+           "<Route index element={<Screen />} /></Route></Routes>;\n}\n";
+}
+
+void test_outlet_context_lowers_to_a_synthesized_context() {
+    const Lowered lowered(outlet_context_module("<View><Outlet context={ctx} /></View>",
+                                                "  const row = useOutletContext<Row>();\n"));
+    check(lowered.nav != nullptr, "an outlet context lowers");
+    if (lowered.nav == nullptr) {
+        return;
+    }
+    const ir::Component* layout = find_component(*lowered.result, "Layout");
+    const ir::Component* screen = find_component(*lowered.result, "Screen");
+    check(layout != nullptr && layout->root.children.size() == 1 &&
+              layout->root.children[0].provider == "OutletContext_Row" &&
+              layout->root.children[0].children.size() == 1 &&
+              layout->root.children[0].children[0].kind == ir::NodeKind::Slot,
+          "<Outlet context> is the provider around the children slot");
+    check(screen != nullptr && screen->environment.size() == 1 &&
+              screen->environment[0].provider == "context:OutletContext_Row" &&
+              screen->environment[0].type == "Row",
+          "useOutletContext<Row> is the consumer of the synthesized context");
+    const std::string json = ir::to_text(ir::to_json(*lowered.nav));
+    check(!json.empty(), "the app root lowers beside it");
+}
+
+void test_rejected_outlet_context_forms() {
+    const std::string read = "  const row = useOutletContext<Row>();\n";
+    expect_code("a context value that is not a typed const of the layout",
+                outlet_context_module("<View><Outlet context={children} /></View>", read),
+                "TESSERA_SHIM_FORM");
+    expect_code("a second prop on Outlet",
+                outlet_context_module("<View><Outlet context={ctx} id=\"x\" /></View>", read),
+                "TESSERA_SHIM_FORM");
+    expect_code(
+        "a destructured read",
+        outlet_context_module("<View><Outlet context={ctx} /></View>",
+                              "  const { id } = useOutletContext<Row>();\n  const row = { id };\n"),
+        "TESSERA_SHIM_FORM");
+    expect_code("a read without its type argument",
+                outlet_context_module("<View><Outlet context={ctx} /></View>",
+                                      "  const row = useOutletContext();\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a context type with no zero value",
+                std::string("import { useOutletContext } from \"react-router-dom\";\n"
+                            "export type Row = { tint: color };\n"
+                            "export function Screen() {\n  const row = useOutletContext<Row>();\n"
+                            "  return <Text>x</Text>;\n}\n"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a context type not declared in the file",
+                std::string("import { useOutletContext } from \"react-router-dom\";\n"
+                            "export function Screen() {\n  const row = useOutletContext<Row>();\n"
+                            "  return <Text>x</Text>;\n}\n"),
+                "TESSERA_SHIM_FORM");
 }
 
 } // namespace
 
 int main() {
+    test_outlet_context_lowers_to_a_synthesized_context();
+    test_rejected_outlet_context_forms();
     test_use_params_reads_a_keyed_observable_per_name();
     test_use_params_with_location();
     test_every_router_shim_shares_one_service_binding();
