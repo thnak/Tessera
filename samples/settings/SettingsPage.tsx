@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
 
-// The Settings starter template (issues #240 and #527, docs/design/component-library.md section 8,
-// stage 1). It is built only from public library components (Switch, Checkbox, RadioGroup, Radio,
-// ProgressBar, Details, TextField, Button) and the intrinsic View and Text, so the screen measures what a real
-// settings page needs today. What it had to fake with plain Views is the gap list in README.md.
-//
-// The page keeps the state; every control is the controlled contract the library documents. The
+// The Settings starter template (issues #240, #527 and #1063, docs/design/component-library.md
+// section 8, stage 1). It is built only from public library components (Card, Stack, Heading,
+// Divider, Spacer, Switch, Checkbox, RadioGroup, Radio, ProgressBar, Details, TextField, Button)
+// and the intrinsic Text, which stays intrinsic: a text run needs no wrapper (#1063). The page
+// keeps the state; every control is the controlled contract the library documents. The
 // host picks theme, density, text scale and direction, so the page holds no appearance logic.
 
 import { useState } from "tessera";
@@ -17,6 +16,11 @@ import { Radio } from "./Radio";
 import { ProgressBar } from "./ProgressBar";
 import { Details } from "./Details";
 import { TextField } from "./TextField";
+import { Card } from "./Card";
+import { Divider } from "./Divider";
+import { Heading } from "./Heading";
+import { Spacer } from "./Spacer";
+import { Stack } from "./Stack";
 
 export function SettingsPage() {
   const [email, setEmail] = useState<boolean>(true);
@@ -29,27 +33,29 @@ export function SettingsPage() {
   const [saves, setSaves] = useState<int>(0);
   return (
     <View className="s-page">
-      <View className="s-card">
-        <View className="s-head">
-          <Text className="s-title">Settings</Text>
-          <Text className="s-sub">Changes apply when you save.</Text>
-        </View>
+      <Card>
+        <Stack gap="md">
+          <Stack gap="sm">
+            <Heading level={1}>Settings</Heading>
+            <Text className="s-note">Changes apply when you save.</Text>
+          </Stack>
 
-        <View className="s-section">
-          <Text className="s-heading">Profile</Text>
-          <TextField
-            label="Display name"
-            defaultValue="Ada Lovelace"
-            helper="Shown to other people."
-            onChange={() => setEdits(edits + 1)}
-          />
-        </View>
+          <Divider />
 
-        <View className="s-rule" />
+          <Stack>
+            <Heading>Profile</Heading>
+            <TextField
+              label="Display name"
+              defaultValue="Ada Lovelace"
+              helper="Shown to other people."
+              onChange={() => setEdits(edits + 1)}
+            />
+          </Stack>
 
-        <View className="s-section">
-          <Text className="s-heading">Notifications</Text>
-          <View className="s-row">
+          <Divider />
+
+          <Stack>
+            <Heading>Notifications</Heading>
             <Switch
               label="Email notifications"
               controlled={true}
@@ -61,8 +67,6 @@ export function SettingsPage() {
             >
               <Text>Email notifications</Text>
             </Switch>
-          </View>
-          <View className="s-row">
             <Switch
               label="Push notifications"
               controlled={true}
@@ -74,8 +78,6 @@ export function SettingsPage() {
             >
               <Text>Push notifications</Text>
             </Switch>
-          </View>
-          <View className="s-row">
             <Checkbox
               label="Weekly digest"
               controlled={true}
@@ -87,36 +89,34 @@ export function SettingsPage() {
             >
               <Text>Weekly digest</Text>
             </Checkbox>
-          </View>
-        </View>
+          </Stack>
 
-        <View className="s-rule" />
+          <Divider />
 
-        <View className="s-section">
-          <Text className="s-heading">Appearance</Text>
-          <RadioGroup label="Density">
-            <Radio
-              label="Comfortable"
-              selected={density === 0}
-              onSelect={() => {
-                setDensity(0);
-                setEdits(edits + 1);
-              }}
-            >
-              <Text>Comfortable</Text>
-            </Radio>
-            <Radio
-              label="Compact"
-              selected={density === 1}
-              onSelect={() => {
-                setDensity(1);
-                setEdits(edits + 1);
-              }}
-            >
-              <Text>Compact</Text>
-            </Radio>
-          </RadioGroup>
-          <View className="s-row">
+          <Stack>
+            <Heading>Appearance</Heading>
+            <RadioGroup label="Density">
+              <Radio
+                label="Comfortable"
+                selected={density === 0}
+                onSelect={() => {
+                  setDensity(0);
+                  setEdits(edits + 1);
+                }}
+              >
+                <Text>Comfortable</Text>
+              </Radio>
+              <Radio
+                label="Compact"
+                selected={density === 1}
+                onSelect={() => {
+                  setDensity(1);
+                  setEdits(edits + 1);
+                }}
+              >
+                <Text>Compact</Text>
+              </Radio>
+            </RadioGroup>
             <Switch
               label="Reduce motion"
               controlled={true}
@@ -128,21 +128,19 @@ export function SettingsPage() {
             >
               <Text>Reduce motion</Text>
             </Switch>
-          </View>
-        </View>
+          </Stack>
 
-        <View className="s-rule" />
+          <Divider />
 
-        <View className="s-section">
-          <Text className="s-heading">Storage</Text>
-          <ProgressBar label="Storage used" value={62} max={100} />
-          <Text className="s-note">6.2 GB of 10 GB used</Text>
-        </View>
+          <Stack>
+            <Heading>Storage</Heading>
+            <ProgressBar label="Storage used" value={62} max={100} />
+            <Text className="s-note">6.2 GB of 10 GB used</Text>
+          </Stack>
 
-        <View className="s-rule" />
+          <Divider />
 
-        <Details summary="Advanced">
-          <View className="s-row">
+          <Details summary="Advanced">
             <Checkbox
               label="Share diagnostics"
               controlled={true}
@@ -154,19 +152,19 @@ export function SettingsPage() {
             >
               <Text>Share anonymous diagnostics</Text>
             </Checkbox>
-          </View>
-        </Details>
+          </Details>
 
-        <View className="s-foot">
-          <Text className="s-note">
-            {edits === saves ? "All changes saved" : "Unsaved changes"}
-          </Text>
-          <View className="s-spacer" />
-          <Button label="Save" variant="primary" onPress={() => setSaves(edits)}>
-            <Text>Save</Text>
-          </Button>
-        </View>
-      </View>
+          <Stack direction="row" align="center">
+            <Text className="s-note">
+              {edits === saves ? "All changes saved" : "Unsaved changes"}
+            </Text>
+            <Spacer />
+            <Button label="Save" variant="primary" onPress={() => setSaves(edits)}>
+              <Text>Save</Text>
+            </Button>
+          </Stack>
+        </Stack>
+      </Card>
     </View>
   );
 }
