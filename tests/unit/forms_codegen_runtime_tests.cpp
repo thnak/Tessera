@@ -126,7 +126,7 @@ void test_the_form_builds_through_the_controller() {
         return;
     }
     check_eq(view->class_name(), "form", "the library Form rendered its container");
-    check(view->children().size() == 2, "both Fields ride the Form's Children slot");
+    check(view->children().size() == 4, "both Fields and the two buttons ride the Children slot");
 
     check_eq(paint_text(*field_part(root, 0, 0)), "Email", "the email label reached the Field");
     check_eq(paint_text(*field_part(root, 1, 0)), "Age", "the age label reached the Field");
@@ -219,6 +219,69 @@ void test_submit_focuses_and_reports_the_first_invalid_field() {
     check(submitted, "a successful submit invoked the onSubmit callback prop");
     check(page.form_controller_2_report_.empty(), "a successful submit clears the report");
     check_eq(paint_text(*field_part(root, 0, 2)), "", "a valid field shows no error");
+}
+
+void click(ui::Node& node) {
+    ui::Event event;
+    event.type = ui::EventType::Click;
+    check(ui::dispatch_event_to(node, event), "the generated Click binding dispatched");
+}
+
+// #1134: `<button type="submit">` clicks the owning Form's submit path (report, focus, callback)
+// and `type="reset"` restores the seeded values and hides the issues again.
+void test_submit_and_reset_buttons_drive_the_controller() {
+    demo::FormPage page;
+    ui::Node root(7000);
+    page.build(root);
+    ui::FocusManager focus;
+    focus.set_root(root);
+    page.set_form_focus(&focus);
+    ui::Node* view = form_view(root);
+    check(view != nullptr && view->children().size() == 4, "the form built its buttons");
+    if (view == nullptr || view->children().size() != 4) {
+        return;
+    }
+    ui::Node& submit = *view->children()[2];
+    ui::Node& reset = *view->children()[3];
+    ui::Node* email_widget = field_widget(root, 0);
+    check_eq(submit.element_kind(), "Button", "the submit control is a Button");
+    bool submitted = false;
+    page.child_2().prop_onSubmit_ = [&submitted]() { submitted = true; };
+
+    click(submit);
+    check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Invalid,
+          "the submit button submitted an untouched form");
+    check_eq(page.form_controller_2_report_, "email", "the submit button reported the first field");
+    check(email_widget != nullptr && focus.focused() == email_widget,
+          "the submit button focused the first invalid widget");
+    check(!submitted, "an invalid submit does not run onSubmit");
+    check_eq(paint_text(*field_part(root, 0, 2)), "Required", "the error surfaced");
+
+    check(email_widget != nullptr, "the email widget exists");
+    if (email_widget == nullptr) {
+        return;
+    }
+    dispatch_text(*email_widget, "ada@example.com");
+    page.form_2().touch(page.form_controller_2_id_email_);
+    page.form_2().touch(page.form_controller_2_id_age_);
+    click(submit);
+    check(page.form_controller_2_last_submit_.status == forms::SubmitStatus::Ok,
+          "the settled form submitted through the button");
+    check(submitted, "the submit button ran onSubmit");
+
+    click(reset);
+    const forms::FieldState* email = page.form_2().field("email");
+    const forms::FieldState* age = page.form_2().field("age");
+    check(email != nullptr && age != nullptr, "the controller kept its fields across a reset");
+    if (email == nullptr || age == nullptr) {
+        return;
+    }
+    check_eq(email->value.text, "", "reset restored the email seed");
+    check_eq(age->value.text, "0", "reset restored the age seed from `initial`");
+    check(!email->dirty && !email->touched, "reset cleared touched/dirty");
+    check_eq(paint_text(*field_part(root, 0, 1)), "", "the Field value repainted after reset");
+    check_eq(paint_text(*field_part(root, 0, 2)), "", "the surfaced error is hidden after reset");
+    check(page.form_controller_2_report_.empty(), "reset clears the submit report");
 }
 
 runtime::Task<bool> not_taken(runtime::TaskContext, const forms::FormValue& value) {
@@ -316,6 +379,7 @@ int main() {
     test_an_edit_routes_into_the_controller();
     test_submit_focuses_and_reports_the_first_invalid_field();
     test_async_validation_stays_on_the_completion_queue();
+    test_submit_and_reset_buttons_drive_the_controller();
     test_the_standalone_field_still_uses_explicit_props();
     test_the_build_is_deterministic();
     if (failures != 0) {

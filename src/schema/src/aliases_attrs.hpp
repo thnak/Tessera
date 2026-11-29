@@ -20,12 +20,14 @@ template<typename Row, std::size_t N> constexpr std::span<const Row> rows(const 
 
 inline constexpr AliasValue kButtonTypeValues[] = {
     {"button", "", false, ""},
-    {"submit", "", true, "V1 has no form element; use `onClick`"},
-    {"reset", "", true, "V1 has no form element; use `onClick`"},
+    // submit/reset lower to the `form::submit`/`form::reset` click action of the enclosing
+    // `form` (#1134); a button outside a form is a codegen error.
+    {"submit", "form::submit", false, ""},
+    {"reset", "form::reset", false, ""},
 };
 
 inline constexpr AliasAttr kButtonAttrs[] = {
-    {"type", AliasAttrKind::ValueMap, "", "V1 has no form element; use `onClick`",
+    {"type", AliasAttrKind::ValueMap, "", "use `type=\"button\"`, `\"submit\"` or `\"reset\"`",
      rows(kButtonTypeValues), "must be a string literal"},
 };
 

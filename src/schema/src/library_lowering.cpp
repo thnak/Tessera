@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 
 // Tags that lower onto library components (docs/specs/jsx-intrinsics-v1/html-aliases.md section
-// 3.8, issue #1041): `input type="checkbox"|"radio"|"range"`, `progress`, `meter` and
-// `details`. The alias table keeps the intrinsic carrier of each tag for the typings; this table
-// is what the lowering reads to resolve the element to the imported component and to rewrite its
-// attributes (`checked` -> `selected`, `onChange` -> `onToggle`, `aria-label` -> `label`).
+// 3.8, issue #1041): `input type="checkbox"|"radio"|"range"`, `progress`, `meter`,
+// `details` and `form` (#1134). The alias table keeps the intrinsic carrier of each tag for the
+// typings; this table is what the lowering reads to resolve the element to the imported component
+// and to rewrite its attributes (`checked` -> `selected`, `onChange` -> `onToggle`, `aria-label` ->
+// `label`).
 
 #include "tables.hpp"
 
@@ -79,6 +80,16 @@ constexpr LibraryAttr kDetailsAttrs[] = {
     {"onToggle", "", "", "the open state is internal to the library `Details`"},
 };
 
+// `<form>` (#1134): the controller lives in the component that owns the instance, so only the
+// payload-free `onSubmit` maps; the HTML submission attributes have no V1 meaning.
+constexpr LibraryAttr kFormAttrs[] = {
+    {"onSubmit", "onSubmit", "() => void", ""},
+    {"action", "", "", "a submit runs `onSubmit`; there is no request target"},
+    {"method", "", "", "a submit runs `onSubmit`; there is no request method"},
+    {"noValidate", "", "", "the controller always validates on submit"},
+    {"name", "", "", "a form has no name in V1"},
+};
+
 #undef TESSERA_INPUT_COMMON_REJECTS
 #undef TESSERA_INPUT_FORM_REJECTS
 
@@ -89,6 +100,7 @@ constexpr LibraryLowering kLowerings[] = {
     {"progress", "", "ProgressBar", "tessera-ui/ProgressBar", rows(kProgressAttrs)},
     {"meter", "", "Meter", "tessera-ui/Meter", rows(kMeterAttrs)},
     {"details", "", "Details", "tessera-ui/Details", rows(kDetailsAttrs)},
+    {"form", "", "Form", "tessera-ui/Form", rows(kFormAttrs)},
 };
 
 } // namespace

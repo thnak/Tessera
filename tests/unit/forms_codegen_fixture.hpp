@@ -7,7 +7,8 @@
 // - `FieldPage`: one standalone `Field` with an explicit controlled value and an `onValidate`
 //   callback, the pre-`Form` usage (task-90 coverage).
 // - `FormPage`: the library `Form` with `initial`/`validate`/`onSubmit`, two Fields inside its
-//   slot and their TextInputs, the generated form-state binding (task-103).
+//   slot and their TextInputs, a submit and a reset Button, the generated form-state binding
+//   (task-103, #1134).
 //
 // The goldens are generated from this IR by `forms_codegen_tests --write`.
 
@@ -169,8 +170,19 @@ inline ir::Component make_form_page() {
     age.props.emplace("label", text("Age"));
     age.children.push_back(text_input("node::6", "506", span(170, 20, 9, 7, 20)));
 
+    // #1134: `<button type="submit">` / `type="reset"` in the Form's slot, after the Fields so the
+    // Field child indexes of the older tests stay put.
+    ir::Node submit = node_of(ir::NodeKind::Button, "node::7", "507", span(300, 40, 11, 7, 40));
+    submit.props.emplace("label", text("Save"));
+    submit.events.emplace("onClick", "form::submit");
+    ir::Node reset = node_of(ir::NodeKind::Button, "node::8", "508", span(350, 40, 12, 7, 40));
+    reset.props.emplace("label", text("Reset"));
+    reset.events.emplace("onClick", "form::reset");
+
     form.children.push_back(std::move(email));
     form.children.push_back(std::move(age));
+    form.children.push_back(std::move(submit));
+    form.children.push_back(std::move(reset));
     page.root.children.push_back(std::move(form));
     return page;
 }

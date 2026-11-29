@@ -46,7 +46,11 @@ constexpr std::string_view kLibrary =
     "export type DetailsProps = { summary: string; defaultOpen?: boolean; children: Children "
     "};\n"
     "export function Details({ summary, defaultOpen = false, children }: DetailsProps) {\n"
-    "  return <View aria-label={summary}>{children}</View>; }\n";
+    "  return <View aria-label={summary}>{children}</View>; }\n"
+    "export type FormProps = { initial?: string[]; validate: () => void; onSubmit: () => void;\n"
+    "  children: Children };\n"
+    "export function Form({ initial = [], validate, onSubmit, children }: FormProps) {\n"
+    "  return <View className=\"form\">{children}</View>; }\n";
 
 struct Lowered {
     Project project;
@@ -197,6 +201,51 @@ void test_details() {
     check(node.children.size() == 1, "the summary is not slot content");
 }
 
+// #1134: `<form>` is the library Form; its `onSubmit` is the callback prop and a `type="submit"` /
+// `"reset"` button carries the `form::` click action instead of an `onClick` handler.
+void test_form_and_submit_reset_buttons() {
+    const auto page = lower_page(
+        "import { Form } from \"./lib\";",
+        "<form onSubmit={() => setOn(true)} className=\"f\"><button type=\"submit\">Go</button>"
+        "<button type=\"reset\">Clear</button><button type=\"button\">Plain</button></form>");
+    check(page->result.has_value(), "a form lowers: " + first_message(page->result));
+    if (page->root == nullptr || page->root->children.size() != 1) {
+        return;
+    }
+    const ir::Node& form = page->root->children[0];
+    check_eq(form.component, "comp::Form", "the form is the imported Form");
+    check(form.events.count("onSubmit") == 1, "onSubmit is the callback prop");
+    check(form.props.count("className") == 1, "className is kept");
+    if (form.children.size() != 3) {
+        check(false, "the three buttons are the form's slot content");
+        return;
+    }
+    check_eq(form.children[0].events.at("onClick"), "form::submit", "type=submit clicks the form");
+    check_eq(form.children[1].events.at("onClick"), "form::reset", "type=reset resets the form");
+    check(form.children[2].events.empty(), "type=button binds nothing");
+    for (const ir::Node& button : form.children) {
+        check(button.props.count("type") == 0, "type is not a Button prop");
+    }
+}
+
+void test_form_diagnostics() {
+    const auto unimported = lower_page("", "<form onSubmit={() => setOn(true)}></form>");
+    check_eq(first_code(unimported->result), "TESSERA_IR_UNRESOLVED", "the Form import is named");
+    const auto action = lower_page("import { Form } from \"./lib\";",
+                                   "<form action=\"/x\" onSubmit={() => setOn(true)}></form>");
+    check_eq(first_code(action->result), "TESSERA_JSX_SUBSET_HTML_ATTR", "action is rejected");
+    const auto both =
+        lower_page("", "<button type=\"submit\" onClick={() => setOn(true)}>Go</button>");
+    check_eq(first_code(both->result), "TESSERA_IR_UNSUPPORTED", "submit and onClick conflict");
+    const auto reversed =
+        lower_page("", "<button onClick={() => setOn(true)} type=\"reset\">Go</button>");
+    check_eq(first_code(reversed->result), "TESSERA_IR_UNSUPPORTED", "the order does not matter");
+    const auto unknown = lower_page("", "<button type=\"link\">Go</button>");
+    check_eq(first_code(unknown->result), "TESSERA_JSX_SUBSET_HTML_ATTR", "an unknown type");
+    const auto dynamic = lower_page("", "<button type={on ? \"submit\" : \"button\"}>Go</button>");
+    check_eq(first_code(dynamic->result), "TESSERA_JSX_SUBSET_HTML_ATTR", "type is a literal");
+}
+
 void test_text_input_is_unchanged() {
     const auto page = lower_page(kAllImports, "<input placeholder=\"Name\" />");
     check(page->result.has_value(), "a text input still lowers: " + first_message(page->result));
@@ -256,5 +305,7 @@ int main() {
     test_missing_import_is_named();
     test_rejected_attributes();
     test_details_shape();
+    test_form_and_submit_reset_buttons();
+    test_form_diagnostics();
     return finish("lowering tag controls tests");
 }

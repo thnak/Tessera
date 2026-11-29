@@ -341,9 +341,18 @@ void NodeWalker::check_events(const Node& node) {
                                "event `" + name + "` names unknown handler `" + target + "`",
                                node.source);
             }
+        } else if (target == "form::submit" || target == "form::reset") {
+            // #1134: the click action of `<button type="submit"|"reset">`; codegen binds it to the
+            // controller of the enclosing Form instance.
+            if (node.kind != NodeKind::Button || name != "onClick") {
+                context.report("TESSERA_IR_MALFORMED",
+                               "`" + target + "` is the `onClick` action of a Button only",
+                               node.source);
+            }
         } else {
             context.report("TESSERA_IR_MALFORMED",
-                           "event `" + name + "` must name a bind:: or handler:: id", node.source);
+                           "event `" + name + "` must name a bind::, handler:: or form:: action",
+                           node.source);
         }
     }
 }
