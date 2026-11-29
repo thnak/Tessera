@@ -42,7 +42,7 @@ export function Checkbox({
     >
       <View className="tchk-box">
         {checked && !indeterminate && (
-          <View className="tchk-mark"><Icon name="tabler:check" size="sm" /></View>
+          <View className="tchk-mark"><Icon name="tabler:check" size="md" /></View>
         )}
         {indeterminate && <View className="tchk-bar"></View>}
       </View>
