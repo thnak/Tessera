@@ -213,7 +213,7 @@ void TableEngine::add_group(const LayoutInput& input, Kind kind) {
 }
 
 void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
-    hidden_.push_back({&input, true});
+    hidden_.push_back({&input, true, static_cast<int>(column_specs_.size())});
     const auto spec_of = [this](const LayoutInput& source) {
         ColumnSpec spec;
         if (const std::string* value = source.style.find("width"); value != nullptr) {
@@ -226,24 +226,49 @@ void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
         }
         return spec;
     };
+    const auto own_border = [this](ColumnSpec spec, const LayoutInput& source) {
+        for (int side = 0; collapse_ && side < 4; ++side) {
+            spec.border[side] = table_border_px(source.style, side, viewport_);
+        }
+        return spec;
+    };
     const auto push = [this](const ColumnSpec& spec, int span) {
         for (int i = 0; i < std::clamp(span, 1, kMaxSpan); ++i) {
             column_specs_.push_back(spec);
         }
     };
     if (kind == Kind::Column) {
-        push(spec_of(input), input.col_span);
+        push(own_border(spec_of(input), input), input.col_span);
         return;
     }
+    const std::size_t first = column_specs_.size();
     bool has_column = false;
     for (const LayoutInput& child : input.children) {
         if (classify(child) == Kind::Column) {
             has_column = true;
-            push(spec_of(child), child.col_span);
+            push(own_border(spec_of(child), child), child.col_span);
         }
     }
     if (!has_column) {
         push(spec_of(input), input.col_span);
+    }
+    // A column group's top and bottom borders reach every column it holds, its left and right ones
+    // only the outermost (physical) columns.
+    const std::size_t last = column_specs_.size();
+    for (int side = 0; collapse_ && last > first && side < 4; ++side) {
+        const float width = table_border_px(input.style, side, viewport_);
+        if (width <= 0.0f) {
+            continue;
+        }
+        if (side == 1 || side == 3) {
+            for (std::size_t c = first; c < last; ++c) {
+                column_specs_[c].border[side] = std::max(column_specs_[c].border[side], width);
+            }
+        } else {
+            const bool at_first = (side == 0) != rtl_;
+            ColumnSpec& edge = column_specs_[at_first ? first : last - 1];
+            edge.border[side] = std::max(edge.border[side], width);
+        }
     }
 }
 

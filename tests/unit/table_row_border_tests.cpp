@@ -115,8 +115,70 @@ bool row_border_pushes_cells() {
     return expect(box_is(flat, 211, 0, 0, 40, 20), "equal border does not push");
 }
 
+LayoutInput bordered_cell(std::uint64_t id) {
+    return node(id, {{"display", "table-cell"},
+                     {"box-sizing", "border-box"},
+                     {"width", "40px"},
+                     {"height", "20px"},
+                     {"border-left-width", "1px"},
+                     {"border-left-style", "solid"},
+                     {"border-right-width", "1px"},
+                     {"border-right-style", "solid"}});
+}
+
+LayoutInput two_cell_table(std::uint64_t id, const char* collapse, LayoutInput columns) {
+    LayoutInput table = node(id, {{"display", "table"}, {"border-collapse", collapse}});
+    table.children.push_back(std::move(columns));
+    table.children.push_back(
+        node(id + 1, {{"display", "table-row"}}, {bordered_cell(id + 2), bordered_cell(id + 3)}));
+    return table;
+}
+
+bool column_border_pushes_cells() {
+    // A `col` border wider than its cells' pushes them in, and the col answers with the column's
+    // box (collapse model only) so paint can resolve its border (#1093).
+    LayoutInput column = node(305, {{"display", "table-column"},
+                                    {"border-left-width", "4px"},
+                                    {"border-left-style", "solid"}});
+    const LayoutResult one = run(wrap(two_cell_table(
+        300, "collapse", node(310, {{"display", "table-column-group"}}, {std::move(column)}))));
+    if (!expect(box_is(one, 300, 0, 0, 82, 20), "table grows by the column border") ||
+        !expect(box_is(one, 302, 3, 0, 40, 20), "cell inset by col border minus its own") ||
+        !expect(box_is(one, 303, 42, 0, 40, 20), "the other column is untouched") ||
+        !expect(box_is(one, 305, 0, 0, 43, 20), "col box is its column") ||
+        !expect(box_is(one, 310, 0, 0, 43, 20), "colgroup box is its columns")) {
+        return false;
+    }
+    // A column group's right border sits on its last column only.
+    std::vector<LayoutInput> pair;
+    pair.push_back(node(325, {{"display", "table-column"}}));
+    pair.push_back(node(326, {{"display", "table-column"}}));
+    const LayoutResult group = run(wrap(two_cell_table(320, "collapse",
+                                                       node(330,
+                                                            {{"display", "table-column-group"},
+                                                             {"border-right-width", "5px"},
+                                                             {"border-right-style", "solid"}},
+                                                            std::move(pair)))));
+    if (!expect(box_is(group, 322, 0, 0, 40, 20), "first column not pushed") ||
+        !expect(box_is(group, 323, 39, 0, 40, 20), "last column pushed by 4") ||
+        !expect(box_is(group, 325, 0, 0, 40, 20), "first col box") ||
+        !expect(box_is(group, 326, 39, 0, 44, 20), "last col box") ||
+        !expect(box_is(group, 330, 0, 0, 83, 20), "group spans both columns")) {
+        return false;
+    }
+    // The separate model gives columns no box and no push.
+    const LayoutResult separate =
+        run(wrap(two_cell_table(340, "separate",
+                                node(350, {{"display", "table-column-group"}},
+                                     {node(351, {{"display", "table-column"},
+                                                 {"border-left-width", "4px"},
+                                                 {"border-left-style", "solid"}})}))));
+    return expect(box_is(separate, 351, 0, 0, 0, 0), "separate col stays a zero box") &&
+           expect(box_is(separate, 342, 0, 0, 40, 20), "separate model does not push");
+}
+
 } // namespace
 
 int main() {
-    return row_border_pushes_cells() ? 0 : 1;
+    return row_border_pushes_cells() && column_border_pushes_cells() ? 0 : 1;
 }
