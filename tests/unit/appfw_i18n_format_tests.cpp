@@ -146,10 +146,10 @@ void parse_errors() {
     expect(parse_error("{name") == MessageErrorCode::UnbalancedBrace, "unterminated argument");
     expect(parse_error("a } b") == MessageErrorCode::UnbalancedBrace, "stray close brace");
     expect(parse_error("{}") == MessageErrorCode::ExpectedArgumentName, "empty argument");
-    expect(parse_error("{n, date}") == MessageErrorCode::UnknownArgumentType,
-           "date needs the ICU data pack and is rejected");
-    expect(parse_error("{n, number, percent}") == MessageErrorCode::UnknownArgumentType,
-           "number styles are rejected, not ignored");
+    expect(parse_error("{n, duration}") == MessageErrorCode::UnknownArgumentType,
+           "an unsupported argument type is rejected");
+    expect(parse_error("{n, number, bogus}") == MessageErrorCode::UnknownArgumentType,
+           "unknown number styles are rejected, not ignored");
     expect(parse_error("{n, plural, one {a}}") == MessageErrorCode::MissingOtherBranch,
            "plural needs other");
     expect(parse_error("{g, select, a {x}}") == MessageErrorCode::MissingOtherBranch,

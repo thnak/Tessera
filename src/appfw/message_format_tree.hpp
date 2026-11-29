@@ -5,6 +5,7 @@
 
 #pragma once
 
+#include "message_format_locale.hpp"
 #include "tessera/appfw/message_format.hpp"
 
 #include <cstdint>
@@ -13,7 +14,7 @@
 
 namespace tessera::appfw::message_format_detail {
 
-enum class NodeKind : std::uint8_t { Text, Argument, Number, Plural, Select, Pound };
+enum class NodeKind : std::uint8_t { Text, Argument, Number, Plural, Select, Pound, DateTime };
 
 struct Branch;
 
@@ -23,6 +24,8 @@ struct Node {
     bool ordinal = false;
     double offset = 0.0;
     std::vector<Branch> branches;
+    NumberStyle number;     // Number
+    DateTimeStyle datetime; // DateTime
 };
 
 struct Branch {

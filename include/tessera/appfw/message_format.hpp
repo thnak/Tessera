@@ -10,10 +10,12 @@
 // every machine.
 //
 // Subset, stated because "ICU MessageFormat" is larger than this: simple arguments `{name}`,
-// `{n, number}` (locale-independent digits, no grouping), `plural` with `=N` exact matches,
-// `offset:N`, CLDR category keywords and `#`, `selectordinal`, `select`, nesting, and ICU's default
-// apostrophe mode (`'{'` and `''`). Date/time/currency skeletons and locale grouping need the ICU
-// data pack (docs/design/icu-data.md) and are rejected at parse time rather than shown verbatim.
+// `{n, number[, style]}` and `{t, date|time[, style]}` (locale grouping, percent, currency and
+// date/time styles from compiled CLDR subset tables, section 8 of the design note), `plural` with
+// `=N` exact matches, `offset:N`, CLDR category keywords and `#`, `selectordinal`, `select`,
+// nesting, and ICU's default apostrophe mode (`'{'` and `''`). Styles outside the tables (patterns,
+// date skeletons, units) need the ICU data pack (docs/design/icu-data.md) and are rejected at parse
+// time rather than shown verbatim.
 
 #pragma once
 

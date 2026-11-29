@@ -61,7 +61,7 @@ private:
 
     static void add_text(std::vector<Node>& nodes, char c) {
         if (nodes.empty() || nodes.back().kind != NodeKind::Text) {
-            nodes.push_back(Node{NodeKind::Text, {}, false, 0.0, {}});
+            nodes.push_back(Node{NodeKind::Text, {}, false, 0.0, {}, {}, {}});
         }
         nodes.back().text.push_back(c);
     }
@@ -87,7 +87,7 @@ private:
                 return set_error(MessageErrorCode::UnbalancedBrace);
             } else if (c == '#' && in_plural) {
                 ++pos_;
-                nodes.push_back(Node{NodeKind::Pound, {}, false, 0.0, {}});
+                nodes.push_back(Node{NodeKind::Pound, {}, false, 0.0, {}, {}, {}});
             } else {
                 add_text(nodes, c);
                 ++pos_;
@@ -154,7 +154,7 @@ private:
         }
         if (in_[pos_] == '}') {
             ++pos_;
-            nodes.push_back(Node{NodeKind::Argument, std::string(name), false, 0.0, {}});
+            nodes.push_back(Node{NodeKind::Argument, std::string(name), false, 0.0, {}, {}, {}});
             return true;
         }
         if (in_[pos_] != ',') {
@@ -166,15 +166,8 @@ private:
         skip_space();
         Node node;
         node.text = std::string(name);
-        if (type == "number") {
-            node.kind = NodeKind::Number;
-            if (at_end() || in_[pos_] != '}') {
-                // `{n, number, <style>}` needs locale data; reject instead of ignoring the style.
-                return set_error(MessageErrorCode::UnknownArgumentType, "number style");
-            }
-            ++pos_;
-            nodes.push_back(std::move(node));
-            return true;
+        if (type == "number" || type == "date" || type == "time") {
+            return formatted_argument(nodes, node, type);
         }
         if (type != "plural" && type != "selectordinal" && type != "select") {
             return set_error(MessageErrorCode::UnknownArgumentType, std::string(type));
@@ -188,6 +181,41 @@ private:
         if (!branches(node, depth, node.kind == NodeKind::Plural || in_plural)) {
             return false;
         }
+        nodes.push_back(std::move(node));
+        return true;
+    }
+
+    // `{n, number}`, `{n, number, style}`, `{t, date, style}`, `{t, time, style}`. An unknown style
+    // is an error, never ignored.
+    bool formatted_argument(std::vector<Node>& nodes, Node& node, std::string_view type) {
+        std::string_view style;
+        bool has_style = false;
+        if (!at_end() && in_[pos_] == ',') {
+            ++pos_;
+            const std::size_t start = pos_;
+            while (!at_end() && in_[pos_] != '}' && in_[pos_] != '{') {
+                ++pos_;
+            }
+            style = in_.substr(start, pos_ - start);
+            has_style = true;
+        }
+        if (at_end() || in_[pos_] != '}') {
+            return set_error(MessageErrorCode::UnbalancedBrace);
+        }
+        if (type == "number") {
+            node.kind = NodeKind::Number;
+            if (has_style && !parse_number_style(style, node.number)) {
+                return set_error(MessageErrorCode::UnknownArgumentType, "number style");
+            }
+        } else {
+            node.kind = NodeKind::DateTime;
+            node.datetime.time = type == "time";
+            if (has_style && !parse_date_length(style, node.datetime.length)) {
+                return set_error(MessageErrorCode::UnknownArgumentType,
+                                 std::string(type) + " style");
+            }
+        }
+        ++pos_;
         nodes.push_back(std::move(node));
         return true;
     }

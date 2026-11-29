@@ -82,6 +82,8 @@ add_library(tessera_appfw_i18n STATIC
     i18n_text.cpp
     message_format.cpp
     message_format_apply.cpp
+    message_format_datetime.cpp
+    message_format_number.cpp
     plural_rules.cpp)
 
 target_include_directories(tessera_appfw_i18n PUBLIC
@@ -493,7 +495,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_service_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_relayout_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_layout_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_format_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_format_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_data_tests.cpp)
     target_include_directories(appfw_i18n_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_i18n_tests PRIVATE tessera_appfw_i18n tessera_layout)

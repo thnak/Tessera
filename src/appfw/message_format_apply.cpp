@@ -76,6 +76,7 @@ struct Formatter {
                 break;
             case NodeKind::Argument:
             case NodeKind::Number:
+            case NodeKind::DateTime:
                 if (!simple(node)) {
                     return false;
                 }
@@ -101,10 +102,20 @@ struct Formatter {
             return fail(MessageErrorCode::MissingArgument, node.text);
         }
         if (const auto* text = std::get_if<std::string_view>(value)) {
-            if (node.kind == NodeKind::Number) {
+            if (node.kind != NodeKind::Argument) {
                 return fail(MessageErrorCode::ArgumentTypeMismatch, node.text);
             }
             out += *text;
+            return true;
+        }
+        if (node.kind == NodeKind::Number) {
+            out += format_number(node.number, locale, as_number(*value));
+            return true;
+        }
+        if (node.kind == NodeKind::DateTime) {
+            if (!format_date_time(node.datetime, locale, as_number(*value), out)) {
+                return fail(MessageErrorCode::ArgumentTypeMismatch, node.text);
+            }
             return true;
         }
         out += number_text(as_number(*value));
