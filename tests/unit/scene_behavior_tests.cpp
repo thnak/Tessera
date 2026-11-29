@@ -234,6 +234,37 @@ void test_output_reaches_the_tree() {
     expect(painted(*session, "Away"), "leaving the target paints the default again");
 }
 
+// A held press survives the rebuild its own output triggers, so the tree paints it while down.
+void test_held_press_paints_in_the_tree() {
+    const cli::PreparedScene scene = cli::prepare_scene(kPressFeedback, options_for("ui/Press.tsx"));
+    if (!scene.error.empty()) {
+        expect(false, "the press component prepares: " + scene.error);
+        return;
+    }
+    const auto session = session_for(scene);
+    if (!session || session->behavior_count() != 1) {
+        return;
+    }
+    const ui::Node* target = session->find_by_automation_id(7);
+    if (target == nullptr) {
+        expect(false, "no node with automation id 7");
+        return;
+    }
+    const ui::rhi::Rect bounds = target->world_bounds();
+    cli::PreviewInput down;
+    down.kind = cli::PreviewInput::Kind::PointerDown;
+    down.x = bounds.x + bounds.width * 0.5f;
+    down.y = bounds.y + bounds.height * 0.5f;
+    session->dispatch(down);
+    expect(painted(*session, "Pressed"), "the tree paints press.pressed while the pointer is down");
+    expect(session->router().active() != nullptr, "the rebuild kept the press active");
+    cli::PreviewInput up = down;
+    up.kind = cli::PreviewInput::Kind::PointerUp;
+    session->dispatch(up);
+    expect(painted(*session, "Idle"), "releasing the pointer paints the default again");
+    expect(session->router().active() == nullptr, "no press is left active after the release");
+}
+
 // A component with no behavior hook produces no behavior, which is what keeps every existing
 // preview unchanged.
 void test_no_behavior_means_no_instance() {
@@ -259,6 +290,7 @@ void test_no_behavior_means_no_instance() {
 int main() {
     test_behavior_attaches();
     test_press_reaches_the_behavior();
+    test_held_press_paints_in_the_tree();
     test_no_behavior_means_no_instance();
     test_output_reaches_the_tree();
     if (g_failures != 0) {
