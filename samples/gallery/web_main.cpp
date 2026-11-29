@@ -27,20 +27,57 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 
 namespace {
 
 using namespace tessera;
+
+// The page's scene plus the behavior binding the web driver needs (issue #1200): a library Button
+// or a `useHotkeys` callback is inert until the page is attached to the driver's input router.
+class WebScene : public gallery::AnyScene {
+public:
+    // The binding detaches the page when the returned handle dies; keep it shorter-lived than the
+    // scene.
+    [[nodiscard]] virtual std::shared_ptr<void> bind(app::WebAppDriver& driver) = 0;
+};
+
+template<typename Page> class WebPageScene final : public WebScene {
+public:
+    [[nodiscard]] ui::Node& root() override {
+        return scene_.root;
+    }
+    [[nodiscard]] ui::UpdateScheduler& scheduler() override {
+        return scene_.scheduler;
+    }
+    [[nodiscard]] std::shared_ptr<void> bind(app::WebAppDriver& driver) override {
+        return std::make_shared<app::HostBehaviorBinding<Page, app::WebAppDriver>>(driver,
+                                                                                   scene_.page);
+    }
+
+private:
+    gallery::Scene<Page> scene_;
+};
+
+std::unique_ptr<WebScene> make_web_scene(std::string_view name) {
+    std::unique_ptr<WebScene> scene;
+    (void)gallery::visit_page(name, [&](auto page) {
+        scene = std::make_unique<WebPageScene<typename decltype(page)::type>>();
+    });
+    return scene;
+}
 
 struct GalleryApp {
     gallery::Args args;
     gallery::Resources resources;
     // `Node` keeps a view of its class name, so the text outlives the scene.
     std::string classes;
-    std::unique_ptr<gallery::AnyScene> scene;
+    std::unique_ptr<WebScene> scene;
     std::optional<ui::assets::AssetBundle> vector_bundle;
     hal::web::WebHost host{hal::web::js_callbacks()};
     std::unique_ptr<app::WebAppDriver> driver;
+    // Declared last: destroyed first, so the page detaches from a live router.
+    std::shared_ptr<void> behaviors;
 };
 
 GalleryApp* g_app = nullptr;
@@ -106,7 +143,7 @@ int main() {
     }
     state.resources = std::move(*resources);
     state.classes = gallery::root_classes(state.args);
-    state.scene = gallery::make_scene(state.args.page);
+    state.scene = make_web_scene(state.args.page);
     if (state.scene == nullptr) {
         return 0;
     }
@@ -130,6 +167,7 @@ int main() {
         std::fprintf(stderr, "web_gallery: the driver could not start (font?)\n");
         return 0;
     }
+    state.behaviors = state.scene->bind(*state.driver);
     state.host.set_frame_fn(&run_frame, &state);
     hal::web::attach_global_host(&state.host);
     return 0;

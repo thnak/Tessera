@@ -116,10 +116,11 @@ export function attachInput({ canvas, exports, win, doc }) {
     event.preventDefault();
   }, { passive: false });
   const key = (down) => (event) => {
-    exports.key(down ? 1 : 0, event.key, modifierBits(event), event.repeat ? 1 : 0, event.timeStamp);
-    // Keep Space, Enter, Tab and the arrows from scrolling or moving page focus; shortcuts with
-    // Control or Meta stay with the browser.
-    if (!event.ctrlKey && !event.metaKey) event.preventDefault();
+    const claimed = exports.key(down ? 1 : 0, event.key, modifierBits(event), event.repeat ? 1 : 0, event.timeStamp);
+    // Keep Space, Enter, Tab and the arrows from scrolling or moving page focus. Shortcuts with
+    // Control or Meta stay with the browser unless the app registered that chord (useHotkeys), in
+    // which case the app owns it and the browser default (Ctrl+S's save dialog) is cancelled.
+    if (claimed || (!event.ctrlKey && !event.metaKey)) event.preventDefault();
   };
   on(canvas, 'keydown', key(true));
   on(canvas, 'keyup', key(false));
@@ -162,12 +163,12 @@ export async function boot({ createModule, win = globalThis.window, doc = global
   });
   module.tesseraBridge = bridge;
   const instance = await createModule(module);
-  const call = (name, types) => (...args) => instance.ccall(name, null, types, args);
+  const call = (name, types, returns = null) => (...args) => instance.ccall(name, returns, types, args);
   exports = {
     pointer: call('tessera_web_pointer', ['number', 'number', 'number', 'number', 'number', 'number',
       'number', 'number', 'number', 'number']),
     wheel: call('tessera_web_wheel', ['number', 'number', 'number', 'number', 'number', 'number', 'number']),
-    key: call('tessera_web_key', ['number', 'string', 'number', 'number', 'number']),
+    key: call('tessera_web_key', ['number', 'string', 'number', 'number', 'number'], 'number'),
     focus: call('tessera_web_focus', ['number', 'number']),
     resize: call('tessera_web_resize', ['number', 'number', 'number']),
     visibility: call('tessera_web_visibility', ['number']),

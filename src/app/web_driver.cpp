@@ -85,6 +85,12 @@ struct WebAppDriver::Impl {
         loop.mark_render_dirty();
     }
 
+    // The page asks this synchronously from the DOM handler, before the frame that dispatches the
+    // event: does an app accelerator own this chord? Then the browser default is cancelled.
+    static bool claims_key(void* user, const ui::InputEvent& key_down) {
+        return static_cast<Impl*>(user)->pump.router().accelerators().matches(key_down);
+    }
+
     void drain_input() {
         ui::InputEvent event;
         while (web.input_queue().pop(event)) {
@@ -100,7 +106,10 @@ struct WebAppDriver::Impl {
 
 WebAppDriver::WebAppDriver(std::unique_ptr<Impl> impl)
     : impl_(std::move(impl)) {}
-WebAppDriver::~WebAppDriver() = default;
+WebAppDriver::~WebAppDriver() {
+    // The page's host outlives the driver; it must not call into a destroyed accelerator table.
+    impl_->web.set_key_claim(nullptr, nullptr);
+}
 
 std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
                                                    ui::style::CompiledStyleSheet sheet,
@@ -131,6 +140,7 @@ std::unique_ptr<WebAppDriver> WebAppDriver::create(ui::Node& root,
             return static_cast<AppHost*>(user)->handle_overlay_input(event);
         },
         s.host.get());
+    web.set_key_claim(&Impl::claims_key, &s);
     if (s.options.scheduler != nullptr) {
         s.host->set_update_scheduler(s.options.scheduler);
     }
@@ -202,6 +212,14 @@ const WebAppStats& WebAppDriver::stats() const {
 
 AppHost& WebAppDriver::host() {
     return *impl_->host;
+}
+
+ui::InputRouter& WebAppDriver::input_router() {
+    return impl_->pump.router();
+}
+
+void WebAppDriver::set_input_hook(InputHook hook, void* user) {
+    impl_->pump.set_post_dispatch(hook, user);
 }
 
 } // namespace tessera::app

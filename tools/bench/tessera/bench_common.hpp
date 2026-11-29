@@ -5,6 +5,7 @@
 // forced frames and reports.
 #pragma once
 
+#include "tessera/app/behavior_host.hpp"
 #include "tessera/app/bench_report.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/hal/timer/steady_time.hpp"
@@ -17,8 +18,10 @@
 #include <cstdint>
 #include <cstdlib>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <string_view>
+#include <type_traits>
 
 #ifndef TESSERA_BENCH_FONT
 #define TESSERA_BENCH_FONT "tests/fixtures/fonts/NotoSans-Regular.ttf"
@@ -62,9 +65,17 @@ inline Options parse_options(int argc, char** argv) {
 
 // Runs `root` in a window and prints the report. `main_start` is hal::steady_now_seconds() taken
 // at the top of main. Exit codes: 0 ok, 1 no frame rendered, 4 report not written.
+//
+// `component` is the generated component built into `root` when the scene has one: its behaviors
+// (a library Button's `usePressFeedback`, a `useHotkeys` callback) are inert in a window until
+// bound (issue #1200), so the run binds it like every other host. The default (no component) is a
+// plain node scene with nothing to bind.
+struct NoComponent {};
+
+template<class Component = NoComponent>
 inline int run(std::string_view app, const Options& options, double main_start,
                tessera::ui::Node& root, tessera::ui::style::CompiledStyleSheet sheet,
-               tessera::ui::UpdateScheduler& scheduler) {
+               tessera::ui::UpdateScheduler& scheduler, Component* component = nullptr) {
     tessera::app::WindowOptions window;
     window.title = std::string(app);
     window.width = kWidth;
@@ -76,6 +87,13 @@ inline int run(std::string_view app, const Options& options, double main_start,
     if (!host.available()) {
         std::cout << app << ": skipped (no window backend or presentation surface)\n";
         return 0;
+    }
+    (void)component;
+    std::optional<tessera::app::BehaviorBinding<Component>> behaviors;
+    if constexpr (!std::is_same_v<Component, NoComponent>) {
+        if (component != nullptr) {
+            behaviors.emplace(host, *component);
+        }
     }
     const auto total =
         static_cast<std::uint32_t>(options.frames) + tessera::app::kBenchWarmupFrames + 1;

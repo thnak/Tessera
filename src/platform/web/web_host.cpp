@@ -40,12 +40,20 @@ void WebHost::on_wheel(const DomWheelSample& sample) {
     push(make_wheel_event(sample));
 }
 
-void WebHost::on_key(const DomKeySample& sample) {
-    push(make_key_event(sample));
+void WebHost::set_key_claim(KeyClaimFn fn, void* user) {
+    key_claim_ = fn;
+    key_claim_user_ = user;
+}
+
+bool WebHost::on_key(const DomKeySample& sample) {
+    const ui::InputEvent key = make_key_event(sample);
+    const bool claimed = key_claim_ != nullptr && sample.down && key_claim_(key_claim_user_, key);
+    push(key);
     ui::InputEvent text;
     if (make_text_event(sample, text)) {
         push(text);
     }
+    return claimed;
 }
 
 void WebHost::on_focus(bool focused, double timestamp_ms) {

@@ -2,8 +2,11 @@
 
 #pragma once
 
+#include "tessera/app/behavior_binding.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/ui/assets/asset_bundle.hpp"
+#include "tessera/ui/input/key_bindings.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -11,6 +14,7 @@
 
 #include <functional>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -71,10 +75,27 @@ public:
     [[nodiscard]] const WebAppStats& stats() const;
     [[nodiscard]] AppHost& host();
 
+    // The behavior seam, the web counterpart of `WindowHost` (issue #1200): the pump's router, and
+    // the hook run after each consumed input batch with the accelerators that fired; null clears
+    // it. Use `bind_behaviors` below. The driver also tells the page which chords the router's
+    // accelerator table owns, so `WebHost::on_key` can cancel the browser default for them.
+    [[nodiscard]] ui::InputRouter& input_router();
+    using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
+    void set_input_hook(InputHook hook, void* user = nullptr);
+
 private:
     struct Impl;
     explicit WebAppDriver(std::unique_ptr<Impl> impl);
     std::unique_ptr<Impl> impl_;
 };
+
+// Attaches a generated component's behaviors to the driver (`usePressFeedback`, `useHotkeys`, ...):
+// attach now, refresh and run the hotkey callbacks after every input batch, detach on destruction.
+// Declare it after the component and the driver.
+template<class Component>
+[[nodiscard]] HostBehaviorBinding<Component, WebAppDriver> bind_behaviors(WebAppDriver& driver,
+                                                                          Component& component) {
+    return HostBehaviorBinding<Component, WebAppDriver>(driver, component);
+}
 
 } // namespace tessera::app
