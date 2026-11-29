@@ -105,6 +105,7 @@ the handshake and sends a `snapshot` of the current text; open requests are reje
 | `analysis` | `symbols` (section 10, #570), `diagnostics` (section 11, #568), `definition`, `references` and `hover` (section 12, #571, #572); completions and rename are the analysis issues that follow |
 | `compile` | Feature `diagnostics` (section 14, #569): the studio's compile-and-diagnose view |
 | `format` | Feature `format`: request `{ file, kind?, printWidth?, indentWidth? }` (`kind` 0 tsx, 1 css, 2 tessera.json), result `{ file, changed, edits: [TextEdit], diagnostics, skipped }` (`skipped`: broken `.tsx` regions left as written, source-format-v1 section 14). The edits are the minimal list of [source-format-v1.md](source-format-v1.md) section 11, in the coordinates of the snapshot version answered. A refusal is a result (no edits, the diagnostics say why), not an error. Errors: `TESSERA_FMT_NO_FILE` (id not in the snapshot), `TESSERA_FMT_ENGINE` (the module failed) |
+| `assets` | Features `references`, `renamePlan`, `inspect`, `replacePlan`, `budget` (section 17, #581) |
 | `mock` | The mock worker of ADR-055 keeps its own handle; it adopts the envelope when it is next changed |
 
 Error codes: `TESSERA_STUDIO_MALFORMED`, `_VERSION`, `_NO_SNAPSHOT`, `_UNKNOWN_TYPE`, `_CANCELLED`,
@@ -423,3 +424,28 @@ The page side of sections 12 and 13, all in `designer/web/src`:
   (no hover signature for props, duplicate-attribute collision, rename from a `.css` file or through an `as` alias,
   auto-import, intrinsic tag names, members of a value). Renaming an exported component changes the name of its generated
   `gen::<Component>Base`, so the developer class that derives from it needs the same edit.
+
+## 17. Assets worker (`assets`) and the Assets panel (#581)
+
+`designer/web/services/asset-service.js` is a worker whose logic is `asset-info.js` unchanged: `assetServiceSource(text)`
+takes the module's text (a Vite `?raw` import in `lib/asset-client.ts`, `fs` in the gate), removes the `export` keywords and
+appends the protocol shell, so the gate checks what ships. Capabilities: `{ name: "assets", protocol: 1, features:
+["references", "renamePlan", "inspect", "replacePlan", "budget"] }`.
+
+- **Snapshot.** Entries carry `path`: the *editable* text files (the references live in source and CSS). Asset bytes are never
+  in the snapshot; the requests that need them carry an `ArrayBuffer`, so the worker keeps no copy of a font or an image.
+- **`references`** `{ path }` gives `{ path, references: [{ file, path, offset, length, specifier, kind, line, column }] }`
+  (`kind` is `string` or `url`; offsets are UTF-16 into the snapshot text, `line` and `column` 1-based).
+- **`renamePlan`** `{ path, to, allPaths }` gives `{ ok: true, from, to, references, warnings, edits: [{ file, path, offset, length,
+  newText }] }` or `{ ok: false, reason }` (not in the project, same path, a path that escapes the project, already taken).
+  A specifier keeps its style (relative stays relative). The plan does not move the file.
+- **`inspect`** `{ path, bytes }` gives `{ path, info, references }` where `info` is `inspectAsset` (format, dimensions, font
+  family and license strings, SVG icon ids, warnings). **`replacePlan`** `{ path, oldBytes, newBytes, maxBytes? }` gives
+  `{ ok, before, after, warnings }` or `{ ok: false, reason }`. **`budget`** `{ assetBytes, budgetBytes }` gives `{ level, ratio,
+  message }`. A payload of the wrong type is `TESSERA_STUDIO_MALFORMED`.
+- **Panel.** `view.assets` (side bar group, `regions/AssetsPanel.tsx`) lists the project's images and fonts, the references to
+  the selected one (a click opens the span), a rename dry run and a check of a file picked from disk. **Not built:** a preview
+  of the project's own copy, replace and moving the file, because the workspace holds text only and never writes a locked file;
+  they wait for a byte plane in the project IO. The Playwright case of the issue waits for the same.
+- **Gates.** `scripts/ci/preview_asset_service.mjs` (the worker protocol, no build) and `scripts/ci/preview_asset_client.mjs` (the
+  client from `dist-ssr`), both in `pages.yml`.

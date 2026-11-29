@@ -82,6 +82,9 @@ on:
       - 'scripts/ci/preview_format_service.mjs'
       - 'scripts/ci/preview_search_service.mjs'
       - 'scripts/ci/preview_asset_info.mjs'
+      - 'scripts/ci/preview_asset_service.mjs'
+      - 'scripts/ci/preview_asset_client.mjs'
+      - 'designer/web/services/asset-service.js'
       - 'scripts/ci/preview_editor_groups.mjs'
       - 'designer/web/asset-info.js'
       - 'designer/web/editor-groups.js'
@@ -154,6 +157,9 @@ on:
       - 'scripts/ci/preview_format_service.mjs'
       - 'scripts/ci/preview_search_service.mjs'
       - 'scripts/ci/preview_asset_info.mjs'
+      - 'scripts/ci/preview_asset_service.mjs'
+      - 'scripts/ci/preview_asset_client.mjs'
+      - 'designer/web/services/asset-service.js'
       - 'scripts/ci/preview_editor_groups.mjs'
       - 'designer/web/asset-info.js'
       - 'designer/web/editor-groups.js'
@@ -353,6 +359,9 @@ jobs:
       - name: Project search client and replace history
         run: node scripts/ci/preview_search_client.mjs
 
+      - name: Asset editor client (#581)
+        run: node scripts/ci/preview_asset_client.mjs
+
       - name: Editor code intelligence wiring (F12, Shift+F12, hover, completion, rename; #984 #988)
         run: node scripts/ci/preview_analysis_wiring.mjs
         env:
@@ -411,6 +420,9 @@ jobs:
       # Asset editor data layer (#581): image and font info, reference scan, rename and replace plans.
       - name: Asset info and rename plans (no browser)
         run: node scripts/ci/preview_asset_info.mjs
+
+      - name: Assets service worker (references, rename and replace plans, #581)
+        run: node scripts/ci/preview_asset_service.mjs
 
       - name: Editor groups model (#1025, no browser)
         run: node scripts/ci/preview_editor_groups.mjs

@@ -1071,6 +1071,13 @@
       "status": "live"
     },
     {
+      "id": "view.assets",
+      "title": "Assets",
+      "category": "View",
+      "description": "Show the project's images and fonts, their references and a rename dry run",
+      "status": "live"
+    },
+    {
       "id": "view.theme",
       "title": "Theme Tokens",
       "category": "View",

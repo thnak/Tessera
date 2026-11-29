@@ -45,6 +45,7 @@ import { usePanelVisibility, useViewFromUrl } from "./page-panels";
 import { useProblems, useProblemsStore } from "./page-problems";
 import { useSearch } from "./page-search";
 import { useHistory, type ProjectHistoryHooks } from "./page-history";
+import { useAssets } from "./page-assets";
 import { useTheme } from "./page-theme";
 import { useProjectProblems } from "./page-project-problems";
 import { useAnalysisHub } from "./page-analysis";
@@ -377,6 +378,7 @@ export function App() {
     visible: workbench.visible.has("history"),
   });
   const theme = useTheme({ workspace, onWritten: onSearchWritten, visible: workbench.visible.has("theme") });
+  const assets = useAssets({ workspace, reveal: problems.jump, visible: workbench.visible.has("assets") });
   const search = useSearch({ workspace, reveal: problems.jump, onWritten: onSearchWritten, visible: workbench.visible.has("search") });
 
   const onEdit = useCallback(
@@ -506,6 +508,7 @@ export function App() {
           problems={problems}
           search={search}
           history={history}
+          assets={assets}
           theme={theme}
           onSelectTab={onSelectTab}
           onEdit={onEdit}

@@ -1,0 +1,29 @@
+/* SPDX-License-Identifier: MIT
+ *
+ * The Assets panel (#581): the project's images and fonts, references, a rename dry run and a file check.
+ * Existing colour tokens only (`--pane-bg`, `--border`, `--text`, `--text-dim`, `--error`, `--focus-ring`) so every
+ * studio theme and the contrast gate apply without a new pair. A warning is words as well as colour.
+ */
+
+.assets {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: var(--pane-bg);
+  font-size: 12.5px;
+}
+.assets[hidden] { display: none; }
+.assets-list, .assets-refs { list-style: none; margin: 0; padding: 0; }
+.assets-row { padding: 3px 8px; cursor: pointer; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assets-row-on { outline: 1px solid var(--border); }
+.assets-class { color: var(--text-dim); margin-right: 4px; }
+.assets-detail, .assets-check { padding: 6px 8px; border-top: 1px solid var(--border); }
+.assets-title { margin: 0 0 4px; font-size: 12px; font-weight: 600; color: var(--text); }
+.assets-note, .assets-none, .assets-kind { color: var(--text-dim); margin: 2px 0; }
+.assets-ref { background: none; border: 0; padding: 1px 0; color: var(--text); font-family: var(--mono, monospace); cursor: pointer; text-align: left; }
+.assets-rename { display: flex; gap: 4px; margin-top: 6px; }
+.assets-input { flex: 1 1 auto; min-width: 0; font-family: var(--mono, monospace); font-size: 12px; }
+.assets-warn { color: var(--error); margin: 2px 0; }
+.assets-status { margin: 0; padding: 4px 8px; color: var(--text-dim); }
+.assets-row:focus-visible, .assets-ref:focus-visible, .assets-input:focus-visible, .assets-button:focus-visible, .assets-file:focus-visible { outline: 2px solid var(--focus-ring); }
