@@ -4251,9 +4251,12 @@ prop packages/tessera-ui/ChartLegend.tsx LegendItem.series
 component packages/tessera-ui/Checkbox.tsx Checkbox
 prop packages/tessera-ui/Checkbox.tsx Checkbox.checked
 prop packages/tessera-ui/Checkbox.tsx Checkbox.children
+prop packages/tessera-ui/Checkbox.tsx Checkbox.controlled
+prop packages/tessera-ui/Checkbox.tsx Checkbox.defaultChecked
 prop packages/tessera-ui/Checkbox.tsx Checkbox.disabled
 prop packages/tessera-ui/Checkbox.tsx Checkbox.indeterminate
 prop packages/tessera-ui/Checkbox.tsx Checkbox.label
+prop packages/tessera-ui/Checkbox.tsx Checkbox.onChange
 prop packages/tessera-ui/Checkbox.tsx Checkbox.onToggle
 
 component packages/tessera-ui/Chip.tsx Chip
@@ -4408,8 +4411,11 @@ prop packages/tessera-ui/Stack.tsx Stack.gap
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked
 prop packages/tessera-ui/Switch.tsx Switch.children
+prop packages/tessera-ui/Switch.tsx Switch.controlled
+prop packages/tessera-ui/Switch.tsx Switch.defaultChecked
 prop packages/tessera-ui/Switch.tsx Switch.disabled
 prop packages/tessera-ui/Switch.tsx Switch.label
+prop packages/tessera-ui/Switch.tsx Switch.onChange
 prop packages/tessera-ui/Switch.tsx Switch.onToggle
 
 component packages/tessera-ui/Tab.tsx Tab

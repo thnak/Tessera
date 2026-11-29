@@ -202,7 +202,7 @@ counting rules are in [`list-style.md`](../../design/list-style.md) section 2.
 
 | Tag | Component | Rewrites | Rejected |
 |---|---|---|---|
-| `input type="checkbox"` | `Checkbox` | `checked`, `disabled`; `onChange` to `onToggle`; `aria-label` to `label` | `defaultChecked` (the control is controlled), `name`, `required`, `form`, `value`, `autoFocus` |
+| `input type="checkbox"` | `Checkbox` | `checked` (also sets `controlled`), `defaultChecked`, `disabled`; `onChange` to `onToggle`; `aria-label` to `label` | `name`, `required`, `form`, `value`, `autoFocus` |
 | `input type="radio"` | `Radio` | `checked` to `selected`, `disabled`; `onChange` to `onSelect`; `aria-label` to `label` | as `checkbox` |
 | `input type="range"` | `Range` | `defaultValue`, `min`, `max`, `step`, `disabled`, `value` (also sets `controlled`), `onChange`; `aria-label` to `label` | the form attributes (`name`, `required`, `form`, `autoFocus`) |
 | `progress` | `ProgressBar` | `value`, `max`; `aria-label` to `label` | anything else |
