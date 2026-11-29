@@ -70,8 +70,7 @@ struct PreviewInput {
     Kind kind = Kind::PointerDown;
     float x = 0.0f;
     float y = 0.0f;
-    // Bitmask of `ui::Modifier` (Shift 1, Control 2, Alt 4, Meta 8, CapsLock 16, NumLock 32), so
-    // the page passes its `shiftKey`-style booleans through one integer.
+    // Bitmask of `ui::Modifier` (Shift 1, Control 2, Alt 4, Meta 8, CapsLock 16, NumLock 32).
     std::uint32_t modifiers = 0;
     std::uint32_t key = 0; // a `ui::KeyCode`; 0 when not a key event
     bool repeat = false;   // auto-repeat of a held key (Enter does not activate on a repeat)
@@ -144,9 +143,8 @@ public:
     PreviewSession(const PreviewSession&) = delete;
     PreviewSession& operator=(const PreviewSession&) = delete;
 
-    // Routes one event through `ui::InputRouter`. False when nothing received it. Handler bodies
-    // run inline, in the dispatch's own capture/target/bubble order; the tree is rebuilt afterwards
-    // if any of them changed state, never during the dispatch.
+    // Routes one event through `ui::InputRouter`; false when nothing received it. Handler bodies
+    // run in capture/target/bubble order; the tree is rebuilt afterwards if state changed.
     bool dispatch(const PreviewInput& input);
 
     // The gesture a scripted `click <automationId>` step is: find the node by automation id under
@@ -390,6 +388,8 @@ private:
     void refresh_behaviors();
     // Detaches every behavior before the tree it targets is destroyed.
     void detach_behaviors();
+    // Runs the callback of the behavior owning a fired accelerator binding.
+    void run_behavior_accelerator(std::uint32_t fired);
     // Writes the outputs into the scope (`beh::<name>.<output>`); true when any value changed.
     bool sync_behavior_outputs();
     // Rebuilds (bounded) until the tree's outputs match the behaviors; replays pointer and press.
@@ -440,9 +440,7 @@ private:
     std::unique_ptr<ui::Node> root_;
     ui::InputRouter router_;
     eval::Evaluator evaluator_;
-    // The simulated window the live tree was laid out against, fold included (issue #408). Kept
-    // because a later posture or size change must lay out against the same rectangle and the same
-    // DPI scale, not against defaults.
+    // The simulated window the live tree was laid out against, fold included (issue #408).
     SceneMetrics layout_metrics_;
     hal::WindowMetrics metrics_;
     std::vector<std::unique_ptr<HandlerSlot>> slots_;
@@ -452,15 +450,18 @@ private:
     // One per text field; survives `rebuild()` (matched by automation id).
     std::vector<std::unique_ptr<TextField>> text_fields_;
     bool text_consumed_ = false;
-    // One behavior instance per IR `behaviors` entry, in declaration order (ADR-064 item 7). The
-    // evaluated args are kept alongside because `refresh` re-passes them.
+    // One behavior instance per IR `behaviors` entry (ADR-064 item 7); `refresh` re-passes the
+    // args.
     struct BehaviorSlot {
         std::string name; // the engine registry name
         ui::behavior::Instance instance;
         std::vector<ui::behavior::ArgValue> args;
-        // The `ref::` ids this behavior targets, in manifest order, and the scene node each one
-        // resolved to. A node id of 0 means the ref did not resolve (a branch that did not take).
+        // Scene node of each target `ref::`, in manifest order; 0 means the ref did not resolve.
         std::vector<std::uint64_t> target_nodes;
+        // IR handler id of each callback option, indexed by (arg id - 1); 0 means none.
+        std::vector<std::string> handlers;
+        // Owns string options (`ArgValue::text` is a view); boxed so a moved slot keeps them valid.
+        std::vector<std::unique_ptr<std::string>> option_text;
     };
     std::vector<BehaviorSlot> behaviors_;
     // Last pointer position, replayed after an output-driven rebuild.
@@ -468,8 +469,7 @@ private:
     float pointer_x_ = 0.0f, pointer_y_ = 0.0f;
     // The PointerDown still held, replayed after a rebuild so `:active` and capture survive it.
     std::optional<PreviewInput> held_press_;
-    // Why a behavior could not attach, in declaration order. Reported rather than swallowed: a
-    // manifest entry the registry lacks is a build-tool error a person should see.
+    // Why a behavior could not attach, in declaration order (reported, never swallowed).
     std::vector<std::string> behavior_errors_;
     std::vector<std::string> ran_, unrun_;
     // The IR spans of the live tree, keyed by scene node id (issue #171's `source.patch` slice).

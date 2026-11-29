@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_behaviors.hpp"
+#include "emit_events.hpp"
 #include "emit_suspense.hpp"
 
 #include <algorithm>
+#include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -27,6 +30,82 @@ std::string deferred_member(const ir::Behavior& behavior) {
 // partitioning.
 std::string behavior_member(const ir::Behavior& behavior) {
     return member_name(behavior.id);
+}
+
+// A callback option's handler id. Ids are 1-based ordinals over the component's callback args in
+// declaration order (0 is "no handler"), so the id table is a pure function of the IR and the
+// generated base needs no registry.
+struct CallbackSlot {
+    const ir::Behavior* behavior = nullptr;
+    const ir::BehaviorArg* arg = nullptr;
+    std::uint32_t id = 0;
+};
+
+std::vector<CallbackSlot> callback_slots(const ir::Component& component) {
+    std::vector<CallbackSlot> slots;
+    for (const ir::Behavior& behavior : component.behaviors) {
+        if (model_backed_behavior(behavior)) {
+            continue;
+        }
+        for (const ir::BehaviorArg& arg : behavior.args) {
+            if (!arg.handler.empty()) {
+                slots.push_back({&behavior, &arg, static_cast<std::uint32_t>(slots.size() + 1)});
+            }
+        }
+    }
+    return slots;
+}
+
+std::uint32_t callback_id(const std::vector<CallbackSlot>& slots, const ir::BehaviorArg& arg) {
+    for (const CallbackSlot& slot : slots) {
+        if (slot.arg == &arg) {
+            return slot.id;
+        }
+    }
+    return 0;
+}
+
+// The C++ statement that runs the handler a callback arg names. Only a payload-free handler is
+// supported: the manifest declares no callback payload yet, so a handler that takes a record has
+// nothing to be called with.
+std::optional<std::string> callback_call(const ir::Component& component,
+                                         const std::vector<const ir::Binding*>& bindings,
+                                         const CallbackSlot& slot, std::string& error) {
+    const std::string& target = slot.arg->handler;
+    const std::string where =
+        "behavior `" + slot.behavior->id + "` option `" + slot.arg->name + "`";
+    if (target.rfind("handler::", 0) == 0) {
+        for (const ir::Handler& handler : component.handlers) {
+            if (handler.id != target) {
+                continue;
+            }
+            if (!handler.params.empty()) {
+                error = where + ": handler `" + target +
+                        "` takes a payload, which a behavior callback does not carry yet";
+                return std::nullopt;
+            }
+            return "this->" + method_name(handler.id) + "(tessera::ui::Event{});";
+        }
+    } else if (target.rfind("bind::", 0) == 0) {
+        for (const ir::Binding* binding : bindings) {
+            if (binding->id != target) {
+                continue;
+            }
+            if (!binding->params.empty()) {
+                error = where + ": binding `" + target +
+                        "` takes a payload, which a behavior callback does not carry yet";
+                return std::nullopt;
+            }
+            if (binding->kind != ir::BindingKind::Event) {
+                error = where + ": binding `" + target + "` is not an event binding";
+                return std::nullopt;
+            }
+            // An event binding's thunk takes the payload; a callback option carries none.
+            return "this->" + binding->region + "(tessera::ui::Event{});";
+        }
+    }
+    error = where + " names unknown handler `" + target + "`";
+    return std::nullopt;
 }
 
 // The C++ type a deferred value stores, or empty when the IR type has none (a record or a list).
@@ -214,10 +293,16 @@ bool emit_behavior_accessors(CppWriter& writer, const ir::Component& component,
     return true;
 }
 
-bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component, std::string& error) {
+bool has_behavior_callbacks(const ir::Component& component) {
+    return !callback_slots(component).empty();
+}
+
+bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
+                          const std::vector<const ir::Binding*>& bindings, std::string& error) {
     if (!uses_behaviors(component)) {
         return true;
     }
+    const std::vector<CallbackSlot> callbacks = callback_slots(component);
     // The attach pass. Every target ref must hold a node before the behavior attaches, which is the
     // spec's rule (section 8, "conditional target"): a behavior is never half-attached, and a
     // target that did not resolve (a conditional branch that did not take, an empty list) leaves
@@ -253,7 +338,8 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component, std
         for (const ir::BehaviorArg& arg : behavior.args) {
             if (!arg.handler.empty()) {
                 writer.line("args_" + member +
-                            ".push_back(tessera::ui::behavior::make_handler_arg(0));");
+                            ".push_back(tessera::ui::behavior::make_handler_arg(" +
+                            std::to_string(callback_id(callbacks, arg)) + "));");
                 continue;
             }
             const ExprEmission value = emit_expr(arg.expr, component);
@@ -293,6 +379,44 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component, std
     }
     writer.close("");
     writer.line("");
+    if (!callbacks.empty()) {
+        // The accelerator seam: the owner passes `InputDispatchResult::accelerator_fired` after a
+        // dispatch, the behavior maps the binding to a handler id, and the base runs the handler
+        // here, on the UI thread inside the dispatch (a behavior never invokes a callback).
+        writer.open("bool " + component.name +
+                    "::dispatch_behavior_accelerator(std::uint32_t fired)");
+        writer.line("std::uint32_t handler = 0;");
+        for (const ir::Behavior& behavior : component.behaviors) {
+            if (model_backed_behavior(behavior)) {
+                continue;
+            }
+            const bool has_callback =
+                std::any_of(behavior.args.begin(), behavior.args.end(),
+                            [](const ir::BehaviorArg& arg) { return !arg.handler.empty(); });
+            if (!has_callback) {
+                continue;
+            }
+            writer.line("if (handler == 0) {");
+            writer.line("    handler = this->" + behavior_member(behavior) +
+                        ".handler_for_binding(fired);");
+            writer.line("}");
+        }
+        writer.open("switch (handler)");
+        for (const CallbackSlot& slot : callbacks) {
+            const std::optional<std::string> call = callback_call(component, bindings, slot, error);
+            if (!call) {
+                return false;
+            }
+            writer.line("case " + std::to_string(slot.id) + ":");
+            writer.line("    " + *call);
+            writer.line("    return true;");
+        }
+        writer.line("default:");
+        writer.line("    return false;");
+        writer.close("");
+        writer.close("");
+        writer.line("");
+    }
     // Detach in reverse declaration order, as the spec requires (section 8, "order").
     writer.open("void " + component.name + "::detach_behaviors()");
     for (std::size_t index = component.behaviors.size(); index-- > 0;) {

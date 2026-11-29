@@ -46,6 +46,9 @@ public:
     void update(const ArgsView& args) override;
     void detach() override;
     [[nodiscard]] std::span<const OutputValue> outputs() const override;
+    // The `onTrigger` handler id when `fired` is one of this behavior's bindings (every chord
+    // shares the one callback), else 0.
+    [[nodiscard]] std::uint32_t handler_for_binding(std::uint32_t fired) const override;
 
     // How many chords this behavior currently has registered. Exposed so a test can assert the
     // attach/detach lifecycle without reaching into private state.
@@ -73,6 +76,7 @@ private:
     InputRouter* router_ = nullptr;
     std::array<std::uint32_t, kMaxChords> ids_{};
     std::size_t count_ = 0;
+    std::uint32_t handler_ = 0;
     std::array<OutputValue, kOutputCount> outputs_{};
 };
 

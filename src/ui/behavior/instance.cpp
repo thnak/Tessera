@@ -134,6 +134,10 @@ void Instance::detach() {
     args_hash_ = 0;
 }
 
+std::uint32_t Instance::handler_for_binding(std::uint32_t fired) const {
+    return behavior_ ? behavior_->handler_for_binding(fired) : 0;
+}
+
 std::span<const OutputValue> Instance::outputs() const {
     if (!behavior_) {
         return {};
