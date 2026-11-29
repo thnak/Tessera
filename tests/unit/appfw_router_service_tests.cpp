@@ -132,6 +132,29 @@ void a_param_value_is_percent_encoded_in_the_path() {
     expect(router.pathname().get() == "/search/a%20b", "a decoded space is encoded again");
 }
 
+void param_observables_follow_the_active_route() {
+    Harness harness;
+    NavRouterService router(harness.controller, harness.scheduler);
+    router.push("/orders/42");
+    flush(harness);
+    tessera::appfw::Observable<std::string>& id = router.param("id");
+    expect(id.get() == "42", "a key first asked for after the route reads the current value");
+    expect(&router.param("id") == &id, "the same key is the same observable");
+    expect(router.param("nope").get().empty(), "a param the route lacks is empty");
+    int calls = 0;
+    const auto subscription = id.subscribe(
+        [](void* context, const std::string&) { ++*static_cast<int*>(context); }, &calls);
+    router.replace("/orders/43");
+    flush(harness);
+    expect(id.get() == "43" && calls == 1, "a new value notifies once at the frame boundary");
+    router.push("/settings");
+    flush(harness);
+    expect(id.get().empty() && calls == 2, "a route without the param clears it");
+    router.push("/search/books");
+    flush(harness);
+    expect(router.param("scope").get() == "books", "an optional param is read by its name");
+}
+
 void a_cold_deep_link_is_the_location_the_service_reports() {
     Harness harness;
     const auto installed = install_deep_link(harness.table, harness.controller, link_config(),
@@ -149,6 +172,7 @@ int main() {
     nav_test::the_pattern_observable_names_the_active_route();
     nav_test::a_location_observer_hears_one_change_per_frame();
     nav_test::a_param_value_is_percent_encoded_in_the_path();
+    nav_test::param_observables_follow_the_active_route();
     nav_test::a_cold_deep_link_is_the_location_the_service_reports();
     nav_test::push_matches_a_route_and_carries_its_params();
     nav_test::a_refused_path_is_recorded_and_changes_nothing();

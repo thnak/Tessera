@@ -12,6 +12,15 @@
 //           {tesseraRoutePattern === "/" && <Home />}
 //           {tesseraRoutePattern === "/orders/:id" && <Order />}
 //         </>
+//
+// Nested routes (issue #1118) map to flat table rows: a child path joins its parent's pattern, an
+// index route is its parent's pattern, and a layout route shows its element (with the matching
+// child as the element's children, the `<Outlet />` slot) for every pattern beneath it:
+//   <Route path="/orders" element={<Layout />}>
+//     <Route index element={<List />} />  <Route path=":id" element={<Order />} />
+//   </Route>
+//     ->  {(p === "/orders" || p === "/orders/:id") && <Layout><View>
+//           {p === "/orders" && <List />}{p === "/orders/:id" && <Order />}</View></Layout>}
 //         with  const tesseraRoutesService = useService<RouterService>();
 //               const tesseraRoutePattern = useObservable(tesseraRoutesService.pattern);
 //
@@ -35,6 +44,9 @@ struct RouteLocals {
     std::string routes; // the local name of the `Routes` import, empty when not imported
     std::string route;  // the local name of the `Route` import
 };
+
+// `<Outlet />` of a layout component -> its `{children}` slot (issue #1118).
+void rewrite_outlets(Module& module, DiagnosticSink& sink, const std::string& outlet);
 
 void rewrite_routes(Module& module, DiagnosticSink& sink, const RouteLocals& locals);
 

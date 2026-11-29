@@ -54,6 +54,11 @@ std::string path_for(const RouteDef& route, const ParamMap& params) {
     return path.empty() ? "/" : path;
 }
 
+std::string param_of(const NavEntry* entry, std::string_view key) {
+    const std::string* value = entry == nullptr ? nullptr : find_param(entry->params, key);
+    return value == nullptr ? std::string() : *value;
+}
+
 std::string initial_pattern(const NavController& controller) {
     const NavEntry* entry = controller.active();
     const RouteDef* route = entry == nullptr ? nullptr : controller.table().find(entry->route_id);
@@ -74,6 +79,7 @@ NavRouterService::NavRouterService(NavController& controller, ui::UpdateSchedule
       search_(scheduler, std::string()),
       hash_(scheduler, std::string()),
       pattern_(scheduler, initial_pattern(controller)),
+      scheduler_(&scheduler),
       route_subscription_(controller.route().subscribe(&NavRouterService::on_route, this)) {}
 
 void NavRouterService::on_route(void* context, const RouteSnapshot& snapshot) {
@@ -85,6 +91,21 @@ void NavRouterService::publish(const NavEntry& entry) {
         pathname_.set(path_for(*route, entry.params));
         pattern_.set(route->path);
     }
+    for (auto& [key, observable] : params_) {
+        observable->set(param_of(&entry, key));
+    }
+}
+
+Observable<std::string>& NavRouterService::param(std::string_view key) {
+    auto found = params_.find(key);
+    if (found == params_.end()) {
+        found =
+            params_
+                .emplace(std::string(key), std::make_unique<Observable<std::string>>(
+                                               *scheduler_, param_of(controller_->active(), key)))
+                .first;
+    }
+    return *found->second;
 }
 
 void NavRouterService::push(std::string_view path) {

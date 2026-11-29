@@ -3887,6 +3887,14 @@ target_link_libraries(shim_router_tests PRIVATE tessera_lowering tessera_ir_eval
 
 add_test(NAME shim_router COMMAND shim_router_tests)
 
+# Nested routes, `Outlet` and `useParams` of the react-router shim (issue #1118).
+add_executable(shim_router_nested_tests
+    shim_router_nested_tests.cpp)
+
+target_link_libraries(shim_router_nested_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_router_nested COMMAND shim_router_nested_tests)
+
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests
     shim_store_tests.cpp)

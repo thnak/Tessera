@@ -21,6 +21,8 @@
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/service_id.hpp"
 
+#include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 
@@ -52,6 +54,11 @@ public:
     // `<Routes>`: the pattern of the active route (`/orders/:id`, the table's own spelling), which
     // a `<Route path>` of the TSX is compared with. Empty when the controller has no entry.
     [[nodiscard]] virtual Observable<std::string>& pattern() noexcept = 0;
+    // `useParams()`: one string observable per param name (`param("id")`), the value of that param
+    // on the active route, empty when the route has none. The observable is created on the first
+    // call for a key (when a component attaches, never in a frame) and its address is stable for
+    // the service's life. A keyed observable of the services manifest (`"keyed": true`).
+    [[nodiscard]] virtual Observable<std::string>& param(std::string_view key) = 0;
 };
 
 // The default implementation over a window's controller, which must outlive it.
@@ -79,6 +86,7 @@ public:
     [[nodiscard]] Observable<std::string>& pattern() noexcept override {
         return pattern_;
     }
+    [[nodiscard]] Observable<std::string>& param(std::string_view key) override;
 
 private:
     static void on_route(void* context, const RouteSnapshot& snapshot);
@@ -90,6 +98,9 @@ private:
     Observable<std::string> search_;
     Observable<std::string> hash_;
     Observable<std::string> pattern_;
+    ui::UpdateScheduler* scheduler_;
+    // Node-based and heap-owned so a cached `Observable&` survives later keys.
+    std::map<std::string, std::unique_ptr<Observable<std::string>>, std::less<>> params_;
     Observable<RouteSnapshot>::Subscription route_subscription_;
 };
 

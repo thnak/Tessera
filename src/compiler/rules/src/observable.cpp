@@ -24,6 +24,8 @@ using jsx::ExprKind;
 constexpr std::string_view kHookArg = "TESSERA_REACT_HOOK_ARG";
 constexpr std::string_view kHookForm = "TESSERA_REACT_HOOK_FORM";
 constexpr std::string_view kShape = "write `const route = useObservable(nav.route);`";
+constexpr std::string_view kKeyedShape =
+    "write `const id = useObservable(router.param(\"id\"));`, the key a string literal";
 
 std::string observable_names(const services::ManifestService& service) {
     std::string names;
@@ -31,6 +33,17 @@ std::string observable_names(const services::ManifestService& service) {
         names += (names.empty() ? "" : ", ") + observable.name;
     }
     return names.empty() ? "none" : names;
+}
+
+// `svc.member("key")` (a keyed observable, issue #1118): the member read when the argument is
+// one string literal, else `source` itself, which then fails the plain form with its own message.
+const Expr& keyed_member(const Expr& source) {
+    if (source.kind == ExprKind::Call && source.operands.size() == 2 && source.operands[0] &&
+        source.operands[0]->kind == ExprKind::Member && source.operands[1] &&
+        source.operands[1]->kind == ExprKind::String && source.type_args.empty()) {
+        return *source.operands[0];
+    }
+    return source;
 }
 
 } // namespace
@@ -49,7 +62,7 @@ void check_observable(Context& ctx, std::size_t index, const jsx::Statement& sta
                   std::string(kShape));
         return;
     }
-    const Expr& source = *call.operands[1];
+    const Expr& source = keyed_member(*call.operands[1]);
     if (source.kind != ExprKind::Member || source.operands.size() != 1 || !source.operands[0] ||
         source.operands[0]->kind != ExprKind::Identifier || source.text == "[]") {
         ctx.error(kHookArg,
@@ -64,6 +77,10 @@ void check_observable(Context& ctx, std::size_t index, const jsx::Statement& sta
     info.name = statement.names.front();
     info.service_binding = source.operands[0]->text;
     info.member = source.text;
+    if (&source != call.operands[1].get()) {
+        info.keyed = true;
+        info.key = call.operands[1]->operands[1]->text;
+    }
     add_symbol(ctx, info.name, SymbolKind::Observable, statement.span, index);
     ctx.out.observables.push_back(std::move(info));
 }
@@ -107,6 +124,15 @@ void check_observable_services(Context& ctx) {
                       info.span,
                       "the manifest lists: " + observable_names(*use->decl) +
                           " (declare it under `observables` in `ui/services.json`)");
+            drop();
+            continue;
+        }
+        if (member->keyed != info.keyed) {
+            ctx.error(kHookArg,
+                      "observable `" + info.member + "` of service `" + use->service + "` " +
+                          (member->keyed ? "is keyed: pass the key as a string literal"
+                                         : "is not keyed: read it without a call"),
+                      info.span, std::string(member->keyed ? kKeyedShape : kShape));
             drop();
             continue;
         }

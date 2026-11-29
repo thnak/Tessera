@@ -974,6 +974,35 @@ if (TESSERA_BUILD_TESTS)
                 add_test(NAME codegen_store_tsx_runtime
                     COMMAND codegen_store_tsx_runtime_tests)
 
+                # #1118, the react-router shim from TSX: Routes with nested and index Route, Outlet,
+                # NavLink, useLocation and useParams compiled through the real front end into
+                # `Shell.g.hpp`/`Frame.g.hpp`, then driven over a real NavRouterService.
+                add_executable(codegen_router_shim_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_router_shim_emit.cpp)
+                target_link_libraries(codegen_router_shim_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_router_shim_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_router_shim)
+                add_custom_command(
+                    OUTPUT ${_tessera_router_shim_dir}/Shell.g.hpp
+                        ${_tessera_router_shim_dir}/Frame.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_router_shim_dir}
+                    COMMAND codegen_router_shim_emit ${_tessera_router_shim_dir}
+                    DEPENDS codegen_router_shim_emit
+                    VERBATIM)
+                add_executable(codegen_router_shim_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_router_shim_runtime_tests.cpp
+                    ${_tessera_router_shim_dir}/Shell.g.hpp
+                    ${_tessera_router_shim_dir}/Frame.g.hpp)
+                target_include_directories(codegen_router_shim_runtime_tests PRIVATE
+                    ${_tessera_router_shim_dir}
+                    ${_tessera_codegen_base_dev_dir}/router_shim)
+                target_link_libraries(codegen_router_shim_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core tessera_appfw_navigation)
+                target_compile_features(codegen_router_shim_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_router_shim_runtime
+                    COMMAND codegen_router_shim_runtime_tests)
+
                 # #1046, `t()` from TSX: a component that reads three messages through the
                 # `react-i18next` shim is compiled through the real front end into `Greeter.g.hpp`,
                 # then driven against a real `LocaleService` whose language the test switches.
