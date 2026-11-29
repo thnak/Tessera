@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <filesystem>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -85,9 +86,17 @@ public:
         return viewport_;
     }
 
+    // Text `apply_edits` changed in memory and has not written yet, keyed by project-relative
+    // path. `diagnostics` / `get_ir` with a `file` and no `source` read it; folder-wide tools
+    // read the disk until `apply_edits` is called with `write: true`.
+    [[nodiscard]] std::map<std::string, std::string>& pending_edits() noexcept {
+        return pending_edits_;
+    }
+
 private:
     std::optional<OpenProject> project_;
     ViewportState viewport_;
+    std::map<std::string, std::string> pending_edits_;
     bool client_roots_ = false;
 };
 

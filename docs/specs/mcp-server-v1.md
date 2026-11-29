@@ -151,5 +151,31 @@ means the same in all three.
   `InvalidParams` protocol error; a source that does not evaluate is an `isError` result that points
   at `diagnostics`.
 
+## 6. `apply_edits` (issue #396)
+
+`apply_edits` `{edits, write?}` changes project text. Conservative reading of the owner's "in memory by
+default, `write: true` writes":
+
+- **Edits.** An array of the designer protocol's TextEdit ([designer-protocol-v1.md](designer-protocol-v1.md)
+  section 3.3): `file` (project-relative), byte `offset`, byte `length` (omitted = 0, an insert) and
+  `newText`. Offsets refer to each file as it stood before the call; edits of one file are applied
+  together and must not overlap or run past the end, and must start and end on UTF-8 code point boundaries.
+- **What is editable.** Accepted project text only (the kinds `source`, `style`, `config`, `theme` of
+  section 2): never an asset, developer or generated C++, anything under the output directory, a pruned
+  directory, a symbolic link or a path outside the root (`TESSERA_SEC_PATH_ESCAPE`). A file that does not
+  exist is refused: the tool edits, it does not create. A result over 1 MiB is refused.
+- **Atomic.** Every edit is checked before any is kept; one bad edit refuses the whole call and leaves memory
+  and disk as they were. Argument-shape errors are `InvalidParams` protocol errors, the rest `isError`.
+- **In memory.** Applied edits are the session's *pending* text. Nothing on disk changes. `diagnostics` and
+  `get_ir` with a `file` naming a pending file and no `source` compile that text; the folder-wide forms,
+  `list_files` and `generate` read the disk until the text is written.
+- **`write: true`.** Persists every pending file, including earlier calls', and clears the pending set; with
+  an empty `edits` it only flushes. The result is `{write, applied, files:[{path, size, digest, status,
+  diagnostics?}], pending}`, `status` being `pending` or `written` and `diagnostics` the
+  compiler-diagnostics document of an edited source file, so one call shows the effect of an edit.
+
+Not here: `screenshot` (needs the native headless renderer, studio spec open question 4) and `run_script`
+(needs an engine host over the opened project) stay declared and answer `TESSERA_MCP_TOOL_UNIMPLEMENTED`.
+
 Related: [designer-studio-v1.md](designer-studio-v1.md) sections 7, 8 and 10,
 [compiler-diagnostics-v1.md](compiler-diagnostics-v1.md), [project-config-v1.md](project-config-v1.md).
