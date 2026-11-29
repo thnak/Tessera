@@ -940,7 +940,7 @@ if (TESSERA_BUILD_TESTS)
                     ${_tessera_observable_tsx_dir}
                     ${_tessera_codegen_base_dev_dir}/observable_tsx)
                 target_link_libraries(codegen_observable_tsx_runtime_tests PRIVATE
-                    tessera_scene tessera_appfw_core)
+                    tessera_scene tessera_appfw_core tessera_virtual)
                 target_compile_features(codegen_observable_tsx_runtime_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_observable_tsx_runtime
                     COMMAND codegen_observable_tsx_runtime_tests)

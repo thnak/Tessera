@@ -45,8 +45,10 @@ section 6. A derived value stays a C++ concern (`Computed<T>` is deferred by the
   effect `obs::title`, and the generated dependency hash reads the live value through
   `obs_title_value()` (a record uses its generated `hash_value`). The observable's notification
   schedules the component, so `update_effects()` re-runs the effect only when the hash changed.
-- **Item templates.** A read inside a `.map` item template works and is pinned by the runtime test:
-  every item shows the live value and re-renders on a change.
+- **Item templates.** A read inside a `.map` item template, and inside a `VirtualList` item template
+  (the item text is emitted in the component's own member function, so the service pointer is in
+  reach), works and is pinned by the runtime test: every item shows the live value and re-renders on
+  a change.
 - **Preview.** The canvas preview has no service. A store observable is seeded with the store's
   initial record (#1102); any other observable reads the zero value of its type (the accessor's
   value before attach), so a component that renders one still builds. A host that wants real values
