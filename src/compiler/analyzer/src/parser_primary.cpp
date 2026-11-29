@@ -209,14 +209,14 @@ ExprPtr Parser::parse_parenthesized_or_arrow() {
 bool Parser::parse_param_pattern(std::vector<ParamBinding>& pattern) {
     advance(LexMode::Code); // past `{`
     while (cur_.kind == TokenKind::Identifier) {
-        ParamBinding binding{cur_.text, cur_.text};
+        ParamBinding binding{std::string(cur_.text), std::string(cur_.text)};
         advance(LexMode::Code);
         if (at_punct(":")) {
             advance(LexMode::Code);
             if (cur_.kind != TokenKind::Identifier) {
                 return false;
             }
-            binding.local = cur_.text;
+            binding.local = std::string(cur_.text);
             advance(LexMode::Code);
         }
         pattern.push_back(std::move(binding));

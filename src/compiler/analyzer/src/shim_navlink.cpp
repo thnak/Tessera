@@ -150,7 +150,8 @@ bool rewrite_navlink_state(JsxNode& node, DiagnosticSink& sink, const std::strin
         for (const ParamBinding& binding : arrow.param_pattern) {
             if (binding.key != "isActive") {
                 sink.error(kForm, "`" + binding.key + "` of the NavLink state has no equivalent",
-                           arrow.span, "only `isActive` is computed; pending state has no route read");
+                           arrow.span,
+                           "only `isActive` is computed; pending state has no route read");
                 arrow.operands[0] = std::move(body);
                 return false;
             }
@@ -174,19 +175,6 @@ bool rewrite_navlink_state(JsxNode& node, DiagnosticSink& sink, const std::strin
         return false;
     }
     std::erase_if(node.attributes, [](const JsxAttribute& a) { return a.name == "end"; });
-    // react-router marks the active link `aria-current="page"`; an explicit one wins.
-    const bool has_current = std::ranges::any_of(
-        node.attributes, [](const JsxAttribute& a) { return a.name == "aria-current"; });
-    if (!has_current) {
-        JsxAttribute current;
-        current.name = "aria-current";
-        current.kind = JsxAttrKind::Expression;
-        current.expr = conditional(active_expression(to, end, span), make_string("page", span),
-                                   make_string("false", span), span);
-        current.span = span;
-        current.name_span = span;
-        node.attributes.push_back(std::move(current));
-    }
     const auto existing = std::ranges::find_if(
         node.attributes, [](const JsxAttribute& a) { return a.name == "className"; });
     if (existing != node.attributes.end()) {

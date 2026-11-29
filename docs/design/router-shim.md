@@ -94,4 +94,6 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 - `Outlet`/nested routes and `useParams` (#1119s): a layout slot, and a keyed or typed
   param observable the service manifest can express.
+- `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an
+  accessibility-tree effect first.
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.
