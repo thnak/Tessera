@@ -49,9 +49,7 @@ void WindowHost::Impl::apply_metrics_lifecycle(const hal::WindowMetrics& metrics
     metrics_paused_ = pause_policy.pauses(metrics.occluded, metrics.minimized);
     // A minimized Win32 window also reports a zero client area; that stays the policy's call, so
     // only a zero area on a window that is not minimized counts here.
-    zero_area_ =
-        !metrics.minimized && !viewport_has_area(metrics.physical_width, metrics.physical_height,
-                                                 metrics.logical_width, metrics.logical_height);
+    zero_area_ = !metrics.minimized && detail::has_zero_area(metrics);
     update_pause_state();
     forward_metrics_lifecycle(metrics);
     // Accessibility bounds follow the client area, so a metrics snapshot is a semantics change even
