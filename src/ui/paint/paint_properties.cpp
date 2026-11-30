@@ -233,10 +233,11 @@ std::optional<float> uniform_radius(const style::ComputedStyle& style) {
         "border-bottom-left-radius"};
     float radii[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     for (int index = 0; index < 4; ++index) {
-        if (raw(style, kRadiusProperties[index]) == nullptr) {
+        const std::string* text = raw(style, kRadiusProperties[index]);
+        if (text == nullptr) {
             continue;
         }
-        const std::optional<float> parsed = length_value(style, kRadiusProperties[index]);
+        const std::optional<float> parsed = length_text(text); // one lookup, not two
         if (!parsed) {
             return std::nullopt;
         }

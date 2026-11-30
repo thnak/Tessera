@@ -45,6 +45,10 @@ struct PaintScope {
     // Inside an isolated layer (issue #227): text must stay grayscale there, because a dual-source
     // LCD blend into the layer's transparent target would composite wrong.
     bool in_layer = false;
+    // The node whose content space `content_world` is. A child painted with a scope that names its
+    // own parent composes from it instead of walking the parent chain (`world_transform` is
+    // O(depth), and a 12k-node repaint paid it per node).
+    const Node* owner = nullptr;
 };
 
 // Inline-span children of a Text node are painted as attributed runs by the parent, never as their
@@ -76,6 +80,12 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     if (interpolated) {
         painted_world =
             scope.content_world * rhi::Mat3::translation(node.bounds().x, node.bounds().y) * local;
+    } else if (scope.owner != nullptr && scope.owner == node.parent()) {
+        // The same product `world_transform` builds, in the same order, so the matrix is the one
+        // the authoritative path returns, bit for bit.
+        painted_world =
+            scope.content_world *
+            (rhi::Mat3::translation(node.bounds().x, node.bounds().y) * node.transform());
     } else {
         painted_world = node.world_transform();
     }
@@ -100,6 +110,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     child_scope.interpolated = interpolated;
     child_scope.opacity = scope.opacity;
     child_scope.in_layer = scope.in_layer;
+    child_scope.owner = &node;
     // A view-overridden descendant composes from this matrix, so it is set for every node: identity
     // put the first animated transform under an untransformed ancestor at the origin (#1068).
     child_scope.content_world =
