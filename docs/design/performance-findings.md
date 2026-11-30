@@ -528,33 +528,32 @@ change there.
 
 ### 3.4o Where the cold layout goes (2026-11-30, #1258)
 
-Stacks under `LayoutScheduler::update` put Yoga's style reads on top: `getLength` and its integer unpack
-15 percent, the four `compute*Edge` walks 8 percent, `calculateLayoutInternal`/`Impl` 5 percent. A
-temporary counter (box only) gave 258 768 `calculateLayoutInternal` calls per stage-profile run, 115 000 of
-them reaching `Impl`. Per cold pass: 11 978 nodes, 26 243 measure entries, 9 374 nodes twice (flex-basis
-measure, then the flex-loop measure at the grown size), 2 341 three times. No node is measured over and over;
-what is left is about 3 microseconds of ordinary flex work per node.
-
-Tried and dropped: a 9-bit "edge is set" mask per edge array in `Style` (steady instructions 3.13 G to 3.39 G:
-most nodes set edges, and variable-shift bit tests cost more than the constant compares). Reverted.
+Stacks under `LayoutScheduler::update`: Yoga's `getLength` and its integer unpack 15 percent, the four
+`compute*Edge` walks 8 percent, `calculateLayoutInternal`/`Impl` 5 percent. A temporary counter (box only):
+per cold pass 11 978 nodes and 26 243 measure entries, 9 374 nodes twice (flex-basis measure, then the flex-loop
+measure at the grown size), 2 341 three times. No node is measured over and over; what is left is about 3
+microseconds of ordinary flex work per node. Tried and dropped: a 9-bit "edge is set" mask per edge array in
+`Style` (steady instructions 3.13 G to 3.39 G: most nodes set edges, and variable-shift bit tests cost more than
+the constant compares). Reverted.
 
 ### 3.4p Selector index and the node index (2026-11-30, #1258)
 
-`SelectorIndex::match` was 9.4 percent of the cold style stage; it copied every class, tag and id into a
-temporary `std::string` to probe its maps. It now probes with the views (transparent hash and equal): stage
-profile instructions 7.21 G to 7.11 G. `SceneStyleTree` filled a node-to-slot hash map for all 12 000 nodes
-at build; it now keeps each slot's parent slot and builds the map on first use (a whole-scene `resolve`
-needs neither), stage cycles 3.42 G to 3.32 G. The benchmark driver still reads `view(node)` out of order, so
-its cold style number does not move (14.0 to 14.5 ms is noise); the host walks with `resolve`.
+`SelectorIndex::match` (9.4 percent of the cold style stage) copied every class, tag and id into a temporary
+`std::string` to probe its maps; it now probes with views (instructions 7.21 G to 7.11 G). `SceneStyleTree` built a
+node-to-slot hash map for all 12 000 nodes; it now keeps each slot's parent slot and builds the map on first use
+(cycles 3.42 G to 3.32 G). The benchmark driver reads `view(node)` out of order, so its cold style number does not
+move (14.0 to 14.5 ms is noise); the host walks with `resolve`.
 
-### 3.4q One HarfBuzz buffer per thread (2026-11-30, #1258)
+### 3.4q Text shaping: one HarfBuzz buffer, cached word advances (2026-11-30, #1258)
 
-`HarfBuzzShaper::shape_impl` created and destroyed an `hb_buffer_t` per call, and the wrap shapes every word
-and separator (74 000 calls for 2 000 long text nodes). It now resets one thread-local buffer. First paint of
-2 000 text nodes with a real face (`text_paint_probe`, DejaVu Sans, one run each): allocations 45.6 MB to 6.1 MB
-(short text), 122.9 MB to 10.5 MB (about 100 characters; 320 k to 98 k allocations); first-paint time 28 to
-26 ms and 59 to 56 ms. The time barely moved: what is left is HarfBuzz itself (`hb_ot_shape_internal`, GSUB and
-GPOS apply): the next lever is fewer shape calls per node. Repeat paints are unchanged.
+`shape_impl` created and destroyed an `hb_buffer_t` per call, and the wrap shapes every word and the one-space gap
+between words (about 37 shapes per 100-character label, nearly half of them the same space). It now resets a
+thread-local buffer, and `FontPaintTextMetrics::layout` reads a raw-advance cache (apart from `advances`, whose
+entries add word-spacing and text-transform). First paint of 2 000 text nodes with a real face (`text_paint_probe`,
+DejaVu Sans): short text 26 to 11 ms; 100 characters from 8 repeated words 56 to 16.5 ms, allocations 123 MB to
+6 MB (320 k to 36 k); 100 characters of mostly unique words 62-68 to 23-29 ms. The buffer alone cut allocations
+by 90 percent but time by only 5 percent: HarfBuzz itself (`hb_ot_shape_internal`, GSUB/GPOS apply) is the rest,
+so fewer shape calls was the lever. Peak +0.6 MB (the cache). Repeat paints unchanged.
 
 ## 4. Remaining opportunities
 

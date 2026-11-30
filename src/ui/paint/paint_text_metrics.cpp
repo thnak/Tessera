@@ -10,14 +10,6 @@
 #include <utility>
 
 namespace tessera::ui::paint {
-namespace {
-
-float harfbuzz_advance(std::string_view text, const text::TextStyle& style, const void* user) {
-    return static_cast<const text::WeightedShaper*>(user)->shape(text, style).advance;
-}
-
-} // namespace
-
 struct FontPaintTextMetrics::Impl {
     Impl(std::vector<text::FontFace> faces, std::uint32_t source_id)
         : id(source_id),
@@ -41,6 +33,19 @@ struct FontPaintTextMetrics::Impl {
     mutable detail::TextRequestCache<float> advances{kAdvanceEntries};
     // One per valid face in the shaper's order, so `shaper.index_for(weight)` indexes both.
     std::vector<text::FreeTypeFontMetricsProvider> metrics_providers;
+    // The raw advance the wrap asks for: one shape per word and one per interior separator. A
+    // paragraph repeats the space and most labels repeat their words, so a lookup (a hash of a few
+    // bytes) replaces a HarfBuzz shape (about 0.8 microseconds). Kept apart from `advances`, whose
+    // entries include word-spacing and text-transform.
+    mutable detail::TextRequestCache<float> raw_advances{kAdvanceEntries};
+
+    [[nodiscard]] float raw_advance(std::string_view text, const text::TextStyle& style) const {
+        static const text::TextConstraints kNoConstraints{};
+        if (const float* hit = raw_advances.find(text, style, kNoConstraints)) {
+            return *hit;
+        }
+        return raw_advances.insert(text, style, kNoConstraints, shaper.shape(text, style).advance);
+    }
 };
 
 FontPaintTextMetrics::FontPaintTextMetrics(text::FontFace face, std::uint32_t id)
@@ -97,10 +102,14 @@ text::TextLayout FontPaintTextMetrics::layout(std::string_view text, const text:
     if (const text::TextLayout* hit = impl_->layouts.find(text, style, constraints)) {
         return *hit;
     }
-    return impl_->layouts.insert(text, style, constraints,
-                                 text::layout_text_measured(text, style, metrics(style),
-                                                            constraints, &harfbuzz_advance,
-                                                            &impl_->shaper));
+    return impl_->layouts.insert(
+        text, style, constraints,
+        text::layout_text_measured(
+            text, style, metrics(style), constraints,
+            +[](std::string_view run, const text::TextStyle& run_style, const void* user) {
+                return static_cast<const Impl*>(user)->raw_advance(run, run_style);
+            },
+            impl_.get()));
 }
 
 } // namespace tessera::ui::paint
