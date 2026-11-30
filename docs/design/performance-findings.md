@@ -298,6 +298,42 @@ which no profile has asked for. The cold first frame is now 66 ms of Yoga (`Styl
 `getLength` and `unpackInlineInteger` are 35 percent of it): that is the next target, ahead of
 paint.
 
+### 3.4i Incremental box update (2026-11-30, #1259)
+
+After 3.4h the steady one-text frame (0.92 ms) was 60 percent whole-tree walks: `collect_retained_boxes`
+read and rebuilt the box of all 12 000 nodes, `boxes_follow_tree` and `apply_node` walked them again,
+and the scheduler moved the whole vector. One text edit changes a handful of boxes.
+
+- **Yoga patch five** (`Node::descendantTouched`): raising `hasNewLayout` also marks the node's owners
+  (stopping at the first one already marked, so revisiting 2 313 siblings pays one walk up). The box
+  walk clears the flag after a node's children, so a clear flag means "nothing below was laid out".
+- **`LayoutEngine::layout_update(result, ...)`** keeps the result alive and rewrites only the boxes of
+  nodes that were laid out again or moved; a node that is clean and has not moved skips its subtree.
+  Each retained node remembers where its boxes sit (`first_box`, `box_count`). The result lists what
+  changed (`changed`), the size of every box's subtree (`subtree_boxes`) and whether everything must
+  be treated as changed (`changed_all`). It falls back to a whole new result when the retained
+  tree's shape changed (a `structure_epoch` bumped by node creation, removal, reorder or a change of
+  how a node is measured), a grid container was laid out or moved, the text cache was invalidated (a
+  fit fact can change with no Yoga node touched), or the result is not the one this tree wrote
+  (`token`). Anonymous table wrapping drops boxes after the walk, so it never patches.
+- **`apply_layout_changes`** walks only the scene paths that lead to a changed box, steps over clean
+  subtrees with `subtree_boxes`, checks the node id at every node it writes and consumes every entry
+  of `changed`; any mismatch redoes a full `apply_layout`. The caller passes `base_valid`: same
+  root, same `scene_structure_epoch`, and the result it applied last time (AppHost and the benchmark
+  driver do; everything else keeps calling `apply_layout`). `applied` counts boxes written.
+- A style or text edit that leaves Yoga's own style equal would not touch the node, yet its text-fit
+  fact is stale: `invalidate_fit` raises hasNewLayout for exactly that.
+- `layout_incremental_tests` replays 400 random edits (text, sizes, padding, display, nodes added,
+  removed and reordered, viewport) and compares the scene to a fresh engine plus a full apply after
+  every one. It also requires that the incremental path actually ran in a quarter of the steps.
+
+Linux, GCC, 12 000 nodes: steady one-text frame 0.92 to 0.27 ms; its layout stage 0.86 to 0.22 ms. The
+cold frame is unchanged (the first result is a full walk).
+
+Limits: a node whose bounds something other than layout rewrites between frames (a virtual-list window
+sets the bounds of its realized items) keeps that value until its box changes, where a full apply used
+to overwrite it every frame; those writers run after the apply.
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
@@ -329,7 +365,7 @@ Filed as issues, each with the data above:
 | Issue | Milestone | What |
 |---|---|---|
 | [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Mostly answered by the matched-style memo (3.4g): cold style 31.5 to 18.9 ms. The remaining profile is flat; an id-indexed cascade is optional now. |
-| [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Incremental layout apply: the steady one-text frame still rebuilds, copies and re-applies the box list of all 12 000 nodes (`collect_retained_boxes`, `boxes_follow_tree`, `apply_node`) and Yoga re-walks descendants (`layoutAbsoluteDescendants`). |
+| [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Done for the box walk and the apply (3.4i): steady one-text frame 0.92 to 0.27 ms. Yoga still revisits the siblings of a dirty container (cached), which is what is left of the frame. |
 | [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); keeping shaped runs across repaints is still open. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |
 | [#1142](https://github.com/thnak/Tessera/issues/1142) | V1-M3 | The CPU half is fixed here (see 3.1); the pacer refresh-source question (hello p50 17.4 ms on a 180 Hz display) is separate and still open. |

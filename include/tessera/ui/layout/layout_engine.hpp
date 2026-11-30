@@ -104,6 +104,24 @@ struct LayoutBox {
 
 struct LayoutResult {
     std::vector<LayoutBox> boxes;
+
+    // The incremental contract (docs/design/performance-findings.md 3.4i). `LayoutEngine::
+    // layout_update` keeps a result alive across frames and rewrites only the boxes that differ,
+    // so a consumer that applies every result it is handed can apply only those boxes.
+    //   * `changed_all`: every box must be treated as changed. True for a result built by
+    //     `layout`, the first update, and any update whose tree shape, grid content or text cache
+    //     moved; a consumer then applies everything, as before.
+    //   * `changed`: otherwise, the ascending indexes of the boxes that differ from the same
+    //     result as the previous update returned it.
+    //   * `subtree_boxes[i]`: how many boxes (box `i` included) belong to box `i`'s subtree, so a
+    //     consumer walking the scene can step over an unchanged one. Parallel to `boxes` when
+    //     `changed_all` is false.
+    // (Default member initializers, so `LayoutResult{boxes}` stays warning-free.)
+    bool changed_all = true;
+    std::vector<std::uint32_t> changed = {};
+    std::vector<std::uint32_t> subtree_boxes = {};
+    // Names the layout pass that wrote this result; an update only builds on a result it wrote.
+    std::uint64_t token = 0;
 };
 
 class LayoutEngine {
@@ -127,6 +145,13 @@ public:
 
     [[nodiscard]] LayoutResult layout(const LayoutInput& root,
                                       const LayoutViewport& viewport) const;
+
+    // Lays out like `layout`, but into `result`, which a previous `layout_update` of this engine
+    // filled: boxes that did not change are left alone and the ones that did are listed in
+    // `result.changed`. Falls back to a whole new result (`changed_all`) whenever it cannot prove
+    // the previous one is still the base.
+    void layout_update(LayoutResult& result, const LayoutInput& root,
+                       const LayoutViewport& viewport) const;
 
     // Lays out one subtree in isolation, with the subtree root at (0, 0). Used for independent
     // overlays/popups; callers offset the returned boxes into parent coordinates.

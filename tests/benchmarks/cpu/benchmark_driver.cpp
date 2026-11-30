@@ -2,6 +2,7 @@
 
 #include "benchmark_driver.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/cascade.hpp"
 
 #include <chrono>
@@ -206,7 +207,13 @@ void BenchmarkDriver::run_layout_pass() {
         scheduler_.update(input, viewport_, true, signature.value());
     const PhaseClock::time_point engine_end = PhaseClock::now();
     phases_.layout_engine_ms = phase_ms(input_end, engine_end);
-    last_applied_ = ui::layout::apply_layout(laid_out, *root_, resized_nodes_);
+    // Incremental, like AppHost: only the boxes the scheduler's result lists are written while the
+    // scene is the one the previous result was applied to.
+    const bool base_valid = applied_epoch_ == ui::scene_structure_epoch() && applied_token_ != 0 &&
+                            applied_token_ == laid_out.token;
+    last_applied_ = ui::layout::apply_layout_changes(laid_out, *root_, resized_nodes_, base_valid);
+    applied_epoch_ = ui::scene_structure_epoch();
+    applied_token_ = laid_out.token;
     phases_.apply_layout_ms = phase_ms(engine_end, PhaseClock::now());
 }
 

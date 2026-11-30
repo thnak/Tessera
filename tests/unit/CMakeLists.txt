@@ -2422,6 +2422,14 @@ target_link_libraries(layout_apply_tests PRIVATE tessera_layout)
 
 add_test(NAME layout_apply COMMAND layout_apply_tests)
 
+# The incremental box path against the from-scratch one over a random edit sequence (3.4i).
+add_executable(layout_incremental_tests
+    layout_incremental_tests.cpp)
+
+target_link_libraries(layout_incremental_tests PRIVATE tessera_layout)
+
+add_test(NAME layout_incremental COMMAND layout_incremental_tests)
+
 # A percentage width resolves against the containing block's content box (issue #791 part 2). The
 # Android shell's card has `padding: 24px` and its children ask for `width: 100%`; resolving against
 # the padding box makes every child end at the card's border edge, so the right padding is never

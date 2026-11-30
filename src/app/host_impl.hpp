@@ -233,6 +233,11 @@ struct AppHost::Impl {
     ui::layout::LayoutInput layout_input;
     LayoutInputReuse input_reuse;
     ui::layout::LayoutApplyResult last_applied;
+    // What the last apply wrote into, so the next one can write only the boxes that changed: the
+    // scene root, the scene structure epoch and the result lineage (`LayoutResult::token`).
+    const ui::Node* applied_root = nullptr;
+    std::uint64_t applied_epoch = 0;
+    std::uint64_t applied_token = 0;
     // The topmost nodes whose box size changed in the last layout pass, and the scoped sync's root
     // list (restyled roots plus those). Kept as members so a steady frame reuses their capacity.
     std::vector<const ui::Node*> resized_nodes;

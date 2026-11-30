@@ -23,10 +23,15 @@ const LayoutResult& LayoutScheduler::update(const LayoutInput& root, const Layou
                                             std::uint64_t signature) {
     if (valid_ && signature_valid_ && signature == signature_) {
         ++cache_hits_;
+        // Nothing moved since the result was last handed out.
+        last_.changed.clear();
+        if (!last_.changed_all || !last_.subtree_boxes.empty()) {
+            last_.changed_all = false;
+        }
         return last_;
     }
 
-    last_ = engine_->layout(root, viewport);
+    engine_->layout_update(last_, root, viewport);
     signature_ = signature;
     signature_valid_ = true;
     valid_ = true;
@@ -83,6 +88,11 @@ bool LayoutScheduler::relayout_subtree(const LayoutInput& root, std::uint64_t id
         box.bounds.y += delta_y;
         last_.boxes.push_back(box);
     }
+    // The patch rewrote the box list behind the incremental contract's back.
+    last_.changed_all = true;
+    last_.changed.clear();
+    last_.subtree_boxes.clear();
+    last_.token = 0;
     ++partial_runs_;
     // The patch is not a full reflow: it resolved the subtree in isolation and kept every sibling
     // box as-is. Dropping the signature forces the next update through a real reflow so a later
@@ -93,7 +103,7 @@ bool LayoutScheduler::relayout_subtree(const LayoutInput& root, std::uint64_t id
 
 void LayoutScheduler::invalidate() {
     valid_ = false;
-    last_ = LayoutResult{};
+    last_ = LayoutResult{}; // a fresh token: the next update builds from scratch
     signature_ = 0;
     signature_valid_ = false;
 }
