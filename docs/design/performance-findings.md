@@ -353,36 +353,45 @@ equals a cold one across weight, size, letter and word spacing, indent, transfor
 eviction. The glyph shaping the sink does per drawn run (`Batched2DSink`) is not covered; it needs a
 device and is the next candidate.
 
-**CPU caches (L1, L2, LLC).** The Linux box is a VM with `perf_event_paranoid=4` and no PMU, so there are
-no hardware counters. The numbers below are Cachegrind simulations (valgrind 3.26, no root needed:
-`apt-get download valgrind libc6-dbg`, `dpkg -x`, `VALGRIND_LIB`) with the box's geometry (L1 32 KB
-8-way, LLC 32 MB 16-way; the real L2 is 256 KB per core and is not modelled), over
-`tessera_benchmark --stage-profile --runs 1` (all seven frames of the 12 000-node scene, scene build
-included). They count instructions and misses, not stalls.
+**CPU caches (L1, L2, LLC).** Measured two ways. The box is bare metal (Xeon E5-2680 v4, Broadwell, 14
+cores, 32 KB L1d and L1i, 256 KB L2 per core, 35 MB LLC); `perf_event_paranoid=4` only blocks an unprivileged
+user, so the counters below come from `sudo perf stat` / `perf record`. (An earlier draft of this note
+called the box a VM; that was wrong.) Cachegrind (valgrind 3.26, installed without root) was used first and
+agrees on the shape; it models neither L2 nor TLB.
 
-| | Before | After |
-|---|---|---|
-| Instructions | 3.746 G | 3.690 G |
-| L1d read misses | 22.95 M | 11.27 M |
-| L1d miss rate | 2.1 percent | 1.2 percent |
-| LLC data misses | 2.85 M | 2.85 M (0.2 percent) |
-| L1i misses | 34.9 M (0.93 percent) | 35.2 M |
+| Hardware counters | steady one-text frame (x2500) | `--stage-profile` x5 | text probe, repeat paints |
+|---|---|---|---|
+| IPC | 2.29 | 2.23 | 2.07 |
+| L1d miss rate | 1.58 percent | 2.69 percent | 1.03 percent |
+| L1i misses | 16.9 M (6.7 K per frame) | 22.1 M | 2.5 M |
+| LLC miss, of LLC loads | 77 K of 5.5 M (1.4 percent) | 858 K of 17 M (5.1 percent) | 21 K of 975 K |
+| dTLB misses | 320 K | 2.4 M | 13 K |
+| Branch miss rate | 0.23 percent | 0.21 percent | 0.05 percent |
 
-- Half of all L1d read misses were one function: `Node::add_child` re-derived the parent's
+Cachegrind, before and after `add_child` (`--stage-profile --runs 1`): instructions 3.746 G to 3.690 G,
+L1d read misses 22.95 M to 11.27 M (2.1 to 1.2 percent), LLC data misses unchanged at 0.2 percent.
+
+- Half of the simulated L1d misses were one function: `Node::add_child` re-derived the parent's
   `subtree_dirty_` from every child after each add, so building a wide container was one pass over its
-  children per child (quadratic; 10.6 M misses for 12 000 nodes). A new child can only raise the
-  summary, so `add_child` and `insert_child` now OR its bits into the node and the ancestors that lack
-  them (`absorb_child_dirty`); `remove_child` and the clear paths still re-derive, because they can
-  lower it. L1d misses fell 44 percent.
-- What is left of L1d is spread thin (no function above 5 percent: the key index of a virtual list, Yoga
-  `calculateLayoutInternal` and its cache clones, the style-sync memo table).
-- The LLC misses are first touch (2.1 M of the 2.85 M are write misses on freshly allocated memory):
-  the scene, its styles and the Yoga tree fit the 35 MB LLC, so the cost is allocating, not reusing.
-  The size work of 3.4h (PaintData 232, Yoga node 448, Node 320) is what keeps that true.
-- L1i is the larger of the two: 35 M misses against 11 M data misses. Three big functions own 22 percent
-  of them: `calculateLayoutImpl`, `paint_node_body`, and the text wrap. A single cold run inflates
-  this; a hot loop keeps the code resident. The lever would be splitting rarely taken branches out of
-  those functions, which is not done here and is not worth it on this evidence alone.
+  children per child (quadratic; 10.6 M misses for 12 000 nodes). A new child can only raise the summary,
+  so `add_child` and `insert_child` now OR its bits into the node and the ancestors that lack them
+  (`absorb_child_dirty`); `remove_child` and the clear paths still re-derive, because they can lower it.
+- The LLC is not the problem: the steady frame misses it 1.4 percent of the time, and the cold frames' misses
+  are first touch of freshly allocated memory (the scene, styles and Yoga tree fit in 35 MB).
+- **Instruction cache is the largest cache cost.** In the steady frame `perf record` puts 33 percent of all
+  L1i misses in `StyleValuePool::getLength` (343 bytes, called from every Yoga length read, spread across
+  its whole body), then `calculateLayoutImpl` 6.7, `resolvedMaxDimension` 6.3, `boundAxis` 4.7. A small
+  function that misses everywhere is evicted between uses: Yoga's hot code (`calculateLayoutImpl` 17 KB,
+  `calculateFlexLine` 8 KB, `resolvedMaxDimension` 3.3 KB, `boundAxis` 2.6 KB, plus Tessera's) does not fit in
+  32 KB. Levers not taken here: an always-inline fast path for the inline-integer length, fewer length reads
+  per node (2.5 visits per node, 3.4h), and profile-guided hot/cold layout in the release build.
+- L1d misses are spread thin: `getLength` 7.0 percent, `paint_node_body` 4.0, `TextMeasureCache::measure` 3.6,
+  the style-sync memo table 2.2, `paint_gradient` 2.2.
+- **dTLB** (4 KB pages, 64-entry L1 dTLB): `calculateFlexLine` 7.7 percent, `Node::cloneChildrenIfNeeded` 7.5,
+  the `LayoutableChildren` iterator 7.0, `cleanupContentsNodesRecursively` 6.4 and
+  `ItemGeometry::set_count` plus `clear_measurements` 10.0 (a whole-array reset per layout of a virtual
+  list). These walk many nodes, 448 bytes apart, so each visit is a new page; huge pages for the node arena or
+  a denser node would help, and `ItemGeometry` should not touch every element in a steady frame.
 
 ### 3.5 Results
 
