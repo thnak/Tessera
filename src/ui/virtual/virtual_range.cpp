@@ -53,16 +53,15 @@ std::expected<void, VirtualRangeError> VirtualRange::sync() {
         update_container_content_size();
         return std::unexpected(map_key_error(rebuilt.error().kind));
     }
-    if (!geometry_.set_count(count)) {
+    // Measurements are index-addressed, so any data change invalidates them; keeping them across
+    // an insert would attach one item's height to its neighbour. The next update measures the
+    // window afresh (spec section 4: inserts/removes update the prefix index, no full relayout).
+    if (!geometry_.reset(count)) {
         (void)geometry_.set_count(0);
         item_state_.retain_if([this](VirtualItemId key) { return keys_.contains(key); });
         update_container_content_size();
         return std::unexpected(VirtualRangeError::CapacityExceeded);
     }
-    // Measurements are index-addressed, so any data change invalidates them; keeping them across
-    // an insert would attach one item's height to its neighbour. The next update measures the
-    // window afresh (spec section 4: inserts/removes update the prefix index, no full relayout).
-    geometry_.clear_measurements();
     // Keys, not indices, carry identity: focus/selection for keys the source still has survive the
     // data change (spec section 11), and entries for vanished keys are dropped.
     item_state_.retain_if([this](VirtualItemId key) { return keys_.contains(key); });

@@ -37,6 +37,16 @@ class StyleLength {
         : StyleLength{FloatOptional{value}, Unit::Point};
   }
 
+  // For a value the caller knows is finite (an inline-packed integer): skips the isUndefined/isinf
+  // checks `points` and `percent` make for an arbitrary float.
+  constexpr static StyleLength finitePoints(float value) {
+    return StyleLength{FloatOptional{value}, Unit::Point};
+  }
+
+  constexpr static StyleLength finitePercent(float value) {
+    return StyleLength{FloatOptional{value}, Unit::Percent};
+  }
+
   constexpr static StyleLength percent(float value) {
     return yoga::isUndefined(value) || yoga::isinf(value)
         ? undefined()

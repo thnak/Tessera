@@ -13,6 +13,7 @@
 
 #include <yoga/Yoga.h>
 #include <yoga/node/LayoutableChildren.h>
+#include <yoga/node/NodeArena.h>
 
 #include <yoga/config/Config.h>
 #include <yoga/enums/Dimension.h>
@@ -35,6 +36,14 @@ class YG_EXPORT Node : public ::YGNode {
   using LayoutableChildren = yoga::LayoutableChildren<Node>;
   Node();
   explicit Node(const Config* config);
+
+  // Local patch (NodeArena.h): nodes come from slab chunks, huge-page backed once a tree has size.
+  static void* operator new(std::size_t size) {
+    return detail::allocateNode(size);
+  }
+  static void operator delete(void* node, std::size_t size) noexcept {
+    detail::deallocateNode(node, size);
+  }
 
   Node(Node&& node) noexcept;
 
@@ -254,7 +263,7 @@ class YG_EXPORT Node : public ::YGNode {
   }
 
   void setLineIndex(size_t lineIndex) {
-    lineIndex_ = lineIndex;
+    lineIndex_ = static_cast<uint32_t>(lineIndex);
   }
 
   void setIsReferenceBaseline(bool isReferenceBaseline) {
@@ -346,19 +355,22 @@ class YG_EXPORT Node : public ::YGNode {
   bool noAbsoluteBelow_ : 1 = false;
   bool descendantTouched_ : 1 = true;
   NodeType nodeType_ : bitCount<NodeType>() = NodeType::Default;
+  // Local patch: 32-bit (were size_t) and placed in the bitfield word's padding, so the two cost
+  // no bytes of their own beyond one more 4-byte slot at the tail. A flex line index or a count of
+  // display:contents children does not need 64 bits.
+  uint32_t lineIndex_ = 0;
   void* context_ = nullptr;
   YGMeasureFunc measureFunc_ = nullptr;
   YGBaselineFunc baselineFunc_ = nullptr;
   YGDirtiedFunc dirtiedFunc_ = nullptr;
   Style style_;
   LayoutResults layout_;
-  size_t lineIndex_ = 0;
-  size_t contentsChildrenCount_ = 0;
   Node* owner_ = nullptr;
   std::vector<Node*> children_;
   const Config* config_;
   std::array<Style::Length, 2> processedDimensions_{
       {StyleLength::undefined(), StyleLength::undefined()}};
+  uint32_t contentsChildrenCount_ = 0;
 };
 
 inline Node* resolveRef(const YGNodeRef ref) {

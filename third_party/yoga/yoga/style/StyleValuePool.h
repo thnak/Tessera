@@ -15,6 +15,14 @@
 #include <yoga/style/StyleLength.h>
 #include <yoga/style/StyleValueHandle.h>
 
+#if defined(_MSC_VER)
+#define YG_STYLE_ALWAYS_INLINE __forceinline
+#define YG_STYLE_NOINLINE __declspec(noinline)
+#else
+#define YG_STYLE_ALWAYS_INLINE [[gnu::always_inline]] inline
+#define YG_STYLE_NOINLINE [[gnu::noinline]]
+#endif
+
 namespace facebook::yoga {
 
 /**
@@ -47,23 +55,27 @@ class StyleValuePool {
     }
   }
 
-  StyleLength getLength(StyleValueHandle handle) const {
+  // Local patch (docs/specs/dependencies.md): the layout reads a length several times per node, from
+  // about thirty call sites. As an ordinary function this was a 343-byte body that the compiler left
+  // out of line: 33 percent of all L1 instruction-cache misses of a steady frame sat in it, and every
+  // read paid a call, a branch on the indexed bit and two isinf checks for a value that is an
+  // integer of at most 2047. The common case (a defined, inline-packed point or percent, or
+  // undefined/auto) is now a handful of instructions inlined at the caller; the indexed value (a
+  // fractional or large length) stays one out-of-line function.
+  YG_STYLE_ALWAYS_INLINE StyleLength getLength(StyleValueHandle handle) const {
     if (handle.isUndefined()) {
       return StyleLength::undefined();
-    } else if (handle.isAuto()) {
-      return StyleLength::ofAuto();
-    } else {
-      assert(
-          handle.type() == StyleValueHandle::Type::Point ||
-          handle.type() == StyleValueHandle::Type::Percent);
-      float value = (handle.isValueIndexed())
-          ? std::bit_cast<float>(buffer_.get32(handle.value()))
-          : unpackInlineInteger(handle.value());
-
-      return handle.type() == StyleValueHandle::Type::Point
-          ? StyleLength::points(value)
-          : StyleLength::percent(value);
     }
+    if (handle.isAuto()) {
+      return StyleLength::ofAuto();
+    }
+    if (handle.isValueIndexed()) {
+      return getIndexedLength(handle);
+    }
+    const float value = unpackInlineInteger(handle.value());
+    return handle.type() == StyleValueHandle::Type::Point
+        ? StyleLength::finitePoints(value)
+        : StyleLength::finitePercent(value);
   }
 
   FloatOptional getNumber(StyleValueHandle handle) const {
@@ -79,6 +91,16 @@ class StyleValuePool {
   }
 
  private:
+  YG_STYLE_NOINLINE StyleLength getIndexedLength(StyleValueHandle handle) const {
+    assert(
+        handle.type() == StyleValueHandle::Type::Point ||
+        handle.type() == StyleValueHandle::Type::Percent);
+    const float value = std::bit_cast<float>(buffer_.get32(handle.value()));
+    return handle.type() == StyleValueHandle::Type::Point
+        ? StyleLength::points(value)
+        : StyleLength::percent(value);
+  }
+
   void storeValue(
       StyleValueHandle& handle,
       float value,

@@ -2085,6 +2085,12 @@ target_link_libraries(animation_style_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_style COMMAND animation_style_tests)
 
+add_executable(yoga_node_arena_tests
+    yoga_node_arena_tests.cpp)
+
+target_link_libraries(yoga_node_arena_tests PRIVATE tessera_yoga)
+add_test(NAME yoga_node_arena COMMAND yoga_node_arena_tests)
+
 add_executable(layout_tests
     layout_tests.cpp)
 

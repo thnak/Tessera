@@ -42,9 +42,16 @@ struct LayoutResults {
   // information to break early when nothing changed
   uint32_t generationCount = 0;
   uint32_t configVersion = 0;
+  // Tessera patch: the four one-byte fields share one 4-byte slot (they were three 4-byte slots
+  // and a padded bitfield). The next-slot index is below MaxCachedMeasurements.
   Direction lastOwnerDirection = Direction::Inherit;
+  uint8_t nextCachedMeasurementsIndex = 0;
 
-  uint32_t nextCachedMeasurementsIndex = 0;
+ private:
+  Direction direction_ : bitCount<Direction>() = Direction::Inherit;
+  bool hadOverflow_ : 1 = false;
+
+ public:
 
   // Slot `index` (< MaxCachedMeasurements). The writer grows the lazy block on first use of a slot
   // past the inline ones; the reader only ever asks for a slot that was written since the last
@@ -159,9 +166,6 @@ struct LayoutResults {
   };
   std::array<CachedMeasurement, InlineCachedMeasurements> inlineMeasurements_ = {};
   Overflow overflow_;
-
-  Direction direction_ : bitCount<Direction>() = Direction::Inherit;
-  bool hadOverflow_ : 1 = false;
 
   std::array<float, 2> dimensions_ = {{YGUndefined, YGUndefined}};
   std::array<float, 2> measuredDimensions_ = {{YGUndefined, YGUndefined}};
