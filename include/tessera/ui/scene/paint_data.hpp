@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/scene/boxed_optional.hpp"
 
 #include <algorithm>
 #include <array>
@@ -283,7 +284,7 @@ struct PaintData {
     std::optional<PaintTextAlign> text_align;
     // Optional caret/selection decoration (paint-only; the caller derives offsets from the edit
     // model). Absent keeps the previous output byte-identical.
-    std::optional<TextDecoration> decoration;
+    BoxedOptional<TextDecoration> decoration;
     // Vector payload; only painted when kind == PaintKind::Vector.
     PaintVectorStyle vector;
     // Image payload; only painted when kind == PaintKind::Image.
@@ -291,7 +292,7 @@ struct PaintData {
     // Optional gradient background, painted where the background would be (node box, rounded by
     // border-radius) under content/text/vector/image draws. Absent keeps the solid
     // background-color behavior. One payload with a shape tag: a node paints one background image.
-    std::optional<LinearGradient> gradient;
+    BoxedOptional<LinearGradient> gradient;
     // Inline spans of this text (empty for ordinary text). Ordered by `begin`; the ranges cover the
     // non-empty parts of `text`. Each entry names the child scene node that carries the run style.
     std::vector<PaintSpan> spans;
