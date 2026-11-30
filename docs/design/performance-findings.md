@@ -548,6 +548,13 @@ What is left is call count, which the algorithm decides. The next real step is f
 node (resolving a definite flex basis before measuring), which needs the benchmark scene's structure and
 is a larger change in vendored code than the budget of this issue.
 
+A per-node count of the non-final (measure) entries in one cold pass settles the question above: 11 978 nodes,
+26 243 entries, 200 nodes once, 9 374 twice, 2 341 three times, a handful up to nine. The twice is the
+flex-basis measure plus the flex-loop measure at the grown size, which Yoga needs whenever a `flex-grow`
+child's width changes after its basis was taken. There is no node measured over and over, so there is no
+count to cut without changing what Yoga computes; the remaining cold-layout cost is about 3 microseconds
+per node of ordinary flex work.
+
 ## 4. Remaining opportunities
 
 Filed as issues, each with the data above:
