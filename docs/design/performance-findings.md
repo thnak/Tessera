@@ -535,9 +535,8 @@ them reaching `Impl`. Per cold pass: 11 978 nodes, 26 243 measure entries, 9 374
 measure, then the flex-loop measure at the grown size), 2 341 three times. No node is measured over and over;
 what is left is about 3 microseconds of ordinary flex work per node.
 
-Tried and dropped: a 9-bit "edge is set" mask per edge array in `Style`. Steady-frame instructions went from
-3.13 G to 3.39 G (0.143 to 0.152 ms): most nodes set edges and the variable-shift bit tests cost more than the
-constant handle compares they replaced. Reverted.
+Tried and dropped: a 9-bit "edge is set" mask per edge array in `Style` (steady instructions 3.13 G to 3.39 G:
+most nodes set edges, and variable-shift bit tests cost more than the constant compares). Reverted.
 
 ### 3.4p Selector index and the node index (2026-11-30, #1258)
 
@@ -547,8 +546,15 @@ profile instructions 7.21 G to 7.11 G. `SceneStyleTree` filled a node-to-slot ha
 at build; it now keeps each slot's parent slot and builds the map on first use (a whole-scene `resolve`
 needs neither), stage cycles 3.42 G to 3.32 G. The benchmark driver still reads `view(node)` out of order, so
 its cold style number does not move (14.0 to 14.5 ms is noise); the host walks with `resolve`.
-Measurement note: an instrumented object that `tar` restored with an old mtime stayed in the build for
-three measurements; touch a file after restoring it.
+
+### 3.4q One HarfBuzz buffer per thread (2026-11-30, #1258)
+
+`HarfBuzzShaper::shape_impl` created and destroyed an `hb_buffer_t` per call, and the wrap shapes every word
+and separator (74 000 calls for 2 000 long text nodes). It now resets one thread-local buffer. First paint of
+2 000 text nodes with a real face (`text_paint_probe`, DejaVu Sans, one run each): allocations 45.6 MB to 6.1 MB
+(short text), 122.9 MB to 10.5 MB (about 100 characters; 320 k to 98 k allocations); first-paint time 28 to
+26 ms and 59 to 56 ms. The time barely moved: what is left is HarfBuzz itself (`hb_ot_shape_internal`, GSUB and
+GPOS apply): the next lever is fewer shape calls per node. Repeat paints are unchanged.
 
 ## 4. Remaining opportunities
 

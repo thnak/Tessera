@@ -10,6 +10,30 @@
 #include <hb.h>
 
 namespace tessera::ui::text {
+namespace {
+
+// One shaping buffer per thread, reset before each use. A shape call used to create and destroy
+// its own buffer, and the wrap shapes every word and separator of a paragraph, so the first paint
+// of a text-heavy page spent most of its time (and nearly all its allocations) building buffers.
+// `hb_buffer_reset` returns the buffer to its freshly created state but keeps the arrays it grew.
+// Thread-local rather than per shaper: `shape_impl` is const and a shaper may be shared.
+struct ShapeBuffer {
+    hb_buffer_t* buffer = hb_buffer_create();
+    ShapeBuffer() = default;
+    ShapeBuffer(const ShapeBuffer&) = delete;
+    ShapeBuffer& operator=(const ShapeBuffer&) = delete;
+    ~ShapeBuffer() {
+        hb_buffer_destroy(buffer);
+    }
+};
+
+hb_buffer_t* acquire_shape_buffer() {
+    thread_local ShapeBuffer holder;
+    hb_buffer_reset(holder.buffer);
+    return holder.buffer;
+}
+
+} // namespace
 
 struct HarfBuzzShaper::Impl {
     FontFace face;
@@ -88,7 +112,7 @@ ShapedRun HarfBuzzShaper::shape_impl(std::string_view utf8, const TextStyle& sty
 
     const float scale = style.font_size / static_cast<float>(hb_face_get_upem(impl_->hb_face));
 
-    hb_buffer_t* buffer = hb_buffer_create();
+    hb_buffer_t* buffer = acquire_shape_buffer();
     hb_buffer_add_utf8(buffer, utf8.data(), static_cast<int>(utf8.size()), 0,
                        static_cast<int>(utf8.size()));
     hb_buffer_guess_segment_properties(buffer);
@@ -136,8 +160,6 @@ ShapedRun HarfBuzzShaper::shape_impl(std::string_view utf8, const TextStyle& sty
     const FontMetrics metrics = FreeTypeFontMetricsProvider(impl_->face).metrics(style);
     run.ascent = metrics.ascent;
     run.descent = metrics.descent;
-
-    hb_buffer_destroy(buffer);
     return run;
 }
 
