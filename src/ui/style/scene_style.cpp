@@ -79,7 +79,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
 }
 
 void SceneStyleTree::build(const Node& node, StyleNode* parent) {
-    build_node(node, parent);
+    build_node(node, parent, kNoSlot);
     // The memo is a dense array parallel to `entries_` (issue #735, slice G), and `resolve` hands
     // out references into it. Sizing it here, once, is what keeps those references valid for the
     // tree's lifetime: a `std::vector` that grew later would move every element it already holds.
@@ -90,35 +90,46 @@ void SceneStyleTree::build(const Node& node, StyleNode* parent) {
     memoised_.assign(entries_.size(), std::uint8_t{0});
 }
 
-void SceneStyleTree::build_node(const Node& node, StyleNode* parent) {
+void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t parent_slot) {
     entries_.emplace_back();
     Entry& stored = entries_.back();
-    index_.emplace(&node, entries_.size() - 1);
+    const std::size_t slot = entries_.size() - 1;
     slot_nodes_.push_back(&node);
+    parent_slot_.push_back(parent_slot);
     fill_view(stored, node, parent);
     for (const auto& child : node.children()) {
-        build_node(*child, &stored.view);
+        build_node(*child, &stored.view, slot);
     }
 }
 
+std::size_t SceneStyleTree::find_slot(const Node* node) const {
+    if (!index_built_) {
+        index_.reserve(slot_nodes_.size());
+        for (std::size_t slot = 0; slot < slot_nodes_.size(); ++slot) {
+            index_.emplace(slot_nodes_[slot], slot);
+        }
+        index_built_ = true;
+    }
+    const auto found = index_.find(node);
+    return found == index_.end() ? kNoSlot : found->second;
+}
+
 void SceneStyleTree::restyle_subtree(const Node& node) {
-    const auto found = index_.find(&node);
-    if (found == index_.end()) {
+    if (find_slot(&node) == kNoSlot) {
         return;
     }
     // The topmost restyled node: a node's style depends only on itself and its ancestors, so
     // everything below this one is recomputed and everything outside it kept its style.
     restyled_roots_.push_back(&node);
-    const auto parent = node.parent() == nullptr ? index_.end() : index_.find(node.parent());
-    refresh(node, parent == index_.end() ? nullptr : &entries_[parent->second].view);
+    const std::size_t parent = node.parent() == nullptr ? kNoSlot : find_slot(node.parent());
+    refresh(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
 }
 
 void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
-    const auto found = index_.find(&node);
-    if (found == index_.end()) {
+    const std::size_t slot = find_slot(&node);
+    if (slot == kNoSlot) {
         return;
     }
-    const std::size_t slot = found->second;
     Entry& entry = entries_[slot];
     fill_view(entry, node, parent);
     // Remember the layout digest this node's style had before the restyle, so the caller can ask
@@ -137,11 +148,11 @@ void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
 }
 
 StyleNode* SceneStyleTree::mutable_view(const Node& node) {
-    const auto found = index_.find(&node);
-    if (found == index_.end()) {
+    const std::size_t slot = slot_of(node);
+    if (slot == kNoSlot) {
         return nullptr;
     }
-    Entry& entry = entries_[found->second];
+    Entry& entry = entries_[slot];
     entry.view.state = node.pseudo_state();
     return &entry.view;
 }
@@ -338,8 +349,11 @@ std::size_t SceneStyleTree::slot_of(const Node& node) const {
     if (cursor_ < slot_nodes_.size() && slot_nodes_[cursor_] == &node) {
         return cursor_;
     }
-    const auto found = index_.find(&node);
-    return found == index_.end() ? kNoSlot : found->second;
+    // The node a walk just resolved or viewed (its view is read next to its style).
+    if (cursor_ > 0 && cursor_ <= slot_nodes_.size() && slot_nodes_[cursor_ - 1] == &node) {
+        return cursor_ - 1;
+    }
+    return find_slot(&node);
 }
 
 const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, const Node& node) {
@@ -351,6 +365,12 @@ const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, co
         }
         return *outside_style_;
     }
+    return resolve_slot(sheet, slot);
+}
+
+const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& sheet,
+                                                  std::size_t slot) {
+    const Node& node = *slot_nodes_[slot];
     cursor_ = slot + 1; // the next node of a pre-order walk
     if (memoised_[slot] != 0) {
         return memo_[slot];
@@ -360,9 +380,9 @@ const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, co
     entries_[slot].view.state = node.pseudo_state();
     // The chain stops at the first ancestor outside the captured tree, as the un-memoised walk
     // does.
-    const Node* parent_node = node.parent();
-    const bool has_parent = parent_node != nullptr && index_.contains(parent_node);
-    const ComputedStyle* parent = has_parent ? &resolve(sheet, *parent_node) : nullptr;
+    const std::size_t parent_slot = parent_slot_[slot];
+    const bool has_parent = parent_slot != kNoSlot;
+    const ComputedStyle* parent = has_parent ? &resolve_slot(sheet, parent_slot) : nullptr;
     // A `@container` rule resolves against the nearest ancestor container, never the node itself,
     // so the chain handed to the cascade is the parent's (issue #693). The chain is only built for
     // a sheet that actually has container queries, so a sheet without them pays nothing.
@@ -373,7 +393,7 @@ const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, co
             containers_.resize(memo_.size());
         }
         if (has_parent) {
-            parent_chain = &containers_[index_.find(parent_node)->second];
+            parent_chain = &containers_[parent_slot];
         }
     }
     const std::vector<ContainerRef> empty;

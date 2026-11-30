@@ -34,18 +34,18 @@ Node::Node(Node&& node) noexcept
       isDirty_(node.isDirty_),
       alwaysFormsContainingBlock_(node.alwaysFormsContainingBlock_),
       nodeType_(node.nodeType_),
+      lineIndex_(node.lineIndex_),
       context_(node.context_),
       measureFunc_(node.measureFunc_),
       baselineFunc_(node.baselineFunc_),
       dirtiedFunc_(node.dirtiedFunc_),
       style_(std::move(node.style_)),
       layout_(node.layout_),
-      lineIndex_(node.lineIndex_),
-      contentsChildrenCount_(node.contentsChildrenCount_),
       owner_(node.owner_),
       children_(std::move(node.children_)),
       config_(node.config_),
-      processedDimensions_(node.processedDimensions_) {
+      processedDimensions_(node.processedDimensions_),
+      contentsChildrenCount_(node.contentsChildrenCount_) {
   for (auto c : children_) {
     c->setOwner(this);
   }

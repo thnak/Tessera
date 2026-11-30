@@ -284,5 +284,37 @@ int main() {
         return 27;
     }
 
+    // reset(count) is set_count(count) + clear_measurements() in one pass: same state, every size.
+    for (const std::size_t next : {0u, 3u, 10u, 40u}) {
+        ItemGeometry a = make_geometry(10);
+        ItemGeometry b = make_geometry(10);
+        (void)a.refine_measure(2, 90.0f);
+        (void)b.refine_measure(2, 90.0f);
+        (void)a.refine_measure(7, 12.0f);
+        (void)b.refine_measure(7, 12.0f);
+        const bool ok_a = a.set_count(next);
+        if (ok_a) {
+            a.clear_measurements();
+        }
+        const bool ok_b = b.reset(next);
+        if (!expect(ok_a == ok_b, "reset: succeeds exactly where set_count does") ||
+            !expect(a.item_count() == b.item_count(), "reset: same count") ||
+            !expect(a.measured_count() == 0 && b.measured_count() == 0,
+                    "reset: nothing measured") ||
+            !expect(a.total_extent() == b.total_extent(), "reset: same total, bit for bit")) {
+            return 28;
+        }
+        for (std::size_t i = 0; i <= next; ++i) {
+            if (!expect(a.item_offset(i) == b.item_offset(i), "reset: same offsets")) {
+                return 29;
+            }
+        }
+    }
+    ItemGeometry capped = make_geometry(5, 8);
+    if (!expect(!capped.reset(9), "reset: past the capacity fails") ||
+        !expect(capped.item_count() == 5, "reset: a failed reset leaves the tables unchanged")) {
+        return 30;
+    }
+
     return 0;
 }

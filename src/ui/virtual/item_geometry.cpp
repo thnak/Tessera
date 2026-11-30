@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <bit>
+#include <cstdint>
 
 namespace tessera::ui::virtualization {
 
@@ -182,6 +183,24 @@ ItemGeometry::MeasureChange ItemGeometry::reset_measure(std::size_t index) noexc
     }
     change.suffix_offset = item_offset(index + 1);
     return change;
+}
+
+bool ItemGeometry::reset(std::size_t count) noexcept {
+    if (count > capacity_) {
+        return false;
+    }
+    std::fill(size_.begin(), size_.begin() + static_cast<std::ptrdiff_t>(count), estimate_);
+    std::fill(measured_flag_.begin(), measured_flag_.begin() + static_cast<std::ptrdiff_t>(count),
+              static_cast<std::uint8_t>(0));
+    // Entries past the new count may still carry flags from the old one; they are cleared by
+    // set_count when the count grows over them, so only the counter has to be consistent here.
+    for (std::size_t index = count; index < count_; ++index) {
+        measured_flag_[index] = 0;
+    }
+    count_ = count;
+    measured_ = 0;
+    rebuild();
+    return true;
 }
 
 void ItemGeometry::clear_measurements() noexcept {

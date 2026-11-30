@@ -393,6 +393,48 @@ L1d read misses 22.95 M to 11.27 M (2.1 to 1.2 percent), LLC data misses unchang
   list). These walk many nodes, 448 bytes apart, so each visit is a new page; huge pages for the node arena or
   a denser node would help, and `ItemGeometry` should not touch every element in a steady frame.
 
+### 3.4k Instruction cache, TLB and node size (2026-11-30, #1258)
+
+Measured with hardware counters (3.4j): after 3.4i the largest cache costs of a steady frame were the
+L1 instruction cache (33 percent of its misses in `StyleValuePool::getLength`) and the data TLB (Yoga's
+walks over nodes 448 bytes apart). Changes, each measured on the 12 000-node scene (Linux GCC, bare
+metal Xeon E5-2680 v4):
+
+- **Yoga length reads (patch six).** `getLength` was a 343-byte out-of-line function called from about
+  thirty sites. The inline-integer case (a defined point or percent packed in the handle, undefined,
+  auto) is now inlined with no `isinf` checks (the value is an integer of at most 2047); the indexed
+  value stays one out-of-line function.
+- **Node size (patch seven).** `LayoutResults` 192 to 168 bytes (the four one-byte fields share a slot,
+  `CachedMeasurement` 24 to 20 because `SizingMode` is one byte), `lineIndex_` and
+  `contentsChildrenCount_` 32-bit: a Yoga node is 448 to 416 bytes. Style (144) and the scene `Node`
+  (320, already packed) are not touched; the scene node would need its cold members moved to a lazily
+  allocated block.
+- **Node arena (patch eight).** `Node::operator new` takes slots from chunks: three of 64 KB, then 2 MB
+  chunks aligned to 2 MB and advised as huge pages on Linux. 12 000 nodes now sit in three 2 MB pages
+  (`AnonHugePages` 6 144 kB) instead of about 1 200 4 KB pages. Freed slots are reused and an empty chunk
+  is returned (the last is kept). `yoga_node_arena_tests` covers slots, reuse and release.
+- **`VirtualRange::sync`.** `ItemGeometry::reset(count)` is `set_count` plus `clear_measurements` in one
+  pass and one tree rebuild; a data change rebuilt the Fenwick tree twice.
+- **By-name style reads (#1258).** `ComputedStyle::find` was 10 percent of all instructions of the stage
+  profile (a delta search, then the registry default's hash, about 300 instructions a call; 1.15 M calls
+  for 12 000 nodes). The biggest callers read style-pure facts once per node: the interaction sync
+  (pointer-events, user-select, cursor, visibility) and, in paint, the shadow, text-shadow and table
+  border checks. Those facts are now derived once per shared style (`DerivedSlot::Interaction`; three
+  flags in `ParsedPaintStyle`). Not done: carrying property ids through the cascade and the delta (the
+  issue's full proposal), the transition parse, the table role, the text-flex keyword reads and the
+  scene style sync, which together are about 4 percent of instructions.
+
+| Hardware counters | before | after |
+|---|---|---|
+| steady one-text frame | 0.270 ms | 0.226 ms |
+| its cycles / instructions | 2.61 G / 5.97 G | 2.20 G / 5.28 G |
+| its L1i misses | 16.9 M | 10.6 M |
+| `--stage-profile` x5: cycles | 4.86 G | 4.24 G |
+| its dTLB misses | 2.4 M | 1.1 M |
+| its L1i misses | 22.1 M | 9.0 M |
+| cold first frame | 87.9 ms | 75.8 ms |
+| cold style / layout | 17.8 / 64.6 ms | 14.8 / 55.5 ms |
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
@@ -417,13 +459,109 @@ above pin the behaviour and this note pins the numbers. Memory budgets did not m
 memoise the classification on the shared style storage grew `ComputedStyle` by 8 bytes and tripped the
 `computed_style_one_property_bytes` ratchet; it bought 5 percent and was dropped).
 
+
+### 3.4l Yoga min/max dimensions (2026-11-30, #1258)
+
+A `perf record` of the stage profile after 3.4k showed Yoga's `Style::compute{Left,Right,Top,Bottom}Edge`
+and `resolved{Min,Max}Dimension` at about 19 percent of cycles, and the by-name style reads
+(`ComputedStyle::find`, `lower_bound`, `StyleDefaults::id`) at 4 to 5 percent, down from 10 percent of
+instructions. The callers of the edge walk were `boundAxis`, `calculateLayoutImpl` and
+`constrainMaxSizeForMode`: a content-box node (the CSS default) computed padding and border for both
+limits of every axis, then added them to a limit that was undefined. `NaN + x` is undefined, so the walk
+changed nothing. `resolvedMinDimension` and `resolvedMaxDimension` now return early for an undefined
+limit (patch nine; results are identical because the sum was undefined anyway).
+
+| Linux GCC, `perf stat` | 3.4k | 3.4l |
+|---|---|---|
+| steady one-text frame | 0.227 ms | 0.177 ms |
+| its instructions | 5.28 G | 3.76 G |
+| its cycles | 2.20 G | 1.73 G |
+| stage profile x5, cycles | 4.21 G | 3.65 G |
+| cold layout | 55.3 ms | 41.1 ms |
+
+Also in this pass: the transition parse, the filter and backdrop-filter parse and the `z-index` and
+`transform` presence checks run once per shared style (`DerivedSlot::Transitions`, four flags in
+`ParsedPaintStyle`). That moved no number a counter can see; the remaining by-name reads are the cost of
+building those facts once per distinct style on the cold frame, so passing property ids through the
+cascade (the rest of #1258) is expected to buy 2 to 3 percent of a cold frame and is not planned.
+
+
+### 3.4m World transform without a matrix per level (2026-11-30, #1258)
+
+After 3.4l the next self-time entry was `NodeGeometryApi::world_transform` (3.7 percent): it recursed to
+the root and multiplied three 3x3 matrices per level, and the damage and paint passes ask for it once per
+node. A node with no transform of its own makes the chain a sum of offsets (box origin, minus the
+parent's scroll), so it now sums up to the nearest ancestor that has a transform (the `has_transform`
+hint) and multiplies once there. A node that has one takes the old product (`world_transform_composed`).
+`scene_world_transform` compares both against the straightforward product over 64 chains that mix
+rotation, scale and scrolled ancestors.
+
+| Linux GCC, `perf stat` | 3.4l | 3.4m |
+|---|---|---|
+| steady one-text frame | 0.177 ms | 0.143 ms |
+| its instructions / cycles | 3.76 G / 1.73 G | 3.14 G / 1.45 G |
+| stage profile x5, cycles | 3.65 G | 3.51 G |
+| cold paint pass | 5.07 ms | 2.25 ms |
+
+
+### 3.4n Text measure cache index and allocations (2026-11-30, #1258)
+
+`TextMeasureCache::measure` was 3.2 percent of the stage profile, and the annotation showed pointer chasing
+and prime-modulus divides, not hashing: the index was a `std::unordered_set` of list iterators, so a hit
+walked bucket, hash node, iterator, entry. It is now a flat open-addressed table of (hash, iterator) with
+power-of-two masking and backward-shift deletion; the entries and the exact LRU order stay in the list.
+`text_measure_cache` gained a 20 000-step run against a reference LRU (hits, sizes, evictions and
+invalidations all agree).
+
+| Linux GCC | 3.4m | 3.4n |
+|---|---|---|
+| stage profile x5, cycles | 3.51 G | 3.42 G |
+| cold layout | 41.1 ms | 39.2 ms |
+| steady one-text frame | 0.143 ms | 0.143 ms (it measures nothing: retained layout) |
+
+`malloc`/`cfree` (3 to 4 percent of the stage profile) are not a steady-frame cost: a `perf record` of the
+steady loop has 44 allocator samples in about 6 000 (under 1 percent; `calculateLayoutInternal` 11,
+`calculateLayoutImpl` 7, `paint_text_lines` 5). In the stage profile they are the cold frame building 12 000
+nodes, caches and cache entries, plus teardown, which is the structure itself and not waste. Nothing to
+change there.
+
+
+### 3.4o Where the cold layout goes (2026-11-30, #1258)
+
+Stacks under `LayoutScheduler::update`: Yoga's `getLength` and its integer unpack 15 percent, the four
+`compute*Edge` walks 8 percent, `calculateLayoutInternal`/`Impl` 5 percent. A temporary counter (box only):
+per cold pass 11 978 nodes and 26 243 measure entries, 9 374 nodes twice (flex-basis measure, then the flex-loop
+measure at the grown size), 2 341 three times. No node is measured over and over; what is left is about 3
+microseconds of ordinary flex work per node. Tried and dropped: a 9-bit "edge is set" mask per edge array in
+`Style` (steady instructions 3.13 G to 3.39 G: most nodes set edges, and variable-shift bit tests cost more than
+the constant compares). Reverted.
+
+### 3.4p Selector index and the node index (2026-11-30, #1258)
+
+`SelectorIndex::match` (9.4 percent of the cold style stage) copied every class, tag and id into a temporary
+`std::string` to probe its maps; it now probes with views (instructions 7.21 G to 7.11 G). `SceneStyleTree` built a
+node-to-slot hash map for all 12 000 nodes; it now keeps each slot's parent slot and builds the map on first use
+(cycles 3.42 G to 3.32 G). The benchmark driver reads `view(node)` out of order, so its cold style number does not
+move (14.0 to 14.5 ms is noise); the host walks with `resolve`.
+
+### 3.4q Text shaping: one HarfBuzz buffer, cached word advances (2026-11-30, #1258)
+
+`shape_impl` created and destroyed an `hb_buffer_t` per call, and the wrap shapes every word and the one-space gap
+between words (about 37 shapes per 100-character label, nearly half of them the same space). It now resets a
+thread-local buffer, and `FontPaintTextMetrics::layout` reads a raw-advance cache (apart from `advances`, whose
+entries add word-spacing and text-transform). First paint of 2 000 text nodes with a real face (`text_paint_probe`,
+DejaVu Sans): short text 26 to 11 ms; 100 characters from 8 repeated words 56 to 16.5 ms, allocations 123 MB to
+6 MB (320 k to 36 k); 100 characters of mostly unique words 62-68 to 23-29 ms. The buffer alone cut allocations
+by 90 percent but time by only 5 percent: HarfBuzz itself (`hb_ot_shape_internal`, GSUB/GPOS apply) is the rest,
+so fewer shape calls was the lever. Peak +0.6 MB (the cache). Repeat paints unchanged.
+
 ## 4. Remaining opportunities
 
 Filed as issues, each with the data above:
 
 | Issue | Milestone | What |
 |---|---|---|
-| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Mostly answered by the matched-style memo (3.4g): cold style 31.5 to 18.9 ms. The remaining profile is flat; an id-indexed cascade is optional now. |
+| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Memo (3.4g): cold style 31.5 to 18.9 ms; by-name reads of style-pure facts now derived once per shared style (3.4k): 18 to 14.8 ms. Open: property ids through the cascade and the delta (`ComputedStyle::find` was 10 percent of instructions before this slice; not re-measured). |
 | [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Done for the box walk and the apply (3.4i): steady one-text frame 0.92 to 0.27 ms. Yoga still revisits the siblings of a dirty container (cached), which is what is left of the frame. |
 | [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); the paint metrics source now keeps shaped layouts and advances across repaints (3.4j: 11.6 to 1.4 us per repeat-painted text node). Open: the sink's own glyph shaping per drawn run. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |

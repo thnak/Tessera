@@ -6,6 +6,7 @@
 #include "tessera/ui/style/selector.hpp"
 
 #include <cstddef>
+#include <functional>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -53,6 +54,18 @@ bool matches(const SelectorList& selectors, const StyleNode& node);
 // the one selector form that looks *down*, so its walk and its cost bound live together.
 [[nodiscard]] bool matches_has(const PseudoClass& pseudo, const StyleNode& node);
 
+// Hashing a string_view with the same function as the std::string keys lets the index be probed
+// with the node's own views: a lookup per class, tag and id of every node used to copy each name
+// into a temporary std::string first.
+struct SelectorKeyHash {
+    using is_transparent = void;
+    [[nodiscard]] std::size_t operator()(std::string_view key) const noexcept {
+        return std::hash<std::string_view>{}(key);
+    }
+};
+using SelectorBucketMap =
+    std::unordered_map<std::string, std::vector<std::size_t>, SelectorKeyHash, std::equal_to<>>;
+
 class SelectorIndex {
 public:
     struct Entry {
@@ -87,12 +100,12 @@ private:
     void add_entry(Entry entry);
 
     std::vector<Entry> entries_;
-    std::unordered_map<std::string, std::vector<std::size_t>> id_index_;
-    std::unordered_map<std::string, std::vector<std::size_t>> class_index_;
-    std::unordered_map<std::string, std::vector<std::size_t>> tag_index_;
+    SelectorBucketMap id_index_;
+    SelectorBucketMap class_index_;
+    SelectorBucketMap tag_index_;
     // Selectors whose subject compound carries `::part()`: bucketed by the first part name, because
     // the compound's tag/class/id belong to the host and can never be read off the part element.
-    std::unordered_map<std::string, std::vector<std::size_t>> part_index_;
+    SelectorBucketMap part_index_;
     std::vector<std::size_t> universal_index_;
 
     // Reused across `match` calls so a per-node match does not allocate. `seen_` is stamped with

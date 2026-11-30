@@ -70,6 +70,31 @@ bool style_hidden_value(const std::string* value) {
     return equals_lower(normalized, "hidden") || equals_lower(normalized, "collapse");
 }
 
+// The four values a node takes from its style here, read by name once per shared style instead of
+// once per node: a style is shared by thousands of nodes.
+struct InteractionFacts {
+    bool pointer_events = true;
+    UserSelect user_select = UserSelect::Auto;
+    CursorKind cursor = CursorKind::Auto;
+    bool style_hidden = false;
+};
+
+const InteractionFacts& interaction_facts(const ComputedStyle& style) {
+    return style.derived<InteractionFacts>(
+        ComputedStyle::DerivedSlot::Interaction, [](const ComputedStyle& source) {
+            InteractionFacts facts;
+            facts.pointer_events = pointer_events_enabled(source.find("pointer-events"));
+            facts.user_select = user_select_value(source.find("user-select"));
+            // `parse_cursor_kind` takes an empty view as the initial value, so a missing property
+            // needs no branch.
+            const std::string* cursor_value = source.find("cursor");
+            facts.cursor =
+                parse_cursor_kind(cursor_value != nullptr ? *cursor_value : std::string_view{});
+            facts.style_hidden = style_hidden_value(source.find("visibility"));
+            return facts;
+        });
+}
+
 void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* memo,
                InteractionStyleSyncResult& result) {
     if (!node.visible()) {
@@ -88,12 +113,13 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
         return;
     }
 
-    const bool pointer_events = pointer_events_enabled(style.find("pointer-events"));
+    const InteractionFacts& facts = interaction_facts(style);
+    const bool pointer_events = facts.pointer_events;
     if (pointer_events != node.pointer_events()) {
         node.set_pointer_events(pointer_events);
         ++result.changed_pointer_events;
     }
-    const UserSelect user_select = user_select_value(style.find("user-select"));
+    const UserSelect user_select = facts.user_select;
     if (user_select != node.user_select()) {
         node.set_user_select(user_select);
         ++result.changed_user_select;
@@ -102,9 +128,7 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     // unsupported form (`url(...)`, an unknown keyword) resolves to `auto` here as well as in the
     // parser fallback, so the platform only ever sees a shape V1 implements. `parse_cursor_kind`
     // takes an empty view as the initial value, which is why a missing property needs no branch.
-    const std::string* cursor_value = style.find("cursor");
-    const CursorKind cursor =
-        parse_cursor_kind(cursor_value != nullptr ? *cursor_value : std::string_view{});
+    const CursorKind cursor = facts.cursor;
     if (cursor != node.cursor()) {
         node.set_cursor(cursor);
         ++result.changed_cursor;
@@ -112,7 +136,7 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     // `visibility` is inherited, so the computed value already carries the ancestor resolution.
     // V1 hides the whole subtree (a descendant cannot re-enable with `visibility: visible`), which
     // is why the walk stops here instead of descending into a hidden node.
-    const bool style_hidden = style_hidden_value(style.find("visibility"));
+    const bool style_hidden = facts.style_hidden;
     if (style_hidden != node.style_hidden()) {
         node.set_style_hidden(style_hidden);
         ++result.changed_visibility;

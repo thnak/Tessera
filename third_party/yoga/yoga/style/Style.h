@@ -195,6 +195,11 @@ class YG_EXPORT Style {
       float referenceLength,
       float ownerWidth) const {
     FloatOptional value = minDimension(axis).resolve(referenceLength);
+    // An undefined limit stays undefined whatever padding and border are added (NaN + x), so the
+    // edge walk is only for a node that sets one: most nodes set no min or max.
+    if (!value.isDefined()) {
+      return value;
+    }
     if (boxSizing() == BoxSizing::BorderBox) {
       return value;
     }
@@ -220,6 +225,11 @@ class YG_EXPORT Style {
       float referenceLength,
       float ownerWidth) const {
     FloatOptional value = maxDimension(axis).resolve(referenceLength);
+    // An undefined limit stays undefined whatever padding and border are added (NaN + x), so the
+    // edge walk is only for a node that sets one: most nodes set no min or max.
+    if (!value.isDefined()) {
+      return value;
+    }
     if (boxSizing() == BoxSizing::BorderBox) {
       return value;
     }

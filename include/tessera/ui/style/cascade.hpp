@@ -251,7 +251,7 @@ public:
     // interner folded onto it - parses once; a mutation, or attaching other defaults, drops them.
     // `build(style)` must depend on the style's effective content only. The reference stays valid
     // while this style is neither mutated nor destroyed: use it within the call that asked.
-    enum class DerivedSlot : std::uint8_t { TextStyle, Paint, Count };
+    enum class DerivedSlot : std::uint8_t { TextStyle, Paint, Interaction, Transitions, Count };
     template<class T, class Build>
     [[nodiscard]] const T& derived(DerivedSlot slot, Build&& build) const {
         if (properties_ == nullptr) {

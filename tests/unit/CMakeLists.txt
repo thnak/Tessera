@@ -359,6 +359,13 @@ target_link_libraries(scene_hit_test_prune_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_hit_test_prune COMMAND scene_hit_test_prune_tests)
 
+add_executable(scene_world_transform_tests
+    scene_world_transform_tests.cpp)
+
+target_link_libraries(scene_world_transform_tests PRIVATE tessera_scene)
+
+add_test(NAME scene_world_transform COMMAND scene_world_transform_tests)
+
 # Node::clear_subtree_dirty (DirtyPass::clear) must leave every node as the per-node clear_dirty walk
 # it replaced did, on the cleared subtree and on its ancestors.
 add_executable(scene_dirty_clear_tests
@@ -2084,6 +2091,12 @@ add_executable(animation_style_tests
 target_link_libraries(animation_style_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_style COMMAND animation_style_tests)
+
+add_executable(yoga_node_arena_tests
+    yoga_node_arena_tests.cpp)
+
+target_link_libraries(yoga_node_arena_tests PRIVATE tessera_yoga)
+add_test(NAME yoga_node_arena COMMAND yoga_node_arena_tests)
 
 add_executable(layout_tests
     layout_tests.cpp)

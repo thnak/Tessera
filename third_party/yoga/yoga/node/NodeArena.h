@@ -1,0 +1,32 @@
+/*
+ * Tessera local patch (docs/specs/dependencies.md): slab allocation for yoga::Node.
+ *
+ * A layout pass visits thousands of nodes and every visit reads a node that is a whole object
+ * (416 bytes) away from the last one; with the general-purpose heap and 4 KB pages that is a new
+ * page, and a miss in the 64-entry L1 data TLB, per node (dTLB misses were the second largest cache
+ * cost of a steady frame, after the instruction cache). Nodes come from chunks instead: the first
+ * few are small, so a screen with ten nodes pays 64 KB; once a tree has real size they are 2 MB,
+ * aligned to 2 MB and advised as huge pages on Linux (`madvise`, honoured under the usual
+ * transparent-hugepage setting), so 12 000 nodes sit in three TLB entries. Freed slots are reused,
+ * and a chunk with no live node goes back to the system (the last one is kept), so a dropped tree
+ * does not pin its peak. Thread-safe (one mutex; allocation is not the hot path).
+ */
+
+#pragma once
+
+#include <cstddef>
+
+namespace facebook::yoga::detail {
+
+void* allocateNode(std::size_t size);
+void deallocateNode(void* node, std::size_t size) noexcept;
+
+// For tests: how many chunks are held and how many nodes are live in them.
+struct NodeArenaStats {
+  std::size_t chunks = 0;
+  std::size_t liveNodes = 0;
+  std::size_t hugeChunks = 0;
+};
+NodeArenaStats nodeArenaStats();
+
+} // namespace facebook::yoga::detail
