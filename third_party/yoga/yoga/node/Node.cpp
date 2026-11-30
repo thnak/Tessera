@@ -176,6 +176,9 @@ void Node::setDirty(bool isDirty) {
     return;
   }
   isDirty_ = isDirty;
+  if (isDirty) {
+    noAbsoluteBelow_ = false;
+  }
   if (isDirty && (dirtiedFunc_ != nullptr)) {
     dirtiedFunc_(this);
   }

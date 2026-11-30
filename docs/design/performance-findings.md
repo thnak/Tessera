@@ -109,6 +109,39 @@ A 26-entry first-letter index into the sorted inherited-name table replaces the 
 truth table (every registered name, the prefixes, and near misses on both sides) and two checks that the
 digest still moves for the first and last layout property and ignores paint-only ones and insertion order.
 
+### 3.4b Follow-up pass (2026-11-30): the pre-scan answered from the signature, Yoga's absolute walk
+
+Profile of the steady one-text frame on L after the first pass (`--profile 2500`, mean 1.742 ms), then two
+changes, each measured on its own with `ctest -j8` green (1092 tests):
+
+| Change | Mean ms | Step |
+|---|---|---|
+| start (after #1262) | 1.742 | |
+| `has_stray_table_part` read from the subtree signature | 1.385 | -20 percent |
+| Yoga: cached "no absolute descendant" | 1.014 | -27 percent |
+
+1. **Signature bits.** `LayoutSignatureBuilder` folds two facts into the low bits of every subtree
+   signature (a stray table part below, the node is itself a `table-*` part). `has_stray_table_part`
+   reads the root's bit when the tree is signed, so a steady frame no longer walks 12 000 nodes for it
+   (it was about 15 percent of the frame). An unsigned tree still walks. `layout_signature_tests` lays a
+   signed and an unsigned copy out and compares the boxes.
+2. **Yoga step 11.** The root (depth 1) is always a containing block, so `layoutAbsoluteDescendants`
+   walked every static descendant, cloning each node's children, to find absolutely positioned boxes
+   that a scene without any never has. A local patch (third in
+   [dependencies.md](../specs/dependencies.md)) caches "no absolute below" on a clean node and clears it
+   in `Node::setDirty(true)`, which every style or child edit reaches. It rests on the invariant Yoga's own
+   layout cache rests on (a clean node has a clean subtree). `layout_absolute_cache` turns a
+   deep node absolute and back and adds and removes an absolute child below cleared nodes, comparing a
+   warm engine with a fresh one; it fails when the clearing line is removed.
+
+Tried and dropped: reusing the scheduler's box buffer across layouts (`layout_into`) was 2 percent
+(1.385 to 1.362 ms), not worth a public API.
+
+What the profile shows now (same loop): `apply_node` 12 percent, `collect_retained_boxes` 11,
+`boxes_follow_tree` 5, the box vector copies about 7, Yoga `cloneChildrenIfNeeded` and per-child
+`display`/`hasNewLayout` reads for the 2 313-child `records` container the rest. #1259 stays the next
+lever.
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):

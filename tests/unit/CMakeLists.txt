@@ -3380,6 +3380,15 @@ target_link_libraries(layout_signature_tests PRIVATE tessera_layout)
 
 add_test(NAME layout_signature COMMAND layout_signature_tests)
 
+# Yoga's cached "no absolute descendant" must drop on every edit that could add one (third_party
+# patch, docs/design/performance-findings.md 3.4b).
+add_executable(layout_absolute_cache_tests
+    layout_absolute_cache_tests.cpp)
+
+target_link_libraries(layout_absolute_cache_tests PRIVATE tessera_layout)
+
+add_test(NAME layout_absolute_cache COMMAND layout_absolute_cache_tests)
+
 add_executable(layout_block_fill_tests
     layout_block_fill_tests.cpp)
 
