@@ -20,7 +20,23 @@ namespace tessera::ui::layout::detail {
 // hashes that use all 64 bits, no bit can mark it. The caller keeps the ids it made.
 [[nodiscard]] std::uint64_t anonymous_table_id(std::uint64_t first_child_id);
 
-// True when some node of the tree has a child that needs an anonymous table wrapper.
+// What a node's own `display` makes it for the wrapper pass: a block container that wraps stray
+// table parts, and/or a `table-*` part. One style lookup answers both.
+struct TableRole {
+    bool wraps = false;
+    bool part = false;
+};
+[[nodiscard]] TableRole table_role(const LayoutInput& input);
+
+// Two low bits of `LayoutInput::subtree_signature`, set by `LayoutSignatureBuilder::leave`: the
+// subtree holds a stray table part (what `has_stray_table_part` answers), and the node is itself a
+// `table-*` part (what its parent needs to know). A signature is only compared for equality, so
+// the hash loses two bits and nothing else.
+inline constexpr std::uint64_t kSignatureStrayBit = 1;
+inline constexpr std::uint64_t kSignaturePartBit = 2;
+
+// True when some node of the tree has a child that needs an anonymous table wrapper. A tree whose
+// root carries a builder-made `subtree_signature` answers from its stray bit without a walk.
 [[nodiscard]] bool has_stray_table_part(const LayoutInput& root);
 
 // A copy of `root` with every run of stray table parts wrapped in an anonymous table; the wrappers'

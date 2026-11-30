@@ -4,6 +4,7 @@
 // into Yoga styles and measured boxes. Kept separate from the scheduler so tests can assert the
 // inclusion list directly.
 
+#include "anonymous_table.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
 
@@ -86,7 +87,7 @@ LayoutSignatureBuilder::LayoutSignatureBuilder(const LayoutViewport& viewport) n
     value_ = viewport_state_;
 }
 
-std::uint64_t& LayoutSignatureBuilder::top() noexcept {
+LayoutSignatureBuilder::Open& LayoutSignatureBuilder::top() noexcept {
     return depth_ <= kInlineDepth ? inline_[depth_ - 1] : spill_[depth_ - kInlineDepth - 1];
 }
 
@@ -99,9 +100,17 @@ void LayoutSignatureBuilder::fold_child(std::uint64_t subtree_signature) noexcep
         value_ = hasher.value();
         return;
     }
-    Hasher hasher(top());
+    Open& open = top();
+    Hasher hasher(open.state);
     hasher.word(subtree_signature);
-    top() = hasher.value();
+    open.state = hasher.value();
+    // The parent learns from the child's two low bits (anonymous_table.hpp) without a second walk.
+    if ((subtree_signature & detail::kSignatureStrayBit) != 0) {
+        open.flags |= kStrayBelow;
+    }
+    if ((subtree_signature & detail::kSignaturePartBit) != 0) {
+        open.flags |= kChildPart;
+    }
 }
 
 void LayoutSignatureBuilder::reuse(std::uint64_t subtree_signature) noexcept {
@@ -142,15 +151,34 @@ void LayoutSignatureBuilder::enter(const LayoutInput& input) noexcept {
     if (depth_ > kInlineDepth && spill_.size() < depth_ - kInlineDepth) {
         spill_.resize(depth_ - kInlineDepth);
     }
-    top() = hasher.value();
+    Open& open = top();
+    open.state = hasher.value();
+    // One `display` lookup per node this pass visits; a reused subtree brings its answer in its
+    // signature instead.
+    const detail::TableRole role = detail::table_role(input);
+    open.flags =
+        static_cast<std::uint8_t>((role.wraps ? kWraps : 0U) | (role.part ? kSelfPart : 0U));
 }
 
 std::uint64_t LayoutSignatureBuilder::leave(std::size_t child_count) noexcept {
-    Hasher hasher(top());
+    const Open open = top();
+    Hasher hasher(open.state);
     hasher.word(kNodeEnd | (static_cast<std::uint64_t>(child_count) << 8));
     --depth_;
-    // Zero is reserved for "never computed" in `LayoutInput::subtree_signature`.
-    const std::uint64_t signature = hasher.value() == 0 ? 1 : hasher.value();
+    // The two low bits carry the table facts (anonymous_table.hpp); the hash keeps the rest. Zero
+    // is reserved for "never computed" in `LayoutInput::subtree_signature`, so the hash part is
+    // never zero either.
+    constexpr std::uint64_t kFactBits = detail::kSignatureStrayBit | detail::kSignaturePartBit;
+    std::uint64_t signature = hasher.value() & ~kFactBits;
+    if (signature == 0) {
+        signature = kFactBits + 1;
+    }
+    // A block container wraps when one of its own children is a table part; a stray part anywhere
+    // below is the subtree's answer too.
+    const bool stray = (open.flags & kStrayBelow) != 0 ||
+                       ((open.flags & kWraps) != 0 && (open.flags & kChildPart) != 0);
+    signature |= stray ? detail::kSignatureStrayBit : 0U;
+    signature |= (open.flags & kSelfPart) != 0 ? detail::kSignaturePartBit : 0U;
     fold_child(signature);
     return signature;
 }
