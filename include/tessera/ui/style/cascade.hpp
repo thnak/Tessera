@@ -279,6 +279,8 @@ private:
     // of a shared style clones them. A pointer `find` returned stays valid while any holder lives.
     [[nodiscard]] Entries& mutable_entries();
 
+    friend class StyleInterner;
+
     struct Storage {
         Entries entries;
         // The initial values this delta is over. Shared, immutable and never reset by a mutation:

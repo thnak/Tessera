@@ -1583,6 +1583,14 @@ target_link_libraries(style_hot_path_tests PRIVATE tessera_style)
 
 add_test(NAME style_hot_path COMMAND style_hot_path_tests)
 
+# Equal computed styles share storage (docs/design/performance-findings.md 3.4c).
+add_executable(style_interner_tests
+    style_interner_tests.cpp)
+
+target_link_libraries(style_interner_tests PRIVATE tessera_style)
+
+add_test(NAME style_interner COMMAND style_interner_tests)
+
 add_executable(style_var_tests
     style_var_tests.cpp)
 

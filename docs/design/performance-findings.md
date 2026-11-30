@@ -142,6 +142,41 @@ What the profile shows now (same loop): `apply_node` 12 percent, `collect_retain
 `display`/`hasNewLayout` reads for the 2 313-child `records` container the rest. #1259 stays the next
 lever.
 
+### 3.4c Memory: computed styles shared by content (2026-11-30)
+
+The CPU numbers above hide the memory cost. A heap profile of `tessera_benchmark --profile 3` on L
+(an `LD_PRELOAD` malloc hook that records the call stack of every live block; `backtrace()` unwinder,
+about 5x slower than the plain run) put the **peak live heap at 95 MB** for 12 000 nodes, and of it:
+
+| Owner | Peak MB | Notes |
+|---|---|---|
+| `compute_style` (one `ComputedStyle` per node) | 52 | ~225 000 blocks, about 19 per node; average block 441 B |
+| `RetainedNode` / Yoga nodes (`sync_node`) | 14 | 776 B per node |
+| `PaintData` of the text nodes | 5 | 528 B each, 9 595 nodes |
+| `ui::Node` | 3.8 | 320 B each |
+| virtual list range tables | 3.8 | two blocks of 1.4 MB |
+| scene style tree entries | 2.3 | `std::deque` of 384 B entries |
+| text-fit and measure scratch | 4.5 | 125 B blocks, one per text node |
+| `LayoutResult` boxes | 1.7 | 576 000 B, one 48 B box per node |
+
+Siblings of one class under one parent resolve to the same delta (9 250 `records-cell`, 2 313
+`records-row`), yet each node owned its own copy. `StyleInterner`
+([style_interner.hpp](../../include/tessera/ui/style/style_interner.hpp)) is a table of weak references
+keyed by a hash of the delta and the defaults pointer; `CompiledStyleSheet::compute` routes its result
+through it, so an equal style reuses the earlier storage. `ComputedStyle` is copy-on-write, so a later
+mutation clones and no reader sees the sharing. The table never keeps a style alive, verifies equality
+on every hit (a style its sole holder mutated in place costs a missed share, not a wrong one) and
+sweeps expired entries when it doubles. Sharing also lets the per-storage caches (`layout_digest`,
+`equals` by pointer) hit across siblings.
+
+| Metric (L, 12 000 nodes) | Before | After |
+|---|---|---|
+| peak RSS of `tessera_benchmark --profile 20` | 104 MB | 51 MB |
+| first style + layout (median of 7) | 363 ms | 281 ms |
+| one-text-change frame (`--profile` mean) | 1.014 ms | 1.03 ms (unchanged) |
+
+`style_interner` pins sharing, copy-on-write, the in-place-mutation case and the sweep.
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):

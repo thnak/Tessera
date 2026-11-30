@@ -11,6 +11,7 @@
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 #include "tessera/ui/style/style_environment.hpp"
+#include "tessera/ui/style/style_interner.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -191,6 +192,9 @@ private:
     // Next free global layer slot and source order, so an appended sheet continues the cascade.
     std::uint32_t next_layer_ = 0;
     std::uint64_t next_source_order_ = 0;
+    // Shares the storage of equal computed styles (`compute`); a copy of the sheet shares the
+    // table, which is sound because sharing is decided by content, not by sheet.
+    std::shared_ptr<StyleInterner> interner_ = std::make_shared<StyleInterner>();
 };
 
 CompiledStyleSheet compile_stylesheet(std::string_view source, Origin origin = Origin::Author,

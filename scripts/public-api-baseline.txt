@@ -3838,6 +3838,9 @@ function include/tessera/ui/style/style_environment.hpp tessera::ui::style::diff
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::is_continuous_environment_name
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::standard_environment
 
+header include/tessera/ui/style/style_interner.hpp
+class include/tessera/ui/style/style_interner.hpp tessera::ui::style::StyleInterner
+
 header include/tessera/ui/style/stylesheet_blob.hpp
 struct include/tessera/ui/style/stylesheet_blob.hpp tessera::ui::style::BlobError
 struct include/tessera/ui/style/stylesheet_blob.hpp tessera::ui::style::EmbeddedStylesheet
