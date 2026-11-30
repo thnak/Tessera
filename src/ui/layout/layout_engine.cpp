@@ -71,6 +71,17 @@ LayoutResult LayoutEngine::layout(const LayoutInput& root, const LayoutViewport&
     return result;
 }
 
+void LayoutEngine::layout_update(LayoutResult& result, const LayoutInput& root,
+                                 const LayoutViewport& viewport) const {
+    if (detail::has_stray_table_part(root)) {
+        // Anonymous table wrappers drop boxes after the walk, so the box list is not the retained
+        // tree's: no patching.
+        result = layout(root, viewport);
+        return;
+    }
+    impl_->retained.layout_into(result, root, viewport, *impl_->cache);
+}
+
 LayoutResult LayoutEngine::layout_subtree(const LayoutInput& root, std::uint64_t id,
                                           const LayoutViewport& viewport) const {
     const LayoutInput* subtree = find_input(root, id);

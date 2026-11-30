@@ -138,6 +138,8 @@ private:
     ui::layout::LayoutScheduler scheduler_;
     ui::layout::LayoutViewport viewport_;
     ui::layout::LayoutApplyResult last_applied_;
+    std::uint64_t applied_epoch_ = 0;
+    std::uint64_t applied_token_ = 0;
     ui::frame::FrameRender last_render_;
     FramePhases phases_;
     // Scoped-sync inputs, as the host keeps them: the nodes restyled this frame and the topmost

@@ -2942,6 +2942,7 @@ constant include/tessera/ui/key_code.hpp tessera::ui::key::kUnknown
 header include/tessera/ui/layout/apply_layout.hpp
 struct include/tessera/ui/layout/apply_layout.hpp tessera::ui::layout::LayoutApplyResult
 function include/tessera/ui/layout/apply_layout.hpp tessera::ui::layout::apply_layout
+function include/tessera/ui/layout/apply_layout.hpp tessera::ui::layout::apply_layout_changes
 
 header include/tessera/ui/layout/container_query_tracker.hpp
 class include/tessera/ui/layout/container_query_tracker.hpp tessera::ui::layout::ContainerQueryTracker

@@ -236,8 +236,16 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     // layout-affecting longhands, text, viewport) is unchanged, so a style-only change that
     // cannot move boxes skips Yoga and only re-syncs the scene style.
     // The scheduler owns the result; reading it in place saves copying every box each frame.
-    last_applied = ui::layout::apply_layout(
-        layout_scheduler.update(input, viewport, true, signature.value()), root, resized_nodes);
+    const ui::layout::LayoutResult& laid_out =
+        layout_scheduler.update(input, viewport, true, signature.value());
+    // The boxes are written incrementally while this is the same scene the previous result was
+    // applied to: same root, no node created or destroyed since, and that very result.
+    const bool base_valid = applied_root == &root && applied_epoch == ui::scene_structure_epoch() &&
+                            applied_token != 0 && applied_token == laid_out.token;
+    last_applied = ui::layout::apply_layout_changes(laid_out, root, resized_nodes, base_valid);
+    applied_root = &root;
+    applied_epoch = ui::scene_structure_epoch();
+    applied_token = laid_out.token;
     // Remember the inputs the gate compares against next frame. `apply_layout` is what writes the
     // boxes, so a reused result still has to be applied once - the gate skips building the input
     // and hashing it, not the (cheap, already-in-tree-order) box write.

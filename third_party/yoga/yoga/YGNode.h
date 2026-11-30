@@ -92,6 +92,13 @@ YG_EXPORT bool YGNodeGetHasNewLayout(YGNodeConstRef node);
 YG_EXPORT void YGNodeSetHasNewLayout(YGNodeRef node, bool hasNewLayout);
 
 /**
+ * Tessera patch. Whether any descendant raised hasNewLayout since
+ * YGNodeClearDescendantTouched() was last called on this node. Clear a node after its children.
+ */
+YG_EXPORT bool YGNodeGetDescendantTouched(YGNodeConstRef node);
+YG_EXPORT void YGNodeClearDescendantTouched(YGNodeRef node);
+
+/**
  * Whether the node's layout results are dirty due to it or its children
  * changing.
  */

@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MIT
+//
+// Re-applying the style of a retained node (layout_retained.cpp keeps the tree itself): the Yoga
+// style, and every fact the frame path reads off it.
+
+#include "layout_cold.hpp"
+#include "layout_measure.hpp"
+#include "layout_retained.hpp"
+#include "layout_style.hpp"
+#include "tessera/ui/style/layout_digest.hpp"
+#include "tessera/ui/text/text_measure.hpp"
+
+#include <memory>
+
+#include <yoga/Yoga.h>
+
+namespace tessera::ui::layout::detail {
+
+using detail::apply_parent_fill_style;
+using detail::apply_style;
+using detail::is_keyword;
+using detail::order_value;
+using detail::paint_padding_px;
+using detail::parent_fill_of;
+using detail::ParentFill;
+using detail::with_element_font_size;
+
+// The text-fit fact of `retained` is stale. Its box may still be what Yoga computes, so the box
+// walk has to be told to look again: raising hasNewLayout marks the node, and its owners, as
+// touched.
+void invalidate_fit(RetainedNode& retained) {
+    retained.fit_valid = false;
+    YGNodeSetHasNewLayout(retained.node, true);
+}
+
+// Re-applies the style of a node whose layout digest changed, and refreshes every fact the frame
+// path reads off it. Rebuilding from a pristine style rather than patching in place is what keeps
+// the retained tree equal to the from-scratch one: `apply_style` only writes the longhands the
+// style *has*, so a longhand the author just removed would otherwise keep its old Yoga value.
+void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
+                      ParentFill parent_fill) {
+    // A sibling that shares the style's storage was already applied this pass: copy the result.
+    const std::shared_ptr<const void> storage = input.style.identity();
+    const AppliedStyleKey key{storage.get(), parent_fill};
+    if (storage != nullptr) {
+        if (const auto found = state.applied.find(key); found != state.applied.end()) {
+            const AppliedStyle& template_style = found->second;
+            YGNodeCopyStyle(retained.node, template_style.style_node.get());
+            retained.style_digest = template_style.digest;
+            invalidate_fit(retained);
+            retained.parent_fill = parent_fill;
+            retained.grid = template_style.grid;
+            retained.display_none = template_style.display_none;
+            retained.child_fill = template_style.child_fill;
+            retained.rtl = template_style.rtl;
+            retained.sizes_to_content = template_style.sizes_to_content;
+            retained.order = template_style.order;
+            retained.text_style = template_style.text_style;
+            retained.pad_left = template_style.pad_left;
+            retained.pad_top = template_style.pad_top;
+            retained.pad_right = template_style.pad_right;
+            retained.pad_bottom = template_style.pad_bottom;
+            ++state.style_applications;
+            ++state.style_template_hits;
+            return;
+        }
+    }
+    YGNodeCopyStyle(retained.node, state.pristine);
+    apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
+    apply_parent_fill_style(retained.node, input.style, parent_fill);
+    retained.style_digest = style::layout_digest(input.style);
+    invalidate_fit(retained); // text style, padding and `display` all feed the text-fit fact
+    retained.parent_fill = parent_fill;
+    retained.grid = is_grid_container(input.style);
+    retained.display_none = is_keyword(input.style.find("display"), "none");
+    retained.child_fill = parent_fill_of(retained.node, input.style);
+    retained.rtl = is_keyword(input.style.find("direction"), "rtl");
+    retained.sizes_to_content = is_keyword(input.style.find("field-sizing"), "content");
+    retained.order = order_value(input.style);
+    retained.text_style = text::text_style_from(input.style);
+    retained.pad_left = paint_padding_px(input.style, "padding-left");
+    retained.pad_top = paint_padding_px(input.style, "padding-top");
+    retained.pad_right = paint_padding_px(input.style, "padding-right");
+    retained.pad_bottom = paint_padding_px(input.style, "padding-bottom");
+    ++state.style_applications;
+
+    if (storage != nullptr && state.applied.size() < RetainedTreeState::kMaxAppliedStyles) {
+        AppliedStyle& entry = state.applied[key];
+        entry.style_node.reset(YGNodeNewWithConfig(unrounded_config()));
+        YGNodeCopyStyle(entry.style_node.get(), retained.node);
+        entry.digest = retained.style_digest;
+        entry.grid = retained.grid;
+        entry.display_none = retained.display_none;
+        entry.child_fill = retained.child_fill;
+        entry.rtl = retained.rtl;
+        entry.sizes_to_content = retained.sizes_to_content;
+        entry.order = retained.order;
+        entry.text_style = retained.text_style;
+        entry.pad_left = retained.pad_left;
+        entry.pad_top = retained.pad_top;
+        entry.pad_right = retained.pad_right;
+        entry.pad_bottom = retained.pad_bottom;
+    }
+}
+
+} // namespace tessera::ui::layout::detail
