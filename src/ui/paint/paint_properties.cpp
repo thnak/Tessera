@@ -35,7 +35,8 @@ bool parse_number(std::string_view text, float& value) {
 }
 
 const std::string* raw(const style::ComputedStyle& style, const char* property) {
-    return style.find(property);
+    // Every caller passes a lower-case literal, so skip the per-call upper-case scan `find` does.
+    return style.find_normalized(property);
 }
 
 std::optional<rhi::Color> from_style_color(const style::ColorRgba& color) {
