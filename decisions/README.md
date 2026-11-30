@@ -92,6 +92,7 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-080](ADR-080-conditional-instance-keeps-state.md) | A conditional component instance keeps its state across toggles (keep-alive branch slots, elements and instances alike); `key` resets; destroy-on-false listed as the owner-gated alternative (#283) | Proposed |
 | [ADR-076](ADR-076-per-fragment-gradients.md) | Per-fragment gradients: one quad per gradient layer, stops in the frame storage buffer, RHI 1.20 capability with a banded fallback, premultiplied interpolation (#617) | Accepted |
 | [ADR-082](ADR-082-add-on-packages-and-extension-api.md) | Add-ons: packages that carry contributions (elements, services, shaders, styles, assets), a versioned source-level Extension API with conformance, and a measured runtime-sandbox spike; no plugin ABI | Accepted (tier 3: spike) |
+| [ADR-083](ADR-083-persistent-frame-target.md) | A window paints into one persistent frame target and composites it into the swapchain: partial redraw on presented frames, adaptive scale/glass/MSAA on one path, the swapchain only presents; gated on a measured GPU-time and power comparison (#1270) | Proposed |
 
 ## Dependency overview
 
@@ -155,6 +156,7 @@ ADR-072 RHI copy buffer to texture ── ADR-071 compute rasterizer handoff, AD
 ADR-078 secret storage (proposed) ── security.md sections 6/11, ADR-012 static linking (no libsecret), ADR-021 async runtime, ADR-050 services, ADR-052 net tokens, #403 redaction gate
 ADR-080 conditional instance keeps state (proposed) ── element-transitions-v1 section 3.2, compiler-node-state section 2, ADR-036 React-like model, ADR-058 ports
 ADR-082 add-ons and Extension API ── ADR-012 / ADR-024 (no plugin ABI, unchanged), ADR-049 versioning pattern, ADR-028 elements, ADR-050 services
+ADR-083 persistent frame target (proposed) ── ADR-018 dirty rendering, ADR-020 window resize, ADR-003 thin RHI, ADR-049 RHI versioning, #1270
 ADR-076 per-fragment gradients ── ADR-068 storage buffer, ADR-049 RHI versioning
 ADR-073 window presets (proposed) ── project-config-v1 window block, designer-studio-v1 skins and presets, responsive window-is-media-context, ADR-045 skins
 ADR-075 server data in TSX (proposed) ── ADR-058 class B shims, ADR-052 net stacks, async-data-v1 resources, ADR-067 useResource, ADR-050 services
