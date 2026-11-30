@@ -8,6 +8,7 @@ Qt Quick apps; nothing touches the Tessera runtime.
 | --- | --- |
 | `size.py` | raw / stripped-equivalent bytes, imported DLLs, deployed-folder sum, gzip -9 |
 | `sample_process.py` | spawn a command, sample RSS / private bytes / CPU every 100 ms, VRAM best effort |
+| `linux_heap/` | `LD_PRELOAD` malloc profiler (`heap.c`) + `report.py`: live and peak heap by call stack, for hosts without valgrind; see [performance-findings.md](../../docs/design/performance-findings.md) 3.4c |
 | `linux_sampler/` | `LD_PRELOAD` SIGPROF sampler + `report.py` (addr2line, self/inclusive %) for hosts without `perf`; see [performance-findings.md](../../docs/design/performance-findings.md) |
 | `qt/hello`, `qt/list1000` | Qt Quick reference apps (time to first frame, frame-time percentiles) |
 | `tessera/hello`, `tessera/list1000` | Tessera twins of the Qt apps, same flags and JSON schema (slice 2) |

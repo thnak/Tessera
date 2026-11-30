@@ -253,6 +253,18 @@ class YG_EXPORT Node : public ::YGNode {
   void setConfig(Config* config);
 
   void setDirty(bool isDirty);
+
+  // Local patch (docs/specs/dependencies.md): a cached "no descendant is absolutely positioned",
+  // so step 11 of the layout (`layoutAbsoluteDescendants`) does not walk, and clone the children
+  // of, every static subtree on every layout just to find nothing. It may only be set on a clean
+  // node (a clean node has a clean subtree, the invariant Yoga's own layout cache rests on) and
+  // `setDirty(true)` clears it, so any style or child edit below the node drops it.
+  bool noAbsoluteBelow() const {
+    return noAbsoluteBelow_;
+  }
+  void setNoAbsoluteBelow(bool value) {
+    noAbsoluteBelow_ = value;
+  }
   void setLayoutLastOwnerDirection(Direction direction);
   void setLayoutComputedFlexBasis(FloatOptional computedFlexBasis);
   void setLayoutComputedFlexBasisGeneration(
@@ -310,6 +322,7 @@ class YG_EXPORT Node : public ::YGNode {
   bool isReferenceBaseline_ : 1 = false;
   bool isDirty_ : 1 = true;
   bool alwaysFormsContainingBlock_ : 1 = false;
+  bool noAbsoluteBelow_ : 1 = false;
   NodeType nodeType_ : bitCount<NodeType>() = NodeType::Default;
   void* context_ = nullptr;
   YGMeasureFunc measureFunc_ = nullptr;

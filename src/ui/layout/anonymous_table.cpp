@@ -15,26 +15,29 @@ namespace tessera::ui::layout::detail {
 namespace {
 
 // `table-*` parts that need a table around them. `table` itself and `inline-table` do not.
+bool display_is_table_part(const std::string* display) {
+    return display != nullptr && display->starts_with("table-");
+}
+
 bool is_table_part(const LayoutInput& input) {
-    const std::string* display = input.style.find("display");
-    if (display == nullptr || display->rfind("table-", 0) != 0) {
-        return false;
-    }
-    return true;
+    return display_is_table_part(input.style.find("display"));
 }
 
 // Only a block container wraps. A flex or grid container blockifies its items instead, and a table
 // part under another table part is handled by the table engine itself.
 // One `display` lookup, not one per keyword: this runs for every container of the tree on every
 // layout (see has_stray_child).
-bool wraps_table_parts(const LayoutInput& parent) {
-    const std::string* display = parent.style.find("display");
+bool display_wraps_table_parts(const std::string* display) {
     if (display == nullptr) {
         return false;
     }
     const std::string_view value = *display;
     return value == "block" || value == "flow-root" || value == "inline-block" ||
            value == "list-item";
+}
+
+bool wraps_table_parts(const LayoutInput& parent) {
+    return display_wraps_table_parts(parent.style.find("display"));
 }
 
 // `has_stray_table_part` walks the whole tree on every layout, so the test order matters: a leaf
@@ -64,7 +67,17 @@ std::uint64_t anonymous_table_id(std::uint64_t first_child_id) {
     return value ^ (value >> 31);
 }
 
+TableRole table_role(const LayoutInput& input) {
+    const std::string* display = input.style.find("display");
+    return TableRole{display_wraps_table_parts(display), display_is_table_part(display)};
+}
+
 bool has_stray_table_part(const LayoutInput& root) {
+    // A signed tree carries the answer: the builder folded it in bottom-up (layout_signature.cpp),
+    // so a steady frame skips a walk that was a seventh of a one-text-change frame at 12k nodes.
+    if (root.subtree_signature != 0) {
+        return (root.subtree_signature & kSignatureStrayBit) != 0;
+    }
     return has_stray_child(root) ||
            std::any_of(root.children.begin(), root.children.end(), has_stray_table_part);
 }

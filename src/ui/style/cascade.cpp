@@ -371,11 +371,16 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
                             const StyleEnvironment* environment) {
     ComputedStyle style;
     if (parent != nullptr) {
-        // The effective style: an inherited property the parent left at its default still inherits
-        // that default, and a child that overrides it must see the value it is overriding.
-        for (const auto& [property, value] : parent->properties()) {
+        // The parent's delta is enough: an inherited property the parent left at its default is
+        // not in its delta, and the child, computed against the same defaults, starts at that same
+        // default - copying it into the child's delta only grew every node's style by the dozen
+        // inherited names. Walking the merged effective view instead (about 100 entries, a string
+        // compare per entry to merge and again to classify) was a quarter of a cold style pass. A
+        // parent with no defaults attached holds everything itself, so its delta is its whole
+        // style.
+        for (const auto& [property, value] : parent->delta()) {
             if (is_inherited_property(property)) {
-                style.set_normalized(property, std::string(value));
+                style.set_normalized(property, value);
             }
         }
     }

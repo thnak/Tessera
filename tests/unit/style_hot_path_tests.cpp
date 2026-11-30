@@ -6,9 +6,12 @@
 
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
+#include "tessera/ui/style/property_registry.hpp"
 
+#include <cstddef>
 #include <initializer_list>
 #include <iostream>
+#include <string>
 #include <utility>
 
 namespace {
@@ -108,6 +111,52 @@ int main() {
                                        {"background-color", "blue"}}),
                     "paint-only properties do not move the digest")) {
             return 3;
+        }
+    }
+
+    // 5. compute_style inherits from the parent's delta only. The effective result must still be
+    // the old one: every inherited property of the parent (declared or left at its default) is
+    // the child's, and no non-inherited one is.
+    {
+        using tessera::ui::style::CascadeDeclaration;
+        using tessera::ui::style::CascadeTable;
+        using tessera::ui::style::Origin;
+        using tessera::ui::style::PropertyRegistry;
+        const PropertyRegistry registry;
+        const auto declare = [](CascadeTable& table, const char* property, const char* value) {
+            table.add(CascadeDeclaration{property, value, false, Origin::Author, {}, 1, {}});
+        };
+        CascadeTable parent_rules;
+        declare(parent_rules, "color", "red");
+        declare(parent_rules, "font-size", "20px");
+        declare(parent_rules, "width", "50px");
+        declare(parent_rules, "--accent", "teal");
+        const ComputedStyle parent = registry.compute_with_initial(nullptr, parent_rules, nullptr);
+        const ComputedStyle root = registry.compute_with_initial(nullptr, CascadeTable{}, nullptr);
+        const ComputedStyle child = registry.compute_with_initial(&parent, CascadeTable{}, nullptr);
+        bool same = true;
+        std::size_t inherited_seen = 0;
+        for (const auto& [name, value] : parent.properties()) {
+            const std::string* inherited = child.find(name);
+            if (is_inherited_property(name)) {
+                ++inherited_seen;
+                same = same && inherited != nullptr && *inherited == value;
+            } else {
+                const std::string* initial = root.find(name);
+                same = same &&
+                       ((inherited == nullptr && initial == nullptr) ||
+                        (inherited != nullptr && initial != nullptr && *inherited == *initial));
+            }
+        }
+        if (!expect(same, "a child holds the parent's inherited values and the initial rest") ||
+            !expect(inherited_seen > 10, "the effective walk covered the inherited defaults") ||
+            !expect(child.find("color") != nullptr && *child.find("color") == "red" &&
+                        child.find("font-size") != nullptr && *child.find("font-size") == "20px" &&
+                        child.find("--accent") != nullptr && *child.find("--accent") == "teal",
+                    "declared inherited values reach the child") ||
+            !expect(child.delta().size() < parent.delta().size() + 1,
+                    "the child's delta does not grow by the inherited defaults")) {
+            return 4;
         }
     }
 

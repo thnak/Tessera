@@ -70,7 +70,7 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
 void AppHost::Impl::settle_layout() {
     // Publish the committed layout, then run the bounded settle loop. A stylesheet without
     // `@container` and a scene without observations return from `run` after one boolean test.
-    settle.publish(last_layout, config.dpi_scale);
+    settle.publish(layout_scheduler.current(), config.dpi_scale);
     const ui::layout::LayoutSettleResult result = settle.run();
     if (result.deferred) {
         // Correctness wins over idling: a stale size must not stay on screen, so the loop is woken
@@ -113,7 +113,7 @@ void AppHost::Impl::settle_relayout(void* context) {
     ui::paint::SceneStyleSyncResult sync;
     bool style_rebuilt = false;
     self->restyle_and_layout(tick, sync, style_rebuilt);
-    self->settle.publish(self->last_layout, self->config.dpi_scale);
+    self->settle.publish(self->layout_scheduler.current(), self->config.dpi_scale);
 }
 
 void AppHost::Impl::settle_wake(void* context) {

@@ -3730,6 +3730,9 @@ function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_size
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_size_list
 
+header include/tessera/ui/style/matched_style_memo.hpp
+class include/tessera/ui/style/matched_style_memo.hpp tessera::ui::style::MatchedStyleMemo
+
 header include/tessera/ui/style/media_query.hpp
 struct include/tessera/ui/style/media_query.hpp tessera::ui::style::MediaCondition
 struct include/tessera/ui/style/media_query.hpp tessera::ui::style::MediaContext
@@ -3837,6 +3840,9 @@ function include/tessera/ui/style/style_environment.hpp tessera::ui::style::css_
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::differs_only_in_continuous
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::is_continuous_environment_name
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::standard_environment
+
+header include/tessera/ui/style/style_interner.hpp
+class include/tessera/ui/style/style_interner.hpp tessera::ui::style::StyleInterner
 
 header include/tessera/ui/style/stylesheet_blob.hpp
 struct include/tessera/ui/style/stylesheet_blob.hpp tessera::ui::style::BlobError

@@ -1583,6 +1583,22 @@ target_link_libraries(style_hot_path_tests PRIVATE tessera_style)
 
 add_test(NAME style_hot_path COMMAND style_hot_path_tests)
 
+# Equal computed styles share storage (docs/design/performance-findings.md 3.4c).
+add_executable(style_interner_tests
+    style_interner_tests.cpp)
+
+target_link_libraries(style_interner_tests PRIVATE tessera_style)
+
+add_test(NAME style_interner COMMAND style_interner_tests)
+
+# Nodes that match the same rules under the same parent share one resolve (3.4g).
+add_executable(style_matched_memo_tests
+    style_matched_memo_tests.cpp)
+
+target_link_libraries(style_matched_memo_tests PRIVATE tessera_style)
+
+add_test(NAME style_matched_memo COMMAND style_matched_memo_tests)
+
 add_executable(style_var_tests
     style_var_tests.cpp)
 
@@ -3379,6 +3395,15 @@ add_executable(layout_signature_tests
 target_link_libraries(layout_signature_tests PRIVATE tessera_layout)
 
 add_test(NAME layout_signature COMMAND layout_signature_tests)
+
+# Yoga's cached "no absolute descendant" must drop on every edit that could add one (third_party
+# patch, docs/design/performance-findings.md 3.4b).
+add_executable(layout_absolute_cache_tests
+    layout_absolute_cache_tests.cpp)
+
+target_link_libraries(layout_absolute_cache_tests PRIVATE tessera_layout)
+
+add_test(NAME layout_absolute_cache COMMAND layout_absolute_cache_tests)
 
 add_executable(layout_block_fill_tests
     layout_block_fill_tests.cpp)

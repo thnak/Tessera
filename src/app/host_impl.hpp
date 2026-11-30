@@ -228,7 +228,6 @@ struct AppHost::Impl {
     std::size_t rejected_stylesheet_count = 0;
     std::size_t rejected_theme_count = 0;
 
-    ui::layout::LayoutResult last_layout;
     // The layout input tree, retained so a pass rewrites it in place instead of reallocating every
     // container's children vector (issue #701); see `fill_layout_input`.
     ui::layout::LayoutInput layout_input;

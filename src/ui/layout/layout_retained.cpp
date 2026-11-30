@@ -169,6 +169,32 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
 // style *has*, so a longhand the author just removed would otherwise keep its old Yoga value.
 void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
                       ParentFill parent_fill) {
+    // A sibling that shares the style's storage was already applied this pass: copy the result.
+    const std::shared_ptr<const void> storage = input.style.identity();
+    const AppliedStyleKey key{storage.get(), parent_fill};
+    if (storage != nullptr) {
+        if (const auto found = state.applied.find(key); found != state.applied.end()) {
+            const AppliedStyle& template_style = found->second;
+            YGNodeCopyStyle(retained.node, template_style.style_node.get());
+            retained.style_digest = template_style.digest;
+            retained.fit_valid = false;
+            retained.parent_fill = parent_fill;
+            retained.grid = template_style.grid;
+            retained.display_none = template_style.display_none;
+            retained.child_fill = template_style.child_fill;
+            retained.rtl = template_style.rtl;
+            retained.sizes_to_content = template_style.sizes_to_content;
+            retained.order = template_style.order;
+            retained.text_style = template_style.text_style;
+            retained.pad_left = template_style.pad_left;
+            retained.pad_top = template_style.pad_top;
+            retained.pad_right = template_style.pad_right;
+            retained.pad_bottom = template_style.pad_bottom;
+            ++state.style_applications;
+            ++state.style_template_hits;
+            return;
+        }
+    }
     YGNodeCopyStyle(retained.node, state.pristine);
     apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
     apply_parent_fill_style(retained.node, input.style, parent_fill);
@@ -187,6 +213,24 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     retained.pad_right = paint_padding_px(input.style, "padding-right");
     retained.pad_bottom = paint_padding_px(input.style, "padding-bottom");
     ++state.style_applications;
+
+    if (storage != nullptr && state.applied.size() < RetainedTreeState::kMaxAppliedStyles) {
+        AppliedStyle& entry = state.applied[key];
+        entry.style_node.reset(YGNodeNewWithConfig(unrounded_config()));
+        YGNodeCopyStyle(entry.style_node.get(), retained.node);
+        entry.digest = retained.style_digest;
+        entry.grid = retained.grid;
+        entry.display_none = retained.display_none;
+        entry.child_fill = retained.child_fill;
+        entry.rtl = retained.rtl;
+        entry.sizes_to_content = retained.sizes_to_content;
+        entry.order = retained.order;
+        entry.text_style = retained.text_style;
+        entry.pad_left = retained.pad_left;
+        entry.pad_top = retained.pad_top;
+        entry.pad_right = retained.pad_right;
+        entry.pad_bottom = retained.pad_bottom;
+    }
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
@@ -372,6 +416,8 @@ LayoutResult RetainedTree::layout(const LayoutInput& root, const LayoutViewport&
                                   text::TextMeasureCache& cache) {
     RetainedTreeState& state = *state_;
     state.cache = &cache;
+    // A style applied last pass says nothing about this one: the viewport may have moved.
+    state.applied.clear();
     // `apply_style` bakes `vw`/`vh`/`rem` into points and the page adjustments depend on the
     // viewport height, so a viewport change invalidates every applied style. The tree shape and the
     // text are still valid, so only the style pass repeats - not the tree.
@@ -434,6 +480,10 @@ std::size_t RetainedTree::node_count() const {
 
 std::size_t RetainedTree::style_applications() const {
     return state_ != nullptr ? state_->style_applications : 0;
+}
+
+std::size_t RetainedTree::style_template_hits() const {
+    return state_ != nullptr ? state_->style_template_hits : 0;
 }
 
 std::size_t RetainedTree::rebuilds() const {

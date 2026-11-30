@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <string_view>
@@ -23,11 +24,28 @@ namespace {
 constexpr std::size_t kMinCapacity = 256;
 
 std::size_t hash_name(std::string_view name) noexcept {
-    // FNV-1a: the names are short and the table is built once, so a cheap mix is enough.
-    std::uint64_t state = 14695981039346656037ULL;
-    for (const char c : name) {
-        state = (state ^ static_cast<std::uint8_t>(c)) * 1099511628211ULL;
+    // Eight bytes per multiply: this runs for every by-name style read that is not answered by the
+    // delta (a probe per paint read), and a byte-at-a-time FNV over a 15-character name was
+    // 6 percent of the cold frame. The table is built with the same function, so only quality
+    // matters, and a multiply-xorshift mix is plenty for short lowercase names.
+    constexpr std::uint64_t kMul = 0x9E3779B97F4A7C15ULL;
+    std::uint64_t state = name.size() * kMul;
+    const char* cursor = name.data();
+    std::size_t left = name.size();
+    while (left >= 8) {
+        std::uint64_t word = 0;
+        std::memcpy(&word, cursor, 8);
+        state = (state ^ word) * kMul;
+        state ^= state >> 29;
+        cursor += 8;
+        left -= 8;
     }
+    if (left > 0) {
+        std::uint64_t word = 0;
+        std::memcpy(&word, cursor, left);
+        state = (state ^ word) * kMul;
+    }
+    state ^= state >> 32;
     return static_cast<std::size_t>(state);
 }
 

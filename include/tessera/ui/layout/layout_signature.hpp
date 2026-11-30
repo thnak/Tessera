@@ -62,13 +62,26 @@ public:
 
 private:
     void fold_child(std::uint64_t subtree_signature) noexcept;
-    [[nodiscard]] std::uint64_t& top() noexcept;
+    // `Open::flags`: own role (set by `enter`) and what the children reported (set by
+    // `fold_child`).
+    static constexpr std::uint8_t kWraps = 1;
+    static constexpr std::uint8_t kSelfPart = 2;
+    static constexpr std::uint8_t kChildPart = 4;
+    static constexpr std::uint8_t kStrayBelow = 8;
+
+    // One open node: the running hash and what the anonymous-table pass needs from its subtree
+    // (`flags`, see layout_signature.cpp), so `leave` can stamp the answer into the signature.
+    struct Open {
+        std::uint64_t state;
+        std::uint8_t flags;
+    };
+    [[nodiscard]] Open& top() noexcept;
 
     // Open nodes, innermost last. Inline up to a depth no real UI reaches; deeper trees spill to a
     // vector, so a pass allocates nothing in practice and is still correct for any depth.
     static constexpr std::size_t kInlineDepth = 64;
-    std::array<std::uint64_t, kInlineDepth> inline_ = {};
-    std::vector<std::uint64_t> spill_;
+    std::array<Open, kInlineDepth> inline_ = {};
+    std::vector<Open> spill_;
     std::size_t depth_ = 0;
     std::uint64_t viewport_state_ = 0;
     std::uint64_t value_ = 0;

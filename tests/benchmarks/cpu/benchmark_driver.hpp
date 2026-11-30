@@ -137,7 +137,6 @@ private:
     ui::layout::LayoutEngine engine_;
     ui::layout::LayoutScheduler scheduler_;
     ui::layout::LayoutViewport viewport_;
-    ui::layout::LayoutResult last_layout_;
     ui::layout::LayoutApplyResult last_applied_;
     ui::frame::FrameRender last_render_;
     FramePhases phases_;

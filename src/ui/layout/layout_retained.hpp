@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -142,8 +143,56 @@ struct RetainedNode {
     std::uint64_t subtree_signature = 0;
 };
 
+// What `apply_node_style` derived for one style within one pass: the Yoga style it built (held by a
+// node that is never laid out) and the facts read off the computed style. Both are a function of
+// the style's content and the parent fill alone, so a sibling that shares the style's storage
+// copies them instead of parsing the same ~40 longhands again - the cold frame of a 12 000-node
+// scene, and every frame of a live resize, applied one style per node before.
+struct YogaNodeFree {
+    void operator()(YGNodeRef node) const {
+        YGNodeFree(node);
+    }
+};
+
+struct AppliedStyle {
+    std::unique_ptr<std::remove_pointer_t<YGNodeRef>, YogaNodeFree> style_node;
+    std::uint64_t digest = 0;
+    bool grid = false;
+    bool display_none = false;
+    detail::ParentFill child_fill = detail::ParentFill::None;
+    bool rtl = false;
+    bool sizes_to_content = false;
+    int order = 0;
+    text::TextStyle text_style;
+    float pad_left = 0.0f;
+    float pad_top = 0.0f;
+    float pad_right = 0.0f;
+    float pad_bottom = 0.0f;
+};
+
+struct AppliedStyleKey {
+    const void* storage = nullptr;
+    ParentFill parent_fill = ParentFill::None;
+    [[nodiscard]] bool operator==(const AppliedStyleKey& other) const noexcept = default;
+};
+
+struct AppliedStyleKeyHash {
+    [[nodiscard]] std::size_t operator()(const AppliedStyleKey& key) const noexcept {
+        const std::uint64_t mixed =
+            (reinterpret_cast<std::uintptr_t>(key.storage) >> 4) * 0x9E3779B97F4A7C15ULL;
+        return static_cast<std::size_t>(mixed ^
+                                        (static_cast<std::uint64_t>(key.parent_fill) << 61));
+    }
+};
+
 struct RetainedTreeState {
     std::unordered_map<std::uint64_t, std::unique_ptr<RetainedNode>> nodes;
+    // Styles applied in the current pass, by the identity of the computed style's shared storage:
+    // valid for one pass (the input tree, and so every storage, is alive and unchanged for it) and
+    // bounded so a scene of all-distinct styles does not keep a Yoga node per node.
+    static constexpr std::size_t kMaxAppliedStyles = 512;
+    std::unordered_map<AppliedStyleKey, AppliedStyle, AppliedStyleKeyHash> applied;
+    std::size_t style_template_hits = 0;
     // A node with the default style, used to reset a rebuilt node's Yoga style. Never inserted.
     YGNodeRef pristine = nullptr;
     RetainedNode* root = nullptr;
@@ -181,6 +230,8 @@ public:
     // Diagnostics for the differential test, not a frame-path cost.
     [[nodiscard]] std::size_t node_count() const;
     [[nodiscard]] std::size_t style_applications() const;
+    // Style applications that copied a sibling's result instead of parsing the style again.
+    [[nodiscard]] std::size_t style_template_hits() const;
     [[nodiscard]] std::size_t rebuilds() const;
     [[nodiscard]] std::size_t skipped_subtrees() const;
 

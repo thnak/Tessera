@@ -103,4 +103,23 @@ inline float clamp_radius(float radius, const rhi::Rect& rect) {
     return std::min({radius, rect.width * 0.5f, rect.height * 0.5f});
 }
 
+// Painted state inherited from the parent: the painted world matrix of the parent's content space
+// (scroll offset applied), whether any ancestor already paints with an interpolation override, and
+// the effective opacity of the ancestors. `opacity` is the product of every ancestor's `opacity`
+// (docs/design/paint-pass.md section 14.1): it multiplies each primitive this node emits, so a
+// group fades as a whole without an offscreen layer. `interpolated == false` keeps the
+// authoritative Node::world_transform() path untouched.
+struct PaintScope {
+    rhi::Mat3 content_world;
+    bool interpolated = false;
+    float opacity = 1.0f;
+    // Inside an isolated layer (issue #227): text must stay grayscale there, because a dual-source
+    // LCD blend into the layer's transparent target would composite wrong.
+    bool in_layer = false;
+    // The node whose content space `content_world` is. A child painted with a scope that names its
+    // own parent composes from it instead of walking the parent chain (`world_transform` is
+    // O(depth), and a 12k-node repaint paid it per node).
+    const Node* owner = nullptr;
+};
+
 } // namespace tessera::ui::paint::detail

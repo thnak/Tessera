@@ -376,6 +376,58 @@ int main() {
               "a tree deeper than the inline stack still hashes the same as the walking signature");
     }
 
+    {
+        // The stamped signature also answers the anonymous-table pre-scan, so a signed tree must
+        // lay out exactly like the same tree unsigned (which walks it). A table cell directly in a
+        // block container is stray at any depth; under a flex container it is not.
+        const auto stamp = [&](auto&& self, LayoutInput& input,
+                               tessera::ui::layout::LayoutSignatureBuilder& builder) -> void {
+            builder.enter(input);
+            for (LayoutInput& child : input.children) {
+                self(self, child, builder);
+            }
+            input.subtree_signature = builder.leave(input.children.size());
+        };
+        const auto strip = [](auto&& self, LayoutInput& input) -> void {
+            input.subtree_signature = 0;
+            for (LayoutInput& child : input.children) {
+                self(self, child);
+            }
+        };
+        for (const char* container : {"block", "flex"}) {
+            for (const bool nested : {false, true}) {
+                LayoutInput cell = node(5, {{"display", "table-cell"}, {"width", "30px"}});
+                LayoutInput inner = node(4, {{"display", container}});
+                inner.children.push_back(std::move(cell));
+                LayoutInput root = node(1, {{"display", "block"}, {"width", "200px"}});
+                if (nested) {
+                    LayoutInput mid = node(3, {{"display", "block"}});
+                    mid.children.push_back(std::move(inner));
+                    root.children.push_back(std::move(mid));
+                } else {
+                    root.children.push_back(std::move(inner));
+                }
+                LayoutInput unsigned_copy = root;
+                strip(strip, unsigned_copy);
+                tessera::ui::layout::LayoutSignatureBuilder builder(viewport);
+                stamp(stamp, root, builder);
+                LayoutEngine signed_engine;
+                LayoutEngine plain_engine;
+                const LayoutResult from_signed = signed_engine.layout(root, viewport);
+                const LayoutResult from_plain = plain_engine.layout(unsigned_copy, viewport);
+                bool same = from_signed.boxes.size() == from_plain.boxes.size();
+                for (std::size_t i = 0; same && i < from_signed.boxes.size(); ++i) {
+                    same = from_signed.boxes[i].id == from_plain.boxes[i].id &&
+                           from_signed.boxes[i].bounds.x == from_plain.boxes[i].bounds.x &&
+                           from_signed.boxes[i].bounds.y == from_plain.boxes[i].bounds.y &&
+                           from_signed.boxes[i].bounds.width == from_plain.boxes[i].bounds.width &&
+                           from_signed.boxes[i].bounds.height == from_plain.boxes[i].bounds.height;
+                }
+                check(same, "a signed tree lays out like the unsigned one (anonymous-table scan)");
+            }
+        }
+    }
+
     if (failures != 0) {
         std::cerr << "layout_signature: " << failures << " failure(s)\n";
         return 1;
