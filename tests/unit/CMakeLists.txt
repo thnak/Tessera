@@ -359,6 +359,13 @@ target_link_libraries(scene_hit_test_prune_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_hit_test_prune COMMAND scene_hit_test_prune_tests)
 
+add_executable(scene_world_transform_tests
+    scene_world_transform_tests.cpp)
+
+target_link_libraries(scene_world_transform_tests PRIVATE tessera_scene)
+
+add_test(NAME scene_world_transform COMMAND scene_world_transform_tests)
+
 # Node::clear_subtree_dirty (DirtyPass::clear) must leave every node as the per-node clear_dirty walk
 # it replaced did, on the cleared subtree and on its ancestors.
 add_executable(scene_dirty_clear_tests

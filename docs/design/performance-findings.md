@@ -485,6 +485,24 @@ Also in this pass: the transition parse, the filter and backdrop-filter parse an
 building those facts once per distinct style on the cold frame, so passing property ids through the
 cascade (the rest of #1258) is expected to buy 2 to 3 percent of a cold frame and is not planned.
 
+
+### 3.4m World transform without a matrix per level (2026-11-30, #1258)
+
+After 3.4l the next self-time entry was `NodeGeometryApi::world_transform` (3.7 percent): it recursed to
+the root and multiplied three 3x3 matrices per level, and the damage and paint passes ask for it once per
+node. A node with no transform of its own makes the chain a sum of offsets (box origin, minus the
+parent's scroll), so it now sums up to the nearest ancestor that has a transform (the `has_transform`
+hint) and multiplies once there. A node that has one takes the old product (`world_transform_composed`).
+`scene_world_transform` compares both against the straightforward product over 64 chains that mix
+rotation, scale and scrolled ancestors.
+
+| Linux GCC, `perf stat` | 3.4l | 3.4m |
+|---|---|---|
+| steady one-text frame | 0.177 ms | 0.143 ms |
+| its instructions / cycles | 3.76 G / 1.73 G | 3.14 G / 1.45 G |
+| stage profile x5, cycles | 3.65 G | 3.51 G |
+| cold paint pass | 5.07 ms | 2.25 ms |
+
 ## 4. Remaining opportunities
 
 Filed as issues, each with the data above:

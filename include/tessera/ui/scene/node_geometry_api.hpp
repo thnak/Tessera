@@ -85,6 +85,8 @@ public:
     [[nodiscard]] bool text_fits_box() const;
 
     [[nodiscard]] rhi::Mat3 world_transform() const;
+    // `world_transform` for a node that has a transform of its own (the general product).
+    [[nodiscard]] rhi::Mat3 world_transform_composed() const;
     [[nodiscard]] rhi::Rect world_bounds() const;
 
 protected:

@@ -269,6 +269,32 @@ void NodeGeometryApi::set_glass_subtree(bool has_glass) {
 }
 
 rhi::Mat3 NodeGeometryApi::world_transform() const {
+    // Almost every node has no transform of its own, so the chain up to the nearest ancestor that
+    // does (or the root) is a sum of offsets: the box origin and minus the parent's scroll. Summing
+    // them replaces a 3x3 product per level, which damage and snapshot passes paid for every node
+    // of a deep tree.
+    float dx = 0.0f;
+    float dy = 0.0f;
+    const Node* at = &node();
+    while (!at->hints_.has_transform()) {
+        dx += at->bounds_.x;
+        dy += at->bounds_.y;
+        const Node* parent = at->parent_;
+        if (parent == nullptr) {
+            return rhi::Mat3::translation(dx, dy);
+        }
+        dx -= parent->scroll_.scroll_x();
+        dy -= parent->scroll_.scroll_y();
+        at = parent;
+    }
+    const rhi::Mat3 base = at->world_transform_composed();
+    if (at == &node()) {
+        return base;
+    }
+    return base * rhi::Mat3::translation(dx, dy);
+}
+
+rhi::Mat3 NodeGeometryApi::world_transform_composed() const {
     const Node& self = node();
     // bounds are parent-relative (layout writes them that way), so the box origin is part of the
     // local-to-parent transform; the placement's transform then acts around that box origin
