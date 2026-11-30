@@ -459,6 +459,32 @@ above pin the behaviour and this note pins the numbers. Memory budgets did not m
 memoise the classification on the shared style storage grew `ComputedStyle` by 8 bytes and tripped the
 `computed_style_one_property_bytes` ratchet; it bought 5 percent and was dropped).
 
+
+### 3.4l Yoga min/max dimensions (2026-11-30, #1258)
+
+A `perf record` of the stage profile after 3.4k showed Yoga's `Style::compute{Left,Right,Top,Bottom}Edge`
+and `resolved{Min,Max}Dimension` at about 19 percent of cycles, and the by-name style reads
+(`ComputedStyle::find`, `lower_bound`, `StyleDefaults::id`) at 4 to 5 percent, down from 10 percent of
+instructions. The callers of the edge walk were `boundAxis`, `calculateLayoutImpl` and
+`constrainMaxSizeForMode`: a content-box node (the CSS default) computed padding and border for both
+limits of every axis, then added them to a limit that was undefined. `NaN + x` is undefined, so the walk
+changed nothing. `resolvedMinDimension` and `resolvedMaxDimension` now return early for an undefined
+limit (patch nine; results are identical because the sum was undefined anyway).
+
+| Linux GCC, `perf stat` | 3.4k | 3.4l |
+|---|---|---|
+| steady one-text frame | 0.227 ms | 0.177 ms |
+| its instructions | 5.28 G | 3.76 G |
+| its cycles | 2.20 G | 1.73 G |
+| stage profile x5, cycles | 4.21 G | 3.65 G |
+| cold layout | 55.3 ms | 41.1 ms |
+
+Also in this pass: the transition parse, the filter and backdrop-filter parse and the `z-index` and
+`transform` presence checks run once per shared style (`DerivedSlot::Transitions`, four flags in
+`ParsedPaintStyle`). That moved no number a counter can see; the remaining by-name reads are the cost of
+building those facts once per distinct style on the cold frame, so passing property ids through the
+cascade (the rest of #1258) is expected to buy 2 to 3 percent of a cold frame and is not planned.
+
 ## 4. Remaining opportunities
 
 Filed as issues, each with the data above:
