@@ -160,6 +160,47 @@ int main() {
         }
     }
 
+    {
+        // A derived value is built once per shared style, survives copies, and is dropped by the
+        // mutation that changes what it was derived from.
+        ComputedStyle style;
+        style.set("width", "10px");
+        int builds = 0;
+        const auto build = [&builds](const ComputedStyle& source) {
+            ++builds;
+            return source.find("width") != nullptr ? *source.find("width") : std::string("none");
+        };
+        const auto slot = ComputedStyle::DerivedSlot::Paint;
+        const ComputedStyle copy = style;
+        if (!expect(style.derived<std::string>(slot, build) == "10px" &&
+                        copy.derived<std::string>(slot, build) == "10px" && builds == 1,
+                    "copies of one style share its derived value") ||
+            !expect(style.derived<std::string>(ComputedStyle::DerivedSlot::TextStyle, build) ==
+                            "10px" &&
+                        builds == 2,
+                    "each slot is built on its own")) {
+            return 5;
+        }
+        style.set("width", "20px"); // shared with `copy`: clones, the copy keeps its value
+        if (!expect(style.derived<std::string>(slot, build) == "20px" && builds == 3 &&
+                        copy.derived<std::string>(slot, build) == "10px" && builds == 3,
+                    "a mutation rebuilds for the writer only")) {
+            return 5;
+        }
+        style.set("width", "30px"); // sole holder: the cached value must not survive in place
+        if (!expect(style.derived<std::string>(slot, build) == "30px",
+                    "an in-place mutation drops the derived value")) {
+            return 5;
+        }
+        const ComputedStyle empty;
+        builds = 0;
+        if (!expect(empty.derived<std::string>(slot, build) == "none" &&
+                        empty.derived<std::string>(slot, build) == "none" && builds == 1,
+                    "a style with no storage builds once")) {
+            return 5;
+        }
+    }
+
     std::cout << "style_hot_path: ok\n";
     return 0;
 }

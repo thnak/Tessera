@@ -35,7 +35,8 @@ bool parse_number(std::string_view text, float& value) {
 }
 
 const std::string* raw(const style::ComputedStyle& style, const char* property) {
-    return style.find(property);
+    // Every caller passes a lower-case literal, so skip the per-call upper-case scan `find` does.
+    return style.find_normalized(property);
 }
 
 std::optional<rhi::Color> from_style_color(const style::ColorRgba& color) {
@@ -102,7 +103,7 @@ std::optional<float> length_value(const style::ComputedStyle& style, const char*
     return length_text(raw(style, property));
 }
 
-float opacity_value(const style::ComputedStyle& style) {
+static float parse_opacity(const style::ComputedStyle& style) {
     const std::string* text = raw(style, "opacity");
     if (text == nullptr) {
         return 1.0f;
@@ -119,7 +120,7 @@ std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const c
     return color_text_value(raw(style, property), current_color);
 }
 
-rhi::Color current_color(const style::ComputedStyle& style) {
+static rhi::Color parse_current_color(const style::ComputedStyle& style) {
     const std::string* text = raw(style, "color");
     if (text != nullptr) {
         const style::ColorParseResult parsed = style::parse_color(*text);
@@ -144,7 +145,7 @@ bool is_rtl(const style::ComputedStyle& style) {
     return direction != nullptr && lower(trim(*direction)) == "rtl";
 }
 
-BorderWidths border_widths(const style::ComputedStyle& style, const rhi::Rect& rect) {
+static BorderWidths parse_border_widths(const style::ComputedStyle& style) {
     BorderWidths widths;
     widths.top = border_width(style, "border-top-width", "border-top-style");
     widths.bottom = border_width(style, "border-bottom-width", "border-bottom-style");
@@ -164,7 +165,13 @@ BorderWidths border_widths(const style::ComputedStyle& style, const rhi::Rect& r
     widths.right = inline_width(rtl ? "border-inline-start-width" : "border-inline-end-width",
                                 rtl ? "border-inline-start-style" : "border-inline-end-style",
                                 "border-right-width", "border-right-style");
+    return widths;
+}
 
+BorderWidths border_widths(const style::ComputedStyle& style, const rhi::Rect& rect) {
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    BorderWidths widths{parsed.border_top, parsed.border_right, parsed.border_bottom,
+                        parsed.border_left};
     widths.top = std::min(widths.top, rect.height);
     widths.bottom = std::min(widths.bottom, rect.height - widths.top);
     widths.left = std::min(widths.left, rect.width);
@@ -189,8 +196,12 @@ BorderWidths snap_border_widths(const BorderWidths& widths, float device_scale) 
                         snap_border_width(widths.left, device_scale)};
 }
 
-std::array<std::optional<rhi::Color>, 4> border_colors(const style::ComputedStyle& style,
-                                                       const rhi::Color& current_color) {
+static bool same_color(const rhi::Color& a, const rhi::Color& b) {
+    return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
+}
+
+static std::array<std::optional<rhi::Color>, 4>
+parse_border_colors(const style::ComputedStyle& style, const rhi::Color& current_color) {
     const bool rtl = is_rtl(style);
     const auto inline_color = [&style, &current_color](const char* logical, const char* physical) {
         return color_text_value(pick(style, logical, physical), current_color);
@@ -201,6 +212,31 @@ std::array<std::optional<rhi::Color>, 4> border_colors(const style::ComputedStyl
             color_text_value(raw(style, "border-bottom-color"), current_color),
             inline_color(rtl ? "border-inline-end-color" : "border-inline-start-color",
                          "border-left-color")};
+}
+
+std::array<std::optional<rhi::Color>, 4> border_colors(const style::ComputedStyle& style,
+                                                       const rhi::Color& current_color) {
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    // `currentColor` is folded in against the style's own colour; a caller that resolves against
+    // another one (none today) takes the uncached path.
+    return same_color(current_color, parsed.current) ? parsed.border_colors
+                                                     : parse_border_colors(style, current_color);
+}
+
+std::optional<rhi::Color> background_color(const style::ComputedStyle& style,
+                                           const rhi::Color& current_color) {
+    const ParsedPaintStyle& parsed = parsed_paint_style(style);
+    return same_color(current_color, parsed.current)
+               ? parsed.background
+               : color_text_value(raw(style, "background-color"), current_color);
+}
+
+float opacity_value(const style::ComputedStyle& style) {
+    return parsed_paint_style(style).opacity;
+}
+
+rhi::Color current_color(const style::ComputedStyle& style) {
+    return parsed_paint_style(style).current;
 }
 
 std::optional<rhi::Rect> padding_box(const style::ComputedStyle& style, const rhi::Rect& rect) {
@@ -227,7 +263,7 @@ std::optional<rhi::Rect> scrollport_clip(const Node& node, const style::Computed
                      height};
 }
 
-std::optional<float> uniform_radius(const style::ComputedStyle& style) {
+static std::optional<float> parse_uniform_radius(const style::ComputedStyle& style) {
     static constexpr const char* kRadiusProperties[4] = {
         "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
         "border-bottom-left-radius"};
@@ -249,7 +285,7 @@ std::optional<float> uniform_radius(const style::ComputedStyle& style) {
     return radii[0];
 }
 
-bool clips_children(const style::ComputedStyle& style) {
+static bool parse_clips_children(const style::ComputedStyle& style) {
     static constexpr const char* kOverflowProperties[2] = {"overflow-x", "overflow-y"};
     for (const char* property : kOverflowProperties) {
         const std::string* text = raw(style, property);
@@ -266,21 +302,55 @@ bool clips_children(const style::ComputedStyle& style) {
     return false;
 }
 
+std::optional<float> uniform_radius(const style::ComputedStyle& style) {
+    return parsed_paint_style(style).uniform_radius;
+}
+
+bool clips_children(const style::ComputedStyle& style) {
+    return parsed_paint_style(style).clips_children;
+}
+
 RoundedClip corner_clip(const style::ComputedStyle& style, const rhi::Rect& rect) {
-    static constexpr const char* kRadiusProperties[4] = {
-        "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
-        "border-bottom-left-radius"};
+    const float* radii = parsed_paint_style(style).corner_radii;
     RoundedClip clip;
     clip.rect = rect;
     float* destinations[4] = {&clip.top_left, &clip.top_right, &clip.bottom_right,
                               &clip.bottom_left};
     const float limit = std::min(rect.width, rect.height) * 0.5f;
     for (int index = 0; index < 4; ++index) {
-        const std::optional<float> parsed = length_value(style, kRadiusProperties[index]);
-        const float radius = parsed.value_or(0.0f);
-        *destinations[index] = std::clamp(radius, 0.0f, std::max(limit, 0.0f));
+        *destinations[index] = std::clamp(radii[index], 0.0f, std::max(limit, 0.0f));
     }
     return clip;
+}
+
+const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
+    return style.derived<ParsedPaintStyle>(
+        style::ComputedStyle::DerivedSlot::Paint, [](const style::ComputedStyle& source) {
+            static constexpr const char* kRadiusProperties[4] = {
+                "border-top-left-radius", "border-top-right-radius", "border-bottom-right-radius",
+                "border-bottom-left-radius"};
+            ParsedPaintStyle parsed;
+            parsed.current = parse_current_color(source);
+            parsed.opacity = parse_opacity(source);
+            parsed.background = color_text_value(raw(source, "background-color"), parsed.current);
+            parsed.uniform_radius = parse_uniform_radius(source);
+            for (int index = 0; index < 4; ++index) {
+                parsed.corner_radii[index] =
+                    length_text(raw(source, kRadiusProperties[index])).value_or(0.0f);
+            }
+            const BorderWidths widths = parse_border_widths(source);
+            parsed.border_top = widths.top;
+            parsed.border_right = widths.right;
+            parsed.border_bottom = widths.bottom;
+            parsed.border_left = widths.left;
+            parsed.border_colors = parse_border_colors(source, parsed.current);
+            parsed.padding_left = length_text(raw(source, "padding-left")).value_or(0.0f);
+            parsed.padding_right = length_text(raw(source, "padding-right")).value_or(0.0f);
+            parsed.padding_top = length_text(raw(source, "padding-top")).value_or(0.0f);
+            parsed.padding_bottom = length_text(raw(source, "padding-bottom")).value_or(0.0f);
+            parsed.clips_children = parse_clips_children(source);
+            return parsed;
+        });
 }
 
 float font_size_value(const style::ComputedStyle& style) {

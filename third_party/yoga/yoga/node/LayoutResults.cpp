@@ -28,7 +28,7 @@ bool LayoutResults::operator==(LayoutResults layout) const {
 
   for (uint32_t i = 0; i < LayoutResults::MaxCachedMeasurements && isEqual;
        ++i) {
-    isEqual = isEqual && cachedMeasurements[i] == layout.cachedMeasurements[i];
+    isEqual = isEqual && cachedMeasurement(i) == layout.cachedMeasurement(i);
   }
 
   if (!yoga::isUndefined(measuredDimensions_[0]) ||

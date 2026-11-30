@@ -279,10 +279,11 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         text_style.font_weight = data->text_style.font_weight;
     }
 
-    const float padding_left = detail::length_value(style, "padding-left").value_or(0.0f);
-    const float padding_right = detail::length_value(style, "padding-right").value_or(0.0f);
-    const float padding_top = detail::length_value(style, "padding-top").value_or(0.0f);
-    const float padding_bottom = detail::length_value(style, "padding-bottom").value_or(0.0f);
+    const ParsedPaintStyle& parsed_style = detail::parsed_paint_style(style);
+    const float padding_left = parsed_style.padding_left;
+    const float padding_right = parsed_style.padding_right;
+    const float padding_top = parsed_style.padding_top;
+    const float padding_bottom = parsed_style.padding_bottom;
     const float content_width = std::max(0.0f, rect.width - padding_left - padding_right);
     float content_height = std::max(0.0f, rect.height - padding_top - padding_bottom);
     const float content_x = rect.x + padding_left;

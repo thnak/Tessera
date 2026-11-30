@@ -785,6 +785,14 @@ target_link_libraries(padding_size_tests PRIVATE tessera_runtime tessera_scene)
 
 add_test(NAME padding_size COMMAND padding_size_tests)
 
+# BoxedOptional: the pointer-sized optional PaintData keeps its gradient and decoration in.
+add_executable(boxed_optional_tests
+    boxed_optional_tests.cpp)
+
+target_link_libraries(boxed_optional_tests PRIVATE tessera_scene)
+
+add_test(NAME boxed_optional COMMAND boxed_optional_tests)
+
 # Cache-line layout invariants (security review findings C1, C2, C3, C7): the assertions are
 # compile-time, so this target exists to compile them on every lane.
 add_executable(cache_line_tests

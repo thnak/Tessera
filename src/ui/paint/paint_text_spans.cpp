@@ -152,7 +152,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         run.color.a *= opacity;
         run.rules = resolve_text_rules(span_style, run_text, run.color, opacity);
         if (const std::optional<rhi::Color> fill =
-                detail::color_value(span_style, "background-color", run.color)) {
+                detail::background_color(span_style, run.color)) {
             run.background = *fill;
             run.background.a *= opacity;
         }
