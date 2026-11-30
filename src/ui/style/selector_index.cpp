@@ -83,7 +83,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
     };
 
     if (!node.id.empty()) {
-        const auto found = id_index_.find(std::string(node.id));
+        const auto found = id_index_.find(node.id);
         if (found != id_index_.end()) {
             for (const std::size_t index : found->second) {
                 append(index);
@@ -91,7 +91,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
         }
     }
     for (const std::string_view name : node.classes) {
-        const auto found = class_index_.find(std::string(name));
+        const auto found = class_index_.find(name);
         if (found != class_index_.end()) {
             for (const std::size_t index : found->second) {
                 append(index);
@@ -103,7 +103,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
         if (name.empty()) {
             break;
         }
-        const auto found = part_index_.find(std::string(name));
+        const auto found = part_index_.find(name);
         if (found != part_index_.end()) {
             for (const std::size_t index : found->second) {
                 append(index);
@@ -111,7 +111,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
         }
     }
     if (!node.tag.empty()) {
-        const auto found = tag_index_.find(std::string(node.tag));
+        const auto found = tag_index_.find(node.tag);
         if (found != tag_index_.end()) {
             for (const std::size_t index : found->second) {
                 append(index);
@@ -119,7 +119,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
         }
     }
     if (!node.alias_tag.empty() && node.alias_tag != node.tag) {
-        const auto found = tag_index_.find(std::string(node.alias_tag));
+        const auto found = tag_index_.find(node.alias_tag);
         if (found != tag_index_.end()) {
             for (const std::size_t index : found->second) {
                 append(index);

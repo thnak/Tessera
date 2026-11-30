@@ -3825,8 +3825,10 @@ function include/tessera/ui/style/selector.hpp tessera::ui::style::specificity
 header include/tessera/ui/style/selector_match.hpp
 class include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorIndex
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::AttributeView
+struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorKeyHash
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorMatch
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
+alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
 

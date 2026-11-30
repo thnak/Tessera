@@ -141,7 +141,7 @@ private:
     };
 
     void build(const Node& node, StyleNode* parent);
-    void build_node(const Node& node, StyleNode* parent);
+    void build_node(const Node& node, StyleNode* parent, std::size_t parent_slot);
     void fill_view(Entry& entry, const Node& node, StyleNode* parent);
     void refresh(const Node& node, StyleNode* parent);
     [[nodiscard]] StyleNode* mutable_view(const Node& node);
@@ -177,7 +177,14 @@ private:
     // The topmost nodes `restyle_subtree` was called on this round (see `restyled_roots`).
     std::vector<const Node*> restyled_roots_;
     std::deque<Entry> entries_;
-    std::unordered_map<const Node*, std::size_t> index_;
+    // Node to slot, for callers that are not a pre-order walk (restyle, view lookups). Built on
+    // first use from `slot_nodes_`: a whole-scene resolve never needs it (the cursor answers the
+    // walk and `parent_slot_` answers the parent), and inserting every node into a hash map at
+    // build time was a quarter of the style stage's samples on the cold frame.
+    mutable std::unordered_map<const Node*, std::size_t> index_;
+    mutable bool index_built_ = false;
+    // The slot of each slot's parent, or kNoSlot for the root of the captured tree.
+    std::vector<std::size_t> parent_slot_;
     // The node of each slot, in the same traversal order, and the slot a pre-order walk is expected
     // to ask for next. `resolve` is called for every node of a whole-scene walk in tree order, so
     // checking `slot_nodes_[cursor_]` first answers it with one comparison against a contiguous
@@ -186,6 +193,8 @@ private:
     std::size_t cursor_ = 0;
     static constexpr std::size_t kNoSlot = static_cast<std::size_t>(-1);
     [[nodiscard]] std::size_t slot_of(const Node& node) const;
+    [[nodiscard]] std::size_t find_slot(const Node* node) const;
+    const ComputedStyle& resolve_slot(const CompiledStyleSheet& sheet, std::size_t slot);
     std::uint64_t structure_epoch_ = 0;
     ContainerSizeFn container_size_ = nullptr;
     void* container_context_ = nullptr;

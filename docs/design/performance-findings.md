@@ -528,32 +528,27 @@ change there.
 
 ### 3.4o Where the cold layout goes (2026-11-30, #1258)
 
-A `perf record` restricted to stacks under `LayoutScheduler::update` (5 400 samples, stage profile) puts
-Yoga's style reads on top: `StyleValuePool::getLength` and its integer unpack 15 percent, the four
-`compute*Edge` walks 8 percent, `computeMargin` 1.5 percent, `calculateLayoutInternal`/`Impl` 5 percent.
-A temporary counter in `calculateLayoutInternal` (box only, not committed) for one stage-profile run (two
-cold passes among the scenarios) gave 258 768 calls, of which 115 000 reach `calculateLayoutImpl`: 47 412
-final layouts (`kStretch`), 788 `kFlexLayout`, 114 794 `kMeasureChild` and 95 764 `kFlexMeasure` entries
-(most of those two return from the measurement cache). About 2 layouts per node per cold pass, and 2 to 3
-measure entries per layout, so the passes are Yoga's normal flex-basis plus flex-loop measuring, not a
-re-layout pathology.
+Stacks under `LayoutScheduler::update` put Yoga's style reads on top: `getLength` and its integer unpack
+15 percent, the four `compute*Edge` walks 8 percent, `calculateLayoutInternal`/`Impl` 5 percent. A
+temporary counter (box only) gave 258 768 `calculateLayoutInternal` calls per stage-profile run, 115 000 of
+them reaching `Impl`. Per cold pass: 11 978 nodes, 26 243 measure entries, 9 374 nodes twice (flex-basis
+measure, then the flex-loop measure at the grown size), 2 341 three times. No node is measured over and over;
+what is left is about 3 microseconds of ordinary flex work per node.
 
-Tried and dropped: a 9-bit "edge is set" mask per edge array (margin, padding, border, position) in
-`Style`, so the edge walks test bits and skip entirely when none is set. Steady frame instructions went
-from 3.13 G to 3.39 G and the frame from 0.143 to 0.152 to 0.164 ms: most nodes do set edges, the walk was
-not loading handles it did not need, and the variable-shift bit tests cost more than the constant handle
-compares they replaced. Reverted.
+Tried and dropped: a 9-bit "edge is set" mask per edge array in `Style`. Steady-frame instructions went from
+3.13 G to 3.39 G (0.143 to 0.152 ms): most nodes set edges and the variable-shift bit tests cost more than the
+constant handle compares they replaced. Reverted.
 
-What is left is call count, which the algorithm decides. The next real step is fewer measure entries per
-node (resolving a definite flex basis before measuring), which needs the benchmark scene's structure and
-is a larger change in vendored code than the budget of this issue.
+### 3.4p Selector index and the node index (2026-11-30, #1258)
 
-A per-node count of the non-final (measure) entries in one cold pass settles the question above: 11 978 nodes,
-26 243 entries, 200 nodes once, 9 374 twice, 2 341 three times, a handful up to nine. The twice is the
-flex-basis measure plus the flex-loop measure at the grown size, which Yoga needs whenever a `flex-grow`
-child's width changes after its basis was taken. There is no node measured over and over, so there is no
-count to cut without changing what Yoga computes; the remaining cold-layout cost is about 3 microseconds
-per node of ordinary flex work.
+`SelectorIndex::match` was 9.4 percent of the cold style stage; it copied every class, tag and id into a
+temporary `std::string` to probe its maps. It now probes with the views (transparent hash and equal): stage
+profile instructions 7.21 G to 7.11 G. `SceneStyleTree` filled a node-to-slot hash map for all 12 000 nodes
+at build; it now keeps each slot's parent slot and builds the map on first use (a whole-scene `resolve`
+needs neither), stage cycles 3.42 G to 3.32 G. The benchmark driver still reads `view(node)` out of order, so
+its cold style number does not move (14.0 to 14.5 ms is noise); the host walks with `resolve`.
+Measurement note: an instrumented object that `tar` restored with an old mtime stayed in the build for
+three measurements; touch a file after restoring it.
 
 ## 4. Remaining opportunities
 
