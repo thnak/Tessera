@@ -9,6 +9,8 @@
 namespace tessera::ui::animation {
 namespace {
 
+TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& style);
+
 std::string value(const style::ComputedStyle& style, const char* property) {
     const std::string* found = style.find(property);
     return found != nullptr ? *found : std::string();
@@ -31,6 +33,15 @@ AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
 }
 
 TransitionParseResult parse_style_transitions(const style::ComputedStyle& style) {
+    // The parse is pure in the style, and a tree of thousands of nodes shares a handful of styles,
+    // so it runs once per shared style.
+    return style.derived<TransitionParseResult>(
+        style::ComputedStyle::DerivedSlot::Transitions,
+        [](const style::ComputedStyle& source) { return parse_transitions_uncached(source); });
+}
+
+namespace {
+TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& style) {
     // The longhands win when `transition-property` is present, matching CSS and
     // `parse_style_animations`: a stylesheet that sets both forms keeps the longhands
     // authoritative.
@@ -44,6 +55,7 @@ TransitionParseResult parse_style_transitions(const style::ComputedStyle& style)
     }
     return {};
 }
+} // namespace
 
 std::vector<AnimationId> start_style_animations(AnimationRuntime& runtime, std::uint64_t target,
                                                 const style::ComputedStyle& style,

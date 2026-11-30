@@ -38,6 +38,9 @@ std::size_t depth_of(const Node& node) {
 
 // `auto` and anything that is not an integer resolve to 0, the CSS stacking default.
 int z_index_value(const style::ComputedStyle& style) {
+    if (!detail::parsed_paint_style(style).has_z_index) {
+        return 0;
+    }
     const std::string* value = style.find("z-index");
     if (value == nullptr) {
         return 0;
@@ -102,13 +105,17 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         ++result.changed_z_index;
     }
 
-    const std::string* transform = style.find("transform");
-    const std::string* origin = style.find("transform-origin");
-    const rendering::rhi::Rect& bounds = node.bounds();
-    const std::optional<rendering::rhi::Mat3> matrix = style::compute_transform(
-        transform != nullptr ? *transform : "none", origin != nullptr ? *origin : "50% 50%",
-        bounds.width, bounds.height);
-    const rendering::rhi::Mat3 next = matrix.value_or(rendering::rhi::Mat3::identity());
+    // No `transform` is the identity; the lookups and the parse only run for a node that has one.
+    rendering::rhi::Mat3 next = rendering::rhi::Mat3::identity();
+    if (detail::parsed_paint_style(style).has_transform) {
+        const std::string* transform = style.find("transform");
+        const std::string* origin = style.find("transform-origin");
+        const rendering::rhi::Rect& bounds = node.bounds();
+        next = style::compute_transform(transform != nullptr ? *transform : "none",
+                                        origin != nullptr ? *origin : "50% 50%", bounds.width,
+                                        bounds.height)
+                   .value_or(rendering::rhi::Mat3::identity());
+    }
     if (!std::equal(next.m, next.m + 9, node.transform().m)) {
         node.set_transform(next);
         ++result.changed_transform;

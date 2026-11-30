@@ -46,6 +46,10 @@ struct ParsedPaintStyle {
     // for a missing value, `none` and an empty list, exactly where the parsers return no shadows.
     bool has_box_shadow = false;
     bool has_text_shadow = false;
+    bool has_z_index = false;
+    bool has_transform = false;       // `transform` declared (any value)
+    bool has_filter = false;          // `filter` declared (any value)
+    bool has_backdrop_filter = false; // `backdrop-filter` or its -webkit- alias declared
     bool border_collapse =
         false; // `border-collapse: collapse`, the precondition of every table check
 };

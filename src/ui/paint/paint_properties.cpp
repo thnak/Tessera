@@ -359,6 +359,11 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.clips_children = parse_clips_children(source);
             parsed.has_box_shadow = declares_shadow(raw(source, "box-shadow"));
             parsed.has_text_shadow = declares_shadow(raw(source, "text-shadow"));
+            parsed.has_z_index = raw(source, "z-index") != nullptr;
+            parsed.has_transform = raw(source, "transform") != nullptr;
+            parsed.has_filter = raw(source, "filter") != nullptr;
+            parsed.has_backdrop_filter = raw(source, "backdrop-filter") != nullptr ||
+                                         raw(source, "-webkit-backdrop-filter") != nullptr;
             const std::string* collapse = raw(source, "border-collapse");
             parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
             return parsed;
@@ -383,6 +388,9 @@ int font_weight_value(const style::ComputedStyle& style) {
 }
 
 std::optional<style::BackdropFilter> backdrop_filter_value(const style::ComputedStyle& style) {
+    if (!parsed_paint_style(style).has_backdrop_filter) {
+        return std::nullopt;
+    }
     static constexpr const char* kProperties[2] = {"backdrop-filter", "-webkit-backdrop-filter"};
     for (const char* property : kProperties) {
         const std::string* text = raw(style, property);
@@ -401,6 +409,9 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
 }
 
 std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
+    if (!parsed_paint_style(style).has_filter) {
+        return std::nullopt;
+    }
     const std::string* text = raw(style, "filter");
     if (text == nullptr) {
         return std::nullopt;
