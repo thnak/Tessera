@@ -233,6 +233,38 @@ absolute numbers differ from the table in 3.5 (another day, another load); only 
 back to back. `--stage-profile` shows the text-edit frame is now split between layout (2.0 ms) and the
 paint pass (2.2 ms on W, 1.3 ms on L), where per-node style reads by name are the cost (#1260).
 
+### 3.4g Matched-style memo, paint matrix, name hash, no result copy (2026-11-30)
+
+Second pass over the same 12 000-node scene (L, GCC, `--stage-profile --runs 7`, `--profile 3000` loop).
+Numbers are before and after each change on the same box:
+
+| Change | Metric | Before | After |
+|---|---|---|---|
+| `MatchedStyleMemo` in `CompiledStyleSheet::compute` | cold first-frame style | 31.5 ms | 18.9 ms |
+| compose the world matrix from the parent's painted scope | cold first-frame paint | 9.4 ms | 7.1 ms |
+| `hash_name` eight bytes per step, no border colours without a border, one lookup per radius | unculled full paint | 99.7 ms | ~83 ms |
+| scheduler's result read in place (no 670 KB box copy), read model sorts only if unsorted | steady one-text frame | 1.03 ms | 0.94 ms |
+
+**Matched-style memo.** A computed style is a function of the parent style, the matched rules with
+their specificity, and the environment. `compute` keys on the parent's storage identity (equal styles
+share storage, 3.4c) and the matched rule list, so siblings of one class skip the cascade table and the
+merge. Cleared by `append_sheet` and `set_environment`; a copied sheet starts empty because the key is
+this sheet's rule indices. Entries hold their parent style so a freed storage address cannot alias; the
+table is capped at 4096 entries. This is the answer to #1258 that did not need property ids: the cold
+style stage was 2.6 us per node of rebuilding an identical `std::map`, and the profile after the memo is
+flat (matching, string copies in the interner hash), so an id-indexed cascade would now buy little.
+
+**World matrix.** `paint_node_body` called `Node::world_transform()` for every node, which multiplies up
+the parent chain: O(depth) `Mat3` products per node and 12 percent of the paint samples. The parent's
+scope already holds its content-space matrix; the child composes from it in the same multiplication order
+(`parent_world * T(-scroll) * (T(bounds) * placement)`), so the matrix is bit-identical. The shortcut only
+applies when the scope's owner is the node's real parent, so an overlay or a layer root keeps the
+authoritative path.
+
+**What is still the steady frame.** `collect_retained_boxes`, `apply_node`, `boxes_follow_tree` and the
+Yoga `hasNewLayout` reads are about 60 percent of 0.94 ms. Removing them needs an incremental box
+contract (changed ranges plus a per-node applied epoch), which is #1259 and changes `LayoutResult`.
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
@@ -263,9 +295,9 @@ Filed as issues, each with the data above:
 
 | Issue | Milestone | What |
 |---|---|---|
-| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Property-id indexed style resolve: the cold 12 000-node style pass is 150 ms on L, ~25 percent of it string compares and allocation (`CascadeTable` map, `lower_bound`, merged-view iterator). |
+| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Mostly answered by the matched-style memo (3.4g): cold style 31.5 to 18.9 ms. The remaining profile is flat; an id-indexed cascade is optional now. |
 | [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Incremental layout apply: the steady one-text frame still rebuilds, copies and re-applies the box list of all 12 000 nodes (`collect_retained_boxes`, `boxes_follow_tree`, `apply_node`) and Yoga re-walks descendants (`layoutAbsoluteDescendants`). |
-| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame (`uniform_radius` is 19 percent of the list paint); cache the paint-relevant fields per shared style, and keep shaped runs across repaints. |
+| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Caching parsed fields per shared style, and keeping shaped runs across repaints, are still open. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |
 | [#1142](https://github.com/thnak/Tessera/issues/1142) | V1-M3 | The CPU half is fixed here (see 3.1); the pacer refresh-source question (hello p50 17.4 ms on a 180 Hz display) is separate and still open. |
 
