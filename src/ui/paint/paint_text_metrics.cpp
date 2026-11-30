@@ -3,6 +3,7 @@
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/text/freetype_metrics.hpp"
 #include "tessera/ui/text/weighted_shaper.hpp"
+#include "text_request_cache.hpp"
 
 #include <string>
 #include <string_view>
@@ -28,8 +29,16 @@ struct FontPaintTextMetrics::Impl {
         }
     }
 
+    // Repainting unchanged text asks the same two questions again, and each answer is a HarfBuzz
+    // shape per word. Both caches belong to this source because the faces they answer for do:
+    // there is nothing to invalidate, and every caller (window, capture, codegen) gets them.
+    static constexpr std::size_t kLayoutEntries = 4096;
+    static constexpr std::size_t kAdvanceEntries = 8192;
+
     std::uint32_t id = 0;
     text::WeightedShaper shaper;
+    mutable detail::TextRequestCache<text::TextLayout> layouts{kLayoutEntries};
+    mutable detail::TextRequestCache<float> advances{kAdvanceEntries};
     // One per valid face in the shaper's order, so `shaper.index_for(weight)` indexes both.
     std::vector<text::FreeTypeFontMetricsProvider> metrics_providers;
 };
@@ -57,6 +66,15 @@ text::FontMetrics FontPaintTextMetrics::metrics(const text::TextStyle& style) co
 }
 
 float FontPaintTextMetrics::advance(std::string_view text, const text::TextStyle& style) const {
+    static const text::TextConstraints kNoConstraints{};
+    if (const float* hit = impl_->advances.find(text, style, kNoConstraints)) {
+        return *hit;
+    }
+    return impl_->advances.insert(text, style, kNoConstraints, measure_advance(text, style));
+}
+
+float FontPaintTextMetrics::measure_advance(std::string_view text,
+                                            const text::TextStyle& style) const {
     // Raw HarfBuzz advance plus the `word-spacing` the wrap added per separator: the painted cursor
     // and the laid-out line use the same additive rule, so their sums agree.
     //
@@ -76,8 +94,13 @@ float FontPaintTextMetrics::advance(std::string_view text, const text::TextStyle
 
 text::TextLayout FontPaintTextMetrics::layout(std::string_view text, const text::TextStyle& style,
                                               const text::TextConstraints& constraints) const {
-    return text::layout_text_measured(text, style, metrics(style), constraints, &harfbuzz_advance,
-                                      &impl_->shaper);
+    if (const text::TextLayout* hit = impl_->layouts.find(text, style, constraints)) {
+        return *hit;
+    }
+    return impl_->layouts.insert(text, style, constraints,
+                                 text::layout_text_measured(text, style, metrics(style),
+                                                            constraints, &harfbuzz_advance,
+                                                            &impl_->shaper));
 }
 
 } // namespace tessera::ui::paint

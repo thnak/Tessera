@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/text/text_cache_key.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
-#include <bit>
 #include <cstdint>
 #include <list>
 #include <stdexcept>
@@ -30,42 +30,12 @@ struct Entry {
 };
 
 bool same_key(const Entry& entry, const KeyView& key) {
-    const TextStyle& a = entry.style;
-    const TextStyle& b = *key.style;
-    return entry.text == key.text && a.font_size == b.font_size && a.line_height == b.line_height &&
-           a.letter_spacing == b.letter_spacing && a.word_spacing == b.word_spacing &&
-           a.features == b.features && a.size_runs == b.size_runs &&
-           a.first_line_indent == b.first_line_indent && a.font_weight == b.font_weight &&
-           a.italic == b.italic && a.white_space == b.white_space &&
-           a.text_transform == b.text_transform &&
-           entry.constraints.max_width == key.constraints->max_width &&
-           entry.constraints.wrap == key.constraints->wrap;
-}
-
-void mix(std::size_t& seed, std::size_t value) {
-    seed ^= value + 0x9e3779b97f4a7c15ULL + (seed << 6) + (seed >> 2);
-}
-
-std::size_t float_bits(float value) {
-    return static_cast<std::size_t>(std::bit_cast<std::uint32_t>(value));
+    return entry.text == key.text && same_text_style(entry.style, *key.style) &&
+           same_text_constraints(entry.constraints, *key.constraints);
 }
 
 std::size_t hash_key(const KeyView& key) {
-    std::size_t seed = std::hash<std::string_view>{}(key.text);
-    mix(seed, float_bits(key.style->font_size));
-    mix(seed, float_bits(key.style->line_height));
-    mix(seed, float_bits(key.style->letter_spacing));
-    mix(seed, float_bits(key.style->word_spacing));
-    mix(seed, key.style->features.value);
-    mix(seed, key.style->size_runs.value);
-    mix(seed, float_bits(key.style->first_line_indent));
-    mix(seed, static_cast<std::size_t>(key.style->font_weight));
-    mix(seed, static_cast<std::size_t>(key.style->italic));
-    mix(seed, static_cast<std::size_t>(key.style->white_space));
-    mix(seed, static_cast<std::size_t>(key.style->text_transform));
-    mix(seed, float_bits(key.constraints->max_width));
-    mix(seed, static_cast<std::size_t>(key.constraints->wrap));
-    return seed;
+    return hash_text_request(key.text, *key.style, *key.constraints);
 }
 
 KeyView view_of(const Entry& entry) {

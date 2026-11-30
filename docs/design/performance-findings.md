@@ -50,7 +50,7 @@ Percentages are of the sampled CPU time of the workload named, machine L, before
 | 4 | cold first frame | `is_inherited_property` | 10 | A binary search with string compares, asked of every property of every parent in `compute_style`. | **fixed** (3.4) |
 | 5 | cold first frame | string-keyed style resolve (`CascadeTable` is a `std::map<std::string,...>`, `ComputedStyle::lower_bound`, merged-view iterator) | ~25 | Names are compared as strings everywhere; allocation per property per node. | open, [#1258](https://github.com/thnak/Tessera/issues/1258) |
 | 6 | steady one-text frame, after fix 2 | `collect_retained_boxes`, `boxes_follow_tree`, `apply_node`, Yoga `layoutAbsoluteDescendants`/`cloneChildrenIfNeeded` | ~60 together | Whole-tree walks per layout: the box list of all 12 000 nodes is rebuilt, copied and re-applied for a one-node change; Yoga re-walks every descendant of each re-laid-out container. | open, [#1259](https://github.com/thnak/Tessera/issues/1259) |
-| 7 | list1000 paint (per painted node) | `uniform_radius`, `length_value`, `paint_text_lines` (HarfBuzz) | ~35 | Paint reads its inputs from the computed style by name, per node per frame (four radius lookups, three callers); text is reshaped when a node repaints. | open, [#1260](https://github.com/thnak/Tessera/issues/1260) |
+| 7 | list1000 paint (per painted node) | `uniform_radius`, `length_value`, `paint_text_lines` (HarfBuzz) | ~35 | Paint reads its inputs from the computed style by name, per node per frame (four radius lookups, three callers); text is reshaped when a node repaints. | fixed for layout and advance (3.4j), [#1260](https://github.com/thnak/Tessera/issues/1260) |
 | 8 | `cascade` unit test (3.1 s of a 25 s suite) | `ComputedStyle::erase` | 75 | `resolve_variables` erases one entry at a time from a vector: quadratic for the 20 000-custom-property stress case. Not a frame cost. | open, [#1261](https://github.com/thnak/Tessera/issues/1261) |
 
 Not hotspots, measured and ruled out:
@@ -334,6 +334,56 @@ Limits: a node whose bounds something other than layout rewrites between frames 
 sets the bounds of its realized items) keeps that value until its box changes, where a full apply used
 to overwrite it every frame; those writers run after the apply.
 
+### 3.4j Shaped text across repaints and the CPU caches (2026-11-30, #1260)
+
+**Shaped text.** The CPU benchmark runs on the text stub, so it never showed that repainting text with
+a real face reshapes every word. `tests/benchmarks/cpu/text_paint_probe <font.ttf> [nodes] [rounds]`
+paints N unchanged one-line text nodes with `FontPaintTextMetrics` (HarfBuzz) and prints the first and
+the repeat paint. Before: 11.6 us per node on a repeat paint, 88 percent of it HarfBuzz under
+`FontPaintTextMetrics::layout`. `FontPaintTextMetrics` now keeps a bounded LRU of layouts (4 096
+entries) and of advances (8 192), keyed by text, every style field that changes a line (the key is
+`text/text_cache_key.hpp`, shared with `TextMeasureCache` so the two cannot drift) and the
+constraints. The caches belong to the source because the faces they answer for do: nothing to
+invalidate, and the window, capture and codegen paths all get them without wiring. After: 1.4 us per
+node (8x); the first paint is unchanged. Measured retained heap: 0.34 MB per 1 000 distinct runs, 1.3 MB at the layout
+capacity (a layout entry is the key, a `TextLayout` and two index nodes). A repaint of more distinct runs than the capacity gets no
+hits (9 000 runs: 10.9 us per node, the uncached cost), the same as any LRU scanned in order; culling
+keeps a window far below it. `weighted_shaper_tests` checks a cached answer
+equals a cold one across weight, size, letter and word spacing, indent, transform and width, and after
+eviction. The glyph shaping the sink does per drawn run (`Batched2DSink`) is not covered; it needs a
+device and is the next candidate.
+
+**CPU caches (L1, L2, LLC).** The Linux box is a VM with `perf_event_paranoid=4` and no PMU, so there are
+no hardware counters. The numbers below are Cachegrind simulations (valgrind 3.26, no root needed:
+`apt-get download valgrind libc6-dbg`, `dpkg -x`, `VALGRIND_LIB`) with the box's geometry (L1 32 KB
+8-way, LLC 32 MB 16-way; the real L2 is 256 KB per core and is not modelled), over
+`tessera_benchmark --stage-profile --runs 1` (all seven frames of the 12 000-node scene, scene build
+included). They count instructions and misses, not stalls.
+
+| | Before | After |
+|---|---|---|
+| Instructions | 3.746 G | 3.690 G |
+| L1d read misses | 22.95 M | 11.27 M |
+| L1d miss rate | 2.1 percent | 1.2 percent |
+| LLC data misses | 2.85 M | 2.85 M (0.2 percent) |
+| L1i misses | 34.9 M (0.93 percent) | 35.2 M |
+
+- Half of all L1d read misses were one function: `Node::add_child` re-derived the parent's
+  `subtree_dirty_` from every child after each add, so building a wide container was one pass over its
+  children per child (quadratic; 10.6 M misses for 12 000 nodes). A new child can only raise the
+  summary, so `add_child` and `insert_child` now OR its bits into the node and the ancestors that lack
+  them (`absorb_child_dirty`); `remove_child` and the clear paths still re-derive, because they can
+  lower it. L1d misses fell 44 percent.
+- What is left of L1d is spread thin (no function above 5 percent: the key index of a virtual list, Yoga
+  `calculateLayoutInternal` and its cache clones, the style-sync memo table).
+- The LLC misses are first touch (2.1 M of the 2.85 M are write misses on freshly allocated memory):
+  the scene, its styles and the Yoga tree fit the 35 MB LLC, so the cost is allocating, not reusing.
+  The size work of 3.4h (PaintData 232, Yoga node 448, Node 320) is what keeps that true.
+- L1i is the larger of the two: 35 M misses against 11 M data misses. Three big functions own 22 percent
+  of them: `calculateLayoutImpl`, `paint_node_body`, and the text wrap. A single cold run inflates
+  this; a hot loop keeps the code resident. The lever would be splitting rarely taken branches out of
+  those functions, which is not done here and is not worth it on this evidence alone.
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
@@ -366,7 +416,7 @@ Filed as issues, each with the data above:
 |---|---|---|
 | [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Mostly answered by the matched-style memo (3.4g): cold style 31.5 to 18.9 ms. The remaining profile is flat; an id-indexed cascade is optional now. |
 | [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Done for the box walk and the apply (3.4i): steady one-text frame 0.92 to 0.27 ms. Yoga still revisits the siblings of a dirty container (cached), which is what is left of the frame. |
-| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); keeping shaped runs across repaints is still open. |
+| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); the paint metrics source now keeps shaped layouts and advances across repaints (3.4j: 11.6 to 1.4 us per repeat-painted text node). Open: the sink's own glyph shaping per drawn run. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |
 | [#1142](https://github.com/thnak/Tessera/issues/1142) | V1-M3 | The CPU half is fixed here (see 3.1); the pacer refresh-source question (hello p50 17.4 ms on a 180 Hz display) is separate and still open. |
 

@@ -166,6 +166,10 @@ private:
     friend struct NodeLayoutCheck; // pins the first-line layout in node.cpp
 
     void refresh_subtree_dirty();
+    // Adds a new child's summary bits to this node and the ancestors that lack them. Adding a child
+    // can only raise the summary, so this replaces the re-derive-from-every-child scan, which made
+    // building a wide container one pass over its children per child (quadratic in the width).
+    void absorb_child_dirty(Dirty bits);
     void clear_subtree_dirty_below(Dirty flags);
 
     // The two halves of `hit_test_deep` once the point has been mapped into a node's space, so the

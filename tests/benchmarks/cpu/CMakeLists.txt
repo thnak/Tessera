@@ -43,6 +43,12 @@ if (TARGET tessera_rhi_vulkan)
     target_compile_definitions(tessera_benchmark PRIVATE TESSERA_BENCHMARK_HAS_VULKAN)
 endif()
 
+# #1260: the cost of repainting unchanged text with a shaping face; the scene above runs on the text
+# stub. A measurement (needs a font path), not a test.
+add_executable(text_paint_probe text_paint_probe.cpp)
+target_link_libraries(text_paint_probe PRIVATE tessera_paint tessera_style tessera_scene)
+target_compile_features(text_paint_probe PRIVATE cxx_std_23)
+
 # Issue #200 (held animations): the measurement that justified the change, kept as a guard.
 add_executable(held_animation_probe held_animation_probe.cpp)
 target_link_libraries(held_animation_probe PRIVATE tessera_app tessera_runtime)
