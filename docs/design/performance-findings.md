@@ -194,6 +194,26 @@ node's delta no longer carries the inherited defaults.
 | layout + paint, one text | 3.41 ms | 2.60 ms | 2.49 ms |
 | layout + paint, one size | 1.83 ms | 1.66 ms | 1.48 ms |
 
+### 3.4e One style application per distinct style per pass (2026-11-30)
+
+With equal styles sharing storage (3.4c), `sync_node` still ran `apply_node_style` for every new node:
+about 40 longhand parses into Yoga, `text_style_from`, four padding reads and the derived flags, the same
+work for each of 9 250 identical cells (`apply_style` was 22 percent of a cold run's samples, and every
+frame of a live resize pays it for every node, because a viewport change clears the digests). The
+result is a function of the style's content, the parent fill and the viewport, so each pass keeps a
+memo keyed by the style's storage identity and the parent fill: the first application is snapshotted
+(its Yoga style on a side node, plus the facts) and a sibling copies it with `YGNodeCopyStyle`. The memo
+is cleared at the start of every pass (the viewport may have moved) and capped at 512 entries, so a
+scene of all-distinct styles pays one side node per application at most for the first 512 and nothing
+after. `layout_style_template` shares styles across 120 siblings and three viewports, compares every
+pass with `layout_cold` and requires the hits.
+
+| Metric (L, 12 000 nodes, median of 7) | Start of day | After 3.4d | After 3.4e |
+|---|---|---|---|
+| first style + layout | 363 ms | 181 ms | 97 ms |
+| peak RSS (`--profile 20`) | 104 MB | 51 MB | 51 MB |
+| one-text-change frame (`--profile` mean) | 1.74 ms | 1.01 ms | 1.02 ms |
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
