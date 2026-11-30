@@ -41,6 +41,13 @@ struct ParsedPaintStyle {
     float padding_top = 0.0f;
     float padding_bottom = 0.0f;
     bool clips_children = false;
+    // Answers to "does this style have one at all", which is the common question per node and was
+    // a by-name lookup (delta search, then the registry default) for each of 12 000 nodes. False
+    // for a missing value, `none` and an empty list, exactly where the parsers return no shadows.
+    bool has_box_shadow = false;
+    bool has_text_shadow = false;
+    bool border_collapse =
+        false; // `border-collapse: collapse`, the precondition of every table check
 };
 const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style);
 

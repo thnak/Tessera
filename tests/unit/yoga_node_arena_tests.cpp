@@ -4,13 +4,13 @@
 // aligned, freed slots are reused, a chunk with no live node is returned (the last one is kept), a
 // large tree gets huge chunks, and the nodes still behave as nodes (a layout through them).
 
-#include <yoga/Yoga.h>
-#include <yoga/node/NodeArena.h>
-
 #include <cstdint>
 #include <iostream>
 #include <set>
 #include <vector>
+
+#include <yoga/Yoga.h>
+#include <yoga/node/NodeArena.h>
 
 namespace {
 

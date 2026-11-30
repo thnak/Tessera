@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "paint_properties.hpp"
 #include "paint_shadow.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color.hpp"
@@ -223,6 +224,9 @@ void paint_inset_shadow(const BoxShadow& shadow, const rhi::Rect& rect, float ra
 BoxShadowList parse_box_shadows(const style::ComputedStyle& style,
                                 const rhi::Color& current_color) {
     BoxShadowList list;
+    if (!parsed_paint_style(style).has_box_shadow) {
+        return list;
+    }
     const std::string* value = style.find("box-shadow");
     if (value == nullptr) {
         return list;

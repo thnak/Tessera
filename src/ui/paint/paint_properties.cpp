@@ -285,6 +285,14 @@ static std::optional<float> parse_uniform_radius(const style::ComputedStyle& sty
     return radii[0];
 }
 
+static bool declares_shadow(const std::string* value) {
+    if (value == nullptr) {
+        return false;
+    }
+    const std::string_view text = trim(*value);
+    return !text.empty() && lower(text) != "none";
+}
+
 static bool parse_clips_children(const style::ComputedStyle& style) {
     static constexpr const char* kOverflowProperties[2] = {"overflow-x", "overflow-y"};
     for (const char* property : kOverflowProperties) {
@@ -349,6 +357,10 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.padding_top = length_text(raw(source, "padding-top")).value_or(0.0f);
             parsed.padding_bottom = length_text(raw(source, "padding-bottom")).value_or(0.0f);
             parsed.clips_children = parse_clips_children(source);
+            parsed.has_box_shadow = declares_shadow(raw(source, "box-shadow"));
+            parsed.has_text_shadow = declares_shadow(raw(source, "text-shadow"));
+            const std::string* collapse = raw(source, "border-collapse");
+            parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
             return parsed;
         });
 }

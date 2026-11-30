@@ -200,12 +200,18 @@ std::vector<bool> dominated(const std::vector<Segment>& all,
 } // namespace
 
 bool is_collapsed_table(const style::ComputedStyle& style) {
+    if (!parsed_paint_style(style).border_collapse) {
+        return false;
+    }
     const std::string* collapse = style.find("border-collapse");
     return collapse != nullptr && *collapse == "collapse" &&
            (is_part(style, "table") || is_part(style, "inline-table"));
 }
 
 bool collapses_borders(const style::ComputedStyle& style) {
+    if (!parsed_paint_style(style).border_collapse) {
+        return false;
+    }
     const std::string* collapse = style.find("border-collapse");
     return is_collapsed_table(style) ||
            (collapse != nullptr && *collapse == "collapse" &&

@@ -299,7 +299,8 @@ int main() {
         const bool ok_b = b.reset(next);
         if (!expect(ok_a == ok_b, "reset: succeeds exactly where set_count does") ||
             !expect(a.item_count() == b.item_count(), "reset: same count") ||
-            !expect(a.measured_count() == 0 && b.measured_count() == 0, "reset: nothing measured") ||
+            !expect(a.measured_count() == 0 && b.measured_count() == 0,
+                    "reset: nothing measured") ||
             !expect(a.total_extent() == b.total_extent(), "reset: same total, bit for bit")) {
             return 28;
         }

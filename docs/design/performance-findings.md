@@ -393,6 +393,48 @@ L1d read misses 22.95 M to 11.27 M (2.1 to 1.2 percent), LLC data misses unchang
   list). These walk many nodes, 448 bytes apart, so each visit is a new page; huge pages for the node arena or
   a denser node would help, and `ItemGeometry` should not touch every element in a steady frame.
 
+### 3.4k Instruction cache, TLB and node size (2026-11-30, #1258)
+
+Measured with hardware counters (3.4j): after 3.4i the largest cache costs of a steady frame were the
+L1 instruction cache (33 percent of its misses in `StyleValuePool::getLength`) and the data TLB (Yoga's
+walks over nodes 448 bytes apart). Changes, each measured on the 12 000-node scene (Linux GCC, bare
+metal Xeon E5-2680 v4):
+
+- **Yoga length reads (patch six).** `getLength` was a 343-byte out-of-line function called from about
+  thirty sites. The inline-integer case (a defined point or percent packed in the handle, undefined,
+  auto) is now inlined with no `isinf` checks (the value is an integer of at most 2047); the indexed
+  value stays one out-of-line function.
+- **Node size (patch seven).** `LayoutResults` 192 to 168 bytes (the four one-byte fields share a slot,
+  `CachedMeasurement` 24 to 20 because `SizingMode` is one byte), `lineIndex_` and
+  `contentsChildrenCount_` 32-bit: a Yoga node is 448 to 416 bytes. Style (144) and the scene `Node`
+  (320, already packed) are not touched; the scene node would need its cold members moved to a lazily
+  allocated block.
+- **Node arena (patch eight).** `Node::operator new` takes slots from chunks: three of 64 KB, then 2 MB
+  chunks aligned to 2 MB and advised as huge pages on Linux. 12 000 nodes now sit in three 2 MB pages
+  (`AnonHugePages` 6 144 kB) instead of about 1 200 4 KB pages. Freed slots are reused and an empty chunk
+  is returned (the last is kept). `yoga_node_arena_tests` covers slots, reuse and release.
+- **`VirtualRange::sync`.** `ItemGeometry::reset(count)` is `set_count` plus `clear_measurements` in one
+  pass and one tree rebuild; a data change rebuilt the Fenwick tree twice.
+- **By-name style reads (#1258).** `ComputedStyle::find` was 10 percent of all instructions of the stage
+  profile (a delta search, then the registry default's hash, about 300 instructions a call; 1.15 M calls
+  for 12 000 nodes). The biggest callers read style-pure facts once per node: the interaction sync
+  (pointer-events, user-select, cursor, visibility) and, in paint, the shadow, text-shadow and table
+  border checks. Those facts are now derived once per shared style (`DerivedSlot::Interaction`; three
+  flags in `ParsedPaintStyle`). Not done: carrying property ids through the cascade and the delta (the
+  issue's full proposal), the transition parse, the table role, the text-flex keyword reads and the
+  scene style sync, which together are about 4 percent of instructions.
+
+| Hardware counters | before | after |
+|---|---|---|
+| steady one-text frame | 0.270 ms | 0.226 ms |
+| its cycles / instructions | 2.61 G / 5.97 G | 2.20 G / 5.28 G |
+| its L1i misses | 16.9 M | 10.6 M |
+| `--stage-profile` x5: cycles | 4.86 G | 4.24 G |
+| its dTLB misses | 2.4 M | 1.1 M |
+| its L1i misses | 22.1 M | 9.0 M |
+| cold first frame | 87.9 ms | 75.8 ms |
+| cold style / layout | 17.8 / 64.6 ms | 14.8 / 55.5 ms |
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
@@ -423,7 +465,7 @@ Filed as issues, each with the data above:
 
 | Issue | Milestone | What |
 |---|---|---|
-| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Mostly answered by the matched-style memo (3.4g): cold style 31.5 to 18.9 ms. The remaining profile is flat; an id-indexed cascade is optional now. |
+| [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Memo (3.4g): cold style 31.5 to 18.9 ms; by-name reads of style-pure facts now derived once per shared style (3.4k): 18 to 14.8 ms. Open: property ids through the cascade and the delta (`ComputedStyle::find` was 10 percent of instructions before this slice; not re-measured). |
 | [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Done for the box walk and the apply (3.4i): steady one-text frame 0.92 to 0.27 ms. Yoga still revisits the siblings of a dirty container (cached), which is what is left of the frame. |
 | [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); the paint metrics source now keeps shaped layouts and advances across repaints (3.4j: 11.6 to 1.4 us per repeat-painted text node). Open: the sink's own glyph shaping per drawn run. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |

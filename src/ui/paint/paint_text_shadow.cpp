@@ -5,6 +5,7 @@
 // kind of approximation `box-shadow` makes with its concentric fills; see
 // docs/design/text-shadow.md for why, and for the cost bound.
 
+#include "paint_properties.hpp"
 #include "paint_text_shadow.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color.hpp"
@@ -188,6 +189,9 @@ void emit_shadow(PaintSink& sink, const TextDraw& run, const TextShadow& shadow,
 TextShadowList parse_text_shadows(const style::ComputedStyle& style,
                                   const rhi::Color& current_color) {
     TextShadowList list;
+    if (!parsed_paint_style(style).has_text_shadow) {
+        return list;
+    }
     const std::string* value = style.find("text-shadow");
     if (value == nullptr) {
         return list;

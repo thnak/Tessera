@@ -102,9 +102,10 @@ public:
     [[nodiscard]] MeasureChange refine_measure(std::size_t index, float main_size) noexcept;
     [[nodiscard]] MeasureChange reset_measure(std::size_t index) noexcept;
     void clear_measurements() noexcept;
-    // `set_count(count)` followed by `clear_measurements()` in one pass and one rebuild of the tree:
-    // every item is unmeasured at the estimate. False (tables unchanged) past the capacity. A data
-    // change does exactly this (VirtualRange::sync), and the two calls rebuilt the whole tree twice.
+    // `set_count(count)` followed by `clear_measurements()` in one pass and one rebuild of the
+    // tree: every item is unmeasured at the estimate. False (tables unchanged) past the capacity. A
+    // data change does exactly this (VirtualRange::sync), and the two calls rebuilt the whole tree
+    // twice.
     [[nodiscard]] bool reset(std::size_t count) noexcept;
 
     // Geometry re-seed: adopts a new default extent for unmeasured items and a new inter-item gap
