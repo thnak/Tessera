@@ -37,10 +37,10 @@ int main() {
     // (issue #684); 1.19 added `BlendMode::DestinationIn`, the layer mask step (issue #617); 1.20
     // added `Device::supports_analytic_gradients()` (ADR-076); 1.21 added `BlendMode::SourceOut`
     // and `BlendMode::Xor`, the `mask-composite` combine steps (issue #617); 1.23 added
-    // `HeapBudgets` and `DeviceMemoryStats::heaps` (per-heap usage and budget). All are additive
-    // compatible changes.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 23 ||
-        rhi::kRhiVersion != ((1u << 16) | 23u)) {
+    // `HeapBudgets` and `DeviceMemoryStats::heaps` (per-heap usage and budget); 1.24 added
+    // `Swapchain::supports_oversized_present()`. All are additive compatible changes.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 24 ||
+        rhi::kRhiVersion != ((1u << 16) | 24u)) {
         std::cerr << "unexpected RHI version constants\n";
         return 1;
     }

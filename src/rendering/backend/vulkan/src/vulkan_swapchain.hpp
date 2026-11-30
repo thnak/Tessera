@@ -79,6 +79,12 @@ public:
         return scaled_present_supported_;
     }
 
+    // The images are larger than the window and shown 1:1 from its top-left corner
+    // (vulkan_present_scaling.hpp); extent() is then the image size, not the window size.
+    [[nodiscard]] bool supports_oversized_present() const override {
+        return oversized_;
+    }
+
     [[nodiscard]] const VulkanSwapchainStats& stats() const {
         return stats_;
     }
@@ -146,6 +152,7 @@ private:
     bool present_submitted_ = false;
     bool drain_pending_ = false;
     bool scaled_present_supported_ = false;
+    bool oversized_ = false;
     // Resolved at every swapchain creation: whether the surface offers per-pixel alpha at all, and
     // the mode the current generation actually uses (glass-v1.md section 6).
     bool per_pixel_alpha_supported_ = false;

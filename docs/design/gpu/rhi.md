@@ -108,6 +108,12 @@ RHI versioning and capabilities (ADR-049):
   numbers are the driver's or VMA's estimate); null reports zero heaps. Machine-dependent, so never a
   deterministic budget row. The field is appended with a zero default: additive, but `DeviceMemoryStats`
   grew (ABI).
+  1.24 adds `Swapchain::supports_oversized_present()`: the images may be larger than the window and are
+  shown 1:1 from its top-left corner (`VK_KHR_swapchain_maintenance1`, ONE_TO_ONE scaling, MIN gravity).
+  `extent()` is then the image size, and `resize()` keeps the images while they cover the window, so a live
+  resize inside them creates no swapchain and exposes no uncovered edge; the window paints its
+  window-sized region from the image's top-left. Vulkan presents such a swapchain in MAILBOX, so a drag shows the
+  newest frame rather than a FIFO-queued one laid out for an older window size. A defaulted virtual: additive.
   All later versions are additive compatible changes.
 - `RhiCapabilities { Backend backend; std::uint32_t rhi_version; GpuTimestampCapability timestamps; }`
   is reported by `Device::capabilities()` (default: current backend, `kRhiVersion`,

@@ -123,6 +123,16 @@ public:
         return false;
     }
 
+    // True when this swapchain's images may be larger than the window: the surface shows the
+    // window-sized part from the top-left corner 1:1 (ONE_TO_ONE present scaling, MIN gravity), so
+    // extent() is the image size, not the window size, and resize() keeps the images for as long as
+    // they still cover the requested extent. A window that grows inside the images needs no new
+    // swapchain and exposes no uncovered edge; the caller paints the window-sized region of the
+    // image from its top-left corner. A creation-time capability of this swapchain generation.
+    [[nodiscard]] virtual bool supports_oversized_present() const {
+        return false;
+    }
+
     // Completion counter snapshot for the frame-pacing gate. It is a plain host query (no GPU
     // sync), so a driver may sample it once per iteration to prove multi-frame overlap; backends
     // without timeline pacing answer a zeroed snapshot.

@@ -82,4 +82,42 @@ inline constexpr double kFrameRetryWaitSeconds = 0.002;
     return physical_width > 0 && physical_height > 0 && logical_width > 0 && logical_height > 0;
 }
 
+// Budget for swapchain recreations while the OS drives a live resize. Every distinct size during a
+// drag needs a new swapchain, and a fast drag asks for one per size message. The compositor
+// releases retired Win32 swapchains lazily, so a sustained twenty a second piled gigabytes of VRAM
+// into dwm.exe and the window stopped answering after a minute or two; four a second stayed flat
+// (measured). A token bucket keeps short drags fully responsive (the burst) and bounds a long one
+// to the sustained rate. Frames refused a token are dropped and retried from the live-frame timer;
+// the main loop repaints the final size when the drag ends (docs/design/window-resize.md).
+inline constexpr double kLiveRecreateBurst = 12.0;
+inline constexpr double kLiveRecreatePerSecond = 6.0;
+
+class LiveRecreateBudget {
+public:
+    // Takes one recreation if the bucket holds one, refilling for the time since the last call.
+    // Time going backwards refills nothing.
+    [[nodiscard]] constexpr bool take(double now_seconds,
+                                      double per_second = kLiveRecreatePerSecond,
+                                      double burst = kLiveRecreateBurst) noexcept {
+        if (!primed_) {
+            primed_ = true;
+            tokens_ = burst;
+        } else if (now_seconds > last_seconds_) {
+            tokens_ += (now_seconds - last_seconds_) * per_second;
+            tokens_ = tokens_ < burst ? tokens_ : burst;
+        }
+        last_seconds_ = now_seconds;
+        if (tokens_ < 1.0) {
+            return false;
+        }
+        tokens_ -= 1.0;
+        return true;
+    }
+
+private:
+    bool primed_ = false;
+    double tokens_ = 0.0;
+    double last_seconds_ = 0.0;
+};
+
 } // namespace tessera::app

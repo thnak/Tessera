@@ -26,6 +26,7 @@ using tessera::app::HostConfig;
 using tessera::app::HostFrame;
 using tessera::app::idle_wait_seconds;
 using tessera::app::kMaxIdleWaitSeconds;
+using tessera::app::LiveRecreateBudget;
 using tessera::app::pacer_wait_seconds;
 using tessera::app::present_needs_repaint;
 using tessera::app::should_present;
@@ -316,6 +317,31 @@ int main() {
         !expect(!present_needs_repaint(false, false, 800, 600, 1024, 768),
                 "a successful present is never stale")) {
         return 18;
+    }
+
+    // A live drag may recreate the swapchain in a burst, then only at the sustained rate.
+    {
+        LiveRecreateBudget budget;
+        bool burst_ok = true;
+        for (int i = 0; i < 12; ++i) {
+            burst_ok = burst_ok && budget.take(1.0, 6.0, 12.0);
+        }
+        if (!expect(burst_ok, "a fresh budget allows the whole burst") ||
+            !expect(!budget.take(1.0, 6.0, 12.0), "an empty budget refuses") ||
+            !expect(!budget.take(1.1, 6.0, 12.0), "0.1 s refills less than one token") ||
+            !expect(budget.take(1.2, 6.0, 12.0), "a token is back after one sustained interval") ||
+            !expect(!budget.take(1.2, 6.0, 12.0), "and it is spent") ||
+            !expect(!budget.take(0.5, 6.0, 12.0), "time going backwards refills nothing")) {
+            return 20;
+        }
+        // A long pause refills to the burst and no further.
+        int taken = 0;
+        for (int i = 0; i < 20; ++i) {
+            taken += budget.take(100.0, 6.0, 12.0) ? 1 : 0;
+        }
+        if (!expect(taken == 12, "a long idle refills to the burst only")) {
+            return 21;
+        }
     }
 
     // A window needs a pixel in every dimension, physical and logical, to be a frame target.

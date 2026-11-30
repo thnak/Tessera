@@ -18,7 +18,8 @@ bool WindowHost::Impl::ensure_scaled_target(std::size_t frame_slot, rhi::Extent2
     bool fallback = false;
     rhi::RenderTarget* target = scaled_targets.ensure(
         *device, frame_slot, extent, swapchain->format(),
-        detail::frame_clear_color(translucent_presentation), sample_count, fallback);
+        detail::frame_clear_color(translucent_presentation, host->canvas_color()), sample_count,
+        fallback);
     if (fallback) {
         ++stats.scale_fallbacks;
     }
@@ -31,7 +32,8 @@ WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent
     if (swapchain == nullptr || device == nullptr) {
         return std::nullopt;
     }
-    const rhi::Color clear_color = detail::frame_clear_color(translucent_presentation);
+    const rhi::Color clear_color =
+        detail::frame_clear_color(translucent_presentation, host->canvas_color());
     PaintTarget choice;
     choice.msaa = presentation_sample_count_ > 1;
 
