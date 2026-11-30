@@ -4099,6 +4099,13 @@ function include/tessera/ui/text/size_runs.hpp tessera::ui::text::text_size_run_
 constant include/tessera/ui/text/size_runs.hpp tessera::ui::text::kMaxInternedTextSizeRuns
 constant include/tessera/ui/text/size_runs.hpp tessera::ui::text::kMinTextSizeRunScale
 
+header include/tessera/ui/text/text_cache_key.hpp
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::detail::float_key_bits
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::detail::mix_key
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::hash_text_request
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::same_text_constraints
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::same_text_style
+
 header include/tessera/ui/text/text_input_runtime.hpp
 class include/tessera/ui/text/text_input_runtime.hpp tessera::ui::text::TextInputRuntime
 function include/tessera/ui/text/text_input_runtime.hpp tessera::ui::text::bind_text_input_events

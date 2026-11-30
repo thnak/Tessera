@@ -13,6 +13,7 @@
 
 #include <array>
 #include <iostream>
+#include <string>
 #include <vector>
 
 namespace {
@@ -124,6 +125,71 @@ bool measurers_follow_the_face(const FontFace& regular, const FontFace& bold) {
     return ok;
 }
 
+// The paint source keeps layouts and advances (#1260): a repeat answers from the cache and must be
+// exactly what a source with a cold cache computes, for every style field that changes a line.
+bool paint_cache_matches_cold(const FontFace& regular, const FontFace& bold) {
+    using tessera::ui::paint::FontPaintTextMetrics;
+    const FontPaintTextMetrics warm(std::vector<FontFace>{regular, bold}, 1);
+    std::vector<TextStyle> styles;
+    for (const int weight : {400, 700}) {
+        for (const float size : {12.0f, 16.0f}) {
+            TextStyle style = styled(weight);
+            style.font_size = size;
+            styles.push_back(style);
+        }
+    }
+    TextStyle spaced = styled(400);
+    spaced.letter_spacing = 1.0f;
+    styles.push_back(spaced);
+    TextStyle indented = styled(400);
+    indented.first_line_indent = 12.0f;
+    styles.push_back(indented);
+    TextStyle upper = styled(400);
+    upper.text_transform = tessera::ui::text::TextTransform::Uppercase;
+    styles.push_back(upper);
+    TextStyle words = styled(400);
+    words.word_spacing = 3.0f;
+    styles.push_back(words);
+
+    bool ok = true;
+    const std::string text = "Save the changes before closing the window";
+    for (const float width : {60.0f, 140.0f, 1000.0f}) {
+        TextConstraints constraints;
+        constraints.max_width = width;
+        for (int round = 0; round < 3; ++round) {
+            for (const TextStyle& style : styles) {
+                const FontPaintTextMetrics cold(std::vector<FontFace>{regular, bold}, 1);
+                const auto expected = cold.layout(text, style, constraints);
+                const auto got = warm.layout(text, style, constraints);
+                bool same = got.lines.size() == expected.lines.size() &&
+                            got.width == expected.width && got.height == expected.height &&
+                            got.baseline == expected.baseline;
+                for (std::size_t i = 0; same && i < got.lines.size(); ++i) {
+                    same = got.lines[i].width == expected.lines[i].width &&
+                           got.lines[i].begin == expected.lines[i].begin &&
+                           got.lines[i].end == expected.lines[i].end &&
+                           got.lines[i].indent == expected.lines[i].indent;
+                }
+                ok = expect(same, "a cached layout equals a cold one") && ok;
+                ok = expect(warm.advance(text, style) == cold.advance(text, style),
+                            "a cached advance equals a cold one") &&
+                     ok;
+            }
+        }
+    }
+
+    // Past the capacity the oldest entries go; what comes back is still the cold answer.
+    TextConstraints open;
+    const auto first_cold = warm.layout("entry 0", styles[0], open);
+    for (int i = 1; i < 5000; ++i) {
+        (void)warm.layout("entry " + std::to_string(i), styles[0], open);
+    }
+    ok = expect(warm.layout("entry 0", styles[0], open).width == first_cold.width,
+                "an evicted layout is recomputed unchanged") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -141,6 +207,7 @@ int main(int argc, char** argv) {
     ok = declared_weights(regular, bold, semi) && ok;
     ok = shaper_picks_the_face(regular, bold) && ok;
     ok = measurers_follow_the_face(regular, bold) && ok;
+    ok = paint_cache_matches_cold(regular, bold) && ok;
     if (ok) {
         std::cout << "weighted_shaper: ok\n";
     }
