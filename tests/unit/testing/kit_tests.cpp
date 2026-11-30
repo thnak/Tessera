@@ -257,13 +257,16 @@ void test_mount_wires_the_scheduler_a_component_needs() {
     app.expect_text(kValue, "Count: 1", "the update reached apply_state through the scheduler");
 }
 
-// The sheet is resolved against the configured window, so a viewport `@media` rule answers for it on
-// the first frame (a default context would say 1280x720 and the narrow rule would never apply).
+// The sheet is resolved against the configured window, so a viewport `@media` rule answers for it
+// on the first frame (a default context would say 1280x720 and the narrow rule would never apply).
 class MediaProbe final : public testing::TestApp {
 public:
-    explicit MediaProbe(Config config) : testing::TestApp(std::move(config)) {}
+    explicit MediaProbe(Config config)
+        : testing::TestApp(std::move(config)) {}
 
-    void build_scene() override { root().set_class_name("probe"); }
+    void build_scene() override {
+        root().set_class_name("probe");
+    }
 
     std::string color() {
         const ui::style::ComputedStyle style = host().styles().compute(root());
@@ -278,12 +281,14 @@ void test_a_viewport_media_rule_answers_for_the_configured_window() {
         testing::TestApp::Config config;
         config.width = width;
         config.height = 700.0f;
-        config.stylesheet = ".probe { color: #aaaaaa; } @media (max-width: 760px) { .probe { color: #222222; } }";
+        config.stylesheet =
+            ".probe { color: #aaaaaa; } @media (max-width: 760px) { .probe { color: #222222; } }";
         MediaProbe app(std::move(config));
         app.build();
         return app.color();
     };
-    testing::expect(probe(420.0f) != probe(1000.0f), "the narrow and the wide window resolve different colors");
+    testing::expect(probe(420.0f) != probe(1000.0f),
+                    "the narrow and the wide window resolve different colors");
     testing::expect(!probe(1000.0f).empty() && probe(1000.0f) == probe(1280.0f),
                     "the wide windows keep the base rule");
 }
