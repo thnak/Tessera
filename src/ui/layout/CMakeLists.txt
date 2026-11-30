@@ -21,6 +21,7 @@ add_library(tessera_layout STATIC
     layout_measure.cpp
     layout_retained.cpp
     layout_retained_collect.cpp
+    layout_retained_style.cpp
     layout_length.cpp
     layout_style.cpp
     layout_tokens.cpp
@@ -92,4 +93,13 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
     target_link_libraries(layout_retained_tests PRIVATE tessera_layout)
     add_test(NAME layout_retained COMMAND layout_retained_tests)
+
+    # Siblings sharing a computed style copy one application's result; the retained boxes must still
+    # equal the from-scratch ones across viewport changes (docs/design/performance-findings.md 3.4e).
+    add_executable(layout_style_template_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/layout_style_template_tests.cpp)
+    target_include_directories(layout_style_template_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/ui/layout)
+    target_link_libraries(layout_style_template_tests PRIVATE tessera_layout)
+    add_test(NAME layout_style_template COMMAND layout_style_template_tests)
 endif()

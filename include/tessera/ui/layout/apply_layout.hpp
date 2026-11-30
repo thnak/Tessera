@@ -28,4 +28,13 @@ LayoutApplyResult apply_layout(const LayoutResult& result, Node& root);
 LayoutApplyResult apply_layout(const LayoutResult& result, Node& root,
                                std::vector<const Node*>& resized);
 
+// `apply_layout` for a caller that applies every result it is handed to the same scene
+// (`LayoutResult::changed`): only the boxes the result lists are written, and `resized` is built
+// from those. `base_valid` is the caller's word that the scene still holds what the previous
+// result left in it (same root, same scene structure, that result was applied). Without it, or when
+// the result says everything changed, or when the scene does not match the boxes, this is
+// `apply_layout`. `applied` counts the boxes written.
+LayoutApplyResult apply_layout_changes(const LayoutResult& result, Node& root,
+                                       std::vector<const Node*>& resized, bool base_valid);
+
 } // namespace tessera::ui::layout

@@ -76,6 +76,7 @@ void forget_subtree(RetainedTreeState& state, RetainedNode* retained) {
 }
 
 void destroy_subtree(RetainedTreeState& state, RetainedNode* retained) {
+    ++state.structure_epoch;
     YGNodeFreeRecursive(retained->node);
     forget_subtree(state, retained);
 }
@@ -98,6 +99,7 @@ void reset(RetainedTreeState& state) {
     state.nodes.clear();
     state.root = nullptr;
     state.primed = false;
+    ++state.structure_epoch;
 }
 
 // Makes the Yoga child list match `retained.desired`, which is in layout order. Insert and remove
@@ -112,6 +114,7 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
     if (retained.children == retained.desired) {
         return;
     }
+    ++state.structure_epoch;
     for (std::size_t i = retained.children.size(); i-- > 0;) {
         RetainedNode* child = retained.children[i];
         if (std::find(retained.desired.begin(), retained.desired.end(), child) !=
@@ -147,6 +150,7 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
 // children on a node with a measure function, so a container that becomes a leaf drops its subtree
 // first and a leaf that becomes a container clears its measure function first.
 void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasure next) {
+    ++state.structure_epoch;
     if (next == RetainedMeasure::None) {
         YGNodeSetMeasureFunc(retained.node, nullptr);
         YGNodeSetContext(retained.node, nullptr);
@@ -161,32 +165,6 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
                              next == RetainedMeasure::Grid ? measure_grid : measure_text);
     }
     retained.measure = next;
-}
-
-// Re-applies the style of a node whose layout digest changed, and refreshes every fact the frame
-// path reads off it. Rebuilding from a pristine style rather than patching in place is what keeps
-// the retained tree equal to the from-scratch one: `apply_style` only writes the longhands the
-// style *has*, so a longhand the author just removed would otherwise keep its old Yoga value.
-void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
-                      ParentFill parent_fill) {
-    YGNodeCopyStyle(retained.node, state.pristine);
-    apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
-    apply_parent_fill_style(retained.node, input.style, parent_fill);
-    retained.style_digest = style::layout_digest(input.style);
-    retained.fit_valid = false; // text style, padding and `display` all feed the text-fit fact
-    retained.parent_fill = parent_fill;
-    retained.grid = is_grid_container(input.style);
-    retained.display_none = is_keyword(input.style.find("display"), "none");
-    retained.child_fill = parent_fill_of(retained.node, input.style);
-    retained.rtl = is_keyword(input.style.find("direction"), "rtl");
-    retained.sizes_to_content = is_keyword(input.style.find("field-sizing"), "content");
-    retained.order = order_value(input.style);
-    retained.text_style = text::text_style_from(input.style);
-    retained.pad_left = paint_padding_px(input.style, "padding-left");
-    retained.pad_top = paint_padding_px(input.style, "padding-top");
-    retained.pad_right = paint_padding_px(input.style, "padding-right");
-    retained.pad_bottom = paint_padding_px(input.style, "padding-bottom");
-    ++state.style_applications;
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
@@ -259,6 +237,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
             return retained;
         }
     } else {
+        ++state.structure_epoch;
         auto created = std::make_unique<RetainedNode>();
         created->node = YGNodeNewWithConfig(unrounded_config());
         created->id = input.id;
@@ -291,7 +270,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         text_changed = true;
     }
     if (text_changed) {
-        retained->fit_valid = false;
+        invalidate_fit(*retained);
     }
 
     // How this node is measured, mirroring `build_tree`: a grid container is a measured leaf over
@@ -370,8 +349,17 @@ RetainedTree& RetainedTree::operator=(RetainedTree&& other) noexcept {
 
 LayoutResult RetainedTree::layout(const LayoutInput& root, const LayoutViewport& viewport,
                                   text::TextMeasureCache& cache) {
+    LayoutResult result;
+    layout_into(result, root, viewport, cache);
+    return result;
+}
+
+void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
+                               const LayoutViewport& viewport, text::TextMeasureCache& cache) {
     RetainedTreeState& state = *state_;
     state.cache = &cache;
+    // A style applied last pass says nothing about this one: the viewport may have moved.
+    state.applied.clear();
     // `apply_style` bakes `vw`/`vh`/`rem` into points and the page adjustments depend on the
     // viewport height, so a viewport change invalidates every applied style. The tree shape and the
     // text are still valid, so only the style pass repeats - not the tree.
@@ -401,8 +389,10 @@ LayoutResult RetainedTree::layout(const LayoutInput& root, const LayoutViewport&
     if (state.restart || retained_root == nullptr) {
         reset(state);
         ++state.rebuilds;
-        return layout_cold(root, viewport, viewport.width, viewport.height, cache,
-                           /*as_grid_item=*/false);
+        result = layout_cold(root, viewport, viewport.width, viewport.height, cache,
+                             /*as_grid_item=*/false);
+        state.collected_token = 0; // not built by the retained walk: nothing to patch next time
+        return;
     }
     state.root = retained_root;
 
@@ -420,12 +410,36 @@ LayoutResult RetainedTree::layout(const LayoutInput& root, const LayoutViewport&
                           page || viewport.height < 0.0f ? YGUndefined : viewport.height,
                           retained_root->rtl ? YGDirectionRTL : YGDirectionLTR);
 
-    LayoutResult result;
-    result.boxes.reserve(state.nodes.size());
     const float origin_x =
         page ? root_auto_margin_offset(retained_root->node, viewport.width) : 0.0f;
+    const std::uint64_t generation = cache.generation();
+    // The previous result is the base only if this tree wrote it, built it from the very shape it
+    // has now, and the text cache has not been invalidated since: a fit fact can change without any
+    // Yoga node being touched when it has.
+    const bool patchable = result.token != 0 && result.token == state.collected_token &&
+                           state.collected_epoch == state.structure_epoch &&
+                           state.collected_generation == generation &&
+                           result.subtree_boxes.size() == result.boxes.size() &&
+                           !result.boxes.empty();
+    if (patchable) {
+        result.changed.clear();
+        if (update_retained_boxes(*retained_root, origin_x, 0.0f, state, result)) {
+            result.changed_all = false;
+            return;
+        }
+    }
+    result.boxes.clear();
+    result.changed.clear();
+    result.subtree_boxes.clear();
+    result.boxes.reserve(state.nodes.size());
+    result.subtree_boxes.reserve(state.nodes.size());
     collect_retained_boxes(*retained_root, origin_x, 0.0f, state, result);
-    return result;
+    result.subtree_boxes.resize(result.boxes.size(), 1);
+    result.changed_all = true;
+    result.token = state.next_token++;
+    state.collected_token = result.token;
+    state.collected_epoch = state.structure_epoch;
+    state.collected_generation = generation;
 }
 
 std::size_t RetainedTree::node_count() const {
@@ -434,6 +448,10 @@ std::size_t RetainedTree::node_count() const {
 
 std::size_t RetainedTree::style_applications() const {
     return state_ != nullptr ? state_->style_applications : 0;
+}
+
+std::size_t RetainedTree::style_template_hits() const {
+    return state_ != nullptr ? state_->style_template_hits : 0;
 }
 
 std::size_t RetainedTree::rebuilds() const {

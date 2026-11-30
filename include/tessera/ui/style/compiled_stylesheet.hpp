@@ -5,12 +5,14 @@
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/container_query.hpp"
 #include "tessera/ui/style/keyframes.hpp"
+#include "tessera/ui/style/matched_style_memo.hpp"
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/parser.hpp"
 #include "tessera/ui/style/prepared_stylesheet.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 #include "tessera/ui/style/style_environment.hpp"
+#include "tessera/ui/style/style_interner.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -152,6 +154,7 @@ public:
     // `Dirty::Style` when `PreparedStyleSheet::environment_answer_can_change` says it must.
     void set_environment(std::shared_ptr<const StyleEnvironment> environment) {
         environment_ = std::move(environment);
+        memo_.clear(); // a remembered result was computed against the old snapshot
     }
     [[nodiscard]] const StyleEnvironment* environment() const {
         return environment_.get();
@@ -191,6 +194,14 @@ private:
     // Next free global layer slot and source order, so an appended sheet continues the cascade.
     std::uint32_t next_layer_ = 0;
     std::uint64_t next_source_order_ = 0;
+    // Shares the storage of equal computed styles (`compute`); a copy of the sheet shares the
+    // table, which is sound because sharing is decided by content, not by sheet.
+    std::shared_ptr<StyleInterner> interner_ = std::make_shared<StyleInterner>();
+    // What `compute` last produced per (parent style, matched rules). Per sheet, not shared: it
+    // keys on this sheet's rule indices. `mutable` like `match_scratch_`: computing is a read of
+    // the sheet.
+    mutable MatchedStyleMemo memo_;
+    mutable std::vector<MatchedStyleMemo::Item> memo_items_;
 };
 
 CompiledStyleSheet compile_stylesheet(std::string_view source, Origin origin = Origin::Author,

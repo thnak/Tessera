@@ -118,7 +118,7 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
     child->parent_ = this;
     children_.push_back(std::move(child));
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render);
-    refresh_subtree_dirty();
+    absorb_child_dirty(children_.back()->subtree_dirty_);
     return *children_.back();
 }
 
@@ -130,7 +130,7 @@ Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
     const auto inserted =
         children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(at), std::move(child));
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render);
-    refresh_subtree_dirty();
+    absorb_child_dirty((*inserted)->subtree_dirty_);
     return **inserted;
 }
 
@@ -221,6 +221,13 @@ void Node::clear_subtree_dirty_below(Dirty flags) {
     }
     dirty_ = dirty_ & ~flags;
     subtree_dirty_ = next;
+}
+
+void Node::absorb_child_dirty(Dirty bits) {
+    for (Node* node = this; node != nullptr && (node->subtree_dirty_ & bits) != bits;
+         node = node->parent_) {
+        node->subtree_dirty_ |= bits;
+    }
 }
 
 void Node::refresh_subtree_dirty() {

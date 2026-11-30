@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -133,6 +134,11 @@ struct RetainedNode {
     // destroyed wholesale (`set_measure`).
     std::vector<RetainedNode*> source;
 
+    // Where this node's box sits in the result the last full walk built, and how many boxes its
+    // subtree owns (a grid container owns its items'). The incremental walk patches that range.
+    mutable std::uint32_t first_box = 0;
+    mutable std::uint32_t box_count = 0;
+
     // The layout pass that last reached this node; anything older has left the input tree.
     std::uint64_t visited = 0;
     // `LayoutInput::subtree_signature` of the input this node's subtree was last synced from (zero:
@@ -142,8 +148,56 @@ struct RetainedNode {
     std::uint64_t subtree_signature = 0;
 };
 
+// What `apply_node_style` derived for one style within one pass: the Yoga style it built (held by a
+// node that is never laid out) and the facts read off the computed style. Both are a function of
+// the style's content and the parent fill alone, so a sibling that shares the style's storage
+// copies them instead of parsing the same ~40 longhands again - the cold frame of a 12 000-node
+// scene, and every frame of a live resize, applied one style per node before.
+struct YogaNodeFree {
+    void operator()(YGNodeRef node) const {
+        YGNodeFree(node);
+    }
+};
+
+struct AppliedStyle {
+    std::unique_ptr<std::remove_pointer_t<YGNodeRef>, YogaNodeFree> style_node;
+    std::uint64_t digest = 0;
+    bool grid = false;
+    bool display_none = false;
+    detail::ParentFill child_fill = detail::ParentFill::None;
+    bool rtl = false;
+    bool sizes_to_content = false;
+    int order = 0;
+    text::TextStyle text_style;
+    float pad_left = 0.0f;
+    float pad_top = 0.0f;
+    float pad_right = 0.0f;
+    float pad_bottom = 0.0f;
+};
+
+struct AppliedStyleKey {
+    const void* storage = nullptr;
+    ParentFill parent_fill = ParentFill::None;
+    [[nodiscard]] bool operator==(const AppliedStyleKey& other) const noexcept = default;
+};
+
+struct AppliedStyleKeyHash {
+    [[nodiscard]] std::size_t operator()(const AppliedStyleKey& key) const noexcept {
+        const std::uint64_t mixed =
+            (reinterpret_cast<std::uintptr_t>(key.storage) >> 4) * 0x9E3779B97F4A7C15ULL;
+        return static_cast<std::size_t>(mixed ^
+                                        (static_cast<std::uint64_t>(key.parent_fill) << 61));
+    }
+};
+
 struct RetainedTreeState {
     std::unordered_map<std::uint64_t, std::unique_ptr<RetainedNode>> nodes;
+    // Styles applied in the current pass, by the identity of the computed style's shared storage:
+    // valid for one pass (the input tree, and so every storage, is alive and unchanged for it) and
+    // bounded so a scene of all-distinct styles does not keep a Yoga node per node.
+    static constexpr std::size_t kMaxAppliedStyles = 512;
+    std::unordered_map<AppliedStyleKey, AppliedStyle, AppliedStyleKeyHash> applied;
+    std::size_t style_template_hits = 0;
     // A node with the default style, used to reset a rebuilt node's Yoga style. Never inserted.
     YGNodeRef pristine = nullptr;
     RetainedNode* root = nullptr;
@@ -163,6 +217,14 @@ struct RetainedTreeState {
     // False on a pass whose viewport changed: every style is re-applied then, so nothing is
     // skipped.
     bool may_skip = false;
+    // Bumped whenever the set, the order or the parentage of the retained nodes (or the way one is
+    // measured) changes: the box list then has a different shape and cannot be patched in place.
+    std::uint64_t structure_epoch = 1;
+    // What the last walk built its result from, and the token it stamped on that result.
+    std::uint64_t collected_epoch = 0;
+    std::uint64_t collected_generation = 0;
+    std::uint64_t collected_token = 0;
+    std::uint64_t next_token = 1;
 };
 
 class RetainedTree {
@@ -177,10 +239,16 @@ public:
 
     [[nodiscard]] LayoutResult layout(const LayoutInput& root, const LayoutViewport& viewport,
                                       text::TextMeasureCache& cache);
+    // The same, into `result` (see LayoutEngine::layout_update): in place when `result` is the one
+    // the previous call wrote and nothing it was built from has moved.
+    void layout_into(LayoutResult& result, const LayoutInput& root, const LayoutViewport& viewport,
+                     text::TextMeasureCache& cache);
 
     // Diagnostics for the differential test, not a frame-path cost.
     [[nodiscard]] std::size_t node_count() const;
     [[nodiscard]] std::size_t style_applications() const;
+    // Style applications that copied a sibling's result instead of parsing the style again.
+    [[nodiscard]] std::size_t style_template_hits() const;
     [[nodiscard]] std::size_t rebuilds() const;
     [[nodiscard]] std::size_t skipped_subtrees() const;
 
@@ -188,9 +256,25 @@ private:
     std::unique_ptr<RetainedTreeState> state_;
 };
 
+// Re-applies the style of a node whose layout digest changed and refreshes every fact the frame
+// path reads off it (layout_retained_style.cpp).
+void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input,
+                      ParentFill parent_fill);
+
+// The text-fit fact of `retained` is stale. Its box may still be what Yoga computes, so the box
+// walk is told to look again: raising hasNewLayout marks the node, and its owners, as touched.
+void invalidate_fit(RetainedNode& retained);
+
 // Appends the boxes of `retained` and its subtree, in the same order the from-scratch walk emits
-// them (layout_retained_collect.cpp).
+// them (layout_retained_collect.cpp), and records where each node's boxes sit.
 void collect_retained_boxes(const RetainedNode& retained, float parent_x, float parent_y,
                             const RetainedTreeState& state, LayoutResult& result);
+
+// Rewrites in `result` the boxes of the nodes Yoga touched since the last walk, appending their
+// indexes to `result.changed`. Returns false when the walk met something it cannot patch in place
+// (a grid container that moved or was re-laid out); the caller then collects from scratch.
+[[nodiscard]] bool update_retained_boxes(const RetainedNode& retained, float parent_x,
+                                         float parent_y, const RetainedTreeState& state,
+                                         LayoutResult& result);
 
 } // namespace tessera::ui::layout::detail

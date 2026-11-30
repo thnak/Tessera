@@ -66,6 +66,14 @@ single UI thread stands, and worker recording is re-opened only by a measured re
 shipped-sample dashboard, not this synthetic bound) whose culled `paint_pass` exceeds the trigger in
 [`performance.md`](performance.md) section 9.1.
 
+**Hotspot pass (2026-11-29).** A sampling profile of the steady text-change frame found a
+whole-tree anonymous-table pre-scan at 55 percent of it, and of the cold first frame the layout
+digest (22 percent) and the inherited-property lookup (10 percent). After the fixes the budget run
+reads 224 ms / 3.8 ms / 1.6 ms (first style+layout / one text / one size) on a Ryzen 9600X with MSVC,
+against 259 / 5.9 / 3.8 before, and the two layout+paint budgets were ratcheted from 1800 to 100 ms.
+Method, the full table and the open issues are in
+[performance-findings.md](performance-findings.md).
+
 ## Reference measurement, issue #241 (historical)
 
 The tables and measurements below are the original ones and are kept as a record of how each stage

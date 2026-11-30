@@ -2957,6 +2957,7 @@ constant include/tessera/ui/key_code.hpp tessera::ui::key::kUnknown
 header include/tessera/ui/layout/apply_layout.hpp
 struct include/tessera/ui/layout/apply_layout.hpp tessera::ui::layout::LayoutApplyResult
 function include/tessera/ui/layout/apply_layout.hpp tessera::ui::layout::apply_layout
+function include/tessera/ui/layout/apply_layout.hpp tessera::ui::layout::apply_layout_changes
 
 header include/tessera/ui/layout/container_query_tracker.hpp
 class include/tessera/ui/layout/container_query_tracker.hpp tessera::ui::layout::ContainerQueryTracker
@@ -3293,6 +3294,9 @@ function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::attach_behav
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::detach_behaviors_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::dispatch_behavior_accelerator_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::refresh_behaviors_of
+
+header include/tessera/ui/scene/boxed_optional.hpp
+class include/tessera/ui/scene/boxed_optional.hpp tessera::ui::BoxedOptional
 
 header include/tessera/ui/scene/click_synthesis.hpp
 class include/tessera/ui/scene/click_synthesis.hpp tessera::ui::ClickSynthesizer
@@ -3745,6 +3749,9 @@ function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_size
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_size_list
 
+header include/tessera/ui/style/matched_style_memo.hpp
+class include/tessera/ui/style/matched_style_memo.hpp tessera::ui::style::MatchedStyleMemo
+
 header include/tessera/ui/style/media_query.hpp
 struct include/tessera/ui/style/media_query.hpp tessera::ui::style::MediaCondition
 struct include/tessera/ui/style/media_query.hpp tessera::ui::style::MediaContext
@@ -3852,6 +3859,9 @@ function include/tessera/ui/style/style_environment.hpp tessera::ui::style::css_
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::differs_only_in_continuous
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::is_continuous_environment_name
 function include/tessera/ui/style/style_environment.hpp tessera::ui::style::standard_environment
+
+header include/tessera/ui/style/style_interner.hpp
+class include/tessera/ui/style/style_interner.hpp tessera::ui::style::StyleInterner
 
 header include/tessera/ui/style/stylesheet_blob.hpp
 struct include/tessera/ui/style/stylesheet_blob.hpp tessera::ui::style::BlobError
@@ -4103,6 +4113,13 @@ function include/tessera/ui/text/size_runs.hpp tessera::ui::text::size_runs_from
 function include/tessera/ui/text/size_runs.hpp tessera::ui::text::text_size_run_scale
 constant include/tessera/ui/text/size_runs.hpp tessera::ui::text::kMaxInternedTextSizeRuns
 constant include/tessera/ui/text/size_runs.hpp tessera::ui::text::kMinTextSizeRunScale
+
+header include/tessera/ui/text/text_cache_key.hpp
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::detail::float_key_bits
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::detail::mix_key
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::hash_text_request
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::same_text_constraints
+function include/tessera/ui/text/text_cache_key.hpp tessera::ui::text::same_text_style
 
 header include/tessera/ui/text/text_input_runtime.hpp
 class include/tessera/ui/text/text_input_runtime.hpp tessera::ui::text::TextInputRuntime

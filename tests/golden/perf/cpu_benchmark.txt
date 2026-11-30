@@ -22,8 +22,12 @@ warmup_runs = 2
 # CI noise and a loaded shared machine cannot.
 max_first_style_layout_ms = 4500
 max_full_paint_ms = 40
-max_layout_paint_text_ms = 1800
-max_layout_paint_container_ms = 1800
+# Ratcheted down from 1800 (docs/design/performance-findings.md): the steady one-text and one-size
+# frames measure 3.6 and 1.5 ms on a Ryzen 9600X (MSVC) and 5.1 and 2.9 ms on the 28-core GCC box, so
+# 100 ms is still ~20x the slowest measurement (headroom for a 3x-slower two-core runner and noise) and
+# a trip back to a per-frame full-tree style walk at 12 000 nodes is what it exists to flag.
+max_layout_paint_text_ms = 100
+max_layout_paint_container_ms = 100
 # Glass scenario (issue #244, glass-v1 section 9): one full paint of the reference scene with the
 # fixed top bar blurred, recording the region copy, both blur passes and the composite on the null
 # RHI. Same ~6x headroom as the other times: the composite adds a bounded number of commands, and

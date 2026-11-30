@@ -26,7 +26,7 @@ static void emit_rect(PaintSink& sink, const rhi::Rect& rect,
 
 void paint_background(const style::ComputedStyle& style, const rhi::Rect& rect, float opacity,
                       const rhi::Color& current, PaintSink& sink, PaintStats& stats) {
-    const std::optional<rhi::Color> color = detail::color_value(style, "background-color", current);
+    const std::optional<rhi::Color> color = detail::background_color(style, current);
     if (!color || color->a <= 0.0f || opacity <= 0.0f) {
         return;
     }
@@ -55,6 +55,9 @@ void paint_borders(const style::ComputedStyle& style, const rhi::Rect& rect, flo
     const float bottom = widths.bottom;
     const float left = widths.left;
 
+    if (!(top > 0.0f) && !(right > 0.0f) && !(bottom > 0.0f) && !(left > 0.0f)) {
+        return; // no border: skip the eight colour reads, every strip below would be empty
+    }
     const float middle_height = rect.height - top - bottom;
     const std::array<std::optional<rhi::Color>, 4> colors = detail::border_colors(style, current);
 

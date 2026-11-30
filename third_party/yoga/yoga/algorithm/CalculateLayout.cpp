@@ -2172,7 +2172,7 @@ bool calculateLayoutInternal(
     layout->cachedLayout.computedHeight = -1;
   }
 
-  CachedMeasurement* cachedResults = nullptr;
+  const CachedMeasurement* cachedResults = nullptr;
 
   // Determine whether the results are already cached. We maintain a separate
   // cache for layouts and measurements. A layout operation modifies the
@@ -2212,16 +2212,16 @@ bool calculateLayoutInternal(
                 availableWidth,
                 heightSizingMode,
                 availableHeight,
-                layout->cachedMeasurements[i].widthSizingMode,
-                layout->cachedMeasurements[i].availableWidth,
-                layout->cachedMeasurements[i].heightSizingMode,
-                layout->cachedMeasurements[i].availableHeight,
-                layout->cachedMeasurements[i].computedWidth,
-                layout->cachedMeasurements[i].computedHeight,
+                layout->cachedMeasurement(i).widthSizingMode,
+                layout->cachedMeasurement(i).availableWidth,
+                layout->cachedMeasurement(i).heightSizingMode,
+                layout->cachedMeasurement(i).availableHeight,
+                layout->cachedMeasurement(i).computedWidth,
+                layout->cachedMeasurement(i).computedHeight,
                 marginAxisRow,
                 marginAxisColumn,
                 node->getConfig())) {
-          cachedResults = &layout->cachedMeasurements[i];
+          cachedResults = &layout->cachedMeasurement(i);
           break;
         }
       }
@@ -2238,12 +2238,12 @@ bool calculateLayoutInternal(
   } else {
     for (uint32_t i = 0; i < layout->nextCachedMeasurementsIndex; i++) {
       if (yoga::inexactEquals(
-              layout->cachedMeasurements[i].availableWidth, availableWidth) &&
+              layout->cachedMeasurement(i).availableWidth, availableWidth) &&
           yoga::inexactEquals(
-              layout->cachedMeasurements[i].availableHeight, availableHeight) &&
-          layout->cachedMeasurements[i].widthSizingMode == widthSizingMode &&
-          layout->cachedMeasurements[i].heightSizingMode == heightSizingMode) {
-        cachedResults = &layout->cachedMeasurements[i];
+              layout->cachedMeasurement(i).availableHeight, availableHeight) &&
+          layout->cachedMeasurement(i).widthSizingMode == widthSizingMode &&
+          layout->cachedMeasurement(i).heightSizingMode == heightSizingMode) {
+        cachedResults = &layout->cachedMeasurement(i);
         break;
       }
     }
@@ -2293,7 +2293,7 @@ bool calculateLayoutInternal(
       } else {
         // Allocate a new measurement cache entry.
         newCacheEntry =
-            &layout->cachedMeasurements[layout->nextCachedMeasurementsIndex];
+            &layout->cachedMeasurementForWrite(layout->nextCachedMeasurementsIndex);
         layout->nextCachedMeasurementsIndex++;
       }
 

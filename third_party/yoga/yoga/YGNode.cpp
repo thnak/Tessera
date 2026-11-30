@@ -101,6 +101,14 @@ void YGNodeSetHasNewLayout(YGNodeRef node, bool hasNewLayout) {
   resolveRef(node)->setHasNewLayout(hasNewLayout);
 }
 
+bool YGNodeGetDescendantTouched(YGNodeConstRef node) {
+  return resolveRef(node)->descendantTouched();
+}
+
+void YGNodeClearDescendantTouched(YGNodeRef node) {
+  resolveRef(node)->clearDescendantTouched();
+}
+
 bool YGNodeIsDirty(YGNodeConstRef node) {
   return resolveRef(node)->isDirty();
 }

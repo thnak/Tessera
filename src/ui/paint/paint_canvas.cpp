@@ -23,7 +23,7 @@ std::optional<rhi::Color> canvas_background(const Node& root, StyleProvider& sty
     }
     const auto background = [&styles](const Node& node) {
         const style::ComputedStyle& style = styles.resolve(node);
-        return detail::color_value(style, "background-color", detail::current_color(style));
+        return detail::background_color(style, detail::current_color(style));
     };
     // The root's own background wins, translucent or not: its own pass paints it.
     if (const auto own = background(root); own && own->a > 0.0f) {

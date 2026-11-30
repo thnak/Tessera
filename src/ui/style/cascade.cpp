@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cstddef>
 #include <iterator>
 #include <utility>
 
@@ -147,70 +148,6 @@ std::string normalize_property(std::string_view property) {
     return result;
 }
 
-namespace {
-
-// `border-collapse`, `border-spacing` and `caption-side` are inherited in CSS and registered so in
-// the property registry (issue #1073): a cell has to see its table's `border-collapse` to leave its
-// borders to the table's resolved lines. Sorted by byte value so the lookup is a binary search
-// rather than a linear scan: this runs once per property of every parent style, i.e. ~120 times
-// per node per style pass (security review finding P1). The `static_assert` keeps the order honest.
-constexpr std::string_view kInherited[] = {
-    "border-collapse",
-    "border-spacing",
-    "caption-side",
-    "color",
-    "color-scheme",
-    "cursor",
-    "direction",
-    "font",
-    "font-family",
-    "font-size",
-    "font-stretch",
-    "font-style",
-    "font-variant",
-    "font-weight",
-    "letter-spacing",
-    "line-height",
-    "list-style-position",
-    "list-style-type",
-    "pointer-events",
-    "text-align",
-    "text-decoration-color",
-    "text-decoration-line",
-    "text-decoration-style",
-    "text-decoration-thickness",
-    "text-transform",
-    "user-select",
-    "visibility",
-    "white-space",
-    "word-spacing",
-    "writing-mode",
-};
-
-constexpr bool inherited_list_is_sorted() {
-    for (std::size_t i = 1; i < std::size(kInherited); ++i) {
-        if (!(kInherited[i - 1] < kInherited[i])) {
-            return false;
-        }
-    }
-    return true;
-}
-
-static_assert(inherited_list_is_sorted(), "kInherited must stay sorted for binary search");
-
-} // namespace
-
-bool is_inherited_property(std::string_view property) {
-    if (property.size() >= 2 && property[0] == '-' && property[1] == '-') {
-        return true;
-    }
-    const auto found = std::lower_bound(std::begin(kInherited), std::end(kInherited), property);
-    if (found != std::end(kInherited) && *found == property) {
-        return true;
-    }
-    return property.starts_with("font-");
-}
-
 void CascadeTable::add(CascadeDeclaration declaration) {
     const std::string property = normalize_property(declaration.property);
     declaration.property = property;
@@ -259,6 +196,79 @@ const ComputedStyle::Entries& ComputedStyle::empty_entries() {
     return kEmpty;
 }
 
+struct ComputedStyle::Derived {
+    std::atomic<std::uint64_t> digest{0};
+    struct Slot {
+        std::atomic<void*> value{nullptr};
+        void (*release)(void*) = nullptr; // written once by the thread that stored `value`
+    };
+    Slot slots[static_cast<std::size_t>(DerivedSlot::Count)];
+
+    ~Derived() {
+        for (Slot& slot : slots) {
+            if (void* value = slot.value.load(std::memory_order_relaxed)) {
+                slot.release(value);
+            }
+        }
+    }
+};
+
+ComputedStyle::Storage::~Storage() {
+    delete derived.load(std::memory_order_relaxed);
+}
+
+std::uint64_t ComputedStyle::cached_digest() const noexcept {
+    if (properties_ == nullptr) {
+        return 0;
+    }
+    const Derived* table = properties_->derived.load(std::memory_order_acquire);
+    return table != nullptr ? table->digest.load(std::memory_order_relaxed) : 0;
+}
+
+void ComputedStyle::cache_digest(std::uint64_t digest) const {
+    if (properties_ == nullptr) {
+        return;
+    }
+    Derived* table = properties_->derived.load(std::memory_order_acquire);
+    if (table == nullptr) {
+        auto* fresh = new Derived;
+        if (properties_->derived.compare_exchange_strong(table, fresh, std::memory_order_acq_rel)) {
+            table = fresh;
+        } else {
+            delete fresh;
+        }
+    }
+    table->digest.store(digest == 0 ? 1 : digest, std::memory_order_relaxed);
+}
+
+const void* ComputedStyle::derived_get(DerivedSlot slot) const noexcept {
+    const Derived* table = properties_->derived.load(std::memory_order_acquire);
+    return table != nullptr
+               ? table->slots[static_cast<std::size_t>(slot)].value.load(std::memory_order_acquire)
+               : nullptr;
+}
+
+const void* ComputedStyle::derived_publish(DerivedSlot slot, void* value,
+                                           void (*release)(void*)) const {
+    Derived* table = properties_->derived.load(std::memory_order_acquire);
+    if (table == nullptr) {
+        auto* fresh = new Derived;
+        if (properties_->derived.compare_exchange_strong(table, fresh, std::memory_order_acq_rel)) {
+            table = fresh;
+        } else {
+            delete fresh; // lost the race: `table` now holds the winner
+        }
+    }
+    Derived::Slot& target = table->slots[static_cast<std::size_t>(slot)];
+    void* expected = nullptr;
+    if (target.value.compare_exchange_strong(expected, value, std::memory_order_acq_rel)) {
+        target.release = release;
+        return value;
+    }
+    release(value);
+    return expected;
+}
+
 ComputedStyle::Entries& ComputedStyle::mutable_entries() {
     if (properties_ == nullptr) {
         properties_ = std::make_shared<Storage>();
@@ -269,7 +279,7 @@ ComputedStyle::Entries& ComputedStyle::mutable_entries() {
         properties_ = std::make_shared<Storage>(properties_->entries);
         properties_->defaults = std::move(defaults);
     } else {
-        properties_->digest.store(0, std::memory_order_relaxed);
+        delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel); // digest too
     }
     return properties_->entries;
 }
@@ -288,7 +298,7 @@ void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> default
     properties_->defaults = std::move(defaults);
     // The effective style changed even though the delta did not, so a digest folded from the old
     // defaults is stale.
-    properties_->digest.store(0, std::memory_order_relaxed);
+    delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
 }
 
 void ComputedStyle::erase(std::string_view property) {
@@ -434,11 +444,16 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
                             const StyleEnvironment* environment) {
     ComputedStyle style;
     if (parent != nullptr) {
-        // The effective style: an inherited property the parent left at its default still inherits
-        // that default, and a child that overrides it must see the value it is overriding.
-        for (const auto& [property, value] : parent->properties()) {
+        // The parent's delta is enough: an inherited property the parent left at its default is
+        // not in its delta, and the child, computed against the same defaults, starts at that same
+        // default - copying it into the child's delta only grew every node's style by the dozen
+        // inherited names. Walking the merged effective view instead (about 100 entries, a string
+        // compare per entry to merge and again to classify) was a quarter of a cold style pass. A
+        // parent with no defaults attached holds everything itself, so its delta is its whole
+        // style.
+        for (const auto& [property, value] : parent->delta()) {
             if (is_inherited_property(property)) {
-                style.set_normalized(property, std::string(value));
+                style.set_normalized(property, value);
             }
         }
     }

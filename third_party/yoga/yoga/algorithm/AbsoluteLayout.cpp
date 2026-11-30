@@ -421,6 +421,25 @@ void layoutAbsoluteChild(
       containingBlockHeight);
 }
 
+// True when no descendant of `node` is absolutely positioned (display and containing-block rules
+// ignored: a superset, so a false "no" only costs the old walk). A clean node remembers the answer
+// (Node::noAbsoluteBelow), so after the first pass only the subtrees an edit touched are rescanned.
+static bool hasNoAbsoluteDescendant(yoga::Node* node) {
+  if (node->noAbsoluteBelow() && !node->isDirty()) {
+    return true;
+  }
+  for (auto child : node->getChildren()) {
+    if (child->style().positionType() == PositionType::Absolute ||
+        !hasNoAbsoluteDescendant(child)) {
+      return false;
+    }
+  }
+  if (!node->isDirty()) {
+    node->setNoAbsoluteBelow(true);
+  }
+  return true;
+}
+
 bool layoutAbsoluteDescendants(
     yoga::Node* containingNode,
     yoga::Node* currentNode,
@@ -521,6 +540,9 @@ bool layoutAbsoluteDescendants(
     } else if (
         child->style().positionType() == PositionType::Static &&
         !child->alwaysFormsContainingBlock()) {
+      if (hasNoAbsoluteDescendant(child)) {
+        continue; // nothing below to position: skip the clone and the walk
+      }
       // We may write new layout results for absolute descendants of "child"
       // which are positioned relative to the current containing block instead
       // of their parent. "child" may not be dirty, or have new constraints, so

@@ -245,14 +245,29 @@ public:
     // style
     // - the memo entry, the layout input - computes it once across frames; a mutation drops it.
     // Zero means "not computed" (a digest of zero is stored as one).
-    [[nodiscard]] std::uint64_t cached_digest() const {
-        return properties_ != nullptr ? properties_->digest.load(std::memory_order_relaxed) : 0;
-    }
-    void cache_digest(std::uint64_t digest) const {
-        if (properties_ != nullptr) {
-            properties_->digest.store(digest == 0 ? 1 : digest, std::memory_order_relaxed);
+    // Values other modules derive from this style alone and would otherwise re-parse on every
+    // read (the paint pass's lengths and colours, the text style). One slot per kind lives with the
+    // shared entries, so every copy of an unchanged style - and the thousands of nodes the
+    // interner folded onto it - parses once; a mutation, or attaching other defaults, drops them.
+    // `build(style)` must depend on the style's effective content only. The reference stays valid
+    // while this style is neither mutated nor destroyed: use it within the call that asked.
+    enum class DerivedSlot : std::uint8_t { TextStyle, Paint, Count };
+    template<class T, class Build>
+    [[nodiscard]] const T& derived(DerivedSlot slot, Build&& build) const {
+        if (properties_ == nullptr) {
+            static const T kEmpty = build(*this); // a style with no storage is empty: one value
+            return kEmpty;
         }
+        if (const void* hit = derived_get(slot)) {
+            return *static_cast<const T*>(hit);
+        }
+        T* made = new T(build(*this));
+        return *static_cast<const T*>(
+            derived_publish(slot, made, [](void* value) { delete static_cast<T*>(value); }));
     }
+
+    [[nodiscard]] std::uint64_t cached_digest() const noexcept;
+    void cache_digest(std::uint64_t digest) const;
 
     // Adds every `defaults` entry whose name this style does not already hold. `defaults` must be
     // sorted by name; one merge pass instead of a lookup and an insert per entry.
@@ -279,14 +294,28 @@ private:
     // of a shared style clones them. A pointer `find` returned stays valid while any holder lives.
     [[nodiscard]] Entries& mutable_entries();
 
+    friend class StyleInterner;
+
+    struct Derived;
+    [[nodiscard]] const void* derived_get(DerivedSlot slot) const noexcept;
+    // Stores `value` unless another thread got there first; returns the stored one and frees the
+    // loser with `release`.
+    const void* derived_publish(DerivedSlot slot, void* value, void (*release)(void*)) const;
+
     struct Storage {
         Entries entries;
         // The initial values this delta is over. Shared, immutable and never reset by a mutation:
         // only the entries change.
         std::shared_ptr<const StyleDefaults> defaults;
-        mutable std::atomic<std::uint64_t> digest{0};
+        // The digest and the derived values share one lazily allocated block, so a style nobody
+        // has asked either of costs one pointer: the recorded per-style budget
+        // (`computed_style_one_property_bytes`) holds.
+        mutable std::atomic<Derived*> derived{nullptr};
 
         Storage() = default;
+        ~Storage();
+        Storage(const Storage&) = delete;
+        Storage& operator=(const Storage&) = delete;
         explicit Storage(Entries values)
             : entries(std::move(values)) {}
     };

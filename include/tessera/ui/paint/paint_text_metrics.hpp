@@ -105,6 +105,8 @@ public:
                                           const text::TextConstraints& constraints) const override;
 
 private:
+    [[nodiscard]] float measure_advance(std::string_view text, const text::TextStyle& style) const;
+
     struct Impl;
     std::unique_ptr<Impl> impl_;
 };

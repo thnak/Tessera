@@ -181,9 +181,19 @@ std::uint64_t layout_digest(const ComputedStyle& style) noexcept {
     Hasher hasher;
     // The effective style is sorted by name, so this walk is deterministic regardless of insertion
     // order. Only the layout set is folded in; a paint-only change leaves the digest intact.
+    //
+    // Both sequences are sorted by byte value, so one forward cursor over the property set replaces
+    // a binary search per entry: this runs once per distinct style over its ~100 effective entries,
+    // and on a cold first frame that search was a fifth of the whole frame.
+    std::size_t index = 0;
     for (const auto& [name, value] : style.properties()) {
-        const std::size_t index = layout_property_index(name);
+        while (index < kLayoutProperties.size() && kLayoutProperties[index] < name) {
+            ++index;
+        }
         if (index == kLayoutProperties.size()) {
+            break; // every remaining name sorts after the last layout property
+        }
+        if (kLayoutProperties[index] != name) {
             continue;
         }
         hasher.u8(kProperty);

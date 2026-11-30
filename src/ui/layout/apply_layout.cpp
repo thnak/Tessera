@@ -177,8 +177,85 @@ LayoutApplyResult apply_impl(const LayoutResult& result, Node& root,
 
 } // namespace
 
+namespace {
+
+// The incremental apply: walks only the scene paths that lead to a changed box.
+struct ChangeWalk {
+    const LayoutResult& result;
+    std::vector<const Node*>& resized;
+    LayoutApplyResult applied;
+    std::size_t next = 0; // the next unconsumed entry of result.changed
+    bool ok = true;
+};
+
+void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float parent_x,
+                        float parent_y, bool ancestor_resized) {
+    const std::vector<LayoutBox>& boxes = walk.result.boxes;
+    const std::vector<std::uint32_t>& changed = walk.result.changed;
+    if (index >= boxes.size() || boxes[index].id != node.id()) {
+        walk.ok = false; // the scene is not the tree these boxes were built for
+        return;
+    }
+    const LayoutBox& box = boxes[index];
+    bool size_changed = false;
+    if (walk.next < changed.size() && changed[walk.next] == index) {
+        ++walk.next;
+        const rhi::Rect& old_bounds = node.bounds();
+        size_changed =
+            old_bounds.width != box.bounds.width || old_bounds.height != box.bounds.height;
+        if (size_changed && !ancestor_resized) {
+            walk.resized.push_back(&node);
+        }
+        node.set_bounds(rhi::Rect{box.bounds.x - parent_x, box.bounds.y - parent_y,
+                                  box.bounds.width, box.bounds.height});
+        node.set_text_fits_box(box.text_fit == TextFit::Fits);
+        ++walk.applied.applied;
+    } else if (walk.next < changed.size() && changed[walk.next] < index) {
+        walk.ok = false; // an entry the walk stepped past: the list does not match this tree
+        return;
+    }
+    const std::size_t end = index + walk.result.subtree_boxes[index];
+    if (walk.next >= changed.size() || changed[walk.next] >= end) {
+        return; // nothing below changed: the subtree keeps what the last apply wrote
+    }
+    if (end > boxes.size()) {
+        walk.ok = false;
+        return;
+    }
+    std::size_t child_index = index + 1;
+    for (const auto& child : node.children()) {
+        if (child_index >= end) {
+            walk.ok = false;
+            return;
+        }
+        apply_changes_node(*child, walk, child_index, box.bounds.x, box.bounds.y,
+                           ancestor_resized || size_changed);
+        if (!walk.ok) {
+            return;
+        }
+        child_index += walk.result.subtree_boxes[child_index];
+    }
+}
+
+} // namespace
+
 LayoutApplyResult apply_layout(const LayoutResult& result, Node& root) {
     return apply_impl(result, root, nullptr);
+}
+
+LayoutApplyResult apply_layout_changes(const LayoutResult& result, Node& root,
+                                       std::vector<const Node*>& resized, bool base_valid) {
+    if (!base_valid || result.changed_all || result.subtree_boxes.size() != result.boxes.size() ||
+        result.boxes.empty()) {
+        return apply_layout(result, root, resized);
+    }
+    resized.clear();
+    ChangeWalk walk{result, resized, {}, 0, true};
+    apply_changes_node(root, walk, 0, 0.0f, 0.0f, false);
+    if (!walk.ok || walk.next != result.changed.size()) {
+        return apply_layout(result, root, resized); // the full apply heals whatever was missed
+    }
+    return walk.applied;
 }
 
 LayoutApplyResult apply_layout(const LayoutResult& result, Node& root,

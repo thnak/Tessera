@@ -26,8 +26,12 @@ void LayoutReadModel::publish(const LayoutResult& result, float dpi_scale) {
     for (const LayoutBox& box : result.boxes) {
         entries_.push_back(Entry{box.id, box.bounds, content_box_of(box)});
     }
-    std::sort(entries_.begin(), entries_.end(),
-              [](const Entry& lhs, const Entry& rhs) { return lhs.id < rhs.id; });
+    // Boxes come out in tree order, which is id order on a scene built front to back, so the
+    // O(n) check usually replaces an O(n log n) sort that ran on every layout pass.
+    const auto by_id = [](const Entry& lhs, const Entry& rhs) { return lhs.id < rhs.id; };
+    if (!std::is_sorted(entries_.begin(), entries_.end(), by_id)) {
+        std::sort(entries_.begin(), entries_.end(), by_id);
+    }
     dpi_scale_ = dpi_scale;
     ++generation_;
 }

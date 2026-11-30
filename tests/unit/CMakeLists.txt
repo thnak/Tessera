@@ -785,6 +785,14 @@ target_link_libraries(padding_size_tests PRIVATE tessera_runtime tessera_scene)
 
 add_test(NAME padding_size COMMAND padding_size_tests)
 
+# BoxedOptional: the pointer-sized optional PaintData keeps its gradient and decoration in.
+add_executable(boxed_optional_tests
+    boxed_optional_tests.cpp)
+
+target_link_libraries(boxed_optional_tests PRIVATE tessera_scene)
+
+add_test(NAME boxed_optional COMMAND boxed_optional_tests)
+
 # Cache-line layout invariants (security review findings C1, C2, C3, C7): the assertions are
 # compile-time, so this target exists to compile them on every lane.
 add_executable(cache_line_tests
@@ -1573,6 +1581,31 @@ add_executable(cascade_tests
 target_link_libraries(cascade_tests PRIVATE tessera_style)
 
 add_test(NAME cascade COMMAND cascade_tests)
+
+# The rewritten style hot paths keep their results: is_inherited_property truth table and the
+# layout digest cursor walk (docs/design/performance-findings.md).
+add_executable(style_hot_path_tests
+    style_hot_path_tests.cpp)
+
+target_link_libraries(style_hot_path_tests PRIVATE tessera_style)
+
+add_test(NAME style_hot_path COMMAND style_hot_path_tests)
+
+# Equal computed styles share storage (docs/design/performance-findings.md 3.4c).
+add_executable(style_interner_tests
+    style_interner_tests.cpp)
+
+target_link_libraries(style_interner_tests PRIVATE tessera_style)
+
+add_test(NAME style_interner COMMAND style_interner_tests)
+
+# Nodes that match the same rules under the same parent share one resolve (3.4g).
+add_executable(style_matched_memo_tests
+    style_matched_memo_tests.cpp)
+
+target_link_libraries(style_matched_memo_tests PRIVATE tessera_style)
+
+add_test(NAME style_matched_memo COMMAND style_matched_memo_tests)
 
 add_executable(style_var_tests
     style_var_tests.cpp)
@@ -2388,6 +2421,14 @@ add_executable(layout_apply_tests
 target_link_libraries(layout_apply_tests PRIVATE tessera_layout)
 
 add_test(NAME layout_apply COMMAND layout_apply_tests)
+
+# The incremental box path against the from-scratch one over a random edit sequence (3.4i).
+add_executable(layout_incremental_tests
+    layout_incremental_tests.cpp)
+
+target_link_libraries(layout_incremental_tests PRIVATE tessera_layout)
+
+add_test(NAME layout_incremental COMMAND layout_incremental_tests)
 
 # A percentage width resolves against the containing block's content box (issue #791 part 2). The
 # Android shell's card has `padding: 24px` and its children ask for `width: 100%`; resolving against
@@ -3370,6 +3411,15 @@ add_executable(layout_signature_tests
 target_link_libraries(layout_signature_tests PRIVATE tessera_layout)
 
 add_test(NAME layout_signature COMMAND layout_signature_tests)
+
+# Yoga's cached "no absolute descendant" must drop on every edit that could add one (third_party
+# patch, docs/design/performance-findings.md 3.4b).
+add_executable(layout_absolute_cache_tests
+    layout_absolute_cache_tests.cpp)
+
+target_link_libraries(layout_absolute_cache_tests PRIVATE tessera_layout)
+
+add_test(NAME layout_absolute_cache COMMAND layout_absolute_cache_tests)
 
 add_executable(layout_block_fill_tests
     layout_block_fill_tests.cpp)

@@ -29,7 +29,7 @@ namespace {
 constexpr std::size_t kPaceDecisionBytes = 16;
 constexpr std::size_t kAdaptiveQualitySampleBytes = 24;
 constexpr std::size_t kOverlayPlacementBytes = 40;
-constexpr std::size_t kPaintDataBytes = 520;
+constexpr std::size_t kPaintDataBytes = 232;
 
 // 520 is the size of `PaintData` with a 32-byte `std::string` and a 24-byte `std::vector`. MSVC's
 // Debug stdlib (`_ITERATOR_DEBUG_LEVEL != 0`) widens both by one pointer, so the same layout is 544
@@ -53,7 +53,7 @@ static_assert(sizeof(ui::OverlayPlacement) == kOverlayPlacementBytes,
               "sizeof(OverlayPlacement) regressed (issue #731: order members widest-first)");
 static_assert(sizeof(ui::PaintData) == kPaintDataExpected,
               "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
-              "issue #734, the enum base types)");
+              "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration)");
 
 } // namespace
 

@@ -208,6 +208,27 @@ class YG_EXPORT Node : public ::YGNode {
 
   void setHasNewLayout(bool hasNewLayout) {
     hasNewLayout_ = hasNewLayout;
+    if (hasNewLayout) {
+      markOwnersTouched();
+    }
+  }
+
+  // Local patch (docs/specs/dependencies.md): "a descendant raised hasNewLayout since the flag was
+  // last cleared". Raising hasNewLayout marks the node's owners, stopping at the first owner already
+  // marked (its owners are marked too), so a layout that revisits thousands of siblings pays one
+  // walk up. A reader that clears flags top-down - the box walk reads a node, then its children,
+  // then clears this flag - can skip every subtree whose flag is clear instead of visiting each node
+  // to find nothing: 12 000 nodes of a one-text frame. A new node starts marked.
+  bool descendantTouched() const {
+    return descendantTouched_;
+  }
+  void clearDescendantTouched() {
+    descendantTouched_ = false;
+  }
+  void markOwnersTouched() {
+    for (Node* up = owner_; up != nullptr && !up->descendantTouched_; up = up->owner_) {
+      up->descendantTouched_ = true;
+    }
   }
 
   void setNodeType(NodeType nodeType) {
@@ -253,6 +274,18 @@ class YG_EXPORT Node : public ::YGNode {
   void setConfig(Config* config);
 
   void setDirty(bool isDirty);
+
+  // Local patch (docs/specs/dependencies.md): a cached "no descendant is absolutely positioned",
+  // so step 11 of the layout (`layoutAbsoluteDescendants`) does not walk, and clone the children
+  // of, every static subtree on every layout just to find nothing. It may only be set on a clean
+  // node (a clean node has a clean subtree, the invariant Yoga's own layout cache rests on) and
+  // `setDirty(true)` clears it, so any style or child edit below the node drops it.
+  bool noAbsoluteBelow() const {
+    return noAbsoluteBelow_;
+  }
+  void setNoAbsoluteBelow(bool value) {
+    noAbsoluteBelow_ = value;
+  }
   void setLayoutLastOwnerDirection(Direction direction);
   void setLayoutComputedFlexBasis(FloatOptional computedFlexBasis);
   void setLayoutComputedFlexBasisGeneration(
@@ -310,6 +343,8 @@ class YG_EXPORT Node : public ::YGNode {
   bool isReferenceBaseline_ : 1 = false;
   bool isDirty_ : 1 = true;
   bool alwaysFormsContainingBlock_ : 1 = false;
+  bool noAbsoluteBelow_ : 1 = false;
+  bool descendantTouched_ : 1 = true;
   NodeType nodeType_ : bitCount<NodeType>() = NodeType::Default;
   void* context_ = nullptr;
   YGMeasureFunc measureFunc_ = nullptr;
