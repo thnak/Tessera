@@ -29,6 +29,8 @@ Tools used, all in the repository:
   `--callers` filters). It exists because the box has `kernel.perf_event_paranoid=4` (no `perf`), and no
   valgrind or gdb. Build the target with `-g -fno-omit-frame-pointer`; GCC 15 hits an internal compiler
   error in `fwprop2` for a few translation units with `-g -O3`, so compile those without `-g`.
+- [`tools/bench/linux_heap`](../../tools/bench/linux_heap/heap.c): the memory counterpart, an `LD_PRELOAD`
+  malloc hook that attributes live and peak heap to call stacks (section 3.4c), with its own `report.py`.
 - `ctest` per-test times (the log of a full `ctest --preset ci -j8`) for the suite hot spots.
 
 Method: profile steady state first (the cold first frame is a different cost), trust percentages and not
@@ -267,6 +269,11 @@ LD_PRELOAD=$OLDPWD/libsampler.so TESSERA_SAMPLE_OUT=run.samples ./tessera_benchm
 python3 tools/bench/linux_sampler/report.py run.samples --top 25
 python3 tools/bench/linux_sampler/report.py run.samples --under layout   # only stacks through layout
 python3 tools/bench/linux_sampler/report.py run.samples --callers compare # who calls string compare
+
+# L: where the heap goes (live and peak bytes by call stack)
+cc -O1 -g -fno-omit-frame-pointer -shared -fPIC -o libheap.so tools/bench/linux_heap/heap.c -ldl -lpthread
+HEAP_OUT=run.heap LD_PRELOAD=$PWD/libheap.so ./tessera_benchmark --profile 3
+python3 tools/bench/linux_heap/report.py run.heap 30
 ```
 
 ```powershell
