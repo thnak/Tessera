@@ -21,6 +21,28 @@ namespace rhi = tessera::rendering::rhi;
 // unit (%, em, ...), or is not a finite number.
 std::optional<float> length_value(const style::ComputedStyle& style, const char* property);
 
+// What the paint pass reads from a computed style, parsed once per shared style (the interner folds
+// thousands of nodes onto a handful) and kept with the style's storage. Lengths and colours are
+// style-pure: the rect-dependent clamps stay with each reader. See ComputedStyle::derived.
+struct ParsedPaintStyle {
+    rhi::Color current{0.0f, 0.0f, 0.0f, 1.0f};
+    float opacity = 1.0f;
+    std::optional<rhi::Color> background;
+    std::optional<float> uniform_radius;
+    float corner_radii[4] = {0.0f, 0.0f, 0.0f, 0.0f}; // top-left, top-right, bottom-right, bottom-left
+    float border_top = 0.0f; // unclamped; see BorderWidths below
+    float border_right = 0.0f;
+    float border_bottom = 0.0f;
+    float border_left = 0.0f;
+    std::array<std::optional<rhi::Color>, 4> border_colors; // top, right, bottom, left
+    float padding_left = 0.0f;
+    float padding_right = 0.0f;
+    float padding_top = 0.0f;
+    float padding_bottom = 0.0f;
+    bool clips_children = false;
+};
+const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style);
+
 // Clamped to 0..1, default 1 when missing or unparseable.
 float opacity_value(const style::ComputedStyle& style);
 
@@ -28,6 +50,11 @@ float opacity_value(const style::ComputedStyle& style);
 // `currentColor` resolves to `current_color`.
 std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const char* property,
                                       const rhi::Color& current_color);
+
+// `background-color` resolved against `current_color`; the parsed copy when that is the style's own
+// `color`, which is what every paint caller passes.
+std::optional<rhi::Color> background_color(const style::ComputedStyle& style,
+                                           const rhi::Color& current_color);
 
 // The `color` property; falls back to the CSS initial (black) when missing or invalid.
 rhi::Color current_color(const style::ComputedStyle& style);

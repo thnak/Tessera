@@ -196,6 +196,79 @@ const ComputedStyle::Entries& ComputedStyle::empty_entries() {
     return kEmpty;
 }
 
+struct ComputedStyle::Derived {
+    std::atomic<std::uint64_t> digest{0};
+    struct Slot {
+        std::atomic<void*> value{nullptr};
+        void (*release)(void*) = nullptr; // written once by the thread that stored `value`
+    };
+    Slot slots[static_cast<std::size_t>(DerivedSlot::Count)];
+
+    ~Derived() {
+        for (Slot& slot : slots) {
+            if (void* value = slot.value.load(std::memory_order_relaxed)) {
+                slot.release(value);
+            }
+        }
+    }
+};
+
+ComputedStyle::Storage::~Storage() {
+    delete derived.load(std::memory_order_relaxed);
+}
+
+std::uint64_t ComputedStyle::cached_digest() const noexcept {
+    if (properties_ == nullptr) {
+        return 0;
+    }
+    const Derived* table = properties_->derived.load(std::memory_order_acquire);
+    return table != nullptr ? table->digest.load(std::memory_order_relaxed) : 0;
+}
+
+void ComputedStyle::cache_digest(std::uint64_t digest) const {
+    if (properties_ == nullptr) {
+        return;
+    }
+    Derived* table = properties_->derived.load(std::memory_order_acquire);
+    if (table == nullptr) {
+        auto* fresh = new Derived;
+        if (properties_->derived.compare_exchange_strong(table, fresh, std::memory_order_acq_rel)) {
+            table = fresh;
+        } else {
+            delete fresh;
+        }
+    }
+    table->digest.store(digest == 0 ? 1 : digest, std::memory_order_relaxed);
+}
+
+const void* ComputedStyle::derived_get(DerivedSlot slot) const noexcept {
+    const Derived* table = properties_->derived.load(std::memory_order_acquire);
+    return table != nullptr ? table->slots[static_cast<std::size_t>(slot)].value.load(
+                                  std::memory_order_acquire)
+                            : nullptr;
+}
+
+const void* ComputedStyle::derived_publish(DerivedSlot slot, void* value,
+                                           void (*release)(void*)) const {
+    Derived* table = properties_->derived.load(std::memory_order_acquire);
+    if (table == nullptr) {
+        auto* fresh = new Derived;
+        if (properties_->derived.compare_exchange_strong(table, fresh, std::memory_order_acq_rel)) {
+            table = fresh;
+        } else {
+            delete fresh; // lost the race: `table` now holds the winner
+        }
+    }
+    Derived::Slot& target = table->slots[static_cast<std::size_t>(slot)];
+    void* expected = nullptr;
+    if (target.value.compare_exchange_strong(expected, value, std::memory_order_acq_rel)) {
+        target.release = release;
+        return value;
+    }
+    release(value);
+    return expected;
+}
+
 ComputedStyle::Entries& ComputedStyle::mutable_entries() {
     if (properties_ == nullptr) {
         properties_ = std::make_shared<Storage>();
@@ -206,7 +279,7 @@ ComputedStyle::Entries& ComputedStyle::mutable_entries() {
         properties_ = std::make_shared<Storage>(properties_->entries);
         properties_->defaults = std::move(defaults);
     } else {
-        properties_->digest.store(0, std::memory_order_relaxed);
+        delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel); // digest too
     }
     return properties_->entries;
 }
@@ -225,7 +298,7 @@ void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> default
     properties_->defaults = std::move(defaults);
     // The effective style changed even though the delta did not, so a digest folded from the old
     // defaults is stale.
-    properties_->digest.store(0, std::memory_order_relaxed);
+    delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
 }
 
 void ComputedStyle::erase(std::string_view property) {
