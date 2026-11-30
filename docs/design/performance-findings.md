@@ -525,6 +525,29 @@ steady loop has 44 allocator samples in about 6 000 (under 1 percent; `calculate
 nodes, caches and cache entries, plus teardown, which is the structure itself and not waste. Nothing to
 change there.
 
+
+### 3.4o Where the cold layout goes (2026-11-30, #1258)
+
+A `perf record` restricted to stacks under `LayoutScheduler::update` (5 400 samples, stage profile) puts
+Yoga's style reads on top: `StyleValuePool::getLength` and its integer unpack 15 percent, the four
+`compute*Edge` walks 8 percent, `computeMargin` 1.5 percent, `calculateLayoutInternal`/`Impl` 5 percent.
+A temporary counter in `calculateLayoutInternal` (box only, not committed) for one stage-profile run (two
+cold passes among the scenarios) gave 258 768 calls, of which 115 000 reach `calculateLayoutImpl`: 47 412
+final layouts (`kStretch`), 788 `kFlexLayout`, 114 794 `kMeasureChild` and 95 764 `kFlexMeasure` entries
+(most of those two return from the measurement cache). About 2 layouts per node per cold pass, and 2 to 3
+measure entries per layout, so the passes are Yoga's normal flex-basis plus flex-loop measuring, not a
+re-layout pathology.
+
+Tried and dropped: a 9-bit "edge is set" mask per edge array (margin, padding, border, position) in
+`Style`, so the edge walks test bits and skip entirely when none is set. Steady frame instructions went
+from 3.13 G to 3.39 G and the frame from 0.143 to 0.152 to 0.164 ms: most nodes do set edges, the walk was
+not loading handles it did not need, and the variable-shift bit tests cost more than the constant handle
+compares they replaced. Reverted.
+
+What is left is call count, which the algorithm decides. The next real step is fewer measure entries per
+node (resolving a definite flex basis before measuring), which needs the benchmark scene's structure and
+is a larger change in vendored code than the budget of this issue.
+
 ## 4. Remaining opportunities
 
 Filed as issues, each with the data above:
