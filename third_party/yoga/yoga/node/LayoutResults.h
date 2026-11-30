@@ -8,6 +8,7 @@
 #pragma once
 
 #include <array>
+#include <memory>
 
 #include <yoga/debug/AssertFatal.h>
 #include <yoga/enums/Dimension.h>
@@ -28,6 +29,11 @@ struct LayoutResults {
   // passes) cycles an 8-slot cache forever, so every pass misses and walks every child again; at
   // 12k nodes that was ~11.7k cache hits and ~3.6 ms per frame. 16 slots hold the whole set.
   static constexpr int32_t MaxCachedMeasurements = 16;
+  // Tessera patch: only the first InlineCachedMeasurements entries live in the node. A node that
+  // is measured under one or two constraints (every leaf, and nearly every container) never grows
+  // the rest, which were 336 of the 776 bytes a node cost; the container that cycles ten different
+  // constraints still gets all 16, from one lazy block. Behaviour is the 16-slot cache above.
+  static constexpr int32_t InlineCachedMeasurements = 2;
 
   uint32_t computedFlexBasisGeneration = 0;
   FloatOptional computedFlexBasis = {};
@@ -39,7 +45,28 @@ struct LayoutResults {
   Direction lastOwnerDirection = Direction::Inherit;
 
   uint32_t nextCachedMeasurementsIndex = 0;
-  std::array<CachedMeasurement, MaxCachedMeasurements> cachedMeasurements = {};
+
+  // Slot `index` (< MaxCachedMeasurements). The writer grows the lazy block on first use of a slot
+  // past the inline ones; the reader only ever asks for a slot that was written since the last
+  // reset, and answers a default entry for any other.
+  CachedMeasurement& cachedMeasurementForWrite(uint32_t index) {
+    if (index < static_cast<uint32_t>(InlineCachedMeasurements)) {
+      return inlineMeasurements_[index];
+    }
+    if (overflow_.block == nullptr) {
+      overflow_.block = std::make_unique<OverflowBlock>();
+    }
+    return (*overflow_.block)[index - InlineCachedMeasurements];
+  }
+
+  const CachedMeasurement& cachedMeasurement(uint32_t index) const {
+    static const CachedMeasurement kEmpty{};
+    if (index < static_cast<uint32_t>(InlineCachedMeasurements)) {
+      return inlineMeasurements_[index];
+    }
+    return overflow_.block != nullptr ? (*overflow_.block)[index - InlineCachedMeasurements]
+                                      : kEmpty;
+  }
 
   CachedMeasurement cachedLayout{};
 
@@ -113,6 +140,26 @@ struct LayoutResults {
   }
 
  private:
+  using OverflowBlock =
+      std::array<CachedMeasurement, MaxCachedMeasurements - InlineCachedMeasurements>;
+  // Deep-copies, so a LayoutResults keeps the value semantics it always had.
+  struct Overflow {
+    std::unique_ptr<OverflowBlock> block;
+    Overflow() = default;
+    Overflow(const Overflow& other)
+        : block(other.block ? std::make_unique<OverflowBlock>(*other.block) : nullptr) {}
+    Overflow& operator=(const Overflow& other) {
+      if (this != &other) {
+        block = other.block ? std::make_unique<OverflowBlock>(*other.block) : nullptr;
+      }
+      return *this;
+    }
+    Overflow(Overflow&&) noexcept = default;
+    Overflow& operator=(Overflow&&) noexcept = default;
+  };
+  std::array<CachedMeasurement, InlineCachedMeasurements> inlineMeasurements_ = {};
+  Overflow overflow_;
+
   Direction direction_ : bitCount<Direction>() = Direction::Inherit;
   bool hadOverflow_ : 1 = false;
 
