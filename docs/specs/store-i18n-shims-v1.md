@@ -44,7 +44,7 @@ only (#1114).
 | `get()` | supported (#1045, #1102) | inside an action | read of the state as it is when the `set` runs |
 | `createStore`, `useStore` | unsupported | use `create` | none |
 | `shallow`, `useShallow` | unsupported | selectors compare by value | none |
-| `persist`, `devtools`, `immer`, `subscribeWithSelector` (any other export) | unsupported | Storage service; devtools protocol; none | none |
+| `persist`, `devtools`, `immer`, `subscribeWithSelector` (any other export) | unsupported | `appfw::Persist<Store>` over the Storage service ([storage-module.md](../design/storage-module.md) section 12); devtools protocol; none | none |
 
 ## 4. `react-i18next` and `i18next` coverage table
 

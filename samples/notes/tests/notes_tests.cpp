@@ -194,8 +194,9 @@ void test_text_formats() {
                     "a short record is rejected");
 
     notes::gen::NotesUi prefs{"find\tme", true, "vi"};
-    const auto reread = notes::parse_prefs(notes::format_prefs(prefs));
-    testing::expect(reread.has_value() && *reread == prefs, "prefs survive the text format");
+    using Store = tessera::store::NotesUiStore;
+    testing::expect(Store::persist_decode(Store::persist_encode(prefs)) == prefs,
+                    "prefs survive the generated persist codec");
 }
 
 void test_catalogs_and_languages() {

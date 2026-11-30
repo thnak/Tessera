@@ -3,16 +3,18 @@
 // Persistence through the appfw Storage service. Two entries, written atomically by Storage (temp
 // file, flush, rename) off the UI thread: `notes` (the list) and `prefs` (the zustand store: search
 // text, theme, language). zustand's `persist` middleware has no lowering (store-i18n-shims-v1.md
-// section 3); this is the replacement the table points at.
+// section 3); `tessera::appfw::Persist` is the replacement the table points at, and it saves the
+// generated store as it is, so the prefs need no serializer here.
 //
-// The text formats are one record per line with \t between fields and \\ \t \n escapes, versioned
-// by their first line, so Storage's own envelope (checksum, atomic replace) is the only binary
-// part. `parse_*` and `format_*` are pure functions the tests call directly.
+// The notes list is the app's own record, one per line with \t between fields and \\ \t \n escapes,
+// versioned by its first line. `parse_notes` and `format_notes` are pure functions the tests call
+// directly.
 #pragma once
 
 #include "NotesUiStore.store.hpp"
 #include "notes_service.hpp"
 #include "tessera/appfw/observable.hpp"
+#include "tessera/appfw/persist.hpp"
 #include "tessera/appfw/storage.hpp"
 
 #include <expected>
@@ -24,8 +26,6 @@ namespace notes {
 
 [[nodiscard]] std::string format_notes(const std::vector<Note>& notes);
 [[nodiscard]] std::expected<std::vector<Note>, std::string> parse_notes(std::string_view text);
-[[nodiscard]] std::string format_prefs(const gen::NotesUi& state);
-[[nodiscard]] std::expected<gen::NotesUi, std::string> parse_prefs(std::string_view text);
 
 class Persistence {
   public:
@@ -41,19 +41,17 @@ class Persistence {
     void load(void (*on_prefs)(void* user, const gen::NotesUi& prefs), void* user);
 
     // The completions of the writes so far (a test or shutdown waits for these).
-    [[nodiscard]] int saves_completed() const noexcept { return saves_completed_; }
+    [[nodiscard]] int saves_completed() const noexcept {
+        return saves_completed_ + static_cast<int>(prefs_.saves_completed());
+    }
 
   private:
     void save_notes();
-    void save_prefs();
-    static void on_ui_changed(void* self, const gen::NotesUi& state);
 
     tessera::appfw::Storage* storage_;
     NotesService* notes_;
     tessera::store::NotesUiStore* ui_;
-    tessera::appfw::Observable<gen::NotesUi>::Subscription ui_subscription_;
-    gen::NotesUi saved_prefs_;
-    bool prefs_loaded_ = false;
+    tessera::appfw::Persist<tessera::store::NotesUiStore> prefs_;
     int saves_completed_ = 0;
 };
 

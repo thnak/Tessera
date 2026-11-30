@@ -160,6 +160,10 @@ struct include/tessera/appfw/i18n_catalog.hpp tessera::appfw::MessageDiagnostics
 struct include/tessera/appfw/i18n_catalog.hpp tessera::appfw::MessageEntry
 struct include/tessera/appfw/i18n_catalog.hpp tessera::appfw::MessagePattern
 
+header include/tessera/appfw/i18n_catalog_json.hpp
+class include/tessera/appfw/i18n_catalog_json.hpp tessera::appfw::LoadedMessages
+struct include/tessera/appfw/i18n_catalog_json.hpp tessera::appfw::CatalogJsonError
+
 header include/tessera/appfw/i18n_locale.hpp
 class include/tessera/appfw/i18n_locale.hpp tessera::appfw::LocaleTable
 struct include/tessera/appfw/i18n_locale.hpp tessera::appfw::I18nError
@@ -445,6 +449,17 @@ class include/tessera/appfw/permission_service.hpp tessera::appfw::detail::Permi
 struct include/tessera/appfw/permission_service.hpp tessera::appfw::PermissionConfig
 struct include/tessera/appfw/permission_service.hpp tessera::appfw::PermissionTicket
 constant include/tessera/appfw/permission_service.hpp tessera::appfw::kMaxPendingPermissionRequests
+
+header include/tessera/appfw/persist.hpp
+class include/tessera/appfw/persist.hpp tessera::appfw::Persist
+struct include/tessera/appfw/persist.hpp tessera::appfw::PersistEntry
+enum include/tessera/appfw/persist.hpp tessera::appfw::PersistStatus
+function include/tessera/appfw/persist.hpp tessera::appfw::persist_unwrap
+function include/tessera/appfw/persist.hpp tessera::appfw::persist_wrap
+
+header include/tessera/appfw/persist_fields.hpp
+class include/tessera/appfw/persist_fields.hpp tessera::appfw::PersistReader
+class include/tessera/appfw/persist_fields.hpp tessera::appfw::PersistWriter
 
 header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory

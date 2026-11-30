@@ -47,6 +47,49 @@ const ir::RecordMember* find_member(const ir::RecordType& record, std::string_vi
     return nullptr;
 }
 
+// How a member is written to and read from the persist field format (persist_fields.hpp). A list,
+// optional or record member has none: it is skipped, and keeps its initial value on a restore.
+bool is_persistable(std::string_view ir_type) {
+    return is_scalar(ir_type) || ir_type == "string" || ir_type == "color";
+}
+
+void emit_persist(CppWriter& writer, const ir::Store& store, const ir::RecordType& record) {
+    writer.line("");
+    writer.line(
+        "// Persistence (docs/design/storage-module.md, section 12): the scalar members as");
+    writer.line("// `name<TAB>value` lines, for `tessera::appfw::Persist<" + store.name +
+                ">`. Bump kPersistVersion when a");
+    writer.line(
+        "// member is renamed or changes meaning and give `Persist` a migrate hook; adding a");
+    writer.line("// member needs neither, the format is tolerant.");
+    writer.line("static constexpr std::uint32_t kPersistVersion = 1;");
+    writer.line("");
+    writer.line("[[nodiscard]] static std::string persist_encode(const State& value) {");
+    ++writer.indent;
+    writer.line("tessera::appfw::PersistWriter out;");
+    for (const ir::RecordMember& member : record.members) {
+        if (is_persistable(member.type)) {
+            writer.line("out.field(\"" + member.name + "\", value." + member.name + ");");
+        }
+    }
+    writer.line("return out.take();");
+    --writer.indent;
+    writer.line("}");
+    writer.line("");
+    writer.line("[[nodiscard]] static State persist_decode(std::string_view body) {");
+    ++writer.indent;
+    writer.line("State value = initial_state();");
+    writer.line("const tessera::appfw::PersistReader in(body);");
+    for (const ir::RecordMember& member : record.members) {
+        if (is_persistable(member.type)) {
+            writer.line("(void)in.read(\"" + member.name + "\", value." + member.name + ");");
+        }
+    }
+    writer.line("return value;");
+    --writer.indent;
+    writer.line("}");
+}
+
 bool emit_action(CppWriter& writer, const ir::IrModule& module, const ir::Store& store,
                  const ir::RecordType& record, const ir::StoreAction& action, std::string& error) {
     static const ir::Component kNoComponent;
@@ -124,7 +167,9 @@ bool emit_store_header(const ir::IrModule& module, const ir::Store& store, Gener
     }
     for (const ir::StoreAction& action : store.actions) {
         if (reserved_member(action.name) || action.name == "state" || action.name == "State" ||
-            action.name == "initial_state" || action.name == "kServiceId") {
+            action.name == "initial_state" || action.name == "kServiceId" ||
+            action.name == "persist_encode" || action.name == "persist_decode" ||
+            action.name == "kPersistVersion") {
             return fail(error, "store `" + store.name + "` action `" + action.name +
                                    "` collides with a generated member");
         }
@@ -139,12 +184,14 @@ bool emit_store_header(const ir::IrModule& module, const ir::Store& store, Gener
     writer.line("");
     writer.line("#include \"" + module.name + "_types.hpp\"");
     writer.line("#include \"tessera/appfw/observable.hpp\"");
+    writer.line("#include \"tessera/appfw/persist_fields.hpp\"");
     writer.line("#include \"tessera/appfw/service_id.hpp\"");
     writer.line("#include \"tessera/ui/scene/update_scheduler.hpp\"");
     writer.line("");
     writer.line("#include <cstdint>");
     writer.line("#include <optional>");
     writer.line("#include <string>");
+    writer.line("#include <string_view>");
     writer.line("#include <utility>");
     writer.line("#include <vector>");
     writer.line("");
@@ -173,6 +220,7 @@ bool emit_store_header(const ir::IrModule& module, const ir::Store& store, Gener
             return false;
         }
     }
+    emit_persist(writer, store, *record);
     writer.line("");
     writer.line("private:");
     writer.line("static State initial_state() {");

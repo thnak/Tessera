@@ -94,6 +94,7 @@ target_compile_features(tessera_message_format PUBLIC cxx_std_23)
 # what a `ComputedStyle`-derived `TextStyle` needs; the module itself names neither.
 add_library(tessera_appfw_i18n STATIC
     i18n_catalog.cpp
+    i18n_catalog_json.cpp
     i18n_locale.cpp
     i18n_service.cpp
     i18n_text.cpp)
@@ -507,6 +508,14 @@ if (TESSERA_BUILD_TESTS)
     target_compile_definitions(appfw_storage_tests PRIVATE
         TESSERA_STORAGE_SCRATCH_DIR="${PROJECT_BINARY_DIR}/storage-scratch")
     add_test(NAME appfw_storage COMMAND appfw_storage_tests)
+    # Issue #1227: the zustand persist adapter over Storage (fake disk, manual executor and flush).
+    add_executable(appfw_persist_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_persist_tests.cpp)
+    target_include_directories(appfw_persist_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_persist_tests PRIVATE
+        tessera_appfw_storage tessera_scene tessera_runtime)
+    add_test(NAME appfw_persist COMMAND appfw_persist_tests)
     # AF2 (issue #174, ADR-050 section 5 item 1): `TaskScope`'s structured cancellation. The
     # acceptance here is the roadmap row's "closing a scope cancels and drains"; the timer wake
     # source it also names is layer 0 and is tested by `runtime_timer` in `src/runtime`.
@@ -546,7 +555,8 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_relayout_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_layout_tests.cpp
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_format_tests.cpp
-        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_data_tests.cpp)
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_data_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_i18n_json_tests.cpp)
     target_include_directories(appfw_i18n_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_i18n_tests PRIVATE tessera_appfw_i18n tessera_layout)

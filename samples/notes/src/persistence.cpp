@@ -9,7 +9,6 @@ namespace notes {
 namespace {
 
 constexpr std::string_view kNotesHeader = "notes-v1";
-constexpr std::string_view kPrefsHeader = "prefs-v1";
 
 void escape_into(std::string& out, std::string_view text) {
     for (const char c : text) {
@@ -98,43 +97,10 @@ std::expected<std::vector<Note>, std::string> parse_notes(std::string_view text)
     return notes;
 }
 
-std::string format_prefs(const gen::NotesUi& state) {
-    std::string out(kPrefsHeader);
-    out += "\nquery\t";
-    escape_into(out, state.query);
-    out += std::string("\ndark\t") + (state.dark ? "1" : "0") + "\nlang\t";
-    escape_into(out, state.lang);
-    out += '\n';
-    return out;
-}
-
-std::expected<gen::NotesUi, std::string> parse_prefs(std::string_view text) {
-    const auto lines = split(text, '\n');
-    if (lines.empty() || lines.front() != kPrefsHeader) {
-        return std::unexpected("not a prefs-v1 entry");
-    }
-    gen::NotesUi prefs;
-    for (std::size_t i = 1; i < lines.size(); ++i) {
-        const auto fields = split(lines[i], '\t');
-        if (fields.size() != 2) {
-            continue;
-        }
-        if (fields[0] == "query") {
-            prefs.query = unescape(fields[1]);
-        } else if (fields[0] == "dark") {
-            prefs.dark = fields[1] == "1";
-        } else if (fields[0] == "lang") {
-            prefs.lang = unescape(fields[1]);
-        }
-    }
-    return prefs;
-}
-
 Persistence::Persistence(tessera::appfw::Storage& storage, NotesService& notes,
                          tessera::store::NotesUiStore& ui)
-    : storage_(&storage), notes_(&notes), ui_(&ui), saved_prefs_(ui.state().get()) {
+    : storage_(&storage), notes_(&notes), ui_(&ui), prefs_(storage, ui, {.name = "prefs"}) {
     notes.set_on_change([this] { save_notes(); });
-    ui_subscription_ = ui.state().subscribe(&Persistence::on_ui_changed, this);
 }
 
 Persistence::~Persistence() { notes_->set_on_change({}); }
@@ -148,19 +114,11 @@ void Persistence::load(void (*on_prefs)(void* user, const gen::NotesUi& prefs), 
             notes_->load(std::move(*parsed));
         }
     });
-    (void)storage_->load("prefs", {}, [this, on_prefs, user](auto value) {
-        prefs_loaded_ = true;
-        if (!value) {
-            return;
-        }
-        if (auto parsed = parse_prefs(value->data)) {
-            saved_prefs_ = *parsed;
-            ui_->setQuery(parsed->query);
-            ui_->setDark(parsed->dark);
-            ui_->setLang(parsed->lang);
-            if (on_prefs != nullptr) {
-                on_prefs(user, *parsed);
-            }
+    // A missing or corrupt prefs entry keeps the defaults; `on_prefs` runs once the saved state
+    // was applied so the caller can set the theme and the language.
+    (void)prefs_.load([this, on_prefs, user](tessera::appfw::PersistStatus status) {
+        if (status == tessera::appfw::PersistStatus::Loaded && on_prefs != nullptr) {
+            on_prefs(user, ui_->state().get());
         }
     });
 }
@@ -168,20 +126,6 @@ void Persistence::load(void (*on_prefs)(void* user, const gen::NotesUi& prefs), 
 void Persistence::save_notes() {
     (void)storage_->save("notes", format_notes(notes_->all()), {},
                          [this](auto) { ++saves_completed_; });
-}
-
-void Persistence::save_prefs() {
-    (void)storage_->save("prefs", format_prefs(ui_->state().get()), {},
-                         [this](auto) { ++saves_completed_; });
-}
-
-void Persistence::on_ui_changed(void* self, const gen::NotesUi& state) {
-    auto& me = *static_cast<Persistence*>(self);
-    if (!me.prefs_loaded_ || state == me.saved_prefs_) {
-        return;
-    }
-    me.saved_prefs_ = state;
-    me.save_prefs();
 }
 
 } // namespace notes

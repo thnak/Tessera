@@ -90,6 +90,16 @@ int main() {
     (void)scheduler.flush();
     check(text_of(view, 1) == "0", "an unmounted component is not updated");
 
+    // Persistence codec (issue #1227): the scalar members survive encode/decode, a missing field
+    // keeps the initial value and an unknown one is ignored.
+    using tessera::store::CartStore;
+    const CartStore::State saved{9, "sa\tved\n"};
+    check(CartStore::persist_decode(CartStore::persist_encode(saved)) == saved,
+          "the generated persist codec round-trips the state");
+    check(CartStore::persist_decode("count\t4\nextra\tz\n") == CartStore::State{4, "cart"},
+          "an unknown field is ignored and a missing one keeps its initial value");
+    check(CartStore::kPersistVersion == 1, "a store starts at persist version 1");
+
     badge.detach_scheduler(scheduler);
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
