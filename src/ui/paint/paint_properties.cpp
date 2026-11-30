@@ -200,8 +200,8 @@ static bool same_color(const rhi::Color& a, const rhi::Color& b) {
     return a.r == b.r && a.g == b.g && a.b == b.b && a.a == b.a;
 }
 
-static std::array<std::optional<rhi::Color>, 4> parse_border_colors(
-    const style::ComputedStyle& style, const rhi::Color& current_color) {
+static std::array<std::optional<rhi::Color>, 4>
+parse_border_colors(const style::ComputedStyle& style, const rhi::Color& current_color) {
     const bool rtl = is_rtl(style);
     const auto inline_color = [&style, &current_color](const char* logical, const char* physical) {
         return color_text_value(pick(style, logical, physical), current_color);

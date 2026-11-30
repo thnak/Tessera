@@ -243,9 +243,9 @@ void ComputedStyle::cache_digest(std::uint64_t digest) const {
 
 const void* ComputedStyle::derived_get(DerivedSlot slot) const noexcept {
     const Derived* table = properties_->derived.load(std::memory_order_acquire);
-    return table != nullptr ? table->slots[static_cast<std::size_t>(slot)].value.load(
-                                  std::memory_order_acquire)
-                            : nullptr;
+    return table != nullptr
+               ? table->slots[static_cast<std::size_t>(slot)].value.load(std::memory_order_acquire)
+               : nullptr;
 }
 
 const void* ComputedStyle::derived_publish(DerivedSlot slot, void* value,

@@ -252,7 +252,7 @@ public:
     // `build(style)` must depend on the style's effective content only. The reference stays valid
     // while this style is neither mutated nor destroyed: use it within the call that asked.
     enum class DerivedSlot : std::uint8_t { TextStyle, Paint, Count };
-    template <class T, class Build>
+    template<class T, class Build>
     [[nodiscard]] const T& derived(DerivedSlot slot, Build&& build) const {
         if (properties_ == nullptr) {
             static const T kEmpty = build(*this); // a style with no storage is empty: one value
@@ -262,8 +262,8 @@ public:
             return *static_cast<const T*>(hit);
         }
         T* made = new T(build(*this));
-        return *static_cast<const T*>(derived_publish(
-            slot, made, [](void* value) { delete static_cast<T*>(value); }));
+        return *static_cast<const T*>(
+            derived_publish(slot, made, [](void* value) { delete static_cast<T*>(value); }));
     }
 
     [[nodiscard]] std::uint64_t cached_digest() const noexcept;

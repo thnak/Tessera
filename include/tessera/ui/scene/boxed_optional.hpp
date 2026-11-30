@@ -4,7 +4,8 @@
 //
 // `PaintData` carries a gradient (about 200 bytes) and a caret/selection decoration (about 110)
 // that almost no node uses, and every text node paid for both inline: 12 000 text nodes were 6 MB
-// of payload, most of it empty optionals. Boxing the rare payloads keeps the call sites as they were
+// of payload, most of it empty optionals. Boxing the rare payloads keeps the call sites as they
+// were
 // (`has_value`, `*`, `->`, assignment from a value or `std::nullopt`) and a copy is still a deep
 // copy, so the value semantics `PaintData` relies on (copy, ==) are unchanged. Assigning to a
 // present box reuses its allocation.
@@ -17,8 +18,7 @@
 
 namespace tessera::ui {
 
-template <class T>
-class BoxedOptional {
+template<class T> class BoxedOptional {
 public:
     BoxedOptional() noexcept = default;
     BoxedOptional(std::nullopt_t) noexcept {}
@@ -86,12 +86,10 @@ public:
         }
         return *value_;
     }
-    template <class U>
-    [[nodiscard]] T value_or(U&& fallback) const {
+    template<class U> [[nodiscard]] T value_or(U&& fallback) const {
         return value_ ? *value_ : static_cast<T>(std::forward<U>(fallback));
     }
-    template <class... Args>
-    T& emplace(Args&&... args) {
+    template<class... Args> T& emplace(Args&&... args) {
         value_ = std::make_unique<T>(std::forward<Args>(args)...);
         return *value_;
     }

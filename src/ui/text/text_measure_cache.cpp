@@ -32,12 +32,12 @@ struct Entry {
 bool same_key(const Entry& entry, const KeyView& key) {
     const TextStyle& a = entry.style;
     const TextStyle& b = *key.style;
-    return entry.text == key.text && a.font_size == b.font_size &&
-           a.line_height == b.line_height && a.letter_spacing == b.letter_spacing &&
-           a.word_spacing == b.word_spacing && a.features == b.features &&
-           a.size_runs == b.size_runs && a.first_line_indent == b.first_line_indent &&
-           a.font_weight == b.font_weight && a.italic == b.italic &&
-           a.white_space == b.white_space && a.text_transform == b.text_transform &&
+    return entry.text == key.text && a.font_size == b.font_size && a.line_height == b.line_height &&
+           a.letter_spacing == b.letter_spacing && a.word_spacing == b.word_spacing &&
+           a.features == b.features && a.size_runs == b.size_runs &&
+           a.first_line_indent == b.first_line_indent && a.font_weight == b.font_weight &&
+           a.italic == b.italic && a.white_space == b.white_space &&
+           a.text_transform == b.text_transform &&
            entry.constraints.max_width == key.constraints->max_width &&
            entry.constraints.wrap == key.constraints->wrap;
 }

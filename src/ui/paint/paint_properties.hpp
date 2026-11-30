@@ -29,8 +29,9 @@ struct ParsedPaintStyle {
     float opacity = 1.0f;
     std::optional<rhi::Color> background;
     std::optional<float> uniform_radius;
-    float corner_radii[4] = {0.0f, 0.0f, 0.0f, 0.0f}; // top-left, top-right, bottom-right, bottom-left
-    float border_top = 0.0f; // unclamped; see BorderWidths below
+    float corner_radii[4] = {0.0f, 0.0f, 0.0f,
+                             0.0f}; // top-left, top-right, bottom-right, bottom-left
+    float border_top = 0.0f;        // unclamped; see BorderWidths below
     float border_right = 0.0f;
     float border_bottom = 0.0f;
     float border_left = 0.0f;

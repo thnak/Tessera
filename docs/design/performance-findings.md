@@ -265,6 +265,39 @@ authoritative path.
 Yoga `hasNewLayout` reads are about 60 percent of 0.94 ms. Removing them needs an incremental box
 contract (changed ranges plus a per-node applied epoch), which is #1259 and changes `LayoutResult`.
 
+### 3.4h Parsed fields per shared style, smaller per-node structures (2026-11-30)
+
+Measured on the GCC box, 12 000 nodes, after the interner and the memo (3.4c, 3.4g). A CPU profile of
+the unculled paint (every node painted) put 70 percent of its samples in style-pure parsing:
+`text_style_from` 20, `uniform_radius` 12, `border_widths` 5, `corner_clip`, `current_color`, the padding
+reads and `opacity_value` the rest. The same few dozen shared styles were parsed 12 000 times.
+
+- `ComputedStyle::derived<T>(slot, build)` keeps a value built from the style alone next to the shared
+  storage (one lazily allocated block, which also holds the layout digest, so an unasked style still
+  costs one pointer and `computed_style_one_property_bytes` stays at 128). A mutation or
+  `attach_defaults` drops it; copies share it. The paint pass reads `ParsedPaintStyle` (current colour,
+  opacity, background, radii, border widths and colours, padding, overflow clip) and
+  `text_style_from` is cached the same way, so the layout measure benefits too. Unculled paint 76 to
+  30 ms, cold first-frame paint 6.8 to 5.6 ms.
+- `PaintData` 520 to 232 bytes: the gradient (about 200 bytes) and the caret/selection decoration
+  (about 110) are `BoxedOptional`, a pointer-sized optional with the same call sites and deep-copy
+  value semantics. A text node's payload allocation 528 to 240 bytes (`sizeof_paint_data`,
+  `paint_slot_bytes` tightened).
+- Yoga node 776 to 448 bytes (fourth local patch): `LayoutResults` held 16 cached measurements
+  inline, 384 bytes. Two stay inline and the rest are one lazy block, so a leaf (measured under one
+  or two constraints) never allocates it while the container that cycles ten constraints still gets
+  the 16-slot cache the earlier patch bought.
+- `TextMeasureCache` stored each key twice (list node and map key) and copied the text on every
+  lookup, hit or miss. The index now holds iterators into the entry list and is searched with a view.
+- Result: heap peak of the 12k-node scene 76.1 to 67.0 MB (the first half of the pass is 3.4c), the
+  steady one-text frame 0.94 to 0.92 ms (unchanged within noise), cold first frame about 90 ms.
+
+Not done: the scene `Node` stays at 320 bytes. Its budget is exact and every field was already
+packed by earlier passes (`sizeof_node`), so a smaller node needs a field moved behind a lazy block,
+which no profile has asked for. The cold first frame is now 66 ms of Yoga (`StyleLength::points`,
+`getLength` and `unpackInlineInteger` are 35 percent of it): that is the next target, ahead of
+paint.
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
@@ -297,7 +330,7 @@ Filed as issues, each with the data above:
 |---|---|---|
 | [#1258](https://github.com/thnak/Tessera/issues/1258) | V1-M3 | Mostly answered by the matched-style memo (3.4g): cold style 31.5 to 18.9 ms. The remaining profile is flat; an id-indexed cascade is optional now. |
 | [#1259](https://github.com/thnak/Tessera/issues/1259) | V1-M3 | Incremental layout apply: the steady one-text frame still rebuilds, copies and re-applies the box list of all 12 000 nodes (`collect_retained_boxes`, `boxes_follow_tree`, `apply_node`) and Yoga re-walks descendants (`layoutAbsoluteDescendants`). |
-| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Caching parsed fields per shared style, and keeping shaped runs across repaints, are still open. |
+| [#1260](https://github.com/thnak/Tessera/issues/1260) | V1-M3 | Paint reads style by name per node per frame; the radius, border and matrix costs are trimmed (3.4g), the by-name reads that remain are ~15 percent of an unculled paint. Parsed fields are now cached per shared style (3.4h: unculled paint 76 to 30 ms); keeping shaped runs across repaints is still open. |
 | [#1261](https://github.com/thnak/Tessera/issues/1261) | V1-M5 | `resolve_variables` erases one vector entry at a time (quadratic on 20 000 custom properties; 3 s of the suite). Batch the erase. |
 | [#1142](https://github.com/thnak/Tessera/issues/1142) | V1-M3 | The CPU half is fixed here (see 3.1); the pacer refresh-source question (hello p50 17.4 ms on a 180 Hz display) is separate and still open. |
 

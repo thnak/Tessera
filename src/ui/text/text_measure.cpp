@@ -217,10 +217,9 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
 // thousands of nodes share a handful of styles (the interner), so the 15 lookups and the feature
 // intern happen once per distinct style instead of once per node per read.
 TextStyle text_style_from(const style::ComputedStyle& computed) {
-    return computed.derived<TextStyle>(style::ComputedStyle::DerivedSlot::TextStyle,
-                                       [](const style::ComputedStyle& style) {
-                                           return parse_text_style(style);
-                                       });
+    return computed.derived<TextStyle>(
+        style::ComputedStyle::DerivedSlot::TextStyle,
+        [](const style::ComputedStyle& style) { return parse_text_style(style); });
 }
 
 StubTextMeasurer::StubTextMeasurer(std::shared_ptr<const FontMetricsProvider> metrics_provider)

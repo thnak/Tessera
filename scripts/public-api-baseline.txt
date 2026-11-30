@@ -3279,6 +3279,9 @@ function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::detach_behav
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::dispatch_behavior_accelerator_of
 function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::refresh_behaviors_of
 
+header include/tessera/ui/scene/boxed_optional.hpp
+class include/tessera/ui/scene/boxed_optional.hpp tessera::ui::BoxedOptional
+
 header include/tessera/ui/scene/click_synthesis.hpp
 class include/tessera/ui/scene/click_synthesis.hpp tessera::ui::ClickSynthesizer
 
