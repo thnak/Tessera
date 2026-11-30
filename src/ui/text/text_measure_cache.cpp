@@ -3,13 +3,14 @@
 #include "tessera/ui/text/text_cache_key.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <list>
 #include <stdexcept>
 #include <string>
 #include <string_view>
-#include <unordered_set>
 #include <utility>
+#include <vector>
 
 namespace tessera::ui::text {
 namespace {
@@ -23,6 +24,7 @@ struct KeyView {
 };
 
 struct Entry {
+    std::size_t hash = 0;
     std::string text;
     TextStyle style;
     TextConstraints constraints;
@@ -34,40 +36,97 @@ bool same_key(const Entry& entry, const KeyView& key) {
            same_text_constraints(entry.constraints, *key.constraints);
 }
 
-std::size_t hash_key(const KeyView& key) {
-    return hash_text_request(key.text, *key.style, *key.constraints);
-}
-
-KeyView view_of(const Entry& entry) {
-    return KeyView{entry.text, &entry.style, &entry.constraints};
-}
-
 using EntryList = std::list<Entry>;
 
-// The index holds iterators into the list and nothing else: the entry owns its key, so a cached
-// measurement costs one list node plus one hash node instead of two copies of the key (a 100 000
-// entry cache was about 275 bytes per entry, and every lookup, hit or miss, copied the text).
-struct IndexHash {
-    using is_transparent = void;
-    std::size_t operator()(const EntryList::iterator& it) const {
-        return hash_key(view_of(*it));
-    }
-    std::size_t operator()(const KeyView& key) const {
-        return hash_key(key);
-    }
-};
+// The index is a flat open-addressed table of (hash, list iterator): a lookup touches one bucket
+// array slot and, on a matching hash, the entry itself. The std::unordered_set it replaces chased
+// bucket -> hash node -> iterator -> entry (three dependent loads) and divided by a prime bucket
+// count; at 12 000 text leaves that pointer chase was most of this function. The entry still owns
+// its key and the list still carries the exact LRU order.
+class FlatIndex {
+public:
+    FlatIndex()
+        : slots_(kMinCapacity) {}
 
-struct IndexEqual {
-    using is_transparent = void;
-    bool operator()(const EntryList::iterator& a, const EntryList::iterator& b) const {
-        return a == b;
+    [[nodiscard]] EntryList::iterator find(const KeyView& key, std::size_t hash) const {
+        const std::size_t mask = slots_.size() - 1;
+        for (std::size_t at = hash & mask;; at = (at + 1) & mask) {
+            const Slot& slot = slots_[at];
+            if (!slot.used()) {
+                return EntryList::iterator{};
+            }
+            if (slot.hash == hash && same_key(*slot.entry, key)) {
+                return slot.entry;
+            }
+        }
     }
-    bool operator()(const EntryList::iterator& a, const KeyView& key) const {
-        return same_key(*a, key);
+
+    void insert(EntryList::iterator entry, std::size_t hash) {
+        if ((count_ + 1) * 2 > slots_.size()) {
+            grow();
+        }
+        place(Slot{hash, entry});
+        ++count_;
     }
-    bool operator()(const KeyView& key, const EntryList::iterator& a) const {
-        return same_key(*a, key);
+
+    void erase(EntryList::iterator entry, std::size_t hash) {
+        const std::size_t mask = slots_.size() - 1;
+        std::size_t hole = hash & mask;
+        while (slots_[hole].entry != entry) {
+            hole = (hole + 1) & mask;
+        }
+        // Backward-shift deletion: pull later members of the probe run into the hole so no
+        // tombstones are needed.
+        for (std::size_t next = (hole + 1) & mask; slots_[next].used(); next = (next + 1) & mask) {
+            const std::size_t home = slots_[next].hash & mask;
+            const bool movable =
+                hole <= next ? (home <= hole || home > next) : (home <= hole && home > next);
+            if (movable) {
+                slots_[hole] = slots_[next];
+                hole = next;
+            }
+        }
+        slots_[hole] = Slot{};
+        --count_;
     }
+
+    void clear() {
+        std::fill(slots_.begin(), slots_.end(), Slot{});
+        count_ = 0;
+    }
+
+private:
+    static constexpr std::size_t kMinCapacity = 16;
+
+    struct Slot {
+        std::size_t hash = 0;
+        EntryList::iterator entry{};
+        [[nodiscard]] bool used() const {
+            return entry != EntryList::iterator{};
+        }
+    };
+
+    void place(Slot slot) {
+        const std::size_t mask = slots_.size() - 1;
+        std::size_t at = slot.hash & mask;
+        while (slots_[at].used()) {
+            at = (at + 1) & mask;
+        }
+        slots_[at] = slot;
+    }
+
+    void grow() {
+        std::vector<Slot> old(slots_.size() * 2);
+        old.swap(slots_);
+        for (const Slot& slot : old) {
+            if (slot.used()) {
+                place(slot);
+            }
+        }
+    }
+
+    std::vector<Slot> slots_;
+    std::size_t count_ = 0;
 };
 
 } // namespace
@@ -80,7 +139,7 @@ struct TextMeasureCache::Impl {
     std::shared_ptr<const TextMeasurer> measurer;
     std::size_t capacity = 0;
     EntryList entries;
-    std::unordered_set<EntryList::iterator, IndexHash, IndexEqual> index;
+    FlatIndex index;
     Stats stats;
     std::uint64_t generation = 0;
 };
@@ -103,9 +162,9 @@ TextMeasureCache& TextMeasureCache::operator=(TextMeasureCache&&) noexcept = def
 TextMetrics TextMeasureCache::measure(std::string_view text, const TextStyle& style,
                                       const TextConstraints& constraints) {
     const KeyView key{text, &style, &constraints};
-    const auto found = impl_->index.find(key);
-    if (found != impl_->index.end()) {
-        const EntryList::iterator entry = *found;
+    const std::size_t hash = hash_text_request(text, style, constraints);
+    const EntryList::iterator entry = impl_->index.find(key, hash);
+    if (entry != EntryList::iterator{}) {
         impl_->entries.splice(impl_->entries.begin(), impl_->entries, entry);
         ++impl_->stats.hits;
         return entry->metrics;
@@ -114,12 +173,12 @@ TextMetrics TextMeasureCache::measure(std::string_view text, const TextStyle& st
     ++impl_->stats.misses;
     const TextMetrics metrics = impl_->measurer->measure(text, style, constraints);
 
-    impl_->entries.push_front(Entry{std::string(text), style, constraints, metrics});
-    impl_->index.insert(impl_->entries.begin());
+    impl_->entries.push_front(Entry{hash, std::string(text), style, constraints, metrics});
+    impl_->index.insert(impl_->entries.begin(), hash);
 
     if (impl_->entries.size() > impl_->capacity) {
         auto last = std::prev(impl_->entries.end());
-        impl_->index.erase(last);
+        impl_->index.erase(last, last->hash);
         impl_->entries.erase(last);
         ++impl_->stats.evictions;
     }
@@ -131,7 +190,7 @@ std::size_t TextMeasureCache::invalidate(std::string_view text) {
     std::size_t removed = 0;
     for (auto it = impl_->entries.begin(); it != impl_->entries.end();) {
         if (it->text == text) {
-            impl_->index.erase(it);
+            impl_->index.erase(it, it->hash);
             it = impl_->entries.erase(it);
             ++removed;
         } else {

@@ -503,6 +503,28 @@ rotation, scale and scrolled ancestors.
 | stage profile x5, cycles | 3.65 G | 3.51 G |
 | cold paint pass | 5.07 ms | 2.25 ms |
 
+
+### 3.4n Text measure cache index and allocations (2026-11-30, #1258)
+
+`TextMeasureCache::measure` was 3.2 percent of the stage profile, and the annotation showed pointer chasing
+and prime-modulus divides, not hashing: the index was a `std::unordered_set` of list iterators, so a hit
+walked bucket, hash node, iterator, entry. It is now a flat open-addressed table of (hash, iterator) with
+power-of-two masking and backward-shift deletion; the entries and the exact LRU order stay in the list.
+`text_measure_cache` gained a 20 000-step run against a reference LRU (hits, sizes, evictions and
+invalidations all agree).
+
+| Linux GCC | 3.4m | 3.4n |
+|---|---|---|
+| stage profile x5, cycles | 3.51 G | 3.42 G |
+| cold layout | 41.1 ms | 39.2 ms |
+| steady one-text frame | 0.143 ms | 0.143 ms (it measures nothing: retained layout) |
+
+`malloc`/`cfree` (3 to 4 percent of the stage profile) are not a steady-frame cost: a `perf record` of the
+steady loop has 44 allocator samples in about 6 000 (under 1 percent; `calculateLayoutInternal` 11,
+`calculateLayoutImpl` 7, `paint_text_lines` 5). In the stage profile they are the cold frame building 12 000
+nodes, caches and cache entries, plus teardown, which is the structure itself and not waste. Nothing to
+change there.
+
 ## 4. Remaining opportunities
 
 Filed as issues, each with the data above:

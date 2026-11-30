@@ -2,10 +2,14 @@
 
 #include "tessera/ui/text/text_measure_cache.hpp"
 
+#include <algorithm>
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
+#include <list>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 
 namespace {
@@ -137,6 +141,49 @@ int main() {
     }
     if (!expect(threw, "null measurer rejected")) {
         return 10;
+    }
+
+    // The flat index against a reference LRU: the same hits and misses over many keys, with
+    // evictions (probe runs shift on every erase) and invalidations mixed in.
+    {
+        constexpr std::size_t kCapacity = 37;
+        TextMeasureCache stress(std::make_shared<CountingMeasurer>(), kCapacity);
+        std::list<int> model; // most recent first
+        std::uint32_t state = 12345;
+        for (int step = 0; step < 20000; ++step) {
+            state = state * 1664525u + 1013904223u;
+            const int id = static_cast<int>((state >> 8) % 120);
+            const std::string text = "key-" + std::to_string(id);
+            if (step % 97 == 0) {
+                const std::size_t removed = stress.invalidate(text);
+                const auto at = std::find(model.begin(), model.end(), id);
+                const bool had = at != model.end();
+                if (had) {
+                    model.erase(at);
+                }
+                if (!expect(removed == (had ? 1u : 0u), "stress invalidate count")) {
+                    return 11;
+                }
+                continue;
+            }
+            const std::size_t hits = stress.stats().hits;
+            const TextMetrics metrics = stress.measure(text, style, constraints);
+            const auto at = std::find(model.begin(), model.end(), id);
+            const bool expected_hit = at != model.end();
+            if (expected_hit) {
+                model.erase(at);
+            }
+            model.push_front(id);
+            if (model.size() > kCapacity) {
+                model.pop_back();
+            }
+            if (!expect((stress.stats().hits == hits + 1) == expected_hit, "stress hit/miss") ||
+                !expect(metrics.width == static_cast<float>(text.size()) * 8.0f,
+                        "stress metrics") ||
+                !expect(stress.size() == model.size(), "stress size")) {
+                return 12;
+            }
+        }
     }
 
     std::cout << "text_measure_cache: ok\n";
