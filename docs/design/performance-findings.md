@@ -216,6 +216,23 @@ pass with `layout_cold` and requires the hits.
 | peak RSS (`--profile 20`) | 104 MB | 51 MB | 51 MB |
 | one-text-change frame (`--profile` mean) | 1.74 ms | 1.01 ms | 1.02 ms |
 
+### 3.4f Windows check of the same changes
+
+Same PC (Ryzen 9 9600X, MSVC 14.52, Release, `ninja-msvc-rel`), `main` at dd26b9ff against this branch,
+three alternating runs of the budget file, medians:
+
+| Metric (W, 12 000 nodes) | `main` | branch |
+|---|---|---|
+| first style + layout | 485 ms | 138 ms |
+| layout + paint, one text | 7.1 ms | 5.1 ms |
+| layout + paint, one size | 4.4 ms | 2.5 ms |
+
+The MSVC build is warnings-as-errors clean and `style_interner`, `style_hot_path`, `cascade`,
+`layout_signature`, `layout_retained`, `layout_style_template` and `layout_absolute_cache` pass. The
+absolute numbers differ from the table in 3.5 (another day, another load); only the pairs above ran
+back to back. `--stage-profile` shows the text-edit frame is now split between layout (2.0 ms) and the
+paint pass (2.2 ms on W, 1.3 ms on L), where per-node style reads by name are the cost (#1260).
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
