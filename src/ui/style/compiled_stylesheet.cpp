@@ -189,6 +189,7 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
     if (&sheet == this) {
         return; // a sheet merged into itself would read its own reallocated rule vector
     }
+    memo_.clear(); // rule indices and the cascade order both change
 
     // `tessera-ui` itself: the layer unlayered library rules land in and the parent of the
     // library's own named layers. It is created before any of them, so it always sorts below them.
@@ -327,8 +328,27 @@ CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,
 
 ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedStyle* parent,
                                           const ContainerSizeSource* containers) const {
-    return interner_->intern(
-        registry_.compute_with_initial(parent, cascade(node, containers), environment_.get()));
+    // The result depends only on the parent style, the matched rules (with their specificity) and
+    // the environment, so equal inputs share one resolve.
+    const std::vector<MatchedRule> matched = matched_rules(node, containers);
+    memo_items_.clear();
+    for (const MatchedRule& match : matched) {
+        memo_items_.push_back(
+            {static_cast<std::uint32_t>(match.rule - rules_.data()), match.specificity});
+    }
+    if (const ComputedStyle* hit = memo_.find(parent, memo_items_)) {
+        return *hit;
+    }
+    CascadeTable table;
+    for (const MatchedRule& match : matched) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    ComputedStyle result =
+        interner_->intern(registry_.compute_with_initial(parent, table, environment_.get()));
+    memo_.store(parent, memo_items_, result);
+    return result;
 }
 
 CompiledStyleSheet compile_stylesheet(std::string_view source, Origin origin,

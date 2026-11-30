@@ -1591,6 +1591,14 @@ target_link_libraries(style_interner_tests PRIVATE tessera_style)
 
 add_test(NAME style_interner COMMAND style_interner_tests)
 
+# Nodes that match the same rules under the same parent share one resolve (3.4g).
+add_executable(style_matched_memo_tests
+    style_matched_memo_tests.cpp)
+
+target_link_libraries(style_matched_memo_tests PRIVATE tessera_style)
+
+add_test(NAME style_matched_memo COMMAND style_matched_memo_tests)
+
 add_executable(style_var_tests
     style_var_tests.cpp)
 

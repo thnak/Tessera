@@ -3730,6 +3730,9 @@ function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_size
 function include/tessera/ui/style/mask_layers.hpp tessera::ui::style::parse_mask_size_list
 
+header include/tessera/ui/style/matched_style_memo.hpp
+class include/tessera/ui/style/matched_style_memo.hpp tessera::ui::style::MatchedStyleMemo
+
 header include/tessera/ui/style/media_query.hpp
 struct include/tessera/ui/style/media_query.hpp tessera::ui::style::MediaCondition
 struct include/tessera/ui/style/media_query.hpp tessera::ui::style::MediaContext

@@ -13,6 +13,7 @@ add_library(tessera_style STATIC
     filter_value.cpp
     cascade.cpp
     style_interner.cpp
+    matched_style_memo.cpp
     inherited_property.cpp
     # The effective-style view of a computed style: the delta merged with the shared defaults, as a
     # two-range merge that allocates nothing (issue #735, slice F).
