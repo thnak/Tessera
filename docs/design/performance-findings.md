@@ -177,6 +177,23 @@ sweeps expired entries when it doubles. Sharing also lets the per-storage caches
 
 `style_interner` pins sharing, copy-on-write, the in-place-mutation case and the sweep.
 
+### 3.4d Inheriting from the parent's delta (2026-11-30)
+
+A cold-frame sample (`tessera_benchmark` with the budget file, resolve-styles stacks) put a quarter of the
+style pass in `ComputedStyle::Properties::const_iterator::advance()` (the merged delta-and-defaults view,
+a string compare per step) and `is_inherited_property`: `compute_style` copied every inherited entry of
+the parent's *effective* style (about 100 entries walked, a dozen kept) into the child, defaults included.
+A property the parent left at its default is not in its delta, and the child, computed against the same
+defaults, starts at that same default, so `compute_style` now walks `parent->delta()` only. The effective
+style is unchanged (`style_hot_path` compares every effective parent property with the child's) and each
+node's delta no longer carries the inherited defaults.
+
+| Metric (L, 12 000 nodes, median of 7) | Before 3.4c | After 3.4c | After 3.4d |
+|---|---|---|---|
+| first style + layout | 363 ms | 281 ms | 181 ms |
+| layout + paint, one text | 3.41 ms | 2.60 ms | 2.49 ms |
+| layout + paint, one size | 1.83 ms | 1.66 ms | 1.48 ms |
+
 ### 3.5 Results
 
 `tessera_benchmark` budget run (12 000 nodes, null RHI, text stub, median of 7 runs after 2 warm-up):
