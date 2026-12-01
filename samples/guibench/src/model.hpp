@@ -2,8 +2,8 @@
 //
 // The data of the gui-bench "app" scenario (https://github.com/zortax/gui-bench, the Overview and
 // Messages pages), ported one to one from the reference spec so every framework shows the same
-// numbers: the nine nav items, the four metric cards, the chart series, the orders, the messages and
-// the live values. Pure C++ with no UI types, so the functions are testable and deterministic.
+// numbers: the nine nav items, the four metric cards, the chart series, the orders, the messages
+// and the live values. Pure C++ with no UI types, so the functions are testable and deterministic.
 #pragma once
 
 #include <array>

@@ -8,7 +8,7 @@
 namespace guibench {
 
 class OrderLine final : public gen::OrderLineBase<OrderLine> {
-private:
+  private:
     friend struct gen::OrderLineBase<OrderLine>;
 };
 

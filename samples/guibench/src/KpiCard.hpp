@@ -8,7 +8,7 @@
 namespace guibench {
 
 class KpiCard final : public gen::KpiCardBase<KpiCard> {
-private:
+  private:
     friend struct gen::KpiCardBase<KpiCard>;
 };
 

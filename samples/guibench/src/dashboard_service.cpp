@@ -29,9 +29,9 @@ const char* status_tone(Status status) {
 DashboardService::DashboardService(tessera::ui::UpdateScheduler& scheduler, std::size_t rows)
     : rows_count_(rows), nav_(scheduler, {}),
       kpi_{{{scheduler, {}}, {scheduler, {}}, {scheduler, {}}, {scheduler, {}}}},
-      spark_{{{scheduler, {}}, {scheduler, {}}, {scheduler, {}}, {scheduler, {}}}}, bars_(scheduler, {}),
-      segments_(scheduler, {}), statuses_(scheduler, {}), orders_(scheduler, {}),
-      messages_(scheduler, {}), info_(scheduler, {}) {
+      spark_{{{scheduler, {}}, {scheduler, {}}, {scheduler, {}}, {scheduler, {}}}},
+      bars_(scheduler, {}), segments_(scheduler, {}), statuses_(scheduler, {}),
+      orders_(scheduler, {}), messages_(scheduler, {}), info_(scheduler, {}) {
     for (std::size_t k = 0; k < kKpiCount; ++k) {
         std::vector<SparkBar> spark;
         for (std::size_t i = 0; i < kSparkBars; ++i) {
@@ -42,8 +42,8 @@ DashboardService::DashboardService(tessera::ui::UpdateScheduler& scheduler, std:
     std::vector<MessageItem> feed;
     for (std::size_t i = 0; i < rows_count_; ++i) {
         const Message m = message(i);
-        feed.push_back(
-            MessageItem{static_cast<int>(i), m.author, m.initials, avatar_class(m.avatar), m.time, m.body});
+        feed.push_back(MessageItem{static_cast<int>(i), m.author, m.initials,
+                                   avatar_class(m.avatar), m.time, m.body});
     }
     messages_.set(std::move(feed));
     publish_nav();
@@ -65,16 +65,16 @@ void DashboardService::publish_nav() {
 
 void DashboardService::publish_kpis() {
     for (std::size_t k = 0; k < kKpiCount; ++k) {
-        kpi_[k].set(KpiItem{static_cast<int>(k), kKpis[k].label, kpi_value(k, tick_), kKpis[k].delta,
-                            kKpis[k].up ? "up" : "down"});
+        kpi_[k].set(KpiItem{static_cast<int>(k), kKpis[k].label, kpi_value(k, tick_),
+                            kKpis[k].delta, kKpis[k].up ? "up" : "down"});
     }
 }
 
 void DashboardService::publish_chart() {
     std::vector<ChartBar> bars;
     for (std::size_t i = 0; i < kChartBars; ++i) {
-        bars.push_back(ChartBar{static_cast<int>(i), bar_height(segment_, i),
-                                previous_height(segment_, i)});
+        bars.push_back(
+            ChartBar{static_cast<int>(i), bar_height(segment_, i), previous_height(segment_, i)});
     }
     bars_.set(std::move(bars));
     std::vector<Segment> segments;
@@ -108,17 +108,18 @@ void DashboardService::publish_orders() {
     }
     if (sorted_) {
         // Largest amount first; equal amounts keep the order of the data.
-        std::stable_sort(sequence.begin(), sequence.end(),
-                         [&](std::size_t a, std::size_t b) { return data[a].cents > data[b].cents; });
+        std::stable_sort(sequence.begin(), sequence.end(), [&](std::size_t a, std::size_t b) {
+            return data[a].cents > data[b].cents;
+        });
     }
     std::vector<OrderRow> rows;
     rows.reserve(sequence.size());
     for (const std::size_t s : sequence) {
         const Order& o = data[s];
         rows.push_back(OrderRow{static_cast<int>(indices[s]), "#" + std::to_string(o.number),
-                                o.customer, o.initials, avatar_class(o.avatar), status_tone(o.status),
-                                status_label(o.status), static_cast<float>(o.progress) * 1.2F,
-                                amount_text(o)});
+                                o.customer, o.initials, avatar_class(o.avatar),
+                                status_tone(o.status), status_label(o.status),
+                                static_cast<float>(o.progress) * 1.2F, amount_text(o)});
     }
     orders_.set(std::move(rows));
 }
@@ -126,7 +127,7 @@ void DashboardService::publish_orders() {
 void DashboardService::publish_info() {
     Info info;
     info.page = active_nav_ == 0 ? 0 : active_nav_ == kBadgeItem ? 1 : 2;
-    info.title = kNavItems[active_nav_];
+    info.title = "Overview"; // the reference's PAGE_TITLE stays on every page
     info.search = search_;
     info.compare = compare_;
     info.live = live_;

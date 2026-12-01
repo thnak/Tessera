@@ -1,0 +1,286 @@
+/* SPDX-License-Identifier: MIT */
+
+/* guibench: the orders table, the messages feed and the empty page. Measures are the reference spec's, in px. */
+
+/* --- orders -------------------------------------------------------------------------------- */
+
+.table {
+  flex-shrink: 0;
+}
+
+.thead {
+  position: relative;
+  box-sizing: border-box;
+  height: 44px;
+  border-top-left-radius: 12px;
+  border-top-right-radius: 12px;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: #e5e7eb;
+  background-color: #f9fafb;
+}
+
+.th,
+.th-amount-text {
+  line-height: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.th {
+  position: absolute;
+  top: 13px;
+}
+
+.th-order {
+  left: 24px;
+}
+
+.th-customer {
+  left: 140px;
+}
+
+.th-status {
+  left: 440px;
+}
+
+.th-progress {
+  left: 600px;
+}
+
+.th-amount {
+  position: absolute;
+  left: 848px;
+  top: 0px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  width: 120px;
+  height: 43px;
+  cursor: pointer;
+}
+
+.th-sorted .th-amount-text {
+  color: #4f46e5;
+}
+
+.orow {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  height: 52px;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: #f3f4f6;
+}
+
+.orow:hover {
+  background-color: #eef2ff;
+}
+
+.c-order {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 140px;
+  padding-left: 24px;
+}
+
+.num,
+.name,
+.amount {
+  line-height: 20px;
+  font-size: 14px;
+}
+
+.num {
+  color: #6b7280;
+}
+
+.amount {
+  font-weight: 600;
+}
+
+.c-customer {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  width: 300px;
+}
+
+.avatar,
+.msg-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-right: 12px;
+  border-radius: 14px;
+}
+
+.avatar-text {
+  line-height: 14px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.c-status {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  width: 160px;
+}
+
+.pill {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0px 10px;
+  border-radius: 11px;
+}
+
+.st-paid {
+  background-color: #dcfce7;
+}
+
+.st-paid .pill-text {
+  color: #166534;
+}
+
+.st-refunded {
+  background-color: #fee2e2;
+}
+
+.st-refunded .pill-text {
+  color: #991b1b;
+}
+
+.st-shipped {
+  background-color: #dbeafe;
+}
+
+.st-shipped .pill-text {
+  color: #1e40af;
+}
+
+.st-pending {
+  background-color: #fef3c7;
+}
+
+.st-pending .pill-text {
+  color: #92400e;
+}
+
+.c-progress {
+  flex-shrink: 0;
+  width: 248px;
+}
+
+.track {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: #e5e7eb;
+}
+
+.fill {
+  height: 6px;
+  border-radius: 3px;
+  background-color: #4f46e5;
+}
+
+.c-amount {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-end;
+  flex-shrink: 0;
+  width: 120px;
+}
+
+.av0 { background-color: #f87171; }
+.av1 { background-color: #fb923c; }
+.av2 { background-color: #fbbf24; }
+.av3 { background-color: #34d399; }
+.av4 { background-color: #22d3ee; }
+.av5 { background-color: #60a5fa; }
+.av6 { background-color: #a78bfa; }
+.av7 { background-color: #f472b6; }
+
+/* --- messages and the empty page ----------------------------------------------------------- */
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 12px;
+}
+
+.message {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 16px 20px;
+}
+
+.msg-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+}
+
+.msg-initials {
+  line-height: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.msg-body {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
+}
+
+.msg-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+}
+
+.msg-author {
+  line-height: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.msg-time {
+  line-height: 20px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.msg-text {
+  line-height: 20px;
+  font-size: 14px;
+}
+
+.empty {
+  align-self: center;
+  margin-top: 48px;
+  line-height: 20px;
+  font-size: 14px;
+  color: #6b7280;
+}

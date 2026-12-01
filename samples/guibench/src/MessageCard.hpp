@@ -8,7 +8,7 @@
 namespace guibench {
 
 class MessageCard final : public gen::MessageCardBase<MessageCard> {
-private:
+  private:
     friend struct gen::MessageCardBase<MessageCard>;
 };
 

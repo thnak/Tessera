@@ -2,6 +2,4 @@
 
 #include "KpiCard.hpp"
 
-namespace guibench {
-
-} // namespace guibench
+namespace guibench {} // namespace guibench

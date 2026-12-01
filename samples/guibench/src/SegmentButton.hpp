@@ -8,7 +8,7 @@
 namespace guibench {
 
 class SegmentButton final : public gen::SegmentButtonBase<SegmentButton> {
-private:
+  private:
     friend struct gen::SegmentButtonBase<SegmentButton>;
 };
 

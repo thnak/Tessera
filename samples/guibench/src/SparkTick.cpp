@@ -2,6 +2,4 @@
 
 #include "SparkTick.hpp"
 
-namespace guibench {
-
-} // namespace guibench
+namespace guibench {} // namespace guibench

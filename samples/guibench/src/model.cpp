@@ -10,13 +10,12 @@
 namespace guibench {
 namespace {
 
-constexpr std::array<const char*, 16> kFirstNames = {"Olivia", "Liam",   "Emma",  "Noah",
-                                                     "Ava",    "Elias",  "Mia",   "Lucas",
-                                                     "Sofia",  "Mateo",  "Clara", "Jonas",
-                                                     "Lea",    "Felix",  "Hanna", "Theo"};
+constexpr std::array<const char*, 16> kFirstNames = {
+    "Olivia", "Liam",  "Emma",  "Noah",  "Ava", "Elias", "Mia",   "Lucas",
+    "Sofia",  "Mateo", "Clara", "Jonas", "Lea", "Felix", "Hanna", "Theo"};
 constexpr std::array<const char*, 13> kLastNames = {
-    "Schmidt", "Garcia", "Nguyen", "Okafor", "Rossi",  "Kowalski", "Silva",
-    "Tanaka",  "Dubois", "Moreau", "Larsen", "Novak",  "Petrov"};
+    "Schmidt", "Garcia", "Nguyen", "Okafor", "Rossi", "Kowalski", "Silva",
+    "Tanaka",  "Dubois", "Moreau", "Larsen", "Novak", "Petrov"};
 constexpr std::size_t kAvatarColors = 8;
 
 constexpr std::array<const char*, 12> kSentences = {
@@ -26,11 +25,13 @@ constexpr std::array<const char*, 12> kSentences = {
     "Refunds are up a little this week, mostly from one campaign that ran with the wrong price.",
     "Thanks, that works for me.",
     "I moved the review to Thursday so that everyone from the warehouse team can join us.",
-    "The new dashboard loads much faster on the old laptops, which the support team noticed at once.",
+    "The new dashboard loads much faster on the old laptops, which the support team noticed at "
+    "once.",
     "Please confirm the address.",
     "Two orders are still waiting for the customs papers and should go out early next week.",
     "Let me know if anything is missing.",
-    "Conversion went down after the redesign of the checkout, so we are testing the old layout again.",
+    "Conversion went down after the redesign of the checkout, so we are testing the old layout "
+    "again.",
     "Great work on the launch!",
 };
 
@@ -54,8 +55,7 @@ const std::array<const char*, kNavCount> kNavItems = {"Overview", "Orders",    "
 const std::array<const char*, kSegmentCount> kSegments = {"Day", "Week", "Month"};
 
 const std::array<Kpi, kKpiCount> kKpis = {{
-    {"Total revenue", "$84,254", "+12.4%", true,
-     {14, 18, 16, 22, 20, 26, 24, 30, 28, 34, 38, 44}},
+    {"Total revenue", "$84,254", "+12.4%", true, {14, 18, 16, 22, 20, 26, 24, 30, 28, 34, 38, 44}},
     {"Active users", "2,431", "+4.1%", true, {20, 22, 18, 24, 26, 22, 28, 30, 26, 32, 30, 34}},
     {"Conversion", "3.28%", "-0.6%", false, {36, 34, 38, 30, 32, 28, 30, 24, 26, 22, 20, 18}},
     {"Avg. order", "$94.12", "+1.9%", true, {24, 26, 22, 28, 24, 30, 28, 26, 32, 30, 34, 32}},
@@ -155,11 +155,9 @@ Message message(std::size_t i) {
         }
         body += kSentences[(i * 5 + k * 7) % kSentences.size()];
     }
-    return Message{first + " " + last,
-                   first.substr(0, 1) + last.substr(0, 1),
+    return Message{first + " " + last, first.substr(0, 1) + last.substr(0, 1),
                    (i * 3) % kAvatarColors,
-                   two_digits(8 + (i / 6) % 10) + ":" + two_digits((i * 7) % 60),
-                   body};
+                   two_digits(8 + (i / 6) % 10) + ":" + two_digits((i * 7) % 60), body};
 }
 
 } // namespace guibench

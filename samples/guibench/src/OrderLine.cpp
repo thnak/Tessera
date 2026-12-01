@@ -2,6 +2,4 @@
 
 #include "OrderLine.hpp"
 
-namespace guibench {
-
-} // namespace guibench
+namespace guibench {} // namespace guibench

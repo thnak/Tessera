@@ -2,6 +2,4 @@
 
 #include "MessageCard.hpp"
 
-namespace guibench {
-
-} // namespace guibench
+namespace guibench {} // namespace guibench

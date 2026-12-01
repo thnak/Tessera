@@ -8,23 +8,31 @@
 //                                                  one windowless frame (lavapipe or any Vulkan)
 // State flags, applied through the same service calls a click makes: --nav I, --segment I,
 // --compare, --uncheck K (status row 0..3), --search TEXT, --sort, --live-ticks N, --menu.
-// Other flags: --width W --height H --font PATH.
+// Scripted input for checking the wiring (window mode, run before the frames): --click X,Y and
+// --hover X,Y (repeatable, in order) and --type TEXT (into the focused field), plus --shot FILE to
+// read the live window back (a synthetic --hover does not turn :hover on in this harness, see
+// IDIOMS.md); the state of the service is printed after them. Other flags: --width W --height H
+// --font PATH.
 
 #include "App.hpp"
 #include "dashboard_service.hpp"
+#include "guibench_vector_assets.hpp"
 
 #include "tessera/app/window.hpp"
 #include "tessera/appfw/service_context.hpp"
 #include "tessera/harness/image_compare.hpp"
 #include "tessera/runtime/steady_clock.hpp"
 #include "tessera/runtime/timer_queue.hpp"
+#include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/behavior_forward.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
 
+#include <array>
 #include <cstdlib>
+#include <cstring>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -41,7 +49,8 @@ constexpr double kLiveIntervalSeconds = 0.1; // the reference's LIVE_INTERVAL_MS
 constexpr const char* kFontRegular = "assets/fonts/IBMPlexSans-Regular.ttf";
 constexpr const char* kFontSemiBold = "assets/fonts/IBMPlexSans-SemiBold.ttf";
 constexpr const char* kFontBold = "assets/fonts/IBMPlexSans-Bold.ttf";
-constexpr const char* kLibrarySheets[] = {"button.css", "switch.css", "checkbox.css", "layout.css"};
+constexpr const char* kLibrarySheets[] = {"button.css", "switch.css", "checkbox.css", "icon.css",
+                                          "layout.css"};
 
 std::string read_text(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
@@ -56,8 +65,14 @@ std::string load_css() {
     for (const char* sheet : kLibrarySheets) {
         css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
     }
-    const std::string app = read_text("ui/app.css");
-    return app.empty() ? std::string() : css + app;
+    for (const char* sheet : {"ui/app.css", "ui/cards.css", "ui/table.css"}) {
+        const std::string part = read_text(sheet);
+        if (part.empty()) {
+            return {};
+        }
+        css += part + "\n";
+    }
+    return css;
 }
 
 bool configure_theme(tessera::app::AppHost& host) {
@@ -89,6 +104,17 @@ int main(int argc, char** argv) {
     bool menu = false;
     bool live = false;
     std::string search;
+    std::string type_text;
+    std::string shot_path;
+    std::vector<std::array<float, 3>> script; // x, y, 1 = click and 0 = hover
+    const auto point = [](const char* text, float kind) {
+        float x = 0.0F;
+        float y = 0.0F;
+        x = static_cast<float>(std::atof(text));
+        const char* comma = std::strchr(text, ',');
+        y = comma != nullptr ? static_cast<float>(std::atof(comma + 1)) : 0.0F;
+        return std::array<float, 3>{x, y, kind};
+    };
     for (int index = 1; index < argc; ++index) {
         const std::string arg(argv[index]);
         const bool value = index + 1 < argc;
@@ -114,6 +140,20 @@ int main(int argc, char** argv) {
             search = argv[++index];
         } else if (arg == "--live-ticks" && value) {
             live_ticks = std::atoi(argv[++index]);
+        } else if (arg == "--click" && value) {
+            script.push_back(point(argv[++index], 1.0F));
+        } else if (arg == "--shot" && value) {
+            shot_path = argv[++index];
+        } else if (arg == "--type" && value) {
+            type_text = argv[++index];
+        } else if (arg == "--scroll" && value) {
+            // X,Y,DY: a wheel step of DY px over (X, Y); the sign is the platform's wheel delta
+            auto step = point(argv[++index], 2.0F);
+            const char* second = std::strchr(std::strchr(argv[index], ',') + 1, ',');
+            step[2] = second != nullptr ? static_cast<float>(std::atof(second + 1)) : 0.0F;
+            script.push_back({step[0], step[1], -1000.0F - step[2]});
+        } else if (arg == "--hover" && value) {
+            script.push_back(point(argv[++index], 0.0F));
         } else if (arg == "--compare") {
             compare = true;
         } else if (arg == "--sort") {
@@ -125,7 +165,8 @@ int main(int argc, char** argv) {
         } else {
             std::cerr << "usage: guibench [--rows N] [--frames N] [--live] [--capture out.png] "
                          "[--nav I] [--segment I] [--compare] [--uncheck K] [--search TEXT] "
-                         "[--sort] [--live-ticks N] [--menu] [--width W] [--height H] "
+                         "[--sort] [--live-ticks N] [--menu] [--click X,Y] [--hover X,Y] [--width "
+                         "W] [--height H] "
                          "[--font PATH]\n";
             return arg == "--help" ? 0 : 2;
         }
@@ -159,7 +200,13 @@ int main(int argc, char** argv) {
     app.mount(services);
     app.update(); // a service-reading component renders for real only after mount
 
+    // The check mark of the Checkbox is a library Icon: a vector asset the generated bundle embeds.
+    const tessera::ui::assets::AssetBundle vector_bundle = guibench::gen::vector_assets::bundle();
     tessera::app::WindowOptions options;
+    options.vector_assets = &vector_bundle;
+    if (!shot_path.empty()) {
+        options.runtime.frame_target = tessera::FrameTargetMode::Always; // makes --shot possible
+    }
     options.title = "Acme Analytics";
     options.width = static_cast<std::uint32_t>(width);
     options.height = static_cast<std::uint32_t>(height);
@@ -212,6 +259,7 @@ int main(int argc, char** argv) {
         shot.font_path = font;
         shot.extra_font_paths = options.extra_font_paths;
         shot.scheduler = &scheduler;
+        shot.vector_assets = &vector_bundle;
         shot.configure_host = [](tessera::app::AppHost& host) { configure_theme(host); };
         const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot);
         if (!frame) {
@@ -262,11 +310,11 @@ int main(int argc, char** argv) {
             live_timer.reset();
         }
         if (on) {
-            live_timer = timers.schedule_periodic(
-                clock.now_seconds() + kLiveIntervalSeconds, kLiveIntervalSeconds, [&] {
-                    service.tick();
-                    group.loop().request_frame();
-                });
+            live_timer = timers.schedule_periodic(clock.now_seconds() + kLiveIntervalSeconds,
+                                                  kLiveIntervalSeconds, [&] {
+                                                      service.tick();
+                                                      group.loop().request_frame();
+                                                  });
         }
     });
     start_state();
@@ -286,8 +334,73 @@ int main(int argc, char** argv) {
     } binding{&app};
     tessera::ui::attach_behaviors_of(app, host.input_router());
     host.set_input_hook(&Binding::on_input, &binding);
+    if (!script.empty() || !type_text.empty()) {
+        const auto pointer = [&](tessera::ui::InputEventType type, float x, float y) {
+            tessera::ui::InputEvent event;
+            event.type = type;
+            event.x = x;
+            event.y = y;
+            event.pointer_id = 1;
+            event.pointer_kind = tessera::ui::PointerKind::Mouse;
+            event.button = type == tessera::ui::InputEventType::PointerMove
+                               ? tessera::ui::PointerButton::None
+                               : tessera::ui::PointerButton::Left;
+            event.is_primary = true;
+            host.post_input(event);
+            (void)host.run(2);
+        };
+        (void)host.run(2); // the first layout
+        for (const auto& step : script) {
+            pointer(tessera::ui::InputEventType::PointerMove, step[0], step[1]);
+            if (step[2] < -500.0F) {
+                tessera::ui::InputEvent wheel;
+                wheel.type = tessera::ui::InputEventType::Wheel;
+                wheel.x = step[0];
+                wheel.y = step[1];
+                wheel.dy = -1000.0F - step[2];
+                wheel.pointer_id = 1;
+                wheel.pointer_kind = tessera::ui::PointerKind::Mouse;
+                wheel.is_primary = true;
+                host.post_input(wheel);
+                (void)host.run(3);
+            } else if (step[2] > 0.5F) {
+                pointer(tessera::ui::InputEventType::PointerDown, step[0], step[1]);
+                pointer(tessera::ui::InputEventType::PointerUp, step[0], step[1]);
+            }
+        }
+        for (const char c : type_text) { // typed into the field the last --click focused
+            tessera::ui::InputEvent event;
+            event.type = tessera::ui::InputEventType::Text;
+            event.text_codepoint = static_cast<unsigned char>(c);
+            host.post_input(event);
+            (void)host.run(2);
+        }
+        const guibench::Info& info = service.info().get();
+        std::cout << "guibench: page=" << info.page << " compare=" << info.compare
+                  << " live=" << info.live << " menu=" << info.menu << " sorted=" << info.sorted
+                  << " shown=" << info.shown << " search='" << info.search << "'\n";
+    }
+    if (!shot_path.empty()) {
+        // The persistent frame target is the only readback of a live window (ADR-083).
+        (void)host.run(2);
+        const auto frame = host.capture_frame_target();
+        if (!frame) {
+            std::cout << "guibench: no frame target to read back\n";
+        } else {
+            tessera::harness::RgbaImage image;
+            image.width = frame->width;
+            image.height = frame->height;
+            image.rgba = frame->rgba;
+            const auto png = tessera::harness::encode_png(image);
+            std::ofstream out(shot_path, std::ios::binary | std::ios::trunc);
+            if (png) {
+                out.write(png->data(), static_cast<std::streamsize>(png->size()));
+            }
+        }
+    }
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(frames));
-    std::cout << "guibench: frames=" << stats.frames << " presented=" << stats.presented << "\n";
+    std::cout << "guibench: frames=" << stats.frames << " presented=" << stats.presented
+              << " live_ticks=" << service.ticks() << "\n";
     host.set_input_hook(nullptr);
     tessera::ui::detach_behaviors_of(app);
     group.loop().set_timer_queue(nullptr);

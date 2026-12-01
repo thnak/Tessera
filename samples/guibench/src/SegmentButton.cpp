@@ -2,6 +2,4 @@
 
 #include "SegmentButton.hpp"
 
-namespace guibench {
-
-} // namespace guibench
+namespace guibench {} // namespace guibench

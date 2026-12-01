@@ -90,7 +90,7 @@ export function App() {
             </View>
           )}
         </View>
-        <View className="content">
+        <Scroll className="content">
           {info.page === 0 && (
             <View className="kpis">
               <KpiCard label={kpi0.label} value={kpi0.value} delta={kpi0.delta} tone={kpi0.tone} spark={spark0} />
@@ -181,7 +181,7 @@ export function App() {
             </View>
           )}
           {info.page === 2 && <Text className="empty">Nothing here yet</Text>}
-        </View>
+        </Scroll>
       </View>
     </View>
   );

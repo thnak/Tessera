@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
 // The service of the guibench app (ui/services.json, `tessera.sample.guibench`). It owns the whole
-// state of the reference app: the active nav item, the chart segment, the compare toggle, the status
-// filters, the search text, the sort, the live switch with its tick counter and the export menu. The
-// TSX reads the observables below and calls the manifest methods; it holds no state of its own.
+// state of the reference app: the active nav item, the chart segment, the compare toggle, the
+// status filters, the search text, the sort, the live switch with its tick counter and the export
+// menu. The TSX reads the observables below and calls the manifest methods; it holds no state of
+// its own.
 //
 // Plain C++ over appfw observables: no window, no clock. The live timer is the host's: the service
 // only says whether live is on (`set_on_live`) and counts the ticks the host delivers (`tick`), so

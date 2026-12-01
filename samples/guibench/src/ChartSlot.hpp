@@ -8,7 +8,7 @@
 namespace guibench {
 
 class ChartSlot final : public gen::ChartSlotBase<ChartSlot> {
-private:
+  private:
     friend struct gen::ChartSlotBase<ChartSlot>;
 };
 

@@ -8,7 +8,7 @@
 namespace guibench {
 
 class NavRow final : public gen::NavRowBase<NavRow> {
-private:
+  private:
     friend struct gen::NavRowBase<NavRow>;
 };
 

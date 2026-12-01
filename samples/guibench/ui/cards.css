@@ -1,0 +1,321 @@
+/* SPDX-License-Identifier: MIT */
+
+/* guibench: the content scroller, the four metric cards, the revenue chart and the filter card. Measures are the reference spec's, in px. */
+
+/* --- content ------------------------------------------------------------------------------- */
+
+.content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
+  box-sizing: border-box;
+  padding: 24px;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.kpis {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  gap: 16px;
+  height: 112px;
+}
+
+.kpi {
+  position: relative;
+  flex-grow: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+  height: 112px;
+}
+
+.kpi-label {
+  position: absolute;
+  left: 20px;
+  top: 18px;
+  line-height: 18px;
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.kpi-value {
+  position: absolute;
+  left: 20px;
+  top: 40px;
+  line-height: 32px;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.kpi-delta {
+  position: absolute;
+  left: 20px;
+  top: 78px;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0px 8px;
+  border-radius: 11px;
+}
+
+.kpi-delta-text,
+.pill-text {
+  line-height: 16px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.up {
+  background-color: #dcfce7;
+}
+
+.up .kpi-delta-text {
+  color: #166534;
+}
+
+.down {
+  background-color: #fee2e2;
+}
+
+.down .kpi-delta-text {
+  color: #991b1b;
+}
+
+.spark {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  gap: 3px;
+  height: 44px;
+}
+
+.spark-bar {
+  flex-shrink: 0;
+  width: 6px;
+  border-radius: 2px;
+  background-color: #c7d2fe;
+}
+
+.row2 {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  gap: 16px;
+  height: 320px;
+}
+
+.chart {
+  position: relative;
+  flex-grow: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+}
+
+.filters {
+  position: relative;
+  flex-shrink: 0;
+  width: 336px;
+}
+
+.card-title {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  line-height: 24px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.segments {
+  position: absolute;
+  right: 20px;
+  top: 16px;
+  display: flex;
+  flex-direction: row;
+  box-sizing: border-box;
+  width: 196px;
+  height: 32px;
+  padding: 2px;
+  border-radius: 8px;
+  background-color: #f3f4f6;
+}
+
+.segment {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 28px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.segment-text {
+  line-height: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.segment-on {
+  background-color: #ffffff;
+  box-shadow: 0px 1px 3px rgba(17, 24, 39, 0.25);
+}
+
+.segment-on .segment-text {
+  color: #111827;
+}
+
+.plot {
+  position: absolute;
+  left: 20px;
+  top: 72px;
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  width: 600px;
+  height: 228px;
+}
+
+.grid {
+  position: absolute;
+  left: 0px;
+  width: 600px;
+  height: 1px;
+  background-color: #eef0f3;
+}
+
+.grid-1 {
+  top: 12px;
+}
+
+.grid-2 {
+  top: 66px;
+}
+
+.grid-3 {
+  top: 120px;
+}
+
+.grid-4 {
+  top: 174px;
+}
+
+.slot {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-end;
+  flex-shrink: 0;
+  width: 25px;
+  height: 228px;
+}
+
+.bar {
+  flex-shrink: 0;
+  width: 17px;
+  margin-left: 4px;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  background-color: #6366f1;
+}
+
+.bar-prev {
+  flex-shrink: 0;
+  width: 8px;
+  margin-left: 3px;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  background-color: #c7d2fe;
+}
+
+.bar-cur {
+  flex-shrink: 0;
+  width: 8px;
+  margin-left: 2px;
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
+  background-color: #6366f1;
+}
+
+/* --- filters ------------------------------------------------------------------------------- */
+
+.checks {
+  position: absolute;
+  left: 20px;
+  top: 56px;
+  display: flex;
+  flex-direction: column;
+  width: 296px;
+}
+
+.app .tchk {
+  height: 32px;
+  min-height: 32px;
+}
+
+.app .tchk-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  border-color: #d1d5db;
+}
+
+.app .tchk-on .tchk-box {
+  border-color: #4f46e5;
+  background-color: #4f46e5;
+}
+
+.app .tchk-label {
+  margin-inline-start: 10px;
+}
+
+/* The library check icon is 20 px; the reference box is 18 px with a 1 px border. */
+.app .tchk-mark .ticon {
+  width: 14px;
+  height: 14px;
+}
+
+.check-text {
+  line-height: 20px;
+  font-size: 14px;
+  color: #111827;
+}
+
+.compare-label {
+  position: absolute;
+  left: 20px;
+  top: 196px;
+  line-height: 28px;
+  font-size: 14px;
+}
+
+.compare {
+  position: absolute;
+  left: 276px;
+  top: 199px;
+}
+
+.reset {
+  position: absolute;
+  left: 104px;
+  top: 264px;
+}
+
+.apply {
+  position: absolute;
+  left: 216px;
+  top: 264px;
+}
+
+.reset .tbtn,
+.apply .tbtn {
+  box-sizing: border-box;
+  width: 100px;
+  height: 36px;
+}

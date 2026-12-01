@@ -2,6 +2,4 @@
 
 #include "NavRow.hpp"
 
-namespace guibench {
-
-} // namespace guibench
+namespace guibench {} // namespace guibench

@@ -8,7 +8,7 @@
 namespace guibench {
 
 class SparkTick final : public gen::SparkTickBase<SparkTick> {
-private:
+  private:
     friend struct gen::SparkTickBase<SparkTick>;
 };
 
