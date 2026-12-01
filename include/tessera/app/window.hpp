@@ -239,6 +239,9 @@ struct WindowFrameStats {
     // the target could not be allocated.
     std::uint32_t frame_target_frames = 0;
     std::uint32_t frame_target_fallbacks = 0;
+    // Of `frame_target_frames`, those that replayed only the damage plan's regions over the
+    // previous frame (LoadOp::Load) instead of redrawing the whole target (ADR-083 follow-up 2).
+    std::uint32_t frame_target_partial_frames = 0;
     // Adaptive present cap (docs/design/performance.md section 6, step 3): the cap the pacer is
     // currently applying (0 = uncapped), the present interval that cap derives (0 = present when
     // ready), and how many times a quality change moved the cap. The cap is applied through the
@@ -456,6 +459,12 @@ public:
     // The host the driver feeds; expose for tests and late root style changes. Reference is stable
     // for the WindowHost lifetime.
     [[nodiscard]] AppHost& host();
+
+    // Test and diagnostics seam (ADR-083): a blocking readback of the persistent frame target as
+    // painted by the last frame (`runtime.frameTarget`). It submits and waits on the GPU, so it is
+    // never called from a frame path. Nullopt without a frame target. Channel order is the
+    // swapchain format's (BGRA on most desktop surfaces).
+    [[nodiscard]] std::optional<CapturedFrame> capture_frame_target();
 
 #if defined(TESSERA_VULKAN_TEST_HOOKS)
     // Test seam, compiled only when the backend's fault-injection hooks are on: the live RHI

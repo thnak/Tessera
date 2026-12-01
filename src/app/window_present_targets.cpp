@@ -79,6 +79,7 @@ WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent
         }
         choice.desc = detail::target_desc(choice.target->extent(), swapchain->format(), clear_color,
                                           choice.target->sample_count());
+        frame_target.invalidate(); // this frame bypasses the target, so it falls behind
         return choice;
     }
 
@@ -100,7 +101,26 @@ WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent
             ++stats.frame_target_fallbacks;
         }
     }
+    if (!choice.composite) {
+        frame_target.invalidate();
+    }
     return choice;
+}
+
+std::optional<CapturedFrame> WindowHost::capture_frame_target() {
+    if (impl_ == nullptr || impl_->device == nullptr) {
+        return std::nullopt;
+    }
+    const rhi::RenderTarget* target = impl_->frame_target.get();
+    auto pixels = impl_->frame_target.read_back(*impl_->device);
+    if (target == nullptr || !pixels) {
+        return std::nullopt;
+    }
+    CapturedFrame frame;
+    frame.width = target->extent().width;
+    frame.height = target->extent().height;
+    frame.rgba = std::move(*pixels);
+    return frame;
 }
 
 } // namespace tessera::app

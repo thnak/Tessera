@@ -14,10 +14,13 @@
 
 #pragma once
 
+#include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace tessera::app::detail {
@@ -53,10 +56,53 @@ public:
 
     void release();
 
+    // --- partial redraw (follow-up 2) --------------------------------------------------------
+    // The target holds the previous presented frame only while every frame since its creation was
+    // painted into it. A frame that took another path (scaled, glass, MSAA, the direct path), a
+    // replacement, a reset or a release invalidates it; a composite frame marks it painted.
+    void invalidate() {
+        content_valid_ = false;
+    }
+    void mark_painted() {
+        content_valid_ = target_ != nullptr;
+    }
+    [[nodiscard]] bool content_valid() const {
+        return content_valid_;
+    }
+    // True when this frame may replay only the plan's regions over the previous frame: the target
+    // is valid, the host did not ask for a full repaint, and the plan is partial and non-empty.
+    [[nodiscard]] bool partial_allowed(const rendering::RedrawPlan& plan, bool full_repaint) const {
+        return content_valid_ && !full_repaint && !plan.full_redraw && !plan.scissors.empty();
+    }
+    // Maps the host's partial plan to this target's device pixels into a reused plan. The window's
+    // frame pipeline runs at dpi 1, so its regions are CSS pixels snapped to the CSS grid; each is
+    // scaled by `device_scale`, rounded outward and clamped to `extent`. Rounding can make two
+    // disjoint regions touch or overlap, which the renderer's per-region clip does not allow, so
+    // that case returns false and the frame redraws in full.
+    [[nodiscard]] bool map_plan(const rendering::RedrawPlan& plan, float device_scale,
+                                rhi::Extent2D extent);
+    [[nodiscard]] const rendering::RedrawPlan& device_plan() const {
+        return device_plan_;
+    }
+    // The paint-pass cull rect of a partial plan: the union of its device-pixel scissors in the
+    // scene's logical coordinates (`device_scale` > 0), the same rule the frame pipeline uses.
+    [[nodiscard]] static rhi::Rect damage_cull_rect(const rendering::RedrawPlan& plan,
+                                                    float device_scale);
+
+    // Test and diagnostics seam: a blocking readback of the target (RGBA in the target's format,
+    // rows tightly packed). Submits and waits, so it is never called on a frame path. Nullopt when
+    // there is no target.
+    [[nodiscard]] std::optional<std::vector<std::uint8_t>> read_back(rhi::Device& device) const;
+    [[nodiscard]] rhi::RenderTarget* get() const {
+        return target_.get();
+    }
+
 private:
     bool copy_supported_ = false;
     std::unique_ptr<rhi::RenderTarget> target_;
     std::vector<std::unique_ptr<rhi::RenderTarget>> retired_;
+    bool content_valid_ = false;
+    rendering::RedrawPlan device_plan_;
 };
 
 } // namespace tessera::app::detail

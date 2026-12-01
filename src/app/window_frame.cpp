@@ -16,6 +16,7 @@
 #include "tessera/app/recovery_policy.hpp"
 #include "tessera/rendering/rhi/swapchain.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
+#include "tessera/ui/paint/clipped_paint_sink.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scale/render_target_extent.hpp"
 #include "window_impl.hpp"
@@ -139,7 +140,24 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
     // frame keeps the CPU signal.
     (void)commands->begin_gpu_timestamps(static_cast<std::uint32_t>(slot));
-    renderer()->begin(*commands, *paint_target, desc);
+    // ADR-083 follow-up 2: over a valid frame target a partial plan replays only its regions on
+    // top of the previous frame (LoadOp::Load). The overlay panel redraws every frame, so it keeps
+    // the full redraw.
+    const rendering::RedrawPlan& host_plan = host->last_render().redraw_plan;
+    // A translucent window clears to transparent black, which a blended fill cannot restore over
+    // old pixels, so it keeps the full redraw.
+    const bool partial = paint->composite && !options.runtime.diagnostics_overlay &&
+                         !translucent_presentation &&
+                         frame_target.partial_allowed(host_plan, full_repaint) &&
+                         frame_target.map_plan(host_plan, device_scale, presented);
+    const rendering::RedrawPlan& plan = frame_target.device_plan();
+    if (partial) {
+        rhi::RenderTargetDesc load = desc;
+        load.load_op = rhi::LoadOp::Load;
+        renderer()->begin_damaged(*commands, *paint_target, load, plan);
+    } else {
+        renderer()->begin(*commands, *paint_target, desc);
+    }
     // CSS -> target: the device scale composed with the adaptive target/presented factor.
     // Positions, clip rects and the T1 CSS-sized text quads all take it; at 1.0 it is not applied
     // at all.
@@ -164,10 +182,23 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         // frame (issue #1142). The rect is the window in the scene's logical coordinates.
         context.cull = rhi::Rect{0.0f, 0.0f, static_cast<float>(scene_extent.width) / device_scale,
                                  static_cast<float>(scene_extent.height) / device_scale};
+        if (partial) {
+            context.cull = detail::FrameTarget::damage_cull_rect(plan, device_scale);
+        }
     }
     context.lcd_text =
         lcd_pipeline() != nullptr && aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible;
-    const ui::paint::PaintStats painted = host->paint_scene(*sink(), context);
+    std::optional<ui::paint::ClippedPaintSink> clipped;
+    if (partial) {
+        clipped.emplace(*sink(), plan.scissors, device_scale);
+        // A full redraw starts from the pass clear; a partial one keeps the old pixels, so without
+        // a canvas the regions are filled with the same opaque clear color first.
+        if (!host->canvas_color().has_value()) {
+            context.canvas = clear_color;
+        }
+    }
+    const ui::paint::PaintStats painted =
+        partial ? host->paint_scene(*clipped, context) : host->paint_scene(*sink(), context);
     stats.painted_nodes = static_cast<std::uint32_t>(painted.nodes);
     stats.culled_subtrees = static_cast<std::uint32_t>(painted.culled_subtrees);
     // The last SVG acquire of this frame has happened: submit the queued GPU rasters now, so they
@@ -196,7 +227,11 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         // outside an oversized window region is canvas too) is copied 1:1 into the acquired image.
         commands->copy_target_region(*paint_target, {0, 0, presented.width, presented.height},
                                      *target);
+        frame_target.mark_painted();
         ++stats.frame_target_frames;
+        if (partial) {
+            ++stats.frame_target_partial_frames;
+        }
     }
     stats.render_scale = host->adaptive_quality().render_scale;
     stats.present_extent = presented;

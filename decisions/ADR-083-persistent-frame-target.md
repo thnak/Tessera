@@ -373,7 +373,15 @@ Proposed thresholds, for the owner to change:
    (`src/app/frame_target.*`), `app_window_frame_target` (validation-clean, RX 5300M and its iGPU).
    Every frame is still a full redraw and copies the whole target.
 2. Partial redraw on presented frames with the full-window composite, the equivalence tests extended
-   to the window path.
+   to the window path. **Landed 2026-12-01:** over a valid frame target a partial plan replays its
+   regions with `LoadOp::Load` through `ClippedPaintSink`; `app_window_frame_target` reads the
+   target back after partial frames and after a full repaint and requires them byte-identical. The
+   test found three defects, all fixed: the window's frame pipeline runs at dpi 1, so its plan is
+   in CSS pixels and is now mapped to device pixels (rounded out; touching regions fall back to a
+   full redraw); a scene without a root background relied on the pass clear, so a partial frame
+   now fills its regions with the clear color first (a translucent window keeps the full redraw);
+   and `ClippedPaintSink` drew a rounded rect or ring cut by a region as plain rects, filling the
+   corners, and now replays it under the region's clip.
 3. The hybrid full-redraw mode and the per-image damage-only composite, with the retention canary.
 4. Fold adaptive scale, glass and MSAA into the frame target; close #1270.
 5. The frame path planner with forced modes and diagnostics; adaptive thresholds only after the
