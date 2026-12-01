@@ -172,6 +172,12 @@ int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root
             settle(10);
         }
     }
+    if (press_target == 3) {
+        // The sidebar's Delete notebook on an inner notebook raises the inline confirmation.
+        root.notes().open_notebook(2);
+        settle(20);
+        root.notes().ask("delete_notebook");
+        settle(20);    }
     if (scroll_notches == 6000) {
         // A held-down wheel: an event every 4 ms, one pump each, always downward.
         double worst = 0.0;
@@ -266,11 +272,12 @@ int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_ro
     if (options.scene == "check-shot" || options.scene == "move-shot" ||
         options.scene == "check-full-shot" || options.scene == "scroll-shot" ||
         options.scene == "scroll-stress" || options.scene == "scroll-flood" ||
-        options.scene == "hover-shot" || options.scene == "press-shot") {
+        options.scene == "hover-shot" || options.scene == "press-shot" ||
+        options.scene == "delete-shot") {
         return run_check_shot(host, scene_root, root, scheduler, options.shot_path,
                               options.scene == "move-shot", options.scene == "check-full-shot",
                               options.scene == "scroll-shot" ? 1 : options.scene == "scroll-stress" ? 600 : options.scene == "scroll-flood" ? 6000 : 0,
-                              options.scene == "hover-shot" ? 1 : options.scene == "press-shot" ? 2 : 0);
+                              options.scene == "hover-shot" ? 1 : options.scene == "press-shot" ? 2 : options.scene == "delete-shot" ? 3 : 0);
     }
     if (options.scene == "all") {
         for (std::size_t i = 0; i < kAllScenes; ++i) {

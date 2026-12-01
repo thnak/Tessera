@@ -7,6 +7,7 @@
 
 .tbn {
   display: flex;
+  flex-shrink: 0; /* a strip in a column (a list pane) keeps its height; the neighbour scrolls or clips instead */
   flex-direction: row;
   align-items: center;
   padding: var(--space-2) var(--space-4);

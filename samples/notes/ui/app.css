@@ -140,8 +140,15 @@ ListRow {
 .side-title,
 .srow,
 .side-add,
+.side-delete,
 .side-link {
   flex-shrink: 0;
+}
+
+.side-delete {
+  display: flex;
+  flex-direction: row;
+  margin-top: var(--space-1);
 }
 
 .side-title {
@@ -219,6 +226,26 @@ ListRow {
 .side-link.active {
   font-weight: 600;
   text-decoration: underline;
+}
+
+/* The two-step confirmation strip: a column, so a wrapped message gets its height (a Banner row does not,
+   see the issue on a row holding a wrapping column). */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
+  background-color: var(--warning);
+  color: var(--on-warning);
+  font-size: var(--font-size-body);
+}
+
+.confirm-actions {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
 }
 
 /* --- list pane ----------------------------------------------------------------------------- */
