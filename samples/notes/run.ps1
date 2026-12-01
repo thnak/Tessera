@@ -21,7 +21,7 @@ Push-Location $PSScriptRoot
 try {
     $common = @('--font', (Resolve-Path $Font).Path, '--data-dir', $DataDir)
     if ($CheckShot) {
-        & $Exe @common --seed $Seed --script check-shot --frame-target hybrid --shot $CheckShot
+        & $Exe @common --seed $Seed --script check-shot --frame-target always --shot $CheckShot
     } elseif ($Bench) {
         foreach ($mode in 'off', 'hybrid', 'always') {
             & $Exe @common --seed $Seed --script all --frame-target $mode

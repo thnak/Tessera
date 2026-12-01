@@ -7,6 +7,7 @@
 #include <fstream>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 #include "tessera/harness/image_compare.hpp"
@@ -115,31 +116,35 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
 } // namespace
 
 // Checks the first row through the service, as a click on its check box does, lets the window
-// settle, and writes what the window painted (needs --frame-target hybrid or always).
+// settle, and writes what the window painted. Needs --frame-target always: hybrid paints a full
+// redraw straight into the swapchain, so its frame target is stale after one.
 int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
                    tessera::ui::UpdateScheduler& scheduler, const std::string& path, bool move_only,
                    bool full_repaint) {
+    // The frame pacer releases a frame per interval, so back-to-back pumps would run out before the
+    // follow-up frames (a row's own update comes a frame after the list's) are due: wait real time.
     const auto settle = [&](int pumps) {
         for (int i = 0; i < pumps; ++i) {
             (void)scheduler.flush();
             (void)host.pump_once();
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
         }
     };
-    settle(20);
+    settle(30);
     const auto& ids = root.notes().visible_ids();
     if (move_only) {
         root.notes().move(2);
     } else if (!ids.empty()) {
         root.notes().check_id(ids.front());
     }
-    settle(20);
+    settle(30);
     if (full_repaint) {
         host.host().request_full_repaint();
         settle(5);
     }
     const auto frame = host.capture_frame_target();
     if (!frame) {
-        std::fprintf(stderr, "notes: no frame target to read (use --frame-target hybrid)\n");
+        std::fprintf(stderr, "notes: no frame target to read (use --frame-target always)\n");
         return 2;
     }
     tessera::harness::RgbaImage image;
