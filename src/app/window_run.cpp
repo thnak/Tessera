@@ -214,14 +214,15 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     return stats;
 }
 
-void WindowHost::Impl::set_live_resize_frames(bool enabled) {
-    if (!available || window == nullptr) {
+void WindowHost::set_live_resize_frames(bool enabled) {
+    Impl& impl = *impl_;
+    if (!impl.available || impl.window == nullptr) {
         return;
     }
     if (enabled) {
-        window->set_live_frame_callback([this]() { live_resize_frame(); });
+        impl.window->set_live_frame_callback([&impl]() { impl.live_resize_frame(); });
     } else {
-        window->set_live_frame_callback({});
+        impl.window->set_live_frame_callback({});
     }
 }
 

@@ -127,7 +127,6 @@ struct WindowHost::Impl {
     // loop's body - no idle, no pacing, no recovery - because the loop that owns those is parked
     // inside the OS call that invoked this.
     void live_resize_frame();
-    void set_live_resize_frames(bool enabled);
     void live_resize_frame_body();
     bool live_retry_ = false;        // a dropped live frame (busy, throttled) retries next tick
     LiveRecreateBudget live_budget_; // swapchain recreations during a drag

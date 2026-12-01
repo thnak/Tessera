@@ -367,10 +367,6 @@ bool WindowHost::pump_once(const runtime::RuntimeTick& tick, bool advance_pacer)
     return impl_->pump_once(tick, advance_pacer);
 }
 
-void WindowHost::set_live_resize_frames(bool enabled) {
-    impl_->set_live_resize_frames(enabled);
-}
-
 bool WindowHost::post_input(const ui::InputEvent& event) {
     if (!impl_->available) {
         return false;

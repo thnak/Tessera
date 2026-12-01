@@ -19,6 +19,7 @@ add_library(tessera_scene STATIC
     hover_dispatch.cpp
     input_dispatch.cpp
     input_dispatch_click.cpp
+    input_router_state.cpp
     scroll.cpp
     scroll_animation.cpp
     text_input_dispatch.cpp
