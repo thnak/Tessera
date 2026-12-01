@@ -3,7 +3,7 @@
 - Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
   here is implemented; the owner decides after the numbers are in.
 - Date: 2026-11-30 (revised 2026-12-01: hybrid full-redraw path, damage-only composite, prior art,
-  present mode and VRR)
+  present mode and VRR, live-resize races)
 - Amends: [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (a window's presented frame may be
   a partial redraw), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (the swapchain is a
   presentation resource only).
@@ -147,6 +147,50 @@ MAILBOX swapchain is not documented reliably, and reports conflict, so it is mea
 (see the gate). If MAILBOX turns out to disable VRR on a driver, the fix belongs in the swapchain
 policy (FIFO outside a live resize, or MAILBOX only during one), not in this decision.
 
+## Live resize and swapchain races
+
+The resize artefacts fixed in PR #1269 are a latency race, not a data race. When the user drags an
+edge, DWM shows the new window rectangle at its next composition. The frame laid out for that size
+arrives at least one frame later: the size message, then layout, recording, the GPU work, the
+present, then the next DWM composition. Until then DWM shows the last presented image at the new
+size. An exact-size image leaves the grown strip uncovered (black). A FIFO queue then shows frames
+laid out for older sizes (ghosting while growing, a cut edge while shrinking). The oversized MAILBOX
+swapchain hides the strip and drops the stale queue. Each direct frame clears the whole image to
+the canvas colour, so the strip shows canvas, not black. The one-frame lag itself remains. Removing
+it needs the present to land before DWM shows the new rectangle, which means waiting on the
+compositor from the UI thread (ADR-021 forbids it); no part of this decision tries to.
+
+This decision must not make that worse, and it adds state that can go stale during a drag:
+
+1. **No added frame of latency.** A size change is a full redraw, so at render scale 1 without
+   glass the drag runs on the hybrid's direct mode (point 4), exactly as today. Scaled or glass
+   frames add the composite to the same submission, well under a millisecond (see
+   [Consequences](#consequences)), never a frame.
+2. **The image outside the window region is part of the composite.** Today every frame clears the
+   whole oversized image, so pixels beyond the window are always canvas. A damage-only composite
+   clipped to the window region would leave a larger, older layout there after a shrink, and the
+   next grow would reveal it for a frame: a new glitch. So a window size change resets every
+   swapchain image to unknown age. An image of unknown age gets the full window region and has the
+   rest of the image cleared to the canvas colour. The damage-only composite only runs on images
+   whose last write was at the current window size.
+3. **A replaced frame target outlives its readers.** A target that grows past its headroom is
+   reallocated, but frames in flight may still composite from the old one. The old target is
+   released only when those frames' slots complete, the same deferred rule the vector texture cache
+   uses, never by waiting.
+4. **Bookkeeping follows the swapchain's outcome.** An `OutOfDate` acquire or present recreates
+   the swapchain, and recreation resets every image's age. A `Suboptimal` present was shown, so
+   the image keeps the frame it received. A frame skipped because its slot is busy changes neither
+   the target nor any image.
+5. **One queue keeps it ordered.** The frame target is written and read only by submissions on the
+   graphics queue, in recording order, so frames recorded at different sizes during a drag cannot
+   interleave. The per-image records are updated on the UI thread when a frame is recorded, in the
+   same order.
+
+The fallback without `VK_KHR_swapchain_maintenance1` (exact-size FIFO, the recreation budget) keeps
+its uncovered strip. A window-class background or `WM_ERASEBKGND` fill in the canvas colour may turn
+that strip from black into canvas. It is cheap but unverified with a Vulkan swapchain, so it is
+tracked as a separate follow-up, not part of this decision.
+
 ## Consequences
 
 Expected gains, all to be measured before acceptance:
@@ -207,7 +251,7 @@ and frame target with the hybrid and damage-only composite.
 | typing in Notes | small regions, text shaping |
 | `tools/bench/tessera/list1000` scroll | full redraw every frame: the hybrid should match direct |
 | `tools/bench/tessera/hello` rotate | one moving region over a static page |
-| live-resize drag (manual) | allocation, full redraws and the composite fallback during a drag |
+| live-resize drag (manual) | allocation, full redraws and the composite fallback during a drag; grow after shrink must show no older layout beyond the edge |
 | glass and 4x MSAA variants of the above | the merged paths |
 
 Machines: the RTX 4060 desktop, the 4600H + RX 5300M laptop (integrated and discrete), and lavapipe
@@ -238,7 +282,9 @@ Proposed thresholds, for the owner to change:
    to the window path.
 3. The hybrid full-redraw mode and the per-image damage-only composite, with the retention canary.
 4. Fold adaptive scale, glass and MSAA into the frame target; close #1270.
-5. VRR detection on Windows and X11, so `FramePacer` and the gate's VRR check have a real signal.
-6. Run the measurement gate and record the numbers in performance.md.
-7. Make the frame target the default for partial frames and keep direct painting only as the hybrid
+5. A unit test on the null backend for the resize rules (a size change resets image ages, the area
+   outside the window is cleared, a reallocated target is released only after its readers).
+6. VRR detection on Windows and X11, so `FramePacer` and the gate's VRR check have a real signal.
+7. Run the measurement gate and record the numbers in performance.md.
+8. Make the frame target the default for partial frames and keep direct painting only as the hybrid
    full-redraw mode, or record why not.
