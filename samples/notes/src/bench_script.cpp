@@ -117,8 +117,8 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
 // Checks the first row through the service, as a click on its check box does, lets the window
 // settle, and writes what the window painted (needs --frame-target hybrid or always).
 int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
-                   tessera::ui::UpdateScheduler& scheduler, const std::string& path,
-                   bool move_only) {
+                   tessera::ui::UpdateScheduler& scheduler, const std::string& path, bool move_only,
+                   bool full_repaint) {
     const auto settle = [&](int pumps) {
         for (int i = 0; i < pumps; ++i) {
             (void)scheduler.flush();
@@ -133,6 +133,10 @@ int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
         root.notes().check_id(ids.front());
     }
     settle(20);
+    if (full_repaint) {
+        host.host().request_full_repaint();
+        settle(5);
+    }
     const auto frame = host.capture_frame_target();
     if (!frame) {
         std::fprintf(stderr, "notes: no frame target to read (use --frame-target hybrid)\n");
@@ -153,9 +157,10 @@ int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
 
 int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                      tessera::ui::UpdateScheduler& scheduler, const BenchScriptOptions& options) {
-    if (options.scene == "check-shot" || options.scene == "move-shot") {
+    if (options.scene == "check-shot" || options.scene == "move-shot" ||
+        options.scene == "check-full-shot") {
         return run_check_shot(host, root, scheduler, options.shot_path,
-                              options.scene == "move-shot");
+                              options.scene == "move-shot", options.scene == "check-full-shot");
     }
     if (options.scene == "all") {
         for (std::size_t i = 0; i < kAllScenes; ++i) {
