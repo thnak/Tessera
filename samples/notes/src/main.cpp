@@ -2,13 +2,17 @@
 //
 // Notes: the window entry point and the composition root. It is the shape `tessera new` writes
 // (build the generated component, compile the stylesheet, run the app window) plus the three things
-// a complete app adds: the services (app_root.hpp), the Storage that persists the notes and the
+// a complete app adds: the services (app_root.hpp), the Storage that persists the library and the
 // store (persistence.hpp), and the completion queue that delivers the storage results back to the
 // UI thread.
 //
 // Modes:
-//   notes [--frames N] [--seed]        the window; N > 0 stops after N frames
-//   notes --capture out.png [--route PATH | --open ID] [--theme dark] [--lang vi] [--seed]
+//   notes [--frames N] [--seed [N]]    the window; N > 0 frames stops after N frames; --seed fills
+//   the
+//                                      library with N demo notes (14 by default) and keeps them off
+//                                      disk
+//   notes --capture out.png [--route PATH | --open ID] [--theme dark] [--lang vi] [--scale s|m|l]
+//         [--seed [N]] [--query TEXT] [--tag NAME] [--check K] [--width W --height H]
 //                                      one windowless frame of a screen (the golden lane)
 //   Run from the project root: the library sheets, the theme asset and locales/ are read from
 //   there.
@@ -16,6 +20,7 @@
 #include "App.hpp"
 #include "app_root.hpp"
 #include "persistence.hpp"
+#include "seed.hpp"
 
 #include "tessera/app/window.hpp"
 #include "tessera/appfw/storage.hpp"
@@ -47,8 +52,9 @@ constexpr const char* kFontCandidates[] = {
     "assets/fonts/Inter-Regular.ttf",
     "assets/fonts/NotoSans-Regular.ttf",
 };
-constexpr const char* kLibrarySheets[] = {"button.css", "switch.css", "radio.css",    "divider.css",
-                                          "layout.css", "card.css",   "textfield.css"};
+constexpr const char* kLibrarySheets[] = {
+    "button.css", "switch.css",    "radio.css",  "divider.css", "layout.css",
+    "card.css",   "textfield.css", "banner.css", "chip.css",    "tabs.css"};
 
 std::string read_text(const std::string& path) {
     std::ifstream in(path, std::ios::binary);
@@ -72,8 +78,14 @@ std::string load_css() {
     for (const char* sheet : kLibrarySheets) {
         css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
     }
-    const std::string app = read_text("ui/app.css");
-    return app.empty() ? std::string() : css + app;
+    for (const char* sheet : {"ui/app.css", "ui/detail.css", "ui/narrow.css"}) {
+        const std::string part = read_text(sheet);
+        if (part.empty()) {
+            return {};
+        }
+        css += part + "\n";
+    }
+    return css;
 }
 
 bool configure_theme(tessera::app::AppHost& host, const std::string& theme) {
@@ -101,27 +113,23 @@ std::string now_label() {
     return text;
 }
 
-// The notes the capture lane shows; the app itself starts empty on a first launch.
-std::vector<notes::Note> seed_notes() {
-    return {
-        {3, "Groceries", "Oranges, rice, green tea", "2026-11-29 09:12", ""},
-        {2, "Release checklist", "Tag the build, update the changelog, announce",
-         "2026-11-28 17:40", ""},
-        {1, "Ideas", "A notes app that opens instantly", "2026-11-27 21:05", ""},
-    };
-}
-
 } // namespace
 
 int main(int argc, char** argv) {
     std::string capture;
     std::string font = resolve_font();
-    std::string route = "/";
+    std::string route = "/notebook/0";
     std::string theme = "instrument-light";
     std::string lang = "en";
+    std::string scale = "m";
     std::string data_dir = "notes-data";
+    std::string query;
+    std::string tag;
     int frames = 0;
-    bool seed = false;
+    int seed = 0;
+    int check = 0;
+    int width = 900;
+    int height = 620;
     int open_id = -1;
     for (int index = 1; index < argc; ++index) {
         const std::string arg(argv[index]);
@@ -138,16 +146,33 @@ int main(int argc, char** argv) {
             theme = std::string("instrument-") + argv[++index];
         } else if (arg == "--lang" && value) {
             lang = argv[++index];
+        } else if (arg == "--scale" && value) {
+            scale = argv[++index];
         } else if (arg == "--data-dir" && value) {
             data_dir = argv[++index];
         } else if (arg == "--open" && value) {
             open_id = std::atoi(argv[++index]);
+        } else if (arg == "--query" && value) {
+            query = argv[++index];
+        } else if (arg == "--tag" && value) {
+            tag = argv[++index];
+        } else if (arg == "--check" && value) {
+            check = std::atoi(argv[++index]);
+        } else if (arg == "--width" && value) {
+            width = std::atoi(argv[++index]);
+        } else if (arg == "--height" && value) {
+            height = std::atoi(argv[++index]);
         } else if (arg == "--seed") {
-            seed = true;
+            // An optional count: `--seed` alone is a small realistic library, `--seed 5000` a big
+            // one.
+            seed = index + 1 < argc && argv[index + 1][0] >= '0' && argv[index + 1][0] <= '9'
+                       ? std::atoi(argv[++index])
+                       : 14;
         } else {
             std::cerr << "usage: notes [--capture out.png] [--route PATH] [--theme light|dark] "
-                         "[--lang en|vi] [--seed] [--open ID] [--frames N] [--data-dir DIR] "
-                         "[--font PATH]\n";
+                         "[--lang en|vi] [--scale s|m|l] [--seed [N]] [--open ID] [--query TEXT] "
+                         "[--tag NAME] [--check K] [--width W] [--height H] [--frames N] "
+                         "[--data-dir DIR] [--font PATH]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -180,25 +205,58 @@ int main(int argc, char** argv) {
 
     tessera::app::WindowOptions options;
     options.title = "Notes";
-    options.width = 900;
-    options.height = 620;
+    options.width = static_cast<std::uint32_t>(width);
+    options.height = static_cast<std::uint32_t>(height);
     options.font_path = font;
 
-    if (!capture.empty()) {
-        // The golden lane: a deterministic scene (seeded notes, a fixed route, theme and language),
-        // no storage and no window.
-        if (seed) {
-            app_root.notes().load(seed_notes());
+    // The state both modes start in: the (seeded) library, the language and theme, the route and
+    // whatever filter the flags ask for. Without the initial route the Outlet is empty and the
+    // window presents a blank frame.
+    const auto start_scene = [&] {
+        if (seed > 0) {
+            app_root.notes().load(notes::seed_library(seed));
         }
+        app_root.ui().setScale(scale);
+        app_root.router().push(route);
+        (void)scheduler.flush();
+        if (!tag.empty()) {
+            const auto& tags = app_root.notes().tags().get();
+            for (std::size_t i = 0; i < tags.size(); ++i) {
+                if (tags[i].name == tag) {
+                    app_root.notes().toggle_tag(static_cast<int>(i));
+                }
+            }
+        }
+        if (!query.empty()) {
+            app_root.notes().search(query);
+        }
+        for (int i = 0; i < check; ++i) {
+            app_root.notes().toggle_check();
+            app_root.notes().move(1);
+        }
+        if (open_id >= 0) {
+            app_root.notes().open(open_id); // loads the draft and navigates to the note
+        }
+        (void)scheduler.flush();
+    };
+
+    // The sheet is resolved against the window size, so the narrow-window @media rules answer for
+    // it (a default media context says 1280x720). The window path cannot re-resolve on a later drag
+    // resize: see docs/guides/native-app.md.
+    const auto sheet_for_window = [&] {
+        tessera::ui::style::MediaContext media;
+        media.viewport_width = static_cast<double>(options.width);
+        media.viewport_height = static_cast<double>(options.height);
+        return tessera::ui::style::compile_stylesheet(css, tessera::ui::style::Origin::Author, {},
+                                                      media);
+    };
+
+    if (!capture.empty()) {
+        // The golden lane: a deterministic scene, no storage and no window.
         app_root.locale().change_language(lang);
         app_root.ui().setDark(theme == "instrument-dark");
         app_root.ui().setLang(lang);
-        if (open_id >= 0) {
-            app_root.notes().open(open_id); // loads the draft and navigates to /note/<id>
-        } else {
-            app_root.router().push(route);
-        }
-        (void)scheduler.flush();
+        start_scene();
         tessera::app::CaptureOptions shot;
         shot.width = options.width;
         shot.height = options.height;
@@ -207,8 +265,7 @@ int main(int argc, char** argv) {
         shot.configure_host = [&theme](tessera::app::AppHost& host) {
             configure_theme(host, theme);
         };
-        const auto frame =
-            tessera::app::capture_frame(root, tessera::ui::style::compile_stylesheet(css), shot);
+        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot);
         if (!frame) {
             std::cout << "notes: skipped (Vulkan device unavailable)\n";
             return 0;
@@ -227,14 +284,6 @@ int main(int argc, char** argv) {
                   << ")\n";
         return 0;
     }
-
-    // The window needs the same starting scene the capture lane builds: without the initial route
-    // the Outlet is empty and the window presents a white frame. --seed fills the list too.
-    if (seed) {
-        app_root.notes().load(seed_notes());
-    }
-    app_root.router().push(route);
-    (void)scheduler.flush();
 
     // Persistence: Storage runs its file work on a worker; the completion queue hands each result
     // back to the UI thread, where the window loop drains it every tick.
@@ -257,8 +306,7 @@ int main(int argc, char** argv) {
     }
     group.loop().set_completion_queue(&completions);
     group.set_completion_wake(&completions);
-    tessera::app::WindowHost host(root, tessera::ui::style::compile_stylesheet(css), options, group,
-                                  &scheduler);
+    tessera::app::WindowHost host(root, sheet_for_window(), options, group, &scheduler);
     if (!host.available()) {
         std::cout << "notes: skipped (no window backend or presentation surface)\n";
         return 0;
@@ -266,21 +314,37 @@ int main(int argc, char** argv) {
     if (!configure_theme(host.host(), "instrument-light")) {
         return 1;
     }
-    // Saved prefs choose the theme and the language once they arrive.
-    struct Applied {
+    // The store's dark flag is the theme: the toggles set it, the host applies it (a handler cannot
+    // call useThemeState's setter yet).
+    struct ThemeSync {
         tessera::app::WindowHost* host;
-        notes::AppRoot* root;
-    } applied{&host, &app_root};
-    persistence.load(
-        [](void* user, const notes::gen::NotesUi& prefs) {
-            auto& state = *static_cast<Applied*>(user);
-            state.host->host().set_theme(prefs.dark ? "instrument-dark" : "instrument-light");
-            state.root->locale().change_language(prefs.lang);
-        },
-        &applied);
+        static void on_state(void* user, const notes::gen::NotesUi& state) {
+            auto& self = *static_cast<ThemeSync*>(user);
+            (void)self.host->host().set_theme(state.dark ? "instrument-dark" : "instrument-light");
+        }
+    } theme_sync{&host};
+    const auto theme_subscription =
+        app_root.ui().state().subscribe(&ThemeSync::on_state, &theme_sync);
+    start_scene();
+    if (seed > 0) {
+        // Demo data is not the user's: keep it off the disk (the prefs still load and save).
+        app_root.notes().set_on_change({});
+    } else {
+        struct Applied {
+            tessera::app::WindowHost* host;
+            notes::AppRoot* root;
+        } applied{&host, &app_root};
+        // Saved prefs choose the theme and the language once they arrive.
+        persistence.load(
+            [](void* user, const notes::gen::NotesUi& prefs) {
+                auto& state = *static_cast<Applied*>(user);
+                state.host->host().set_theme(prefs.dark ? "instrument-dark" : "instrument-light");
+                state.root->locale().change_language(prefs.lang);
+            },
+            &applied);
+    }
     // What bind_behaviors does: attach the hotkeys of the tree and run their handlers on each input
-    // batch. The VirtualList rows need nothing from this app: the window host realizes them after
-    // layout (issue #1218).
+    // batch. The host realizes the VirtualList rows itself after layout.
     struct Binding {
         notes::App* app;
         static void on_input(void* user, tessera::ui::InputRouter&,

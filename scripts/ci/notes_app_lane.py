@@ -6,7 +6,7 @@ samples/notes is a standalone project scaffolded by `tessera new --template sett
 against a Tessera checkout (route B, -DTESSERA_SOURCE_DIR), generates its C++ from ui/*.tsx with
 tessera_codegen, and builds a native window app. This lane copies it to a scratch directory (the build
 stages packages/ and generates files, and the checkout must stay clean), builds the app and its TestApp
-tests, runs the tests, then runs `notes --capture` for three screens on lavapipe and compares each PNG with
+tests, runs the tests, then runs `notes --capture` for each screen of SCREENS on lavapipe and compares each PNG with
 tests/golden/notes/<screen>.png. Goldens come from lavapipe only (never a real GPU, never hand-edited).
 
     python3 -B scripts/ci/notes_app_lane.py --work build/notes-lane [--update] [--allow-skip] [--jobs N]
@@ -31,8 +31,15 @@ GOLDEN_DIR = ROOT / "tests" / "golden" / "notes"
 # One entry per screen: the golden's name and the `notes` arguments that produce it.
 SCREENS = {
     "list": ["--seed"],
-    "editor": ["--seed", "--open", "2"],
+    "editor": ["--seed", "--open", "13"],
     "settings": ["--route", "/settings", "--theme", "dark", "--lang", "vi"],
+    "sidebar_tags": ["--seed", "--tag", "work"],
+    "bulk": ["--seed", "--check", "3"],
+    "trash": ["--seed", "--route", "/trash"],
+    "search": ["--seed", "--query", "release"],
+    "dark_vi": ["--seed", "--theme", "dark", "--lang", "vi"],
+    "narrow": ["--seed", "--width", "420", "--height", "700"],
+    "narrow_editor": ["--seed", "--open", "13", "--width", "420", "--height", "700"],
 }
 
 
@@ -58,7 +65,8 @@ def main() -> int:
     build = project / "build"
     run(["cmake", "-S", str(project), "-B", str(build), "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
          f"-DTESSERA_SOURCE_DIR={ROOT}"])
-    run(["cmake", "--build", str(build), "--target", "notes", "notes_tests", "-j", args.jobs])
+    run(["cmake", "--build", str(build), "--target", "notes", "notes_model_tests",
+         "notes_app_tests", "notes_screens_tests", "notes_persist_tests", "-j", args.jobs])
 
     # The TestApp tests: no window, no Vulkan. They read ui/, locales/ and packages/ from the project root.
     run(["ctest", "--test-dir", str(build), "--output-on-failure"], cwd=project)

@@ -6,6 +6,7 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "test_app_sheet.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -19,7 +20,6 @@
 
 namespace tessera::testing {
 namespace {
-
 namespace appfw = tessera::appfw;
 namespace ui = tessera::ui;
 
@@ -97,7 +97,7 @@ TestApp::TestApp(Config config)
     : config_(std::move(config)),
       loop_config_(),
       loop_(clock_, loop_config_),
-      host_(root_, ui::style::compile_stylesheet(config_.stylesheet), loop_,
+      host_(root_, compile_for_window(config_), loop_,
             [this] {
                 app::HostConfig host_config;
                 host_config.width = config_.width;

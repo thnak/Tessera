@@ -24,7 +24,8 @@
 # a GPU backend: that is what lets the same test binary run on every lane, including lavapipe and the
 # Wasm lane.
 add_library(tessera_testing STATIC
-    test_app.cpp)
+    test_app.cpp
+    test_app_sheet.cpp)
 
 target_include_directories(tessera_testing PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

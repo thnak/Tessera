@@ -4,35 +4,65 @@ How the Notes sample ([`samples/notes`](../../samples/notes/README.md)) is put t
 complete native app still has to work around the framework. Everything here runs on the shipped
 pipeline: TSX, `tessera_codegen`, C++, the native window driver (Vulkan). No Wasm, no Studio.
 
+## What the app does
+
+Notebooks (nested) and tags in a sidebar; pinned notes; sort (updated, created, title), a pinned-only
+filter and a tag filter; multi-select with bulk pin, move and trash; undo and redo of edits (a coalescing
+history); a markdown-lite preview (headings, bullets, bold); per-note created and updated stamps, word and
+character counts; a trash with restore and delete for good; JSON export and import through Storage; search
+with highlighted matches; a settings page whose options persist (theme, language en/vi, text size, default
+notebook, sort, pinned-only); inline confirmations; hotkeys (Ctrl+N, Ctrl+S, Ctrl+F, Delete, Ctrl+Z, Ctrl+Y,
+arrows, Space, Ctrl+A, Esc); a status bar with the save state; an accessible name on every control; a
+single-pane layout under 760px; an empty-state hint on first launch; `--seed N` to fill a virtual list.
+
 ## Shape of the app
 
 | Piece | Where | What it shows |
 | --- | --- | --- |
-| Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink`, `VirtualList`, `TextInput`, `useHotkeys`, `useThemeState`, `t()` |
-| Services | `ui/services.json`, `src/notes_service.*` | a C++ service with observables (`items`, `current`, `count`), read by `useService` |
-| Store | `ui/store.tsx` | a zustand-shaped store for UI prefs (query, theme, language) |
-| Persistence | `src/persistence.*` | appfw `Storage` (atomic save/load on a worker) plus a `CompletionQueue` back to the UI thread; the store through `appfw::Persist` |
-| Composition root | `src/app_root.*`, `src/main.cpp` | router, locale, store and service wired into one frozen `ServiceContext`; window or `--capture` |
-| Tests | `tests/notes_tests.cpp` | `TestApp` (no window): flows, keyboard, search, theme, language, restart |
-| Goldens | `tests/golden/notes/` | three lavapipe captures, compared by `scripts/ci/notes_app_lane.py` |
+| Screens | `ui/*.tsx` | `Routes`/`Route`/`Outlet`/`NavLink` (`/notebook/:id/note/:nid`), `VirtualList`, `Tabs`, `Chip`, `Banner`, `useHotkeys`, `useThemeState`, `t()` |
+| Model | `src/model.*`, `markdown.*`, `history.hpp`, `transfer.*`, `seed.*` | pure C++: library, filters, search, markdown runs, undo history, JSON, seed data |
+| Service | `ui/services.json`, `src/notes_service.*`, `notes_editor.cpp`, `notes_actions.cpp` | observables (`rows`, `folders`, `tags`, `blocks`, `current`, `info`) and the manifest methods the TSX calls |
+| Store | `ui/store.tsx` | a zustand-shaped store for UI prefs (theme, language, text size) |
+| Persistence | `src/persistence.*` | appfw `Storage` (library, prefs, export) with a completion queue back to the UI thread and a save phase |
+| Composition root | `src/app_root.*`, `src/main.cpp` | router, locale, store and service in one frozen `ServiceContext`; window or `--capture` |
+| Tests | `tests/notes/` and `samples/notes/tests/` | pure model tests, `TestApp` flows for every feature, persistence over the fake file system |
+| Goldens | `tests/golden/notes/` | lavapipe captures of ten screens, compared by `scripts/ci/notes_app_lane.py` |
 
 Run it from the project root (the library sheets, the theme and `locales/` load from there):
 
 ```bash
 cmake --preset dev -DTESSERA_SOURCE_DIR=/path/to/Tessera
 cmake --build --preset dev
-./build/dev/notes                       # the window
-./build/dev/notes --capture out.png --seed   # one windowless frame
+./build/dev/notes                         # the window, first launch shows the empty-state hint
+./build/dev/notes --seed 5000             # a large library (the list shows the first 4096)
+./build/dev/notes --capture out.png --seed --route /trash --width 420 --height 700
 ```
+
+`--capture` also takes `--open ID`, `--tag NAME`, `--query TEXT`, `--check K`, `--theme`, `--lang`, `--scale`.
 
 ## What to do first
 
 1. Declare the data as a service (`services.json`) and keep the rules in C++; TSX reads observables.
 2. Build the composition root once and hand its `ServiceContext` to the generated root.
-3. Declare each `useHotkeys` in the screen that uses it; the context and the accelerator dispatch reach every nested component. Guard by route in the service when a screen stays mounted.
-4. Let the host drive virtual lists: the window driver and `TestApp` realize the rows after layout (#1218), and a row can be a component (#1219).
-5. Persist through `Storage`; deliver results with the completion queue; a store is `appfw::Persist<Store>`, catalogs are `appfw::LoadedMessages`.
-6. Test with `TestApp` and capture goldens from lavapipe only, never by hand.
+3. Declare `useHotkeys` where it is used; the context and the accelerator dispatch reach nested components (#1216, #1217). Guard by route in the service when a screen stays mounted.
+4. Let the host drive virtual lists: the window driver and `TestApp` realize the rows after layout (#1218), and a row is a component (#1219).
+5. Persist through `Storage`; deliver results with the completion queue.
+6. Publish finished strings and scalar counts next to records: `t()` arguments and conditions cannot read
+   record fields (#1245, #1250).
+7. Test with `TestApp` and capture goldens from lavapipe only, never by hand.
+
+## Workarounds the app carries
+
+| Need | Workaround | Gap |
+| --- | --- | --- |
+| Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` | #1239 |
+| More than 4096 rows | the service caps the rows and publishes `more` | #1244 |
+| Confirmation dialog | inline confirm row driven by `ask()`/`confirm()` | #1248 |
+| Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
+| Import/export a file | one JSON entry in the storage root; merge on import | #1247 |
+| Narrow window | `@media (max-width: 760px)` plus classes on the body; the sheet is compiled for the window size | #1251 |
+| Highlight spacing, markdown runs | U+00A0 at piece edges | #1252 |
+| Multi-line note body | none: a single-line field, plus a rendered Preview tab | #1252 |
 
 ## Gaps found while building it
 
@@ -40,41 +70,43 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 
 | Gap | Issue |
 | --- | --- |
-| A handler or callback prop in a list item template cannot read a loop record (the sample passes the row id) | [#1239](https://github.com/thnak/Tessera/issues/1239) |
-| A list item template cannot take a dynamic `className`, `aria-label` or `id` (the sample prints a marker) | [#1240](https://github.com/thnak/Tessera/issues/1240) |
-| Automation ids repeat across list rows that hold a component instance (the sample taps by bounds) | [#1241](https://github.com/thnak/Tessera/issues/1241) |
-| A service call cannot take an event payload (`e.value`) | [#1221](https://github.com/thnak/Tessera/issues/1221) |
-| The setter of `useThemeState` cannot be called from a handler (the call is rejected with its reason; the sample switches the theme from the developer class) | [#1236](https://github.com/thnak/Tessera/issues/1236) |
-| Host boxes of components shrink-wrap (`display: contents` is hand-written), `<Routes>` takes no class, the generated-output list is kept by hand | [#1237](https://github.com/thnak/Tessera/issues/1237) |
-| No app runtime helper that owns the loop, the completion queue and the executor (the frame hook exists) | [#1238](https://github.com/thnak/Tessera/issues/1238) |
-| Hand-kept `SupportedLocale` table duplicating `tessera.json` `i18n.locales` (the `locales/*.json` loader is `appfw::LoadedMessages`, #1226) | [#1234](https://github.com/thnak/Tessera/issues/1234) |
-| Library `TextField` string payload | [#1091](https://github.com/thnak/Tessera/issues/1091) |
-
-Fixed since: the window host and `TestApp` drive `VirtualList` (the generated `sync_virtual_lists()`
-is an `UpdateTicket::sync` hook the host calls after layout, and `tessera_app` links `tessera_virtual`,
-#1218); a `VirtualList` item template takes a component instance (#1219).
-
-Fixed since (#1222-#1225): a template literal in a handler argument (`navigate(\`/note/\${id}\`)`; a
-substitution that reads a member of a record-typed observable is not printable there yet), a store
-action parameter spelled `boolean`, diagnostics naming the imported file, `tessera_codegen
---dev-dir`/`--list-outputs` (the sample keeps its developer classes in `src/`), and
-`WindowHost::set_frame_hook`, the per-iteration hook after input dispatch.
+| A list item template cannot close over a loop record or take a dynamic class | [#1239](https://github.com/thnak/Tessera/issues/1239), [#1240](https://github.com/thnak/Tessera/issues/1240) |
+| Handler argument papercuts | [#1222](https://github.com/thnak/Tessera/issues/1222) |
+| Diagnostics of imported components name the entry file | [#1223](https://github.com/thnak/Tessera/issues/1223) |
+| Multi-component layout: developer classes live in `--out` | [#1224](https://github.com/thnak/Tessera/issues/1224), [#1237](https://github.com/thnak/Tessera/issues/1237) |
+| No frame-boundary hook or app runtime helper | [#1225](https://github.com/thnak/Tessera/issues/1225), [#1238](https://github.com/thnak/Tessera/issues/1238) |
+| No runtime loader for `locales/*.json` | [#1226](https://github.com/thnak/Tessera/issues/1226), [#1234](https://github.com/thnak/Tessera/issues/1234) |
+| No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
+| Inline effect bodies: cleanup and event payload to store actions | [#1235](https://github.com/thnak/Tessera/issues/1235) |
+| Automation ids repeat across list rows that hold components | [#1241](https://github.com/thnak/Tessera/issues/1241) |
+| VirtualList drops items beyond 4096 | [#1244](https://github.com/thnak/Tessera/issues/1244) |
+| `t()` arguments cannot read record fields | [#1245](https://github.com/thnak/Tessera/issues/1245) |
+| No `onSubmit` on a controlled text field | [#1246](https://github.com/thnak/Tessera/issues/1246) |
+| No file picker, Storage is app-private | [#1247](https://github.com/thnak/Tessera/issues/1247) |
+| No Dialog/Modal component | [#1248](https://github.com/thnak/Tessera/issues/1248) |
+| String `+` and `.length` are not lowered | [#1250](https://github.com/thnak/Tessera/issues/1250) |
+| Window and capture cannot follow a viewport `@media` | [#1251](https://github.com/thnak/Tessera/issues/1251) |
+| List indent, edge blanks, Text wrap, no multi-line field | [#1252](https://github.com/thnak/Tessera/issues/1252) |
 
 Fixed directly while building the sample:
 
 - ADR-040 bases rewrote `Self::member` but not `&Name::member`, so `useThemeState` environment
   consumers failed to compile (`emit_base.cpp`).
-- A window built on a group that already had a completion wake crashed in the constructor
-  (`WindowDevice::register_window` asked the host for its window before it existed).
+- A window built on a group that already had a completion wake crashed in the constructor.
 - `TestApp::mount(component, context)` mounts a service-reading component and renders it once.
-- A component prop named `id` is a prop of that component in a list template, not node metadata (#1220).
+- `TestApp::mount(component, context)` attaches the scheduler before `mount(context)`, so nested children render their `t()` props (#1249).
+- `TestApp` resolves the stylesheet against the configured window, so viewport `@media` rules answer
+  (`tests/unit/testing/kit_tests.cpp`).
+- A component prop named `id` is a prop in a list template, not node metadata (#1220).
 - A handler passes a text field's `e.value` to a service call (#1221).
-- A `useEffect` whose body is setter and service calls needs no `bind::` region, and `[current.id]`
-  lists a field of a `useObservable` record (#1228).
-- The generated `mount(context)` reaches nested components and the accelerator dispatch recurses
-  into them (#1216, #1217), so services, `t()` and `useHotkeys` work in every screen.
+- The context and accelerator dispatch reach nested components (#1216, #1217); the host drives `VirtualList` and a row can be a component (#1218, #1219).
+- A `useEffect` whose body is setter and service calls needs no `bind::` region, and `[current.id]` lists a field of a `useObservable` record (#1228).
+- The window no longer opens blank: the route is pushed, `--seed` applies and the first list sync
+  realizes rows before the first layout (#1231).
 
 ## What a complete-app author still cannot do
 
-- Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240); a row is a component with an id callback, and the selection marker is a character.
-- Declare the supported locales once, in `tessera.json` (#1234); loading catalogs and persisting a store need no glue (`LoadedMessages`, `Persist`).
+- Close over a loop record in a row handler, or give a row a dynamic class (#1239, #1240).
+- Load a locale or persist a store without hand-written glue (#1226, #1227).
+- Submit a field with Enter, edit multi-line text, open a modal or pick a file (#1246, #1252, #1248, #1247).
+- Re-resolve a viewport `@media` on a window drag-resize (#1251).

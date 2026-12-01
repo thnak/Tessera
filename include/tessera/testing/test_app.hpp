@@ -239,8 +239,12 @@ public:
     template<typename Component>
     void mount(Component& component, const appfw::ServiceContext& context) {
         component.build(root());
+        // The scheduler goes in before the mount, the order a window app uses: mount(context)
+        // re-renders each child once its services resolve, and a child's update schedules the
+        // update of its own children only when a scheduler is attached (issue #1249).
+        component.attach_scheduler(scheduler());
         component.mount(context);
-        finish_mount(component);
+        finish_mount(component, false);
         // A component that reads a service renders its first frame only after mount (build ran
         // before the services were resolved), so the host's first update is part of the mount.
         component.update();
@@ -428,8 +432,10 @@ public:
     }
 
 private:
-    template<typename Component> void finish_mount(Component& component) {
-        component.attach_scheduler(scheduler());
+    template<typename Component> void finish_mount(Component& component, bool attach = true) {
+        if (attach) {
+            component.attach_scheduler(scheduler());
+        }
         ui::attach_behaviors_of(component, pump_.router());
         behavior_hooks_.push_back(BehaviorHook{
             &component,

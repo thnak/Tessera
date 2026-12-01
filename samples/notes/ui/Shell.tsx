@@ -1,47 +1,30 @@
 // SPDX-License-Identifier: MIT
 //
-// The layout of every route: the app bar (title, the two NavLinks, the note count, the theme
-// toggle) over the matching screen, which the `Outlet` shows. `useHotkeys` makes Ctrl+N a window
-// shortcut that opens a blank note, from any route.
+// The layout of every route: sidebar | list pane | detail (the `Outlet`) over the status bar. The
+// body's classes carry the view and whether a note is open, which the stylesheet turns into the
+// narrow-window behavior: below 760px the sidebar hides behind the Menu button and the list and the
+// detail take turns.
 
-import { Children, useHotkeys, useService, useObservable } from "tessera";
-import { Outlet, NavLink } from "react-router-dom";
-import { useTranslation } from "react-i18next";
-import { Button } from "tessera-ui/Button";
-import { Spacer } from "tessera-ui/Spacer";
-import { useNotesUi } from "./store";
+import { Children, useService, useObservable } from "tessera";
+import { Outlet } from "react-router-dom";
+import { Info } from "./note";
+import { Sidebar } from "./Sidebar";
+import { ListPane } from "./ListPane";
+import { StatusBar } from "./StatusBar";
 
 export type ShellProps = { children: Children };
 
 export function Shell({ children }: ShellProps) {
-  const { t } = useTranslation();
   const notes = useService<NotesService>();
-  const count = useObservable(notes.count);
-  const create = useHotkeys({
-    chords: "ctrl+n",
-    allowInTextInput: true,
-    onTrigger: () => notes.open(0),
-  });
-  const dark = useNotesUi((s) => s.dark);
-  const setDark = useNotesUi((s) => s.setDark);
+  const info = useObservable(notes.info);
   return (
     <View className="shell">
-      <View className="bar">
-        <Text className="brand">{t("app.title")}</Text>
-        <NavLink to="/" end className="nav">{t("nav.notes")}</NavLink>
-        <NavLink to="/settings" className="nav">{t("nav.settings")}</NavLink>
-        <Spacer />
-        <Text className="count">{t("bar.count", { count: count })}</Text>
-        <Button
-          label={t("bar.theme")}
-          onPress={() => {
-            setDark(!dark);
-          }}
-        >
-          <Text>{t("bar.theme")}</Text>
-        </Button>
+      <View className={`body view-${info.view} ${info.editing ? "is-editing" : "is-listing"} ${info.menu ? "menu-open" : "menu-closed"}`}>
+        <Sidebar />
+        <ListPane />
+        <View className="detail"><Outlet /></View>
       </View>
-      <View className="screen"><Outlet /></View>
+      <StatusBar />
     </View>
   );
 }
