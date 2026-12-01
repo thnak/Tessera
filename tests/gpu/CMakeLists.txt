@@ -1419,6 +1419,16 @@ if (TARGET tessera_app_window)
         tessera_scale)
     add_test(NAME app_window_render_scale COMMAND app_window_render_scale_tests)
 
+    # The ADR-083 persistent frame target on the real window path: full-quality frames paint into
+    # the window's target and are copied into the swapchain image; the scaled path is unchanged.
+    # Validation-clean with synchronization validation. Skips without a presentation surface.
+    add_executable(app_window_frame_target_tests
+        app_window_frame_target_tests.cpp)
+    target_compile_definitions(app_window_frame_target_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_frame_target_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_frame_target COMMAND app_window_frame_target_tests)
+
     # The SVG stack on the real window path (ADR-071): an asset bundle given through WindowOptions is
     # painted by a scene node, every frame a new raster that routes to the GPU rasterizer, flushed
     # ahead of the draw list - validation-clean with two frames in flight.

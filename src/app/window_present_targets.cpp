@@ -79,6 +79,26 @@ WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent
         }
         choice.desc = detail::target_desc(choice.target->extent(), swapchain->format(), clear_color,
                                           choice.target->sample_count());
+        return choice;
+    }
+
+    // ADR-083 frame target (`runtime.frameTarget`): a frame that would paint into the acquired
+    // image paints into the window's persistent target at the same extent instead, and the same
+    // submission copies it into the image. A target replaced on a resize is retired until no frame
+    // is in flight. A refused allocation paints this frame directly and is counted.
+    bool no_frame_in_flight = true;
+    for (const auto& list : in_flight) {
+        no_frame_in_flight = no_frame_in_flight && (list == nullptr || list->is_complete());
+    }
+    frame_target.collect(no_frame_in_flight);
+    if (options.runtime.frame_target && frame_target.copy_supported()) {
+        bool fallback = false;
+        choice.target =
+            frame_target.ensure(*device, presented, swapchain->format(), clear_color, fallback);
+        choice.composite = choice.target != nullptr;
+        if (fallback) {
+            ++stats.frame_target_fallbacks;
+        }
     }
     return choice;
 }

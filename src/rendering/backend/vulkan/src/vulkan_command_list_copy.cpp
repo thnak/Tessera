@@ -67,10 +67,6 @@ void VulkanCommandList::copy_target_region(const rhi::RenderTarget& source,
         // needs TRANSFER_SRC usage, which is a window/swapchain decision, not an RHI one.
         throw std::invalid_argument("copy_target_region: a swapchain image is not a copy source");
     }
-    if (vulkan_destination->presentable()) {
-        throw std::invalid_argument(
-            "copy_target_region: a swapchain image is not a copy destination");
-    }
     if (!region_fits(source_region, vulkan_source->extent())) {
         throw std::invalid_argument("copy_target_region: source region exceeds the target");
     }
@@ -106,19 +102,41 @@ void VulkanCommandList::copy_target_region(const rhi::RenderTarget& source,
         vulkan_source->mark_image_layout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
     }
 
-    const VkImageLayout destination_previous =
-        vulkan_destination->content_initialized()
-            ? (vulkan_destination->image_layout() == VK_IMAGE_LAYOUT_UNDEFINED
-                   ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
-                   : vulkan_destination->image_layout())
-            : VK_IMAGE_LAYOUT_UNDEFINED;
-    // A destination that was sampled is being overwritten (a write-after-read), so the barrier
-    // waits on the shader read it may still be serving; an untouched destination waits on nothing.
-    const LayoutSource destination_source = source_for_layout(destination_previous);
-    record_image_transition(buffer_, vulkan_destination->image(), destination_previous,
-                            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, destination_source.access,
-                            VK_ACCESS_TRANSFER_WRITE_BIT, destination_source.stage,
-                            VK_PIPELINE_STAGE_TRANSFER_BIT);
+    // RHI 1.25 (ADR-083): an acquired swapchain image may be the destination (the frame target
+    // composite). It is handled exactly like blit_target's presentable destination: PRESENT_SRC or
+    // UNDEFINED before, the first write scoped to the acquire wait's TRANSFER stage, PRESENT_SRC
+    // after, and the submission becomes the present of that image.
+    const bool destination_presentable = vulkan_destination->presentable();
+    if (destination_presentable) {
+        const bool waits_for_acquire = vulkan_destination->frame_sync_pending();
+        const VkImageLayout previous = vulkan_destination->content_initialized()
+                                           ? VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+                                           : VK_IMAGE_LAYOUT_UNDEFINED;
+        const VkPipelineStageFlags acquire_stage =
+            static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_TRANSFER_BIT);
+        record_image_transition(
+            buffer_, vulkan_destination->image(), previous, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0,
+            VK_ACCESS_TRANSFER_WRITE_BIT,
+            waits_for_acquire
+                ? acquire_stage
+                : static_cast<VkPipelineStageFlags>(VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT),
+            VK_PIPELINE_STAGE_TRANSFER_BIT);
+    } else {
+        const VkImageLayout destination_previous =
+            vulkan_destination->content_initialized()
+                ? (vulkan_destination->image_layout() == VK_IMAGE_LAYOUT_UNDEFINED
+                       ? VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
+                       : vulkan_destination->image_layout())
+                : VK_IMAGE_LAYOUT_UNDEFINED;
+        // A destination that was sampled is being overwritten (a write-after-read), so the barrier
+        // waits on the shader read it may still be serving; an untouched destination waits on
+        // nothing.
+        const LayoutSource destination_source = source_for_layout(destination_previous);
+        record_image_transition(buffer_, vulkan_destination->image(), destination_previous,
+                                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, destination_source.access,
+                                VK_ACCESS_TRANSFER_WRITE_BIT, destination_source.stage,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT);
+    }
 
     VkImageCopy region{};
     region.srcSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
@@ -135,6 +153,19 @@ void VulkanCommandList::copy_target_region(const rhi::RenderTarget& source,
     vkCmdCopyImage(buffer_, vulkan_source->image(), VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
                    vulkan_destination->image(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
+    if (destination_presentable) {
+        record_image_transition(
+            buffer_, vulkan_destination->image(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            VK_IMAGE_LAYOUT_PRESENT_SRC_KHR, VK_ACCESS_TRANSFER_WRITE_BIT, 0,
+            VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
+        // submit_async() derives the acquire wait and the present semaphore from the written
+        // image, exactly as after blit_target into a swapchain image.
+        current_target_ = vulkan_destination;
+        present_written_by_transfer_ = true;
+        vulkan_destination->mark_content_initialized();
+        vulkan_destination->mark_image_layout(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR);
+        return;
+    }
     // The destination becomes readable exactly like an offscreen target after a render pass:
     // TRANSFER_SRC with its transfer write available to a transfer read.
     record_image_transition(buffer_, vulkan_destination->image(),

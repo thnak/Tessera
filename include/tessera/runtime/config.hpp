@@ -92,6 +92,10 @@ struct RuntimeConfig {
     // Draws the diagnostics overlay (fps, frame ms, damage, layer cache) over the window after the
     // scene (issue #1024). Off by default; a hot-path cost only while on. Last in the struct.
     bool diagnostics_overlay = false;
+    // ADR-083 persistent frame target: a frame that would paint into the swapchain image paints
+    // into one window-owned target and is copied into the image. Off by default; the measurement
+    // switch of the ADR's gate. Last in the struct.
+    bool frame_target = false;
 
     [[nodiscard]] bool operator==(const RuntimeConfig&) const = default;
 };

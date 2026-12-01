@@ -133,6 +133,14 @@ public:
         return false;
     }
 
+    // RHI 1.25 (ADR-083): true when CommandList::copy_target_region may write this swapchain's
+    // images, so a window can paint into a persistent frame target and copy it into the acquired
+    // image instead of painting there. A creation-time capability of the images (transfer-
+    // destination usage); a consumer asks once per generation and keeps the direct path when false.
+    [[nodiscard]] virtual bool supports_copy_present() const {
+        return false;
+    }
+
     // Completion counter snapshot for the frame-pacing gate. It is a plain host query (no GPU
     // sync), so a driver may sample it once per iteration to prove multi-frame overlap; backends
     // without timeline pacing answer a zeroed snapshot.

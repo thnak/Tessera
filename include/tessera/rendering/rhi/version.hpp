@@ -113,7 +113,12 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // live resize inside them needs no new swapchain and exposes no uncovered edge. A defaulted virtual
 // (false), so no backend or caller changes; Vulkan implements it with
 // VK_KHR_swapchain_maintenance1.
-inline constexpr std::uint32_t kRhiVersionMinor = 24;
+// 1.25 (2026-12-01): additive `Swapchain::supports_copy_present()` (ADR-083): when true,
+// `CommandList::copy_target_region` may write a swapchain image of that generation, so a window's
+// persistent frame target is copied into the acquired image. A defaulted virtual (false) plus a
+// relaxed precondition, so no caller changes; Vulkan answers it from TRANSFER_DST usage, WebGPU
+// keeps false and still rejects a presentable destination.
+inline constexpr std::uint32_t kRhiVersionMinor = 25;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

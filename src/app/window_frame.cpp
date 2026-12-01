@@ -125,7 +125,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     if (target == nullptr) {
         return FrameResult::Skipped;
     }
-    if (!paint->offscreen) {
+    if (!paint->offscreen && !paint->composite) {
         paint->target = target;
     }
     const bool msaa = paint->msaa;
@@ -191,6 +191,12 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         // The same submission records the resample into the acquired image, so it carries the
         // acquire wait and the present semaphore exactly like a render pass into that image would.
         commands->blit_target(*scaled_targets.get(slot), *target, rhi::Filter::Linear);
+    } else if (paint->composite) {
+        // ADR-083: the whole frame target (cleared and painted at the presented extent, so the area
+        // outside an oversized window region is canvas too) is copied 1:1 into the acquired image.
+        commands->copy_target_region(*paint_target, {0, 0, presented.width, presented.height},
+                                     *target);
+        ++stats.frame_target_frames;
     }
     stats.render_scale = host->adaptive_quality().render_scale;
     stats.present_extent = presented;

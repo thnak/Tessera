@@ -38,9 +38,10 @@ int main() {
     // added `Device::supports_analytic_gradients()` (ADR-076); 1.21 added `BlendMode::SourceOut`
     // and `BlendMode::Xor`, the `mask-composite` combine steps (issue #617); 1.23 added
     // `HeapBudgets` and `DeviceMemoryStats::heaps` (per-heap usage and budget); 1.24 added
-    // `Swapchain::supports_oversized_present()`. All are additive compatible changes.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 24 ||
-        rhi::kRhiVersion != ((1u << 16) | 24u)) {
+    // `Swapchain::supports_oversized_present()`; 1.25 added `Swapchain::supports_copy_present()`
+    // (ADR-083). All are additive compatible changes.
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 25 ||
+        rhi::kRhiVersion != ((1u << 16) | 25u)) {
         std::cerr << "unexpected RHI version constants\n";
         return 1;
     }

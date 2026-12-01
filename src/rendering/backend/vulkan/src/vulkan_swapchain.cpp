@@ -341,6 +341,7 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
                                         &format_properties);
     constexpr VkFormatFeatureFlags kBlitFeatures =
         VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
+    copy_present_supported_ = transfer_dst;
     scaled_present_supported_ =
         transfer_dst && (format_properties.optimalTilingFeatures & kBlitFeatures) == kBlitFeatures;
 

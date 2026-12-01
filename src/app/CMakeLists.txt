@@ -65,7 +65,10 @@ add_library(tessera_app STATIC
     # The benchmark JSON line (`--bench-out`), in the schema of tools/bench/qt.
     bench_report.cpp
     scaled_targets.cpp
-    scaled_targets.hpp)
+    scaled_targets.hpp
+    # The persistent frame target of ADR-083 (one window-owned target, retired on resize).
+    frame_target.cpp
+    frame_target.hpp)
 
 target_include_directories(tessera_app PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

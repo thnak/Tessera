@@ -71,6 +71,8 @@ bool WindowHost::Impl::create_presentation() {
     // Fixed for this swapchain generation: whether a smaller render target (the adaptive render
     // scale) can be resampled into the presented images (docs/design/performance.md section 6.1).
     scaled_targets.reset(swapchain->supports_scaled_present());
+    // ADR-083: whether the frame target can be copied into this generation's images.
+    frame_target.reset(swapchain->supports_copy_present());
 
     // The AA policy's renderer inputs are the config the renderer is actually built with, so the
     // policy can never claim AA is on when the pipeline has it off (section 6). `reduce_effects` is
@@ -120,6 +122,7 @@ void WindowHost::Impl::release_presentation() {
     // Destruction order is the dependency order: the adaptive-scale target is an independent
     // offscreen image, released before the swapchain it presents through.
     scaled_targets.reset(false);
+    frame_target.reset(false);
     frame_time.reset(false);
     presentation_sample_count_ = 1;
     swapchain.reset();

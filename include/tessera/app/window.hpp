@@ -234,6 +234,11 @@ struct WindowFrameStats {
     // frames that stayed at full quality because the backend refused the extra target.
     std::uint32_t scaled_frames = 0;
     std::uint32_t scale_fallbacks = 0;
+    // ADR-083 frame target (`runtime.frameTarget`): frames painted into the window's persistent
+    // target and copied into the swapchain image, and frames that painted directly instead because
+    // the target could not be allocated.
+    std::uint32_t frame_target_frames = 0;
+    std::uint32_t frame_target_fallbacks = 0;
     // Adaptive present cap (docs/design/performance.md section 6, step 3): the cap the pacer is
     // currently applying (0 = uncapped), the present interval that cap derives (0 = present when
     // ready), and how many times a quality change moved the cap. The cap is applied through the

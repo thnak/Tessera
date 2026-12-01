@@ -78,6 +78,9 @@ public:
     [[nodiscard]] bool supports_scaled_present() const override {
         return scaled_present_supported_;
     }
+    [[nodiscard]] bool supports_copy_present() const override {
+        return copy_present_supported_;
+    }
 
     // The images are larger than the window and shown 1:1 from its top-left corner
     // (vulkan_present_scaling.hpp); extent() is then the image size, not the window size.
@@ -152,6 +155,7 @@ private:
     bool present_submitted_ = false;
     bool drain_pending_ = false;
     bool scaled_present_supported_ = false;
+    bool copy_present_supported_ = false; // TRANSFER_DST usage (ADR-083 frame target composite)
     bool oversized_ = false;
     // Resolved at every swapchain creation: whether the surface offers per-pixel alpha at all, and
     // the mode the current generation actually uses (glass-v1.md section 6).

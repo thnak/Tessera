@@ -212,7 +212,10 @@ public:
     // content and must not have an open render pass; `source` and `destination` must be different
     // targets. Presentable (swapchain) images are not a copy source or destination in RHI 1.1: they
     // are created for color attachment/transfer-dst, so a window that needs the seam through the
-    // swapchain is a swapchain-usage decision, not an RHI one. `destination` is left readable in
+    // swapchain is a swapchain-usage decision, not an RHI one. RHI 1.25 (ADR-083): `destination`
+    // may be an acquired swapchain image when its swapchain reports supports_copy_present(); the
+    // submission then carries the acquire wait and the present semaphore, as after blit_target, and
+    // the image ends ready to present. An offscreen `destination` is left readable in
     // the same state `end_render_pass()` leaves an offscreen target (TRANSFER_SRC on Vulkan), so
     // `copy_target_to_buffer`, another region copy, or a resample can read it afterwards.
     // `source_region` must lie inside the source extent and `destination_offset + source_region`

@@ -367,7 +367,11 @@ Proposed thresholds, for the owner to change:
 ## Follow-up (if accepted)
 
 1. A frame target owned by the window, plus the region copy (RHI minor version, conformance case,
-   null recording), behind a runtime switch with the direct path as default.
+   null recording), behind a runtime switch with the direct path as default. **Landed
+   2026-12-01:** `runtime.frameTarget` (off by default), RHI 1.25 `Swapchain::supports_copy_present()`
+   with `copy_target_region` into an acquired image, one window-owned target retired on resize
+   (`src/app/frame_target.*`), `app_window_frame_target` (validation-clean, RX 5300M and its iGPU).
+   Every frame is still a full redraw and copies the whole target.
 2. Partial redraw on presented frames with the full-window composite, the equivalence tests extended
    to the window path.
 3. The hybrid full-redraw mode and the per-image damage-only composite, with the retention canary.
