@@ -127,9 +127,30 @@ static std::size_t count_nodes(const tessera::ui::Node& node) {
     return total;
 }
 
+// Prints the laid-out boxes of the nodes whose class list mentions one of `needles` (a layout or
+// CSS question: what size did the engine give a button, a chip, a field).
+static void dump_boxes(const tessera::ui::Node& node, const std::vector<std::string_view>& needles,
+                       int depth) {
+    const std::string_view classes = node.class_name();
+    bool match = false;
+    for (const std::string_view needle : needles) {
+        match = match || classes.find(needle) != std::string_view::npos;
+    }
+    if (match) {
+        const auto& b = node.bounds();
+        std::printf("%*s[%.*s] x=%.2f y=%.2f w=%.2f h=%.2f\n", depth * 2, "",
+                    static_cast<int>(classes.size()), classes.data(), static_cast<double>(b.x),
+                    static_cast<double>(b.y), static_cast<double>(b.width),
+                    static_cast<double>(b.height));
+    }
+    for (const auto& child : node.children()) {
+        dump_boxes(*child, needles, depth + (match ? 1 : 0));
+    }
+}
+
 int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                    tessera::ui::UpdateScheduler& scheduler, const std::string& path, bool move_only,
-                   bool full_repaint, int scroll_notches) {
+                   bool full_repaint, int scroll_notches, int press_target) {
     // The frame pacer releases a frame per interval, so back-to-back pumps would run out before the
     // follow-up frames (a row's own update comes a frame after the list's) are due: wait real time.
     const auto settle = [&](int pumps) {
@@ -140,6 +161,17 @@ int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root
         }
     };
     settle(30);
+    if (press_target) {
+        // A pointer pressed (not released) on the New note button: does :active show?
+        (void)host.post_input(pointer(InputEventType::PointerMove, 731.0f, 24.0f));
+        settle(10);
+        if (press_target == 2) {
+            InputEvent down = pointer(InputEventType::PointerDown, 731.0f, 24.0f);
+            down.button = tessera::ui::PointerButton::Left;
+            (void)host.post_input(down);
+            settle(10);
+        }
+    }
     if (scroll_notches == 6000) {
         // A held-down wheel: an event every 4 ms, one pump each, always downward.
         double worst = 0.0;
@@ -179,8 +211,8 @@ int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root
         settle(30);
     }
     const auto& ids = root.notes().visible_ids();
-    if (scroll_notches > 0) {
-        // Scrolled only.
+    if (scroll_notches > 0 || press_target != 0) {
+        // Scrolled or pointed only.
     } else if (move_only) {
         root.notes().move(2);
     } else if (!ids.empty()) {
@@ -222,12 +254,23 @@ int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_ro
             host.set_live_resize_frames(false);
         }
     } live_resize(host);
+    if (options.scene == "geometry") {
+        for (int i = 0; i < 40; ++i) {
+            (void)scheduler.flush();
+            (void)host.pump_once();
+            std::this_thread::sleep_for(std::chrono::milliseconds(20));
+        }
+        dump_boxes(scene_root, {"tools", "tchip", "tbtn", "side-add", "side-input", "tinput", "list-head", "topbar", "search"}, 0);
+        return 0;
+    }
     if (options.scene == "check-shot" || options.scene == "move-shot" ||
         options.scene == "check-full-shot" || options.scene == "scroll-shot" ||
-        options.scene == "scroll-stress" || options.scene == "scroll-flood") {
+        options.scene == "scroll-stress" || options.scene == "scroll-flood" ||
+        options.scene == "hover-shot" || options.scene == "press-shot") {
         return run_check_shot(host, scene_root, root, scheduler, options.shot_path,
                               options.scene == "move-shot", options.scene == "check-full-shot",
-                              options.scene == "scroll-shot" ? 1 : options.scene == "scroll-stress" ? 600 : options.scene == "scroll-flood" ? 6000 : 0);
+                              options.scene == "scroll-shot" ? 1 : options.scene == "scroll-stress" ? 600 : options.scene == "scroll-flood" ? 6000 : 0,
+                              options.scene == "hover-shot" ? 1 : options.scene == "press-shot" ? 2 : 0);
     }
     if (options.scene == "all") {
         for (std::size_t i = 0; i < kAllScenes; ++i) {

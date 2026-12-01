@@ -198,7 +198,7 @@ ListRow {
 .side-input {
   flex-grow: 1;
   min-width: 40px;
-  height: 28px;
+  height: var(--control-height-compact); /* content-box, like the compact button beside it: 26 with the border */
   padding: 0px var(--space-2);
   border-width: var(--border-width);
   border-style: solid;
