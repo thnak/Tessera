@@ -24,6 +24,7 @@
 #include <utility>
 #include <charconv>
 #include "tessera/ui/virtual/scroll_anchor.hpp"
+#include "tessera/ui/virtual/inline_px.hpp"
 #include <type_traits>
 
 namespace vlist {
@@ -201,8 +202,12 @@ namespace vlist {
       bool virtual_sync_stale_ = true;
       float virtual_3_sync_scroll_ = -1.0f;
       float virtual_3_sync_viewport_ = -1.0f;
+      tessera::ui::virtualization::InlinePx virtual_3_lead_px_;
+      tessera::ui::virtualization::InlinePx virtual_3_gap_px_;
       float virtual_6_sync_scroll_ = -1.0f;
       float virtual_6_sync_viewport_ = -1.0f;
+      tessera::ui::virtualization::InlinePx virtual_6_lead_px_;
+      tessera::ui::virtualization::InlinePx virtual_6_gap_px_;
     public:
       std::unique_ptr<tessera::ui::Node> build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, VirtualDemo_detail::Item_4& tessera_out);
       void apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index);
@@ -614,6 +619,17 @@ namespace vlist {
       const tessera::ui::virtualization::ItemGeometry::Range tessera_range =
           virtual_3_geometry_.visible_range(tessera_window_start, tessera_window_extent);
       apply_virtual_3(tessera_range.first, tessera_range.last);
+      if (virtual_3_ != nullptr) {
+        const float tessera_lead = virtual_3_geometry_.item_offset(virtual_3_first_);
+        const float tessera_extent = virtual_3_geometry_.total_extent();
+        constexpr bool tessera_h = false;
+        virtual_3_->set_scrollable_x(tessera_h);
+        virtual_3_->set_scrollable_y(!tessera_h);
+        virtual_3_->set_content_size(tessera_h ? tessera_extent : virtual_3_->bounds().width,
+            tessera_h ? virtual_3_->bounds().height : tessera_extent);
+        virtual_3_lead_px_.apply(*virtual_3_, tessera_h ? "padding-left" : "padding-top", tessera_lead);
+        virtual_3_gap_px_.apply(*virtual_3_, "gap", virtual_3_geometry_.gap());
+      }
       tessera::ui::ScrollEventInfo tessera_scroll_info{};
       tessera_scroll_info.offset_y = tessera_scroll;
       tessera_scroll_info.viewport_height = tessera_viewport;

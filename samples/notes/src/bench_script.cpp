@@ -120,7 +120,7 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
 // redraw straight into the swapchain, so its frame target is stale after one.
 int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
                    tessera::ui::UpdateScheduler& scheduler, const std::string& path, bool move_only,
-                   bool full_repaint) {
+                   bool full_repaint, int scroll_notches) {
     // The frame pacer releases a frame per interval, so back-to-back pumps would run out before the
     // follow-up frames (a row's own update comes a frame after the list's) are due: wait real time.
     const auto settle = [&](int pumps) {
@@ -131,8 +131,19 @@ int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
         }
     };
     settle(30);
+    if (scroll_notches > 0) {
+        // Real wheel input over the list, as a user scrolling the Inbox.
+        for (int notch = 0; notch < scroll_notches; ++notch) {
+            InputEvent wheel = pointer(InputEventType::Wheel, 450.0f, 450.0f);
+            wheel.dy = 30.0f; // one big flick: 40 px per unit
+            (void)host.post_input(wheel);
+        }
+        settle(30);
+    }
     const auto& ids = root.notes().visible_ids();
-    if (move_only) {
+    if (scroll_notches > 0) {
+        // Scrolled only.
+    } else if (move_only) {
         root.notes().move(2);
     } else if (!ids.empty()) {
         root.notes().check_id(ids.front());
@@ -163,9 +174,10 @@ int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
 int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                      tessera::ui::UpdateScheduler& scheduler, const BenchScriptOptions& options) {
     if (options.scene == "check-shot" || options.scene == "move-shot" ||
-        options.scene == "check-full-shot") {
+        options.scene == "check-full-shot" || options.scene == "scroll-shot") {
         return run_check_shot(host, root, scheduler, options.shot_path,
-                              options.scene == "move-shot", options.scene == "check-full-shot");
+                              options.scene == "move-shot", options.scene == "check-full-shot",
+                              options.scene == "scroll-shot" ? 1 : 0);
     }
     if (options.scene == "all") {
         for (std::size_t i = 0; i < kAllScenes; ++i) {

@@ -425,6 +425,28 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
         writer.line("apply_virtual_" + ordinal + "(tessera_first, tessera_last);");
     } else {
         writer.line("apply_virtual_" + ordinal + "(tessera_range.first, tessera_range.last);");
+        // The container lays its realized rows out from its own start, so the generated code
+        // publishes what the scroll container cannot know: the whole list's extent (the scroll
+        // range) and the rows before the window (a leading inset), plus the geometry's gap.
+        // Without these a laid-out window is unscrollable and sits at the top at any offset.
+        writer.open("if (" + table + "_ != nullptr)");
+        writer.line("const float tessera_lead = " + table + "_geometry_.item_offset(" + table +
+                    "_first_);");
+        writer.line("const float tessera_extent = " + table + "_geometry_.total_extent();");
+        if (horizontal_dynamic) {
+            writer.line("const bool tessera_h = " + base + "horizontal_;");
+        } else {
+            writer.line(std::string("constexpr bool tessera_h = ") +
+                        (horizontal ? "true;" : "false;"));
+        }
+        writer.line(table + "_->set_scrollable_x(tessera_h);");
+        writer.line(table + "_->set_scrollable_y(!tessera_h);");
+        writer.line(table + "_->set_content_size(tessera_h ? tessera_extent : " + table +
+                    "_->bounds().width,");
+        writer.line("    tessera_h ? " + table + "_->bounds().height : tessera_extent);");
+        writer.line(base + "lead_px_.apply(*" + table + "_, tessera_h ? \"padding-left\" : \"padding-top\", tessera_lead);");
+        writer.line(base + "gap_px_.apply(*" + table + "_, \"gap\", " + table + "_geometry_.gap());");
+        writer.close("");
     }
     if (collection.events.on_scroll.present) {
         emit_on_scroll_call(writer, collection, table, base, horizontal, horizontal_dynamic);

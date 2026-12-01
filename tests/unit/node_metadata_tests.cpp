@@ -5,6 +5,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/virtual/inline_px.hpp"
 
 #include <cstddef>
 #include <iostream>
@@ -124,6 +125,24 @@ void test_paint_data_dirty() {
           "a first payload on a node stays paint-only");
 }
 
+// A node borrows the inline-style value it is given, so InlinePx keeps the text alive across writes.
+void test_inline_px() {
+    ui::Node node(1);
+    ui::virtualization::InlinePx lead;
+    lead.apply(node, "padding-top", 4556.0f);
+    check(node.inline_style().size() == 1 && node.inline_style()[0].name == "padding-top" &&
+              node.inline_style()[0].value == "4556.00px",
+          "InlinePx writes the declaration");
+    node.clear_dirty(ui::Dirty::All);
+    lead.apply(node, "padding-top", 4556.0f);
+    check(node.dirty() == ui::Dirty::Clean, "an unchanged value marks nothing");
+    lead.apply(node, "padding-top", 12.5f);
+    check(node.inline_style()[0].value == "12.50px" && ui::has_flag(node.dirty(), ui::Dirty::Style),
+          "a new value replaces the old one and marks Dirty::Style");
+    lead.apply(node, "padding-top", 4556.0f);
+    check(node.inline_style()[0].value == "4556.00px", "the two buffers alternate");
+}
+
 void test_automation_and_role() {
     ui::Node node(1);
     check(node.automation_id() == 0, "automationId 0 means unset");
@@ -192,6 +211,7 @@ int main() {
     test_element_kind();
     test_id_and_class_dirty();
     test_paint_data_dirty();
+    test_inline_px();
     test_automation_and_role();
     test_aria_pairs();
     if (failures != 0) {
