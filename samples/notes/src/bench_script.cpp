@@ -211,6 +211,17 @@ int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root
 
 int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                      tessera::ui::UpdateScheduler& scheduler, const BenchScriptOptions& options) {
+    // The scenes drive the window with pump_once(), which installs no live-resize callback: drag a
+    // window edge while one runs and the OS resize loop would show the last frame stretched.
+    struct LiveResize {
+        tessera::app::WindowHost& host;
+        explicit LiveResize(tessera::app::WindowHost& h) : host(h) {
+            host.set_live_resize_frames(true);
+        }
+        ~LiveResize() {
+            host.set_live_resize_frames(false);
+        }
+    } live_resize(host);
     if (options.scene == "check-shot" || options.scene == "move-shot" ||
         options.scene == "check-full-shot" || options.scene == "scroll-shot" ||
         options.scene == "scroll-stress" || options.scene == "scroll-flood") {

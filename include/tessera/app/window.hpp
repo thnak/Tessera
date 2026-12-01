@@ -378,6 +378,11 @@ public:
 
     // One live-resize frame as the Windows modal drag loop and its timer drive it (test seam).
     void pump_live_frame();
+    // run() installs the live-resize callback itself; a caller that drives the window with
+    // pump_once() (a scripted run, a test harness) gets none, and while the OS holds the thread in
+    // its resize loop the window then shows the last frame stretched to the new size. Pass true
+    // around such a loop and false before the host is destroyed or run() is called.
+    void set_live_resize_frames(bool enabled);
     // Queues one normalized input event as if the platform had produced it; the next run() pumps
     // it through the same InputPump/InputRouter path as real OS input (automation, tests).
     bool post_input(const ui::InputEvent& event);
