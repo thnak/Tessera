@@ -264,32 +264,37 @@ ghost window, which made partial frames look three times cheaper. The cause was 
 queued events, and only the idle wait pumped. It now pumps like `X11Window::poll_events`. Only
 numbers taken after that fix are recorded here.
 
-**The RX 5300M does not meet them reliably.** Its numbers vary between runs, the known bias of this
-laptop's 4K panel on the dGPU. Two things hold in every run:
+**The RX 5300M meets them too, after follow-up 10.** Before it, many dGPU frames did not stay
+partial. The dGPU presents across adapters to the panel that the iGPU drives, so its frame slots stay
+busy longer, and an attempt that found its slot in flight (`Busy`) or got no image (`Skipped`)
+requested a full repaint (`charge_frame_attempt`). That happened in up to 50% of the frames near 4K
+and in over 90% with `vsync=1`. Follow-up 10 carries the unpainted plan into the retry instead.
+Measured again after it, same tool and settings, RX 5300M (`VK_LOADER_DEVICE_ID_FILTER=0x7340`):
 
-- Partial frames that stay partial are as cheap as on the iGPU: 0.015 to 0.06 ms.
-- Many frames do not stay partial. The dGPU presents across adapters to the panel that the iGPU
-  drives, so frame slots stay busy longer.
+| Scene | 1920x1080 off | hybrid | always | 3600x2025 off | hybrid | always |
+|---|---|---|---|---|---|---|
+| caret | 0.921 | 0.030 | 0.030 | 3.159 | 0.030 | 0.031 |
+| typing | 0.920 | 0.038 | 0.038 | 3.162 | 0.036 | 0.037 |
+| panel | 0.921 | 0.059 | 0.059 | 3.163 | 0.059 | 0.059 |
+| full | 0.919 | 0.920 | 0.945 | 3.176 | 3.181 | 3.201 |
 
-The cause is in the window driver, not in the frame target:
-
-- An attempt that finds its frame slot still in flight (`Busy`), or gets no image (`Skipped`), has
-  already consumed the damage plan.
-- The driver then requests a full repaint (`charge_frame_attempt`).
-- With the frame target, that turns the next frame into a full redraw into the target. In hybrid it
-  becomes a direct frame that makes the target stale, so the frame after it is a full redraw as well.
-- This happened in up to 50% of the frames near 4K, and in over 90% with `vsync=1`. It also happens
-  on the direct path, where it costs nothing extra because every direct frame is a full redraw.
-- Sometimes no image stays tracked long enough for a probe, and the canary never reaches a verdict.
-
-Follow-up 10 fixes this.
+- Every frame of the three partial scenes stayed partial and copied only its damage (for example
+  236 of 236 caret frames near 4K), and the canary verified in every mode.
+- Partial scenes cost 94% to 99% less GPU time than the direct path.
+- With the hybrid, a full redraw costs +0.1% (1080p) and +0.2% (near 4K) against off; `always`
+  costs +2.8% and +0.8%.
+- With `vsync=1` at 1080p, every partial-scene frame stayed partial as well (caret 0.047 ms against
+  0.935 ms off).
 
 A host caret blink also latches a full repaint (`tick_caret`), because the caret is not a scene node.
 That defeats the frame target for a real text caret; follow-up 11 fixes it.
 
 Still not measured:
 
-- **Power:** no package or GPU power counter is available on this machine without extra tooling.
+- **Power:** neither the laptop nor the RTX 4060 desktop has a package or GPU power counter without
+  extra tooling, so power is estimated from GPU busy time: GPU milliseconds per frame times the frame
+  rate. A blinking caret at 60 Hz keeps the RX 5300M busy 5.5% of the time on the direct path and
+  0.2% with the frame target.
 - **VRR:** the display has no VRR.
 - **The RTX 4060 desktop.**
 - **Glass and 4x MSAA:** those frames do not use the frame target yet (follow-up 4).
@@ -480,16 +485,17 @@ Proposed thresholds, for the owner to change:
 8. Run the measurement gate and record the numbers in performance.md (the phase-0 tool above covers
    the offscreen rows; the window, power and canary rows need the switch from step 1). **Window rows
    measured 2026-12-01** on the 4600H laptop: see
-   [Window-path evidence](#window-path-evidence-2026-12-01). The iGPU passes. The RX 5300M is held
-   back by follow-up 10, and the host caret by follow-up 11. Power, VRR and the RTX 4060 desktop
-   are still open.
+   [Window-path evidence](#window-path-evidence-2026-12-01). The iGPU passes, and the RX 5300M passes
+   since follow-up 10. The host caret waits on follow-up 11. Power (estimated from GPU busy time), VRR
+   and the RTX 4060 desktop are still open.
 9. Make the frame target the default for partial frames and keep direct painting only as the hybrid
    full-redraw mode, or record why not.
-10. Keep the damage across a frame attempt that paints nothing (`Busy`, `Skipped`). Today the
-    window driver requests a full repaint for such an attempt. Instead it should carry the plan's
-    regions into the next frame, merged with that frame's damage, and leave the frame target valid.
-    This is what keeps partial frames partial on a GPU that presents across adapters (see the
-    window-path evidence).
+10. Keep the damage across a frame attempt that paints nothing (`Busy`, `Skipped`). **Landed:**
+    the window driver calls `AppHost::carry_unpainted(plan)` instead of requesting a full repaint.
+    The host keeps up to 16 regions and adds them to the next frame's damage after the tick, so the
+    retry's plan covers them merged with its own damage; a full plan, or more regions, latches the
+    full repaint. The frame target stays valid. `app_host_repaint` covers the carry, and the hybrid
+    check of `app_window_frame_target` no longer needs its retry loop.
 11. Damage the host caret instead of latching a full repaint on every blink. The caret rectangle is
     known when it is painted, so a blink can add it to the next plan; today `tick_caret` requests a
     full repaint, which turns every blink into a full redraw.

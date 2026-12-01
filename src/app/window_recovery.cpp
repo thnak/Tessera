@@ -179,9 +179,10 @@ WindowHost::Impl::FrameRetry WindowHost::Impl::charge_frame_attempt(FrameResult 
                                                                     FrameFailureGuard& failures,
                                                                     BusyRetryBudget& busy) {
     if (outcome == FrameResult::Busy) {
-        // The attempt consumed the latched full repaint and the damage plan without painting, so
-        // relatch the whole target or the retry would present nothing.
-        host->request_full_repaint();
+        // The attempt consumed the damage plan without painting: carry its regions into the retry
+        // or it would present nothing. Latching the whole target instead defeated partial frames
+        // on a GPU whose slots stay busy longer than a frame (ADR-083 follow-up 10).
+        host->carry_unpainted(host->last_render().redraw_plan);
         if (busy.retried()) {
             stats.stalled = true;
             return FrameRetry::Stop;
@@ -198,7 +199,7 @@ WindowHost::Impl::FrameRetry WindowHost::Impl::charge_frame_attempt(FrameResult 
     }
     if (outcome == FrameResult::Skipped) {
         // A failed acquire drew nothing but consumed the plan, exactly like a busy slot.
-        host->request_full_repaint();
+        host->carry_unpainted(host->last_render().redraw_plan);
     }
     return FrameRetry::Continue;
 }

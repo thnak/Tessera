@@ -472,10 +472,10 @@ bool WindowHost::Impl::pump_once(const runtime::RuntimeTick& tick, bool advance_
     overlay_scissors = frame.render.redraw_plan.scissors.size();
     const FrameResult outcome = render_and_present(frame.render.full_redraw);
     if (outcome != FrameResult::Presented) {
-        // Same rule as run(): the attempt consumed the repaint request and the damage plan, so
-        // latch the whole target again (a busy slot painted nothing too) or the retry shows none.
+        // Same rule as run(): the attempt consumed the damage plan without painting, so carry
+        // its regions (a full plan stays full) or the retry shows none (ADR-083 follow-up 10).
         if (outcome == FrameResult::Skipped || outcome == FrameResult::Busy) {
-            host->request_full_repaint();
+            host->carry_unpainted(frame.render.redraw_plan);
         }
         return false;
     }

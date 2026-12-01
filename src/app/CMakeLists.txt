@@ -7,6 +7,9 @@ add_library(tessera_app STATIC
     host.cpp
     # BackRequested dispatch (issue #445): overlay, then route handler, then unhandled.
     host_back.cpp
+    # The repaint latches: a full repaint, and the carried regions of an unpainted frame (ADR-083
+    # follow-up 10). Split out of host.cpp, which is at its size budget.
+    host_repaint.cpp
     host_impl.hpp
     # The adaptive-quality ladder of AppHost::Impl (god-type audit slice 10): the controller, its
     # diagnostics recording, and the two application rules a decision implies.

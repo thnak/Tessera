@@ -372,13 +372,10 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     }
     frame.tick = state.pipeline->tick(state.root, dt, alpha);
 
-    // A latched full repaint is re-applied after the tick: tick() starts from a cleared damage
-    // accumulator, so latching before it would be dropped. finish_frame() below turns it into a
-    // full-target plan.
-    if (state.full_repaint_pending) {
-        state.damage->force_full_redraw();
-        state.full_repaint_pending = false;
-    }
+    // The repaint latches (a full repaint, the carried damage of an unpainted frame) are applied
+    // after the tick: tick() starts from a cleared damage accumulator, so latching before it would
+    // be dropped. finish_frame() below turns them into the plan.
+    state.apply_repaint_latches();
 
     // Any style or layout work may have changed the tree's shape (a state change can attach a
     // conditional child), and the damage pass latches a full redraw on overflow. Rebuild the
@@ -532,13 +529,6 @@ bool AppHost::close_overlay(ui::OverlayHandle handle) {
         impl_->loop.mark_render_dirty();
     }
     return closed;
-}
-
-void AppHost::request_full_repaint() {
-    Impl& state = *impl_;
-    state.full_repaint_pending = true;
-    // The frame may be on-demand and the scene clean: the repaint request is its own wake source.
-    state.loop.mark_render_dirty();
 }
 
 void AppHost::register_embedded_stylesheets(std::span<const ui::style::EmbeddedStylesheet> sheets) {
