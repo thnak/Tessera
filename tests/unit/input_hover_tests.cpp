@@ -157,7 +157,8 @@ bool pointer_boundary_events() {
                                              "32:enter:target"},
                 "enter chain order") ||
         !expect(has_state(a.pseudo_state(), PseudoState::Hover), "hover bit on target") ||
-        !expect(has_state(panel.pseudo_state(), PseudoState::Hover), "ancestors carry :hover too")) {
+        !expect(has_state(panel.pseudo_state(), PseudoState::Hover),
+                "ancestors carry :hover too")) {
         return false;
     }
 

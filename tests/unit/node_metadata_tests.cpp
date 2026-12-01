@@ -125,7 +125,8 @@ void test_paint_data_dirty() {
           "a first payload on a node stays paint-only");
 }
 
-// A node borrows the inline-style value it is given, so InlinePx keeps the text alive across writes.
+// A node borrows the inline-style value it is given, so InlinePx keeps the text alive across
+// writes.
 void test_inline_px() {
     ui::Node node(1);
     ui::virtualization::InlinePx lead;

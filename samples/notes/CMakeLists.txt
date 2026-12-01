@@ -76,7 +76,7 @@ endif ()
 # its outputs at configure time, which the CLI cannot give before it is built, so the list of
 # generated files is kept by hand (`--list-outputs` writes the real one for a check:
 # docs/guides/native-app.md, "Gaps").
-set(NOTES_LIBRARY_COMPONENTS Banner Button Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs)
+set(NOTES_LIBRARY_COMPONENTS Button Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs)
 set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
     SettingsPage SideRow MdRun ListRow)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp)

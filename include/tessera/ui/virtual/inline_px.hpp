@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 #pragma once
 
+#include "tessera/ui/scene/node.hpp"
+
 #include <array>
 #include <cstddef>
 #include <cstdio>
 #include <string_view>
-
-#include "tessera/ui/scene/node.hpp"
 
 namespace tessera::ui::virtualization {
 
@@ -18,7 +18,8 @@ class InlinePx {
 public:
     void apply(Node& node, std::string_view property, float px) noexcept {
         std::array<char, kCapacity> text{};
-        const int written = std::snprintf(text.data(), text.size(), "%.2fpx", static_cast<double>(px));
+        const int written =
+            std::snprintf(text.data(), text.size(), "%.2fpx", static_cast<double>(px));
         if (written <= 0 || static_cast<std::size_t>(written) >= text.size()) {
             return;
         }
@@ -31,7 +32,8 @@ public:
         lengths_[slot] = next.size();
         current_ = slot;
         set_ = true;
-        (void)node.set_inline_style(property, std::string_view(buffers_[slot].data(), lengths_[slot]));
+        (void)node.set_inline_style(property,
+                                    std::string_view(buffers_[slot].data(), lengths_[slot]));
     }
 
 private:
