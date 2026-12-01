@@ -10,6 +10,7 @@
 #include "frame_time_probe.hpp"
 #include "scaled_targets.hpp"
 #include "tessera/app/frame_guard.hpp"
+#include "tessera/app/idle_policy.hpp"
 #include "tessera/app/lifecycle_events.hpp"
 #include "tessera/app/lifecycle_sink.hpp"
 #include "tessera/app/recovery_policy.hpp"
@@ -126,9 +127,8 @@ struct WindowHost::Impl {
     // inside the OS call that invoked this.
     void live_resize_frame();
     void live_resize_frame_body();
-    // The last live frame was dropped (busy slot, skipped acquire): retried from the next timer
-    // tick.
-    bool live_retry_ = false;
+    bool live_retry_ = false;        // a dropped live frame (busy, throttled) retries next tick
+    LiveRecreateBudget live_budget_; // swapchain recreations during a drag
 
     // --- the shared caches (issue #228) ------------------------------------------------------
     // These are views into `group`, never owned here. They are accessors rather than members so the

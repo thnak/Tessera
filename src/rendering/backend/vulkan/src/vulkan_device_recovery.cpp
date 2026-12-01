@@ -130,6 +130,7 @@ std::expected<void, rhi::DeviceRecoveryError> VulkanDevice::recover() {
 
 #if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)
     swapchain_extension_enabled_ = false;
+    swapchain_maintenance1_enabled_ = false;
     // The resolved family survives the device generation: it was resolved from DeviceDesc/Env, not
     // from the lost device, so recovery probes the same family's queues again.
     win32_present_supported_ = false;

@@ -108,7 +108,12 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `DeviceMemoryStats::heaps`: per-heap usage and OS budget for reporting (benchmark VRAM, issue
 // slice bench-s3). The field is appended and defaults to zero heaps, so no caller or backend
 // changes; `DeviceMemoryStats` grew, which is an ABI change for anything copying it by value.
-inline constexpr std::uint32_t kRhiVersionMinor = 23;
+// 1.24 (2026-11-30): additive `Swapchain::supports_oversized_present()`: the images may be larger
+// than the window and are shown 1:1 from its top-left corner (ONE_TO_ONE present scaling), so a
+// live resize inside them needs no new swapchain and exposes no uncovered edge. A defaulted virtual
+// (false), so no backend or caller changes; Vulkan implements it with
+// VK_KHR_swapchain_maintenance1.
+inline constexpr std::uint32_t kRhiVersionMinor = 24;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

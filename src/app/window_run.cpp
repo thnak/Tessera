@@ -257,6 +257,20 @@ void WindowHost::Impl::live_resize_frame_body() {
         return;
     }
     const double now = hal::steady_now_seconds();
+    // A frame at a size the swapchain does not cover recreates it; a fast drag asks for that on
+    // every size message, which floods the compositor with retired swapchains (see
+    // LiveRecreateBudget). Oversized images cover the whole drag, so it never gets here for them;
+    // otherwise drop the frame and let the timer retry it.
+    const hal::WindowMetrics size_now = window->metrics();
+    const rhi::Extent2D have = swapchain != nullptr ? swapchain->extent() : rhi::Extent2D{};
+    const bool extent_matches =
+        swapchain != nullptr && swapchain->supports_oversized_present()
+            ? size_now.physical_width <= have.width && size_now.physical_height <= have.height
+            : have.width == size_now.physical_width && have.height == size_now.physical_height;
+    if (!extent_matches && !live_budget_.take(now)) {
+        live_retry_ = true;
+        return;
+    }
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
     const HostFrame frame = host->begin_frame(dt, tick.alpha);

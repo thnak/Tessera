@@ -24,7 +24,7 @@
     "sourceDirs": ["ui"],
     "include": ["**/*.tsx"],
     "hooks": {
-      "allowed": ["useState", "useEffect", "useHotkeys", "useThemeState"],
+      "allowed": ["useState", "useEffect", "useRef", "useHotkeys", "useThemeState"],
       "strict": true
     },
     "bindings": {

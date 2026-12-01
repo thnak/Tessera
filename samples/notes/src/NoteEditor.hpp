@@ -11,11 +11,14 @@ class NoteEditor final : public gen::NoteEditorBase<NoteEditor> {
   private:
     friend struct gen::NoteEditorBase<NoteEditor>;
 
-    // bind::body_changed (ui/NoteEditor.tsx:25:3)
+    // bind::title_changed (ui/NoteEditor.tsx)
+    void title_changed(const tessera::ui::TextChangeEvent& e);
+
+    // bind::body_changed (ui/NoteEditor.tsx)
     void body_changed(const tessera::ui::TextChangeEvent& e);
 
-    // bind::title_changed (ui/NoteEditor.tsx:23:3)
-    void title_changed(const tessera::ui::TextChangeEvent& e);
+    // bind::tags_changed (ui/NoteEditor.tsx)
+    void tags_changed(const tessera::ui::TextChangeEvent& e);
 };
 
 } // namespace notes

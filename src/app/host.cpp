@@ -612,6 +612,10 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
 }
 
+std::optional<rendering::rhi::Color> AppHost::canvas_color() const {
+    return impl_->canvas_color;
+}
+
 ui::paint::StyleProvider& AppHost::styles() {
     return *impl_->provider;
 }

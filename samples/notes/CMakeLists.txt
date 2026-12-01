@@ -76,8 +76,9 @@ endif ()
 # its outputs at configure time, which the CLI cannot give before it is built, so the list of
 # generated files is kept by hand (`--list-outputs` writes the real one for a check:
 # docs/guides/native-app.md, "Gaps").
-set(NOTES_LIBRARY_COMPONENTS Button Card Divider Heading Radio RadioGroup Spacer Stack Switch)
-set(NOTES_COMPONENTS App Shell NoteList NoteRow NoteEditor SettingsPage)
+set(NOTES_LIBRARY_COMPONENTS Banner Button Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs)
+set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
+    SettingsPage SideRow MdRun ListRow)
 set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp)
 set(GENERATED_SOURCES "")
 foreach (component IN LISTS NOTES_LIBRARY_COMPONENTS)
@@ -107,7 +108,9 @@ add_custom_command(
 
 # The app, as a library of its own so the TestApp tests link exactly what the window links.
 add_library(notes_core STATIC
-    src/notes_service.cpp src/persistence.cpp src/app_root.cpp
+    src/model.cpp src/markdown.cpp src/transfer.cpp src/seed.cpp
+    src/notes_service.cpp src/notes_view.cpp src/notes_editor.cpp src/notes_actions.cpp
+    src/persistence.cpp src/app_root.cpp
     ${GENERATED_SOURCES})
 add_executable(notes src/main.cpp)
 target_link_libraries(notes PRIVATE notes_core)
@@ -122,10 +125,12 @@ endif ()
 # installed-SDK spelling of the same targets.
 if (TARGET tessera_app_window)
     target_link_libraries(notes_core PUBLIC tessera_app_window tessera_harness_image
-        tessera_appfw_core tessera_appfw_storage tessera_appfw_i18n tessera_appfw_navigation)
+        tessera_appfw_core tessera_appfw_storage tessera_appfw_i18n tessera_appfw_navigation
+        tessera_virtual)
 else ()
     target_link_libraries(notes_core PUBLIC Tessera::app_window Tessera::harness_image
-        Tessera::appfw_core Tessera::appfw_storage Tessera::appfw_i18n Tessera::appfw_navigation)
+        Tessera::appfw_core Tessera::appfw_storage Tessera::appfw_i18n Tessera::appfw_navigation
+        Tessera::virtual)
 endif ()
 
 if (MSVC)

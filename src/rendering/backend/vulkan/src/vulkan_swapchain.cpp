@@ -8,6 +8,7 @@
 #endif
 
 #include "vulkan_composite_alpha.hpp"
+#include "vulkan_present_scaling.hpp"
 #include "vulkan_surface_format.hpp"
 #include "vulkan_swapchain.hpp"
 
@@ -251,7 +252,38 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
                                                   present_modes.data()) != VK_SUCCESS) {
         return std::unexpected(rhi::SwapchainError::NotSupported);
     }
-    const VkPresentModeKHR present_mode = choose_present_mode(present_modes, desc_.vsync);
+    VkPresentModeKHR present_mode = choose_present_mode(present_modes, desc_.vsync);
+
+    // Oversized swapchain: images with headroom over the window, shown 1:1 from its top-left
+    // corner, so growing the window inside them needs no new swapchain and exposes no edge
+    // (vulkan_present_scaling.hpp). Without the extension the images are exactly the window.
+    rhi::Extent2D image_extent = chosen_extent;
+    oversized_ = false;
+#if defined(TESSERA_VULKAN_HAS_PRESENT_SCALING)
+    VkSwapchainPresentScalingCreateInfoKHR one_to_one = oversized_present_create_info();
+    // Measured on Windows only (the DWM edge it fixes); other platforms keep exact-size FIFO.
+    const bool oversized_wanted = platform_ == PresentPlatform::Win32 && owner_ != nullptr &&
+                                  owner_->swapchain_maintenance1_enabled();
+    // An oversized swapchain presents in MAILBOX: a FIFO queue shows a frame laid out for where the
+    // window edge was, which ghosts while growing and cuts the right/bottom edge while shrinking.
+    // Frames stay paced by the app (FramePacer, present-on-damage), so this adds no idle presents.
+    if (oversized_wanted &&
+        std::find(present_modes.begin(), present_modes.end(), VK_PRESENT_MODE_MAILBOX_KHR) !=
+            present_modes.end() &&
+        surface_supports_oversized_present(physical_device_, surface_,
+                                           VK_PRESENT_MODE_MAILBOX_KHR)) {
+        present_mode = VK_PRESENT_MODE_MAILBOX_KHR;
+    }
+    oversized_ = oversized_wanted &&
+                 surface_supports_oversized_present(physical_device_, surface_, present_mode);
+    if (oversized_) {
+        VkPhysicalDeviceProperties properties{};
+        vkGetPhysicalDeviceProperties(physical_device_, &properties);
+        const std::uint32_t limit = properties.limits.maxImageDimension2D;
+        image_extent = {oversized_axis(chosen_extent.width, kOversizedFloorWidth, limit),
+                        oversized_axis(chosen_extent.height, kOversizedFloorHeight, limit)};
+    }
+#endif
 
     // maxImageCount == 0 means "no upper bound". Using the requested count as the upper bound
     // there made std::clamp's low bound exceed its high bound whenever the surface required more
@@ -270,7 +302,7 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
     create_info.minImageCount = image_count;
     create_info.imageFormat = surface_format.format;
     create_info.imageColorSpace = surface_format.colorSpace;
-    create_info.imageExtent = {chosen_extent.width, chosen_extent.height};
+    create_info.imageExtent = {image_extent.width, image_extent.height};
     create_info.imageArrayLayers = 1;
     // TRANSFER_DST lets a smaller render target be resampled into the presented image (the adaptive
     // render-scale present path, docs/design/performance.md section 6). It is requested only when
@@ -298,6 +330,11 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
     create_info.presentMode = present_mode;
     create_info.clipped = VK_TRUE;
     create_info.oldSwapchain = swapchain_;
+#if defined(TESSERA_VULKAN_HAS_PRESENT_SCALING)
+    if (oversized_) {
+        create_info.pNext = &one_to_one;
+    }
+#endif
 
     VkFormatProperties format_properties{};
     vkGetPhysicalDeviceFormatProperties(physical_device_, surface_format.format,
@@ -354,7 +391,7 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
     // retired swapchain is left behind to recycle here.
     image_acquired_.assign(images_.size(), 0);
     format_ = rhi_format;
-    extent_ = chosen_extent;
+    extent_ = image_extent;
     image_targets_.clear();
     image_targets_.reserve(images_.size());
     render_finished_.reserve(images_.size());

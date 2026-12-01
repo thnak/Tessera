@@ -187,8 +187,8 @@ Rules:
 | `deferred` | Use the last stable size until resize settles, then recreate | expensive scenes, remote/virtual displays |
 | `adaptive` | Live for small changes, defer/throttle for large or slow frames (the thresholds are not specified) | default (see [`runtime-config-v1.md`](../specs/runtime-config-v1.md)) |
 
-`resizeMode` is infrastructure config; styles/animations never branch on it. Debouncing and
-swapchain-recreate delay are runtime knobs, not component code.
+`resizeMode` is infrastructure config; styles/animations never branch on it. A drag's swapchain recreations are
+budgeted (`LiveRecreateBudget`); Vulkan oversized MAILBOX swapchains ([RHI 1.24](gpu/rhi.md)) need none.
 
 ### 2.2 Animation during resize
 
