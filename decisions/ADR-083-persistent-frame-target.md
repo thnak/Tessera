@@ -1,8 +1,9 @@
 # ADR-083: Persistent frame target, composited into the swapchain
 
-- Status: **Proposed**, gated on measurement (section 6). Nothing here is implemented; the owner
-  decides after the numbers are in.
-- Date: 2026-11-30
+- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
+  here is implemented; the owner decides after the numbers are in.
+- Date: 2026-11-30 (revised 2026-12-01: hybrid full-redraw path, damage-only composite, prior art,
+  present mode and VRR)
 - Amends: [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (a window's presented frame may be
   a partial redraw), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (the swapchain is a
   presentation resource only).
@@ -10,10 +11,12 @@
   [ADR-049](ADR-049-backend-extensibility.md) (RHI versioning), issues #1253, #1270 and PR #1269
   (oversized MAILBOX swapchain), [dirty-rendering.md](../docs/design/dirty-rendering.md) section 6,
   [performance.md](../docs/design/performance.md) section 6 (adaptive quality),
-  [window-resize.md](../docs/design/window-resize.md), [rhi.md](../docs/design/gpu/rhi.md).
+  [window-resize.md](../docs/design/window-resize.md), [rhi.md](../docs/design/gpu/rhi.md),
+  [runtime-config-v1.md](../docs/specs/runtime-config-v1.md) (vsync and `dynamicRefreshRate`).
 - Terms: the **frame target** is a window-owned render target that keeps its pixels from one frame to
-  the next. **Composite** is the copy (or present pass) from the frame target into the acquired
-  swapchain image. The **direct path** is today's default, which paints into the swapchain image.
+  the next. **Composite** is the copy from the frame target into the acquired swapchain image. The
+  **direct path** paints into the swapchain image, as every window does by default today. The
+  **image age** of a swapchain image is the number of frames since this window last wrote it.
 
 ## Context
 
@@ -27,8 +30,8 @@ A window frame is painted on one of four paths, chosen per frame by `prepare_pai
 | glass | a per-slot offscreen target at the presented extent (the backdrop copy needs a copy source) | 1:1 blit |
 | 4x MSAA | a per-slot multisampled target | resolve, then a present pass |
 
-Every one of them repaints the whole window on every presented frame. Swapchain images keep no
-contents between presents, so a caret blink or one changed character costs the same GPU work as a full
+Every one of them repaints the whole window on every presented frame. The swapchain image's previous
+contents are discarded, so a caret blink or one changed character costs the same GPU work as a full
 relayout. The damage machinery that would avoid this already exists and is tested offscreen
 (`begin_damaged`, `LoadOp::Load`, `damage_equivalence_tests`; dirty-rendering.md section 6.4).
 It is not used for presented frames: section 6.2 requires "the present path supports damage (or the
@@ -45,115 +48,197 @@ size, so with an oversized swapchain:
 So the frame path has four variants, none of which can redraw only what changed, and one of which is
 disabled on the configuration that resizes best.
 
+### Prior art
+
+Mature toolkits split into two camps. The ones that keep pixels between frames do it in one of three
+ways; the summary below is from their public sources and design notes, not from measurements here.
+
+| Toolkit | Keeps pixels? | How |
+|---|---|---|
+| GTK 4 (Vulkan) | yes | paints into the swapchain image, keeps a damage region per swapchain image, redraws what that image missed and reports the damage with `VK_KHR_incremental_present` |
+| Chromium | yes | page content lives in persistent raster tiles; the compositor draws the damaged rectangle into the back buffer; on Windows the dirty rectangle goes to DXGI `Present1` through DirectComposition |
+| Firefox WebRender | yes | picture-cache tiles; where available the OS compositor (DirectComposition, Core Animation) composites the tile surfaces |
+| Qt Widgets | yes | a persistent backing store; only the dirty region is flushed to the window (the closest to this decision) |
+| Qt Quick, Flutter desktop, Zed GPUI | no | full redraw on every frame; only caches below the frame (glyph atlases, raster caches). Flutter's partial repaint is mobile-only |
+| game engines | no | full redraw; the 3D scene at a reduced scale is upscaled, the UI drawn at native resolution |
+
+Two lessons apply. First, partial redraw on a presented frame is ordinary, and it works with
+swapchain images that keep their contents when the toolkit tracks each image's age itself (GTK). The
+contents are not formally guaranteed, so every one of them has a full-redraw fallback. Second, the
+toolkits that keep a persistent surface (Chromium tiles, Qt's backing store) pay a composite, but
+only over the damaged region. A full-window copy on every frame is not what any of them do.
+
 ## Decision (proposed)
 
-**A window paints into one persistent frame target and composites it into the swapchain.**
+**A window keeps one persistent frame target. Partial frames paint into it and composite only the
+damage into the swapchain; full-redraw frames keep painting directly into the swapchain image.**
 
-1. **The swapchain only presents.** Nothing paints into a swapchain image; it receives one composite
-   per frame. Swapchain recreation (out of date, a format, present-mode or monitor change, device
-   recovery) touches only the swapchain and is decided by its state, as today. The renderer,
-   pipelines, text stack and frame target are untouched unless the format changes.
+1. **The swapchain is a presentation resource.** Swapchain recreation (out of date, a format,
+   present-mode or monitor change, device recovery) touches only the swapchain and is decided by its
+   state, as today. The renderer, pipelines, text stack and frame target are untouched unless the
+   format changes.
 2. **One frame target per window**, sized to the window's physical pixels times the adaptive
    `renderScale`, in the swapchain's format, and usable as a copy source and sampled image. It is
    not per frame slot: every frame is recorded on the one graphics queue, so a pipeline barrier
-   orders frame N+1's writes after frame N's composite read without a CPU wait (ADR-021 holds).
-3. **Partial redraw on presented frames.** Frame N+1 starts with `LoadOp::Load` and replays only
-   the redraw plan's regions (`begin_damaged`). The existing fallbacks are unchanged: a full redraw
-   on a resize, a scale or format change, a cap overflow, unsafe damage (translucent overlap,
-   backdrop blur, a shadow across the boundary), and the first frame after recreation or recovery.
-4. **The composite is always the whole window region.** The swapchain image's previous contents are
-   not trusted, so the copy covers the window-sized region (scaled when `renderScale` < 1) and
-   lands at the image's top-left corner. That one rule serves exact-size and oversized swapchains
-   alike, so adaptive scale works again on the oversized path (#1270). Present-path damage
-   (`VK_KHR_incremental_present`, buffer age, DXGI dirty rects) stays a separate, later decision.
-5. **The four paths become one.**
-   - Adaptive scale is the frame target's size.
+   orders frame N+1's writes after frame N's composite read without a CPU wait (ADR-021 holds). The
+   target holds the latest painted frame whether or not that frame was shown: a frame that MAILBOX
+   replaces, or one skipped after a failed acquire, still updated the target, and the next frame
+   builds on it.
+3. **Partial redraw on presented frames.** A partial frame starts with `LoadOp::Load` on the frame
+   target and replays only the redraw plan's regions (`begin_damaged`). The existing full-redraw
+   triggers are unchanged: a resize, a scale or format change, a cap overflow, unsafe damage
+   (translucent overlap, backdrop blur, a shadow across the boundary), and the first frame after
+   recreation or recovery. Damage rectangles are in the window region's coordinates, which on an
+   oversized target or swapchain is the top-left window-sized region; the fallbacks apply to that
+   region.
+4. **Hybrid: full-redraw frames do not pay a copy.** When the redraw plan is a full redraw and the
+   frame needs no frame target (`renderScale` is 1 and there is no glass), the frame paints directly
+   into the swapchain image as today; with 4x MSAA it resolves straight into the image. The frame
+   target is then marked stale, and the next partial frame becomes a full redraw into the target.
+   Scrolling and animation therefore cost what they cost today, plus one full redraw when they stop.
+5. **The composite copies only what the swapchain image is missing.** The window records, per
+   swapchain image index, the frame it last wrote into that image. At composite time the copy covers
+   the union of the damage of every frame since then, clipped to the window region, so an image of
+   age 3 receives the last three frames' damage. A frame painted directly (point 4) counts as full
+   damage for every other image. The full window region is copied instead when the image's age is
+   unknown: after swapchain creation or recreation, after device recovery, and on any platform or
+   driver where retained contents have not been verified. Retaining contents means the acquired image
+   is transitioned from `PRESENT_SRC`, never from `UNDEFINED`. A MAILBOX-dropped image still holds
+   what the window wrote, so the bookkeeping stays exact. Present-side damage reporting
+   (`VK_KHR_incremental_present`, DXGI dirty rectangles) can later reuse the same union; it is a
+   compositor hint and a separate decision.
+6. **The four paths become one.**
+   - Adaptive scale is the frame target's size; the composite is a filtered, scaled copy of the
+     damage, rounded out to whole destination pixels. Scale changes are full redraws.
    - Glass reads its backdrop from the frame target, which is always a copy source.
-   - 4x MSAA makes the frame target multisampled, plus a resolve image. A partial redraw resolves
-     only the damaged regions; whether that beats a full-target resolve is measured (section 6).
-   - The direct path is retired once the gate in section 6 passes. Until then it stays the default,
-     and the persistent target is opt-in (see the follow-up).
-6. **Resize updates extents and layout.** A window that changes size reallocates the frame target
+   - 4x MSAA makes the frame target multisampled, plus a single-sample resolve image that is the
+     composite source. A partial frame resolves only the damaged regions; whether that beats a
+     full-target resolve is measured.
+   - The direct path survives only as the full-redraw mode of point 4. Until the gate passes it stays
+     the default for every frame, and the frame target is opt-in (see the follow-up).
+7. **Resize updates extents and layout.** A window that changes size reallocates the frame target
    only when it outgrows it. The target keeps the same headroom rule as the oversized swapchain
    (`oversized_axis`), and the scene paints the window-sized region. A live drag therefore
    allocates nothing inside the headroom.
-7. **RHI.** A region-to-region copy between targets with different extents is the one likely
-   addition: today `blit_target` copies whole targets. It lands as an additive minor version with
-   a conformance case (ADR-049); the null backend records it, so the composite is testable without a
-   GPU.
+8. **RHI.** A region-to-region copy between targets with different extents, optionally scaled, is
+   the one likely addition: today `blit_target` copies whole targets. It lands as an additive minor
+   version with a conformance case (ADR-049); the null backend records it, so the composite and the
+   per-image bookkeeping are testable without a GPU.
+9. **Present mode is unchanged.** This decision does not choose a present mode; the composite is in
+   the same submission as the paint. See [Present mode and VRR](#present-mode-and-vrr).
 
 "GUI at native resolution, scene at a lower one" (the game-engine split) is **not** part of this
 decision. Every Tessera pixel is UI, and text must not be resampled. Heavy content that should render
 below native resolution (a canvas, video, a 3D viewport) already has a home in offscreen layers, so
 per-layer scale is a follow-up on that seam, not on the frame target.
 
+## Present mode and VRR
+
+Today the swapchain is FIFO when vsync is on and prefers MAILBOX when it is off. The oversized
+swapchain from PR #1269 switches to MAILBOX even with vsync on, because a FIFO queue ghosts and cuts
+edges while the window grows. Frames are still paced by the app (`FramePacer`, present on damage),
+so MAILBOX adds no idle presents and, at or below the refresh rate, holds at most one queued frame.
+
+VRR (variable refresh rate) is not detected yet: the Windows and X11 displays report `vrr = false`
+as an assumption, so `FramePacer` never runs in its VRR mode. Under VRR the display refreshes when a
+frame arrives, so for an app that presents below the refresh rate, MAILBOX and FIFO should deliver
+the same frames at the same times. Whether a given driver and DWM keep VRR engaged for a windowed
+MAILBOX swapchain is not documented reliably, and reports conflict, so it is measured, not assumed
+(see the gate). If MAILBOX turns out to disable VRR on a driver, the fix belongs in the swapchain
+policy (FIFO outside a live resize, or MAILBOX only during one), not in this decision.
+
 ## Consequences
 
 Expected gains, all to be measured before acceptance:
 
-- A caret blink, a hover or typing redraws a few small regions instead of the whole window: less GPU
-  time per frame, and less power on an idle-but-blinking window.
+- A caret blink, a hover or typing redraws and composites a few small regions instead of the whole
+  window: less GPU time per frame and less power on an idle-but-blinking window.
+- Full-redraw scenes keep today's cost (point 4), apart from one full redraw when a burst ends.
 - One frame path instead of four; adaptive scale, glass and MSAA work the same on exact-size and
   oversized swapchains, and #1270 is closed by construction.
 - Glass no longer forces an offscreen detour; it is the normal path.
 
 Costs:
 
-- **One extra full-window copy per presented frame.** Arithmetic only, not measured: a 2560x1440
-  RGBA8 window is 14.7 MB, about 29 MB of traffic per composite, or about 1.8 GB/s at 60 fps. That is
-  under 1% of an RTX 4060's 272 GB/s, but a few percent of a laptop iGPU's shared memory bandwidth.
-  Full-redraw scenes (scrolling, animation) get slower by that copy; only partial scenes gain.
-- **VRAM:** one more window-sized target, plus headroom; with 4x MSAA, the multisampled target
-  persists.
-- **Correctness surface:** a persistent target makes stale pixels possible where today they cannot
-  happen. The dirty == full contract (`damage_equivalence_tests`) must cover the presented path, and
-  every full-redraw trigger in point 3 needs a test.
+- **Composite traffic.** The cost is a copy of the damage union, which for small changes is a few
+  kilobytes per frame. The full-window copy happens only in the fallbacks of point 5 and on
+  scaled or glass frames that are full redraws anyway. For scale, the full-window worst case,
+  arithmetic only: a 2560x1440 RGBA8 window is 14.7 MB, about 29 MB of read plus write per
+  composite. A full-copy fallback on every caret blink (about two presents a second) is about
+  60 MB/s; on every frame at 60 fps it would be about 1.8 GB/s, a few percent of a laptop iGPU's
+  shared memory bandwidth, and that case is exactly what points 4 and 5 avoid. Framebuffer
+  compression on desktop GPUs may lower the real traffic; only measurement tells.
+- **VRAM:** one more window-sized target, plus headroom; with 4x MSAA, the multisampled target and
+  its resolve image persist.
+- **Correctness surface:** a persistent target and retained swapchain contents make stale pixels
+  possible where today they cannot happen. The dirty == full contract (`damage_equivalence_tests`)
+  must cover the presented path, including the per-image age bookkeeping, the hybrid transitions and
+  every full-redraw trigger in point 3. A debug switch forces the full-window composite, so a
+  stale-pixel report can be bisected between the target and the composite.
 - **Latency:** none expected. The composite is in the same submission as the paint.
 
 ## Alternatives
 
-- **Keep the direct path and add present-path damage** (`VK_KHR_incremental_present` with buffer
-  age). This saves the copy, but it needs the swapchain's own images to keep their contents, which
-  is not guaranteed (DWM flip model, MAILBOX, recreation). It also does nothing for #1270.
+- **Direct path with per-image damage (the GTK approach).** Paint into the swapchain image, keep a
+  damage region per image, and redraw the union since that image's last use. It needs no copy and no
+  extra VRAM, and it depends on retained swapchain contents exactly as point 5 does. It does nothing
+  for adaptive scale, glass or MSAA, which still need an offscreen target, nor for #1270. With the
+  hybrid and the damage-only composite, the frame target costs about one extra copy of the damage
+  union over this approach, in exchange for one path for every feature.
 - **Fix #1270 only** (window-sized offscreen targets, region blits). It is the smaller change and keeps
   four paths, but it brings no partial redraw.
+- **Always composite the whole window** (this ADR's first draft). Simplest and immune to swapchain
+  content retention, but it adds a full-window copy to every frame, including full-redraw scenes
+  where it is pure cost. It remains the fallback of point 5.
 - **Per-slot frame targets (one per frame in flight).** Each slot has stale contents from two frames
   ago, so damage would have to be accumulated across frames, and the VRAM is doubled. One target and
   a barrier are enough on a single queue.
 - **Do nothing.** The UI is correct today; the cost is GPU time and power on small changes.
 
-## 6. Measurement gate
+## Measurement gate
 
-The decision is accepted only on measured numbers, collected with the persistent target behind an
-opt-in switch so both paths run from one build.
+The decision is accepted only on measured numbers, collected with the frame target behind an opt-in
+switch so every mode runs from one build: direct (today), frame target with full-window composite,
+and frame target with the hybrid and damage-only composite.
 
 | Scene | What it stresses |
 |---|---|
 | idle window with a blinking caret | the partial best case: one tiny region per blink |
 | typing in Notes | small regions, text shaping |
-| `tools/bench/tessera/list1000` scroll | full redraw every frame: the copy is pure cost |
+| `tools/bench/tessera/list1000` scroll | full redraw every frame: the hybrid should match direct |
 | `tools/bench/tessera/hello` rotate | one moving region over a static page |
-| live-resize drag (manual) | allocation and full redraws during a drag |
+| live-resize drag (manual) | allocation, full redraws and the composite fallback during a drag |
 | glass and 4x MSAA variants of the above | the merged paths |
 
 Machines: the RTX 4060 desktop, the 4600H + RX 5300M laptop (integrated and discrete), and lavapipe
 for correctness only.
 
-Metrics per scene and path: GPU frame time (the existing timestamp pair), CPU frame time, presented
-frames, VRAM (`DeviceMemoryStats`), and package or GPU power over a fixed window (60 s idle-blink,
-30 s for the others), using the same tool on both paths.
+Metrics per scene and mode: GPU frame time (the existing timestamp pair), CPU frame time, presented
+frames, composite bytes (full versus damage-only), VRAM (`DeviceMemoryStats`), and package or GPU
+power over a fixed window (60 s idle-blink, 30 s for the others), using the same tool on every mode.
+
+Platform checks, recorded per machine and driver:
+
+- whether swapchain images keep their contents across present (a canary pattern outside the damage
+  must survive), which decides if the damage-only composite is enabled there;
+- whether VRR stays engaged with the oversized MAILBOX swapchain and with FIFO, on a VRR display,
+  read from the monitor's refresh readout while a scene presents below the maximum rate.
 
 Proposed thresholds, for the owner to change:
 
-- partial scenes: at least 30% less GPU time, with power down measurably;
-- full-redraw scenes: at most 5% more GPU time on the desktop, and at most 10% on the laptop iGPU;
-- no change in pixels: the equivalence tests are green on both paths, and goldens are unchanged.
+- partial scenes: at least 30% less GPU time than direct, with power down measurably;
+- full-redraw scenes with the hybrid: at most 2% more GPU time than direct on every machine;
+- no change in pixels: the equivalence tests are green in every mode, and goldens are unchanged.
 
 ## Follow-up (if accepted)
 
 1. A frame target owned by the window, plus the region copy (RHI minor version, conformance case,
    null recording), behind a runtime switch with the direct path as default.
-2. Partial redraw on presented frames, with the equivalence tests extended to the window path.
-3. Fold adaptive scale, glass and MSAA into the frame target; close #1270.
-4. Run the measurement gate and record the numbers in performance.md.
-5. Make the persistent target the default and remove the direct path, or record why not.
+2. Partial redraw on presented frames with the full-window composite, the equivalence tests extended
+   to the window path.
+3. The hybrid full-redraw mode and the per-image damage-only composite, with the retention canary.
+4. Fold adaptive scale, glass and MSAA into the frame target; close #1270.
+5. VRR detection on Windows and X11, so `FramePacer` and the gate's VRR check have a real signal.
+6. Run the measurement gate and record the numbers in performance.md.
+7. Make the frame target the default for partial frames and keep direct painting only as the hybrid
+   full-redraw mode, or record why not.

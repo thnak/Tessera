@@ -92,7 +92,7 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-080](ADR-080-conditional-instance-keeps-state.md) | A conditional component instance keeps its state across toggles (keep-alive branch slots, elements and instances alike); `key` resets; destroy-on-false listed as the owner-gated alternative (#283) | Proposed |
 | [ADR-076](ADR-076-per-fragment-gradients.md) | Per-fragment gradients: one quad per gradient layer, stops in the frame storage buffer, RHI 1.20 capability with a banded fallback, premultiplied interpolation (#617) | Accepted |
 | [ADR-082](ADR-082-add-on-packages-and-extension-api.md) | Add-ons: packages that carry contributions (elements, services, shaders, styles, assets), a versioned source-level Extension API with conformance, and a measured runtime-sandbox spike; no plugin ABI | Accepted (tier 3: spike) |
-| [ADR-083](ADR-083-persistent-frame-target.md) | A window paints into one persistent frame target and composites it into the swapchain: partial redraw on presented frames, adaptive scale/glass/MSAA on one path, the swapchain only presents; gated on a measured GPU-time and power comparison (#1270) | Proposed |
+| [ADR-083](ADR-083-persistent-frame-target.md) | A window keeps one persistent frame target: partial frames paint into it and copy only the damage into the swapchain (per-image age), full redraws paint directly; adaptive scale/glass/MSAA on one path; gated on a measured GPU-time and power comparison (#1270) | Proposed |
 
 ## Dependency overview
 
