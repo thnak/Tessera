@@ -258,8 +258,8 @@ void emit_virtual_sync(CppWriter& writer, const ir::Component& component, const 
         const std::string base = "virtual_" + ordinal + "_";
         writer.open("if (" + table + "_ != nullptr)");
         writer.line("const bool tessera_h = " + base + "horizontal_;");
-        writer.line("float tessera_scroll = tessera_h ? " + table + "_->scroll_x() : " + table +
-                    "_->scroll_y();");
+        writer.line("float tessera_scroll = (tessera_h ? " + table + "_->scroll_x() : " + table +
+                    "_->scroll_y()) + " + base + "lead_;");
         writer.line("const float tessera_viewport =");
         writer.line("    tessera_h ? " + table + "_->bounds().width : " + table +
                     "_->bounds().height;");
@@ -270,15 +270,14 @@ void emit_virtual_sync(CppWriter& writer, const ir::Component& component, const 
         writer.line("const std::uint64_t tessera_order = " + table + "_order_hash_;");
         writer.line("const float tessera_before = tessera_scroll;");
         writer.line("(void)scroll_virtual_" + ordinal + "(tessera_scroll, tessera_viewport);");
-        writer.open("if (tessera_scroll != tessera_before)");
-        writer.line(
-            "// A re-anchor moved the offset: write it back so the scroll container agrees.");
-        writer.line(table + "_->set_scroll_offset(tessera_h ? tessera_scroll : " + table +
-                    "_->scroll_x(),");
-        writer.line("    tessera_h ? " + table + "_->scroll_y() : tessera_scroll);");
-        writer.close("");
-        writer.line(base + "sync_scroll_ = tessera_h ? " + table + "_->scroll_x() : " + table +
-                    "_->scroll_y();");
+        writer.line("// The window moved (or a re-anchor moved the offset): the container's own offset is");
+        writer.line("// relative to the window, so write the list offset back minus the window's start.");
+        writer.line("(void)tessera_before;");
+        writer.line(table + "_->set_scroll_offset(tessera_h ? tessera_scroll - " + base + "lead_ : " +
+                    table + "_->scroll_x(),");
+        writer.line("    tessera_h ? " + table + "_->scroll_y() : tessera_scroll - " + base + "lead_);");
+        writer.line(base + "sync_scroll_ = (tessera_h ? " + table + "_->scroll_x() : " + table +
+                    "_->scroll_y()) + " + base + "lead_;");
         writer.line(base + "sync_viewport_ = tessera_viewport;");
         writer.line("tessera_changed = tessera_changed || tessera_first != " + table +
                     "_first_ || tessera_count != " + table + "_count_ ||");
@@ -426,13 +425,18 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
     } else {
         writer.line("apply_virtual_" + ordinal + "(tessera_range.first, tessera_range.last);");
         // The container lays its realized rows out from its own start, so the generated code
-        // publishes what the scroll container cannot know: the whole list's extent (the scroll
-        // range) and the rows before the window (a leading inset), plus the geometry's gap.
-        // Without these a laid-out window is unscrollable and sits at the top at any offset.
+        // publishes what the scroll container cannot know. A window of rows is the container's
+        // whole content: its content size is the window's laid-out extent, and the scroll offset
+        // the container holds is relative to the window (`virtual_<n>_lead_` is the window's
+        // offset in the list; sync_virtual_lists() adds and subtracts it). An inset instead would
+        // make the container's own content as tall as the list and grow its viewport with it.
         writer.open("if (" + table + "_ != nullptr)");
-        writer.line("const float tessera_lead = " + table + "_geometry_.item_offset(" + table +
-                    "_first_);");
-        writer.line("const float tessera_extent = " + table + "_geometry_.total_extent();");
+        writer.line(base + "lead_ = " + table + "_geometry_.item_offset(" + table + "_first_);");
+        writer.line("const float tessera_window_end = " + table + "_geometry_.item_offset(" + table +
+                    "_first_ + " + table + "_count_);");
+        writer.line("const float tessera_content = tessera_window_end > " + base +
+                    "lead_ ? tessera_window_end - " + base + "lead_ - " + table +
+                    "_geometry_.gap() : 0.0f;");
         if (horizontal_dynamic) {
             writer.line("const bool tessera_h = " + base + "horizontal_;");
         } else {
@@ -441,10 +445,9 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
         }
         writer.line(table + "_->set_scrollable_x(tessera_h);");
         writer.line(table + "_->set_scrollable_y(!tessera_h);");
-        writer.line(table + "_->set_content_size(tessera_h ? tessera_extent : " + table +
+        writer.line(table + "_->set_content_size(tessera_h ? tessera_content : " + table +
                     "_->bounds().width,");
-        writer.line("    tessera_h ? " + table + "_->bounds().height : tessera_extent);");
-        writer.line(base + "lead_px_.apply(*" + table + "_, tessera_h ? \"padding-left\" : \"padding-top\", tessera_lead);");
+        writer.line("    tessera_h ? " + table + "_->bounds().height : tessera_content);");
         writer.line(base + "gap_px_.apply(*" + table + "_, \"gap\", " + table + "_geometry_.gap());");
         writer.close("");
     }

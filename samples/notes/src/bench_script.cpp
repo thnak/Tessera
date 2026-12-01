@@ -118,7 +118,15 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
 // Checks the first row through the service, as a click on its check box does, lets the window
 // settle, and writes what the window painted. Needs --frame-target always: hybrid paints a full
 // redraw straight into the swapchain, so its frame target is stale after one.
-int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
+static std::size_t count_nodes(const tessera::ui::Node& node) {
+    std::size_t total = 1;
+    for (const auto& child : node.children()) {
+        total += count_nodes(*child);
+    }
+    return total;
+}
+
+int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                    tessera::ui::UpdateScheduler& scheduler, const std::string& path, bool move_only,
                    bool full_repaint, int scroll_notches) {
     // The frame pacer releases a frame per interval, so back-to-back pumps would run out before the
@@ -131,12 +139,38 @@ int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
         }
     };
     settle(30);
-    if (scroll_notches > 0) {
-        // Real wheel input over the list, as a user scrolling the Inbox.
+    if (scroll_notches == 6000) {
+        // A held-down wheel: an event every 4 ms, one pump each, always downward.
+        double worst = 0.0;
+        double total = 0.0;
+        for (int i = 0; i < scroll_notches; ++i) {
+            InputEvent wheel = pointer(InputEventType::Wheel, 450.0f, 450.0f);
+            wheel.dy = 2.0f;
+            (void)host.post_input(wheel);
+            const auto t0 = std::chrono::steady_clock::now();
+            (void)scheduler.flush();
+            (void)host.pump_once();
+            const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+            worst = std::max(worst, ms);
+            total += ms;
+            std::this_thread::sleep_for(std::chrono::milliseconds(4));
+            if (i % 50 == 0) {
+                std::fprintf(stderr, "flood %d presented=%u avg=%.1fms worst=%.1fms nodes=%zu\n", i,
+                             host.stats().presented, total / 50.0, worst, count_nodes(scene_root));
+                worst = 0.0;
+                total = 0.0;
+            }
+        }
+    } else if (scroll_notches > 0) {
+        // Real wheel input over the list, as a user scrolling the Inbox: flicks down and back up
+        // with varied sizes, a frame or two apart.
         for (int notch = 0; notch < scroll_notches; ++notch) {
             InputEvent wheel = pointer(InputEventType::Wheel, 450.0f, 450.0f);
-            wheel.dy = 30.0f; // one big flick: 40 px per unit
+            const float sizes[] = {1.0f, 3.0f, 30.0f, 7.0f, 120.0f};
+            const float size = sizes[notch % 5];
+            wheel.dy = (notch / 5) % 3 == 2 ? -size : size;
             (void)host.post_input(wheel);
+            settle(1 + notch % 3);
         }
         settle(30);
     }
@@ -174,10 +208,11 @@ int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
 int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                      tessera::ui::UpdateScheduler& scheduler, const BenchScriptOptions& options) {
     if (options.scene == "check-shot" || options.scene == "move-shot" ||
-        options.scene == "check-full-shot" || options.scene == "scroll-shot") {
-        return run_check_shot(host, root, scheduler, options.shot_path,
+        options.scene == "check-full-shot" || options.scene == "scroll-shot" ||
+        options.scene == "scroll-stress" || options.scene == "scroll-flood") {
+        return run_check_shot(host, scene_root, root, scheduler, options.shot_path,
                               options.scene == "move-shot", options.scene == "check-full-shot",
-                              options.scene == "scroll-shot" ? 1 : 0);
+                              options.scene == "scroll-shot" ? 1 : options.scene == "scroll-stress" ? 600 : options.scene == "scroll-flood" ? 6000 : 0);
     }
     if (options.scene == "all") {
         for (std::size_t i = 0; i < kAllScenes; ++i) {
