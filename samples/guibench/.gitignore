@@ -1,0 +1,5 @@
+build/
+generated/
+packages/
+assets/
+*.user
