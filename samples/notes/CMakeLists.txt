@@ -110,7 +110,7 @@ add_custom_command(
 add_library(notes_core STATIC
     src/model.cpp src/markdown.cpp src/transfer.cpp src/seed.cpp
     src/notes_service.cpp src/notes_view.cpp src/notes_editor.cpp src/notes_actions.cpp
-    src/persistence.cpp src/app_root.cpp
+    src/persistence.cpp src/app_root.cpp src/bench_script.cpp
     ${GENERATED_SOURCES})
 add_executable(notes src/main.cpp)
 target_link_libraries(notes PRIVATE notes_core)

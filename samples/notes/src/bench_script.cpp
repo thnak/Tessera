@@ -1,0 +1,132 @@
+// SPDX-License-Identifier: MIT
+#include "bench_script.hpp"
+
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace notes {
+namespace {
+
+using tessera::ui::InputEvent;
+using tessera::ui::InputEventType;
+
+constexpr std::uint32_t kMaxPumps = 200;
+// `all` runs the first three. `theme` flips the whole window between light and dark on every frame
+// (a strobe, a full repaint each time), so it only runs when asked for by name.
+constexpr const char* kSceneNames[] = {"cursor", "sort", "typing", "theme"};
+constexpr std::size_t kAllScenes = 3;
+
+InputEvent pointer(InputEventType type, float x, float y) {
+    InputEvent event;
+    event.type = type;
+    event.x = x;
+    event.y = y;
+    event.pointer_kind = tessera::ui::PointerKind::Mouse;
+    event.is_primary = true;
+    return event;
+}
+
+// One change of `scene`; the same service calls and input a user would produce.
+void step(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
+          std::string_view scene, std::uint32_t frame) {
+    NotesService& notes = root.notes();
+    if (scene == "cursor") {
+        notes.move(frame % 2 == 0 ? 1 : -1);
+    } else if (scene == "sort") {
+        notes.sort_by(frame % 2 == 0 ? "created" : "updated");
+    } else if (scene == "typing") {
+        notes.edit_body(std::string("typed ") + std::string(1 + frame % 40, 'x'));
+    } else if (scene == "theme") {
+        root.ui().setDark(frame % 2 == 0);
+    }
+}
+
+double percentile(std::vector<double> values, double fraction) {
+    if (values.empty()) {
+        return 0.0;
+    }
+    std::sort(values.begin(), values.end());
+    return values[static_cast<std::size_t>(fraction * static_cast<double>(values.size() - 1))];
+}
+
+// Presents one frame; the CPU ms of the pumps it took, or -1 when nothing presented.
+double present_one(tessera::app::WindowHost& host, tessera::ui::Node& scene_root,
+                   tessera::ui::UpdateScheduler& scheduler, AppRoot& root, std::string_view scene,
+                   std::uint32_t frame) {
+    const std::uint32_t before = host.stats().presented;
+    step(host, scene_root, root, scene, frame);
+    (void)scheduler.flush();
+    const auto start = std::chrono::steady_clock::now();
+    for (std::uint32_t pump = 0; pump < kMaxPumps; ++pump) {
+        (void)host.pump_once();
+        if (host.stats().presented > before) {
+            return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() -
+                                                             start)
+                .count();
+        }
+    }
+    return -1.0;
+}
+
+void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
+               tessera::ui::UpdateScheduler& scheduler, std::string_view scene,
+               const BenchScriptOptions& options) {
+    const tessera::app::WindowFrameStats& stats = host.stats();
+    std::uint32_t frame = 0;
+    if (scene == "typing") {
+        const auto& ids = root.notes().visible_ids();
+        if (!ids.empty()) {
+            root.notes().open(ids.front());
+            (void)scheduler.flush();
+        }
+    }
+    for (std::uint32_t warm = 0; warm < options.warmup; ++warm) {
+        (void)present_one(host, scene_root, scheduler, root, scene, frame++);
+    }
+    const tessera::app::WindowFrameStats start = stats;
+    std::vector<double> gpu;
+    std::vector<double> cpu;
+    for (std::uint32_t measured = 0; measured < options.frames; ++measured) {
+        const double spent = present_one(host, scene_root, scheduler, root, scene, frame++);
+        if (spent >= 0.0) {
+            cpu.push_back(spent);
+            gpu.push_back(stats.last_gpu_frame_time_ms);
+        }
+    }
+    std::printf("%-8s %-6s gpu_p50=%.3f gpu_p95=%.3f cpu_p50=%.3f presented=%zu/%u target=%u "
+                "partial=%u damage_copies=%u retention=%d full_repaints=%u\n",
+                options.mode_label.c_str(), std::string(scene).c_str(), percentile(gpu, 0.5),
+                percentile(gpu, 0.95), percentile(cpu, 0.5), gpu.size(), options.frames,
+                stats.frame_target_frames - start.frame_target_frames,
+                stats.frame_target_partial_frames - start.frame_target_partial_frames,
+                stats.frame_target_damage_copies - start.frame_target_damage_copies,
+                static_cast<int>(stats.frame_target_retention),
+                stats.full_repaints - start.full_repaints);
+    std::fflush(stdout);
+}
+
+} // namespace
+
+int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
+                     tessera::ui::UpdateScheduler& scheduler, const BenchScriptOptions& options) {
+    if (options.scene == "all") {
+        for (std::size_t i = 0; i < kAllScenes; ++i) {
+            run_scene(host, scene_root, root, scheduler, kSceneNames[i], options);
+        }
+        return 0;
+    }
+    for (const char* name : kSceneNames) {
+        if (options.scene == name) {
+            run_scene(host, scene_root, root, scheduler, name, options);
+            return 0;
+        }
+    }
+    std::fprintf(stderr, "notes: unknown --script scene '%s'\n", options.scene.c_str());
+    return 2;
+}
+
+} // namespace notes
