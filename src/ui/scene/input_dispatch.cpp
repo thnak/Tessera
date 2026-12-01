@@ -458,11 +458,22 @@ void InputRouter::set_hover(Node* target, const InputEvent& input) {
     hovered_ = target;
     hovered_id_ = target != nullptr ? target->id() : 0;
     hovered_epoch_ = scene_structure_epoch();
-    if (previous != nullptr) {
-        previous->set_pseudo_state(style::PseudoState::Hover, false);
+    // `:hover` matches the hovered element and its ancestors (Selectors 4), like `:active`: a Button
+    // whose label is under the pointer is hovered too. Only the part of the old chain that the new
+    // one does not share is cleared, so a shared ancestor is not restyled on every move.
+    const auto in_chain = [](const Node* node, const Node* leaf) {
+        for (; leaf != nullptr; leaf = leaf->parent()) {
+            if (leaf == node) {
+                return true;
+            }
+        }
+        return false;
+    };
+    for (Node* node = previous; node != nullptr && !in_chain(node, target); node = node->parent()) {
+        node->set_pseudo_state(style::PseudoState::Hover, false);
     }
-    if (target != nullptr) {
-        target->set_pseudo_state(style::PseudoState::Hover, true);
+    for (Node* node = target; node != nullptr; node = node->parent()) {
+        node->set_pseudo_state(style::PseudoState::Hover, true);
     }
     dispatch_hover_transition(previous, target, input);
 }
@@ -481,7 +492,9 @@ void InputRouter::clear_hover(bool emit_events, const InputEvent& input) {
     hovered_ = nullptr;
     hovered_id_ = 0;
     if (previous != nullptr) {
-        previous->set_pseudo_state(style::PseudoState::Hover, false);
+        for (Node* node = previous; node != nullptr; node = node->parent()) {
+            node->set_pseudo_state(style::PseudoState::Hover, false);
+        }
         if (emit_events) {
             dispatch_hover_transition(previous, nullptr, input);
         }

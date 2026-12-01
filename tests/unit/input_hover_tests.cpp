@@ -157,7 +157,7 @@ bool pointer_boundary_events() {
                                              "32:enter:target"},
                 "enter chain order") ||
         !expect(has_state(a.pseudo_state(), PseudoState::Hover), "hover bit on target") ||
-        !expect(!has_state(panel.pseudo_state(), PseudoState::Hover), "no ancestor hover chain")) {
+        !expect(has_state(panel.pseudo_state(), PseudoState::Hover), "ancestors carry :hover too")) {
         return false;
     }
 
@@ -167,7 +167,9 @@ bool pointer_boundary_events() {
     if (!expect(boundary_events(trace) == a_to_b, "same-parent boundary order") ||
         !expect(!has_state(a.pseudo_state(), PseudoState::Hover), "old hover cleared") ||
         !expect(has_state(b.pseudo_state(), PseudoState::Hover), "new hover set") ||
-        !expect(has_flag(b.dirty(), Dirty::Style), "hover marks Style dirty")) {
+        !expect(has_flag(b.dirty(), Dirty::Style), "hover marks Style dirty") ||
+        !expect(has_state(panel.pseudo_state(), PseudoState::Hover),
+                "a shared ancestor keeps :hover across a sibling move")) {
         return false;
     }
 

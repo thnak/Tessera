@@ -325,7 +325,8 @@ ListRow {
   flex-direction: row;
   align-items: center;
   align-self: stretch;
-  min-width: 34px;
+  flex-shrink: 0;
+  width: 44px;
 }
 
 .row-mark {
@@ -335,6 +336,7 @@ ListRow {
 }
 
 .row-check {
+  width: 26px;
   margin-right: var(--space-1);
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);

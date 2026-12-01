@@ -233,7 +233,7 @@ void test_clicking_rows() {
     testing::expect(app.click_row(0, true), "click on the row lead");
     testing::expect(app.service().checked().size() == 1 && app.path() == "/notebook/0",
                     "clicking the lead checks the row and opens nothing");
-    testing::expect(has_text(app.root(), "[x]") && has_text(app.root(), "[ ]"),
+    testing::expect(has_text(app.root(), "[x]") && has_text(app.root(), "[\xC2\xA0]"),
                     "a checked row shows its box, the others an empty one");
 }
 
