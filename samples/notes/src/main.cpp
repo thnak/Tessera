@@ -126,6 +126,7 @@ int main(int argc, char** argv) {
     std::string scale = "m";
     std::string data_dir = "notes-data";
     std::string frame_target = "off";
+    int draw_cache_mb = -1; // -1 keeps the runtime default (drawListCacheBudgetMb)
     std::string script;
     bool show = false;
     int script_frames = 120;
@@ -180,6 +181,8 @@ int main(int argc, char** argv) {
             shot_path = argv[++index];
         } else if (arg == "--check-row" && value) {
             check_row = std::atoi(argv[++index]);
+        } else if (arg == "--draw-cache-mb" && value) {
+            draw_cache_mb = std::atoi(argv[++index]);
         } else if (arg == "--frame-target" && value) {
             frame_target = argv[++index];
         } else if (arg == "--seed") {
@@ -231,6 +234,9 @@ int main(int argc, char** argv) {
     options.font_path = font;
     // A script redraws as fast as it can, which flickers; it runs in a hidden window unless --show.
     options.visible = script.empty() || show;
+    if (draw_cache_mb >= 0) {
+        options.runtime.draw_list_cache_budget_mb = static_cast<std::uint32_t>(draw_cache_mb);
+    }
     if (frame_target == "hybrid") {
         options.runtime.frame_target = tessera::FrameTargetMode::Hybrid;
     } else if (frame_target == "always") {
