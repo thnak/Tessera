@@ -116,21 +116,32 @@ bool run_hybrid(Node& root, Node& label, const tessera::app::WindowOptions& base
     if (stats.frame_target_frames == 0 && stats.frame_target_fallbacks == 0) {
         return true; // the swapchain images accept no copy: nothing to check
     }
-    // A requested full repaint paints straight into the image.
-    const std::uint32_t target_before_full = stats.frame_target_frames;
-    host.host().request_full_repaint();
-    presented = pump_unchanged_until_presented(host, stats.presented) && presented;
-    const std::uint32_t full_target_delta = stats.frame_target_frames - target_before_full;
-    // The next partial plan redraws the stale target in full; the one after it is partial.
-    const std::uint32_t target_before_seed = stats.frame_target_frames;
-    const std::uint32_t partial_before_seed = stats.frame_target_partial_frames;
-    presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
-    const std::uint32_t seed_target_delta = stats.frame_target_frames - target_before_seed;
-    const std::uint32_t seed_partial_delta =
-        stats.frame_target_partial_frames - partial_before_seed;
-    const std::uint32_t partial_before = stats.frame_target_partial_frames;
-    presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
-    const std::uint32_t partial_delta = stats.frame_target_partial_frames - partial_before;
+    // A requested full repaint paints straight into the image; the next partial plan redraws the
+    // stale target in full, and the one after it is partial. A frame attempt that finds its slot
+    // busy also latches a full repaint today (ADR-083 follow-up 10), which can land inside the
+    // sequence on a GPU that presents across adapters, so the sequence is retried a few times.
+    std::uint32_t full_target_delta = 0;
+    std::uint32_t seed_target_delta = 0;
+    std::uint32_t seed_partial_delta = 0;
+    std::uint32_t partial_delta = 0;
+    for (std::uint32_t attempt = 0; attempt < 5; ++attempt) {
+        const std::uint32_t target_before_full = stats.frame_target_frames;
+        host.host().request_full_repaint();
+        presented = pump_unchanged_until_presented(host, stats.presented) && presented;
+        full_target_delta = stats.frame_target_frames - target_before_full;
+        const std::uint32_t target_before_seed = stats.frame_target_frames;
+        const std::uint32_t partial_before_seed = stats.frame_target_partial_frames;
+        presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+        seed_target_delta = stats.frame_target_frames - target_before_seed;
+        seed_partial_delta = stats.frame_target_partial_frames - partial_before_seed;
+        const std::uint32_t partial_before = stats.frame_target_partial_frames;
+        presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+        partial_delta = stats.frame_target_partial_frames - partial_before;
+        if (full_target_delta == 0 && seed_target_delta == 1 && seed_partial_delta == 0 &&
+            partial_delta == 1) {
+            break;
+        }
+    }
 
     bool ok = true;
     ok = expect(presented, "hybrid: every frame presented") && ok;

@@ -264,6 +264,9 @@ struct WindowFrameStats {
     // counted, never reported as a GPU number.
     runtime::FrameTimeSource frame_time_source = runtime::FrameTimeSource::Cpu;
     std::uint32_t gpu_frame_time_samples = 0;
+    // The latest GPU timestamp interval read back (ms; at most two frames old, 0 before the first),
+    // for measurement tools that want the per-frame series rather than the adaptive signal.
+    double last_gpu_frame_time_ms = 0.0;
     std::uint32_t gpu_frame_time_fallbacks = 0;
     // The resolved OS backdrop of the window and whether it presents a translucent client area
     // (docs/specs/glass-v1.md section 6). They are read from the platform's WindowMetrics when the

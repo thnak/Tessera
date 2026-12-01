@@ -1428,6 +1428,13 @@ if (TARGET tessera_app_window)
         TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
     target_link_libraries(app_window_frame_target_tests PRIVATE tessera_app_window)
     add_test(NAME app_window_frame_target COMMAND app_window_frame_target_tests)
+    # ADR-083 measurement gate on the window path (follow-up 8): GPU and CPU frame time per scene and
+    # frameTarget mode. A tool, not a test.
+    add_executable(app_window_frame_target_measure
+        app_window_frame_target_measure.cpp)
+    target_compile_definitions(app_window_frame_target_measure PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_frame_target_measure PRIVATE tessera_app_window)
 
     # The SVG stack on the real window path (ADR-071): an asset bundle given through WindowOptions is
     # painted by a scene node, every frame a new raster that routes to the GPU rasterizer, flushed

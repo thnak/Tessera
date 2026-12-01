@@ -302,8 +302,7 @@ AppearancePreference Win32Window::appearance() const noexcept {
     return detail::query_win32_appearance();
 }
 
-// Records one normalized event with its cause, stamped with the per-window sequence so a coalesced
-// replay can be detected as stale (section 3).
+// Records one normalized event with its cause and per-window sequence (stale replays, section 3).
 void Win32Window::enqueue(WindowEventType type, EventReason reason) {
     if (initializing_) {
         return;
@@ -343,6 +342,10 @@ bool Win32Window::has_pending_events() const {
 }
 
 std::size_t Win32Window::poll_events(std::span<WindowEvent> events) {
+    // Pump first, like X11: a poll-only caller (pump_once) otherwise goes "Not responding".
+    if (GetCurrentThreadId() == owner_thread_) {
+        pump_messages();
+    }
     const std::size_t copied = events_.copy_to(events);
     for (std::size_t i = 0; i < copied; ++i) {
         if (events[i].type == WindowEventType::Close) {
@@ -353,8 +356,7 @@ std::size_t Win32Window::poll_events(std::span<WindowEvent> events) {
 }
 
 bool Win32Window::wait_for_events(double timeout_seconds) {
-    // Message pumping and the event queue belong to the creating thread; a foreign-thread wait
-    // cannot observe them safely.
+    // The message queue belongs to the creating thread; a foreign-thread wait cannot observe it.
     if (GetCurrentThreadId() != owner_thread_) {
         return false;
     }
@@ -415,8 +417,7 @@ void Win32Window::run_live_frame() {
 
 void Win32Window::request_redraw() {
     if (hwnd_ != nullptr) {
-        // InvalidateRect coalesces repeated requests until the next WM_PAINT.
-        InvalidateRect(hwnd_, nullptr, FALSE);
+        InvalidateRect(hwnd_, nullptr, FALSE); // coalesces repeated requests until WM_PAINT
     }
 }
 
@@ -429,9 +430,8 @@ void Win32Window::close() {
 }
 
 void Win32Window::set_fullscreen(bool fullscreen) {
-    // The mode change is a resize and a state change: report it once, with the metrics the platform
-    // resolved. WM_SIZE also fires from the platform call, but coalescing both into Resize
-    // describes the same change and keeps the engine's one repaint path.
+    // A resize and a state change, reported once as Resize with the resolved metrics (WM_SIZE fires
+    // too; one Resize keeps the engine's one repaint path).
     if (detail::win32_window_set_fullscreen(hwnd_, fullscreen_, fullscreen, owner_thread_)) {
         enqueue(WindowEventType::Resize,
                 fullscreen ? EventReason::Fullscreen : EventReason::Restore);

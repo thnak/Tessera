@@ -56,6 +56,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         double gpu_frame_time_ms = 0.0;
         if (in_flight[slot]->gpu_frame_time_ms(gpu_frame_time_ms)) {
             frame_time.publish(gpu_frame_time_ms);
+            stats.last_gpu_frame_time_ms = gpu_frame_time_ms;
         }
         in_flight[slot].reset();
         frame_target.frame_completed(slot); // its retention probe, if any, is readable now

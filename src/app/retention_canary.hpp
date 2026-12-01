@@ -6,11 +6,12 @@
 // a frame whose acquired image the window wrote earlier in this generation, a few tiles of the
 // image that no frame changed since then are copied (before this frame's composite) next to the
 // same tiles of the frame target, and the pair is read back once that frame has completed. The
-// tiles must be byte-identical. Every image index of the generation must pass once before the
-// verdict is Verified; one mismatch makes it Failed, and the window then copies the whole target
-// every frame. A verified canary keeps auditing at a low rate (one probe per kAuditInterval
-// composites), which also catches a bookkeeping error in the damage lists: a stale tile outside
-// every listed region fails it.
+// tiles must be byte-identical. kPassesToVerify probes on at least two different images (or
+// kPassesSingleImage on one) must pass before the verdict is Verified: retention is a property of
+// the driver and surface, and a present mode may never hand some image indices back. One mismatch
+// makes it Failed, and the window then copies the whole target every frame. A verified canary keeps
+// auditing at a low rate (one probe per kAuditInterval composites), which also catches a
+// bookkeeping error in the damage lists: a stale tile outside every listed region fails it.
 //
 // Nothing here waits for the GPU (ADR-021): the readback is examined only after the frame's command
 // list reports completion, which the window already polls before it reuses a frame slot. The probe
@@ -38,6 +39,11 @@ public:
     static constexpr std::uint32_t kTile = 16;
     static constexpr std::uint32_t kTiles = 4;
     static constexpr std::uint32_t kAuditInterval = 64;
+    static constexpr std::uint32_t kPassesToVerify = 4;
+    // An image that already passed is skipped this many times while unverified; a present mode that
+    // only ever hands one image back verifies after kPassesSingleImage passes on it.
+    static constexpr std::uint32_t kMaxSkips = 8;
+    static constexpr std::uint32_t kPassesSingleImage = 16;
 
     // A new device generation: the verdict, the resources and any pending probe are dropped.
     void reset();
@@ -80,6 +86,8 @@ private:
     Verdict verdict_ = Verdict::Unverified;
     std::uint32_t image_count_ = 0;
     std::uint32_t covered_ = 0; // bit per image index that passed a probe
+    std::uint32_t passes_ = 0;
+    std::uint32_t skips_ = 0; // unverified: frames an already covered image waited for another
     std::uint32_t probes_ = 0;
     std::uint32_t since_probe_ = 0;
     bool pending_ = false;

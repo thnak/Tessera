@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <bit>
 #include <cstdint>
 #include <cstring>
 #include <exception>
@@ -34,6 +35,8 @@ void RetentionCanary::reset() {
     verdict_ = Verdict::Unverified;
     image_count_ = 0;
     covered_ = 0;
+    passes_ = 0;
+    skips_ = 0;
     probes_ = 0;
     since_probe_ = 0;
     pending_ = false;
@@ -46,6 +49,7 @@ void RetentionCanary::reset_images(std::uint32_t image_count) {
     image_count_ = image_count;
     if (verdict_ == Verdict::Unverified) {
         covered_ = 0;
+        passes_ = 0;
     }
 }
 
@@ -85,6 +89,15 @@ bool RetentionCanary::record(rhi::Device& device, rhi::CommandList& commands,
     if (!ready() || image_index >= 32U) {
         return false;
     }
+    // The probe stays pending for a frame slot's round trip, which can line up with the image
+    // rotation and keep landing on one image; an image that already passed waits a few frames so
+    // another one gets probed.
+    if (verdict_ == Verdict::Unverified && (covered_ & (1U << image_index)) != 0U &&
+        skips_ < kMaxSkips) {
+        ++skips_;
+        return false;
+    }
+    skips_ = 0;
     const std::uint32_t columns = region.width / kTile;
     const std::uint32_t rows = region.height / kTile;
     const std::uint32_t cells = columns * rows;
@@ -152,8 +165,10 @@ void RetentionCanary::complete(std::size_t slot) {
         return;
     }
     covered_ |= 1U << pending_image_;
-    const std::uint32_t all = image_count_ >= 32U ? ~0U : ((1U << image_count_) - 1U);
-    if (image_count_ > 0U && (covered_ & all) == all) {
+    ++passes_;
+    const auto distinct = static_cast<std::uint32_t>(std::popcount(covered_));
+    const std::uint32_t needed = std::clamp(image_count_, 1U, 2U);
+    if ((passes_ >= kPassesToVerify && distinct >= needed) || passes_ >= kPassesSingleImage) {
         verdict_ = Verdict::Verified;
     }
 }
