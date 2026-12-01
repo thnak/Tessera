@@ -12,6 +12,7 @@
 
 #include "tessera/harness/image_compare.hpp"
 
+
 namespace notes {
 namespace {
 
@@ -145,7 +146,10 @@ int run_check_shot(tessera::app::WindowHost& host, tessera::ui::Node& scene_root
         double total = 0.0;
         for (int i = 0; i < scroll_notches; ++i) {
             InputEvent wheel = pointer(InputEventType::Wheel, 450.0f, 450.0f);
-            wheel.dy = 2.0f;
+            wheel.dy = (i / 1200) % 2 == 0 ? 2.0f : -2.0f; // down, then back up, and so on
+            // The pointer moves too, so the row under it (and the hover state) keeps changing.
+            (void)host.post_input(pointer(InputEventType::PointerMove, 450.0f,
+                                          200.0f + static_cast<float>((i * 37) % 600)));
             (void)host.post_input(wheel);
             const auto t0 = std::chrono::steady_clock::now();
             (void)scheduler.flush();
