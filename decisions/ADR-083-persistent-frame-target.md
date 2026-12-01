@@ -186,6 +186,42 @@ naturally onto damage) would replace the batched 2D renderer and amend ADR-003. 
 decision and is a separate ADR, opened only if the planner's measurements show the raster path, not
 the composite, dominating partial frames.
 
+### Phase-0 evidence (2026-12-01)
+
+Measured before any implementation with `tests/gpu/batched2d/frame_target_measure`. It paints an
+app-like page (325 rounded, bordered rectangles; no text, glass or images) into offscreen RGBA8
+targets that stand in for the swapchain image, and reads the GPU timestamp pair of each submission
+(median of 120 frames). Machine: the 4600H + RX 5300M laptop. The dGPU numbers are pessimistic,
+because the laptop's 4K panel loads the dGPU. GPU milliseconds:
+
+| Frame | 1080p dGPU | 1080p iGPU | 1440p dGPU | 1440p iGPU | 4K dGPU | 4K iGPU |
+|---|---|---|---|---|---|---|
+| full redraw (today) | 0.757 | 0.655 | 1.348 | 1.188 | 3.088 | 2.765 |
+| full redraw + full-window copy | 0.910 | 0.957 | 1.608 | 1.676 | 3.625 | 3.894 |
+| full-window copy alone | 0.148 | 0.289 | 0.250 | 0.480 | 0.540 | 1.086 |
+| scaled blit 0.75 to full | 0.149 | 0.249 | 0.251 | 0.445 | 0.544 | 0.973 |
+| caret (2x20) partial + damage copy | 0.030 | 0.012 | 0.030 | 0.013 | 0.031 | 0.012 |
+| caret partial + full-window copy | 0.165 | 0.297 | 0.268 | 0.487 | 0.560 | 1.098 |
+| typed line (640x28) partial + damage copy | 0.035 | 0.017 | 0.035 | 0.017 | 0.036 | 0.019 |
+| 10% panel partial + damage copy | 0.117 | 0.086 | 0.185 | 0.153 | 0.387 | 0.376 |
+| 50% partial + damage copy | 0.454 | 0.458 | 0.802 | 0.804 | 1.797 | 1.858 |
+
+What it settles, and what it does not:
+
+- **Partial redraw pays.** A caret blink or a typed line costs 0.01 to 0.04 ms against 0.7 to 3.1 ms
+  for the full redraw: 95% to 99% less GPU time, far past the 30% threshold. The damage copy adds
+  about 0.01 ms.
+- **The full-window copy is not negligible.** It is 20% (dGPU) to 40% (iGPU, 4K) of a full redraw
+  of this scene. Always compositing the whole window would turn a caret blink from about 0.01 ms
+  into 0.3 to 1.1 ms on the iGPU, and would make every full redraw 20% to 41% slower. The hybrid
+  (point 4) and the damage-only composite (point 5) are therefore required, not optional.
+- **The redraw policy's 60% area line holds.** A 50% partial plus its copy costs 58% to 69% of a
+  full redraw; extrapolated, the break-even sits at about 75% (iGPU) to 85% (dGPU) of the window,
+  so `full_redraw_area_ratio = 0.6` errs on the safe side.
+- **Not covered yet:** text, glass and images (real scenes cost more per pixel, which favours
+  partial redraw further); a real swapchain and DWM; retained swapchain contents (the canary);
+  power; VRR (no VRR display on this machine); the RTX 4060 desktop.
+
 ## Present mode and VRR
 
 Today the swapchain is FIFO when vsync is on and prefers MAILBOX when it is off. The oversized
@@ -342,6 +378,7 @@ Proposed thresholds, for the owner to change:
 6. A unit test on the null backend for the resize rules (a size change resets image ages, the area
    outside the window is cleared, a reallocated target is released only after its readers).
 7. VRR detection on Windows and X11, so `FramePacer` and the gate's VRR check have a real signal.
-8. Run the measurement gate and record the numbers in performance.md.
+8. Run the measurement gate and record the numbers in performance.md (the phase-0 tool above covers
+   the offscreen rows; the window, power and canary rows need the switch from step 1).
 9. Make the frame target the default for partial frames and keep direct painting only as the hybrid
    full-redraw mode, or record why not.

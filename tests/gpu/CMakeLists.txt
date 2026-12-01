@@ -830,6 +830,11 @@ if (TARGET tessera_rhi_vulkan)
         batched2d/layer_retain_bench.cpp)
     target_link_libraries(layer_retain_bench PRIVATE tessera_gpu tessera_paint tessera_rhi_null
                           tessera_rhi_vulkan)
+    # ADR-083 phase-0 measurement: full vs partial redraw and the composite copies on a real device.
+    # A tool, not a test.
+    add_executable(frame_target_measure
+        batched2d/frame_target_measure.cpp)
+    target_link_libraries(frame_target_measure PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
     # Per-fragment gradients (ADR-076) on a real device: every kind against the CPU twin, the ramp
     # rules, transforms, clips, one-draw batching, the table limit and frames in flight. Skips
     # without a Vulkan device.
