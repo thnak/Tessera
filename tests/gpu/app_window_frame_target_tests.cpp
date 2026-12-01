@@ -10,7 +10,12 @@
 //  3. after recovery the frames go through the frame target again;
 //  4. small label changes replay only their damage regions over the previous frame (follow-up 2),
 //     and the target they leave is byte-identical to a full redraw of the same scene (the
-//     dirty == full contract of damage_equivalence_tests, on the window path).
+//     dirty == full contract of damage_equivalence_tests, on the window path);
+//  5. the retention canary reaches a verdict, and once it is verified the composites copy only the
+//     regions each swapchain image misses (follow-up 3); its audit probes, which compare tiles
+//     outside every listed region, keep passing;
+//  6. in the hybrid mode a full repaint paints directly into the image (no frame target), the next
+//     partial plan redraws the target in full, and the frames after it are partial again.
 //
 // The run stays validation-clean with synchronization validation on, which is what proves the one
 // shared target needs no per-slot copy: frame N+1's clear waits on frame N's copy read through the
@@ -19,6 +24,7 @@
 
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/vulkan/vulkan_validation.hpp"
+#include "tessera/runtime/config.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -39,6 +45,7 @@
 
 namespace {
 
+using tessera::FrameTargetMode;
 using tessera::app::WindowDeviceState;
 using tessera::app::WindowFrameStats;
 using tessera::app::WindowHost;
@@ -48,6 +55,9 @@ using tessera::ui::style::compile_stylesheet;
 
 constexpr std::uint32_t kMaxIterations = 300;
 constexpr std::uint32_t kSteadyFrames = 6;
+// Enough composites for every swapchain image to be probed once, then one audit interval more.
+constexpr std::uint32_t kCanaryFrames = 160;
+constexpr std::uint8_t kRetentionVerified = 1;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -88,6 +98,58 @@ bool pump_unchanged_until_presented(WindowHost& host, std::uint32_t presented_be
     return false;
 }
 
+// Hybrid mode (follow-up 3): full redraws skip the frame target, partial plans use it.
+bool run_hybrid(Node& root, Node& label, const tessera::app::WindowOptions& base) {
+    tessera::app::WindowOptions options = base;
+    options.title = "Tessera frame target (hybrid)";
+    options.runtime.frame_target = FrameTargetMode::Hybrid;
+    WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
+    if (!host.available()) {
+        return true;
+    }
+    const WindowFrameStats& stats = host.stats();
+    std::uint32_t iteration = 100;
+    bool presented = true;
+    for (std::uint32_t frame = 0; frame < kSteadyFrames; ++frame) {
+        presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+    }
+    if (stats.frame_target_frames == 0 && stats.frame_target_fallbacks == 0) {
+        return true; // the swapchain images accept no copy: nothing to check
+    }
+    // A requested full repaint paints straight into the image.
+    const std::uint32_t target_before_full = stats.frame_target_frames;
+    host.host().request_full_repaint();
+    presented = pump_unchanged_until_presented(host, stats.presented) && presented;
+    const std::uint32_t full_target_delta = stats.frame_target_frames - target_before_full;
+    // The next partial plan redraws the stale target in full; the one after it is partial.
+    const std::uint32_t target_before_seed = stats.frame_target_frames;
+    const std::uint32_t partial_before_seed = stats.frame_target_partial_frames;
+    presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+    const std::uint32_t seed_target_delta = stats.frame_target_frames - target_before_seed;
+    const std::uint32_t seed_partial_delta =
+        stats.frame_target_partial_frames - partial_before_seed;
+    const std::uint32_t partial_before = stats.frame_target_partial_frames;
+    presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+    const std::uint32_t partial_delta = stats.frame_target_partial_frames - partial_before;
+
+    bool ok = true;
+    ok = expect(presented, "hybrid: every frame presented") && ok;
+    ok = expect(full_target_delta == 0, "hybrid: a full repaint painted directly") && ok;
+    ok = expect(seed_target_delta == 1 && seed_partial_delta == 0,
+                "hybrid: the frame after a direct one redrew the target in full") &&
+         ok;
+    ok = expect(partial_delta == 1, "hybrid: the next frame replayed only its damage") && ok;
+    ok = expect(!stats.stalled && stats.device_state == WindowDeviceState::Ready,
+                "hybrid: the run stayed healthy") &&
+         ok;
+    if (ok) {
+        std::cout << "app_window_frame_target: hybrid ok (frames=" << stats.frames
+                  << " through_target=" << stats.frame_target_frames
+                  << " partial=" << stats.frame_target_partial_frames << ")\n";
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -108,7 +170,7 @@ int main() {
     options.visible = false;
     options.font_path = TESSERA_TEST_FONT;
     options.validation = true;
-    options.runtime.frame_target = true;
+    options.runtime.frame_target = FrameTargetMode::Always;
     options.runtime.frame_budget_ms = 16.0;
     options.runtime.render_scale = 1.0f;
     options.runtime.min_render_scale = 0.5f;
@@ -134,6 +196,9 @@ int main() {
     std::uint32_t diff_max_y = 0;
     std::uint32_t target_width = 0;
     std::uint32_t target_height = 0;
+    std::uint8_t retention = 0;
+    std::uint32_t damage_copies = 0;
+    std::uint32_t probes_after_verdict = 0;
     {
         WindowHost host(
             root,
@@ -216,6 +281,21 @@ int main() {
             target_height = after_full->height;
         }
 
+        // 5. The canary reaches a verdict; verified, the composites copy only the damage, and its
+        //    audit probes keep passing.
+        std::uint32_t probes_at_verdict = 0;
+        bool verdict_seen = false;
+        for (std::uint32_t frame = 0; frame < kCanaryFrames; ++frame) {
+            steady_ok = pump_until_presented(host, stats.presented, label, iteration) && steady_ok;
+            if (!verdict_seen && stats.frame_target_retention != 0) {
+                verdict_seen = true;
+                probes_at_verdict = stats.frame_target_canary_probes;
+            }
+        }
+        retention = stats.frame_target_retention;
+        damage_copies = stats.frame_target_damage_copies;
+        probes_after_verdict = stats.frame_target_canary_probes - probes_at_verdict;
+
         fallbacks = stats.frame_target_fallbacks;
         presented = stats.presented;
         device_ready = stats.device_state == WindowDeviceState::Ready;
@@ -223,6 +303,13 @@ int main() {
     }
 
     bool ok = true;
+    ok = expect(retention != 0, "the retention canary reached a verdict") && ok;
+    if (retention == kRetentionVerified) {
+        ok = expect(damage_copies > 0, "verified retention: composites copied only the damage") &&
+             ok;
+        ok = expect(probes_after_verdict > 0, "verified retention: the canary kept auditing") && ok;
+    }
+    ok = run_hybrid(root, label, options) && ok;
     ok = expect(steady_ok, "every steady frame presented") && ok;
     ok = expect(steady_target_frames >= kSteadyFrames,
                 "every steady full-quality frame went through the frame target") &&
@@ -252,11 +339,13 @@ int main() {
                   << " steady=" << steady_target_frames << " partial=" << partial_delta
                   << " differing_bytes=" << differing_bytes << " in x " << diff_min_x << ".."
                   << diff_max_x << " y " << diff_min_y << ".." << diff_max_y << " of "
-                  << target_width << "x" << target_height << " validation=" << messages << ")\n";
+                  << target_width << "x" << target_height << " retention=" << int{retention}
+                  << " damage_copies=" << damage_copies << " validation=" << messages << ")\n";
         return 1;
     }
     std::cout << "app_window_frame_target: ok (presented=" << presented
               << " steady=" << steady_target_frames << " partial=" << partial_delta
-              << " validation=" << messages << ")\n";
+              << " retention=" << int{retention} << " damage_copies=" << damage_copies
+              << " audits=" << probes_after_verdict << " validation=" << messages << ")\n";
     return 0;
 }

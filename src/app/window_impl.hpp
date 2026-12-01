@@ -245,7 +245,7 @@ struct WindowHost::Impl {
     };
     [[nodiscard]] std::optional<PaintTarget>
     prepare_paint_target(std::size_t frame_slot, const rhi::Extent2D& presented,
-                         const ui::scale::AdaptiveTargetExtent& adaptive);
+                         const ui::scale::AdaptiveTargetExtent& adaptive, bool partial_candidate);
 
     // --- GPU frame-time signal (docs/design/performance.md section 6.1) ----------------------
     // The device probe's answer, the pending interval of a completed submission and the selection

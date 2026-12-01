@@ -22,6 +22,10 @@ enum class FramePacing : std::uint8_t { Auto, Smooth, LowLatency, PowerSave };
 enum class DirtyMode : std::uint8_t { Auto, On, Off };
 enum class PowerPolicy : std::uint8_t { Adaptive, PowerSave, Balanced, Performance, Benchmark };
 enum class ResizeMode : std::uint8_t { Live, Deferred, Adaptive };
+// ADR-083 frame target: Off paints into the swapchain image as before; Hybrid paints partial frames
+// into the frame target and full redraws directly into the image; Always sends every direct frame
+// through the frame target (the equivalence and measurement mode).
+enum class FrameTargetMode : std::uint8_t { Off, Hybrid, Always };
 
 struct RuntimeConfig {
     double fixed_timestep_hz = 60.0;
@@ -92,10 +96,10 @@ struct RuntimeConfig {
     // Draws the diagnostics overlay (fps, frame ms, damage, layer cache) over the window after the
     // scene (issue #1024). Off by default; a hot-path cost only while on. Last in the struct.
     bool diagnostics_overlay = false;
-    // ADR-083 persistent frame target: a frame that would paint into the swapchain image paints
-    // into one window-owned target and is copied into the image. Off by default; the measurement
-    // switch of the ADR's gate. Last in the struct.
-    bool frame_target = false;
+    // ADR-083 persistent frame target: frames that would paint into the swapchain image paint into
+    // one window-owned target and are copied into the image (see FrameTargetMode). Off by default;
+    // the measurement switch of the ADR's gate. Last in the struct.
+    FrameTargetMode frame_target = FrameTargetMode::Off;
 
     [[nodiscard]] bool operator==(const RuntimeConfig&) const = default;
 };

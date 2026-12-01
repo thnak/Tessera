@@ -117,7 +117,11 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // `CommandList::copy_target_region` may write a swapchain image of that generation, so a window's
 // persistent frame target is copied into the acquired image. A defaulted virtual (false) plus a
 // relaxed precondition, so no caller changes; Vulkan answers it from TRANSFER_DST usage, WebGPU
-// keeps false and still rejects a presentable destination.
+// keeps false and still rejects a presentable destination. The same version adds the damage-only
+// composite and its retention canary: `CommandList::copy_target_regions` (several regions, each to
+// its own position, defaulting to one copy_target_region per region), `SwapchainDesc::
+// present_readback` and `Swapchain::supports_present_readback()`, which let copy_target_region
+// read an acquired image (Vulkan: TRANSFER_SRC usage, requested only when asked).
 inline constexpr std::uint32_t kRhiVersionMinor = 25;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 

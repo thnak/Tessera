@@ -153,6 +153,12 @@ constexpr EnumName<FramePacing> kFramePacingModes[] = {
     {"power-save", FramePacing::PowerSave},
 };
 
+constexpr EnumName<FrameTargetMode> kFrameTargetModes[] = {
+    {"off", FrameTargetMode::Off},
+    {"hybrid", FrameTargetMode::Hybrid},
+    {"always", FrameTargetMode::Always},
+};
+
 constexpr EnumName<DirtyMode> kDirtyModes[] = {
     {"auto", DirtyMode::Auto},
     {"on", DirtyMode::On},
@@ -410,7 +416,7 @@ validate_runtime_object(const json::JsonValue& runtime) {
     reader.number("offscreenIdleSeconds", config.offscreen_idle_seconds, 0.0, 3600.0);
     reader.boolean("layerPromotion", config.layer_promotion);
     reader.boolean("diagnosticsOverlay", config.diagnostics_overlay);
-    reader.boolean("frameTarget", config.frame_target);
+    reader.enumeration("frameTarget", config.frame_target, kFrameTargetModes);
     reader.boolean("animationInterpolation", config.animation_interpolation);
     reader.number("interpolationEpsilonPx", config.interpolation_epsilon_px, 0.0, 4.0);
     reader.boolean("deterministic", config.deterministic);

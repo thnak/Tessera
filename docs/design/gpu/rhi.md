@@ -118,6 +118,11 @@ RHI versioning and capabilities (ADR-049):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
   keeps false and still rejects a presentable destination. A defaulted virtual plus a relaxed precondition.
+  The same version adds the damage-only composite. `copy_target_regions` copies several regions, each
+  to its own position, behind one set of transitions; it defaults to one `copy_target_region` per region.
+  `SwapchainDesc::present_readback` with `Swapchain::supports_present_readback()` lets
+  `copy_target_region` read an acquired image before the same submission writes it; that is the frame
+  target's retention canary. Vulkan requests `TRANSFER_SRC` only when asked.
   All later versions are additive compatible changes.
 - `RhiCapabilities { Backend backend; std::uint32_t rhi_version; GpuTimestampCapability timestamps; }`
   is reported by `Device::capabilities()` (default: current backend, `kRhiVersion`,

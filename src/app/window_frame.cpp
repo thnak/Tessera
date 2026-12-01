@@ -58,6 +58,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             frame_time.publish(gpu_frame_time_ms);
         }
         in_flight[slot].reset();
+        frame_target.frame_completed(slot); // its retention probe, if any, is readable now
     }
 
     // Adaptive render scale (docs/design/performance.md section 6, step 2): the scene may render
@@ -84,7 +85,18 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             adaptive = ui::scale::AdaptiveTargetExtent{presented, scene_extent, false, 1.0f, 1.0f};
         }
     }
-    std::optional<PaintTarget> paint = prepare_paint_target(slot, presented, adaptive);
+    // ADR-083: whether this frame's plan can replay only its regions over the frame target. The
+    // overlay panel redraws every frame, and a translucent window clears to transparent black,
+    // which a blended fill cannot restore over old pixels, so both keep the full redraw. In the
+    // hybrid mode only such frames go through the frame target.
+    const rendering::RedrawPlan& host_plan = host->last_render().redraw_plan;
+    const auto partial_candidate = [&] {
+        return !options.runtime.diagnostics_overlay && !translucent_presentation &&
+               detail::FrameTarget::plan_partial(host_plan, full_repaint) &&
+               frame_target.map_plan(host_plan, device_scale, presented);
+    };
+    bool candidate = partial_candidate();
+    std::optional<PaintTarget> paint = prepare_paint_target(slot, presented, adaptive, candidate);
     if (!paint.has_value()) {
         return FrameResult::Skipped;
     }
@@ -108,7 +120,9 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             scene_extent = presented;
             adaptive =
                 ui::scale::adaptive_target_extent(presented, host->adaptive_quality().render_scale);
-            paint = prepare_paint_target(slot, presented, adaptive);
+            frame_target.reset_images(swapchain->image_count());
+            candidate = partial_candidate();
+            paint = prepare_paint_target(slot, presented, adaptive, candidate);
             if (!paint.has_value()) {
                 return FrameResult::Skipped;
             }
@@ -141,15 +155,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     // frame keeps the CPU signal.
     (void)commands->begin_gpu_timestamps(static_cast<std::uint32_t>(slot));
     // ADR-083 follow-up 2: over a valid frame target a partial plan replays only its regions on
-    // top of the previous frame (LoadOp::Load). The overlay panel redraws every frame, so it keeps
-    // the full redraw.
-    const rendering::RedrawPlan& host_plan = host->last_render().redraw_plan;
-    // A translucent window clears to transparent black, which a blended fill cannot restore over
-    // old pixels, so it keeps the full redraw.
-    const bool partial = paint->composite && !options.runtime.diagnostics_overlay &&
-                         !translucent_presentation &&
-                         frame_target.partial_allowed(host_plan, full_repaint) &&
-                         frame_target.map_plan(host_plan, device_scale, presented);
+    // top of the previous frame (LoadOp::Load).
+    const bool partial = paint->composite && candidate && frame_target.content_valid();
     const rendering::RedrawPlan& plan = frame_target.device_plan();
     if (partial) {
         rhi::RenderTargetDesc load = desc;
@@ -223,16 +230,20 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         // acquire wait and the present semaphore exactly like a render pass into that image would.
         commands->blit_target(*scaled_targets.get(slot), *target, rhi::Filter::Linear);
     } else if (paint->composite) {
-        // ADR-083: the whole frame target (cleared and painted at the presented extent, so the area
-        // outside an oversized window region is canvas too) is copied 1:1 into the acquired image.
-        commands->copy_target_region(*paint_target, {0, 0, presented.width, presented.height},
-                                     *target);
-        frame_target.mark_painted();
+        // ADR-083: the frame target (cleared and painted at the presented extent, so the area
+        // outside an oversized window region is canvas too) is copied 1:1 into the acquired image:
+        // only what the image misses once retention is verified, else all of it.
+        const detail::FrameTarget::CompositeResult composited = frame_target.composite(
+            *device, *commands, *target, *image, partial, scene_extent, slot);
         ++stats.frame_target_frames;
-        if (partial) {
-            ++stats.frame_target_partial_frames;
-        }
+        stats.frame_target_partial_frames += partial ? 1U : 0U;
+        stats.frame_target_damage_copies += composited.damage_only ? 1U : 0U;
+        stats.frame_target_canary_probes += composited.probed ? 1U : 0U;
     }
+    if (!paint->composite) {
+        frame_target.note_direct(*image);
+    }
+    stats.frame_target_retention = static_cast<std::uint8_t>(frame_target.canary().verdict());
     stats.render_scale = host->adaptive_quality().render_scale;
     stats.present_extent = presented;
     stats.target_extent = paint_target->extent();

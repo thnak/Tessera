@@ -3,8 +3,11 @@
 // The window's persistent frame target (ADR-083, follow-up 1). With `runtime.frameTarget` on, a
 // frame that would paint straight into the acquired swapchain image paints into this one
 // window-owned target instead, and the same submission copies it into the image
-// (CommandList::copy_target_region, RHI 1.25). This slice keeps every frame a full redraw and
-// copies the whole target; partial redraw and the damage-only composite are the next slices.
+// (CommandList::copy_target_region, RHI 1.25). Partial plans replay only their regions over the
+// previous frame (follow-up 2). The composite copies only what the acquired image misses
+// (composite_damage.hpp) once the retention canary (retention_canary.hpp) has verified that the
+// driver keeps an image's contents between presents; until then, and after it fails, it copies the
+// whole target (follow-up 3).
 //
 // One target, not one per frame slot: every frame is recorded on the one graphics queue, and the
 // backend orders a frame's first write after the previous frame's copy read with a pipeline barrier
@@ -14,6 +17,8 @@
 
 #pragma once
 
+#include "composite_damage.hpp"
+#include "retention_canary.hpp"
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/rendering/rhi/device.hpp"
 #include "tessera/rendering/rhi/types.hpp"
@@ -33,10 +38,14 @@ public:
     FrameTarget(const FrameTarget&) = delete;
     FrameTarget& operator=(const FrameTarget&) = delete;
 
-    // A new presentation generation: the copy capability is re-read and every target, retired ones
-    // included, belongs to the old generation and is released. The caller guarantees no frame of
-    // the old generation is still in flight (recovery and teardown drain or abandon them first).
-    void reset(bool copy_supported);
+    // A new presentation generation: the copy and readback capabilities are re-read, every target,
+    // retired ones included, belongs to the old generation and is released, and the retention
+    // canary starts over. The caller guarantees no frame of the old generation is still in flight
+    // (recovery and teardown drain or abandon them first).
+    void reset(bool copy_supported, bool readback_supported, std::uint32_t image_count);
+    // The swapchain was recreated (a resize answered OutOfDate): its images hold nothing the window
+    // wrote, so each starts full. The canary keeps a verdict it already reached.
+    void reset_images(std::uint32_t image_count);
     [[nodiscard]] bool copy_supported() const {
         return copy_supported_;
     }
@@ -54,6 +63,7 @@ public:
         return retired_.size();
     }
 
+    // Drops the targets (current and retired). The image bookkeeping and the canary stay.
     void release();
 
     // --- partial redraw (follow-up 2) --------------------------------------------------------
@@ -69,10 +79,11 @@ public:
     [[nodiscard]] bool content_valid() const {
         return content_valid_;
     }
-    // True when this frame may replay only the plan's regions over the previous frame: the target
-    // is valid, the host did not ask for a full repaint, and the plan is partial and non-empty.
-    [[nodiscard]] bool partial_allowed(const rendering::RedrawPlan& plan, bool full_repaint) const {
-        return content_valid_ && !full_repaint && !plan.full_redraw && !plan.scissors.empty();
+    // True when the host's plan for this frame is partial: no full repaint was asked for and the
+    // plan is partial and non-empty. The frame replays only its regions if the target is also
+    // valid.
+    [[nodiscard]] static bool plan_partial(const rendering::RedrawPlan& plan, bool full_repaint) {
+        return !full_repaint && !plan.full_redraw && !plan.scissors.empty();
     }
     // Maps the host's partial plan to this target's device pixels into a reused plan. The window's
     // frame pipeline runs at dpi 1, so its regions are CSS pixels snapped to the CSS grid; each is
@@ -89,6 +100,29 @@ public:
     [[nodiscard]] static rhi::Rect damage_cull_rect(const rendering::RedrawPlan& plan,
                                                     float device_scale);
 
+    // --- composite (follow-up 3) -------------------------------------------------------------
+    struct CompositeResult {
+        bool damage_only = false; // copied only the regions the image missed
+        bool probed = false;      // carried a retention canary probe
+    };
+    // Copies the painted target into the acquired `image` (index `image_index`) in `commands`.
+    // `partial` says the frame replayed device_plan() only; any other frame changed the whole
+    // target. `region` is the window-sized top-left region the canary may probe, `slot` the frame
+    // slot the list will occupy. Marks the target painted.
+    CompositeResult composite(rhi::Device& device, rhi::CommandList& commands,
+                              const rhi::RenderTarget& image, std::uint32_t image_index,
+                              bool partial, rhi::Extent2D region, std::size_t slot);
+    // A frame wrote `image_index` without the target (painted directly, or through the scaled,
+    // glass or 4x path): the target falls behind and every other image misses the whole frame.
+    void note_direct(std::uint32_t image_index);
+    // The frame in `slot` completed on the GPU (polled before the slot is reused).
+    void frame_completed(std::size_t slot) {
+        canary_.complete(slot);
+    }
+    [[nodiscard]] const RetentionCanary& canary() const {
+        return canary_;
+    }
+
     // Test and diagnostics seam: a blocking readback of the target (RGBA in the target's format,
     // rows tightly packed). Submits and waits, so it is never called on a frame path. Nullopt when
     // there is no target.
@@ -99,6 +133,9 @@ public:
 
 private:
     bool copy_supported_ = false;
+    bool readback_supported_ = false;
+    CompositeDamage damage_;
+    RetentionCanary canary_;
     std::unique_ptr<rhi::RenderTarget> target_;
     std::vector<std::unique_ptr<rhi::RenderTarget>> retired_;
     bool content_valid_ = false;

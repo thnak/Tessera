@@ -383,6 +383,21 @@ Proposed thresholds, for the owner to change:
    and `ClippedPaintSink` drew a rounded rect or ring cut by a region as plain rects, filling the
    corners, and now replays it under the region's clip.
 3. The hybrid full-redraw mode and the per-image damage-only composite, with the retention canary.
+   **Landed 2026-12-01:** `runtime.frameTarget` is now `off` | `hybrid` | `always`. In `hybrid` only
+   frames whose plan is partial go through the frame target; a full redraw paints directly and marks
+   the target stale. Each swapchain image collects the damage of every frame since it was last
+   written (`src/app/composite_damage.*`, at most 16 regions, then whole), and the composite copies
+   that list with one RHI 1.25 `copy_target_regions`. The copy is limited to that list only once
+   the retention canary (`src/app/retention_canary.*`) is Verified. The canary copies four 16x16
+   tiles of an acquired image that no frame changed since its last write, next to the same tiles of
+   the target, and reads them back after the frame completes, without a CPU wait. Every image index
+   must match once. One mismatch means whole-target copies for the window's lifetime. A verified
+   canary keeps auditing one probe per 64 composites, which also catches a wrong damage list. It
+   needs swapchain images that can be read: RHI 1.25 `SwapchainDesc::present_readback` and
+   `Swapchain::supports_present_readback()` (Vulkan `TRANSFER_SRC`, requested only when the frame
+   target is on). `app_window_frame_target` sees the canary reach Verified on the RX 5300M and its
+   iGPU, with damage-only copies and passing audits, validation-clean. It also checks the hybrid
+   sequence: direct full repaint, then a full redraw into the target, then partial frames.
 4. Fold adaptive scale, glass and MSAA into the frame target; close #1270.
 5. The frame path planner with forced modes and diagnostics; adaptive thresholds only after the
    gate has per-mode timings. Compute jobs (scaled filter, large-radius blur, batched resolve) each

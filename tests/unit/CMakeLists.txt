@@ -691,6 +691,17 @@ target_link_libraries(app_frame_guard_tests PRIVATE tessera_app)
 
 add_test(NAME app_frame_guard COMMAND app_frame_guard_tests)
 
+# ADR-083 damage-only composite bookkeeping (src/app/composite_damage.hpp): what each swapchain
+# image misses since it was last written.
+add_executable(app_composite_damage_tests
+    app_composite_damage_tests.cpp)
+
+target_link_libraries(app_composite_damage_tests PRIVATE tessera_app)
+target_include_directories(app_composite_damage_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+
+add_test(NAME app_composite_damage COMMAND app_composite_damage_tests)
+
 # The benchmark report: present-interval percentiles and the one-line JSON in the schema of the Qt
 # reference apps (docs/design/benchmark-vs-qt.md).
 add_executable(app_bench_report_tests

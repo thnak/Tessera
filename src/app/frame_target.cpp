@@ -10,9 +10,57 @@
 
 namespace tessera::app::detail {
 
-void FrameTarget::reset(bool copy_supported) {
+void FrameTarget::reset(bool copy_supported, bool readback_supported, std::uint32_t image_count) {
     copy_supported_ = copy_supported;
+    readback_supported_ = readback_supported;
     release();
+    canary_.reset();
+    reset_images(image_count);
+}
+
+void FrameTarget::reset_images(std::uint32_t image_count) {
+    damage_.reset(image_count);
+    canary_.reset_images(image_count);
+}
+
+FrameTarget::CompositeResult FrameTarget::composite(rhi::Device& device, rhi::CommandList& commands,
+                                                    const rhi::RenderTarget& image,
+                                                    std::uint32_t image_index, bool partial,
+                                                    rhi::Extent2D region, std::size_t slot) {
+    CompositeResult result;
+    if (target_ == nullptr) {
+        return result;
+    }
+    canary_.tick();
+    if (partial) {
+        damage_.add(device_plan_.scissors);
+    } else {
+        damage_.add_full();
+    }
+    // An image this generation wrote and that misses only listed regions holds the target's pixels
+    // everywhere else, if the driver retained them: that is what the canary checks, before this
+    // frame's copy overwrites anything.
+    const bool tracked = damage_.written(image_index) && !damage_.full(image_index);
+    if (tracked && readback_supported_ && canary_.ready()) {
+        result.probed = canary_.record(device, commands, image, *target_,
+                                       damage_.missing(image_index), region, image_index, slot);
+    }
+    if (tracked && canary_.verdict() == RetentionCanary::Verdict::Verified) {
+        commands.copy_target_regions(*target_, damage_.missing(image_index), image);
+        result.damage_only = true;
+    } else {
+        const rhi::Extent2D extent = target_->extent();
+        commands.copy_target_region(*target_, {0, 0, extent.width, extent.height}, image);
+    }
+    damage_.mark_written(image_index);
+    mark_painted();
+    return result;
+}
+
+void FrameTarget::note_direct(std::uint32_t image_index) {
+    damage_.add_full();
+    damage_.mark_written(image_index);
+    invalidate();
 }
 
 void FrameTarget::release() {
@@ -118,6 +166,7 @@ rhi::RenderTarget* FrameTarget::ensure(rhi::Device& device, rhi::Extent2D extent
         retired_.push_back(std::move(target_));
     }
     content_valid_ = false;
+    damage_.add_full();
     rhi::RenderTargetDesc desc;
     desc.extent = extent;
     desc.format = format;

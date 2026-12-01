@@ -68,7 +68,12 @@ add_library(tessera_app STATIC
     scaled_targets.hpp
     # The persistent frame target of ADR-083 (one window-owned target, retired on resize).
     frame_target.cpp
-    frame_target.hpp)
+    frame_target.hpp
+    # Its damage-only composite: what each swapchain image misses, and the retention canary.
+    composite_damage.cpp
+    composite_damage.hpp
+    retention_canary.cpp
+    retention_canary.hpp)
 
 target_include_directories(tessera_app PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

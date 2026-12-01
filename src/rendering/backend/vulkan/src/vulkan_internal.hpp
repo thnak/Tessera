@@ -14,6 +14,7 @@
 #include <expected>
 #include <functional>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -443,6 +444,15 @@ public:
         return content_initialized_;
     }
 
+    // RHI 1.25 (ADR-083): a swapchain image created with TRANSFER_SRC usage may be a copy source
+    // (the frame target's retention canary). Set once by the swapchain for each image it creates.
+    void set_transfer_source(bool transfer_source) {
+        transfer_source_ = transfer_source;
+    }
+    [[nodiscard]] bool transfer_source() const {
+        return transfer_source_;
+    }
+
 private:
     VulkanDevice* owner_ = nullptr;
     std::uint32_t epoch_ = 0;
@@ -470,6 +480,7 @@ private:
     mutable bool content_initialized_ = false;
     mutable FrameSyncBinding frame_sync_;
     mutable bool frame_sync_pending_ = false;
+    bool transfer_source_ = false;
 };
 
 // Command pool, buffer and completion fence for one submission. The device recycles these instead
@@ -523,6 +534,8 @@ public:
     void copy_target_region(const rhi::RenderTarget& source, const rhi::Scissor& source_region,
                             const rhi::RenderTarget& destination,
                             rhi::Offset2D destination_offset = {}) override;
+    void copy_target_regions(const rhi::RenderTarget& source, std::span<const rhi::Scissor> regions,
+                             const rhi::RenderTarget& destination) override;
     void blit_target(const rhi::RenderTarget& source, const rhi::RenderTarget& destination,
                      rhi::Filter filter) override;
     void submit() override;
@@ -545,6 +558,11 @@ private:
     void record_timestamp_begin();
     // Begins the command buffer when nothing has yet (compute is the first command of a list).
     void ensure_recording(const char* what);
+    // The barriers and vkCmdCopyImage calls of copy_target_region(s)
+    // (vulkan_command_list_copy.cpp): `regions` go to `offset` when one is given (a single region),
+    // else each to its own position.
+    void record_target_copy(const VulkanRenderTarget& source, const VulkanRenderTarget& destination,
+                            std::span<const rhi::Scissor> regions, const rhi::Offset2D* offset);
 
     static constexpr std::uint32_t kNoTimestampPair = 0xFFFFFFFFU;
 

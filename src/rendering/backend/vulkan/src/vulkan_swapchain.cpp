@@ -310,9 +310,14 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
     // published as supports_scaled_present() and the consumer stays on its direct path when false.
     const bool transfer_dst =
         (capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_DST_BIT) != 0;
+    // TRANSFER_SRC is the retention canary's readback (RHI 1.25, ADR-083), requested only by a
+    // window that composites through a frame target so other swapchains keep their usage.
+    const bool transfer_src = desc_.present_readback && (capabilities.supportedUsageFlags &
+                                                         VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0;
     create_info.imageUsage =
         VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT |
-        (transfer_dst ? static_cast<VkImageUsageFlags>(VK_IMAGE_USAGE_TRANSFER_DST_BIT) : 0U);
+        (transfer_dst ? static_cast<VkImageUsageFlags>(VK_IMAGE_USAGE_TRANSFER_DST_BIT) : 0U) |
+        (transfer_src ? static_cast<VkImageUsageFlags>(VK_IMAGE_USAGE_TRANSFER_SRC_BIT) : 0U);
     create_info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     create_info.preTransform = capabilities.currentTransform;
     // Per-pixel alpha is requested by a translucent window: premultiplied where the surface offers
@@ -342,6 +347,7 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
     constexpr VkFormatFeatureFlags kBlitFeatures =
         VK_FORMAT_FEATURE_BLIT_SRC_BIT | VK_FORMAT_FEATURE_BLIT_DST_BIT;
     copy_present_supported_ = transfer_dst;
+    present_readback_supported_ = transfer_src;
     scaled_present_supported_ =
         transfer_dst && (format_properties.optimalTilingFeatures & kBlitFeatures) == kBlitFeatures;
 
@@ -413,6 +419,7 @@ std::expected<void, rhi::SwapchainError> VulkanSwapchain::create_swapchain(bool 
             owner_, epoch_, device_, nullptr, images_[i], views_[i], nullptr, extent_, format_,
             false, true));
         image_targets_.back()->set_render_finished_semaphore(semaphore);
+        image_targets_.back()->set_transfer_source(present_readback_supported_);
     }
     pending_extent_ = chosen_extent;
     resize_requested_ = false;

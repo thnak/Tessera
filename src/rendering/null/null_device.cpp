@@ -360,13 +360,13 @@ void NullCommandList::copy_target_region(const rhi::RenderTarget& source,
         throw std::invalid_argument(
             "null copy_target_region: multisampled targets are not supported");
     }
-    if (source.presentable()) {
+    if (source.presentable() && destination.presentable()) {
         throw std::invalid_argument(
             "null copy_target_region: a swapchain image is not a copy source");
     }
-    // RHI 1.25 (ADR-083): a presentable destination is the frame target composite; it is
-    // recorded like any other copy (the null swapchain exposes no images, so only a test target
-    // that reports presentable reaches here).
+    // RHI 1.25 (ADR-083): a presentable destination is the frame target composite and a
+    // presentable source its retention canary; both are recorded like any other copy (the null
+    // swapchain exposes no images, so only a test target that reports presentable reaches here).
     if (source.format() != destination.format()) {
         throw std::invalid_argument(
             "null copy_target_region: source and destination formats differ");

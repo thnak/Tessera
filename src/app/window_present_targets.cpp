@@ -28,7 +28,8 @@ bool WindowHost::Impl::ensure_scaled_target(std::size_t frame_slot, rhi::Extent2
 
 std::optional<WindowHost::Impl::PaintTarget>
 WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent2D& presented,
-                                       const ui::scale::AdaptiveTargetExtent& adaptive) {
+                                       const ui::scale::AdaptiveTargetExtent& adaptive,
+                                       bool partial_candidate) {
     if (swapchain == nullptr || device == nullptr) {
         return std::nullopt;
     }
@@ -85,14 +86,19 @@ WindowHost::Impl::prepare_paint_target(std::size_t frame_slot, const rhi::Extent
 
     // ADR-083 frame target (`runtime.frameTarget`): a frame that would paint into the acquired
     // image paints into the window's persistent target at the same extent instead, and the same
-    // submission copies it into the image. A target replaced on a resize is retired until no frame
-    // is in flight. A refused allocation paints this frame directly and is counted.
+    // submission copies it into the image. `always` sends every such frame; `hybrid` only frames
+    // whose plan is partial, so a full redraw (a scroll, an animation) paints directly and pays no
+    // copy (decision point 4). A target replaced on a resize is retired until no frame is in
+    // flight. A refused allocation paints this frame directly and is counted.
     bool no_frame_in_flight = true;
     for (const auto& list : in_flight) {
         no_frame_in_flight = no_frame_in_flight && (list == nullptr || list->is_complete());
     }
     frame_target.collect(no_frame_in_flight);
-    if (options.runtime.frame_target && frame_target.copy_supported()) {
+    const tessera::FrameTargetMode mode = options.runtime.frame_target;
+    const bool wants_target = mode == tessera::FrameTargetMode::Always ||
+                              (mode == tessera::FrameTargetMode::Hybrid && partial_candidate);
+    if (wants_target && frame_target.copy_supported()) {
         bool fallback = false;
         choice.target =
             frame_target.ensure(*device, presented, swapchain->format(), clear_color, fallback);
