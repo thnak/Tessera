@@ -131,14 +131,12 @@ void clear_dirty(Node& root, Node& child) {
 bool interaction_state(Recorder& root, Recorder& child, InputRouter& router) {
     clear_dirty(root, child);
 
-    // Hover enter: the deepest hit target and its ancestors are hovered (`:hover` matches
-    // ancestors).
+    // Hover enter: the deepest hit target and its ancestors are hovered.
     const auto enter = router.dispatch(root, pointer(InputEventType::PointerMove, 20, 20));
     if (!expect(enter.dispatched && enter.target == &child, "hover enter hits child") ||
         !expect(router.hovered() == &child, "hover enter tracks child") ||
         !expect(has_state(child.pseudo_state(), PseudoState::Hover), "child hover bit set") ||
-        !expect(has_state(root.pseudo_state(), PseudoState::Hover),
-                "root hovered through its child") ||
+        !expect(has_state(root.pseudo_state(), PseudoState::Hover), "root hovered via child") ||
         !expect(style_dirty(child), "hover enter marks style dirty")) {
         return false;
     }
