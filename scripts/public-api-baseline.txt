@@ -1987,6 +1987,7 @@ struct include/tessera/runtime/config.hpp tessera::RuntimeConfig
 struct include/tessera/runtime/config.hpp tessera::RuntimeConfigError
 enum include/tessera/runtime/config.hpp tessera::DirtyMode
 enum include/tessera/runtime/config.hpp tessera::FramePacing
+enum include/tessera/runtime/config.hpp tessera::FrameTargetMode
 enum include/tessera/runtime/config.hpp tessera::PowerPolicy
 enum include/tessera/runtime/config.hpp tessera::RefreshMode
 enum include/tessera/runtime/config.hpp tessera::ResizeMode

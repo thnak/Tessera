@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/hal/window.hpp"
+#include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/runtime/config.hpp"
 #include "tessera/runtime/diagnostics.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -271,6 +272,12 @@ public:
     // accumulated since, so the paint covers every pixel. The latch is one-shot and survives no
     // frame that paints; the runtime loop is woken so the frame is produced on demand.
     void request_full_repaint();
+
+    // Carries the regions of a planned frame that painted nothing (a busy frame slot, a failed
+    // acquire) into the next begin_frame(), so its plan covers them too instead of the whole target
+    // (ADR-083 follow-up 10). A full-redraw plan, or more regions than the host keeps (16), latches
+    // request_full_repaint(). Like it, the carry is one-shot and wakes the runtime loop.
+    void carry_unpainted(const rendering::RedrawPlan& plan);
 
     // Installs the app's embedded stylesheets (issue #81, ADR-048) once, before frames. Each blob
     // is loaded with `load_stylesheet_blob` — never parsed — and combined with the host's

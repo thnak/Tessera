@@ -561,10 +561,10 @@ paint is timer-free, so the window driver owns one blink per window. Implemented
   the pause guard and before the frame decision: an inactive blink is not ticked at all, so an
   unfocused window requests no frames and stays idle with no GPU work. A tick that changes the
   visibility increments `WindowFrameStats::caret_blinks` and requests exactly one frame - a second
-  iteration at the same clock time requests nothing. Because a caret is not a scene node, the
-  damage plan cannot place it, so the driver reuses its existing full-target latch
-  (`AppHost::request_full_repaint()`, the pause-resume lever) for the flip; a caret-rect damage
-  source is deferred until paint owns a caret rectangle. There are exactly two flips per period
+  iteration at the same clock time requests nothing. With a caret target the flip dirties the field,
+  whose damage covers the caret's reach (ADR-083 follow-up 11), so only that field repaints; a
+  painter reading `caret_visible()` itself gets the full-target latch (`request_full_repaint()`),
+  since no plan can place its caret. There are exactly two flips per period
   (the 500/500 ms defaults), never a flag between boundaries.
 - **Pause wins.** A paused (occluded/minimized) window never ticks the caret, even when the clock
   crosses a phase boundary, and a flip can never un-pause it. The pause state machine above is

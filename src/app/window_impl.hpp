@@ -7,6 +7,7 @@
 #pragma once
 
 #include "accessibility_host.hpp"
+#include "frame_target.hpp"
 #include "frame_time_probe.hpp"
 #include "scaled_targets.hpp"
 #include "tessera/app/frame_guard.hpp"
@@ -227,23 +228,24 @@ struct WindowHost::Impl {
     [[nodiscard]] bool ensure_scaled_target(std::size_t frame_slot, rhi::Extent2D extent,
                                             std::uint32_t sample_count = 1);
 
-    // The target this frame paints into. One decision covers the three reasons a frame does not
-    // paint straight into the acquired swapchain image: an adaptive render-scale downgrade
-    // (rendered smaller and resampled), a glass frame (the backdrop copy needs a readable target),
-    // and the S8 4x presentation (a multisampled frame resolved and sampled). `target` stays null
-    // for the direct path; the caller fills it with the acquired swapchain image. Nullopt means the
-    // frame cannot be painted this attempt - a 4x target allocation failed - which the caller
-    // reports as a skipped frame before acquiring an image, instead of starting a mismatched pass.
+    // The target this frame paints into. One decision covers every reason a frame does not paint
+    // straight into the acquired swapchain image: an adaptive render-scale downgrade (rendered
+    // smaller and resampled), a glass frame (the backdrop copy needs a readable target), the S8 4x
+    // presentation (resolved and sampled), and the ADR-083 frame target (painted, then copied).
+    // `target` stays null for the direct path; the caller fills it with the acquired image. Nullopt
+    // means the frame cannot be painted this attempt (a 4x allocation failed): the caller reports
+    // a skipped frame before acquiring an image instead of starting a mismatched pass.
     struct PaintTarget {
         rhi::RenderTarget* target = nullptr;
         rhi::RenderTargetDesc desc;
         bool offscreen = false;
         bool msaa = false;
         bool scaled = false;
+        bool composite = false; // painted into frame_target, then copied into the image (ADR-083)
     };
     [[nodiscard]] std::optional<PaintTarget>
     prepare_paint_target(std::size_t frame_slot, const rhi::Extent2D& presented,
-                         const ui::scale::AdaptiveTargetExtent& adaptive);
+                         const ui::scale::AdaptiveTargetExtent& adaptive, bool partial_candidate);
 
     // --- GPU frame-time signal (docs/design/performance.md section 6.1) ----------------------
     // The device probe's answer, the pending interval of a completed submission and the selection
@@ -394,15 +396,14 @@ struct WindowHost::Impl {
     runtime::DeviceRecoveryController* recovery = nullptr;
     // The swapchain is per window: it is bound to this window's surface.
     std::unique_ptr<rhi::Swapchain> swapchain;
-    // Adaptive render-scale targets (docs/design/performance.md section 6.1): allocated only while
-    // the controller reports a scale below full quality, at the decided extent, and never at the
-    // window's physical size. The slot gate (see kFramesInFlight) is what proves a target is free.
+    // Adaptive render-scale targets (performance.md 6.1): allocated only while the controller is
+    // below full quality, at the decided extent; the slot gate (kFramesInFlight) proves one free.
     detail::ScaledTargets scaled_targets;
+    detail::FrameTarget frame_target; // runtime.frameTarget (ADR-083): see frame_target.hpp
     // True when the platform window presents a translucent client area (glass-v1.md section 6), so
     // every frame clears to transparent black instead of the app window background.
     bool translucent_presentation = false;
-    // True once the per-pixel-alpha fallback (glass-v1.md section 6) was reported, so a swapchain
-    // recreation during a run does not repeat TESSERA_GLASS_WINDOW_UNSUPPORTED.
+    // True once the glass-v1.md section 6 fallback was reported (once per run, not per swapchain).
     bool alpha_fallback_reported = false;
     // The sample count this window's presentation stack was created with: 1 (default) or 4. It is
     // the group's value, read here because the offscreen frame target is per window.
@@ -417,9 +418,8 @@ struct WindowHost::Impl {
     // The window's one accessibility controller (issue #185/#186). Declared AFTER `window` and
     // `host` on purpose: members are destroyed in reverse declaration order, so this is destroyed
     // first - it uninstalls the UIA root and joins the bridge/session while the platform window
-    // (and
-    // its native handle) is still valid, and before the AppHost whose style provider its snapshot
-    // source borrows. `~Impl` also stops it explicitly on the same ordering.
+    // (and its native handle) is still valid, and before the AppHost whose style provider its
+    // snapshot source borrows. `~Impl` also stops it explicitly on the same ordering.
     std::unique_ptr<AccessibilityHost> accessibility;
 
     ui::InputPump pump;

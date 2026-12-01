@@ -46,9 +46,15 @@ inline bool covers(const rhi::Rect& region, const rhi::Rect& rect) {
 // positions match a full paint while pixels outside every region are not repainted.
 class ClippedPaintSink final : public PaintSink {
 public:
-    ClippedPaintSink(PaintSink& target, const std::vector<rhi::Scissor>& regions)
+    // `region_scale` maps the regions into the sink's coordinates: regions are device pixels and
+    // the paint pass emits CSS pixels that the target scales by the window's device scale (ADR-083
+    // window path). A region is then region / scale in sink space, so a trimmed rect or a region
+    // clip lands back on whole device pixels. 1 (the frame pipeline) leaves regions unchanged.
+    ClippedPaintSink(PaintSink& target, const std::vector<rhi::Scissor>& regions,
+                     float region_scale = 1.0f)
         : target_(&target),
-          regions_(&regions) {}
+          regions_(&regions),
+          region_scale_(region_scale > 0.0f ? region_scale : 1.0f) {}
 
     void fill_rect(const rhi::Rect& rect, const rhi::Color& color) override {
         if (transformed()) {
@@ -56,7 +62,7 @@ public:
             return;
         }
         for (const rhi::Scissor& scissor : *regions_) {
-            const rhi::Rect clipped = detail::clipped_rect(rect, detail::region_rect(scissor));
+            const rhi::Rect clipped = detail::clipped_rect(rect, region_of(scissor));
             if (clipped.width > 0.0f && clipped.height > 0.0f) {
                 target_->fill_rect(clipped, color);
             }
@@ -71,29 +77,34 @@ public:
             return;
         }
         for (const rhi::Scissor& scissor : *regions_) {
-            const rhi::Rect region = detail::region_rect(scissor);
+            const rhi::Rect region = region_of(scissor);
             if (detail::covers(region, rect)) {
                 target_->fill_rounded_rect(rect, color, radius);
                 continue;
             }
             const rhi::Rect clipped = detail::clipped_rect(rect, region);
             if (clipped.width > 0.0f && clipped.height > 0.0f) {
-                // A rounded rect cut by an axis-aligned region has no PaintSink representation;
-                // repaint the intersection as a plain rect so nothing inside the region is missed.
-                target_->fill_rect(clipped, color);
+                // A rounded rect cut by a region is replayed whole under that region's clip, like a
+                // text run: a plain-rect stand-in would fill the corners the full paint leaves
+                // empty (ADR-083 window equivalence test).
+                RoundedClip clip;
+                clip.rect = region;
+                target_->push_clip(clip);
+                target_->fill_rounded_rect(rect, color, radius);
+                target_->pop_clip();
             }
         }
     }
 
-    // A ring wholly inside a damage region goes through unchanged. A ring cut by a region has no
-    // PaintSink representation, so it falls back to the four edge strips, each clipped like any
-    // other rect through this sink.
+    // A ring wholly inside a damage region goes through unchanged. A ring cut by a region is
+    // replayed whole under each intersecting region's clip, so its rounded corners match the full
+    // paint (edge strips would square them off).
     void fill_rounded_ring(const rhi::Rect& rect, const rhi::Color& color, float radius,
                            float width) override {
         if (!transformed()) {
             bool covered = !regions_->empty();
             for (const rhi::Scissor& scissor : *regions_) {
-                covered = covered && detail::covers(detail::region_rect(scissor), rect);
+                covered = covered && detail::covers(region_of(scissor), rect);
             }
             if (covered) {
                 for (std::size_t i = 0; i < regions_->size(); ++i) {
@@ -102,7 +113,9 @@ public:
                 return;
             }
         }
-        PaintSink::fill_rounded_ring(rect, color, radius, width);
+        replay([this, &rect, &color, radius,
+                width] { target_->fill_rounded_ring(rect, color, radius, width); },
+               device_bounds(rect));
     }
 
     // A shadow quad reaches 2 sigma past its box, so it replays like a text run: once per damage
@@ -192,6 +205,15 @@ private:
         return !composed_.empty();
     }
 
+    [[nodiscard]] rhi::Rect region_of(const rhi::Scissor& scissor) const {
+        const rhi::Rect device = detail::region_rect(scissor);
+        if (region_scale_ == 1.0f) {
+            return device;
+        }
+        return rhi::Rect{device.x / region_scale_, device.y / region_scale_,
+                         device.width / region_scale_, device.height / region_scale_};
+    }
+
     // Device-space bounding box of a frame-local rect under the active matrix.
     [[nodiscard]] rhi::Rect device_bounds(const rhi::Rect& rect) const {
         if (composed_.empty()) {
@@ -211,7 +233,7 @@ private:
 
     template<typename Draw> void replay(Draw&& draw, const rhi::Rect& bounds) {
         for (const rhi::Scissor& scissor : *regions_) {
-            const rhi::Rect region = detail::region_rect(scissor);
+            const rhi::Rect region = region_of(scissor);
             const rhi::Rect overlap = detail::clipped_rect(bounds, region);
             if (overlap.width <= 0.0f || overlap.height <= 0.0f) {
                 continue;
@@ -226,6 +248,7 @@ private:
 
     PaintSink* target_ = nullptr;
     const std::vector<rhi::Scissor>* regions_ = nullptr;
+    float region_scale_ = 1.0f;
     std::vector<rhi::Mat3> composed_;
 };
 

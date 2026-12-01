@@ -24,6 +24,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -203,6 +204,63 @@ Text { font-size: 16px; color: #e2e8f0; }
             return 5;
         }
         host.end_frame();
+
+        // --- 4. A planned frame that never painted is carried, not widened (ADR-083 fu 10) ----
+        // A window whose frame slot is busy drops the plan unpainted. carry_unpainted() must put
+        // exactly its regions into the next plan: a full repaint here would defeat partial frames
+        // on every GPU whose slots stay busy longer than a frame. end_frame() clears the dirt, so
+        // only the carry can make the next frame due.
+        root.children().front()->set_paint_data(text_payload("Taps: 1"));
+        const tessera::app::HostFrame dropped = host.begin_frame(1.0 / 60.0);
+        if (!expect(dropped.frame_due && !dropped.render.full_redraw,
+                    "a label edit plans a partial frame")) {
+            return 6;
+        }
+        host.carry_unpainted(dropped.render.redraw_plan);
+        host.end_frame();
+        const tessera::app::HostFrame retried = host.begin_frame(1.0 / 60.0);
+        bool covered = !retried.render.redraw_plan.scissors.empty();
+        for (const tessera::rendering::rhi::Scissor& lost : dropped.render.redraw_plan.scissors) {
+            bool inside = false;
+            for (const tessera::rendering::rhi::Scissor& kept :
+                 retried.render.redraw_plan.scissors) {
+                inside = inside || (lost.x >= kept.x && lost.y >= kept.y &&
+                                    lost.x + static_cast<std::int32_t>(lost.width) <=
+                                        kept.x + static_cast<std::int32_t>(kept.width) &&
+                                    lost.y + static_cast<std::int32_t>(lost.height) <=
+                                        kept.y + static_cast<std::int32_t>(kept.height));
+            }
+            covered = covered && inside;
+        }
+        if (!expect(retried.frame_due, "the carried plan makes the next frame due") ||
+            !expect(!retried.render.full_redraw, "the carried plan stays partial") ||
+            !expect(covered, "the next plan covers every carried region")) {
+            return 7;
+        }
+        host.end_frame();
+        if (!expect(!host.begin_frame(1.0 / 60.0).frame_due, "the carry is one-shot")) {
+            return 8;
+        }
+        host.end_frame();
+
+        // A full plan stays full, and more regions than the host keeps widen to the full target.
+        tessera::rendering::RedrawPlan full_plan;
+        full_plan.full_redraw = true;
+        full_plan.scissors.push_back({0, 0, 320, 200});
+        host.carry_unpainted(full_plan);
+        const bool full_carried = host.begin_frame(1.0 / 60.0).render.full_redraw;
+        host.end_frame();
+        tessera::rendering::RedrawPlan many;
+        for (std::int32_t index = 0; index < 17; ++index) {
+            many.scissors.push_back({index * 4, 0, 2, 2});
+        }
+        host.carry_unpainted(many);
+        const bool overflow_full = host.begin_frame(1.0 / 60.0).render.full_redraw;
+        host.end_frame();
+        if (!expect(full_carried, "a carried full plan repaints the full target") ||
+            !expect(overflow_full, "more carried regions than fit repaint the full target")) {
+            return 9;
+        }
     }
 
     std::cout << "app_host_repaint: ok\n";

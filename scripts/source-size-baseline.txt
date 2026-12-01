@@ -7,7 +7,7 @@
 # once the file is split under the limit.
 #
 # path lines
-src/app/host.cpp 687
+src/app/host.cpp 677
 src/app/window.cpp 697
 src/compiler/lowering/src/module_lowering.cpp 580
 src/platform/linux/window.cpp 759

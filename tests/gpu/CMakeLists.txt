@@ -830,6 +830,11 @@ if (TARGET tessera_rhi_vulkan)
         batched2d/layer_retain_bench.cpp)
     target_link_libraries(layer_retain_bench PRIVATE tessera_gpu tessera_paint tessera_rhi_null
                           tessera_rhi_vulkan)
+    # ADR-083 phase-0 measurement: full vs partial redraw and the composite copies on a real device.
+    # A tool, not a test.
+    add_executable(frame_target_measure
+        batched2d/frame_target_measure.cpp)
+    target_link_libraries(frame_target_measure PRIVATE tessera_gpu tessera_paint tessera_rhi_vulkan)
     # Per-fragment gradients (ADR-076) on a real device: every kind against the CPU twin, the ramp
     # rules, transforms, clips, one-draw batching, the table limit and frames in flight. Skips
     # without a Vulkan device.
@@ -1413,6 +1418,23 @@ if (TARGET tessera_app_window)
         tessera_app_window
         tessera_scale)
     add_test(NAME app_window_render_scale COMMAND app_window_render_scale_tests)
+
+    # The ADR-083 persistent frame target on the real window path: full-quality frames paint into
+    # the window's target and are copied into the swapchain image; the scaled path is unchanged.
+    # Validation-clean with synchronization validation. Skips without a presentation surface.
+    add_executable(app_window_frame_target_tests
+        app_window_frame_target_tests.cpp)
+    target_compile_definitions(app_window_frame_target_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_frame_target_tests PRIVATE tessera_app_window)
+    add_test(NAME app_window_frame_target COMMAND app_window_frame_target_tests)
+    # ADR-083 measurement gate on the window path (follow-up 8): GPU and CPU frame time per scene and
+    # frameTarget mode. A tool, not a test.
+    add_executable(app_window_frame_target_measure
+        app_window_frame_target_measure.cpp)
+    target_compile_definitions(app_window_frame_target_measure PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_frame_target_measure PRIVATE tessera_app_window)
 
     # The SVG stack on the real window path (ADR-071): an asset bundle given through WindowOptions is
     # painted by a scene node, every frame a new raster that routes to the GPU rasterizer, flushed

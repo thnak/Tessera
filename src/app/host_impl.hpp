@@ -265,6 +265,13 @@ struct AppHost::Impl {
     // One-shot full-repaint request from request_full_repaint(). It is applied after the pipeline's
     // tick (which clears the accumulator), so it survives the tick it was requested before.
     bool full_repaint_pending = false;
+    // The regions of planned frames that never painted (carry_unpainted, ADR-083 follow-up 10),
+    // re-added with the latch above. Fixed storage: a busy slot must not allocate; more regions
+    // than fit latch the full repaint instead.
+    std::array<rendering::rhi::Scissor, 16> carried_damage{};
+    std::size_t carried_count = 0;
+    // Applies and clears both latches (host_repaint.cpp).
+    void apply_repaint_latches();
     // The canvas colour the last restyle left (ui::paint::canvas_background). The strip it covers
     // is outside every dirty node's damage, so a change latches a full redraw.
     std::optional<rendering::rhi::Color> canvas_color;

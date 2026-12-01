@@ -106,11 +106,14 @@ int main() {
     {
         PaintData data;
         data.kind = tessera::ui::PaintKind::Text;
-        data.text = "";
+        data.text = "Hello";
         field.set_paint_data(std::move(data));
     }
 
+    // The field holds text, so it has a box: a blink damages that box (plus the caret's reach)
+    // rather than the whole window, and an empty, zero-sized field would paint nothing to present.
     EditController editor;
+    (void)editor.set_text("Hello");
     TextInputRuntime runtime(editor);
     runtime.attach(&field);
 
@@ -151,6 +154,7 @@ int main() {
 
     // 1. Focus arrives through the policy alone - the app never calls set_caret_active - and the
     //    very next iteration shows the caret and publishes a visible phase.
+    const std::uint32_t full_before_focus = stats.full_repaints;
     policy.focused = true;
     if (!expect(pump_present(host), "the focus iteration presents")) {
         return 1;
@@ -195,13 +199,21 @@ int main() {
                 "the visible flip reached the published phase")) {
         return 1;
     }
+    // The published decoration dirties the field, so neither the activation nor a flip repaints
+    // the whole target (ADR-083 follow-up 11): the frame target keeps them partial.
+    if (!expect(stats.full_repaints == full_before_focus,
+                "the caret activation and its flips were not full repaints")) {
+        return 1;
+    }
 
     // 4. Losing focus hides the caret immediately and publishes the hidden phase, without waiting
-    //    for a half-period: an unfocused field must never paint a caret. The iteration itself
-    //    presents nothing - the field that lost focus repaints its own focus state, and the caret
-    //    is not a scene node - so the payload is what has to be right, not the frame count.
+    //    for a half-period: an unfocused field must never paint a caret. The published decoration
+    //    dirties the field, so the field repaints its own box once (ADR-083 follow-up 11); the
+    //    payload is what has to be right, and the blurred iterations below present nothing more.
     policy.focused = false;
-    (void)host.pump_once();
+    if (!expect(pump_present(host), "blurring repainted the field")) {
+        return 1;
+    }
     if (!expect(!host.caret_visible(), "blurring hid the caret immediately")) {
         return 1;
     }

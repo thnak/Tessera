@@ -47,6 +47,8 @@ bool WindowHost::Impl::create_presentation() {
     // opaque and the fallback below reports it once.
     const bool wants_transparency = metrics.transparent;
     swap_desc.per_pixel_alpha = wants_transparency;
+    // ADR-083: the frame target's retention canary reads swapchain tiles back.
+    swap_desc.present_readback = options.runtime.frame_target != tessera::FrameTargetMode::Off;
     swap_desc.native_window = window->native_handle().window;
     swap_desc.native_display = window->native_handle().display;
     auto created = device->create_swapchain(swap_desc);
@@ -71,6 +73,9 @@ bool WindowHost::Impl::create_presentation() {
     // Fixed for this swapchain generation: whether a smaller render target (the adaptive render
     // scale) can be resampled into the presented images (docs/design/performance.md section 6.1).
     scaled_targets.reset(swapchain->supports_scaled_present());
+    // ADR-083: whether the frame target can be copied into this generation's images.
+    frame_target.reset(swapchain->supports_copy_present(), swapchain->supports_present_readback(),
+                       swapchain->image_count());
 
     // The AA policy's renderer inputs are the config the renderer is actually built with, so the
     // policy can never claim AA is on when the pipeline has it off (section 6). `reduce_effects` is
@@ -120,6 +125,7 @@ void WindowHost::Impl::release_presentation() {
     // Destruction order is the dependency order: the adaptive-scale target is an independent
     // offscreen image, released before the swapchain it presents through.
     scaled_targets.reset(false);
+    frame_target.reset(false, false, 0);
     frame_time.reset(false);
     presentation_sample_count_ = 1;
     swapchain.reset();
@@ -173,9 +179,10 @@ WindowHost::Impl::FrameRetry WindowHost::Impl::charge_frame_attempt(FrameResult 
                                                                     FrameFailureGuard& failures,
                                                                     BusyRetryBudget& busy) {
     if (outcome == FrameResult::Busy) {
-        // The attempt consumed the latched full repaint and the damage plan without painting, so
-        // relatch the whole target or the retry would present nothing.
-        host->request_full_repaint();
+        // The attempt consumed the damage plan without painting: carry its regions into the retry
+        // or it would present nothing. Latching the whole target instead defeated partial frames
+        // on a GPU whose slots stay busy longer than a frame (ADR-083 follow-up 10).
+        host->carry_unpainted(host->last_render().redraw_plan);
         if (busy.retried()) {
             stats.stalled = true;
             return FrameRetry::Stop;
@@ -192,7 +199,7 @@ WindowHost::Impl::FrameRetry WindowHost::Impl::charge_frame_attempt(FrameResult 
     }
     if (outcome == FrameResult::Skipped) {
         // A failed acquire drew nothing but consumed the plan, exactly like a busy slot.
-        host->request_full_repaint();
+        host->carry_unpainted(host->last_render().redraw_plan);
     }
     return FrameRetry::Continue;
 }

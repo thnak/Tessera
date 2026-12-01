@@ -548,6 +548,14 @@ texture splits through the existing texture-array path. The stylesheet benchmark
 `stylesheet compile` line (0.23 ms for the scene's sheet) is the only startup-style timing, and
 the cascade cost per node is the style column above.
 
+### 9.y Frame target on the window path (ADR-083)
+
+`tests/gpu/app_window_frame_target_measure` measures the persistent frame target on a real window. It reports GPU and
+CPU frame time per scene and `runtime.frameTarget` mode. The numbers and the gate verdict are in
+[ADR-083, window-path evidence](../../decisions/ADR-083-persistent-frame-target.md#window-path-evidence-2026-12-01).
+On the laptop iGPU, a caret or typed-line frame costs 0.04 to 0.06 ms instead of 1.6 ms (1080p)
+or 4.5 ms (3600x2025).
+
 ### 9.x Decode-target downscale (#689)
 
 `downscale_box` (the box filter the image path runs when a decode target is smaller than the source) was

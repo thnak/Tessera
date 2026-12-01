@@ -30,7 +30,7 @@ namespace json = runtime::internal;
 // stack for a config file.
 constexpr std::size_t kMaxDocumentDepth = 16;
 
-constexpr std::array<std::string_view, 48> kKnownKeys = {
+constexpr std::array<std::string_view, 49> kKnownKeys = {
     "fixedTimestepHz",
     "maxFps",
     "vsync",
@@ -76,6 +76,7 @@ constexpr std::array<std::string_view, 48> kKnownKeys = {
     "offscreenIdleSeconds",
     "layerPromotion",
     "diagnosticsOverlay",
+    "frameTarget",
     "animationInterpolation",
     "interpolationEpsilonPx",
     "deterministic",
@@ -150,6 +151,12 @@ constexpr EnumName<FramePacing> kFramePacingModes[] = {
     {"smooth", FramePacing::Smooth},
     {"low-latency", FramePacing::LowLatency},
     {"power-save", FramePacing::PowerSave},
+};
+
+constexpr EnumName<FrameTargetMode> kFrameTargetModes[] = {
+    {"off", FrameTargetMode::Off},
+    {"hybrid", FrameTargetMode::Hybrid},
+    {"always", FrameTargetMode::Always},
 };
 
 constexpr EnumName<DirtyMode> kDirtyModes[] = {
@@ -409,6 +416,7 @@ validate_runtime_object(const json::JsonValue& runtime) {
     reader.number("offscreenIdleSeconds", config.offscreen_idle_seconds, 0.0, 3600.0);
     reader.boolean("layerPromotion", config.layer_promotion);
     reader.boolean("diagnosticsOverlay", config.diagnostics_overlay);
+    reader.enumeration("frameTarget", config.frame_target, kFrameTargetModes);
     reader.boolean("animationInterpolation", config.animation_interpolation);
     reader.number("interpolationEpsilonPx", config.interpolation_epsilon_px, 0.0, 4.0);
     reader.boolean("deterministic", config.deterministic);

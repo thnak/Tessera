@@ -7,6 +7,9 @@ add_library(tessera_app STATIC
     host.cpp
     # BackRequested dispatch (issue #445): overlay, then route handler, then unhandled.
     host_back.cpp
+    # The repaint latches: a full repaint, and the carried regions of an unpainted frame (ADR-083
+    # follow-up 10). Split out of host.cpp, which is at its size budget.
+    host_repaint.cpp
     host_impl.hpp
     # The adaptive-quality ladder of AppHost::Impl (god-type audit slice 10): the controller, its
     # diagnostics recording, and the two application rules a decision implies.
@@ -65,7 +68,15 @@ add_library(tessera_app STATIC
     # The benchmark JSON line (`--bench-out`), in the schema of tools/bench/qt.
     bench_report.cpp
     scaled_targets.cpp
-    scaled_targets.hpp)
+    scaled_targets.hpp
+    # The persistent frame target of ADR-083 (one window-owned target, retired on resize).
+    frame_target.cpp
+    frame_target.hpp
+    # Its damage-only composite: what each swapchain image misses, and the retention canary.
+    composite_damage.cpp
+    composite_damage.hpp
+    retention_canary.cpp
+    retention_canary.hpp)
 
 target_include_directories(tessera_app PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

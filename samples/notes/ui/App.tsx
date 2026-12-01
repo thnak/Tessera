@@ -13,13 +13,7 @@
 // the open note, the checked rows or asks to delete for good in the trash). Chords that need the text
 // field to keep them (Delete, Space, Enter, the arrows, Ctrl+A) are not `allowInTextInput`.
 
-import {
-  TextChangeEvent,
-  useHotkeys,
-  useRef,
-  useService,
-  useObservable,
-} from "tessera";
+import { TextChangeEvent, useHotkeys, useRef, useService, useObservable } from "tessera";
 import { Routes, Route, NavLink } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { Button } from "tessera-ui/Button";
@@ -110,12 +104,7 @@ export function App() {
           <Text>{t("list.new")}</Text>
         </Button>
         <NavLink to="/settings" className="nav">{t("nav.settings")}</NavLink>
-        <Button
-          label={t("bar.theme")}
-          size="sm"
-          variant="ghost"
-          onPress={() => setDark(!dark)}
-        >
+        <Button label={t("bar.theme")} size="sm" variant="ghost" onPress={() => setDark(!dark)}>
           <Text>{t("bar.theme")}</Text>
         </Button>
       </View>

@@ -30,6 +30,11 @@ struct SwapchainDesc {
     // presents opaque, and the caller reads Swapchain::alpha_mode() to decide whether translucency
     // was obtained.
     bool per_pixel_alpha = false;
+    // RHI 1.25 (ADR-083): asks for images that CommandList::copy_target_region may also read
+    // (TRANSFER_SRC on Vulkan), which the frame target's retention canary needs. Only a window that
+    // composites through a frame target asks, so other swapchains keep their usage unchanged. A
+    // request: Swapchain::supports_present_readback() says whether it was granted.
+    bool present_readback = false;
 };
 
 // The composite mode the surface actually got. `PreMultiplied` is the per-pixel-alpha mode the
@@ -130,6 +135,22 @@ public:
     // swapchain and exposes no uncovered edge; the caller paints the window-sized region of the
     // image from its top-left corner. A creation-time capability of this swapchain generation.
     [[nodiscard]] virtual bool supports_oversized_present() const {
+        return false;
+    }
+
+    // RHI 1.25 (ADR-083): true when CommandList::copy_target_region may write this swapchain's
+    // images, so a window can paint into a persistent frame target and copy it into the acquired
+    // image instead of painting there. A creation-time capability of the images (transfer-
+    // destination usage); a consumer asks once per generation and keeps the direct path when false.
+    [[nodiscard]] virtual bool supports_copy_present() const {
+        return false;
+    }
+
+    // RHI 1.25 (ADR-083): true when SwapchainDesc::present_readback was granted, so
+    // CommandList::copy_target_region may read an acquired image of this generation before the same
+    // submission writes it. The frame target reads a few tiles back this way to verify that the
+    // driver keeps an image's contents between presents before it copies only the damage.
+    [[nodiscard]] virtual bool supports_present_readback() const {
         return false;
     }
 

@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <expected>
 #include <memory>
+#include <span>
 #include <stdexcept>
 #include <vector>
 
@@ -185,15 +186,13 @@ public:
     //    `blit_target`); a 4x target is read through its resolved image.
     //  - The sampler state is the target's own (`filter()`/`address()`), fixed at creation.
     //  - Record it outside a render pass: the backend records the layout transition here, so
-    //  sampling
-    //    the target of the open pass is not expressible. Break the pass, copy, bind, then open the
-    //    pass that reads the copy.
+    //    sampling the target of the open pass is not expressible. Break the pass, copy, bind, then
+    //    open the pass that reads the copy.
     //  - A pipeline must be bound (it may be bound before `begin_render_pass`), and its layout must
     //    declare a combined image sampler at `slot`, like `bind_texture`. `resume_pass()` rebinds
     //    the renderer's own pipeline, so rebind the sampling pipeline after it.
     //  - The target stays shader-readable until something writes it again; backends track the
-    //  layout
-    //    and the RHI exposes none.
+    //    layout and the RHI exposes none.
     //  - Violations throw `std::invalid_argument` (presentable target, target without content) or
     //    `std::logic_error` (inside a render pass), never silently ignored.
     virtual void bind_sampled_target(std::uint32_t slot, const RenderTarget& target) = 0;
@@ -203,25 +202,29 @@ public:
     virtual void draw(std::uint32_t vertex_count, std::uint32_t first_vertex = 0) = 0;
     virtual void copy_target_to_buffer(const RenderTarget& target, Buffer& buffer) = 0;
 
-    // Copies the pixel region `source_region` of `source` into `destination` at
-    // `destination_offset`, 1:1 (no scaling, no filtering). This is the isolated-layer seam that
-    // docs/design/gpu/offscreen-layers.md defines: the batched 2D renderer ends its render pass,
-    // copies what it already drew into an offscreen target, and continues (#244 backdrop blur
-    // filters the copy; #227 layer isolation paints a whole subtree into one). Both targets must be
-    // 1-sample, non-presentable offscreen targets with the same format. `source` must have rendered
-    // content and must not have an open render pass; `source` and `destination` must be different
-    // targets. Presentable (swapchain) images are not a copy source or destination in RHI 1.1: they
-    // are created for color attachment/transfer-dst, so a window that needs the seam through the
-    // swapchain is a swapchain-usage decision, not an RHI one. `destination` is left readable in
-    // the same state `end_render_pass()` leaves an offscreen target (TRANSFER_SRC on Vulkan), so
-    // `copy_target_to_buffer`, another region copy, or a resample can read it afterwards.
-    // `source_region` must lie inside the source extent and `destination_offset + source_region`
-    // inside the destination extent; invalid input throws std::invalid_argument, never clips
-    // silently. Backends record vkCmdCopyImage / wgpuCommandEncoderCopyTextureToTexture with the
-    // layout transitions implied by the RHI contract; no caller-visible barrier exists.
+    // Copies `source_region` of `source` into `destination` at `destination_offset`, 1:1 (no
+    // scaling or filtering): the isolated-layer seam of docs/design/gpu/offscreen-layers.md (#244
+    // backdrop blur, #227 layer isolation). Both targets are 1-sample, the same format, and
+    // different; `source` has rendered content and no open pass. Swapchain images (RHI 1.25,
+    // ADR-083): `destination` may be an acquired image when its swapchain reports
+    // supports_copy_present() (the submission then carries the acquire wait and the present
+    // semaphore, as after blit_target), and `source` may be one with content when it reports
+    // supports_present_readback() (the read is ordered after the acquire). An offscreen
+    // `destination` is left readable as end_render_pass() leaves a target. Regions outside either
+    // extent throw std::invalid_argument, never clip; no caller-visible barrier exists.
     virtual void copy_target_region(const RenderTarget& source, const Scissor& source_region,
                                     const RenderTarget& destination,
                                     Offset2D destination_offset = {}) = 0;
+
+    // RHI 1.25 (ADR-083): each of `regions` to the same position, under copy_target_region's
+    // preconditions, as one operation (one set of transitions; the damage-only composite). The
+    // default loops copy_target_region, which a presentable-destination backend overrides.
+    virtual void copy_target_regions(const RenderTarget& source, std::span<const Scissor> regions,
+                                     const RenderTarget& destination) {
+        for (const Scissor& region : regions) {
+            copy_target_region(source, region, destination, Offset2D{region.x, region.y});
+        }
+    }
 
     // Resamples `source` into `destination`, stretching to cover the destination's whole extent
     // with `filter`. This is the seam that lets a frame render into a smaller target and present it

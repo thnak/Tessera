@@ -234,6 +234,21 @@ struct WindowFrameStats {
     // frames that stayed at full quality because the backend refused the extra target.
     std::uint32_t scaled_frames = 0;
     std::uint32_t scale_fallbacks = 0;
+    // ADR-083 frame target (`runtime.frameTarget`): frames painted into the window's persistent
+    // target and copied into the swapchain image, and frames that painted directly instead because
+    // the target could not be allocated.
+    std::uint32_t frame_target_frames = 0;
+    std::uint32_t frame_target_fallbacks = 0;
+    // Of `frame_target_frames`, those that replayed only the damage plan's regions over the
+    // previous frame (LoadOp::Load) instead of redrawing the whole target (ADR-083 follow-up 2).
+    std::uint32_t frame_target_partial_frames = 0;
+    // ADR-083 follow-up 3. Of `frame_target_frames`, those whose composite copied only the regions
+    // the acquired image missed, and those that carried a retention canary probe. The verdict of
+    // the canary: 0 not verified yet (whole-target copies), 1 verified (damage-only copies), 2
+    // failed (whole-target copies for good).
+    std::uint32_t frame_target_damage_copies = 0;
+    std::uint32_t frame_target_canary_probes = 0;
+    std::uint8_t frame_target_retention = 0;
     // Adaptive present cap (docs/design/performance.md section 6, step 3): the cap the pacer is
     // currently applying (0 = uncapped), the present interval that cap derives (0 = present when
     // ready), and how many times a quality change moved the cap. The cap is applied through the
@@ -249,6 +264,9 @@ struct WindowFrameStats {
     // counted, never reported as a GPU number.
     runtime::FrameTimeSource frame_time_source = runtime::FrameTimeSource::Cpu;
     std::uint32_t gpu_frame_time_samples = 0;
+    // The latest GPU timestamp interval read back (ms; at most two frames old, 0 before the first),
+    // for measurement tools that want the per-frame series rather than the adaptive signal.
+    double last_gpu_frame_time_ms = 0.0;
     std::uint32_t gpu_frame_time_fallbacks = 0;
     // The resolved OS backdrop of the window and whether it presents a translucent client area
     // (docs/specs/glass-v1.md section 6). They are read from the platform's WindowMetrics when the
@@ -451,6 +469,12 @@ public:
     // The host the driver feeds; expose for tests and late root style changes. Reference is stable
     // for the WindowHost lifetime.
     [[nodiscard]] AppHost& host();
+
+    // Test and diagnostics seam (ADR-083): a blocking readback of the persistent frame target as
+    // painted by the last frame (`runtime.frameTarget`). It submits and waits on the GPU, so it is
+    // never called from a frame path. Nullopt without a frame target. Channel order is the
+    // swapchain format's (BGRA on most desktop surfaces).
+    [[nodiscard]] std::optional<CapturedFrame> capture_frame_target();
 
 #if defined(TESSERA_VULKAN_TEST_HOOKS)
     // Test seam, compiled only when the backend's fault-injection hooks are on: the live RHI

@@ -114,6 +114,15 @@ RHI versioning and capabilities (ADR-049):
   resize inside them creates no swapchain and exposes no uncovered edge; the window paints its
   window-sized region from the image's top-left. Vulkan presents such a swapchain in MAILBOX, so a drag shows the
   newest frame rather than a FIFO-queued one laid out for an older window size. A defaulted virtual: additive.
+  1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
+  when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
+  persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU
+  keeps false and still rejects a presentable destination. A defaulted virtual plus a relaxed precondition.
+  The same version adds the damage-only composite. `copy_target_regions` copies several regions, each
+  to its own position, behind one set of transitions; it defaults to one `copy_target_region` per region.
+  `SwapchainDesc::present_readback` with `Swapchain::supports_present_readback()` lets
+  `copy_target_region` read an acquired image before the same submission writes it; that is the frame
+  target's retention canary. Vulkan requests `TRANSFER_SRC` only when asked.
   All later versions are additive compatible changes.
 - `RhiCapabilities { Backend backend; std::uint32_t rhi_version; GpuTimestampCapability timestamps; }`
   is reported by `Device::capabilities()` (default: current backend, `kRhiVersion`,
@@ -279,8 +288,9 @@ Invariants:
   target (`TRANSFER_SRC_OPTIMAL` on Vulkan), so a later copy/readback/resample can consume it.
   Invalid regions, formats, sample counts, presentable targets, a same-target copy, or an open pass
   are rejected loudly (`std::invalid_argument` / `std::runtime_error` or `std::logic_error` on
-  WebGPU), never clipped or ignored. Swapchain images are not a copy source or destination in
-  1.1; reading one needs `TRANSFER_SRC` usage at swapchain creation, which is a window decision.
+  WebGPU), never clipped or ignored. Swapchain images are not a copy source; reading one needs
+  `TRANSFER_SRC` usage at swapchain creation, which is a window decision. Since 1.25 an acquired image
+  may be the destination when its swapchain reports `supports_copy_present()` (the ADR-083 composite).
 - A list is submitted once, in one of two ways:
   - `submit_async()` queues the work and returns; this is the frame-path call.
     `is_complete()` polls without blocking and `wait(timeout_ms)` blocks for at most that long and
