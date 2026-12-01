@@ -23,6 +23,8 @@ struct BenchScriptOptions {
     std::uint32_t frames = 120;
     std::uint32_t warmup = 30;
     std::string mode_label;
+    // check-shot: where the PNG of the window after checking row 0 is written.
+    std::string shot_path = "check-shot.png";
 };
 
 // Returns 0 on success, 2 for an unknown scene.

@@ -134,6 +134,8 @@ int main(int argc, char** argv) {
     int frames = 0;
     int seed = 0;
     int check = 0;
+    int check_row = -1;
+    std::string shot_path = "check-shot.png";
     int width = 900;
     int height = 620;
     int open_id = -1;
@@ -174,6 +176,10 @@ int main(int argc, char** argv) {
             show = true;
         } else if (arg == "--script-frames" && value) {
             script_frames = std::atoi(argv[++index]);
+        } else if (arg == "--shot" && value) {
+            shot_path = argv[++index];
+        } else if (arg == "--check-row" && value) {
+            check_row = std::atoi(argv[++index]);
         } else if (arg == "--frame-target" && value) {
             frame_target = argv[++index];
         } else if (arg == "--seed") {
@@ -187,7 +193,7 @@ int main(int argc, char** argv) {
                          "[--lang en|vi] [--scale s|m|l] [--seed [N]] [--open ID] [--query TEXT] "
                          "[--tag NAME] [--check K] [--width W] [--height H] [--frames N] "
                          "[--data-dir DIR] [--font PATH] [--frame-target off|hybrid|always] "
-                         "[--script SCENE] [--script-frames N] [--show]\n";
+                         "[--script SCENE] [--script-frames N] [--show] [--check-row K]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -290,7 +296,15 @@ int main(int argc, char** argv) {
         shot.configure_host = [&theme](tessera::app::AppHost& host) {
             configure_theme(host, theme);
         };
-        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot);
+        // --check-row K: check row K after the first frame, as a click on its check box does, so
+        // the capture shows the re-render that follows a change (the static --check does not).
+        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot, [&] {
+            const auto& ids = app_root.notes().visible_ids();
+            if (check_row >= 0 && static_cast<std::size_t>(check_row) < ids.size()) {
+                app_root.notes().check_id(ids[static_cast<std::size_t>(check_row)]);
+                (void)scheduler.flush();
+            }
+        });
         if (!frame) {
             std::cout << "notes: skipped (Vulkan device unavailable)\n";
             return 0;
@@ -388,6 +402,7 @@ int main(int argc, char** argv) {
         bench.scene = script;
         bench.frames = static_cast<std::uint32_t>(std::max(1, script_frames));
         bench.mode_label = frame_target;
+        bench.shot_path = shot_path;
         const int code = notes::run_bench_script(host, root, app_root, scheduler, bench);
         host.set_input_hook(nullptr);
         tessera::ui::detach_behaviors_of(app);

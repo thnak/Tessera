@@ -4,9 +4,12 @@
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <vector>
+
+#include "tessera/harness/image_compare.hpp"
 
 namespace notes {
 namespace {
@@ -111,8 +114,49 @@ void run_scene(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, Ap
 
 } // namespace
 
+// Checks the first row through the service, as a click on its check box does, lets the window
+// settle, and writes what the window painted (needs --frame-target hybrid or always).
+int run_check_shot(tessera::app::WindowHost& host, AppRoot& root,
+                   tessera::ui::UpdateScheduler& scheduler, const std::string& path,
+                   bool move_only) {
+    const auto settle = [&](int pumps) {
+        for (int i = 0; i < pumps; ++i) {
+            (void)scheduler.flush();
+            (void)host.pump_once();
+        }
+    };
+    settle(20);
+    const auto& ids = root.notes().visible_ids();
+    if (move_only) {
+        root.notes().move(2);
+    } else if (!ids.empty()) {
+        root.notes().check_id(ids.front());
+    }
+    settle(20);
+    const auto frame = host.capture_frame_target();
+    if (!frame) {
+        std::fprintf(stderr, "notes: no frame target to read (use --frame-target hybrid)\n");
+        return 2;
+    }
+    tessera::harness::RgbaImage image;
+    image.width = frame->width;
+    image.height = frame->height;
+    image.rgba = frame->rgba;
+    const auto png = tessera::harness::encode_png(image);
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    if (!png || !out.write(png->data(), static_cast<std::streamsize>(png->size()))) {
+        return 1;
+    }
+    std::printf("notes: wrote %s\n", path.c_str());
+    return 0;
+}
+
 int run_bench_script(tessera::app::WindowHost& host, tessera::ui::Node& scene_root, AppRoot& root,
                      tessera::ui::UpdateScheduler& scheduler, const BenchScriptOptions& options) {
+    if (options.scene == "check-shot" || options.scene == "move-shot") {
+        return run_check_shot(host, root, scheduler, options.shot_path,
+                              options.scene == "move-shot");
+    }
     if (options.scene == "all") {
         for (std::size_t i = 0; i < kAllScenes; ++i) {
             run_scene(host, scene_root, root, scheduler, kSceneNames[i], options);
