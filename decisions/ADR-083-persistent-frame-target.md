@@ -3,7 +3,7 @@
 - Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
   here is implemented; the owner decides after the numbers are in.
 - Date: 2026-11-30 (revised 2026-12-01: hybrid full-redraw path, damage-only composite, prior art,
-  present mode and VRR, live-resize races)
+  present mode and VRR, live-resize races, per-frame path planner, compute)
 - Amends: [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md) (a window's presented frame may be
   a partial redraw), [ADR-020](ADR-020-window-resize-and-lifecycle.md) (the swapchain is a
   presentation resource only).
@@ -96,6 +96,7 @@ damage into the swapchain; full-redraw frames keep painting directly into the sw
    into the swapchain image as today; with 4x MSAA it resolves straight into the image. The frame
    target is then marked stale, and the next partial frame becomes a full redraw into the target.
    Scrolling and animation therefore cost what they cost today, plus one full redraw when they stop.
+   This is the planner's first rule; see [Per-frame path selection](#per-frame-path-selection).
 5. **The composite copies only what the swapchain image is missing.** The window records, per
    swapchain image index, the frame it last wrote into that image. At composite time the copy covers
    the union of the damage of every frame since then, clipped to the window region, so an image of
@@ -131,6 +132,59 @@ damage into the swapchain; full-redraw frames keep painting directly into the sw
 decision. Every Tessera pixel is UI, and text must not be resampled. Heavy content that should render
 below native resolution (a canvas, video, a 3D viewport) already has a home in offscreen layers, so
 per-layer scale is a follow-up on that seam, not on the frame target.
+
+## Per-frame path selection
+
+One algorithm does not serve every frame: a caret blink, a 4K scroll, a glass panel and a scaled
+frame on a weak iGPU each have a different best path. The window therefore runs a small **frame
+path planner** instead of one fixed path. It decides at three rates, so most of the decision is not
+on the hot path:
+
+| Rate | Inputs | Decides |
+|---|---|---|
+| per swapchain generation | capabilities: oversized present, retained contents verified, scaled blit, MSAA, compute and storage-image support | which modes exist at all |
+| per frame | the redraw plan (damage area and count, full-redraw triggers), glass, `renderScale`, MSAA | direct full redraw, target partial, or target full; damage-only or full composite |
+| adaptive, with hysteresis | the GPU timestamp pair per mode, damage ratio over recent frames | thresholds, for example the damage ratio above which a partial frame costs more than a direct full redraw |
+
+Rules that keep it safe:
+
+1. **Every mode produces the same pixels.** The equivalence tests run each mode against the full
+   redraw; a mode without that coverage is not selectable.
+2. **Switching is not free.** Leaving the direct mode makes the target stale (a full redraw into
+   it), so the adaptive thresholds use hysteresis and a minimum dwell of several frames, and a
+   switch is counted in the diagnostics.
+3. **The decision is cheap and allocation-free:** a few comparisons per frame over values the
+   frame pipeline already has. No mode is picked by trial on the hot path; measured costs only move
+   thresholds.
+4. **Every choice is observable and forceable.** The chosen mode and the reason go to the frame
+   diagnostics, and a runtime switch pins any mode, for the gate and for bug reports.
+
+The pattern is not new in this repository: ADR-071 already sends icon-sized paths to the CPU
+rasterizer and large ones to the GPU compute rasterizer. The planner applies the same idea to the
+frame.
+
+### Compute in the frame path
+
+Compute is used where it is the best tool for a case, never as the only path:
+
+| Job | Best default | Where compute wins |
+|---|---|---|
+| composite (unscaled) | a transfer copy of the damage rectangles | none: a copy is already bandwidth-bound |
+| composite (scaled) | a filtered blit or a fragment present pass | a sharper upscale filter than bilinear, if text quality at `renderScale` &lt; 1 needs it (measured) |
+| glass backdrop blur | the existing fragment blur | large radii or areas: a separable blur with shared memory reads each texel once per pass (measured per radius) |
+| vector paths | per ADR-071 (CPU small, compute large) | unchanged |
+| MSAA resolve of damage | the hardware resolve per rectangle | many tiny rectangles: one dispatch over a rectangle list instead of many resolves (measured) |
+
+Two constraints shape this. The RHI's compute reaches storage buffers only (RHI 1.16); writing a
+frame target or a blur result from compute needs a storage-image binding, an additive RHI minor
+version. And compute never writes a swapchain image: storage usage on swapchain images is not
+guaranteed and does not exist for sRGB formats, so compute output always lands in the frame target
+or an offscreen layer and reaches the swapchain through the composite.
+
+A fully compute-based frame (a Vello-style renderer for every primitive, with dirty tiles mapping
+naturally onto damage) would replace the batched 2D renderer and amend ADR-003. It is outside this
+decision and is a separate ADR, opened only if the planner's measurements show the raster path, not
+the composite, dominating partial frames.
 
 ## Present mode and VRR
 
@@ -282,9 +336,12 @@ Proposed thresholds, for the owner to change:
    to the window path.
 3. The hybrid full-redraw mode and the per-image damage-only composite, with the retention canary.
 4. Fold adaptive scale, glass and MSAA into the frame target; close #1270.
-5. A unit test on the null backend for the resize rules (a size change resets image ages, the area
+5. The frame path planner with forced modes and diagnostics; adaptive thresholds only after the
+   gate has per-mode timings. Compute jobs (scaled filter, large-radius blur, batched resolve) each
+   land behind their own measurement, with a storage-image RHI minor version if one is taken.
+6. A unit test on the null backend for the resize rules (a size change resets image ages, the area
    outside the window is cleared, a reallocated target is released only after its readers).
-6. VRR detection on Windows and X11, so `FramePacer` and the gate's VRR check have a real signal.
-7. Run the measurement gate and record the numbers in performance.md.
-8. Make the frame target the default for partial frames and keep direct painting only as the hybrid
+7. VRR detection on Windows and X11, so `FramePacer` and the gate's VRR check have a real signal.
+8. Run the measurement gate and record the numbers in performance.md.
+9. Make the frame target the default for partial frames and keep direct painting only as the hybrid
    full-redraw mode, or record why not.
