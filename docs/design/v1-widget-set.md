@@ -207,3 +207,24 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   names).
 - Not done: PasswordInput, SearchInput, NumberInput, parity twins (`tools/parity`), the Spacer `grow`
   host fix, ScrollView, Image and Tooltip (still open under #1083).
+
+## 9. Coverage of the ADR-064 catalogue (2026-12-01)
+
+The 28 foundational components of [ADR-064](../../decisions/ADR-064-astryx-style-component-system.md)
+item 3, matched by name against `packages/tessera-ui/`. Matches are by file name; a component not found
+by name may exist under another one.
+
+| Tier | Built | Not built |
+|---|---|---|
+| 0 infrastructure | VisuallyHidden; theme scope ([theme-scoping.md](theme-scoping.md)); `useFocusTrap` | Layer host for library overlays, size context |
+| 1 primitives | Heading, Icon, Stack, Divider, Spinner, Badge, Card, Link (Text is a built-in tag) | ScrollableArea (scroll bar, #1274, #1280), StatusDot (CapsuleStatus is the nearest) |
+| 2 overlay base | none | Tooltip, Popover (#1059, #305) |
+| 3 controls | Button, IconButton, Checkbox, RadioGroup/RadioOptions, Switch, ProgressBar | Indicator, CheckboxList |
+| 4 field stack | Field, TextField, TextAreaField, Form | FieldLabel, FieldStatus as parts of their own |
+| 5 collections | List, ListItem | Selector (#1035), DropdownMenu |
+| 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState | Dialog, AlertDialog, Toast (#1248, #1052), Table, Layout, Section |
+
+Beyond the catalogue: Avatar, Chip, Meter, Range, Skeleton, Sparkline, Details, SafeArea, Spacer and the
+chart set. Component specs under `docs/specs/components/` exist for Button and Icon only. The twelve core
+behavior hooks have specs and are closed (#624-#635); the hooks that need an engine feature
+(`useAnimator`, `useScrollableArea`, ...) are not started.
