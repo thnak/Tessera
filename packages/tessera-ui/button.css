@@ -62,9 +62,30 @@
   background-color: var(--surface-sunken);
 }
 
+/* Pressed: a darker fill from the theme's pressed tokens (an opacity dip alone was too faint to see
+   on a quick press). `tbtn-pressed` is the class a key press sets; a pointer press is `:active`. */
+.tbtn-primary.tbtn-pressed,
+.tbtn-primary:active {
+  background-color: var(--accent-pressed);
+  border-color: var(--accent-pressed);
+}
+
+.tbtn-danger.tbtn-pressed,
+.tbtn-danger:active {
+  background-color: var(--danger-pressed);
+  border-color: var(--danger-pressed);
+}
+
+.tbtn-secondary.tbtn-pressed,
+.tbtn-secondary:active,
+.tbtn-ghost.tbtn-pressed,
+.tbtn-ghost:active {
+  background-color: var(--surface-pressed);
+}
+
 .tbtn-pressed,
 .tbtn:active {
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .tbtn:focus-visible {
