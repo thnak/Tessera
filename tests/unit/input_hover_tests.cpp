@@ -239,10 +239,39 @@ bool pointer_boundary_events() {
     return expect(boundary_events(trace) == leave_all, "blur clears the hover chain") &&
            expect(router.hovered() == nullptr, "blur leaves no stale enter state");
 }
+
+// A hovered node that leaves the scene (a recycled virtual-list row under a wheel scroll) must not
+// be reachable through hovered(): a caller walking its parents would read freed memory.
+bool removed_hover_target_is_not_returned() {
+    Node root(1);
+    root.set_bounds({0, 0, 100, 100});
+    auto child_owner = std::make_unique<Node>(2);
+    Node& child = *child_owner;
+    child.set_bounds({0, 0, 100, 100});
+    root.insert_child(0, std::move(child_owner));
+
+    InputRouter router;
+    InputEvent move;
+    move.type = InputEventType::PointerMove;
+    move.x = 10;
+    move.y = 10;
+    move.pointer_kind = PointerKind::Mouse;
+    move.is_primary = true;
+    router.dispatch(root, move);
+    if (!expect(router.hovered() == &child, "the child is hovered")) {
+        return false;
+    }
+    std::unique_ptr<Node> removed = root.remove_child(child);
+    if (!expect(router.hovered() == nullptr, "a removed hover target reads as null")) {
+        return false;
+    }
+    removed.reset();
+    return expect(router.hovered() == nullptr, "and stays null after the node is destroyed");
+}
 } // namespace
 
 int main() {
-    if (!pointer_boundary_events()) {
+    if (!pointer_boundary_events() || !removed_hover_target_is_not_returned()) {
         return 1;
     }
 

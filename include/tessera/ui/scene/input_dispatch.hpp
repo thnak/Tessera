@@ -152,12 +152,12 @@ public:
     [[nodiscard]] std::uint32_t primary_pointer_id() const {
         return primary_pointer_id_;
     }
-    [[nodiscard]] Node* hovered() const {
-        return hovered_;
-    }
-    [[nodiscard]] Node* active() const {
-        return active_;
-    }
+    // Both resolve the stored node under the last dispatched root and return null once it has left
+    // the scene (a recycled virtual-list row under a wheel scroll, a conditional branch), so a
+    // caller walking parents from them never touches a freed node. Cheap while the scene's
+    // structure is unchanged: the lookup runs only after an insert or remove.
+    [[nodiscard]] Node* hovered() const;
+    [[nodiscard]] Node* active() const;
     // The focused node while its activation key (Enter, or Space) is held: the keyboard
     // counterpart of `active()`. Null when no activation key is down or focus moved away.
     [[nodiscard]] Node* key_active() const;
@@ -220,6 +220,9 @@ private:
     NodeId hovered_id_ = 0;
     Node* active_ = nullptr;
     NodeId active_id_ = 0;
+    // The structure epoch each pointer was last known to be attached at (see hovered()).
+    mutable std::uint64_t hovered_epoch_ = 0;
+    mutable std::uint64_t active_epoch_ = 0;
     std::uint32_t primary_pointer_id_ = 0;
     std::array<CaptureEntry, kMaxPointerCaptures> captures_{};
     std::size_t capture_count_ = 0;

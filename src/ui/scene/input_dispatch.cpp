@@ -4,6 +4,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "text_input_dispatch.hpp"
 #include "volume_dispatch.hpp"
@@ -419,6 +420,28 @@ void InputRouter::promote_primary_after(std::uint32_t pointer_id) {
     primary_pointer_id_ = capture_count_ > 0 ? captures_[0].pointer_id : 0;
 }
 
+Node* InputRouter::hovered() const {
+    if (hovered_ == nullptr || hovered_epoch_ == scene_structure_epoch()) {
+        return hovered_;
+    }
+    if (root_ == nullptr || find_node_in(*root_, hovered_id_) != hovered_) {
+        return nullptr;
+    }
+    hovered_epoch_ = scene_structure_epoch();
+    return hovered_;
+}
+
+Node* InputRouter::active() const {
+    if (active_ == nullptr || active_epoch_ == scene_structure_epoch()) {
+        return active_;
+    }
+    if (root_ == nullptr || find_node_in(*root_, active_id_) != active_) {
+        return nullptr;
+    }
+    active_epoch_ = scene_structure_epoch();
+    return active_;
+}
+
 void InputRouter::set_hover(Node* target, const InputEvent& input) {
     if (target == hovered_ && (target == nullptr || target->id() == hovered_id_)) {
         return;
@@ -434,6 +457,7 @@ void InputRouter::set_hover(Node* target, const InputEvent& input) {
     }
     hovered_ = target;
     hovered_id_ = target != nullptr ? target->id() : 0;
+    hovered_epoch_ = scene_structure_epoch();
     if (previous != nullptr) {
         previous->set_pseudo_state(style::PseudoState::Hover, false);
     }
@@ -474,6 +498,7 @@ void InputRouter::set_active(Node* target) {
     }
     active_ = target;
     active_id_ = target->id();
+    active_epoch_ = scene_structure_epoch();
     // `:active` matches the pressed element and its ancestors (Selectors 4), so a Button whose
     // label is under the pointer is `:active` as well.
     for (Node* node = target; node != nullptr; node = node->parent()) {
