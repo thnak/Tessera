@@ -296,8 +296,52 @@ Still not measured:
   rate. A blinking caret at 60 Hz keeps the RX 5300M busy 5.5% of the time on the direct path and
   0.2% with the frame target.
 - **VRR:** the display has no VRR.
-- **The RTX 4060 desktop.**
 - **Glass and 4x MSAA:** those frames do not use the frame target yet (follow-up 4).
+
+### RTX 4060 desktop evidence (2026-12-01)
+
+Same tools, same settings, Windows (MSVC Release), NVIDIA driver 32.0.16.2140, Vulkan 1.4.357, run
+after PR 1279's fixes. The GPU is much faster than the laptop's, so every figure is small in
+absolute terms; the ratios are what carry over. `frame_target_measure`, GPU ms (median of 120):
+
+| Frame | 1080p | 1440p | 4K |
+|---|---|---|---|
+| full redraw (today) | 0.087 | 0.154 | 0.299 |
+| full redraw + full-window copy | 0.107 | 0.188 | 0.376 |
+| full-window copy alone | 0.022 | 0.035 | 0.092 |
+| partial caret 2x20, damage copy | 0.005 | 0.005 | 0.004 |
+| partial typed line, no copy | 0.004 | 0.003 | 0.003 |
+| partial 10% panel, no copy | 0.012 | 0.016 | 0.032 |
+
+- A full-window copy adds 22% to 26% to a full redraw, so the hybrid and the damage-only composite
+  are needed here as well; the 60% full-redraw area line was not re-derived on this machine.
+- A caret frame with its damage copy costs 94% (1080p) to 99% (4K) less than a full redraw.
+
+`app_window_frame_target_measure`, a visible 1920x1152 window with 240 text cards, GPU ms p50
+(`off` against `hybrid`):
+
+| Scene | off | hybrid | always |
+|---|---|---|---|
+| caret | 0.045 | 0.005 | 0.006 |
+| typing | 0.045 | 0.005 | 0.006 |
+| panel | 0.045 | 0.007 | 0.008 |
+| full redraw | 0.045 | 0.045 | 0.076 |
+
+- **Thresholds:** partial scenes use 84% to 89% less GPU time than direct (gate: 30%); a hybrid full
+  redraw costs the same as direct (gate: at most 2%). `always` costs 69% more on a full redraw, as
+  on the laptop's iGPU, which is why `hybrid` is the proposed default.
+- **Retention canary:** it reached Verified on NVIDIA, with 240 damage-only copies in each partial
+  scene and the audit probes passing, so the damage-only composite is on this driver.
+- The `off` column is the same 0.045 ms in every scene, which suggests the direct path's cost on
+  this GPU sits at the timestamp resolution; read the ratios as an upper bound on the saving.
+- **Open: `app_window_frame_target` fails on this machine**, deterministically, at its forced
+  downgrade step. The adaptive controller does downgrade (step 2, scale 0.875), but the frame is not
+  presented through the scaled resample and still goes through the frame target. The likely cause, not yet confirmed
+  on this machine: `window_frame.cpp` documents that the adaptive render scale does not apply to an
+  oversized swapchain (its resample would stretch the whole image), so the test's expectation
+  would hold only where the swapchain is not oversized. Equivalence (`differing_bytes=0`), retention, damage copies
+  and validation (0 messages) all pass. Whether adaptive scale should keep working with an
+  oversized swapchain is a product decision, not taken here.
 
 ## Present mode and VRR
 
