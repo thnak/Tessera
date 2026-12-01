@@ -3,6 +3,7 @@
 #include "tessera/rendering/redraw_plan.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 
 #include <cmath>
 #include <iostream>
@@ -237,6 +238,23 @@ int main() {
         !expect(over_cap_result.full_redraw, "cap + 1 forces full damage") ||
         !expect(make_redraw_plan(over_cap_damage).full_redraw, "cap + 1 plan is full")) {
         return 11;
+    }
+
+    // An edited text field draws its caret at the line end, 1-2 px past a box sized to the text, so
+    // its damage reaches 2 px further right (ADR-083 follow-up 11); a plain text node does not.
+    Node field(70);
+    field.set_bounds({10, 10, 40, 20});
+    tessera::ui::PaintData text;
+    text.kind = tessera::ui::PaintKind::Text;
+    text.text = "Hello";
+    field.set_paint_data(text);
+    const Rect plain = tessera::ui::layout::node_damage_rect(field);
+    text.decoration = tessera::ui::TextDecoration{};
+    field.set_paint_data(text);
+    const Rect edited = tessera::ui::layout::node_damage_rect(field);
+    if (!expect(rect_is(plain, 10, 10, 40, 20), "plain text damages its box") ||
+        !expect(rect_is(edited, 10, 10, 42, 20), "an edited field adds the caret's reach")) {
+        return 12;
     }
 
     std::cout << "damage_pass: ok\n";

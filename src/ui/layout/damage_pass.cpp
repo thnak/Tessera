@@ -4,10 +4,12 @@
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/layout/pixel_snap.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <optional>
 
 namespace tessera::ui::layout {
 namespace {
@@ -24,8 +26,14 @@ constexpr Dirty kDamageDomain = Dirty::Paint | Dirty::Render;
 rendering::rhi::Rect node_damage_rect(const Node& node) {
     rendering::rhi::Rect bounds = node.world_bounds();
     const Node::PaintOutsets& outsets = node.paint_outsets();
+    // An edited text field draws its caret at the line end, where its 1-2 px width reaches past a
+    // box sized to the text (paint_cull.hpp, text_payload_is_plain). It is the node's own paint, so
+    // its reach is the node's damage: a blink or an edit then repaints only this node, and a
+    // partial frame cannot leave a caret column behind (ADR-083 follow-up 11).
+    const std::optional<PaintData>& data = node.paint_data();
+    const float caret = data && data->kind == PaintKind::Text && data->decoration ? 2.0f : 0.0f;
     if (outsets.left <= 0.0f && outsets.top <= 0.0f && outsets.right <= 0.0f &&
-        outsets.bottom <= 0.0f) {
+        outsets.bottom <= 0.0f && caret <= 0.0f) {
         return bounds;
     }
     // Outsets are box-local px; the world transform scales them (the largest axis scale keeps the
@@ -35,7 +43,7 @@ rendering::rhi::Rect node_damage_rect(const Node& node) {
         std::max({std::hypot(world.m[0], world.m[3]), std::hypot(world.m[1], world.m[4]), 0.0f});
     bounds.x -= outsets.left * scale;
     bounds.y -= outsets.top * scale;
-    bounds.width += (outsets.left + outsets.right) * scale;
+    bounds.width += (outsets.left + outsets.right + caret) * scale;
     bounds.height += (outsets.top + outsets.bottom) * scale;
     return bounds;
 }

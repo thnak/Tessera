@@ -286,8 +286,8 @@ Measured again after it, same tool and settings, RX 5300M (`VK_LOADER_DEVICE_ID_
 - With `vsync=1` at 1080p, every partial-scene frame stayed partial as well (caret 0.047 ms against
   0.935 ms off).
 
-A host caret blink also latches a full repaint (`tick_caret`), because the caret is not a scene node.
-That defeats the frame target for a real text caret; follow-up 11 fixes it.
+A host caret blink also latched a full repaint (`tick_caret`), which defeated the frame target for a
+real text caret; follow-up 11 fixed it.
 
 Still not measured:
 
@@ -486,7 +486,7 @@ Proposed thresholds, for the owner to change:
    the offscreen rows; the window, power and canary rows need the switch from step 1). **Window rows
    measured 2026-12-01** on the 4600H laptop: see
    [Window-path evidence](#window-path-evidence-2026-12-01). The iGPU passes, and the RX 5300M passes
-   since follow-up 10. The host caret waits on follow-up 11. Power (estimated from GPU busy time), VRR
+   since follow-up 10. The host caret is partial since follow-up 11. Power (estimated from GPU busy time), VRR
    and the RTX 4060 desktop are still open.
 9. Make the frame target the default for partial frames and keep direct painting only as the hybrid
    full-redraw mode, or record why not.
@@ -496,6 +496,11 @@ Proposed thresholds, for the owner to change:
     retry's plan covers them merged with its own damage; a full plan, or more regions, latches the
     full repaint. The frame target stays valid. `app_host_repaint` covers the carry, and the hybrid
     check of `app_window_frame_target` no longer needs its retry loop.
-11. Damage the host caret instead of latching a full repaint on every blink. The caret rectangle is
-    known when it is painted, so a blink can add it to the next plan; today `tick_caret` requests a
-    full repaint, which turns every blink into a full redraw.
+11. Damage the host caret instead of latching a full repaint on every blink. **Landed:** with a
+    caret target (`WindowOptions::caret_target`), `tick_caret` and `set_caret_active` no longer
+    request a full repaint. The published decoration already dirties the field's node, and
+    `node_damage_rect` now adds the caret's 2 px reach past the end of a text node that carries a
+    decoration, so a blink repaints only that field and a partial frame cannot leave a caret column
+    behind. An app that paints the caret itself from `caret_visible()` still gets the full repaint,
+    because no plan can place that caret. `caret_blink_target` asserts that neither the
+    activation nor a flip is a full repaint; `damage_pass` covers the reach.

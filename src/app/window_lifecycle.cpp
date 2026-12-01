@@ -345,12 +345,12 @@ void WindowHost::Impl::tick_caret() {
         return;
     }
     ++stats.caret_blinks;
-    // The caret is not a scene node, so the damage plan cannot place it. Mark the loop dirty and
-    // latch a full-target repaint - the driver's existing "something the damage state does not
-    // describe changed" lever, the same one the pause resume uses - so this flip gets exactly one
-    // frame. A repeated tick in the same phase asks for nothing.
+    // One frame per flip. A caret target's publish below dirties the field, so the plan covers it
+    // (ADR-083 follow-up 11); an app that paints from caret_visible() needs the whole target.
     loop->mark_render_dirty();
-    host->request_full_repaint();
+    if (caret_target == nullptr) {
+        host->request_full_repaint();
+    }
     sync_caret_target();
 }
 
@@ -375,7 +375,7 @@ void WindowHost::Impl::set_caret_active(bool active) {
     }
     // Showing the caret is a visible change: request the frame that paints it.
     loop->mark_render_dirty();
-    if (active) {
+    if (active && caret_target == nullptr) { // a target's publish damages the field itself
         host->request_full_repaint();
     }
     // The decoration carries the phase, so a policy change has to reach it as well: activating
