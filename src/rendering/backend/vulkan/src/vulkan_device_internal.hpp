@@ -192,6 +192,15 @@ public:
     // gone, so those handles are abandoned (the driver reclaims them with the device); a simulated
     // loss keeps the old device alive, so its handles must still be destroyed to stay validation
     // clean.
+    // True when a swapchain may ask for oversized ONE_TO_ONE present scaling
+    // (vulkan_present_scaling.hpp).
+    [[nodiscard]] bool swapchain_maintenance1_enabled() const noexcept {
+#if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)
+        return swapchain_maintenance1_enabled_;
+#else
+        return false;
+#endif
+    }
     [[nodiscard]] bool destroyable_epoch(std::uint32_t epoch) const {
         return epoch == epoch_ || (status_ == rhi::DeviceStatus::Lost && simulated_loss_);
     }
@@ -408,6 +417,10 @@ private:
 #if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)
     bool surface_extensions_enabled_ = false;
     bool swapchain_extension_enabled_ = false;
+    // VK_KHR_swapchain_maintenance1 (and the instance extensions it needs) are enabled: a swapchain
+    // may ask for oversized ONE_TO_ONE present scaling (vulkan_present_scaling.hpp).
+    bool surface_maintenance1_enabled_ = false;
+    bool swapchain_maintenance1_enabled_ = false;
     // The family this device presents through (issue #155). `Auto` resolved at creation to the
     // session's family (`WAYLAND_DISPLAY` first, then `DISPLAY`) or to the only compiled-in one.
     PresentPlatform present_platform_ = PresentPlatform::NoPlatform;

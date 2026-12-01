@@ -29,6 +29,7 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -187,8 +188,15 @@ inline std::unique_ptr<rhi::Texture> create_white(rhi::Device& device) {
 // through where the stylesheet paints nothing (glass-v1.md section 6); every other window clears to
 // the canvas colour, white as a browser's default canvas is (ADR-063), so a frame never presents
 // uninitialized pixels. An author paints the window with a background on the root.
-inline rhi::Color frame_clear_color(bool translucent_presentation) {
-    return translucent_presentation ? rhi::rgba8(0, 0, 0, 0) : rhi::rgba8(255, 255, 255);
+inline rhi::Color frame_clear_color(bool translucent_presentation,
+                                    const std::optional<rhi::Color>& canvas = std::nullopt) {
+    if (translucent_presentation) {
+        return rhi::rgba8(0, 0, 0, 0);
+    }
+    // The app's own canvas colour, opaque, when it sets one: a window that is being grown shows the
+    // clear wherever no frame has painted yet, and white there flashes against a dark page.
+    return canvas.has_value() ? rhi::Color{canvas->r, canvas->g, canvas->b, 1.0f}
+                              : rhi::rgba8(255, 255, 255);
 }
 
 // Clears to the app window background so a frame never presents uninitialized pixels. A translucent

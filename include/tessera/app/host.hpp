@@ -373,6 +373,10 @@ public:
     [[nodiscard]] bool frame_due() const;
     [[nodiscard]] const ui::frame::FrameRender& last_render() const;
     [[nodiscard]] ui::paint::StyleProvider& styles();
+    // The canvas colour the last restyle left (the root view's background, painted over the whole
+    // window); empty when the app sets none. The window clears its frames to it so a part of the
+    // window no frame has covered yet looks like the page, not like an unpainted default.
+    [[nodiscard]] std::optional<rendering::rhi::Color> canvas_color() const;
     [[nodiscard]] ui::layout::LayoutEngine& layout_engine();
     // Layout passes actually run, and cached results reused because the layout input signature
     // (tree shape, layout-affecting longhands, text, viewport) did not change.

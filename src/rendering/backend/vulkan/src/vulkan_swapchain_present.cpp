@@ -7,6 +7,7 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#include "vulkan_present_scaling.hpp"
 #include "vulkan_swapchain.hpp"
 
 #if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE)
@@ -276,6 +277,11 @@ void VulkanSwapchain::resize(rhi::Extent2D extent) {
         return;
     }
     if (!out_of_date_ && extent.width == extent_.width && extent.height == extent_.height) {
+        return;
+    }
+    // Oversized images keep serving every window they cover (and are not absurdly larger than).
+    if (!out_of_date_ && oversized_ &&
+        oversized_covers(extent_.width, extent_.height, extent.width, extent.height)) {
         return;
     }
     pending_extent_ = extent;

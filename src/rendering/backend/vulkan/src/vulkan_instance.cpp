@@ -2,6 +2,7 @@
 
 #include "vulkan_device_selection.hpp"
 #include "vulkan_internal.hpp"
+#include "vulkan_present_scaling.hpp"
 
 #include <cstring>
 #include <iostream>
@@ -136,6 +137,11 @@ void VulkanDevice::create_instance() {
         extensions.push_back(VK_KHR_ANDROID_SURFACE_EXTENSION_NAME);
         surface_extensions_enabled_ = true;
     }
+#endif
+
+#if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE) && defined(TESSERA_VULKAN_HAS_PRESENT_SCALING)
+    surface_maintenance1_enabled_ =
+        surface_extensions_enabled_ && add_surface_maintenance1_instance_extensions(extensions);
 #endif
 
     std::vector<const char*> layers;
@@ -391,6 +397,15 @@ void VulkanDevice::create_device() {
     if (memory_budget_enabled_) {
         device_extensions.push_back(VK_EXT_MEMORY_BUDGET_EXTENSION_NAME);
     }
+
+#if defined(TESSERA_VULKAN_HAS_PRESENT_SURFACE) && defined(TESSERA_VULKAN_HAS_PRESENT_SCALING)
+    // Oversized present scaling (vulkan_present_scaling.hpp), when the driver offers it.
+    VkPhysicalDeviceSwapchainMaintenance1FeaturesKHR maintenance1_enabled{};
+    swapchain_maintenance1_enabled_ =
+        surface_maintenance1_enabled_ && swapchain_extension_enabled_ &&
+        enable_swapchain_maintenance1(physical_device_, maintenance1_enabled, enabled_2,
+                                      device_extensions);
+#endif
 
     VkDeviceCreateInfo create_info{};
     create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;

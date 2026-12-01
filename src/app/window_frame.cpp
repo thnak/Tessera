@@ -70,6 +70,19 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     rhi::Extent2D presented = swapchain->extent();
     ui::scale::AdaptiveTargetExtent adaptive =
         ui::scale::adaptive_target_extent(presented, host->adaptive_quality().render_scale);
+    // An oversized swapchain's images are larger than the window and shown 1:1 from its top-left
+    // corner: the scene is the window-sized region of the image, at content scale 1 (the adaptive
+    // render scale does not apply, its resample would stretch the whole image).
+    rhi::Extent2D scene_extent = presented;
+    if (swapchain->supports_oversized_present()) {
+        const hal::WindowMetrics now_metrics = window->metrics();
+        if (now_metrics.physical_width > 0 && now_metrics.physical_height > 0 &&
+            now_metrics.physical_width <= presented.width &&
+            now_metrics.physical_height <= presented.height) {
+            scene_extent = {now_metrics.physical_width, now_metrics.physical_height};
+            adaptive = ui::scale::AdaptiveTargetExtent{presented, scene_extent, false, 1.0f, 1.0f};
+        }
+    }
     std::optional<PaintTarget> paint = prepare_paint_target(slot, presented, adaptive);
     if (!paint.has_value()) {
         return FrameResult::Skipped;
@@ -91,6 +104,7 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             // (a maximized window showed its previous size and black beyond it). Nothing is
             // acquired yet, so re-deriving here is safe.
             presented = swapchain->extent();
+            scene_extent = presented;
             adaptive =
                 ui::scale::adaptive_target_extent(presented, host->adaptive_quality().render_scale);
             paint = prepare_paint_target(slot, presented, adaptive);
@@ -118,7 +132,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
     rhi::RenderTarget* paint_target = paint->target;
     const rhi::RenderTargetDesc& desc = paint->desc;
     const bool offscreen = paint->offscreen;
-    const rhi::Color clear_color = detail::frame_clear_color(translucent_presentation);
+    const rhi::Color clear_color =
+        detail::frame_clear_color(translucent_presentation, host->canvas_color());
     auto commands = device->create_command_list();
     // Arm the GPU timestamp pair before the first command is recorded. A false return (the probe
     // says timestamps are unusable, or the backend does not implement them) costs nothing and the
@@ -147,8 +162,8 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
         // subtree) without resolving a style: the same rule the frame pipeline applies to a full
         // redraw (issue #257). Without it a 1000-row scroll list paid for all 3000 nodes on every
         // frame (issue #1142). The rect is the window in the scene's logical coordinates.
-        context.cull = rhi::Rect{0.0f, 0.0f, static_cast<float>(presented.width) / device_scale,
-                                 static_cast<float>(presented.height) / device_scale};
+        context.cull = rhi::Rect{0.0f, 0.0f, static_cast<float>(scene_extent.width) / device_scale,
+                                 static_cast<float>(scene_extent.height) / device_scale};
     }
     context.lcd_text =
         lcd_pipeline() != nullptr && aa_policy.text_mode == ui::scale::TextAaMode::LcdWhenEligible;
@@ -210,9 +225,13 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
             // Some drivers answer a resized surface with Suboptimal instead of OutOfDate and keep
             // scanning out the old-size image, so a size mismatch is as stale as OutOfDate.
             const hal::WindowMetrics now = window->metrics();
-            if (present_needs_repaint(false, true, swapchain->extent().width,
-                                      swapchain->extent().height, now.physical_width,
-                                      now.physical_height)) {
+            // Oversized images cover the window by design: only an uncovered window is stale.
+            const bool covered = swapchain->supports_oversized_present() &&
+                                 now.physical_width <= swapchain->extent().width &&
+                                 now.physical_height <= swapchain->extent().height;
+            if (!covered && present_needs_repaint(false, true, swapchain->extent().width,
+                                                  swapchain->extent().height, now.physical_width,
+                                                  now.physical_height)) {
                 recreate_swapchain();
                 present_stale_ = true;
             }
