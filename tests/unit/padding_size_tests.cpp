@@ -15,6 +15,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -29,21 +30,37 @@ namespace {
 constexpr std::size_t kPaceDecisionBytes = 16;
 constexpr std::size_t kAdaptiveQualitySampleBytes = 24;
 constexpr std::size_t kOverlayPlacementBytes = 40;
-constexpr std::size_t kPaintDataBytes = 232;
 
-// 520 is the size of `PaintData` with a 32-byte `std::string` and a 24-byte `std::vector`. MSVC's
-// Debug stdlib (`_ITERATOR_DEBUG_LEVEL != 0`) widens both by one pointer, so the same layout is 544
-// there (issue #900, measured: +8 for each of the two strings, `text` and
-// `TextDecoration::preedit_text`, and +8 for `spans`). The assert derives the expectation from the
-// members that move, as `node.hpp` does for `Node`: a real regression still fails in both
-// configurations because it moves the total without moving a string or a vector.
-constexpr std::size_t kShippingStringBytes = 32;
-constexpr std::size_t kShippingVectorBytes = 24;
-constexpr std::size_t kPaintDataStrings = 2;
-constexpr std::size_t kPaintDataVectors = 1;
-constexpr std::size_t kPaintDataExpected =
-    kPaintDataBytes + kPaintDataStrings * (sizeof(std::string) - kShippingStringBytes) +
-    kPaintDataVectors * (sizeof(std::vector<int>) - kShippingVectorBytes);
+// The expectation is the struct's size with the two inline standard-library members it carries on
+// a 64-bit target (a 32-byte `std::string` and a 24-byte `std::vector`), plus whatever those two
+// measure on this toolchain. It is derived from the members that actually move, as `node.hpp` does
+// for `Node`: a real 8-byte regression still fails in every configuration because it moves the
+// total without moving a string or a vector. Only `text` and `spans` are inline containers: the
+// gradient and the decoration are `BoxedOptional` (one pointer each), so
+// `TextDecoration::preedit_text` - itself a `std::string` - is on the heap and does NOT move
+// `sizeof(PaintData)`; the earlier "two strings" count predated that boxing.
+//
+// The 64-bit member sizes differ per stdlib, and this is the portability fix: the baseline used to
+// assume the libstdc++/MSVC Release sizes, so libc++ (Apple) failed with no regression. Measured
+// on 64-bit: libstdc++ string 32 / vector 24 gives 232; libc++ string 24 / vector 24 gives 224
+// (the assert as written fires there because the string is 8 narrower); MSVC Debug
+// (`_ITERATOR_DEBUG_LEVEL != 0`) string 40 / vector 32 gives 248. The deltas are signed so the
+// libc++ subtraction is the actual -8 it is, not a size_t wrap. Keying on the measured member
+// sizes rather than on a `#if defined(_LIBCPP_VERSION)` constant keeps the check exact if a stdlib
+// changes again.
+#if INTPTR_MAX == INT64_MAX
+constexpr std::size_t kPaintDataBase64 = 232;
+constexpr std::size_t kShippingStringBytes64 = 32;
+constexpr std::size_t kShippingVectorBytes64 = 24;
+constexpr std::ptrdiff_t kPaintDataStrings = 1;
+constexpr std::ptrdiff_t kPaintDataVectors = 1;
+constexpr std::size_t kPaintDataExpected = static_cast<std::size_t>(
+    static_cast<std::ptrdiff_t>(kPaintDataBase64) +
+    kPaintDataStrings * (static_cast<std::ptrdiff_t>(sizeof(std::string)) -
+                         static_cast<std::ptrdiff_t>(kShippingStringBytes64)) +
+    kPaintDataVectors * (static_cast<std::ptrdiff_t>(sizeof(std::vector<ui::PaintSpan>)) -
+                         static_cast<std::ptrdiff_t>(kShippingVectorBytes64)));
+#endif
 
 static_assert(sizeof(runtime::PaceDecision) == kPaceDecisionBytes,
               "sizeof(PaceDecision) regressed (issue #731: order members widest-first)");
@@ -51,9 +68,14 @@ static_assert(sizeof(runtime::AdaptiveQualitySample) == kAdaptiveQualitySampleBy
               "sizeof(AdaptiveQualitySample) regressed (issue #731: order members widest-first)");
 static_assert(sizeof(ui::OverlayPlacement) == kOverlayPlacementBytes,
               "sizeof(OverlayPlacement) regressed (issue #731: order members widest-first)");
+// 64-bit only, like node.hpp's equivalent: the baseline and the delta are measured 64-bit layouts,
+// and on a 32-bit target (wasm32) the pointers inside the moving members shrink too, so the
+// members-only delta no longer equals the change in the total.
+#if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(ui::PaintData) == kPaintDataExpected,
               "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
               "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration)");
+#endif
 
 } // namespace
 
@@ -69,7 +91,9 @@ int main() {
     check("AdaptiveQualitySample", sizeof(runtime::AdaptiveQualitySample),
           kAdaptiveQualitySampleBytes);
     check("OverlayPlacement", sizeof(ui::OverlayPlacement), kOverlayPlacementBytes);
+#if INTPTR_MAX == INT64_MAX
     check("PaintData", sizeof(ui::PaintData), kPaintDataExpected);
+#endif
     std::cout << "padding_size: PaceDecision=" << sizeof(runtime::PaceDecision)
               << " AdaptiveQualitySample=" << sizeof(runtime::AdaptiveQualitySample)
               << " OverlayPlacement=" << sizeof(ui::OverlayPlacement)

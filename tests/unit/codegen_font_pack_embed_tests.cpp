@@ -23,6 +23,9 @@ namespace {
 
 namespace fs = std::filesystem;
 
+#if !defined(TESSERA_NO_SUBPROCESS)
+// Scoped to the subprocess-only half: on a lane where that half is compiled out (iOS defines
+// TESSERA_NO_SUBPROCESS) `check` has no caller and `-Wunused-function` promotes it to an error.
 int failures = 0;
 
 void check(bool condition, std::string_view message) {
@@ -31,8 +34,6 @@ void check(bool condition, std::string_view message) {
         ++failures;
     }
 }
-
-#if !defined(TESSERA_NO_SUBPROCESS)
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
@@ -171,10 +172,12 @@ int main(int argc, char** argv) {
     (void)argv;
     std::cout << "codegen font pack embed CLI tests skipped: subprocess execution is unavailable\n";
 #endif
+#if !defined(TESSERA_NO_SUBPROCESS)
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;
     }
+#endif
     std::cout << "codegen font pack embed: ok\n";
     return 0;
 }

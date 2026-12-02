@@ -142,11 +142,11 @@ private:
             }
             for (;;) {
                 skip();
-                std::pair<std::string, Value> member;
+                Member member;
                 if (pos_ >= s_.size() || s_[pos_] != '"') {
                     return fail("expected a string key");
                 }
-                if (!string(member.first)) {
+                if (!string(member.key)) {
                     return false;
                 }
                 skip();
@@ -155,7 +155,7 @@ private:
                 }
                 ++pos_;
                 skip();
-                if (!value(member.second, depth + 1)) {
+                if (!value(member.value, depth + 1)) {
                     return false;
                 }
                 out.members.push_back(std::move(member));
