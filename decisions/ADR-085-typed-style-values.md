@@ -34,7 +34,7 @@ blob --load--> PreparedStyleSheet --resolve--> CascadeDeclaration{string, string
   colour as text, then `parse_color` allocates `lower(trim(text))` and looks it up in an
   `unordered_map<string, ...>` of named colours (`src/ui/paint/paint_properties.cpp`,
   `src/ui/style/color.cpp`).
-- A style entry is a `pair<string, string>`: 64 bytes on MSVC x64, one cache line per entry, found by
+- A style entry is a `pair<string, string>`: 64 bytes on MSVC x64 (80 in Debug), usually spanning two cache lines in a vector, found by
   name. #735 slices E and F stored the delta over a shared defaults table and interned property ids
   inside `StyleDefaults`, but the hot callers still pass names (`raw(style, "opacity")`), so a read is
   a hash of the name plus a `memcmp`, or a binary search with `memcmp`.

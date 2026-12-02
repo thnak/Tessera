@@ -82,7 +82,8 @@ These show up in the same profile or in the code read for this ADR. Each is a hy
 before it is landed, and none is a reason by itself to change the representation.
 
 1. **Style entries are strings.** The delta is `vector<pair<string, string>>` (a 64-byte pair on
-   MSVC x64, one cache line per entry), found by name: `StyleDefaults::find(string_view)` hashes a
+   MSVC x64, measured; a vector of them starts at 16-byte alignment, so an entry usually spans two
+   cache lines), found by name: `StyleDefaults::find(string_view)` hashes a
    name and compares bytes, `ComputedStyle::find` binary-searches names with `memcmp`. Interned
    property ids exist (#735 slice E) but the hot callers still pass `const char*` names
    (`paint_properties.cpp`: `raw(style, "opacity")`).
