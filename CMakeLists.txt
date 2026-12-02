@@ -441,6 +441,9 @@ endif()
 # The streaming dashboard sample (issue #184): GPU-free, so it builds on every lane.
 add_subdirectory(samples/stream_dashboard)
 
+# Memory-layout dump of the per-node objects (docs/design/performance-findings.md, perf reports).
+add_subdirectory(tools/perf)
+
 if (TESSERA_BUILD_POC AND TESSERA_ENABLE_THORVG)
     add_subdirectory(tools/poc/thorvg_spike)
 endif()
