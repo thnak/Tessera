@@ -162,7 +162,11 @@ costs today; the win is the common case of a few nodes.
 
 ### 3. Storage changes carried with it
 
-Only the items the measurement gate shows to matter are landed, each in its own slice.
+The string-shaped items below (typed values, property ids, aria flags) are decided in
+[ADR-085](ADR-085-typed-style-values.md) and [ADR-086](ADR-086-symbols-not-strings.md), which own
+their design, gates and slices; they are listed here because the profile that motivates this ADR also
+motivates them. The rest are decided here. Only the items the measurement gate shows to matter are
+landed, each in its own slice.
 
 - **Typed, interned style values.** Parse a colour, length or number once per distinct interned
   string and cache the result next to it, so paint and layout read `rhi::Color` or `float`
@@ -245,7 +249,7 @@ Each slice is landed with the acceptance probes before and after.
 | 2 | Structure sensitivities in `CompiledStyleSheet`; `SceneStyleTree::patch`; stable slots | 1 | high |
 | 3 | Layout input roots from the journal; Yoga child-list patch | 2 | medium |
 | 4 | Bridges and input router from the journal | 1 | medium |
-| 5 | Typed interned values; property reads by id; fused walk; aria flags | none (measure each) | medium |
+| 5 | Fused walk; layout read model order (the string items are ADR-085 and ADR-086) | none (measure each) | medium |
 | 6 | Layout read model in tree order; allocation per rebuilt element | 2 | low-medium |
 
 Slices 5 and 6 do not depend on the journal and can be measured and landed on their own: they lower
