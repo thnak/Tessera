@@ -15,6 +15,7 @@
 // --font PATH.
 
 #include "App.hpp"
+#include "bench.hpp"
 #include "dashboard_service.hpp"
 #include "guibench_vector_assets.hpp"
 
@@ -103,6 +104,8 @@ int main(int argc, char** argv) {
     bool sort = false;
     bool menu = false;
     bool live = false;
+    int bench = 0;
+    std::string bench_only;
     std::string search;
     std::string type_text;
     std::string shot_path;
@@ -152,6 +155,10 @@ int main(int argc, char** argv) {
             const char* second = std::strchr(std::strchr(argv[index], ',') + 1, ',');
             step[2] = second != nullptr ? static_cast<float>(std::atof(second + 1)) : 0.0F;
             script.push_back({step[0], step[1], -1000.0F - step[2]});
+        } else if (arg == "--bench" && value) {
+            bench = std::atoi(argv[++index]);
+        } else if (arg == "--bench-only" && value) {
+            bench_only = argv[++index];
         } else if (arg == "--hover" && value) {
             script.push_back(point(argv[++index], 0.0F));
         } else if (arg == "--compare") {
@@ -397,6 +404,13 @@ int main(int argc, char** argv) {
                 out.write(png->data(), static_cast<std::streamsize>(png->size()));
             }
         }
+    }
+    if (bench > 0) {
+        guibench::run_bench(host, service, bench, bench_only);
+        host.set_input_hook(nullptr);
+        tessera::ui::detach_behaviors_of(app);
+        group.loop().set_timer_queue(nullptr);
+        return 0;
     }
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(frames));
     std::cout << "guibench: frames=" << stats.frames << " presented=" << stats.presented
