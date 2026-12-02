@@ -47,7 +47,7 @@ int main() {
     {
         ComputedStyle base;
         for (int i = 0; i < 10; ++i) {
-            base.set("--token-" + std::string(1, static_cast<char>('a' + i)), "v");
+            base.set("token-" + std::string(1, static_cast<char>('a' + i)), "v");
         }
         ComputedStyle shared = base;
         shared.reserve_for_set(3);

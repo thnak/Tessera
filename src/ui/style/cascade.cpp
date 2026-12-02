@@ -187,6 +187,12 @@ std::vector<CascadeDeclaration> CascadeTable::winners() const {
     return result;
 }
 
+namespace {
+// Defined with `ComputedStyle::lower_bound` below; the custom-property paths above it use it too.
+ComputedStyle::Entries::const_iterator lower_bound_in(const ComputedStyle::Entries& values,
+                                                      std::string_view normalized);
+} // namespace
+
 void ComputedStyle::set(std::string property, std::string value) {
     set_normalized(normalize_property(property), std::move(value));
 }
@@ -273,15 +279,63 @@ ComputedStyle::Entries& ComputedStyle::mutable_entries() {
     if (properties_ == nullptr) {
         properties_ = std::make_shared<Storage>();
     } else if (properties_.use_count() > 1) {
-        // The clone is a delta over the same defaults: they are immutable and shared, so the copy
-        // keeps the pointer rather than dropping it.
-        std::shared_ptr<const StyleDefaults> defaults = properties_->defaults;
-        properties_ = std::make_shared<Storage>(properties_->entries);
-        properties_->defaults = std::move(defaults);
+        properties_ = clone_storage(*properties_, 0);
     } else {
         delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel); // digest too
     }
     return properties_->entries;
+}
+
+std::shared_ptr<ComputedStyle::Storage> ComputedStyle::clone_storage(const Storage& from,
+                                                                     std::size_t extra) {
+    // The clone is a delta over the same defaults: they are immutable and shared, so the copy keeps
+    // the pointer rather than dropping it. The custom block is shared too, not copied: it is
+    // immutable while shared, and `mutable_custom` clones it only when a custom property changes.
+    auto fresh = std::make_shared<Storage>();
+    fresh->entries.reserve(from.entries.size() + extra);
+    fresh->entries.assign(from.entries.begin(), from.entries.end());
+    fresh->custom = from.custom;
+    fresh->defaults = from.defaults;
+    return fresh;
+}
+
+ComputedStyle::Entries& ComputedStyle::mutable_custom() {
+    (void)mutable_entries(); // unique storage, digest dropped
+    std::shared_ptr<CustomBlock>& block = properties_->custom;
+    if (block == nullptr) {
+        block = std::make_shared<CustomBlock>();
+    } else if (block.use_count() > 1) {
+        block = std::make_shared<CustomBlock>(block->entries);
+    } else {
+        block->hash.store(0, std::memory_order_relaxed);
+        block->resolved.store(false, std::memory_order_relaxed);
+    }
+    return block->entries;
+}
+
+void ComputedStyle::adopt_custom_properties(const ComputedStyle& from) {
+    const std::shared_ptr<CustomBlock>* held =
+        from.properties_ != nullptr ? &from.properties_->custom : nullptr;
+    if (held == nullptr || *held == nullptr) {
+        return;
+    }
+    (void)mutable_entries();
+    properties_->custom = *held;
+}
+
+bool ComputedStyle::custom_properties_resolved() const noexcept {
+    const CustomBlock* block = custom_block();
+    return block == nullptr || block->resolved.load(std::memory_order_relaxed);
+}
+
+void ComputedStyle::mark_custom_properties_resolved() const noexcept {
+    if (const CustomBlock* block = custom_block()) {
+        block->resolved.store(true, std::memory_order_relaxed);
+    }
+}
+
+bool ComputedStyle::custom_entries_equal(const ComputedStyle& other) const {
+    return custom_block() == other.custom_block() || custom_entries() == other.custom_entries();
 }
 
 void ComputedStyle::reserve_for_set(std::size_t count) {
@@ -289,11 +343,7 @@ void ComputedStyle::reserve_for_set(std::size_t count) {
         return;
     }
     if (properties_ != nullptr && properties_.use_count() > 1) {
-        auto fresh = std::make_shared<Storage>();
-        fresh->entries.reserve(properties_->entries.size() + count);
-        fresh->entries.assign(properties_->entries.begin(), properties_->entries.end());
-        fresh->defaults = properties_->defaults;
-        properties_ = std::move(fresh);
+        properties_ = clone_storage(*properties_, count);
         return;
     }
     Entries& own = mutable_entries();
@@ -307,9 +357,7 @@ void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> default
         }
         properties_ = std::make_shared<Storage>();
     } else if (properties_.use_count() > 1) {
-        std::shared_ptr<const StyleDefaults> previous = properties_->defaults;
-        properties_ = std::make_shared<Storage>(properties_->entries);
-        properties_->defaults = std::move(previous);
+        properties_ = clone_storage(*properties_, 0);
     }
     properties_->defaults = std::move(defaults);
     // The effective style changed even though the delta did not, so a digest folded from the old
@@ -319,6 +367,16 @@ void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> default
 
 void ComputedStyle::erase(std::string_view property) {
     const std::string normalized = normalize_property(property);
+    if (is_custom_name(normalized)) {
+        const Entries& block = custom_entries();
+        const auto at = lower_bound_in(block, normalized);
+        if (at != block.end() && at->first == normalized) {
+            const auto index = at - block.cbegin();
+            Entries& mutable_values = mutable_custom();
+            mutable_values.erase(mutable_values.begin() + index);
+        }
+        return;
+    }
     const auto found = lower_bound(normalized);
     if (found != entries().end() && found->first == normalized) {
         const auto index = found - entries().cbegin();
@@ -327,9 +385,11 @@ void ComputedStyle::erase(std::string_view property) {
     }
 }
 
-ComputedStyle::Entries::const_iterator
-ComputedStyle::lower_bound(std::string_view normalized) const {
-    const Entries& values = entries();
+namespace {
+
+using Entries = ComputedStyle::Entries;
+
+Entries::const_iterator lower_bound_in(const Entries& values, std::string_view normalized) {
     // Names mostly differ in their first byte, so decide on it before calling into a full compare.
     const auto less = [](std::string_view left, std::string_view right) {
         if (!left.empty() && !right.empty() && left.front() != right.front()) {
@@ -353,6 +413,13 @@ ComputedStyle::lower_bound(std::string_view normalized) const {
     return first;
 }
 
+} // namespace
+
+ComputedStyle::Entries::const_iterator
+ComputedStyle::lower_bound(std::string_view normalized) const {
+    return lower_bound_in(entries(), normalized);
+}
+
 const std::string* ComputedStyle::find(std::string_view property) const {
     // Property names are almost always already lower case; only materialise a copy when not.
     const bool lower = std::none_of(property.begin(), property.end(),
@@ -366,12 +433,15 @@ const std::string* ComputedStyle::find(std::string_view property) const {
 bool ComputedStyle::contains(std::string_view property) const {
     // The delta only: `initial`/`unset` leave a property to its default, and a caller asking
     // whether this style *holds* the entry must not see the default as one.
-    const std::string normalized = normalize_property(property);
-    const auto found = lower_bound(normalized);
-    return found != entries().end() && found->first == normalized;
+    return contains_normalized(normalize_property(property));
 }
 
 const std::string* ComputedStyle::find_normalized(std::string_view normalized) const {
+    if (is_custom_name(normalized)) {
+        const Entries& block = custom_entries();
+        const auto at = lower_bound_in(block, normalized);
+        return at != block.end() && at->first == normalized ? &at->second : nullptr;
+    }
     const auto found = lower_bound(normalized);
     if (found != entries().end() && found->first == normalized) {
         return &found->second;
@@ -383,11 +453,35 @@ const std::string* ComputedStyle::find_normalized(std::string_view normalized) c
 }
 
 bool ComputedStyle::contains_normalized(std::string_view normalized) const {
+    if (is_custom_name(normalized)) {
+        const Entries& block = custom_entries();
+        const auto at = lower_bound_in(block, normalized);
+        return at != block.end() && at->first == normalized;
+    }
     const auto found = lower_bound(normalized);
     return found != entries().end() && found->first == normalized;
 }
 
 void ComputedStyle::set_normalized(std::string_view normalized, std::string value) {
+    if (is_custom_name(normalized)) {
+        // No registry default exists for a custom property, so nothing is redundant; but writing
+        // the value it already has must not clone a block that is shared with the whole subtree.
+        const Entries& block = custom_entries();
+        const auto at = lower_bound_in(block, normalized);
+        const bool held = at != block.end() && at->first == normalized;
+        if (held && at->second == value) {
+            return;
+        }
+        const auto index = at - block.cbegin();
+        Entries& mutable_values = mutable_custom();
+        if (held) {
+            mutable_values[static_cast<std::size_t>(index)].second = std::move(value);
+        } else {
+            mutable_values.emplace(mutable_values.begin() + index, std::string(normalized),
+                                   std::move(value));
+        }
+        return;
+    }
     // The delta never stores a value equal to its default: the effective style is the same either
     // way, and this is what keeps a node's style a handful of entries instead of ~100 (slice F).
     const std::string* fallback = properties_ != nullptr && properties_->defaults != nullptr
@@ -436,7 +530,12 @@ void ComputedStyle::merge_missing(const Entries& defaults) {
             merged.push_back(entry);
         }
     };
+    std::vector<const Entries::value_type*> custom_defaults;
     for (const auto& entry : defaults) {
+        if (is_custom_name(entry.first)) {
+            custom_defaults.push_back(&entry);
+            continue;
+        }
         while (mine != mine_entries.end() && mine->first < entry.first) {
             take(*mine++);
         }
@@ -451,8 +550,15 @@ void ComputedStyle::merge_missing(const Entries& defaults) {
     }
     std::shared_ptr<const StyleDefaults> defaults_table =
         properties_ != nullptr ? properties_->defaults : nullptr;
+    std::shared_ptr<CustomBlock> custom = properties_ != nullptr ? properties_->custom : nullptr;
     properties_ = std::make_shared<Storage>(std::move(merged));
     properties_->defaults = std::move(defaults_table);
+    properties_->custom = std::move(custom);
+    for (const Entries::value_type* entry : custom_defaults) {
+        if (!contains_normalized(entry->first)) {
+            set_normalized(entry->first, entry->second);
+        }
+    }
 }
 
 ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cascade,
@@ -472,6 +578,9 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
                 style.set_normalized(property, value);
             }
         }
+        // Custom properties always inherit, and a theme declares a hundred of them on the root:
+        // share the parent's block instead of copying every entry into every node.
+        style.adopt_custom_properties(*parent);
     }
 
     for (const CascadeDeclaration& declaration : cascade.winners()) {

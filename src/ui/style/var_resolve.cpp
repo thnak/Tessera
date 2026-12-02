@@ -69,6 +69,9 @@ void collect_references(std::string_view value, std::vector<std::string>& out, i
 
 struct CustomProperties {
     std::map<std::string, std::string> raw;
+    // The custom block of a style whose own block is already resolved (inherited unchanged): looked
+    // up by name instead of being copied into `raw`, which would copy a hundred entries per node.
+    const ComputedStyle::Entries* settled = nullptr;
     std::map<std::string, std::optional<std::string>> resolved;
     std::set<std::string> invalid;
     std::vector<std::string> stack;
@@ -112,12 +115,23 @@ void detect_cycle(CustomProperties& state, const std::string& name, int depth = 
     mark = 2;
 }
 
-bool is_custom_property(std::string_view property) {
-    return property.size() >= 2 && property[0] == '-' && property[1] == '-';
-}
-
 std::optional<std::string> resolve_custom(CustomProperties& state, const std::string& name,
                                           int depth);
+
+const std::string* find_raw(const CustomProperties& state, const std::string& name) {
+    if (const auto own = state.raw.find(name); own != state.raw.end()) {
+        return &own->second;
+    }
+    if (state.settled != nullptr) {
+        const auto at = std::lower_bound(
+            state.settled->begin(), state.settled->end(), name,
+            [](const auto& entry, const std::string& key) { return entry.first < key; });
+        if (at != state.settled->end() && at->first == name) {
+            return &at->second;
+        }
+    }
+    return nullptr;
+}
 
 std::optional<std::string> substitute(CustomProperties& state, std::string_view value, int depth) {
     if (depth > kMaxVarDepth) {
@@ -198,8 +212,8 @@ std::optional<std::string> resolve_custom(CustomProperties& state, const std::st
         }
         return cached->second;
     }
-    const auto raw = state.raw.find(name);
-    if (raw == state.raw.end()) {
+    const std::string* raw = find_raw(state, name);
+    if (raw == nullptr) {
         return std::nullopt;
     }
     // Cycle members were rejected above, so a self-insert here cannot recurse; the entry still
@@ -208,7 +222,7 @@ std::optional<std::string> resolve_custom(CustomProperties& state, const std::st
     // The depth is carried through, not restarted: a long acyclic chain is bounded by the same
     // budget as a nested fallback.
     const int references_before = state.continuous_references;
-    std::optional<std::string> value = substitute(state, raw->second, depth);
+    std::optional<std::string> value = substitute(state, *raw, depth);
     if (state.continuous_references != references_before) {
         state.continuous_custom.insert(name);
     }
@@ -230,7 +244,11 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     // The delta, not the effective style: a registry default is a literal CSS initial value, so it
     // can never hold a `var()` reference and re-resolving it would be wasted work (issue #735).
     const auto& properties = style.delta();
-    if (properties.empty()) {
+    // A custom block that was already resolved (the parent's, inherited unchanged) holds no `var()`
+    // and needs no update, so it is neither scanned nor copied: only the ordinary delta is read.
+    const bool custom_settled = style.custom_properties_resolved();
+    const ComputedStyle::Entries& custom = style.custom_delta();
+    if (properties.empty() && (custom.empty() || custom_settled)) {
         return;
     }
 
@@ -246,24 +264,31 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     bool has_custom_reference = false;
     bool has_property_reference = false;
     for (const auto& [property, value] : properties) {
-        if (!contains_var_function(value)) {
-            continue;
-        }
-        if (is_custom_property(property)) {
-            has_custom_reference = true;
-        } else {
+        if (contains_var_function(value)) {
             has_property_reference = true;
+            break;
+        }
+    }
+    if (!custom_settled) {
+        for (const auto& [property, value] : custom) {
+            if (contains_var_function(value)) {
+                has_custom_reference = true;
+                break;
+            }
         }
     }
     if (!has_custom_reference && !has_property_reference) {
         // No `var()` anywhere, but a colour function may still be present: resolve it and stop.
         detail::resolve_color_functions(style, parent, color_context, diagnostics);
+        style.mark_custom_properties_resolved();
         return;
     }
     CustomProperties state;
     state.environment = environment;
-    for (const auto& [property, value] : properties) {
-        if (is_custom_property(property)) {
+    if (custom_settled) {
+        state.settled = &custom;
+    } else {
+        for (const auto& [property, value] : custom) {
             state.raw.emplace(property, value);
         }
     }
@@ -295,8 +320,8 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     };
     std::vector<Update> updates;
 
-    for (const auto& [property, value] : properties) {
-        if (is_custom_property(property)) {
+    if (!custom_settled) {
+        for (const auto& [property, value] : custom) {
             if (state.invalid.count(property) != 0) {
                 // Cycle members get one VarCycle diagnostic each; they are invalid, not unset.
                 updates.push_back(Update{property, std::nullopt});
@@ -313,9 +338,10 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
             } else if (*resolved->second != value) {
                 updates.push_back(Update{property, *resolved->second});
             }
-            continue;
         }
+    }
 
+    for (const auto& [property, value] : properties) {
         if (!contains_var_function(value)) {
             continue;
         }
@@ -374,5 +400,6 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
     }
 
     detail::resolve_color_functions(style, parent, color_context, diagnostics);
+    style.mark_custom_properties_resolved();
 }
 } // namespace tessera::ui::style

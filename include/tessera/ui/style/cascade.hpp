@@ -149,9 +149,10 @@ public:
 
         private:
             friend class Properties;
-            const_iterator(const Entries* delta, const StyleDefaults* defaults, std::size_t di,
-                           std::uint16_t si)
+            const_iterator(const Entries* delta, const Entries* custom,
+                           const StyleDefaults* defaults, std::size_t di, std::uint16_t si)
                 : delta_(delta),
+                  custom_(custom),
                   defaults_(defaults),
                   di_(di),
                   si_(si) {
@@ -161,7 +162,10 @@ public:
             // no initial value (absent until declared) is skipped.
             void advance();
 
+            // `di_` walks the custom block first and then the delta as one sequence: every custom
+            // name (`--x`) sorts before every other name, so the two are already in name order.
             const Entries* delta_ = nullptr;
+            const Entries* custom_ = nullptr;
             const StyleDefaults* defaults_ = nullptr;
             std::size_t di_ = 0;
             std::uint16_t si_ = 0;
@@ -169,17 +173,20 @@ public:
             bool done_ = true;
         };
 
-        Properties(const Entries* delta, const StyleDefaults* defaults)
+        Properties(const Entries* delta, const Entries* custom, const StyleDefaults* defaults)
             : delta_(delta),
+              custom_(custom),
               defaults_(defaults) {}
 
         [[nodiscard]] const_iterator begin() const {
-            return const_iterator(delta_, defaults_, 0, 0);
+            return const_iterator(delta_, custom_, defaults_, 0, 0);
         }
         [[nodiscard]] const_iterator end() const {
             // The exhausted position `advance` normalises to, so every exhausted iterator compares
             // equal to this one.
-            return const_iterator(delta_, defaults_, delta_ != nullptr ? delta_->size() : 0,
+            return const_iterator(delta_, custom_, defaults_,
+                                  (delta_ != nullptr ? delta_->size() : 0) +
+                                      (custom_ != nullptr ? custom_->size() : 0),
                                   defaults_ != nullptr
                                       ? static_cast<std::uint16_t>(defaults_->size())
                                       : std::uint16_t{0});
@@ -192,19 +199,43 @@ public:
 
     private:
         const Entries* delta_ = nullptr;
+        const Entries* custom_ = nullptr;
         const StyleDefaults* defaults_ = nullptr;
     };
     [[nodiscard]] Properties properties() const {
         return Properties(properties_ != nullptr ? &properties_->entries : &empty_entries(),
+                          &custom_entries(),
                           properties_ != nullptr ? properties_->defaults.get() : nullptr);
     }
 
-    // The delta itself: only the entries this style holds, without the defaults. A writer that
-    // rewrites values in place wants this - the defaults are literal CSS initial values, so they
-    // can never contain a `var()` reference or need re-resolving.
+    // The delta itself: the ordinary entries this style holds, without the defaults and without the
+    // custom properties (`custom_delta`). A writer that rewrites values in place wants this - the
+    // defaults are literal CSS initial values, so they can never contain a `var()` reference or
+    // need re-resolving.
     [[nodiscard]] const Entries& delta() const {
         return entries();
     }
+
+    // The custom properties (`--name`) this style carries, sorted by name. They are held apart
+    // from the ordinary delta because a theme declares a hundred of them on the root and every
+    // descendant inherits all of them: a child starts from its parent's block by sharing it
+    // (`adopt_custom_properties`), and only a node that declares or overrides one pays for a copy.
+    [[nodiscard]] const Entries& custom_delta() const {
+        return custom_entries();
+    }
+    // Starts this style's custom properties as the very block `from` holds: no entry is copied. A
+    // later write to a custom property clones the block first, so `from` never sees it. Call it on
+    // a style that has no custom properties of its own yet.
+    void adopt_custom_properties(const ComputedStyle& from);
+    // True when both styles hold the same block (or none), so nothing in either differs.
+    [[nodiscard]] bool shares_custom_properties(const ComputedStyle& other) const noexcept {
+        return custom_block() == other.custom_block();
+    }
+    // Whether the block's `var()` references were substituted. `resolve_variables` marks the block
+    // when it finishes with it and a write drops the mark, so a block inherited from an ancestor is
+    // not scanned and re-resolved by every descendant.
+    [[nodiscard]] bool custom_properties_resolved() const noexcept;
+    void mark_custom_properties_resolved() const noexcept;
 
     // The registry's initial values this style is a delta over. A style with none (a bare
     // `ComputedStyle`, as `compute_style` returns) holds every entry itself, which is what the
@@ -232,7 +263,7 @@ public:
         const StyleDefaults* theirs =
             other.properties_ != nullptr ? other.properties_->defaults.get() : nullptr;
         if (mine == theirs) {
-            return entries() == other.entries();
+            return entries() == other.entries() && custom_entries_equal(other);
         }
         return properties() == other.properties();
     }
@@ -294,12 +325,47 @@ private:
     }
     [[nodiscard]] Entries::const_iterator lower_bound(std::string_view normalized) const;
     [[nodiscard]] static const Entries& empty_entries();
+    [[nodiscard]] static bool is_custom_name(std::string_view normalized) noexcept {
+        return normalized.size() >= 2 && normalized[0] == '-' && normalized[1] == '-';
+    }
     // Copy-on-write: copying a style shares the entries (the layout input, the diff baseline and
     // every reader's copy used to deep-copy ~100 strings each, issue #711), and the first mutation
     // of a shared style clones them. A pointer `find` returned stays valid while any holder lives.
     [[nodiscard]] Entries& mutable_entries();
 
     friend class StyleInterner;
+
+    struct Storage;
+
+    // The custom properties, shared between a style and every descendant that declares none of its
+    // own. Immutable while shared (`use_count() > 1`); a writer clones it first.
+    struct CustomBlock {
+        Entries entries;
+        // Content hash for the interner, so two blocks cloned from the same parent with the same
+        // override still intern to one style. Zero means "not computed".
+        mutable std::atomic<std::uint64_t> hash{0};
+        // Set once `resolve_variables` has substituted every `var()` in the block.
+        mutable std::atomic<bool> resolved{false};
+
+        CustomBlock() = default;
+        explicit CustomBlock(const Entries& values)
+            : entries(values) {}
+        CustomBlock(const CustomBlock&) = delete;
+        CustomBlock& operator=(const CustomBlock&) = delete;
+    };
+    [[nodiscard]] const CustomBlock* custom_block() const noexcept {
+        return properties_ != nullptr ? properties_->custom.get() : nullptr;
+    }
+    [[nodiscard]] const Entries& custom_entries() const {
+        const CustomBlock* block = custom_block();
+        return block != nullptr ? block->entries : empty_entries();
+    }
+    [[nodiscard]] bool custom_entries_equal(const ComputedStyle& other) const;
+    // Copy-on-write, like `mutable_entries`, for the custom block: makes the storage and the block
+    // unique to this style and drops the cached digest, the block's hash and its resolved mark.
+    [[nodiscard]] Entries& mutable_custom();
+    [[nodiscard]] static std::shared_ptr<Storage> clone_storage(const Storage& from,
+                                                                std::size_t extra);
 
     struct Derived;
     [[nodiscard]] const void* derived_get(DerivedSlot slot) const noexcept;
@@ -309,6 +375,8 @@ private:
 
     struct Storage {
         Entries entries;
+        // The custom properties; null when the style has none. Shared with the parent's style.
+        std::shared_ptr<CustomBlock> custom;
         // The initial values this delta is over. Shared, immutable and never reset by a mutation:
         // only the entries change.
         std::shared_ptr<const StyleDefaults> defaults;

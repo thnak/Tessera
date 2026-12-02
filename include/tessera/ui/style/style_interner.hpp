@@ -35,6 +35,8 @@ public:
 private:
     // The hash of the delta and of the defaults it is over (by identity: they are shared).
     [[nodiscard]] static std::uint64_t hash_of(const ComputedStyle& style);
+    [[nodiscard]] static bool same_custom(const ComputedStyle::Storage& left,
+                                          const ComputedStyle::Storage& right);
 
     mutable std::mutex mutex_;
     std::unordered_multimap<std::uint64_t, std::weak_ptr<void>> table_;
