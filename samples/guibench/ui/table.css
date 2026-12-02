@@ -204,14 +204,30 @@
   width: 120px;
 }
 
-.av0 { background-color: #f87171; }
-.av1 { background-color: #fb923c; }
-.av2 { background-color: #fbbf24; }
-.av3 { background-color: #34d399; }
-.av4 { background-color: #22d3ee; }
-.av5 { background-color: #60a5fa; }
-.av6 { background-color: #a78bfa; }
-.av7 { background-color: #f472b6; }
+.av0 {
+  background-color: #f87171;
+}
+.av1 {
+  background-color: #fb923c;
+}
+.av2 {
+  background-color: #fbbf24;
+}
+.av3 {
+  background-color: #34d399;
+}
+.av4 {
+  background-color: #22d3ee;
+}
+.av5 {
+  background-color: #60a5fa;
+}
+.av6 {
+  background-color: #a78bfa;
+}
+.av7 {
+  background-color: #f472b6;
+}
 
 /* --- messages and the empty page ----------------------------------------------------------- */
 

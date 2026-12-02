@@ -7,14 +7,15 @@ export type NavRowProps = { label: string; active: bool; badge: int; onPick: () 
 
 export function NavRow({ label, active, badge, onPick }: NavRowProps) {
   return (
-    <View className={`nav ${active ? "nav-active" : "nav-idle"}`} role="link" aria-label={label} onClick={() => onPick()}>
+    <View
+      className={`nav ${active ? "nav-active" : "nav-idle"}`}
+      role="link"
+      aria-label={label}
+      onClick={() => onPick()}
+    >
       <View className="nav-icon"></View>
       <Text className="nav-label">{label}</Text>
-      {badge > 0 && (
-        <View className="badge">
-          <Text className="badge-text">{badge}</Text>
-        </View>
-      )}
+      {badge > 0 && <View className="badge"><Text className="badge-text">{badge}</Text></View>}
     </View>
   );
 }

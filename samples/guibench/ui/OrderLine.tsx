@@ -14,7 +14,16 @@ export type OrderLineProps = {
   amount: string;
 };
 
-export function OrderLine({ number, customer, initials, avatar, tone, status, fill, amount }: OrderLineProps) {
+export function OrderLine({
+  number,
+  customer,
+  initials,
+  avatar,
+  tone,
+  status,
+  fill,
+  amount,
+}: OrderLineProps) {
   return (
     <View className="orow" role="row">
       <View className="c-order"><Text className="num">{number}</Text></View>

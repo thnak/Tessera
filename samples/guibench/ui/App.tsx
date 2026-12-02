@@ -15,7 +15,6 @@ import { SegmentButton } from "./SegmentButton";
 import { OrderLine } from "./OrderLine";
 import { MessageCard } from "./MessageCard";
 import { ChartSlot } from "./ChartSlot";
-import { Info } from "./types";
 
 export function App() {
   const svc = useService<DashboardService>();
@@ -43,7 +42,13 @@ export function App() {
         <Text className="brand">Acme Analytics</Text>
         <View className="nav-list">
           {nav.map((n, i) => (
-            <NavRow key={n.id} label={n.label} active={n.active} badge={n.badge} onPick={() => svc.select_nav(i)} />
+            <NavRow
+              key={n.id}
+              label={n.label}
+              active={n.active}
+              badge={n.badge}
+              onPick={() => svc.select_nav(i)}
+            />
           ))}
         </View>
         <View className="user">
@@ -65,9 +70,12 @@ export function App() {
           />
           {info.search === "" && <Text className="search-placeholder">Search customers</Text>}
           <View className="live">
-            <Switch label="Live updates" controlled={true} checked={info.live} onToggle={() => svc.toggle_live()}>
-              <View></View>
-            </Switch>
+            <Switch
+              label="Live updates"
+              controlled={true}
+              checked={info.live}
+              onToggle={() => svc.toggle_live()}
+            />
           </View>
           {info.live && <View className="spinner"></View>}
           <View className="export">
@@ -93,10 +101,34 @@ export function App() {
         <Scroll className="content">
           {info.page === 0 && (
             <View className="kpis">
-              <KpiCard label={kpi0.label} value={kpi0.value} delta={kpi0.delta} tone={kpi0.tone} spark={spark0} />
-              <KpiCard label={kpi1.label} value={kpi1.value} delta={kpi1.delta} tone={kpi1.tone} spark={spark1} />
-              <KpiCard label={kpi2.label} value={kpi2.value} delta={kpi2.delta} tone={kpi2.tone} spark={spark2} />
-              <KpiCard label={kpi3.label} value={kpi3.value} delta={kpi3.delta} tone={kpi3.tone} spark={spark3} />
+              <KpiCard
+                label={kpi0.label}
+                value={kpi0.value}
+                delta={kpi0.delta}
+                tone={kpi0.tone}
+                spark={spark0}
+              />
+              <KpiCard
+                label={kpi1.label}
+                value={kpi1.value}
+                delta={kpi1.delta}
+                tone={kpi1.tone}
+                spark={spark1}
+              />
+              <KpiCard
+                label={kpi2.label}
+                value={kpi2.value}
+                delta={kpi2.delta}
+                tone={kpi2.tone}
+                spark={spark2}
+              />
+              <KpiCard
+                label={kpi3.label}
+                value={kpi3.value}
+                delta={kpi3.delta}
+                tone={kpi3.tone}
+                spark={spark3}
+              />
             </View>
           )}
           {info.page === 0 && (
@@ -105,7 +137,12 @@ export function App() {
                 <Text className="card-title chart-title">Revenue</Text>
                 <View className="segments" role="tablist">
                   {segments.map((s, i) => (
-                    <SegmentButton key={s.id} label={s.label} active={s.active} onPick={() => svc.set_segment(i)} />
+                    <SegmentButton
+                      key={s.id}
+                      label={s.label}
+                      active={s.active}
+                      onPick={() => svc.set_segment(i)}
+                    />
                   ))}
                 </View>
                 <View className="plot">
@@ -113,9 +150,7 @@ export function App() {
                   <View className="grid grid-2"></View>
                   <View className="grid grid-3"></View>
                   <View className="grid grid-4"></View>
-                  {bars.map((b) => (
-                    <ChartSlot key={b.id} h={b.h} p={b.p} compare={info.compare} />
-                  ))}
+                  {bars.map((b) => <ChartSlot key={b.id} h={b.h} p={b.p} compare={info.compare} />)}
                 </View>
               </View>
               <View className="card filters">
@@ -135,9 +170,12 @@ export function App() {
                 </View>
                 <Text className="compare-label">Compare to previous period</Text>
                 <View className="compare">
-                  <Switch label="Compare to previous period" controlled={true} checked={info.compare} onToggle={() => svc.toggle_compare()}>
-                    <View></View>
-                  </Switch>
+                  <Switch
+                    label="Compare to previous period"
+                    controlled={true}
+                    checked={info.compare}
+                    onToggle={() => svc.toggle_compare()}
+                  />
                 </View>
                 <View className="reset">
                   <Button label="Reset" variant="secondary" onPress={() => svc.reset()}>
@@ -169,14 +207,31 @@ export function App() {
                 </View>
               </View>
               {orders.map((o) => (
-                <OrderLine key={o.id} number={o.number} customer={o.customer} initials={o.initials} avatar={o.avatar} tone={o.tone} status={o.status} fill={o.fill} amount={o.amount} />
+                <OrderLine
+                  key={o.id}
+                  number={o.number}
+                  customer={o.customer}
+                  initials={o.initials}
+                  avatar={o.avatar}
+                  tone={o.tone}
+                  status={o.status}
+                  fill={o.fill}
+                  amount={o.amount}
+                />
               ))}
             </View>
           )}
           {info.page === 1 && (
             <View className="feed">
               {messages.map((m) => (
-                <MessageCard key={m.id} author={m.author} initials={m.initials} avatar={m.avatar} time={m.time} body={m.body} />
+                <MessageCard
+                  key={m.id}
+                  author={m.author}
+                  initials={m.initials}
+                  avatar={m.avatar}
+                  time={m.time}
+                  body={m.body}
+                />
               ))}
             </View>
           )}

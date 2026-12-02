@@ -19,14 +19,8 @@ export function KpiCard({ label, value, delta, tone, spark }: KpiCardProps) {
     <View className="card kpi">
       <Text className="kpi-label">{label}</Text>
       <Text className="kpi-value">{value}</Text>
-      <View className={`kpi-delta ${tone}`}>
-        <Text className="kpi-delta-text">{delta}</Text>
-      </View>
-      <View className="spark">
-        {spark.map((b) => (
-          <SparkTick key={b.id} h={b.h} />
-        ))}
-      </View>
+      <View className={`kpi-delta ${tone}`}><Text className="kpi-delta-text">{delta}</Text></View>
+      <View className="spark">{spark.map((b) => <SparkTick key={b.id} h={b.h} />)}</View>
     </View>
   );
 }
