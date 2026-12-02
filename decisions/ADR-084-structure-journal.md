@@ -220,6 +220,21 @@ landed, each in its own slice.
   parent it does not own (an O(depth) ancestor check, or a membership test). A per-root journal is
   the alternative; see the open questions.
 
+## Cross-check on Linux
+
+An independent profile on Linux (GCC, `perf`, 3000 rows, UI thread only, no GPU) agrees with the
+Windows result. Any frame that adds or removes a node spends 75-90% of main-thread time in
+`restyle_and_layout`: `fill_layout_input` 43% (including the full cascade), whole-tree `sync_style`
+30%, selector-tree rebuild 7.5%, animation-bridge walk 7%, interaction walk 5%. This holds even for a
+four-node menu, which confirms that the cost is the process-wide epoch and not the size of the change.
+
+A sample-only workaround (always-present nodes toggled by a class) took menu from about 225 ms to 24 ms
+and compare from 228 ms to 27 ms, so the epoch path is the whole cost for those two. Filter, sort,
+search and page switch stay at 250-400 ms because they rebuild thousands of rows; that is the case
+ADR-087 targets. Two findings feed this ADR: the layout-input reuse path has a 64-root limit
+(`LayoutInputReuse::kMaxRoots`), so a change touching more than 64 roots falls back to a full
+rebuild, and the keyed-list reconcile in the generated code was not the bottleneck.
+
 ## Measurement gate
 
 Accept only when all of these hold on the machine that measured the table above, and repeat on Linux
