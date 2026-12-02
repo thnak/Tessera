@@ -284,9 +284,19 @@ void apply_inline_declarations(const CompiledStyleSheet& sheet, const Node& node
     if (node.inline_style().empty()) {
         return;
     }
+    // Expand first so the delta is sized once: a row's style is shared with its parent, so the
+    // first write clones it, and a clone grown by `emplace_back` doubles its capacity for a few
+    // entries.
+    std::vector<PropertyExpansionResult> expansions;
+    expansions.reserve(node.inline_style().size());
+    std::size_t longhands = 0;
     for (const Node::InlineStyleDeclaration& declaration : node.inline_style()) {
         Declaration parsed{std::string(declaration.name), std::string(declaration.value), false};
-        const PropertyExpansionResult expanded = sheet.registry().expand(parsed);
+        expansions.push_back(sheet.registry().expand(parsed));
+        longhands += expansions.back().declarations.size();
+    }
+    result.reserve_for_set(longhands);
+    for (const PropertyExpansionResult& expanded : expansions) {
         for (const Declaration& longhand : expanded.declarations) {
             result.set(longhand.property, longhand.value);
         }

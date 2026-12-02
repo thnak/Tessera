@@ -103,6 +103,11 @@ private:
 class ComputedStyle {
 public:
     void set(std::string property, std::string value);
+    // Makes room for `count` more entries in this style's own delta. A style that shares its
+    // storage is cloned at exactly `size() + count` capacity, so a writer that knows how many
+    // entries it is about to add pays for one allocation of the right size instead of a clone
+    // followed by a doubling that leaves as many empty slots as the delta had entries.
+    void reserve_for_set(std::size_t count);
     void erase(std::string_view property);
 
     // The effective value: the entry this style holds itself, else the registry default it was

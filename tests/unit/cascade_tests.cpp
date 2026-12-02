@@ -42,6 +42,34 @@ const std::string* value_of(const ComputedStyle& style, const char* property) {
 } // namespace
 
 int main() {
+    // A style that shares its entries is cloned at exactly the size the writer announced, so adding
+    // a few entries does not double the capacity of a delta that was already large.
+    {
+        ComputedStyle base;
+        for (int i = 0; i < 10; ++i) {
+            base.set("--token-" + std::string(1, static_cast<char>('a' + i)), "v");
+        }
+        ComputedStyle shared = base;
+        shared.reserve_for_set(3);
+        shared.set("color", "red");
+        shared.set("width", "10px");
+        if (!expect(shared.delta().size() == 12, "the clone holds the base entries plus two") ||
+            !expect(shared.delta().capacity() == 13, "the clone is sized once, with no doubling") ||
+            !expect(base.delta().size() == 10 && base.find("color") == nullptr,
+                    "the shared base is not written through")) {
+            return 91;
+        }
+        ComputedStyle unique;
+        unique.set("color", "blue");
+        unique.reserve_for_set(0);
+        unique.reserve_for_set(4);
+        if (!expect(unique.delta().capacity() >= 5, "a unique style reserves in place") ||
+            !expect(unique.find("color") != nullptr && *unique.find("color") == "blue",
+                    "reserving keeps the entries")) {
+            return 92;
+        }
+    }
+
     // `font-size` resolves at computed-value time: `em` and `%` against the parent, `rem` against
     // the 16px root, so a child of a 24px parent that asks for 1.5em is 36px (issue #608).
     {

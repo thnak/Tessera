@@ -284,6 +284,22 @@ ComputedStyle::Entries& ComputedStyle::mutable_entries() {
     return properties_->entries;
 }
 
+void ComputedStyle::reserve_for_set(std::size_t count) {
+    if (count == 0) {
+        return;
+    }
+    if (properties_ != nullptr && properties_.use_count() > 1) {
+        auto fresh = std::make_shared<Storage>();
+        fresh->entries.reserve(properties_->entries.size() + count);
+        fresh->entries.assign(properties_->entries.begin(), properties_->entries.end());
+        fresh->defaults = properties_->defaults;
+        properties_ = std::move(fresh);
+        return;
+    }
+    Entries& own = mutable_entries();
+    own.reserve(own.size() + count);
+}
+
 void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> defaults) {
     if (properties_ == nullptr) {
         if (defaults == nullptr) {
