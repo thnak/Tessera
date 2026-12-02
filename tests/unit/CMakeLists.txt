@@ -517,6 +517,23 @@ target_link_libraries(scoped_sync_tests PRIVATE tessera_paint tessera_style)
 
 add_test(NAME scoped_sync COMMAND scoped_sync_tests)
 
+# SyncMemo's walk bracket: sweep drops exactly the untouched entries, and a walk that touched all of
+# them skips the scan without keeping a stale one.
+add_executable(sync_memo_tests
+    sync_memo_tests.cpp)
+
+target_link_libraries(sync_memo_tests PRIVATE tessera_paint tessera_style)
+
+add_test(NAME sync_memo COMMAND sync_memo_tests)
+
+# The keyed-list reconcile index of generated code: same slot a linear scan would pick, in O(1).
+add_executable(list_reconcile_tests
+    list_reconcile_tests.cpp)
+
+target_link_libraries(list_reconcile_tests PRIVATE tessera_paint tessera_style)
+
+add_test(NAME list_reconcile COMMAND list_reconcile_tests)
+
 # The host half of issue #187's acceptance: "the host updates reducedMotion and the media queries".
 # It drives the real AppHost with a media-independent prepared sheet (ADR-048's resolve step) and
 # asserts both `reducedMotion` reaching the animation/spring runtimes and the

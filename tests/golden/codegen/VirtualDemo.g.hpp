@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/list_diagnostics.hpp"
+#include "tessera/ui/scene/list_reconcile.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/virtual/item_geometry.hpp"
 

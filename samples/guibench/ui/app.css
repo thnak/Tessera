@@ -342,6 +342,16 @@ IconGlyph {
   box-shadow: 0px 4px 12px rgba(17, 24, 39, 0.1);
 }
 
+/* Shown or hidden by class, never by adding or removing the node (IDIOMS.md). */
+.menu-shut,
+.hidden {
+  display: none;
+}
+
+.spinner.hidden {
+  animation: none;
+}
+
 .menu-item {
   display: flex;
   align-items: center;

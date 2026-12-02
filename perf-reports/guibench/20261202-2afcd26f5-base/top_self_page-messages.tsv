@@ -1,0 +1,51 @@
+percent	symbol
+3.04	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+2.71	tessera::ui::layout::detail::(anonymous namespace)::sync_node(tessera::ui::layout::detail::RetainedTreeState&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::detail::ParentFill, tessera
+2.59	tessera::ui::paint::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::rendering::gpu::GlassLimits const&, tessera::ui::style::SyncMemo*, tessera::ui::pa
+2.14	tessera::ui::style::(anonymous namespace)::hash_name(std::basic_string_view<char, std::char_traits<char> >)
+2.06	tessera::ui::layout::detail::(anonymous namespace)::forget_subtree(tessera::ui::layout::detail::RetainedTreeState&, tessera::ui::layout::detail::RetainedNode*)
+1.86	tessera::ui::animation::StyleBridge::sync_node(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*
+1.85	tessera::ui::frame::DiffingStyleProvider::resolve(tessera::ui::Node const&)
+1.76	0x00000000000b3cb8
+1.68	tessera::ui::style::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, tessera::ui::style::SyncMemo*, tessera::u
+1.34	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+1.32	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+1.32	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+1.22	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+1.21	cfree
+1.19	tessera::ui::animation::StyleBridge::sync(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, std
+1.17	facebook::yoga::calculateLayoutImpl(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::LayoutDa
+1.08	tessera::app::(anonymous namespace)::fill_layout_input(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::app::SafeAreaState const&, tessera::ui::layout::LayoutInput&, tessera::ui:
+1.04	facebook::yoga::Style::computeLeftEdge(std::array<facebook::yoga::StyleValueHandle, 9ul> const&, facebook::yoga::Direction) const
+0.99	facebook::yoga::Style::computeRightEdge(std::array<facebook::yoga::StyleValueHandle, 9ul> const&, facebook::yoga::Direction) const
+0.94	facebook::yoga::paddingAndBorderForAxis(facebook::yoga::Node const*, facebook::yoga::FlexDirection, facebook::yoga::Direction, float)
+0.92	tessera::ui::text::TextMeasureCache::measure(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::TextConstraints const&)
+0.91	facebook::yoga::Node::cloneChildrenIfNeeded()
+0.90	apply_forward(OT::hb_ot_apply_context_t*, OT::hb_ot_layout_lookup_accelerator_t const&, unsigned int) [clone .isra.0]
+0.86	malloc
+0.83	0x00000000000b3c9c
+0.82	tessera::ui::style::ComputedStyle::Properties::const_iterator::advance()
+0.80	facebook::yoga::Style::computeTopEdge(std::array<facebook::yoga::StyleValueHandle, 9ul> const&) const
+0.79	tessera::ui::style::sync_interaction_style(tessera::ui::Node&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, tessera::ui::style::SyncMemo*)
+0.78	facebook::yoga::Style::computeBottomEdge(std::array<facebook::yoga::StyleValueHandle, 9ul> const&) const
+0.78	std::_Hashtable<unsigned long, std::pair<unsigned long const, tessera::ui::style::SyncMemo::Entry>, std::allocator<std::pair<unsigned long const, tessera::ui::style::SyncMemo::Entry> >, std::__detail:
+0.76	tessera::ui::style::SelectorIndex::match(tessera::ui::style::StyleNode const&, std::vector<tessera::ui::style::SelectorMatch, std::allocator<tessera::ui::style::SelectorMatch> >&) const
+0.75	tessera::ui::layout::(anonymous namespace)::boxes_follow_tree(tessera::ui::Node const&, std::vector<tessera::ui::layout::LayoutBox, std::allocator<tessera::ui::layout::LayoutBox> > const&, unsigned lo
+0.75	std::__detail::_Map_base<unsigned long, std::pair<unsigned long const, tessera::ui::style::SyncMemo::Entry>, std::allocator<std::pair<unsigned long const, tessera::ui::style::SyncMemo::Entry> >, std::
+0.74	0x00000000000b237c
+0.74	0x00000000000b2369
+0.73	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+0.71	0x00000000000b2145
+0.70	0x00000000001a003d
+0.70	std::_Hashtable<unsigned long, std::pair<unsigned long const, tessera::ui::frame::StyleBaseline>, std::allocator<std::pair<unsigned long const, tessera::ui::frame::StyleBaseline> >, std::__detail::_Se
+0.66	facebook::yoga::calculateLayoutInternal(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::Layo
+0.66	OT::Layout::Common::Coverage::get_coverage(unsigned int) const
+0.66	tessera::ui::style::SceneStyleTree::fill_view(tessera::ui::style::SceneStyleTree::Entry&, tessera::ui::Node const&, tessera::ui::style::StyleNode*)
+0.66	facebook::yoga::Style::computeMarginForAxis(facebook::yoga::FlexDirection, float) const
+0.62	std::__detail::_Node_const_iterator<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const, std::vector<unsigned long, std::allocator<unsigned long> > >, false
+0.61	tessera::ui::style::parse_background_layers(std::basic_string_view<char, std::char_traits<char> >)
+0.59	tessera::ui::style::layout_digest(tessera::ui::style::ComputedStyle const&)
+0.55	tessera::ui::style::CompiledStyleSheet::matched_rules(tessera::ui::style::StyleNode const&, tessera::ui::style::ContainerSizeSource const*) const
+0.54	YGNodeFreeRecursive
+0.54	tessera::ui::style::MatchedStyleMemo::find(tessera::ui::style::ComputedStyle const*, std::span<tessera::ui::style::MatchedStyleMemo::Item const, 18446744073709551615ul>) const
+0.54	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou

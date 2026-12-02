@@ -11,6 +11,7 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 
 #include <cstdint>
+#include <memory>
 
 namespace tessera::rendering::gpu {
 class Batched2DRenderer;
@@ -189,6 +190,10 @@ private:
     rendering::gpu::Batched2DRenderer* renderer_ = nullptr;
     text::TextRenderer* text_renderer_ = nullptr;
     text::TextShaper* shaper_ = nullptr;
+    // Shaped runs of the text drawn so far: a repaint (a hover, a live tick) re-issues every
+    // visible run, and HarfBuzz would shape each again. Defined in paint_sinks.cpp.
+    struct ShapeCache;
+    std::shared_ptr<ShapeCache> shapes_;
     VectorPaintConfig vector_;
     VectorPaintStats vector_stats_;
     ImagePaintConfig image_;

@@ -234,11 +234,16 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("std::vector<bool> tessera_old_set = std::move(list_" + ordinal + "_set_);");
     writer.line("std::vector<std::string> tessera_old_keys = std::move(list_" + ordinal +
                 "_keys_);");
-    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
-                "++tessera_slot)");
+    // Detached from the back: removing the first child of a vector shifts every other one.
+    writer.open("for (std::size_t tessera_slot = tessera_old_count; tessera_slot-- > 0;)");
     writer.line("tessera_old_nodes[tessera_slot] = "
                 "parent.remove_child(*tessera_old_items[tessera_slot].root);");
     writer.close("");
+    writer.line(
+        "// Key lookups by hash: a reorder or a filter must not scan the whole previous table "
+        "for each item.");
+    writer.line("tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);");
+    writer.line("tessera::ui::ListKeySet tessera_seen_keys(tessera_position);");
     writer.line("// The new table is sized to the source: there is no item cap.");
     writer.line("std::vector<bool> tessera_reused(tessera_old_count);");
     writer.line("std::vector<std::string> tessera_next_keys(tessera_position);");
@@ -259,27 +264,19 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     }
     writer.line("std::string tessera_key = format_value(" + key.text + ");");
     writer.line("std::size_t tessera_match = tessera_old_count;");
-    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
-                "++tessera_slot)");
-    writer.open("if (!tessera_reused[tessera_slot] && tessera_old_keys[tessera_slot] == "
-                "tessera_key)");
-    writer.line("tessera_reused[tessera_slot] = true;");
-    writer.line("tessera_match = tessera_slot;");
-    writer.line("break;");
-    writer.close("");
+    writer.open("if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); "
+                "tessera_claimed != tessera::ui::ListKeyIndex::kNone)");
+    writer.line("tessera_reused[tessera_claimed] = true;");
+    writer.line("tessera_match = tessera_claimed;");
     writer.close("");
     // A key already claimed by an earlier live item of this pass is a duplicate. It is reported
     // once per duplicate episode and made unique by its position, so both items stay rendered and
     // the diff below cannot keep handing the same key to a different item (issue #830, subset
     // 10.5). The report is a hook call on the duplicate path only: an unchanged, unique list pays
     // nothing. `tessera_next` is this item's position, so the suffix is deterministic.
-    writer.open("for (std::size_t tessera_prior = 0; tessera_prior < tessera_next; "
-                "++tessera_prior)");
-    writer.open("if (tessera_next_keys[tessera_prior] == tessera_key)");
+    writer.open("if (tessera_seen_keys.contains(tessera_key))");
     writer.line("TESSERA_LIST_DUPLICATE_KEY(this, \"" + list.node->id + "\", tessera_key);");
     writer.line("tessera_key += \"#\" + std::to_string(tessera_next);");
-    writer.line("break;");
-    writer.close("");
     writer.close("");
     writer.open("if (tessera_match != tessera_old_count)");
     writer.line("// Reuse: the node subtree, its interpolated text pointers, its per-item branch "
@@ -307,6 +304,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     --writer.indent;
     writer.line("}");
     writer.line("tessera_next_keys[tessera_next] = std::move(tessera_key);");
+    writer.line("tessera_seen_keys.add(tessera_next_keys[tessera_next]);");
     writer.line("++tessera_next;");
     writer.close("");
     emit_item_teardown(writer, list, instances);

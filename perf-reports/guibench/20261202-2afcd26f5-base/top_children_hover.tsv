@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+64.85	0.00	__libc_start_main
+64.85	0.00	_start
+64.85	0.00	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+64.85	0.00	main
+64.85	0.00	tessera::app::WindowHost::run(unsigned int)
+64.85	0.00	0x00007904b622a601
+64.81	0.01	tessera::app::WindowHost::Impl::run(unsigned int)
+55.65	0.04	tessera::app::WindowHost::Impl::render_and_present(bool)
+51.92	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+51.92	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+51.90	13.49	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+34.10	0.00	0x00007904b62a3dba
+34.10	0.00	0x00007904b633758c
+33.64	0.00	0x00007904b53ea85c
+33.26	0.00	0x00007904b5279f4d
+33.24	0.00	0x00007904b527991b
+33.06	0.00	0x00007904b52eb8a7
+31.27	0.00	0x00007904b52ff8ab
+20.10	0.00	0x00007904b52fdf38
+19.18	0.00	0x00007904b5637df5
+18.80	0.00	0x00007904b53fe76d
+18.72	0.00	0x00007904b53fe281
+16.42	0.00	0x00007904b53fdeb4
+16.40	0.00	0x00007904b540570a
+16.38	0.00	0x00007904b545ea75
+16.05	0.29	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+13.36	0.02	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+12.22	0.00	0x00007904b545e8d3
+12.04	0.00	0x00007904b5462e6d
+9.37	0.02	tessera::ui::text::WeightedShaper::shape(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&) const
+9.31	0.00	tessera::ui::text::HarfBuzzShaper::shape(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&) const
+9.17	0.36	tessera::ui::text::HarfBuzzShaper::shape_impl(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, int, std::span<tessera::ui::text::FontFeatureRange const, 1844
+8.47	0.00	0xffffffff8c60012b
+8.42	0.08	hb_shape_full
+8.17	0.04	0xffffffff8dd36b85
+8.01	0.00	hb_shape_plan_execute
+7.94	0.74	hb_ot_shape_internal(hb_ot_shape_context_t*)
+7.70	0.00	0x00007904b62ac7c2
+7.11	0.00	0x00007904b5654257
+6.72	0.00	0x00007904b564c5b8
+6.19	0.13	tessera::ui::paint::detail::paint_box_and_border(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::rendering::rhi::Color const&,
+5.58	0.02	tessera::hal::(anonymous namespace)::X11Window::metrics() const
+5.26	0.00	0x00007904b63a07c7
+5.06	5.06	0x00000000001a07c7
+4.98	1.60	tessera::ui::paint::detail::paint_gradient(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::ui:
+4.96	0.04	_XReply
+4.95	0.05	hb_ot_shape_plan_t::position(hb_font_t*, hb_buffer_t*) const
+4.92	1.48	apply_forward(OT::hb_ot_apply_context_t*, OT::hb_ot_layout_lookup_accelerator_t const&, unsigned int) [clone .isra.0]
+4.90	0.02	hb_ot_map_t::position(hb_ot_shape_plan_t const*, hb_font_t*, hb_buffer_t*) const
+4.86	0.36	void hb_ot_map_t::apply<GPOSProxy>(GPOSProxy const&, hb_ot_shape_plan_t const*, hb_font_t*, hb_buffer_t*) const

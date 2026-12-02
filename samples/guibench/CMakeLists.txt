@@ -120,7 +120,7 @@ add_custom_command(
 add_library(guibench_core STATIC
     src/model.cpp src/dashboard_service.cpp
     ${GENERATED_SOURCES})
-add_executable(guibench src/main.cpp)
+add_executable(guibench src/main.cpp src/bench.cpp)
 target_link_libraries(guibench PRIVATE guibench_core)
 
 target_include_directories(guibench_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/src ${GENERATED_DIR})
