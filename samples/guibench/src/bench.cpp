@@ -100,7 +100,13 @@ void run_bench(tessera::app::WindowHost& host, DashboardService& service, int co
                     std::chrono::duration<double, std::milli>(Clock::now() - begin).count());
             }
             (void)host.run(2); // settle so the next input starts from rest
+            if (i == 0) {
+                // A profiler attaches here, after the warm-up iteration, and detaches at bench-end.
+                std::cout << "bench-begin " << scenario.name << " iterations=" << count
+                          << std::endl;
+            }
         }
+        std::cout << "bench-end " << scenario.name << std::endl;
         std::sort(ms.begin(), ms.end());
         std::sort(cpu.begin(), cpu.end());
         std::cout << "bench " << scenario.name << " rows=" << service.rows()

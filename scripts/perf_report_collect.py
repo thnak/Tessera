@@ -12,22 +12,17 @@ import json
 import os
 import platform
 import re
+import signal
 import statistics
 import subprocess
 import sys
 import time
 
-# Scenario -> iterations at the default scale. Sized so the measured part (after the startup delay)
-# lasts several seconds; heavy scenarios cost about 0.3 s per iteration, light ones about 0.04 s.
-SCENARIOS = {
-    "menu": 200,
-    "compare": 200,
-    "filter": 30,
-    "sort": 30,
-    "search": 30,
-    "page-messages": 25,
-    "hover": 300,
-}
+# The probes. Each run counts only the timed iterations (between the bench's begin and end markers);
+# the iteration count is calibrated per scenario so a run lasts about --target-seconds.
+SCENARIOS = ["menu", "compare", "filter", "sort", "search", "page-messages", "hover"]
+SETTLE_MS = 16.0  # the two settle frames after each timed iteration, roughly
+MIN_ITERATIONS, MAX_ITERATIONS = 12, 400
 
 # At most four hardware events per group so nothing is multiplexed (a VM exposes few counters);
 # software events (page-faults, task-clock) take no counter slot.
@@ -82,9 +77,8 @@ class Runner:
             self.xvfb.terminate()
             self.xvfb.wait()
 
-    def command(self, scenario):
+    def command(self, scenario, iterations):
         a = self.args
-        iterations = max(5, int(SCENARIOS[scenario] * a.scale))
         return [
             a.guibench,
             "--rows",
@@ -95,46 +89,82 @@ class Runner:
             scenario,
         ]
 
-    def stat_run(self, scenario, events):
-        """One run under `perf stat -p`; returns (events of the UI thread, other threads, bench)."""
+    def calibrate(self, scenario):
+        """Iterations that make one run last about --target-seconds."""
+        output = sh(self.command(scenario, 6), cwd=self.args.cwd, env=self.env).stdout
+        for line in output.splitlines():
+            found = BENCH_RE.match(line)
+            if found:
+                per_iteration = float(found[3]) + SETTLE_MS
+                wanted = int(self.args.target_seconds * 1000.0 / per_iteration)
+                return max(MIN_ITERATIONS, min(MAX_ITERATIONS, wanted))
+        raise RuntimeError(f"no bench line for {scenario}: {output[-300:]}")
+
+    def profiled_run(self, scenario, iterations, tool_command):
+        """Runs guibench; `tool_command(pid)` is started at the bench-begin marker and interrupted at
+        bench-end, so exactly the timed iterations are profiled. Returns (tool stderr, bench line)."""
         guibench = subprocess.Popen(
-            self.command(scenario),
+            self.command(scenario, iterations),
             cwd=self.args.cwd,
             env=self.env,
             stdout=subprocess.PIPE,
             stderr=subprocess.STDOUT,
             text=True,
         )
-        time.sleep(self.args.delay)
-        stat = subprocess.Popen(
-            ["perf", "stat", "-p", str(guibench.pid), "--per-thread", "-x,", "-e", ",".join(events)],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            text=True,
+        tool, bench = None, None
+        for line in guibench.stdout:
+            if line.startswith("bench-begin") and tool is None:
+                tool = subprocess.Popen(
+                    tool_command(guibench.pid),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.PIPE,
+                    text=True,
+                )
+            elif line.startswith("bench-end") and tool is not None:
+                tool.send_signal(signal.SIGINT)
+            else:
+                found = BENCH_RE.match(line)
+                if found:
+                    bench = {"median_ms": float(found[3]), "main_cpu_ms": float(found[5])}
+        guibench.wait()
+        stderr = tool.communicate()[1] if tool is not None else ""
+        return stderr, bench
+
+    def stat_run(self, scenario, iterations, events):
+        """One run under `perf stat -p`; returns (events of the UI thread, other threads, bench)."""
+        stat_text, bench = self.profiled_run(
+            scenario,
+            iterations,
+            lambda pid: ["perf", "stat", "-p", str(pid), "--per-thread", "-x,", "-e", ",".join(events)],
         )
-        output = guibench.communicate()[0]
-        stat_text = stat.communicate()[1]
         main, workers = {}, {}
         for line in stat_text.splitlines():
             fields = line.split(",")
             if len(fields) < 4 or not fields[1].replace(".", "", 1).isdigit():
                 continue
             thread, value, event = fields[0], float(fields[1]), fields[3].split(":")[0]
-            target = main if thread.rsplit("-", 1)[-1] == str(guibench.pid) else workers
-            target[event] = target.get(event, 0.0) + value
-        bench = None
-        for line in output.splitlines():
-            found = BENCH_RE.match(line)
-            if found:
-                bench = {"median_ms": float(found[3]), "main_cpu_ms": float(found[5])}
+            tid = thread.rsplit("-", 1)[-1]
+            main.setdefault("_tids", {}).setdefault(tid, {})[event] = value
+        # The UI thread is the thread whose tid is the process id: the lowest tid of the run.
+        tids = main.pop("_tids", {})
+        if tids:
+            ui = min(tids, key=int)
+            main = tids[ui]
+            for tid, values in tids.items():
+                if tid != ui:
+                    for event, value in values.items():
+                        workers[event] = workers.get(event, 0.0) + value
         return main, workers, bench
 
-    def record(self, scenario, event, data_path):
-        command = [
-            "perf", "record", "-q", "-D", str(int(self.args.delay * 1000)), "-F", "1999",
-            "-e", event, "--call-graph", "fp", "-o", data_path, "--",
-        ] + self.command(scenario)
-        sh(command, cwd=self.args.cwd, env=self.env)
+    def record(self, scenario, iterations, event, data_path):
+        self.profiled_run(
+            scenario,
+            iterations,
+            lambda pid: [
+                "perf", "record", "-q", "-p", str(pid), "-F", "1999", "-e", event,
+                "--call-graph", "fp", "-o", data_path,
+            ],
+        )
 
 
 def parse_top(data_path, children):
@@ -188,10 +218,11 @@ def derived(events):
 
 def collect_scenario(runner, scenario, out_dir, scratch):
     args = runner.args
+    iterations = runner.calibrate(scenario)
     per_event, worker_cycles, bench_wall, bench_cpu = {}, {}, [], []
     for group in EVENT_GROUPS:
         for _ in range(args.runs):
-            main, workers, bench = runner.stat_run(scenario, group)
+            main, workers, bench = runner.stat_run(scenario, iterations, group)
             for event in group:
                 if event in main:
                     per_event.setdefault(event, []).append(main[event])
@@ -206,8 +237,9 @@ def collect_scenario(runner, scenario, out_dir, scratch):
     record = {
         "rows": args.rows,
         "runs": args.runs,
-        "iterations": max(5, int(SCENARIOS[scenario] * args.scale)),
+        "iterations": iterations,
         "events": events,
+        "per_iteration": {event: stat["median"] / iterations for event, stat in events.items()},
         "derived": derived(medians),
         "workers": {event: summarize(values) for event, values in worker_cycles.items()},
         "bench": {
@@ -217,7 +249,7 @@ def collect_scenario(runner, scenario, out_dir, scratch):
     }
     for event, prefix in RECORD_EVENTS.items():
         data = os.path.join(scratch, f"{scenario}.{event}.data")
-        runner.record(scenario, event, data)
+        runner.record(scenario, iterations, event, data)
         write_tsv(os.path.join(out_dir, f"top_{prefix}self_{scenario}.tsv"), parse_top(data, False), False)
         if event == "cycles":
             write_tsv(os.path.join(out_dir, f"top_children_{scenario}.tsv"), parse_top(data, True), True)
@@ -267,11 +299,11 @@ def meta(args):
         "perf": sh(["perf", "--version"]).stdout.strip(),
         "rows": args.rows,
         "runs": args.runs,
-        "scale": args.scale,
-        "startup_delay_s": args.delay,
+        "target_seconds": args.target_seconds,
         "event_groups": EVENT_GROUPS,
         "top_k": TOP_K,
-        "scope": "UI thread only (perf stat -p PID --per-thread, tid == pid); worker threads under 'workers'",
+        "scope": "UI thread only (perf stat -p PID --per-thread, tid == pid), timed iterations only; "
+        "worker threads under 'workers'",
     }
 
 
@@ -284,10 +316,11 @@ def summary_md(info, counters, out_dir):
         f"{info['cpu']} ({info['logical_cpus']} logical CPUs), kernel {info['kernel']}, {info['perf']}.",
         f"Scope: {info['scope']}. {info['notes']}",
         "",
-        "Counters are medians over the runs; miss rates are ratios of the medians.",
+        "Counters are medians over the runs of the timed iterations only; miss rates are ratios of the medians.",
+        "Mcycles, Minstr and page faults are per iteration.",
         "",
-        "| scenario | wall ms | UI cpu ms | Mcycles | Minstr | IPC | br miss % | L1d miss % | LLC miss % | dTLB MPKI | page faults |",
-        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| scenario | iters | wall ms | UI cpu ms | Mcycles | Minstr | IPC | br miss % | L1d miss % | LLC miss % | dTLB MPKI | page faults |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
 
     def cell(value, fmt):
@@ -295,10 +328,12 @@ def summary_md(info, counters, out_dir):
 
     for scenario, record in counters.items():
         ev, de, bench = record["events"], record["derived"], record["bench"]
-        median = lambda name: ev[name]["median"] if name in ev else None
+        per = record["per_iteration"]
+        median = lambda name: per.get(name)
         lines.append(
-            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
+            "| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
                 scenario,
+                record["iterations"],
                 cell(bench["median_ms"] and bench["median_ms"]["median"], ".1f"),
                 cell(bench["main_cpu_ms"] and bench["main_cpu_ms"]["median"], ".1f"),
                 cell(median("cycles") and median("cycles") / 1e6, ".0f"),
@@ -332,7 +367,7 @@ def collect(args):
         with open(os.path.join(out_dir, "layout.txt"), "w", encoding="utf-8") as layout:
             layout.write(sh([args.layout_dump]).stdout)
     counters = {}
-    only = args.scenarios.split(",") if args.scenarios else list(SCENARIOS)
+    only = args.scenarios.split(",") if args.scenarios else SCENARIOS
     with Runner(args) as runner:
         for scenario in only:
             print(f"collecting {scenario} ...", flush=True)

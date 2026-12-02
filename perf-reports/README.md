@@ -25,7 +25,10 @@ perf-reports/guibench/<yyyymmdd>-<shortsha>-<label>/
 The probes are `guibench --bench N --bench-only NAME` (`samples/guibench/src/bench.cpp`): menu, compare,
 filter, sort, search, page-messages and hover (hover is an idle frame in this harness: a synthetic pointer
 move does not turn `:hover` on). Each applies one input-equivalent call, runs to the first presented
-frame, and settles; counting starts after a startup delay (default 2.5 s) so the first frame is out.
+frame, and settles. The bench prints `bench-begin` after its warm-up iteration and `bench-end` after the
+last, and the collector attaches perf between the two, so only the timed iterations are counted. The
+iteration count is calibrated per scenario so a run lasts about `--target-seconds` (default 4); counters
+are also stored per iteration, which is what `compare` uses, so reports with different counts compare.
 
 ## Counters
 
@@ -48,7 +51,7 @@ L1d, LLC and cache miss percentages, and misses per thousand instructions (MPKI)
 # on a Linux host with perf and Xvfb (perf_event_paranoid <= 1), from the repo root
 python3 scripts/perf_report.py collect --guibench build/guibench --cwd samples/guibench \
     --build-dir build --commit "$(git rev-parse HEAD)" --label round1 \
-    --layout-dump build/tessera/tools/perf/tessera_layout_dump --rows 3000 --runs 5
+    --layout-dump build/tessera/tools/perf/tessera_layout_dump --rows 3000 --runs 5 --target-seconds 4
 
 # anywhere
 python3 scripts/perf_report.py compare perf-reports/guibench/<A> perf-reports/guibench/<B>

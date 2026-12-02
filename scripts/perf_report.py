@@ -3,7 +3,7 @@
 """Repeatable CPU perf reports for the guibench sample (perf-reports/README.md).
 
   perf_report.py collect --guibench BIN --cwd SAMPLE_DIR --build-dir BUILD --commit SHA --label NAME
-                         [--layout-dump BIN] [--rows 3000] [--runs 5] [--scale 1.0] [--dirty]
+                         [--layout-dump BIN] [--rows 3000] [--runs 5] [--target-seconds 4] [--dirty]
       Runs the probes under perf stat / perf record (Linux host with perf) and writes
       perf-reports/guibench/<yyyymmdd>-<sha>-<label>/.
   perf_report.py compare A B
@@ -39,6 +39,8 @@ def top(path, scenario, name):
 
 
 def metric(record, group, key):
+    if group == "iter":
+        return record["per_iteration"].get(key)
     if group == "bench":
         stat = record["bench"].get(key)
     else:
@@ -68,9 +70,9 @@ def compare(args):
     rows = [
         ("wall ms", "bench", "median_ms", ".1f", True),
         ("UI cpu ms", "bench", "main_cpu_ms", ".1f", True),
-        ("Mcycles", "event", "cycles", ".0f", True),
-        ("Minstr", "event", "instructions", ".0f", True),
-        ("page faults", "event", "page-faults", ".0f", True),
+        ("Mcycles/iter", "iter", "cycles", ".1f", True),
+        ("Minstr/iter", "iter", "instructions", ".1f", True),
+        ("page faults/iter", "iter", "page-faults", ".1f", True),
     ]
     rates = [
         ("IPC", "ipc", ".2f"),
@@ -90,13 +92,13 @@ def compare(args):
         print(f"  {'':16}{'A':>12}{'B':>12}{'delta':>10}")
         for label, group, key, spec, percent in rows:
             va, vb = metric(ra, group, key), metric(rb, group, key)
-            scale = 1e6 if key in ("cycles", "instructions") else 1.0
+            scale = 1e6 if group == "iter" and key in ("cycles", "instructions") else 1.0
             va, vb = (va / scale if va is not None else None), (vb / scale if vb is not None else None)
             print(f"  {label:16}{fmt(va, spec):>12}{fmt(vb, spec):>12}{delta(va, vb, percent):>10}")
         for label, key, spec in rates:
             va, vb = ra["derived"].get(key), rb["derived"].get(key)
             print(f"  {label:16}{fmt(va, spec):>12}{fmt(vb, spec):>12}{delta(va, vb, False):>10}")
-        cycles_a, cycles_b = metric(ra, "event", "cycles"), metric(rb, "event", "cycles")
+        cycles_a, cycles_b = metric(ra, "iter", "cycles"), metric(rb, "iter", "cycles")
         for name, title in (("self", "self cycles"), ("cachemiss_self", "self cache-misses")):
             ta, tb = top(args.a, scenario, name), top(args.b, scenario, name)
             if not ta and not tb:
@@ -105,12 +107,12 @@ def compare(args):
             for symbol in set(ta) | set(tb):
                 pa, pb = ta.get(symbol, 0.0), tb.get(symbol, 0.0)
                 # Shares are of each run's own total; scaled by the run's cycles they compare costs.
-                ca = pa / 100 * cycles_a / 1e6 if (name == "self" and cycles_a) else None
+                ca = pa / 100 * cycles_a / 1e6 if (name == "self" and cycles_a) else None  # per iteration
                 cb = pb / 100 * cycles_b / 1e6 if (name == "self" and cycles_b) else None
                 key = abs(cb - ca) if ca is not None and cb is not None else abs(pb - pa)
                 moved.append((key, symbol, pa, pb, ca, cb))
             moved.sort(reverse=True)
-            print(f"  symbols moved most ({title}; share A -> B, est Mcycles A -> B):")
+            print(f"  symbols moved most ({title}; share A -> B, est Mcycles per iteration A -> B):")
             for _, symbol, pa, pb, ca, cb in moved[:TOP_MOVERS]:
                 cost = f"  {ca:7.1f} -> {cb:7.1f} Mc" if ca is not None and cb is not None else ""
                 print(f"    {pa:5.1f}% -> {pb:5.1f}%{cost}  {symbol[:90]}")
@@ -132,8 +134,7 @@ def main(argv):
     collect.add_argument("--out-root", default="perf-reports/guibench")
     collect.add_argument("--rows", type=int, default=3000)
     collect.add_argument("--runs", type=int, default=5, help="runs per event group per scenario")
-    collect.add_argument("--scale", type=float, default=1.0, help="multiplies each scenario's iterations")
-    collect.add_argument("--delay", type=float, default=2.5, help="seconds to skip (startup) before counting")
+    collect.add_argument("--target-seconds", type=float, default=4.0, help="length of one counted run")
     collect.add_argument("--scenarios", help="comma-separated subset")
     collect.add_argument("--use-display", action="store_true", help="use $DISPLAY instead of starting Xvfb")
     diff = sub.add_parser("compare", help="compare two report directories")
