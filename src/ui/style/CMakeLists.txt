@@ -79,6 +79,7 @@ add_library(tessera_style STATIC
     # signature folds it in and the layout-unchanged gate compares it across a restyle.
     layout_digest.cpp
     scene_style.cpp
+    scene_style_capture.cpp
     scroll_style_sync.cpp
     supports.cpp
     selector.cpp
