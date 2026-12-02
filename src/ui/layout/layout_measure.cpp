@@ -144,7 +144,12 @@ TextFit measure_text_fit(const TextFitInputs& inputs, const rhi::Rect& bounds,
     // paint emits. `line-height: normal` (0 here) is the font's own box and keeps the ink inside
     // it, and an explicit value at least one pixel taller is safe too: the wrap rounds the ascent
     // and descent before deriving the baseline, which can move it by half a pixel either way, and
-    // the one pixel covers that. Anything tighter (or not provably looser) stays `Unknown`.
+    // the one pixel covers that. A value shorter than the line box by at most kLineHeightDeficit
+    // still keeps its ink within half that deficit plus the half-pixel rounding of the line box,
+    // which is inside the one pixel of reach slack every painted box already carries
+    // (`reaches_cull`, `paint_reach`). A design that sets `line-height: 14px` on 11 px text (a
+    // 14.3 px line box) is the common case: without this every such label made its whole row, and
+    // the scroll content above it, unbounded and so never culled. Anything tighter stays `Unknown`.
     if (text_style.line_height > 0.0f) {
         text::TextStyle natural = text_style;
         natural.line_height = 0.0f;
@@ -153,7 +158,8 @@ TextFit measure_text_fit(const TextFitInputs& inputs, const rhi::Rect& bounds,
             natural_metrics.line_count > 0
                 ? natural_metrics.height / static_cast<float>(natural_metrics.line_count)
                 : 0.0f;
-        if (text_style.line_height < natural_line + 1.0f) {
+        constexpr float kLineHeightDeficit = 0.5f;
+        if (text_style.line_height < natural_line - kLineHeightDeficit) {
             return TextFit::Unknown;
         }
     }
