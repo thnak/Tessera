@@ -66,7 +66,7 @@ std::string lower(std::string_view text) {
 // without layout is reported as 0 rather than as a guess: the inspector must not print a number the
 // canvas is not painting.
 std::optional<float> px_value(const style::ComputedStyle& computed, const char* property) {
-    const std::string* text = computed.find(property);
+    const auto text = computed.find(property);
     if (text == nullptr) {
         return std::nullopt;
     }
@@ -100,7 +100,7 @@ std::array<float, 4> edges(const style::ComputedStyle& computed, const char* top
 // (`paint::detail::border_width`): a `border-width: 4px` with no `border-style` paints nothing, so
 // reporting 4 would describe a box the canvas does not draw.
 float border_side(const style::ComputedStyle& computed, const char* width, const char* style_name) {
-    const std::string* style_text = computed.find(style_name);
+    const auto style_text = computed.find(style_name);
     if (style_text == nullptr) {
         return 0.0f;
     }

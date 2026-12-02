@@ -182,7 +182,7 @@ CommitSettleResult CanvasSceneSession::settle_commit(std::uint64_t automation_id
         style::SceneStyleTree tree(session_->root());
         const style::ComputedStyle computed = tree.compute(sheet(), *current);
         for (const std::string& property : longhands) {
-            const std::string* found = computed.find(property);
+            const auto found = computed.find(property);
             values[property] = found != nullptr ? *found : std::string();
         }
         return values;
