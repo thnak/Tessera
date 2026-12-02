@@ -13,6 +13,7 @@
 #include "tessera/ui/paint/vector_raster.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
 #include "tessera/ui/text/text_shaper.hpp"
+#include "text_request_cache.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -31,7 +32,14 @@ constexpr float kMaxPixelSize = 4096.0f;
     return {reinterpret_cast<const std::uint8_t*>(bytes.data()), bytes.size()};
 }
 
+// Enough for the distinct strings of a screenful or two; the least recently drawn run goes first.
+constexpr std::size_t kShapeCacheEntries = 2048;
+
 } // namespace
+
+struct Batched2DSink::ShapeCache {
+    detail::TextRequestCache<text::ShapedRun> runs{kShapeCacheEntries};
+};
 
 Batched2DSink::Batched2DSink(rendering::gpu::Batched2DRenderer& renderer,
                              text::TextRenderer* text_renderer, text::TextShaper* shaper,
@@ -39,6 +47,7 @@ Batched2DSink::Batched2DSink(rendering::gpu::Batched2DRenderer& renderer,
     : renderer_(&renderer),
       text_renderer_(text_renderer),
       shaper_(shaper),
+      shapes_(std::make_shared<ShapeCache>()),
       vector_(vector),
       image_(image) {}
 
@@ -105,7 +114,13 @@ void Batched2DSink::draw_text(const TextDraw& run) {
     style.font_size = run.font_size;
     style.font_weight = run.font_weight;
     style.features = run.features;
-    const text::ShapedRun shaped = shaper_->shape(run.text, style);
+    static const text::TextConstraints kNoConstraints{};
+    const text::ShapedRun* cached = shapes_->runs.find(run.text, style, kNoConstraints);
+    if (cached == nullptr) {
+        cached =
+            &shapes_->runs.insert(run.text, style, kNoConstraints, shaper_->shape(run.text, style));
+    }
+    const text::ShapedRun& shaped = *cached;
     if (shaped.glyphs.empty()) {
         return;
     }
