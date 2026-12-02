@@ -27,8 +27,9 @@ bool split_length(std::string_view text, float& number, std::string_view& unit) 
     if (end == 0) {
         return false;
     }
-    const auto parsed = std::from_chars(text.data(), text.data() + end, number);
-    if (parsed.ec != std::errc() || parsed.ptr != text.data() + end) {
+    const std::string_view digits = text.substr(0, end);
+    const auto parsed = std::from_chars(digits.data(), digits.data() + digits.size(), number);
+    if (parsed.ec != std::errc() || parsed.ptr != digits.data() + digits.size()) {
         return false;
     }
     unit = text.substr(end);
