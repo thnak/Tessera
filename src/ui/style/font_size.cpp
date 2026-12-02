@@ -40,7 +40,7 @@ float parent_font_size(const ComputedStyle* parent) {
     if (parent == nullptr) {
         return kRootFontSize;
     }
-    const std::string* value = parent->find("font-size");
+    const auto value = parent->find("font-size");
     float number = 0.0F;
     std::string_view unit;
     if (value != nullptr && split_length(*value, number, unit) && unit == "px") {
@@ -52,7 +52,7 @@ float parent_font_size(const ComputedStyle* parent) {
 } // namespace
 
 void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent) {
-    const std::string* value = style.find("font-size");
+    const auto value = style.find("font-size");
     if (value == nullptr) {
         return;
     }

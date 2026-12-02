@@ -192,7 +192,7 @@ TextShadowList parse_text_shadows(const style::ComputedStyle& style,
     if (!parsed_paint_style(style).has_text_shadow) {
         return list;
     }
-    const std::string* value = style.find("text-shadow");
+    const auto value = style.find("text-shadow");
     if (value == nullptr) {
         return list;
     }

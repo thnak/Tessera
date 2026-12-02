@@ -5,6 +5,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <cstdint>
 #include <string>
@@ -25,7 +26,7 @@ namespace tessera::ui::layout::detail {
 // True when `value` is non-null and equals `keyword` after trim + lower-casing. Allocation-free:
 // `apply_style` asks this ~32 times per node, and the `lower(trim(...))` form it used to take
 // allocated two `std::string`s per call - 64 allocations per node, per layout pass (issue #735).
-[[nodiscard]] bool is_keyword(const std::string* value, std::string_view keyword);
+[[nodiscard]] bool is_keyword(style::StyleValue value, std::string_view keyword);
 
 // The same comparison for a value already in hand, without the null check.
 [[nodiscard]] bool equals_keyword(std::string_view value, std::string_view keyword) noexcept;

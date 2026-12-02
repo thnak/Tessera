@@ -6,6 +6,7 @@
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_environment.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -112,7 +113,7 @@ public:
 
     // The effective value: the entry this style holds itself, else the registry default it was
     // computed against. A pointer stays valid while any holder of the style lives.
-    [[nodiscard]] const std::string* find(std::string_view property) const;
+    [[nodiscard]] StyleValue find(std::string_view property) const;
     [[nodiscard]] bool contains(std::string_view property) const;
 
     // The entries this style holds *itself*, sorted by property name (byte order): a delta over the
@@ -314,7 +315,7 @@ public:
     // construction, so the initial-value pass can skip the per-lookup `std::string` that
     // `normalize_property` would otherwise build (security review finding P1). A name that is not
     // normalized is simply not found, so this is only for names the registry owns.
-    [[nodiscard]] const std::string* find_normalized(std::string_view normalized) const;
+    [[nodiscard]] StyleValue find_normalized(std::string_view normalized) const;
     [[nodiscard]] bool contains_normalized(std::string_view normalized) const;
     void set_normalized(std::string_view normalized, std::string value);
 

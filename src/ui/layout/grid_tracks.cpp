@@ -207,7 +207,7 @@ float GridEngine::resolve_breadth(const style::GridTrackSize& size, float contai
 }
 
 float GridEngine::resolve_gap(const char* name, float percent_base) const {
-    const std::string* value = container_.style.find(name);
+    const auto value = container_.style.find(name);
     if (value == nullptr) {
         return 0.0f;
     }
@@ -226,7 +226,7 @@ float GridEngine::resolve_gap(const char* name, float percent_base) const {
 }
 
 bool GridEngine::has_definite_size(const LayoutInput& item, const char* property) const {
-    const std::string* value = item.style.find(property);
+    const auto value = item.style.find(property);
     if (value == nullptr) {
         return false;
     }

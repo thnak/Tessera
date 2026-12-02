@@ -35,7 +35,7 @@ CascadeDeclaration decl(std::string property, std::string value, Origin origin, 
         std::move(property), std::move(value), important, origin, specificity, order, layer};
 }
 
-const std::string* value_of(const ComputedStyle& style, const char* property) {
+tessera::ui::style::StyleValue value_of(const ComputedStyle& style, const char* property) {
     return style.find(property);
 }
 

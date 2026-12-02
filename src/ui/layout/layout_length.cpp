@@ -16,7 +16,7 @@ using detail::parse_number;
 using detail::trim;
 using style::ComputedStyle;
 
-const std::string* computed_property(const ComputedStyle& style, const char* name) {
+style::StyleValue computed_property(const ComputedStyle& style, const char* name) {
     return style.find(name);
 }
 
@@ -77,14 +77,14 @@ Length parse_length(std::string_view text, const LayoutViewport& viewport) {
 // The CSS initial value of `width`/`height` is `auto`, and so is an undeclared property.
 namespace {
 
-bool is_auto_dimension(const std::string* value) {
+bool is_auto_dimension(style::StyleValue value) {
     return value == nullptr || is_keyword(value, "auto");
 }
 
 } // namespace
 
 bool contains_inline_size(const style::ComputedStyle& style) {
-    const std::string* container_type = computed_property(style, "container-type");
+    const auto container_type = computed_property(style, "container-type");
     return is_keyword(container_type, "inline-size") || is_keyword(container_type, "size");
 }
 
@@ -93,8 +93,8 @@ bool has_auto_width(const style::ComputedStyle& style) {
 }
 
 void apply_size_containment(YGNodeRef node, const style::ComputedStyle& style,
-                            const std::string* box_sizing) {
-    const std::string* container_type = computed_property(style, "container-type");
+                            style::StyleValue box_sizing) {
+    const auto container_type = computed_property(style, "container-type");
     const bool contain_inline = contains_inline_size(style);
     const bool contain_block = is_keyword(container_type, "size");
     if (is_keyword(box_sizing, "border-box")) {

@@ -77,7 +77,7 @@ struct World {
         if (world->child->dirty() != Dirty::Clean) {
             const auto style = world->tree->compute(
                 world->sheet, *world->child, &ContainerQueryTracker::content_size, &world->model);
-            const std::string* color = style.find("background-color");
+            const auto color = style.find("background-color");
             world->matched = color != nullptr && *color == "red";
             world->child_height = world->matched ? 80.0f : 40.0f;
             world->child->clear_dirty(Dirty::All);

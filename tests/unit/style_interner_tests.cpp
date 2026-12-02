@@ -50,7 +50,7 @@ int main() {
 
         // Copy-on-write: mutating one holder must not move the other.
         second.set_normalized("color", "blue");
-        const std::string* kept = first.find_normalized("color");
+        const auto kept = first.find_normalized("color");
         ok &= expect(kept != nullptr && *kept == "red",
                      "a mutation clones and leaves the sharer alone");
         ok &= expect(!first.same_entries(second), "the mutated style left the shared storage");
@@ -68,7 +68,7 @@ int main() {
         ComputedStyle held = local.intern(make("red", "10px"));
         held.set_normalized("width", "99px");
         ComputedStyle probe = local.intern(make("red", "10px"));
-        const std::string* width = probe.find_normalized("width");
+        const auto width = probe.find_normalized("width");
         ok &= expect(width != nullptr && *width == "10px",
                      "an in-place mutated style is never matched");
     }

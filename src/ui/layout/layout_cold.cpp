@@ -123,7 +123,7 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
 }
 
 YGDirection root_direction(const LayoutInput& root) {
-    const std::string* direction = root.style.find("direction");
+    const auto direction = root.style.find("direction");
     return is_keyword(direction, "rtl") ? YGDirectionRTL : YGDirectionLTR;
 }
 

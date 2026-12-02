@@ -103,8 +103,9 @@ int main() {
     ComputedStyle style;
     style.set("opacity", "1");
     apply_animation_result(style, persisted, 1);
-    const std::string* applied = style.find("opacity");
-    if (!expect(applied != nullptr && near(std::stof(*applied), 0.5f), "overlay persists")) {
+    const auto applied = style.find("opacity");
+    if (!expect(applied != nullptr && near(std::stof(std::string(*applied)), 0.5f),
+                "overlay persists")) {
         return 3;
     }
 

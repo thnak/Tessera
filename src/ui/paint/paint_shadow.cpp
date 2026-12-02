@@ -227,7 +227,7 @@ BoxShadowList parse_box_shadows(const style::ComputedStyle& style,
     if (!parsed_paint_style(style).has_box_shadow) {
         return list;
     }
-    const std::string* value = style.find("box-shadow");
+    const auto value = style.find("box-shadow");
     if (value == nullptr) {
         return list;
     }

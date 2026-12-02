@@ -112,8 +112,8 @@ std::string computed(const cli::PreparedScene& scene, const ui::Node& node,
     }
     style::SceneStyleTree tree(*scene.root);
     const style::ComputedStyle computed_style = tree.compute(*scene.sheet, node);
-    const std::string* value = computed_style.find(property);
-    return value != nullptr ? *value : std::string();
+    const auto value = computed_style.find(property);
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 // True when the COMPILED sheet defines a selector that reads `name` as a class. Walks the engine's

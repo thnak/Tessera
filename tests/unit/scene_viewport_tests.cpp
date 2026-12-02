@@ -126,8 +126,8 @@ const ui::Node* find_class(const ui::Node& node, std::string_view name) {
 
 // The computed `background-color` through the real cascade: if this string moves, a rule matched.
 std::string background_from(const style::ComputedStyle& computed) {
-    const std::string* value = computed.find("background-color");
-    return value != nullptr ? *value : std::string();
+    const auto value = computed.find("background-color");
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 std::string background_of(const style::CompiledStyleSheet& sheet, const ui::Node& node) {

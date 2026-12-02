@@ -99,8 +99,8 @@ std::string computed_background(const MediaContext& media) {
     node.tag = "div";
     node.classes = {"surface"};
     const ComputedStyle style = sheet.compute(node, nullptr);
-    const std::string* background = style.find("background-color");
-    return background != nullptr ? *background : std::string();
+    const auto background = style.find("background-color");
+    return background != nullptr ? std::string(*background) : std::string();
 }
 
 } // namespace

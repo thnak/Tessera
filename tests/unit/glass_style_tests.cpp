@@ -183,9 +183,9 @@ bool registry() {
          ok;
 
     const auto initial = registry.initial_style();
-    const std::string* value = initial.find("backdrop-filter");
+    const auto value = initial.find("backdrop-filter");
     ok = expect(value != nullptr && *value == "none", "initial computed value is `none`") && ok;
-    const std::string* alias_value = initial.find("-webkit-backdrop-filter");
+    const auto alias_value = initial.find("-webkit-backdrop-filter");
     ok = expect(alias_value != nullptr && *alias_value == "none",
                 "the alias starts at the same initial value") &&
          ok;

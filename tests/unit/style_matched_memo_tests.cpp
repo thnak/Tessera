@@ -29,8 +29,8 @@ bool expect(bool condition, const char* message) {
 }
 
 std::string value_of(const ComputedStyle& style, const char* name) {
-    const std::string* value = style.find(name);
-    return value != nullptr ? *value : std::string("<none>");
+    const auto value = style.find(name);
+    return value != nullptr ? std::string(*value) : std::string("<none>");
 }
 
 StyleNode node(const char* tag, std::vector<std::string_view> classes, StyleNode* parent) {

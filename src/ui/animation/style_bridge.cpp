@@ -88,8 +88,8 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
                     // a transition then converges geometrically (about 63 percent of the way after
                     // the first 200 ms of a 200 ms transition, still short of the end after twice
                     // that) instead of finishing.
-                    const std::string* was = found->second.style.find(spec.property);
-                    const std::string* now = current.find(spec.property);
+                    const auto was = found->second.style.find(spec.property);
+                    const auto now = current.find(spec.property);
                     const bool changed = (was == nullptr) != (now == nullptr) ||
                                          (was != nullptr && now != nullptr && *was != *now);
                     if (!changed) {
@@ -128,7 +128,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         }
 
         if (!transitions && !previous_.contains(node.id())) {
-            const std::string* animation_name = current.find("animation-name");
+            const auto animation_name = current.find("animation-name");
             if (animation_name == nullptr || animation_name->empty() || *animation_name == "none") {
                 idle_memo_.put(node.id(), current);
             }

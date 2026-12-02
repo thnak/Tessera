@@ -110,8 +110,8 @@ struct Sheets {
 };
 
 std::string value_of(const style::ComputedStyle& computed, const char* property) {
-    const std::string* value = computed.find(property);
-    return value == nullptr ? std::string("<unset>") : *value;
+    const auto value = computed.find(property);
+    return value == nullptr ? std::string("<unset>") : std::string(*value);
 }
 
 // The computed style of `node`, resolving its ancestors first so inherited values flow down.

@@ -67,8 +67,8 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
                    const ComputedStyle* parent) {
     if (is_keyword(value, "inherit")) {
         if (parent != nullptr) {
-            if (const std::string* inherited = parent->find(property); inherited != nullptr) {
-                style.set(std::string(property), *inherited);
+            if (const auto inherited = parent->find(property); inherited != nullptr) {
+                style.set(std::string(property), std::string(*inherited));
                 return;
             }
         }
@@ -81,8 +81,8 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
     }
     if (is_unset_keyword(value)) {
         if (is_inherited_property(property) && parent != nullptr) {
-            if (const std::string* inherited = parent->find(property); inherited != nullptr) {
-                style.set(std::string(property), *inherited);
+            if (const auto inherited = parent->find(property); inherited != nullptr) {
+                style.set(std::string(property), std::string(*inherited));
                 return;
             }
         }
@@ -217,9 +217,9 @@ ComputedStyle compute_style(const ComputedStyle* parent, const CascadeTable& cas
     // direction selector. It is a custom property, hence inherited, and recomputed per node so an
     // ltr island inside an rtl root drops it again. Set only for rtl to cost ltr styles nothing.
     {
-        const std::string* direction = style.find("direction");
+        const auto direction = style.find("direction");
         const bool rtl = direction != nullptr && *direction == "rtl";
-        const std::string* sign = style.find(kDirectionSign);
+        const auto sign = style.find(kDirectionSign);
         if (rtl) {
             if (sign == nullptr || *sign != "-1") {
                 style.set(std::string(kDirectionSign), "-1");

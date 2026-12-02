@@ -235,7 +235,7 @@ style::BackgroundLayerList resolve_layers(const Node& node, const style::Compute
         list.count = 1;
         return list;
     }
-    const std::string* image = style.find("background-image");
+    const auto image = style.find("background-image");
     if (image == nullptr) {
         return list;
     }
@@ -450,7 +450,7 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
 }
 
 bool has_mask_image(const style::ComputedStyle& style) {
-    const std::string* image = style.find("mask-image");
+    const auto image = style.find("mask-image");
     if (image == nullptr) {
         return false;
     }
@@ -464,7 +464,7 @@ bool has_mask_image(const style::ComputedStyle& style) {
 
 void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,
                       PaintStats& stats) {
-    const std::string* image = style.find("mask-image");
+    const auto image = style.find("mask-image");
     if (image == nullptr || rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
     }
@@ -474,7 +474,7 @@ void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, 
     }
     MaskGeometry geometry;
     const auto read = [&style](const char* name, auto& out, auto parse) {
-        if (const std::string* text = style.find(name)) {
+        if (const auto text = style.find(name)) {
             if (auto parsed = parse(*text)) {
                 out = *parsed;
             }

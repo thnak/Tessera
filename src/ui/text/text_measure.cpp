@@ -137,13 +137,13 @@ namespace {
 
 TextStyle parse_text_style(const style::ComputedStyle& computed) {
     TextStyle result;
-    if (const std::string* size = computed.find("font-size")) {
+    if (const auto size = computed.find("font-size")) {
         const float parsed = parse_length(*size, 16.0f);
         if (parsed > 0.0f) {
             result.font_size = parsed;
         }
     }
-    if (const std::string* line_height = computed.find("line-height")) {
+    if (const auto line_height = computed.find("line-height")) {
         const std::string value = lower(trim(*line_height));
         if (value != "normal") {
             if (!value.empty() && value.back() == '%') {
@@ -158,10 +158,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             }
         }
     }
-    if (const std::string* spacing = computed.find("letter-spacing")) {
+    if (const auto spacing = computed.find("letter-spacing")) {
         result.letter_spacing = parse_length(*spacing, result.font_size);
     }
-    if (const std::string* spacing = computed.find("word-spacing")) {
+    if (const auto spacing = computed.find("word-spacing")) {
         // CSS `normal`, an unsupported keyword and a negative length all mean "no extra advance".
         // The computed font size is the base for the font-relative forms, like `letter-spacing`.
         const float parsed = parse_length(*spacing, result.font_size);
@@ -169,18 +169,18 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             result.word_spacing = parsed;
         }
     }
-    if (const std::string* weight = computed.find("font-weight")) {
+    if (const auto weight = computed.find("font-weight")) {
         float number = 0.0f;
         if (parse_number(*weight, number)) {
             result.font_weight = static_cast<int>(number);
         }
     }
-    if (const std::string* font_style = computed.find("font-style")) {
+    if (const auto font_style = computed.find("font-style")) {
         result.italic = lower(trim(*font_style)) == "italic";
     }
     {
         const auto value_of = [&](std::string_view name) {
-            const std::string* found = computed.find(name);
+            const auto found = computed.find(name);
             return found != nullptr ? std::string_view(*found) : std::string_view();
         };
         result.features = intern_font_features(parse_font_features(FontVariantValues{
@@ -189,23 +189,23 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             value_of("font-variant-position"), value_of("font-variant-alternates"),
             value_of("font-feature-settings"), result.letter_spacing != 0.0f}));
     }
-    if (const std::string* white_space = computed.find("white-space")) {
+    if (const auto white_space = computed.find("white-space")) {
         result.white_space = parse_white_space(*white_space);
     }
-    if (const std::string* transform = computed.find("text-transform")) {
+    if (const auto transform = computed.find("text-transform")) {
         result.text_transform = parse_text_transform(*transform);
     }
-    if (const std::string* overflow = computed.find("text-overflow")) {
+    if (const auto overflow = computed.find("text-overflow")) {
         result.text_overflow = parse_text_overflow(*overflow);
     }
-    if (const std::string* line = computed.find("text-decoration-line")) {
+    if (const auto line = computed.find("text-decoration-line")) {
         result.decoration_lines = style::parse_text_decoration_line(*line).value_or(0);
     }
-    if (const std::string* thickness = computed.find("text-decoration-thickness")) {
+    if (const auto thickness = computed.find("text-decoration-thickness")) {
         result.decoration_thickness =
             style::text_decoration_thickness(*thickness, result.font_size);
     }
-    if (const std::string* align = computed.find("vertical-align")) {
+    if (const auto align = computed.find("vertical-align")) {
         result.baseline_shift = style::vertical_align_shift(*align, result.font_size);
     }
     return result;

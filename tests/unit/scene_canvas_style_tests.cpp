@@ -64,8 +64,8 @@ std::string computed_of(const cli::CanvasSceneSession& session, const ui::Node& 
                         std::string_view property) {
     ui::style::SceneStyleTree tree(*session.root());
     const ui::style::ComputedStyle style = tree.compute(session.sheet(), node);
-    const std::string* value = style.find(property);
-    return value != nullptr ? *value : std::string();
+    const auto value = style.find(property);
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 // The inspector's answer for `property`, or an empty string when it did not report it.

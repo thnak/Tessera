@@ -188,7 +188,7 @@ int test_diagnostics() {
     view.tag = "div";
     view.classes = {"d"};
     const ComputedStyle style = supported.compute(view, nullptr);
-    const std::string* value = style.find("cursor");
+    const auto value = style.find("cursor");
     if (!expect(value != nullptr && *value == "pointer", "the computed cursor is the keyword")) {
         return 9;
     }

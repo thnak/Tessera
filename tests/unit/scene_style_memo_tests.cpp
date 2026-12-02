@@ -51,7 +51,7 @@ void check(bool condition, std::string_view message) {
 }
 
 std::string_view value_of(const ComputedStyle& style, std::string_view property) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     return value != nullptr ? std::string_view(*value) : std::string_view{};
 }
 

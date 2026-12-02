@@ -13,13 +13,13 @@ namespace tessera::ui {
 namespace {
 
 bool is(const style::ComputedStyle& style, const char* property, std::string_view keyword) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     return value != nullptr && *value == keyword;
 }
 
 // Trimmed, lower-cased value of a computed property; empty when the property is absent.
 std::string keyword_value(const style::ComputedStyle& style, const char* property) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     if (value == nullptr) {
         return {};
     }

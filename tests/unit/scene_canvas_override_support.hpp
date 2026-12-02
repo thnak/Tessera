@@ -68,8 +68,8 @@ std::vector<const ui::Node*> cards_of(const cli::CanvasSceneSession& session) {
     for (const ui::Node* node : cards_of(session)) {
         if (node->automation_id() == automation_id) {
             const ui::style::ComputedStyle style = tree.compute(session.sheet(), *node);
-            const std::string* value = style.find(property);
-            return value != nullptr ? *value : std::string();
+            const auto value = style.find(property);
+            return value != nullptr ? std::string(*value) : std::string();
         }
     }
     return {};

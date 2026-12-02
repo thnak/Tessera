@@ -34,7 +34,7 @@ bool equals_lower(std::string_view text, std::string_view keyword) {
 // Only an explicit/inherited `none` disables pointer input. `auto`, an unsupported value that
 // stayed in the AST (reported at parse time) and a missing property all keep the node hit-testable,
 // which is the CSS fallback.
-bool pointer_events_enabled(const std::string* value) {
+bool pointer_events_enabled(style::StyleValue value) {
     if (value == nullptr) {
         return true;
     }
@@ -43,7 +43,7 @@ bool pointer_events_enabled(const std::string* value) {
 
 // `auto` and any unsupported form (`contain`) resolve to `Auto`, so V1 falls back to the default
 // selectable behaviour instead of blocking a gesture for a value it did not implement.
-UserSelect user_select_value(const std::string* value) {
+UserSelect user_select_value(style::StyleValue value) {
     if (value == nullptr) {
         return UserSelect::Auto;
     }
@@ -62,7 +62,7 @@ UserSelect user_select_value(const std::string* value) {
 
 // `visible` and any unsupported form resolve to false, so V1 falls back to the default painted
 // behaviour instead of hiding a node for a value it did not implement.
-bool style_hidden_value(const std::string* value) {
+bool style_hidden_value(style::StyleValue value) {
     if (value == nullptr) {
         return false;
     }
@@ -87,7 +87,7 @@ const InteractionFacts& interaction_facts(const ComputedStyle& style) {
             facts.user_select = user_select_value(source.find("user-select"));
             // `parse_cursor_kind` takes an empty view as the initial value, so a missing property
             // needs no branch.
-            const std::string* cursor_value = source.find("cursor");
+            const auto cursor_value = source.find("cursor");
             facts.cursor =
                 parse_cursor_kind(cursor_value != nullptr ? *cursor_value : std::string_view{});
             facts.style_hidden = style_hidden_value(source.find("visibility"));

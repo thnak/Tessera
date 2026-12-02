@@ -22,7 +22,7 @@ constexpr int kMaxSpan = 1000;
 
 float px_value(const style::ComputedStyle& style, const char* name,
                const LayoutViewport& viewport) {
-    const std::string* value = style.find(name);
+    const auto value = style.find(name);
     if (value == nullptr) {
         return 0.0f;
     }
@@ -54,7 +54,7 @@ float table_declared_content_height(const style::ComputedStyle& style,
     if (!is_table_container(style)) {
         return -1.0f;
     }
-    const std::string* value = computed_property(style, "height");
+    const auto value = computed_property(style, "height");
     if (value == nullptr) {
         return -1.0f;
     }
@@ -94,7 +94,7 @@ void TableEngine::read_style() {
     }
     if (!collapse_) {
         // `border-spacing`: one length for both axes, or horizontal then vertical.
-        if (const std::string* value = style.find("border-spacing"); value != nullptr) {
+        if (const auto value = style.find("border-spacing"); value != nullptr) {
             const std::string text = trim(*value);
             const std::size_t split = text.find_first_of(" \t");
             const Length first = parse_length(text.substr(0, split), viewport_);
@@ -115,7 +115,7 @@ void TableEngine::read_style() {
 }
 
 TableEngine::Kind TableEngine::classify(const LayoutInput& input) {
-    const std::string* display = input.style.find("display");
+    const auto display = input.style.find("display");
     if (display == nullptr) {
         return Kind::Other;
     }
@@ -148,7 +148,7 @@ int TableEngine::add_row(const LayoutInput* input, int group, int bucket) {
     row.group = group;
     row.bucket = bucket;
     if (input != nullptr) {
-        if (const std::string* value = input->style.find("height"); value != nullptr) {
+        if (const auto value = input->style.find("height"); value != nullptr) {
             const Length length = parse_length(*value, viewport_);
             row.specified_height = length.kind == Length::Kind::Points ? length.value : 0.0f;
         }
@@ -163,7 +163,7 @@ void TableEngine::add_cell(const LayoutInput& input, int row) {
     cell.row = row;
     cell.column_span = std::clamp<int>(input.col_span, 1, kMaxSpan);
     cell.row_span = std::min<int>(input.row_span, kMaxSpan); // 0 spans to the end of the group
-    if (const std::string* value = input.style.find("width"); value != nullptr) {
+    if (const auto value = input.style.find("width"); value != nullptr) {
         const Length length = parse_length(*value, viewport_);
         if (length.kind == Length::Kind::Points) {
             cell.fixed_width = std::max(0.0f, length.value);
@@ -216,7 +216,7 @@ void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
     hidden_.push_back({&input, true, static_cast<int>(column_specs_.size())});
     const auto spec_of = [this](const LayoutInput& source) {
         ColumnSpec spec;
-        if (const std::string* value = source.style.find("width"); value != nullptr) {
+        if (const auto value = source.style.find("width"); value != nullptr) {
             const Length length = parse_length(*value, viewport_);
             if (length.kind == Length::Kind::Points) {
                 spec.fixed = std::max(0.0f, length.value);

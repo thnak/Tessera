@@ -290,7 +290,7 @@ bool test_computed_style() {
     const PropertyRegistry registry;
     const ComputedStyle root_style = sheet.compute(root, nullptr);
     const ComputedStyle child_style = sheet.compute(child, &root_style);
-    const std::string* direction = child_style.find("direction");
+    const auto direction = child_style.find("direction");
     return expect(direction != nullptr && *direction == "rtl", "direction inherits") &&
            // An undeclared logical longhand is absent, so the physical side stays in charge. The
            // physical longhands keep their stored initial (`margin-left: 0`), which is exactly why

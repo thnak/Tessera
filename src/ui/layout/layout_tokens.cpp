@@ -21,7 +21,7 @@
 
 namespace tessera::ui::layout::detail {
 
-bool is_keyword(const std::string* value, std::string_view keyword) {
+bool is_keyword(style::StyleValue value, std::string_view keyword) {
     return value != nullptr && equals_keyword(*value, keyword);
 }
 

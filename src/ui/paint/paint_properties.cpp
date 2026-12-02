@@ -34,7 +34,7 @@ bool parse_number(std::string_view text, float& value) {
     return true;
 }
 
-const std::string* raw(const style::ComputedStyle& style, const char* property) {
+style::StyleValue raw(const style::ComputedStyle& style, const char* property) {
     // Every caller passes a lower-case literal, so skip the per-call upper-case scan `find` does.
     return style.find_normalized(property);
 }
@@ -47,7 +47,7 @@ std::optional<rhi::Color> from_style_color(const style::ColorRgba& color) {
 
 namespace {
 
-std::optional<float> length_text(const std::string* text) {
+std::optional<float> length_text(style::StyleValue text) {
     if (text == nullptr) {
         return std::nullopt;
     }
@@ -68,7 +68,7 @@ std::optional<float> length_text(const std::string* text) {
     return value;
 }
 
-bool paints_border(const std::string* style_text) {
+bool paints_border(style::StyleValue style_text) {
     if (style_text == nullptr) {
         return false;
     }
@@ -76,13 +76,13 @@ bool paints_border(const std::string* style_text) {
     return !keyword.empty() && keyword != "none" && keyword != "hidden";
 }
 
-const std::string* pick(const style::ComputedStyle& style, const char* logical,
-                        const char* physical) {
-    const std::string* value = raw(style, logical);
+style::StyleValue pick(const style::ComputedStyle& style, const char* logical,
+                       const char* physical) {
+    const auto value = raw(style, logical);
     return value != nullptr ? value : raw(style, physical);
 }
 
-std::optional<rhi::Color> color_text_value(const std::string* text,
+std::optional<rhi::Color> color_text_value(style::StyleValue text,
                                            const rhi::Color& current_color) {
     if (text == nullptr) {
         return std::nullopt;
@@ -104,7 +104,7 @@ std::optional<float> length_value(const style::ComputedStyle& style, const char*
 }
 
 static float parse_opacity(const style::ComputedStyle& style) {
-    const std::string* text = raw(style, "opacity");
+    const auto text = raw(style, "opacity");
     if (text == nullptr) {
         return 1.0f;
     }
@@ -121,7 +121,7 @@ std::optional<rhi::Color> color_value(const style::ComputedStyle& style, const c
 }
 
 static rhi::Color parse_current_color(const style::ComputedStyle& style) {
-    const std::string* text = raw(style, "color");
+    const auto text = raw(style, "color");
     if (text != nullptr) {
         const style::ColorParseResult parsed = style::parse_color(*text);
         if (parsed.ok) {
@@ -141,7 +141,7 @@ float border_width(const style::ComputedStyle& style, const char* width_property
 }
 
 bool is_rtl(const style::ComputedStyle& style) {
-    const std::string* direction = raw(style, "direction");
+    const auto direction = raw(style, "direction");
     return direction != nullptr && lower(trim(*direction)) == "rtl";
 }
 
@@ -269,7 +269,7 @@ static std::optional<float> parse_uniform_radius(const style::ComputedStyle& sty
         "border-bottom-left-radius"};
     float radii[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     for (int index = 0; index < 4; ++index) {
-        const std::string* text = raw(style, kRadiusProperties[index]);
+        const auto text = raw(style, kRadiusProperties[index]);
         if (text == nullptr) {
             continue;
         }
@@ -285,7 +285,7 @@ static std::optional<float> parse_uniform_radius(const style::ComputedStyle& sty
     return radii[0];
 }
 
-static bool declares_shadow(const std::string* value) {
+static bool declares_shadow(style::StyleValue value) {
     if (value == nullptr) {
         return false;
     }
@@ -296,7 +296,7 @@ static bool declares_shadow(const std::string* value) {
 static bool parse_clips_children(const style::ComputedStyle& style) {
     static constexpr const char* kOverflowProperties[2] = {"overflow-x", "overflow-y"};
     for (const char* property : kOverflowProperties) {
-        const std::string* text = raw(style, property);
+        const auto text = raw(style, property);
         if (text == nullptr) {
             continue;
         }
@@ -364,7 +364,7 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_filter = raw(source, "filter") != nullptr;
             parsed.has_backdrop_filter = raw(source, "backdrop-filter") != nullptr ||
                                          raw(source, "-webkit-backdrop-filter") != nullptr;
-            const std::string* collapse = raw(source, "border-collapse");
+            const auto collapse = raw(source, "border-collapse");
             parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
             return parsed;
         });
@@ -376,7 +376,7 @@ float font_size_value(const style::ComputedStyle& style) {
 }
 
 int font_weight_value(const style::ComputedStyle& style) {
-    const std::string* text = raw(style, "font-weight");
+    const auto text = raw(style, "font-weight");
     if (text == nullptr) {
         return 400;
     }
@@ -393,7 +393,7 @@ std::optional<style::BackdropFilter> backdrop_filter_value(const style::Computed
     }
     static constexpr const char* kProperties[2] = {"backdrop-filter", "-webkit-backdrop-filter"};
     for (const char* property : kProperties) {
-        const std::string* text = raw(style, property);
+        const auto text = raw(style, property);
         if (text == nullptr) {
             continue;
         }
@@ -412,7 +412,7 @@ std::optional<style::Filter> filter_value(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).has_filter) {
         return std::nullopt;
     }
-    const std::string* text = raw(style, "filter");
+    const auto text = raw(style, "filter");
     if (text == nullptr) {
         return std::nullopt;
     }

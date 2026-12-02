@@ -83,8 +83,8 @@ const ui::Node* find_page(const ui::Node& node) {
 std::string background_of(const cli::CanvasSceneSession& session, const ui::Node& node) {
     style::SceneStyleTree tree(node);
     const style::ComputedStyle computed = tree.compute(session.sheet(), node);
-    const std::string* value = computed.find("background-color");
-    return value != nullptr ? *value : std::string();
+    const auto value = computed.find("background-color");
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 // The context a preview resolves against equals the one the app host builds from the same fold, so

@@ -84,7 +84,7 @@ std::uint8_t source_bit(std::string_view word) noexcept {
 // The `direction` a node resolved to, as the `rtl` flag the arithmetic takes. An absent or
 // non-`rtl` value is left-to-right, matching the cascade's `direction: ltr` initial value.
 bool is_rtl(const ComputedStyle& style) noexcept {
-    const std::string* direction = style.find("direction");
+    const auto direction = style.find("direction");
     return direction != nullptr && *direction == "rtl";
 }
 

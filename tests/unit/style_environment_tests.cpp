@@ -38,8 +38,8 @@ ComputedStyle compute(const std::vector<std::pair<std::string, std::string>>& de
 }
 
 std::string value_of(const ComputedStyle& style, const char* property) {
-    const std::string* value = style.find(property);
-    return value != nullptr ? *value : std::string("<none>");
+    const auto value = style.find(property);
+    return value != nullptr ? std::string(*value) : std::string("<none>");
 }
 
 StandardEnvironmentInputs phone_inputs() {

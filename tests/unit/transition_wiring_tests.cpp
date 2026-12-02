@@ -63,9 +63,9 @@ bool near(float lhs, float rhs, float tolerance = 0.01f) {
 }
 
 float number(const ComputedStyle& style, const char* property, bool& found) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     found = value != nullptr;
-    return found ? std::stof(*value) : -1.0f;
+    return found ? std::stof(std::string(*value)) : -1.0f;
 }
 
 // A frame pipeline over a real cascade: a compiled stylesheet, a selector tree captured from the

@@ -91,8 +91,8 @@ std::string computed(const cli::PreparedScene& scene, const ui::Node& node,
     }
     style::SceneStyleTree tree(*scene.root);
     const style::ComputedStyle style = tree.compute(*scene.sheet, node);
-    const std::string* value = style.find(property);
-    return value != nullptr ? *value : std::string();
+    const auto value = style.find(property);
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 // Selector text repeated `depth` times around `inner`, e.g. `:where(:where(Button))`.

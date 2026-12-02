@@ -32,7 +32,7 @@ struct Segment {
 // CSS 17.6.2.1 style order, highest first: double, solid, dashed, dotted, ridge, outset, groove,
 // inset.
 int style_rank(const style::ComputedStyle& style, const char* property) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     constexpr std::array<std::string_view, 8> kOrder = {"inset",  "groove", "outset", "ridge",
                                                         "dotted", "dashed", "solid",  "double"};
     if (value == nullptr) {
@@ -109,7 +109,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
         {{box.x, box.y, widths.left, box.height}, widths.left, "border-left-style", false},
     }};
     for (std::size_t i = 0; i < edges.size(); ++i) {
-        const std::string* declared = style.find(edges[i].style_property);
+        const auto declared = style.find(edges[i].style_property);
         const bool hidden = declared != nullptr && *declared == "hidden";
         if (!hidden && (edges[i].width <= 0.0f || !colors[i] || colors[i]->a <= 0.0f ||
                         edges[i].rect.height <= 0.0f || edges[i].rect.width <= 0.0f)) {
@@ -131,7 +131,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
 }
 
 bool is_part(const style::ComputedStyle& style, std::string_view display) {
-    const std::string* value = style.find("display");
+    const auto value = style.find("display");
     return value != nullptr && *value == display;
 }
 
@@ -203,7 +203,7 @@ bool is_collapsed_table(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).border_collapse) {
         return false;
     }
-    const std::string* collapse = style.find("border-collapse");
+    const auto collapse = style.find("border-collapse");
     return collapse != nullptr && *collapse == "collapse" &&
            (is_part(style, "table") || is_part(style, "inline-table"));
 }
@@ -212,7 +212,7 @@ bool collapses_borders(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).border_collapse) {
         return false;
     }
-    const std::string* collapse = style.find("border-collapse");
+    const auto collapse = style.find("border-collapse");
     return is_collapsed_table(style) ||
            (collapse != nullptr && *collapse == "collapse" &&
             (is_part(style, "table-cell") || is_part(style, "table-row") ||

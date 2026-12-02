@@ -270,8 +270,8 @@ public:
 
     std::string color() {
         const ui::style::ComputedStyle style = host().styles().compute(root());
-        const std::string* const value = style.find("color");
-        return value == nullptr ? std::string{} : *value;
+        const auto value = style.find("color");
+        return value == nullptr ? std::string{} : std::string(*value);
     }
 };
 

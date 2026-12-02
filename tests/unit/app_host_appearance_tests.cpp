@@ -82,8 +82,8 @@ AppearancePreference measured(ColorSchemePreference scheme, bool reduced_motion)
 // `MediaContext` fields the queries are evaluated against.
 std::string resolved_background(AppHost& host, const Node& node) {
     const tessera::ui::style::ComputedStyle style = host.styles().compute(node);
-    const std::string* const background = style.find("background-color");
-    return background == nullptr ? std::string{} : *background;
+    const auto background = style.find("background-color");
+    return background == nullptr ? std::string{} : std::string(*background);
 }
 
 } // namespace

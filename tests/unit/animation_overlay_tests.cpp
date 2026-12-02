@@ -27,7 +27,7 @@ bool expect(bool condition, const char* message) {
 }
 
 bool has(const ComputedStyle& style, const std::string& property, const std::string& value) {
-    const std::string* found = style.find(property);
+    const auto found = style.find(property);
     return found != nullptr && *found == value;
 }
 

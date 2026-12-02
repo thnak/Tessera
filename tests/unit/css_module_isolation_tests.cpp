@@ -68,8 +68,8 @@ std::string padding_top(const style::CompiledStyleSheet& sheet, const Tree& tree
                         const Node& node) {
     style::SceneStyleTree styles(*tree.root);
     const style::ComputedStyle computed = styles.compute(sheet, node);
-    const std::string* value = computed.find("padding-top");
-    return value != nullptr ? *value : std::string();
+    const auto value = computed.find("padding-top");
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 // The three sheets in app order: the two components' sheets, then the global sheet.

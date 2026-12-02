@@ -439,7 +439,7 @@ bool container_type_and_name_select_the_container() {
     // Both containers are wide, so the name is the only thing that can pick one.
     Sizes sizes{&sidebar, ContainerSize{500.0, 100.0, false}};
     const ComputedStyle named = styles.tree().compute(sheet, target, lookup_size, &sizes);
-    const std::string* color = named.find("background-color");
+    const auto color = named.find("background-color");
     if (!expect(color != nullptr && *color == "red",
                 "container: the named ancestor supplies the size")) {
         return false;
@@ -449,7 +449,7 @@ bool container_type_and_name_select_the_container() {
     // selected the container rather than "the nearest one".
     Sizes narrow{&sidebar, ContainerSize{100.0, 100.0, false}};
     const ComputedStyle unmatched = styles.tree().compute(sheet, target, lookup_size, &narrow);
-    const std::string* unmatched_color = unmatched.find("background-color");
+    const auto unmatched_color = unmatched.find("background-color");
     return expect(unmatched_color == nullptr || *unmatched_color != "red",
                   "container: a narrow named container does not match");
 }

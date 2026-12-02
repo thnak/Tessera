@@ -329,10 +329,10 @@ export function Card(): Node {
     expect(defines_scoped, "the session's compiled sheet defines `.card_0b82a5`");
     ui::style::SceneStyleTree tree(*session.root());
     const ui::style::ComputedStyle style = tree.compute(session.sheet(), *card);
-    const std::string* padding = style.find("padding-top");
+    const auto padding = style.find("padding-top");
     expect(padding != nullptr && *padding == "11px",
            "the scoped module rule styles the node, got '" +
-               (padding != nullptr ? *padding : std::string("<none>")) + "' (class '" +
+               (padding != nullptr ? std::string(*padding) : std::string("<none>")) + "' (class '" +
                std::string(card->class_name()) + "')");
 }
 

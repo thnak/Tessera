@@ -171,13 +171,14 @@ public:
           context_(context) {}
 
     void push(const Node& node, const ComputedStyle& computed) {
-        const std::string* type = computed.find("container-type");
+        const auto type = computed.find("container-type");
         if (type == nullptr || (*type != "size" && *type != "inline-size")) {
             return;
         }
-        const std::string* name = computed.find("container-name");
-        containers_.push_back(Container{
-            &node, *type == "size", name != nullptr && *name != "none" ? *name : std::string{}});
+        const auto name = computed.find("container-name");
+        containers_.push_back(
+            Container{&node, *type == "size",
+                      name != nullptr && *name != "none" ? std::string(*name) : std::string{}});
     }
 
     bool find(const StyleNode&, std::string_view name, ContainerSize& out) const override {
@@ -346,13 +347,14 @@ void SceneStyleTree::set_container_source(ContainerSizeFn size, void* context) {
 
 void SceneStyleTree::append_container(std::vector<ContainerRef>& chain, const Node& node,
                                       const ComputedStyle& computed) {
-    const std::string* type = computed.find("container-type");
+    const auto type = computed.find("container-type");
     if (type == nullptr || (*type != "size" && *type != "inline-size")) {
         return;
     }
-    const std::string* name = computed.find("container-name");
-    chain.push_back(ContainerRef{&node, *type == "size",
-                                 name != nullptr && *name != "none" ? *name : std::string{}});
+    const auto name = computed.find("container-name");
+    chain.push_back(
+        ContainerRef{&node, *type == "size",
+                     name != nullptr && *name != "none" ? std::string(*name) : std::string{}});
 }
 
 std::size_t SceneStyleTree::slot_of(const Node& node) const {

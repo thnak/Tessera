@@ -190,7 +190,7 @@ bool substitution_inside_a_larger_value() {
     // the same syntax it always did.
     const ComputedStyle shadow =
         resolve(registry, "box-shadow", "0 0 4px light-dark(#000000, #ffffff)");
-    const std::string* shadow_value = shadow.find("box-shadow");
+    const auto shadow_value = shadow.find("box-shadow");
     good = expect(shadow_value != nullptr && shadow_value->find("light-dark") == std::string::npos,
                   "light-dark() is substituted inside box-shadow") &&
            good;
@@ -202,7 +202,7 @@ bool substitution_inside_a_larger_value() {
     // A colour property resolves to the colour itself.
     const ComputedStyle background =
         resolve(registry, "background-color", "color-mix(in srgb, red 50%, blue)");
-    const std::string* background_value = background.find("background-color");
+    const auto background_value = background.find("background-color");
     good = expect(background_value != nullptr &&
                       background_value->find("color-mix") == std::string::npos,
                   "color-mix() is substituted in background-color") &&
@@ -210,7 +210,7 @@ bool substitution_inside_a_larger_value() {
 
     // A malformed call drops the declaration, so the initial value applies.
     const ComputedStyle broken = resolve(registry, "background-color", "light-dark(red)");
-    const std::string* broken_value = broken.find("background-color");
+    const auto broken_value = broken.find("background-color");
     good = expect(broken_value != nullptr && *broken_value == "transparent",
                   "a malformed call falls back to the initial value") &&
            good;
@@ -232,7 +232,7 @@ bool color_scheme_selects_the_branch() {
     background.source_order = 1;
     table.add(std::move(background));
     const ComputedStyle dark = registry.compute_with_initial(nullptr, table);
-    const std::string* value = dark.find("background-color");
+    const auto value = dark.find("background-color");
     bool good = expect(value != nullptr && value->find("rgb(0, 0, 0)") != std::string::npos,
                        "color-scheme: dark selects the dark branch");
 
@@ -243,14 +243,14 @@ bool color_scheme_selects_the_branch() {
     child_background.value = "light-dark(#ffffff, #000000)";
     child_table.add(std::move(child_background));
     const ComputedStyle child = registry.compute_with_initial(&dark, child_table);
-    const std::string* child_value = child.find("background-color");
+    const auto child_value = child.find("background-color");
     good = expect(child_value != nullptr && child_value->find("rgb(0, 0, 0)") != std::string::npos,
                   "color-scheme is inherited") &&
            good;
 
     // `normal` (the initial value) leaves the light branch, which is the documented default.
     const ComputedStyle normal = resolve(registry, "background-color", "light-dark(#ffffff, #000)");
-    const std::string* normal_value = normal.find("background-color");
+    const auto normal_value = normal.find("background-color");
     good = expect(normal_value != nullptr &&
                       normal_value->find("rgb(255, 255, 255)") != std::string::npos,
                   "color-scheme: normal resolves light") &&
