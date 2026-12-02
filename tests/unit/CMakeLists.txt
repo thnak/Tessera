@@ -1641,6 +1641,12 @@ target_link_libraries(style_delta_tests PRIVATE tessera_style)
 
 add_test(NAME style_delta COMMAND style_delta_tests)
 
+# The custom properties of a style are one block shared with every descendant that declares none.
+add_executable(style_custom_block_tests
+    style_custom_block_tests.cpp)
+target_link_libraries(style_custom_block_tests PRIVATE tessera_style)
+add_test(NAME style_custom_block COMMAND style_custom_block_tests)
+
 add_executable(compiled_stylesheet_tests
     compiled_stylesheet_tests.cpp)
 
@@ -2520,7 +2526,7 @@ add_test(NAME frame_pipeline COMMAND frame_pipeline_tests)
 add_executable(frame_node_lookup_tests
     frame_node_lookup_tests.cpp)
 
-target_include_directories(frame_node_lookup_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/ui/frame)
+target_include_directories(frame_node_lookup_tests PRIVATE ${PROJECT_SOURCE_DIR}/src/ui/frame)
 target_link_libraries(frame_node_lookup_tests PRIVATE tessera_frame tessera_runtime)
 
 add_test(NAME frame_node_lookup COMMAND frame_node_lookup_tests)

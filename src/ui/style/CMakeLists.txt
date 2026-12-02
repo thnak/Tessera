@@ -12,6 +12,7 @@ add_library(tessera_style STATIC
     backdrop_filter.cpp
     filter_value.cpp
     cascade.cpp
+    computed_style.cpp
     style_interner.cpp
     matched_style_memo.cpp
     inherited_property.cpp

@@ -10,6 +10,19 @@
 
 namespace tessera::ui::style {
 
+// Same custom properties: the very block, or equal contents (an empty block is no block).
+bool StyleInterner::same_custom(const ComputedStyle::Storage& left,
+                                const ComputedStyle::Storage& right) {
+    if (left.custom == right.custom) {
+        return true;
+    }
+    static const ComputedStyle::Entries kNone;
+    const auto entries_of = [](const ComputedStyle::Storage& storage) -> const auto& {
+        return storage.custom != nullptr ? storage.custom->entries : kNone;
+    };
+    return entries_of(left) == entries_of(right);
+}
+
 std::uint64_t StyleInterner::hash_of(const ComputedStyle& style) {
     const ComputedStyle::Storage& storage = *style.properties_;
     std::uint64_t hash = reinterpret_cast<std::uintptr_t>(storage.defaults.get());
@@ -18,6 +31,23 @@ std::uint64_t StyleInterner::hash_of(const ComputedStyle& style) {
         hash = (hash ^ hasher(name)) * 0x9E3779B97F4A7C15ULL;
         hash = (hash ^ hasher(value)) * 0xBF58476D1CE4E5B9ULL;
         hash ^= hash >> 29;
+    }
+    // The custom block is hashed once and the result kept with the block: a hundred-entry theme
+    // shared by every node is not re-read for each of them.
+    if (const ComputedStyle::CustomBlock* block = storage.custom.get();
+        block != nullptr && !block->entries.empty()) {
+        std::uint64_t block_hash = block->hash.load(std::memory_order_relaxed);
+        if (block_hash == 0) {
+            block_hash = 0x94D049BB133111EBULL;
+            for (const auto& [name, value] : block->entries) {
+                block_hash = (block_hash ^ hasher(name)) * 0x9E3779B97F4A7C15ULL;
+                block_hash = (block_hash ^ hasher(value)) * 0xBF58476D1CE4E5B9ULL;
+                block_hash ^= block_hash >> 29;
+            }
+            block_hash |= 1; // zero means "not computed"
+            block->hash.store(block_hash, std::memory_order_relaxed);
+        }
+        hash = (hash ^ block_hash) * 0x9E3779B97F4A7C15ULL;
     }
     return hash;
 }
@@ -41,7 +71,7 @@ ComputedStyle StyleInterner::intern(ComputedStyle style) {
         // Holding `held` makes its count at least two, so its owner clones before any mutation:
         // the comparison cannot race with an in-place write.
         if (held->defaults == style.properties_->defaults &&
-            held->entries == style.properties_->entries) {
+            held->entries == style.properties_->entries && same_custom(*held, *style.properties_)) {
             style.properties_ = held;
             return style;
         }

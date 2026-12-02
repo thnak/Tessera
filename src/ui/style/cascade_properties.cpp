@@ -8,7 +8,7 @@
 // delta merged with those defaults, sorted by name. Materializing that would put the ~100-entry
 // table back on every read, so `properties()` returns this view instead: a two-range merge that
 // allocates nothing and yields views into the delta and the defaults table, both of which outlive
-// it.
+// it. The custom block (`--x`) is walked first: its names sort before every other name.
 
 #include "tessera/ui/style/cascade.hpp"
 
@@ -24,12 +24,17 @@ ComputedStyle::Properties::const_iterator& ComputedStyle::Properties::const_iter
 }
 
 void ComputedStyle::Properties::const_iterator::advance() {
-    const std::size_t delta_size = delta_ != nullptr ? delta_->size() : 0;
+    const std::size_t custom_size = custom_ != nullptr ? custom_->size() : 0;
+    const std::size_t delta_size = custom_size + (delta_ != nullptr ? delta_->size() : 0);
+    // One sequence: the custom block, then the ordinary delta (custom names sort first).
+    const auto delta_at = [&](std::size_t index) -> const Entries::value_type& {
+        return index < custom_size ? (*custom_)[index] : (*delta_)[index - custom_size];
+    };
     const std::size_t default_size =
         defaults_ != nullptr ? static_cast<std::size_t>(defaults_->size()) : 0;
     while (di_ < delta_size || si_ < default_size) {
         const std::string_view delta_name =
-            di_ < delta_size ? std::string_view((*delta_)[di_].first) : std::string_view{};
+            di_ < delta_size ? std::string_view(delta_at(di_).first) : std::string_view{};
         // A default with no initial value is absent until declared, so it is not part of the
         // effective style; skip it without materialising anything.
         while (si_ < default_size && defaults_->initial_of(si_) == nullptr) {
@@ -38,14 +43,14 @@ void ComputedStyle::Properties::const_iterator::advance() {
         const std::string_view default_name =
             si_ < default_size ? defaults_->name_of(si_) : std::string_view{};
         if (di_ < delta_size && (si_ >= default_size || delta_name < default_name)) {
-            current_ = Entry{delta_name, (*delta_)[di_].second};
+            current_ = Entry{delta_name, delta_at(di_).second};
             ++di_;
         } else if (si_ < default_size && (di_ >= delta_size || default_name < delta_name)) {
             current_ = Entry{default_name, *defaults_->initial_of(si_)};
             ++si_;
         } else {
             // The delta wins on a name it holds; the default is the same property.
-            current_ = Entry{delta_name, (*delta_)[di_].second};
+            current_ = Entry{delta_name, delta_at(di_).second};
             ++di_;
             ++si_;
         }
