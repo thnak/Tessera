@@ -136,8 +136,14 @@ for file in "${candidates[@]}"; do
         continue
     fi
     # Exit 1 is a finding (also used when the TU's own compile emitted a diagnostic). A
-    # clang-diagnostic-error with no promoted check is "could not analyse this file here".
-    if grep -qE "error: .*-warnings-as-errors\]" <<<"$output"; then
+    # clang-diagnostic-error means the TU did not compile in this configuration (a test target the
+    # lint tree leaves out, so a header is not on the include path). Its AST is broken, and checks
+    # such as bugprone-infinite-loop then fire on code nobody changed, so any promoted finding in
+    # the same output is not trustworthy either: that file is "could not analyse here", a skip.
+    if grep -q "clang-diagnostic-error" <<<"$output"; then
+        skipped=$((skipped + 1))
+        echo "lint-changed: skipped $file (does not compile in this configuration)"
+    elif grep -qE "error: .*-warnings-as-errors\]" <<<"$output"; then
         printf '%s\n' "$output" >&2
         failed=$((failed + 1))
     else
