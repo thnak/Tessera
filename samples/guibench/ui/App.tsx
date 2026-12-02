@@ -68,7 +68,9 @@ export function App() {
             value={info.search}
             onChange={onSearch}
           />
-          {info.search === "" && <Text className="search-placeholder">Search customers</Text>}
+          <Text className={`search-placeholder ${info.search === "" ? "shown" : "hidden"}`}>
+            Search customers
+          </Text>
           <View className="live">
             <Switch
               label="Live updates"
@@ -77,26 +79,24 @@ export function App() {
               onToggle={() => svc.toggle_live()}
             />
           </View>
-          {info.live && <View className="spinner"></View>}
+          <View className={`spinner ${info.live ? "shown" : "hidden"}`}></View>
           <View className="export">
             <Button label="Export" variant="primary" onPress={() => svc.toggle_menu()}>
               <Text>Export</Text>
             </Button>
           </View>
           <View className="top-avatar"><Text className="top-initials">AL</Text></View>
-          {info.menu && (
-            <View className="menu" role="menu">
-              <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
-                <Text className="menu-text">Export CSV</Text>
-              </View>
-              <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
-                <Text className="menu-text">Export PDF</Text>
-              </View>
-              <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
-                <Text className="menu-text">Print</Text>
-              </View>
+          <View className={`menu ${info.menu ? "menu-open" : "menu-shut"}`} role="menu">
+            <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
+              <Text className="menu-text">Export CSV</Text>
             </View>
-          )}
+            <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
+              <Text className="menu-text">Export PDF</Text>
+            </View>
+            <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
+              <Text className="menu-text">Print</Text>
+            </View>
+          </View>
         </View>
         <Scroll className="content">
           {info.page === 0 && (
