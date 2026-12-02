@@ -61,8 +61,17 @@
   opacity: 0.92;
 }
 
+.tchip-off:active {
+  background-color: var(--surface-pressed);
+}
+
+.tchip-on:active {
+  background-color: var(--accent-pressed);
+  border-color: var(--accent-pressed);
+}
+
 .tchip:active {
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .tchip-main:focus-visible,

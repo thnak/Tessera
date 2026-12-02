@@ -233,8 +233,29 @@ void test_clicking_rows() {
     testing::expect(app.click_row(0, true), "click on the row lead");
     testing::expect(app.service().checked().size() == 1 && app.path() == "/notebook/0",
                     "clicking the lead checks the row and opens nothing");
-    testing::expect(has_text(app.root(), "[x]") && has_text(app.root(), "[ ]"),
+    testing::expect(has_text(app.root(), "[x]") && has_text(app.root(), "[\xC2\xA0]"),
                     "a checked row shows its box, the others an empty one");
+}
+
+// A click on a row must keep working while a note is open: the list stays on screen next to the
+// editor, and a user moves between notes and ticks boxes without pressing Back first.
+void test_rows_react_while_a_note_is_open() {
+    NotesApp app;
+    app.build();
+    seed_into(app, 14);
+    app.go("/notebook/0");
+    const int second_id = app.service().rows().get()[1].id;
+    const int fourth_id = app.service().rows().get()[3].id;
+    testing::expect(app.click_row(1), "the rows are on screen");
+    testing::expect(app.path() == "/notebook/0/note/" + std::to_string(second_id),
+                    "the first click opens a note: " + app.path());
+    testing::expect(app.click_row(3), "another row is clickable while a note is open");
+    testing::expect(app.path() == "/notebook/0/note/" + std::to_string(fourth_id) &&
+                        app.service().current().get().id == fourth_id,
+                    "a second click opens that note instead: " + app.path());
+    testing::expect(app.click_row(0, true), "a row lead is clickable while a note is open");
+    testing::expect(app.service().checked().size() == 1,
+                    "the lead checks the row while a note is open");
 }
 
 void test_multi_select_and_bulk_actions() {
@@ -448,6 +469,7 @@ int main() {
     test_markdown_preview_tab();
     test_list_rows_cursor_and_open();
     test_clicking_rows();
+    test_rows_react_while_a_note_is_open();
     test_multi_select_and_bulk_actions();
     test_notebooks_and_nesting();
     test_search_with_highlights();

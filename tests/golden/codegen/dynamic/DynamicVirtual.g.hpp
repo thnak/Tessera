@@ -24,6 +24,7 @@
 #include <utility>
 #include <charconv>
 #include "tessera/ui/virtual/scroll_anchor.hpp"
+#include "tessera/ui/virtual/inline_px.hpp"
 #include <type_traits>
 
 namespace dvirt {
@@ -180,8 +181,12 @@ namespace dvirt {
       bool virtual_sync_stale_ = true;
       float virtual_3_sync_scroll_ = -1.0f;
       float virtual_3_sync_viewport_ = -1.0f;
+      float virtual_3_lead_ = 0.0f;
+      tessera::ui::virtualization::InlinePx virtual_3_gap_px_;
       float virtual_6_sync_scroll_ = -1.0f;
       float virtual_6_sync_viewport_ = -1.0f;
+      float virtual_6_lead_ = 0.0f;
+      tessera::ui::virtualization::InlinePx virtual_6_gap_px_;
     public:
       std::unique_ptr<tessera::ui::Node> build_item_4(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, DynamicVirtual_detail::Item_4& tessera_out);
       void apply_item_4(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index);
@@ -565,6 +570,17 @@ namespace dvirt {
       const tessera::ui::virtualization::ItemGeometry::Range tessera_range =
           virtual_3_geometry_.visible_range(tessera_window_start, tessera_window_extent);
       apply_virtual_3(tessera_range.first, tessera_range.last);
+      if (virtual_3_ != nullptr) {
+        virtual_3_lead_ = virtual_3_geometry_.item_offset(virtual_3_first_);
+        const float tessera_window_end = virtual_3_geometry_.item_offset(virtual_3_first_ + virtual_3_count_);
+        const float tessera_content = tessera_window_end > virtual_3_lead_ ? tessera_window_end - virtual_3_lead_ - virtual_3_geometry_.gap() : 0.0f;
+        const bool tessera_h = virtual_3_horizontal_;
+        virtual_3_->set_scrollable_x(tessera_h);
+        virtual_3_->set_scrollable_y(!tessera_h);
+        virtual_3_->set_content_size(tessera_h ? tessera_content : virtual_3_->bounds().width,
+            tessera_h ? virtual_3_->bounds().height : tessera_content);
+        virtual_3_gap_px_.apply(*virtual_3_, "gap", virtual_3_geometry_.gap());
+      }
       return true;
     }
     template <class Self>
@@ -857,7 +873,7 @@ namespace dvirt {
       bool tessera_changed = false;
       if (virtual_3_ != nullptr) {
         const bool tessera_h = virtual_3_horizontal_;
-        float tessera_scroll = tessera_h ? virtual_3_->scroll_x() : virtual_3_->scroll_y();
+        float tessera_scroll = (tessera_h ? virtual_3_->scroll_x() : virtual_3_->scroll_y()) + virtual_3_lead_;
         const float tessera_viewport =
             tessera_h ? virtual_3_->bounds().width : virtual_3_->bounds().height;
         if (virtual_sync_stale_ || tessera_scroll != virtual_3_sync_scroll_ || tessera_viewport != virtual_3_sync_viewport_) {
@@ -866,12 +882,12 @@ namespace dvirt {
           const std::uint64_t tessera_order = virtual_3_order_hash_;
           const float tessera_before = tessera_scroll;
           (void)scroll_virtual_3(tessera_scroll, tessera_viewport);
-          if (tessera_scroll != tessera_before) {
-            // A re-anchor moved the offset: write it back so the scroll container agrees.
-            virtual_3_->set_scroll_offset(tessera_h ? tessera_scroll : virtual_3_->scroll_x(),
-                tessera_h ? virtual_3_->scroll_y() : tessera_scroll);
-          }
-          virtual_3_sync_scroll_ = tessera_h ? virtual_3_->scroll_x() : virtual_3_->scroll_y();
+          // The window moved (or a re-anchor moved the offset): the container's own offset is
+          // relative to the window, so write the list offset back minus the window's start.
+          (void)tessera_before;
+          virtual_3_->set_scroll_offset(tessera_h ? tessera_scroll - virtual_3_lead_ : virtual_3_->scroll_x(),
+              tessera_h ? virtual_3_->scroll_y() : tessera_scroll - virtual_3_lead_);
+          virtual_3_sync_scroll_ = (tessera_h ? virtual_3_->scroll_x() : virtual_3_->scroll_y()) + virtual_3_lead_;
           virtual_3_sync_viewport_ = tessera_viewport;
           tessera_changed = tessera_changed || tessera_first != virtual_3_first_ || tessera_count != virtual_3_count_ ||
               tessera_order != virtual_3_order_hash_;
@@ -879,7 +895,7 @@ namespace dvirt {
       }
       if (virtual_6_ != nullptr) {
         const bool tessera_h = virtual_6_horizontal_;
-        float tessera_scroll = tessera_h ? virtual_6_->scroll_x() : virtual_6_->scroll_y();
+        float tessera_scroll = (tessera_h ? virtual_6_->scroll_x() : virtual_6_->scroll_y()) + virtual_6_lead_;
         const float tessera_viewport =
             tessera_h ? virtual_6_->bounds().width : virtual_6_->bounds().height;
         if (virtual_sync_stale_ || tessera_scroll != virtual_6_sync_scroll_ || tessera_viewport != virtual_6_sync_viewport_) {
@@ -888,12 +904,12 @@ namespace dvirt {
           const std::uint64_t tessera_order = virtual_6_order_hash_;
           const float tessera_before = tessera_scroll;
           (void)scroll_virtual_6(tessera_scroll, tessera_viewport);
-          if (tessera_scroll != tessera_before) {
-            // A re-anchor moved the offset: write it back so the scroll container agrees.
-            virtual_6_->set_scroll_offset(tessera_h ? tessera_scroll : virtual_6_->scroll_x(),
-                tessera_h ? virtual_6_->scroll_y() : tessera_scroll);
-          }
-          virtual_6_sync_scroll_ = tessera_h ? virtual_6_->scroll_x() : virtual_6_->scroll_y();
+          // The window moved (or a re-anchor moved the offset): the container's own offset is
+          // relative to the window, so write the list offset back minus the window's start.
+          (void)tessera_before;
+          virtual_6_->set_scroll_offset(tessera_h ? tessera_scroll - virtual_6_lead_ : virtual_6_->scroll_x(),
+              tessera_h ? virtual_6_->scroll_y() : tessera_scroll - virtual_6_lead_);
+          virtual_6_sync_scroll_ = (tessera_h ? virtual_6_->scroll_x() : virtual_6_->scroll_y()) + virtual_6_lead_;
           virtual_6_sync_viewport_ = tessera_viewport;
           tessera_changed = tessera_changed || tessera_first != virtual_6_first_ || tessera_count != virtual_6_count_ ||
               tessera_order != virtual_6_order_hash_;

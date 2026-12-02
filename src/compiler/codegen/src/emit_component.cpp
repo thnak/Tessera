@@ -170,6 +170,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     if (plan.has_virtual) {
         writer.line("#include \"tessera/ui/virtual/scroll_anchor.hpp\"");
+        writer.line("#include \"tessera/ui/virtual/inline_px.hpp\"");
     }
     writer.line("");
     writer.open("namespace " + ns);

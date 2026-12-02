@@ -58,14 +58,16 @@ export function Sidebar() {
         </Button>
       </View>
       {info.can_delete_notebook && (
-        <Button
-          label={t("side.delete")}
-          size="sm"
-          variant="ghost"
-          onPress={() => notes.ask("delete_notebook")}
-        >
-          <Text>{t("side.delete")}</Text>
-        </Button>
+        <View className="side-delete">
+          <Button
+            label={t("side.delete")}
+            size="sm"
+            variant="ghost"
+            onPress={() => notes.ask("delete_notebook")}
+          >
+            <Text>{t("side.delete")}</Text>
+          </Button>
+        </View>
       )}
       <NavLink to="/trash" className="side-link">{t("side.trash")}</NavLink>
       <Text className="side-title">{t("side.tags")}</Text>

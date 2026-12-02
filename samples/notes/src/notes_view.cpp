@@ -76,9 +76,9 @@ std::string keep_edge_blanks(std::string text, bool leading) {
 Row NotesService::make_row(const Entry& entry, int index) const {
     Row row = title_row(entry);
     row.mark = index == cursor_ ? kCursor : "";
-    if (!checked_.empty()) {
-        row.check = checked_.contains(entry.id) ? "[x]" : "[ ]";
-    }
+    // Always shown, with a no-break blank (a plain one at the edge of a word is dropped by text
+    // layout): a box that only appeared once something was checked moved every row's text.
+    row.check = checked_.contains(entry.id) ? "[x]" : "[\xC2\xA0]";
     row.pin = entry.pinned ? "*" : "";
     row.snippet = snippet(entry.body, kSnippet);
     row.tags.clear();

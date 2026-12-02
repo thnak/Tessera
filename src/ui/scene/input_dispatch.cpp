@@ -1,30 +1,14 @@
 // SPDX-License-Identifier: MIT
 
-#include "hover_dispatch.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/style/pseudo_state.hpp"
 #include "text_input_dispatch.hpp"
 #include "volume_dispatch.hpp"
 #include "wheel_dispatch.hpp"
 
 namespace tessera::ui {
 namespace {
-
-// Pre-order lookup used to resolve captured/hovered/active targets by id, so a node removed from
-// the scene can never be dereferenced through a stale raw pointer.
-Node* find_node_in(Node& node, NodeId id) {
-    if (node.id() == id) {
-        return &node;
-    }
-    for (const auto& child : node.children()) {
-        if (Node* found = find_node_in(*child, id)) {
-            return found;
-        }
-    }
-    return nullptr;
-}
 
 bool key_event_type(InputEventType input, EventType& output) {
     switch (input) {
@@ -329,169 +313,6 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     remove_capture(input.pointer_id);
     promote_primary_after(input.pointer_id);
     return dispatched;
-}
-
-bool InputRouter::set_pointer_capture(Node* node, std::uint32_t pointer_id) {
-    if (node == nullptr) {
-        return false;
-    }
-    for (std::size_t i = 0; i < capture_count_; ++i) {
-        if (captures_[i].pointer_id == pointer_id) {
-            captures_[i].node = node;
-            captures_[i].node_id = node->id();
-            return true;
-        }
-    }
-    if (capture_count_ == kMaxPointerCaptures) {
-        return false;
-    }
-    captures_[capture_count_++] = CaptureEntry{pointer_id, node->id(), node};
-    return true;
-}
-
-void InputRouter::release_pointer_capture(std::uint32_t pointer_id) {
-    remove_capture(pointer_id);
-}
-
-Node* InputRouter::captured(std::uint32_t pointer_id) const {
-    for (std::size_t i = 0; i < capture_count_; ++i) {
-        if (captures_[i].pointer_id == pointer_id) {
-            return resolve(captures_[i]);
-        }
-    }
-    return nullptr;
-}
-
-Node* InputRouter::resolve(const CaptureEntry& entry) const {
-    if (entry.node == nullptr) {
-        return nullptr;
-    }
-    // Before the router has seen a scene root there is nothing to resolve against; the caller owns
-    // the node's lifetime in that window.
-    if (root_ == nullptr) {
-        return entry.node;
-    }
-    Node* found = find_node_in(*root_, entry.node_id);
-    // A different node means the id was reused; treat the stored pointer as stale rather than
-    // risking a dereference of the old node.
-    return found == entry.node ? found : nullptr;
-}
-
-Node* InputRouter::take_capture_target(std::uint32_t pointer_id) {
-    for (std::size_t i = 0; i < capture_count_; ++i) {
-        if (captures_[i].pointer_id != pointer_id) {
-            continue;
-        }
-        Node* target = resolve(captures_[i]);
-        if (target == nullptr) {
-            remove_capture(pointer_id);
-        }
-        return target;
-    }
-    return nullptr;
-}
-
-void InputRouter::remove_capture(std::uint32_t pointer_id) {
-    for (std::size_t i = 0; i < capture_count_; ++i) {
-        if (captures_[i].pointer_id != pointer_id) {
-            continue;
-        }
-        for (std::size_t j = i + 1; j < capture_count_; ++j) {
-            captures_[j - 1] = captures_[j];
-        }
-        --capture_count_;
-        captures_[capture_count_] = CaptureEntry{};
-        return;
-    }
-}
-
-void InputRouter::clear_captures() {
-    captures_ = {};
-    capture_count_ = 0;
-}
-
-void InputRouter::promote_primary_after(std::uint32_t pointer_id) {
-    if (pointer_id != primary_pointer_id_) {
-        return;
-    }
-    // Insertion order keeps the hand-off deterministic; pointer 0 is the default mouse id used
-    // before any press.
-    primary_pointer_id_ = capture_count_ > 0 ? captures_[0].pointer_id : 0;
-}
-
-void InputRouter::set_hover(Node* target, const InputEvent& input) {
-    if (target == hovered_ && (target == nullptr || target->id() == hovered_id_)) {
-        return;
-    }
-    // Resolve the previous target before clearing so a removed node is never dereferenced; only a
-    // still-attached node is cleared and receives out/leave.
-    Node* previous = nullptr;
-    if (hovered_ != nullptr && root_ != nullptr) {
-        Node* const found = find_node_in(*root_, hovered_id_);
-        if (found == hovered_) {
-            previous = hovered_;
-        }
-    }
-    hovered_ = target;
-    hovered_id_ = target != nullptr ? target->id() : 0;
-    if (previous != nullptr) {
-        previous->set_pseudo_state(style::PseudoState::Hover, false);
-    }
-    if (target != nullptr) {
-        target->set_pseudo_state(style::PseudoState::Hover, true);
-    }
-    dispatch_hover_transition(previous, target, input);
-}
-
-void InputRouter::clear_hover(bool emit_events, const InputEvent& input) {
-    if (hovered_ == nullptr) {
-        return;
-    }
-    Node* previous = nullptr;
-    if (root_ != nullptr) {
-        Node* const found = find_node_in(*root_, hovered_id_);
-        if (found == hovered_) {
-            previous = hovered_;
-        }
-    }
-    hovered_ = nullptr;
-    hovered_id_ = 0;
-    if (previous != nullptr) {
-        previous->set_pseudo_state(style::PseudoState::Hover, false);
-        if (emit_events) {
-            dispatch_hover_transition(previous, nullptr, input);
-        }
-    }
-}
-
-void InputRouter::set_active(Node* target) {
-    if (target == active_ && (target == nullptr || target->id() == active_id_)) {
-        return;
-    }
-    clear_active();
-    if (target == nullptr) {
-        return;
-    }
-    active_ = target;
-    active_id_ = target->id();
-    // `:active` matches the pressed element and its ancestors (Selectors 4), so a Button whose
-    // label is under the pointer is `:active` as well.
-    for (Node* node = target; node != nullptr; node = node->parent()) {
-        node->set_pseudo_state(style::PseudoState::Active, true);
-    }
-}
-
-void InputRouter::clear_active() {
-    if (active_ != nullptr) {
-        Node* live = root_ != nullptr ? find_node_in(*root_, active_id_) : nullptr;
-        if (live == active_) {
-            for (Node* node = live; node != nullptr; node = node->parent()) {
-                node->set_pseudo_state(style::PseudoState::Active, false);
-            }
-        }
-    }
-    active_ = nullptr;
-    active_id_ = 0;
 }
 
 void InputRouter::reset() {

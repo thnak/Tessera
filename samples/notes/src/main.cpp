@@ -12,13 +12,15 @@
 //                                      library with N demo notes (14 by default) and keeps them off
 //                                      disk
 //   notes --capture out.png [--route PATH | --open ID] [--theme dark] [--lang vi] [--scale s|m|l]
-//         [--seed [N]] [--query TEXT] [--tag NAME] [--check K] [--width W --height H]
+//         [--frame-target off|hybrid|always] [--seed [N]] [--query TEXT] [--tag NAME] [--check K]
+//         [--width W --height H]
 //                                      one windowless frame of a screen (the golden lane)
 //   Run from the project root: the library sheets, the theme asset and locales/ are read from
 //   there.
 
 #include "App.hpp"
 #include "app_root.hpp"
+#include "bench_script.hpp"
 #include "persistence.hpp"
 #include "seed.hpp"
 
@@ -123,11 +125,18 @@ int main(int argc, char** argv) {
     std::string lang = "en";
     std::string scale = "m";
     std::string data_dir = "notes-data";
+    std::string frame_target = "off";
+    int draw_cache_mb = -1; // -1 keeps the runtime default (drawListCacheBudgetMb)
+    std::string script;
+    bool show = false;
+    int script_frames = 120;
     std::string query;
     std::string tag;
     int frames = 0;
     int seed = 0;
     int check = 0;
+    int check_row = -1;
+    std::string shot_path = "check-shot.png";
     int width = 900;
     int height = 620;
     int open_id = -1;
@@ -162,6 +171,20 @@ int main(int argc, char** argv) {
             width = std::atoi(argv[++index]);
         } else if (arg == "--height" && value) {
             height = std::atoi(argv[++index]);
+        } else if (arg == "--script" && value) {
+            script = argv[++index];
+        } else if (arg == "--show") {
+            show = true;
+        } else if (arg == "--script-frames" && value) {
+            script_frames = std::atoi(argv[++index]);
+        } else if (arg == "--shot" && value) {
+            shot_path = argv[++index];
+        } else if (arg == "--check-row" && value) {
+            check_row = std::atoi(argv[++index]);
+        } else if (arg == "--draw-cache-mb" && value) {
+            draw_cache_mb = std::atoi(argv[++index]);
+        } else if (arg == "--frame-target" && value) {
+            frame_target = argv[++index];
         } else if (arg == "--seed") {
             // An optional count: `--seed` alone is a small realistic library, `--seed 5000` a big
             // one.
@@ -172,7 +195,8 @@ int main(int argc, char** argv) {
             std::cerr << "usage: notes [--capture out.png] [--route PATH] [--theme light|dark] "
                          "[--lang en|vi] [--scale s|m|l] [--seed [N]] [--open ID] [--query TEXT] "
                          "[--tag NAME] [--check K] [--width W] [--height H] [--frames N] "
-                         "[--data-dir DIR] [--font PATH]\n";
+                         "[--data-dir DIR] [--font PATH] [--frame-target off|hybrid|always] "
+                         "[--script SCENE] [--script-frames N] [--show] [--check-row K]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -208,6 +232,19 @@ int main(int argc, char** argv) {
     options.width = static_cast<std::uint32_t>(width);
     options.height = static_cast<std::uint32_t>(height);
     options.font_path = font;
+    // A script redraws as fast as it can, which flickers; it runs in a hidden window unless --show.
+    options.visible = script.empty() || show;
+    if (draw_cache_mb >= 0) {
+        options.runtime.draw_list_cache_budget_mb = static_cast<std::uint32_t>(draw_cache_mb);
+    }
+    if (frame_target == "hybrid") {
+        options.runtime.frame_target = tessera::FrameTargetMode::Hybrid;
+    } else if (frame_target == "always") {
+        options.runtime.frame_target = tessera::FrameTargetMode::Always;
+    } else if (frame_target != "off") {
+        std::cerr << "notes: --frame-target takes off, hybrid or always\n";
+        return 2;
+    }
 
     // The state both modes start in: the (seeded) library, the language and theme, the route and
     // whatever filter the flags ask for. Without the initial route the Outlet is empty and the
@@ -265,7 +302,15 @@ int main(int argc, char** argv) {
         shot.configure_host = [&theme](tessera::app::AppHost& host) {
             configure_theme(host, theme);
         };
-        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot);
+        // --check-row K: check row K after the first frame, as a click on its check box does, so
+        // the capture shows the re-render that follows a change (the static --check does not).
+        const auto frame = tessera::app::capture_frame(root, sheet_for_window(), shot, [&] {
+            const auto& ids = app_root.notes().visible_ids();
+            if (check_row >= 0 && static_cast<std::size_t>(check_row) < ids.size()) {
+                app_root.notes().check_id(ids[static_cast<std::size_t>(check_row)]);
+                (void)scheduler.flush();
+            }
+        });
         if (!frame) {
             std::cout << "notes: skipped (Vulkan device unavailable)\n";
             return 0;
@@ -358,8 +403,26 @@ int main(int argc, char** argv) {
     } binding{&app};
     tessera::ui::attach_behaviors_of(app, host.input_router());
     host.set_input_hook(&Binding::on_input, &binding);
+    if (!script.empty()) {
+        notes::BenchScriptOptions bench;
+        bench.scene = script;
+        bench.frames = static_cast<std::uint32_t>(std::max(1, script_frames));
+        bench.mode_label = frame_target;
+        bench.shot_path = shot_path;
+        const int code = notes::run_bench_script(host, root, app_root, scheduler, bench);
+        host.set_input_hook(nullptr);
+        tessera::ui::detach_behaviors_of(app);
+        executor.shutdown();
+        return code;
+    }
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(frames));
     std::cout << "notes: frames=" << stats.frames << " presented=" << stats.presented << "\n";
+    std::cout << "notes: frame_target=" << frame_target << " frames=" << stats.frame_target_frames
+              << " partial=" << stats.frame_target_partial_frames
+              << " damage_copies=" << stats.frame_target_damage_copies
+              << " fallbacks=" << stats.frame_target_fallbacks
+              << " retention=" << static_cast<int>(stats.frame_target_retention)
+              << " gpu_ms=" << stats.last_gpu_frame_time_ms << "\n";
     host.set_input_hook(nullptr);
     tessera::ui::detach_behaviors_of(app);
     executor.shutdown();

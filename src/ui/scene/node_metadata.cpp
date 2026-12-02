@@ -319,6 +319,23 @@ const std::optional<PaintData>& NodeMetadata::paint_data() const {
     return paint_data_ ? *paint_data_ : kNone;
 }
 
+namespace {
+
+// A text payload that goes from empty to non-empty (or back) changes what layout measures: an empty
+// text leaf is an ordinary box with no content size, and gets its measured size only once it has
+// text. Without a re-layout it stays 0x0 and its new text never paints (a list row's check box
+// that starts blank). Any other text change keeps the paint-only contract: the box was already
+// measured, and the glyphs are laid out at paint time (D9).
+bool crosses_empty_text(const std::optional<PaintData>& before,
+                        const std::optional<PaintData>& after) {
+    if (!before || !after || before->kind != PaintKind::Text || after->kind != PaintKind::Text) {
+        return false;
+    }
+    return before->empty() != after->empty();
+}
+
+} // namespace
+
 Dirty NodeMetadata::set_paint_data(std::optional<PaintData> data) {
     if (data) {
         data->text = truncate_utf8(data->text, PaintData::kMaxTextBytes);
@@ -326,6 +343,7 @@ Dirty NodeMetadata::set_paint_data(std::optional<PaintData> data) {
     if (paint_data() == data) {
         return Dirty::Clean;
     }
+    const bool measure_changed = crosses_empty_text(paint_data(), data);
     if (!data) {
         paint_data_.reset();
     } else if (paint_data_) {
@@ -333,8 +351,10 @@ Dirty NodeMetadata::set_paint_data(std::optional<PaintData> data) {
     } else {
         paint_data_ = std::make_unique<std::optional<PaintData>>(std::move(data));
     }
-    // Visual payload only: no style/layout invalidation.
-    return Dirty::Paint | Dirty::Render;
+    // Empty <-> non-empty text re-resolves style and re-runs layout (see crosses_empty_text);
+    // everything else is a paint payload change only.
+    return measure_changed ? Dirty::Layout | Dirty::Paint | Dirty::Render
+                           : Dirty::Paint | Dirty::Render;
 }
 
 Dirty NodeMetadata::clear_paint_data() {

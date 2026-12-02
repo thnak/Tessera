@@ -305,6 +305,9 @@ int main(int argc, char** argv) {
                 "every committed edit repainted the generated controlled text")) {
         return 12;
     }
+    // The field went from empty to non-empty text above, which re-lays out; the decoration publish
+    // itself must stay paint-only.
+    text_input->clear_dirty(Dirty::All);
     publish_decoration(*text_input, field.buffer());
     if (!expect(has_flag(text_input->dirty(), Dirty::Paint) &&
                     has_flag(text_input->dirty(), Dirty::Render),
