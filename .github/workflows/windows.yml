@@ -30,11 +30,11 @@ jobs:
     timeout-minutes: 50
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Ninja, not the Visual Studio generator: VS generators ignore compiler launchers, so ccache
       # can only work here with Ninja plus the MSVC environment.
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -62,7 +62,7 @@ jobs:
       # whole job passes, and two red main runs in a row (window_wait) made the next PR's build take
       # 2205 s instead of about 300 s (no cache for the day, 26% hits).
       - name: Save ccache (before the tests)
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ${{ runner.temp }}/ccache
           key: ccache-windows-${{ env.CCACHE_KEY_DATE }}-${{ github.sha }}
@@ -181,7 +181,7 @@ jobs:
 
       - name: Upload release artifacts (Windows)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-artifacts-windows
           path: ${{ runner.temp }}/release-artifacts
@@ -197,9 +197,9 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: ilammy/msvc-dev-cmd@v1
+      - uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
 
@@ -221,7 +221,7 @@ jobs:
     steps:
       # depth 2 keeps the parent commit, which the RHI-header docs gate diffs against on a
       # committed CI change (scripts/check_docs.py, ADR-049).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
 

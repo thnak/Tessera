@@ -20,13 +20,28 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+# Third-party actions are pinned to a full commit SHA with the tag in a trailing comment:
+# `uses: actions/checkout@<40-hex> # v4.4.0`. A tag such as `@v4` is mutable, so an unpinned action
+# can run new code without a commit here. `scripts/check_action_pins.py` (gate `action-pins`) fails
+# the build when a `uses:` names a remote action by tag. To bump one, resolve the tag with
+# `gh api repos/<owner>/<repo>/git/ref/tags/<tag>` (follow `object.url` when `object.type` is
+# `tag`, i.e. an annotated tag), replace the SHA and update the comment. Local `./.github/actions/*`
+# steps are this repository's own code and stay unpinned. Dependabot is not used: the farm pushes
+# often, and a per-PR bump would be noise against `main`.
+
 jobs:
   linux:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 30 -> 45: the build outgrew the old bound. The last green run before this change (2026-12-01,
+    # 46588115370) took 29m15s, and three consecutive main pushes were cancelled at 30m00-20s while
+    # still in Build (b7455210, 132515e0, f158a473), so the gating lane could not finish on a cold
+    # ccache. 45 minutes matches shader-cross/icu-text/new-project-capture/notes-app below and leaves
+    # headroom for a slow runner. Address the cache hit rate separately: a miss-heavy day (42.6% hits
+    # on that run) is what pushes the build past the old cap.
+    timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install toolchain
         run: |
@@ -144,7 +159,7 @@ jobs:
 
       - name: Upload release artifacts (Linux)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: release-artifacts-linux
           path: ${{ runner.temp }}/release-artifacts
@@ -153,7 +168,7 @@ jobs:
 
       - name: Upload gallery golden artifacts
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: gallery-golden-artifacts
           path: build/ci/samples/gallery/golden-artifacts
@@ -166,7 +181,7 @@ jobs:
             --out offscreen.png --no-validation
 
       - name: Upload offscreen PNG
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: offscreen-png
           path: offscreen.png
@@ -196,7 +211,7 @@ jobs:
     timeout-minutes: 25
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Read naga pin
         run: echo "NAGA_VERSION=$(cat tools/naga-version.txt)" >> "$GITHUB_ENV"
@@ -214,7 +229,7 @@ jobs:
 
       - name: Cache naga
         id: naga-cache
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cargo/bin/naga
           key: naga-${{ runner.os }}-${{ env.NAGA_VERSION }}
@@ -291,7 +306,7 @@ jobs:
     timeout-minutes: 40
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install toolchain
         run: |
@@ -354,7 +369,7 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install toolchain
         run: |
@@ -386,7 +401,7 @@ jobs:
 
       - name: Upload capture
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: new-project-settings-capture
           path: build/new-project-lane/settings.png
@@ -402,7 +417,7 @@ jobs:
     timeout-minutes: 45
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Install toolchain
         run: |
@@ -427,12 +442,57 @@ jobs:
 
       - name: Upload captures
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: notes-app-captures
           path: build/notes-lane/*.png
           if-no-files-found: ignore
           retention-days: 14
+
+  # clang-tidy on changed files only. CONTRIBUTING.md lists lint as a PR checklist item and
+  # scripts/lint.sh is the local whole-tree run, but no lane executed it until this job. It is its
+  # own job because clang-tidy needs compile_commands.json, and the gating `linux` job must not pay
+  # for a second configure; this job configures the same `ci` preset with tests and PoCs OFF so the
+  # tree it builds is cheap, then lints only the translation units the push or PR touched
+  # (scripts/ci/lint_changed.sh). The promoted check set is the correctness subset of .clang-tidy;
+  # style stays advisory. Gated like the other lanes: a lint regression is a real regression.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      # depth 2 keeps the parent commit for the changed-file diff (and the PR merge base is fetched
+      # below on a pull_request, where origin/<base> is not in a shallow clone).
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 2
+
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            cmake ninja-build clang-tidy libvulkan-dev mesa-vulkan-drivers \
+            glslc glslang-tools libx11-dev libcurl4-openssl-dev
+
+      - name: Fetch the PR base for the changed-file diff
+        if: github.event_name == 'pull_request'
+        run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+
+      # Tests and PoCs are off so this is a configure plus nothing; `TESSERA_EXPORT_COMPILE_COMMANDS`
+      # is already ON in the `ci` preset (CMakePresets.json base), and the source-file build is not
+      # needed because clang-tidy uses the compile commands directly. `BUILD_TARGET` is empty: a
+      # changed file that needs generated headers is skipped rather than forcing a full build here.
+      - name: Configure (compile_commands.json, tests and PoCs off)
+        run: |
+          cmake --preset ci \
+            -DTESSERA_BUILD_TESTS=OFF \
+            -DTESSERA_BUILD_POC=OFF \
+            -DTESSERA_ENABLE_THORVG=OFF \
+            -DTESSERA_WARNINGS_AS_ERRORS=ON
+          test -f build/ci/compile_commands.json
+
+      - name: clang-tidy (changed files)
+        run: bash scripts/ci/lint_changed.sh
 
   release-gates:
     runs-on: ubuntu-latest
@@ -441,7 +501,7 @@ jobs:
     steps:
       # depth 2 keeps the parent commit, which the RHI-header docs gate diffs against on a
       # committed CI change (scripts/check_docs.py, ADR-049).
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 2
 
@@ -473,7 +533,7 @@ jobs:
       TZ: UTC
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Clean-room release rehearsal (HEAD)
         run: python3 -B scripts/release_rehearsal.py --target static_runtime_probe
@@ -483,7 +543,7 @@ jobs:
     timeout-minutes: 15
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Release static-runtime proof (ADR-012)
         run: python3 -B scripts/check_static_runtime.py --config Release --target static_runtime_probe

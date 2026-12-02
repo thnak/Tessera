@@ -120,6 +120,10 @@ option(TESSERA_BUILD_WEBGPU
 option(TESSERA_SHADER_CROSS
     "Cross-compile shaders to MSL/HLSL/WGSL at build time and validate them (ADR-049; needs tools)"
     OFF)
+# Fuzz targets (docs/guides/testing.md section 8). OFF leaves every existing lane untouched; the
+# nightly `fuzz.yml` configures it ON under clang, where the harnesses link libFuzzer + ASan. A
+# non-clang compiler builds the same sources as one-shot file runners so they still compile here.
+option(TESSERA_BUILD_FUZZ "Build libFuzzer fuzz targets (tests/fuzz/, needs clang)" OFF)
 # Vector paths are on by default (ADR-057): the Linux lane already builds and proves this
 # configuration, and the library's Icon and the chart track both need it. The Windows lane pins it
 # OFF explicitly because the FetchContent download plus 37 translation units do not fit its build
@@ -503,6 +507,12 @@ if (TESSERA_BUILD_TESTS)
     endif()
     # Preview parity (issue #7): IR evaluator versus generated C++ for a native handler.
     add_subdirectory(tests/parity)
+endif()
+
+# Fuzz targets (docs/guides/testing.md section 8). Independent of TESSERA_BUILD_TESTS: a fuzz run
+# wants the harnesses and no ctest suite, and the nightly lane configures tests OFF to stay cheap.
+if (TESSERA_BUILD_FUZZ)
+    add_subdirectory(tests/fuzz)
 endif()
 
 # ADR-049: translate the portable SPIR-V to MSL/HLSL/WGSL in the build directory and validate it.

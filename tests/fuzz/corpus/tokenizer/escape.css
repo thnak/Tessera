@@ -1,0 +1,1 @@
+/* escape */ .x\:y { content: "a\"b"; background: url(data:image/png;base64,AAAA); }

@@ -30,6 +30,7 @@ GATE_FILES = {
     "dependencies": "check_dependencies.py",
     "license-bundle": "gen_license_bundle.py",
     "sbom": "gen_sbom.py",
+    "action-pins": "check_action_pins.py",
     "docs": "check_docs.py",
     "source-size": "check_source_size.py",
     "enum-size": "check_enum_size.py",
