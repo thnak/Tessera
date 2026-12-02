@@ -37,8 +37,9 @@ std::optional<std::int64_t> aria_integer(const Node& node, std::string_view name
         return std::nullopt;
     }
     std::int32_t value = 0;
-    const char* end = text->data() + text->size();
-    const auto [stop, error] = std::from_chars(text->data(), end, value);
+    const char* begin = text->data();
+    const char* end = begin + text->size();
+    const auto [stop, error] = std::from_chars(begin, end, value);
     if (error != std::errc{} || stop != end) {
         return std::nullopt;
     }
