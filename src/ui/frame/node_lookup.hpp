@@ -16,8 +16,10 @@
 #pragma once
 
 #include "tessera/ui/animation/runtime.hpp"
+#include "tessera/ui/frame_lookup_buffer.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -26,19 +28,22 @@
 
 namespace tessera::ui::frame::detail {
 
-// One id to resolve and the node it resolved to. The buffer is a plain vector of these so the
-// pipeline can own it without naming a type from this private header in its public one.
-using NodeLookupBuffer = std::vector<std::pair<NodeId, Node*>>;
-
 // A view over a retained `NodeLookupBuffer`. `reset`, `add` each id, `build` once against the tree,
 // then `find` each id. `build` sorts the buffer by id and one pre-order walk fills in the node for
 // every entry whose id it meets, so `find` is a binary search. A duplicate id resolves to the last
 // node in pre-order, which is the node the map this replaced kept. The buffer keeps its capacity
 // across frames, so a steady frame allocates nothing.
+//
+// A steady frame also walks nothing: `build` first looks for a retained snapshot of the same ids
+// against the same root at the same `scene_identity_epoch` and reuses its nodes. The epoch moves
+// on every child add, insert, remove, `set_id` and destruction of a node that owns children or has
+// no parent, so a snapshot can only be reused while every node it points at is alive and has the id
+// it was found by. Any change falls through to the walk below, which is the previous behaviour.
 class NodeLookup {
 public:
-    explicit NodeLookup(NodeLookupBuffer& entries)
-        : entries_(&entries) {}
+    explicit NodeLookup(NodeLookupBuffer& buffer)
+        : buffer_(&buffer),
+          entries_(&buffer.entries) {}
 
     void reset() {
         entries_->clear();
@@ -54,7 +59,23 @@ public:
             return;
         }
         std::sort(entries_->begin(), entries_->end(), by_id);
+        const std::uint64_t epoch = scene_identity_epoch();
+        for (NodeLookupBuffer::Snapshot& snapshot : buffer_->snapshots) {
+            if (snapshot.valid && snapshot.root == &root && snapshot.epoch == epoch &&
+                same_ids(snapshot.resolved)) {
+                *entries_ = snapshot.resolved;
+                ++buffer_->reuses;
+                return;
+            }
+        }
         resolve_in(root);
+        ++buffer_->walks;
+        NodeLookupBuffer::Snapshot& slot = buffer_->snapshots[buffer_->next_snapshot];
+        buffer_->next_snapshot = (buffer_->next_snapshot + 1) % NodeLookupBuffer::kSnapshots;
+        slot.resolved = *entries_;
+        slot.root = &root;
+        slot.epoch = epoch;
+        slot.valid = true;
     }
 
     [[nodiscard]] Node* find(NodeId id) const {
@@ -65,6 +86,18 @@ public:
     }
 
 private:
+    [[nodiscard]] bool same_ids(const std::vector<NodeLookupBuffer::Entry>& resolved) const {
+        if (resolved.size() != entries_->size()) {
+            return false;
+        }
+        for (std::size_t i = 0; i < resolved.size(); ++i) {
+            if (resolved[i].first != (*entries_)[i].first) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     static bool by_id(const std::pair<NodeId, Node*>& lhs, const std::pair<NodeId, Node*>& rhs) {
         return lhs.first < rhs.first;
     }
@@ -81,7 +114,8 @@ private:
         }
     }
 
-    NodeLookupBuffer* entries_;
+    NodeLookupBuffer* buffer_;
+    std::vector<NodeLookupBuffer::Entry>* entries_;
 };
 
 // Fills `lookup` with `project(item)` for every item of `items` and resolves them against `root`.

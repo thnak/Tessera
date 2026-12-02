@@ -8,6 +8,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <cstdint>
 #include <string>
@@ -174,7 +175,9 @@ bool FocusManager::typeahead(Node& root, std::uint32_t codepoint, double time_s)
 void FocusManager::sync_focus_trap(Node& root) {
     root_ = &root;
     refresh_state();
-    Node* trap = last_trap(root);
+    // No node carries `focus_trap`: the walk below cannot find one, and on a large scene it is the
+    // single most expensive thing this per-frame call does.
+    Node* trap = scene_focus_trap_count() == 0 ? nullptr : last_trap(root);
     if (trap != nullptr) {
         if (modal_root_ != trap && set_modal_root(trap)) {
             trap_owned_ = true;

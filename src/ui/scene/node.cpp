@@ -21,8 +21,21 @@ namespace tessera::ui {
 namespace {
 
 std::atomic<std::uint64_t> g_structure_epoch{0};
+// Moves on everything the structure epoch does, and also when a node's id changes or a subtree is
+// destroyed without a `remove_child`. Kept apart because the structure epoch gates layout and style
+// tree reuse, which a throwaway node being destroyed must not disturb.
+std::atomic<std::uint64_t> g_identity_epoch{0};
+
+void note_structure_change() noexcept {
+    g_structure_epoch.fetch_add(1, std::memory_order_relaxed);
+    g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
+}
 
 } // namespace
+
+std::uint64_t scene_identity_epoch() noexcept {
+    return g_identity_epoch.load(std::memory_order_relaxed);
+}
 
 std::uint64_t scene_structure_epoch() noexcept {
     return g_structure_epoch.load(std::memory_order_relaxed);
@@ -38,6 +51,22 @@ std::uint64_t scene_visibility_epoch() noexcept {
 
 void note_scene_visibility_change() noexcept {
     g_visibility_epoch.fetch_add(1, std::memory_order_relaxed);
+}
+
+namespace {
+std::atomic<std::uint32_t> g_focus_trap_count{0};
+} // namespace
+
+std::uint32_t scene_focus_trap_count() noexcept {
+    return g_focus_trap_count.load(std::memory_order_relaxed);
+}
+
+void note_focus_trap_change(bool added) noexcept {
+    if (added) {
+        g_focus_trap_count.fetch_add(1, std::memory_order_relaxed);
+    } else {
+        g_focus_trap_count.fetch_sub(1, std::memory_order_relaxed);
+    }
 }
 
 // The first-line layout of `Node` (see the member block in node.hpp) as compile-time facts: every
@@ -102,7 +131,16 @@ struct NodeLayoutCheck {
 Node::Node(NodeId id)
     : id_(id) {}
 
-Node::~Node() = default;
+Node::~Node() {
+    if (input_.focus_trap()) {
+        note_focus_trap_change(false);
+    }
+    // A parentless node or one that owns children is the root of a subtree about to disappear
+    // without a `remove_child` (a whole scene torn down); a retained id lookup must not outlive it.
+    if (parent_ == nullptr || !children_.empty()) {
+        g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
+    }
+}
 
 void* Node::operator new(std::size_t size) {
     return ::operator new(size, std::align_val_t{detail::kCacheLine});
@@ -112,8 +150,14 @@ void Node::operator delete(void* pointer, std::size_t size) noexcept {
     ::operator delete(pointer, size, std::align_val_t{detail::kCacheLine});
 }
 
+void Node::set_id(NodeId id) {
+    // Id lookups are cached against the identity epoch, and this changes what an id names.
+    g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
+    id_ = id;
+}
+
 Node& Node::add_child(std::unique_ptr<Node> child) {
-    g_structure_epoch.fetch_add(1, std::memory_order_relaxed);
+    note_structure_change();
     child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     child->parent_ = this;
     children_.push_back(std::move(child));
@@ -123,7 +167,7 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
 }
 
 Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
-    g_structure_epoch.fetch_add(1, std::memory_order_relaxed);
+    note_structure_change();
     child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     child->parent_ = this;
     const std::size_t at = std::min(index, children_.size());
@@ -139,7 +183,7 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         if (it->get() != &child) {
             continue;
         }
-        g_structure_epoch.fetch_add(1, std::memory_order_relaxed);
+        note_structure_change();
         std::unique_ptr<Node> removed = std::move(*it);
         children_.erase(it);
         removed->parent_ = nullptr;
