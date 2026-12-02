@@ -2517,6 +2517,14 @@ add_executable(frame_pipeline_tests
 target_link_libraries(frame_pipeline_tests PRIVATE tessera_frame tessera_runtime)
 
 add_test(NAME frame_pipeline COMMAND frame_pipeline_tests)
+add_executable(frame_node_lookup_tests
+    frame_node_lookup_tests.cpp)
+
+target_include_directories(frame_node_lookup_tests PRIVATE ${CMAKE_SOURCE_DIR}/src/ui/frame)
+target_link_libraries(frame_node_lookup_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME frame_node_lookup COMMAND frame_node_lookup_tests)
+
 add_executable(frame_pipeline_overflow_tests
     frame_pipeline_overflow_tests.cpp)
 

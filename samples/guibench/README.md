@@ -1,0 +1,45 @@
+# guibench
+
+The Tessera implementation of the **app** scenario of [gui-bench](https://github.com/zortax/gui-bench): a
+1280x800 analytics dashboard (sidebar, top bar, four metric cards, a revenue chart, a filter card and an
+orders table of `--rows` real, non-virtualized rows), so Tessera can later be benchmarked against the Rust
+GUI frameworks of that suite. Built like [samples/notes](../notes/README.md): TSX screens, `tessera_codegen`,
+and a C++ service that owns the data.
+
+Phase 1 is the Overview page with every interaction of the reference (nav click and hover, row hover,
+chart segments, compare, status filters, search, AMOUNT sort, the live switch with its 100 ms timer and
+the spinner, the export menu). The Messages feed and the empty page are in too. What was built by hand
+because Tessera has no such feature is listed in [IDIOMS.md](IDIOMS.md).
+
+## Layout
+
+```text
+guibench/
+|-- tessera.json         project configuration
+|-- CMakeLists.txt       builds the app against a Tessera checkout (route B)
+|-- ui/                  App.tsx and one component per repeated item, app.css, services.json, types.tsx
+`-- src/                main.cpp (window, --capture), model.* (the spec's data functions, pure C++),
+                         dashboard_service.* (the state), App/NavRow/... developer classes
+```
+
+## Build and run
+
+Windows (MSVC, Vulkan SDK with `VULKAN_SDK` set), from `samples/guibench`. The framework is built as part
+of this project (`-DTESSERA_SOURCE_DIR`), so the first build takes a while.
+
+```powershell
+cmake --preset vs2026 -DTESSERA_SOURCE_DIR=<path to the Tessera checkout>
+cmake --build --preset vs2026-release --target guibench
+# run from the project root: the library sheets, the theme and the fonts load from here
+.\build\vs2026\Release\guibench.exe                   # the window, 30 orders
+.\build\vs2026\Release\guibench.exe --rows 1000       # a bigger table
+.\build\vs2026\Release\guibench.exe --frames 300      # stop after 300 frames
+.\build\vs2026\Release\guibench.exe --capture out.png # one windowless frame
+```
+
+Linux: `cmake --preset release -DTESSERA_SOURCE_DIR=...` and `./build/release/guibench`; `--capture` runs
+headless on Mesa lavapipe.
+
+Flags: `--rows N` (orders and messages, default 30), `--frames N`, `--live` (start with the live switch on),
+`--capture FILE` with the state flags `--nav I --segment I --compare --uncheck K --search TEXT --sort
+--live-ticks N --menu`, and `--width/--height/--font`.

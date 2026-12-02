@@ -194,6 +194,22 @@ bool test_a_text_leaf_with_a_tight_line_height_is_unknown() {
                   "a line-height tighter than the font's line box is not provable");
 }
 
+bool test_a_line_height_within_half_a_pixel_of_the_line_box_still_fits() {
+    const LayoutEngine engine;
+    // The 16 px stub line box is 19.2 px. A 19 px `line-height` is 0.2 px short: the ink stays
+    // inside the one pixel of reach slack, so the fact is provable (a design's `line-height: 14px`
+    // on 11 px text must not make its whole row uncullable). 18 px is 1.2 px short and is not.
+    LayoutInput near = text_leaf(2, "hi", false, "120px", "24px");
+    near.style.set("line-height", "19px");
+    LayoutInput far = text_leaf(3, "hi", false, "120px", "24px");
+    far.style.set("line-height", "18px");
+    const LayoutInput scene = root({std::move(near), std::move(far)});
+    return expect(fit_of(engine, scene, 2) == TextFit::Fits,
+                  "a line-height 0.2 px short of the line box still fits") &&
+           expect(fit_of(engine, scene, 3) == TextFit::Unknown,
+                  "a line-height 1.2 px short of the line box is not provable");
+}
+
 // --- The content box is the padding box --------------------------------------------------------
 
 bool test_the_content_box_subtracts_padding_but_not_border() {
@@ -322,6 +338,9 @@ int main() {
     ok = layout_text_fit_test::test_a_node_without_text_is_unknown() && ok;
     ok = layout_text_fit_test::test_a_display_none_subtree_is_unknown() && ok;
     ok = layout_text_fit_test::test_a_text_leaf_with_a_tight_line_height_is_unknown() && ok;
+    ok =
+        layout_text_fit_test::test_a_line_height_within_half_a_pixel_of_the_line_box_still_fits() &&
+        ok;
     ok = layout_text_fit_test::test_the_content_box_subtracts_padding_but_not_border() && ok;
     ok = layout_text_fit_test::test_padding_alone_can_make_the_text_overflow() && ok;
     ok =

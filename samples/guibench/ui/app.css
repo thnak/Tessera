@@ -1,0 +1,396 @@
+/* SPDX-License-Identifier: MIT */
+
+/* guibench: the Overview, Messages and empty pages of the gui-bench "app" scenario at 1280x800.
+   Measures are the reference spec's, in px; the controls (Button, Switch, Checkbox) come from the
+   library sheets and are re-skinned here through the theme tokens and a few part overrides. */
+
+/* A component's host box would shrink-wrap its content and hide the flex sizing of what it holds. */
+KpiCard,
+NavRow,
+SegmentButton,
+ChartSlot,
+SparkTick,
+OrderLine,
+MessageCard,
+Button,
+Switch,
+Checkbox,
+Icon,
+IconGlyph {
+  display: contents;
+}
+
+.app {
+  --accent: #4f46e5;
+  --on-accent: #ffffff;
+  --surface: #f3f4f6;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f3f4f6;
+  --on-surface: #111827;
+  --border-strong: #d1d5db;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --control-height: 36px;
+  --control-padding-x: 16px;
+  --border-width: 1px;
+  --font-size-body: 14px;
+  --line-height-body: 20px;
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  min-height: 0px;
+  background-color: #f3f4f6;
+  color: #111827;
+  font-family: var(--font-sans);
+  font-size: 14px;
+}
+
+.card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  box-shadow: 0px 4px 12px rgba(17, 24, 39, 0.1);
+}
+
+/* --- sidebar ------------------------------------------------------------------------------- */
+
+.sidebar {
+  position: relative;
+  flex-shrink: 0;
+  width: 240px;
+  background-color: #111827;
+}
+
+.logo {
+  position: absolute;
+  left: 20px;
+  top: 18px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background-color: #6366f1;
+}
+
+.brand {
+  position: absolute;
+  left: 60px;
+  top: 22px;
+  line-height: 20px;
+  font-size: 16px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.nav-list {
+  position: absolute;
+  left: 12px;
+  top: 80px;
+  width: 216px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nav {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 40px;
+  padding-left: 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.nav-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-right: 12px;
+  border-radius: 4px;
+  background-color: #4b5563;
+}
+
+.nav-label {
+  flex-grow: 1;
+  line-height: 20px;
+  font-size: 14px;
+  color: #d1d5db;
+}
+
+.nav-idle:hover {
+  background-color: #374151;
+}
+
+.nav-active {
+  background-color: #1f2937;
+}
+
+.nav-active .nav-icon {
+  background-color: #818cf8;
+}
+
+.nav-active .nav-label {
+  color: #ffffff;
+}
+
+.badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 20px;
+  margin-right: 12px;
+  padding: 0px 7px;
+  border-radius: 10px;
+  background-color: #ef4444;
+}
+
+.badge-text {
+  line-height: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.user {
+  position: absolute;
+  left: 0px;
+  top: 720px;
+  width: 240px;
+  height: 80px;
+}
+
+.user-rule {
+  position: absolute;
+  left: 0px;
+  top: 0px;
+  width: 240px;
+  height: 1px;
+  background-color: #1f2937;
+}
+
+.user-avatar {
+  position: absolute;
+  left: 20px;
+  top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background-color: #f59e0b;
+}
+
+.user-initials {
+  line-height: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.user-name {
+  position: absolute;
+  left: 64px;
+  top: 20px;
+  line-height: 18px;
+  font-size: 14px;
+  color: #ffffff;
+}
+
+.user-role {
+  position: absolute;
+  left: 64px;
+  top: 38px;
+  line-height: 14px;
+  font-size: 12px;
+  color: #9ca3af;
+}
+
+/* --- top bar ------------------------------------------------------------------------------- */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-width: 0px;
+  min-height: 0px;
+}
+
+.topbar {
+  position: relative;
+  z-index: 10;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 64px;
+  background-color: #ffffff;
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-bottom-color: #e5e7eb;
+}
+
+.page-title {
+  position: absolute;
+  left: 24px;
+  top: 20px;
+  line-height: 24px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.search {
+  position: absolute;
+  left: 436px;
+  top: 14px;
+  box-sizing: border-box;
+  width: 280px;
+  height: 36px;
+  padding: 0px 12px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: #d1d5db;
+  border-radius: 8px;
+  background-color: #f9fafb;
+  color: #111827;
+  font-size: 14px;
+}
+
+/* The text field draws no placeholder (it only reaches the accessibility tree), so the hint is a Text
+   laid over the field and shown while the field is empty. */
+.search-placeholder {
+  position: absolute;
+  left: 449px;
+  top: 22px;
+  line-height: 20px;
+  font-size: 14px;
+  color: #9ca3af;
+  pointer-events: none;
+}
+
+.live {
+  position: absolute;
+  left: 736px;
+  top: 21px;
+}
+
+.spinner {
+  position: absolute;
+  left: 800px;
+  top: 20px;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background-color: #4f46e5;
+  transform-origin: 12px 12px;
+  animation: spin 1000ms linear infinite;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.export {
+  position: absolute;
+  left: 860px;
+  top: 14px;
+}
+
+.export .tbtn {
+  box-sizing: border-box;
+  width: 96px;
+  height: 36px;
+}
+
+.top-avatar {
+  position: absolute;
+  left: 980px;
+  top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background-color: #f59e0b;
+}
+
+.top-initials {
+  line-height: 16px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.menu {
+  position: absolute;
+  left: 860px;
+  top: 54px;
+  z-index: 20;
+  box-sizing: border-box;
+  width: 160px;
+  padding: 4px;
+  border-width: 1px;
+  border-style: solid;
+  border-color: #e5e7eb;
+  border-radius: 8px;
+  background-color: #ffffff;
+  box-shadow: 0px 4px 12px rgba(17, 24, 39, 0.1);
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: 36px;
+  padding-left: 12px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.menu-item:hover {
+  background-color: #f3f4f6;
+}
+
+.menu-text {
+  line-height: 20px;
+  font-size: 14px;
+}
+
+/* The shared Switch, re-skinned to the reference: a 40x22 track, an 18 px knob 2 px in. */
+.app .tsw {
+  min-height: 22px;
+}
+
+.app .tsw-track {
+  box-sizing: border-box;
+  width: 40px;
+  height: 22px;
+  padding: 2px;
+  border-radius: 11px;
+  background-color: #d1d5db;
+}
+
+.app .tsw-on .tsw-track {
+  background-color: #4f46e5;
+}
+
+.app .tsw-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 9px;
+  background-color: #ffffff;
+  box-shadow: 0px 1px 3px rgba(17, 24, 39, 0.25);
+}
+
+.app .tsw-on .tsw-thumb {
+  background-color: #ffffff;
+}
+
+.app .tsw-label {
+  display: none;
+}

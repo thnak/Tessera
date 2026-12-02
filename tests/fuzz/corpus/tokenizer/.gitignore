@@ -1,0 +1,5 @@
+# libFuzzer writes every new input it finds into the corpus directory, named by SHA-1. Only the
+# hand-written seeds (*.css) are committed.
+*
+!*.css
+!.gitignore

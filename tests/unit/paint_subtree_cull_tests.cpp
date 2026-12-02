@@ -138,6 +138,31 @@ bool test_overflowing_child_grows_box() {
     return expect(box.right() >= 220.0f, "an overflowing child grows the parent box");
 }
 
+// A zero-size node that paints nothing (a `display: contents` component host) contributes no box of
+// its own: it sits at its parent's origin, and its row far down a list must not stretch back to it.
+bool test_empty_host_does_not_stretch_the_box() {
+    Node host(1);
+    host.set_bounds({0, 0, 0, 0});
+    auto row = std::make_unique<Node>(2);
+    row->set_bounds({0, 5000, 100, 52});
+    host.add_child(std::move(row));
+    const Rect box = host.subtree_paint_bounds();
+    bool ok =
+        expect(same_rect(box, {-1, 4999, 102, 54}), "an empty host's box is just its child's box");
+
+    // A host that does paint (an outset shadow) keeps its own box in the union.
+    Node painted(3);
+    painted.set_bounds({0, 0, 0, 0});
+    painted.set_paint_outsets({4, 4, 4, 4});
+    auto far = std::make_unique<Node>(4);
+    far->set_bounds({0, 5000, 100, 52});
+    painted.add_child(std::move(far));
+    ok = expect(painted.subtree_paint_bounds().y <= -5.0f,
+                "a host with paint outsets keeps its own box") &&
+         ok;
+    return ok;
+}
+
 // A text payload layout has not proved fits makes the subtree unbounded, so it is never culled.
 bool test_unproven_text_is_unbounded() {
     Node root(1);
@@ -309,6 +334,7 @@ int main() {
     ok = test_leaf_box_is_own_box_plus_slack() && ok;
     ok = test_parent_box_unions_children() && ok;
     ok = test_overflowing_child_grows_box() && ok;
+    ok = test_empty_host_does_not_stretch_the_box() && ok;
     ok = test_unproven_text_is_unbounded() && ok;
     ok = test_invalidation_reaches_ancestors() && ok;
     ok = test_cull_rect_paints_only_what_it_covers() && ok;

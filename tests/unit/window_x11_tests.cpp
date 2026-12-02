@@ -412,6 +412,10 @@ int main() {
                 return 32;
             }
             latency[static_cast<std::size_t>(trial)] = returned_at - woke_at;
+            // The waker's second and third wake() may land after the first park already drained,
+            // leaving one pending wake for the next wait. Drain it so the check below measures
+            // coalescing of a burst, not a thread-scheduling race.
+            (void)wake_window->wait_for_events(0.0);
             start = tessera::hal::steady_now_seconds();
             woke = wake_window->wait_for_events(0.02);
             elapsed = tessera::hal::steady_now_seconds() - start;

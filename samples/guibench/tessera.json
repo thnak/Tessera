@@ -1,0 +1,52 @@
+{
+  "$schema": "https://tessera.dev/schema/project-v1.json",
+  "schemaVersion": 1,
+  "app": {
+    "name": "guibench",
+    "version": "0.1.0",
+    "entry": "ui/App.tsx",
+    "namespace": "guibench",
+    "targets": ["windows", "linux"],
+    "renderer": "vulkan"
+  },
+  "window": {
+    "title": "Acme Analytics",
+    "width": 1280,
+    "height": 800
+  },
+  "packages": [
+    {
+      "name": "tessera-ui",
+      "root": "packages/tessera-ui"
+    }
+  ],
+  "ui": {
+    "sourceDirs": ["ui"],
+    "include": ["**/*.tsx"],
+    "hooks": {
+      "allowed": ["useState", "useEffect", "useRef"],
+      "strict": true
+    },
+    "bindings": {
+      "annotation": "// Note: bind::",
+      "manifest": "generated/bindings.json"
+    }
+  },
+  "codegen": {
+    "outDir": "generated",
+    "namespace": "guibench::gen",
+    "deterministic": true
+  },
+  "build": {
+    "preset": "dev",
+    "staticRuntime": true
+  },
+  "runtime": {
+    "fixedTimestepHz": 60,
+    "renderOnDemand": true
+  },
+  "diagnostics": {
+    "level": "info",
+    "telemetry": false
+  }
+}

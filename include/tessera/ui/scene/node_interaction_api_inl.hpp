@@ -6,6 +6,8 @@
 // accessor is a one-line read of `NodeInputPolicy` and stays inline so the input and focus hot
 // paths pay no call for it. Do not include this file directly.
 
+#include "tessera/ui/scene/structure_epoch.hpp"
+
 namespace tessera::ui {
 
 inline Node& NodeInteractionApi::node() noexcept {
@@ -46,7 +48,9 @@ inline bool NodeInteractionApi::auto_focus() const {
     return node().input_.auto_focus();
 }
 inline void NodeInteractionApi::set_focus_trap(bool trap) {
-    node().input_.set_focus_trap(trap);
+    if (node().input_.set_focus_trap(trap)) {
+        note_focus_trap_change(trap);
+    }
 }
 inline bool NodeInteractionApi::focus_trap() const {
     return node().input_.focus_trap();

@@ -7,6 +7,7 @@
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <iostream>
 #include <memory>
@@ -263,7 +264,28 @@ void test_radio_roving() {
     check(selected[0] == 0 && selected[3] == 0, "a disabled radio is never selected");
 }
 
+// The live-trap count that lets a trap-free scene skip the per-frame tree walk: it follows the flag
+// (including a no-op set) and a node destroyed while it still carries the flag.
+void test_trap_count_tracks_flag_and_destruction() {
+    const std::uint32_t base = tessera::ui::scene_focus_trap_count();
+    {
+        Node root(1);
+        Node& a = add(root, 2);
+        Node& b = add(root, 3);
+        a.set_focus_trap(true);
+        a.set_focus_trap(true);
+        check(tessera::ui::scene_focus_trap_count() == base + 1, "setting twice counts once");
+        b.set_focus_trap(true);
+        check(tessera::ui::scene_focus_trap_count() == base + 2, "a second node counts");
+        a.set_focus_trap(false);
+        a.set_focus_trap(false);
+        check(tessera::ui::scene_focus_trap_count() == base + 1, "clearing twice uncounts once");
+    }
+    check(tessera::ui::scene_focus_trap_count() == base, "destroying a trapped node uncounts it");
+}
+
 int main() {
+    test_trap_count_tracks_flag_and_destruction();
     test_radio_roving();
     test_typeahead();
     test_trap_confines_tab_and_restores_focus();

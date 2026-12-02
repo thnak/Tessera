@@ -581,20 +581,19 @@ validation layers are mandatory in debug builds; clang-tidy/format are gates.
 ## 8. Fuzzing
 
 - CSS tokenizer/parser, JSX/TSX parser, IR validation, manifest/IPC parsers, asset decoders.
-- Bounded inputs/timeouts; crashes are failures.
-- Run on a schedule, not on every PR (no fuzz job exists in `.github/workflows/`).
+- Bounded inputs/timeouts; crashes are failures. Nightly `fuzz.yml` (advisory) sets
+  `-DTESSERA_BUILD_FUZZ=ON` (default off) and fuzzes `tests/fuzz/tokenizer_fuzz.cpp`.
 
 ## 9. CI
 
-Gating lanes: `linux.yml` (install toolchain + lavapipe + `clang-format`, format check,
-configure/build `ci` preset, static C++ runtime check, ctest with lavapipe, Vulkan offscreen smoke +
-artifact) and `windows.yml`; `webgpu.yml` is the third (ADR-049). Advisory lanes run nightly and on
-demand: `macos.yml`, `android.yml`, `ios.yml` and `sanitizers.yml` (section 6).
+Gating lanes: `linux.yml` (toolchain + lavapipe + `clang-format`, format check, `ci` preset
+configure/build, static C++ runtime check, ctest with lavapipe, offscreen smoke) and
+`windows.yml`; `webgpu.yml` is the third (ADR-049). Advisory, nightly: `macos.yml`, `android.yml`,
+`ios.yml`, `sanitizers.yml`, `fuzz.yml`; `linux.yml` also has `lint`, and actions are SHA-pinned
+(`action-pins` gate).
 
 ## 10. Failure triage
 
 - Reproduce with the exact preset/backend/ICD.
-- For GPU-only failures, run with validation layers and lavapipe.
-- For async failures, run TSan and reduce to a deterministic script.
-- For golden failures, inspect `report.json` + diff before updating anything.
-- Add a regression test before or in the same change as the fix.
+- GPU-only: run with validation layers and lavapipe. Async: TSan, then reduce.
+- Golden: inspect `report.json` + diff before updating anything; add a regression test in the same change.

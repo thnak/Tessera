@@ -11,18 +11,21 @@ Gate order:
   2. dependencies    license allowlist, statuses, notices, duplicate rows
   3. license-bundle  THIRD_PARTY_LICENSES.txt is up to date (adds --check)
   4. sbom            sbom.spdx.json is up to date (adds --check)
-  5. docs            relative links/anchors, docs index, fences, sizes, ADRs
-  6. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
-  7. enum-size       every enum class names an explicit base type (issue #734)
-  8. public-api      the public surface matches scripts/public-api-baseline.txt (issue #76)
-  9. pins            reproducible dependency pins + dependencies.md rows (adds --check)
- 10. version-policy  a breaking RHI/IR/tessera.json change moves its version (issue #194)
- 10. memory-budget   hot-type sizes and allocation counts match the recorded budget (issue #13)
- 11. preview-budget   the preview download/latency budget file is well-formed (numbers: Pages lane)
- 12. release-manifest  channels, ledger and the projected update manifests (issue #193)
- 13. package         only with --archive PATH: validates the distributable archive
- 14. fixtures        only with --fixtures: the gate self-tests (unittest discovery)
- 15. wgsl            only with --wgsl: authored WGSL passes the pinned naga (needs naga-cli)
+  5. action-pins     every remote GitHub Action is pinned to a full commit SHA
+  6. docs            relative links/anchors, docs index, fences, sizes, ADRs
+  7. source-size     C++ files within the 500-line hard limit (ratchet baseline, #327)
+  8. enum-size       every enum class names an explicit base type (issue #734)
+  9. switch-exhaustive  a switch over an enum handles every enumerator or has a `default:`
+ 10. cmake-embeddable  framework CMake uses PROJECT_SOURCE_DIR, so `tessera new` builds
+ 11. public-api      the public surface matches scripts/public-api-baseline.txt (issue #76)
+ 12. pins            reproducible dependency pins + dependencies.md rows (adds --check)
+ 13. version-policy  a breaking RHI/IR/tessera.json change moves its version (issue #194)
+ 14. memory-budget   hot-type sizes and allocation counts match the recorded budget (issue #13)
+ 15. preview-budget   the preview download/latency budget file is well-formed (numbers: Pages lane)
+ 16. release-manifest  channels, ledger and the projected update manifests (issue #193)
+ 17. package         only with --archive PATH: validates the distributable archive
+ 18. fixtures        only with --fixtures: the gate self-tests (unittest discovery)
+ 19. wgsl            only with --wgsl: authored WGSL passes the pinned naga (needs naga-cli)
 
 The runner is cwd-independent (children run from the repository root) and forces UTF-8 for child
 processes while making its own stdout/stderr tolerant, so it behaves the same on Windows cp1252
@@ -69,6 +72,12 @@ BASE_GATES: List[Gate] = [
     Gate("dependencies", "check_dependencies.py", (), "license allowlist, statuses and notices"),
     Gate("license-bundle", "gen_license_bundle.py", ("--check",), "license bundle is up to date"),
     Gate("sbom", "gen_sbom.py", ("--check",), "SPDX 2.3 SBOM is up to date"),
+    Gate(
+        "action-pins",
+        "check_action_pins.py",
+        (),
+        "every remote GitHub Action in .github/ is pinned to a full commit SHA",
+    ),
     Gate("docs", "check_docs.py", (), "links, anchors, docs index, fences, sizes, ADRs, RHI header changes"),
     Gate(
         "source-size",

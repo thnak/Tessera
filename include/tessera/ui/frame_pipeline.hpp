@@ -8,6 +8,7 @@
 #include "tessera/ui/animation/spring_runtime.hpp"
 #include "tessera/ui/animation/style_bridge.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
+#include "tessera/ui/frame_lookup_buffer.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
@@ -396,7 +397,7 @@ private:
     // The ids one frame stage resolved this frame, as (id, node) pairs sorted by id (issue #735,
     // slice H). Retained so a steady frame reuses its capacity instead of allocating a map of the
     // whole tree; `node_lookup.hpp` owns the lookup over it.
-    mutable std::vector<std::pair<NodeId, Node*>> node_lookup_buffer_;
+    mutable detail::NodeLookupBuffer node_lookup_buffer_;
     double alpha_ = 0.0;
     bool interpolate_ = false;
     bool reduce_effects_ = false;

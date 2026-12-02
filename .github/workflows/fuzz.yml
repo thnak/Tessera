@@ -1,0 +1,91 @@
+# SPDX-License-Identifier: MIT
+
+# Fuzz lane (docs/guides/testing.md section 8).
+#
+# ADVISORY, in the AGENTS.md sense: nightly and on demand, never on a push or pull request. A fuzz
+# failure is a crash report to triage, not a gate on unrelated work, and it opens nothing -- the log
+# and the crashing input are the artifact (download them from the run). The owner of this lane only
+# asks that it never blocks a merge.
+#
+# It is separate from sanitizers.yml because a libFuzzer run is not a ctest run: it builds one
+# small target per harness with `-fsanitize=fuzzer,address` and mutates input for a bounded time.
+# No corpus is committed beyond the seed files under tests/fuzz/corpus/, so each run starts from
+# those seeds and explores; it does not persist a corpus between runs (no cache), which keeps the
+# lane stateless and cheap. A finding is reproduced by re-running the downloaded binary on the
+# downloaded input, or locally with the same cmake flags.
+
+name: Fuzz
+
+on:
+  # Nightly at 05:00 UTC, an hour after sanitizers.yml (04:00) so the two do not contend.
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  tokenizer:
+    runs-on: ubuntu-latest
+    # One target for 120 seconds plus a cold configure/build of the tiny tokenizer target; 60 is
+    # generous on a cold runner and still bounded if the build regresses.
+    timeout-minutes: 60
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # clang provides libFuzzer and the AddressSanitizer runtime. The remaining packages are what
+      # configure needs to reach the tokenizer target (Vulkan headers are not used: the backend is
+      # OFF, but third_party and the configure graph still look for the usual tools).
+      - name: Install toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build libvulkan-dev \
+            mesa-vulkan-drivers glslc glslang-tools libx11-dev libcurl4-openssl-dev
+
+      # Only the fuzz option and the targets it needs are on. Tests, PoCs, Vulkan and ThorVG are
+      # off so the configure is small and the build produces just the harness and its component.
+      - name: Configure (clang, TESSERA_BUILD_FUZZ=ON)
+        run: |
+          cmake -S . -B build/fuzz -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER=clang \
+            -DCMAKE_CXX_COMPILER=clang++ \
+            -DTESSERA_BUILD_FUZZ=ON \
+            -DTESSERA_BUILD_TESTS=OFF \
+            -DTESSERA_BUILD_POC=OFF \
+            -DTESSERA_BUILD_VULKAN=OFF \
+            -DTESSERA_ENABLE_THORVG=OFF \
+            -DTESSERA_USE_COMPILER_CACHE=OFF \
+            -DTESSERA_WARNINGS_AS_ERRORS=ON
+
+      - name: Build fuzz targets
+        run: cmake --build build/fuzz --target tokenizer_fuzz --parallel
+
+      # A bounded run: 120 seconds of mutation from the committed seed corpus. `-rss_limit_mb`
+      # bounds memory, and `-artifact_prefix` puts a crashing input where the upload step finds it.
+      # A crash exits non-zero; that is the only failure mode, and the step is allowed to fail the
+      # advisory job so the run is visibly red in the Actions list.
+      - name: Fuzz the CSS tokenizer (120 s)
+        run: |
+          mkdir -p artifacts
+          ./build/fuzz/tests/fuzz/tokenizer_fuzz \
+            -max_total_time=120 \
+            -rss_limit_mb=2048 \
+            -timeout=10 \
+            -artifact_prefix=artifacts/ \
+            tests/fuzz/corpus/tokenizer
+
+      - name: Upload crash inputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: fuzz-tokenizer-artifacts
+          path: artifacts/
+          if-no-files-found: ignore
+          retention-days: 30

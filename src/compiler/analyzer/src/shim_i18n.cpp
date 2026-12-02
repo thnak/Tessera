@@ -113,10 +113,16 @@ private:
         if (expr.kind == ExprKind::Identifier && is_i18n_name(expr.text)) {
             return true;
         }
-        const auto any = [&](const ExprPtr& child) { return child && mentions(*child); };
-        return std::any_of(expr.operands.begin(), expr.operands.end(), any) ||
-               std::any_of(expr.properties.begin(), expr.properties.end(),
-                           [&](const ObjectProperty& property) { return any(property.value); });
+        // `std::ranges::any_of`, not `std::any_of`: libstdc++ 15's `std::any_of` goes through
+        // `__find_if` in <bits/stl_algobase.h>, which carries `#pragma GCC unroll 4`, and clang
+        // reports the unroll pass as failed on this instantiation (-Wpass-failed, promoted by
+        // -Werror). The ranges overload does not share that implementation, so the warning stays
+        // fixed here instead of a global `-Wno-pass-failed` that would hide a future real one.
+        const auto any_child = [&](const ExprPtr& child) { return child && mentions(*child); };
+        return std::ranges::any_of(expr.operands, any_child) ||
+               std::ranges::any_of(expr.properties, [&](const ObjectProperty& property) {
+                   return any_child(property.value);
+               });
     }
 
     void reject_in_hook(const ModuleItem& item) {

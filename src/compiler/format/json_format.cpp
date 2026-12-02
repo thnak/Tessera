@@ -39,10 +39,11 @@ public:
             }
             out += "{\n";
             for (std::size_t i = 0; i < v.members.size(); ++i) {
-                const auto& [key, child] = v.members[i];
+                const Member& member = v.members[i];
                 out.append((depth + 1) * indent_, ' ');
-                out += key + ": ";
-                print(child, depth + 1, (depth + 1) * indent_ + columns(key) + 2, out);
+                out += member.key + ": ";
+                print(member.value, depth + 1, (depth + 1) * indent_ + columns(member.key) + 2,
+                      out);
                 out += i + 1 < v.members.size() ? ",\n" : "\n";
             }
             out.append(depth * indent_, ' ');
@@ -94,9 +95,9 @@ void compact(const Value& v, std::string& out) {
         return;
     case Value::Kind::Object:
         out += '{';
-        for (const auto& [key, child] : v.members) {
-            out += key + ":";
-            compact(child, out);
+        for (const Member& member : v.members) {
+            out += member.key + ":";
+            compact(member.value, out);
             out += ',';
         }
         out += '}';
@@ -113,11 +114,12 @@ void compact(const Value& v, std::string& out) {
 }
 
 bool int_member(const Value& object, std::string_view name, long min, long max, long& out) {
-    for (const auto& [key, child] : object.members) {
-        if (key == "\"" + std::string(name) + "\"" && child.kind == Value::Kind::Scalar &&
-            !child.raw.empty() && child.raw.find_first_not_of("0123456789") == std::string::npos &&
-            child.raw.size() <= 4) {
-            const long n = std::stol(child.raw);
+    for (const Member& member : object.members) {
+        if (member.key == "\"" + std::string(name) + "\"" &&
+            member.value.kind == Value::Kind::Scalar && !member.value.raw.empty() &&
+            member.value.raw.find_first_not_of("0123456789") == std::string::npos &&
+            member.value.raw.size() <= 4) {
+            const long n = std::stol(member.value.raw);
             if (n >= min && n <= max) {
                 out = n;
                 return true;
@@ -163,13 +165,13 @@ FormatOptions format_options_from_tessera_json(std::string_view text, FormatOpti
         root.kind != Value::Kind::Object) {
         return base;
     }
-    for (const auto& [key, child] : root.members) {
-        if (key == "\"format\"" && child.kind == Value::Kind::Object) {
+    for (const Member& member : root.members) {
+        if (member.key == "\"format\"" && member.value.kind == Value::Kind::Object) {
             long n = 0;
-            if (int_member(child, "printWidth", 40, 400, n)) {
+            if (int_member(member.value, "printWidth", 40, 400, n)) {
                 base.print_width = static_cast<int>(n);
             }
-            if (int_member(child, "indentWidth", 1, 8, n)) {
+            if (int_member(member.value, "indentWidth", 1, 8, n)) {
                 base.indent_width = static_cast<int>(n);
             }
         }

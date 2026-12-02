@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "services": [
+    {
+      "id": "tessera.sample.guibench",
+      "name": "DashboardService",
+      "cpp": {
+        "type": "guibench::DashboardService",
+        "header": "dashboard_service.hpp"
+      },
+      "methods": [
+        {
+          "name": "select_nav",
+          "params": [
+            {
+              "name": "index",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "set_segment",
+          "params": [
+            {
+              "name": "index",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_compare",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_status",
+          "params": [
+            {
+              "name": "index",
+              "type": "int"
+            }
+          ],
+          "returns": "void"
+        },
+        {
+          "name": "reset",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "apply",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "sort_amount",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_live",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "toggle_menu",
+          "params": [],
+          "returns": "void"
+        },
+        {
+          "name": "close_menu",
+          "params": [],
+          "returns": "void"
+        }
+      ],
+      "observables": [
+        {
+          "name": "nav",
+          "type": "list<NavItem>"
+        },
+        {
+          "name": "kpi0",
+          "type": "KpiItem"
+        },
+        {
+          "name": "kpi1",
+          "type": "KpiItem"
+        },
+        {
+          "name": "kpi2",
+          "type": "KpiItem"
+        },
+        {
+          "name": "kpi3",
+          "type": "KpiItem"
+        },
+        {
+          "name": "spark0",
+          "type": "list<SparkBar>"
+        },
+        {
+          "name": "spark1",
+          "type": "list<SparkBar>"
+        },
+        {
+          "name": "spark2",
+          "type": "list<SparkBar>"
+        },
+        {
+          "name": "spark3",
+          "type": "list<SparkBar>"
+        },
+        {
+          "name": "bars",
+          "type": "list<ChartBar>"
+        },
+        {
+          "name": "segments",
+          "type": "list<Segment>"
+        },
+        {
+          "name": "statuses",
+          "type": "list<StatusItem>"
+        },
+        {
+          "name": "orders",
+          "type": "list<OrderRow>"
+        },
+        {
+          "name": "messages",
+          "type": "list<MessageItem>"
+        },
+        {
+          "name": "info",
+          "type": "Info"
+        }
+      ]
+    }
+  ]
+}
