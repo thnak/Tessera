@@ -1,0 +1,22 @@
+name: Bug report
+description: Something renders, compiles or behaves wrongly
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: A minimal TSX snippet or command line is best.
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Platform, compiler and GPU/driver
+      placeholder: Windows 11, MSVC 19.4x, Vulkan 1.3 (or Linux, lavapipe)

@@ -1,7 +1,5 @@
 # Tessera
 
-> Working name — easy to rename.
-
 [![Windows](https://github.com/thnak/Tessera/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/thnak/Tessera/actions/workflows/windows.yml)
 [![Linux](https://github.com/thnak/Tessera/actions/workflows/linux.yml/badge.svg?branch=main)](https://github.com/thnak/Tessera/actions/workflows/linux.yml)
 [![WebGPU](https://github.com/thnak/Tessera/actions/workflows/webgpu.yml/badge.svg?branch=main)](https://github.com/thnak/Tessera/actions/workflows/webgpu.yml)

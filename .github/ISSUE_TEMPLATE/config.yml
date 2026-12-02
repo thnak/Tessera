@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentation
+    url: https://thnak.github.io/Tessera/
+    about: Check the docs and decision records before opening an issue.
