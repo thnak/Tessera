@@ -16,7 +16,7 @@ namespace tessera::ui::style::detail {
 // `only light`/`only dark` are read for their light/dark half; the `only` prefix only suppresses
 // the UA's own scheme switching, which the engine does not do.
 ColorContext color_context_for(const ComputedStyle& style, const ComputedStyle* parent) {
-    const auto read = [](const std::string* value) -> std::optional<bool> {
+    const auto read = [](style::StyleValue value) -> std::optional<bool> {
         if (value == nullptr) {
             return std::nullopt;
         }
@@ -66,8 +66,8 @@ void resolve_color_functions(ComputedStyle& style, const ComputedStyle* parent,
                     "interpolation space"});
             }
             if (is_inherited_property(property) && parent != nullptr) {
-                if (const std::string* inherited = parent->find(property); inherited != nullptr) {
-                    updates.push_back(Update{property, *inherited});
+                if (const auto inherited = parent->find(property); inherited != nullptr) {
+                    updates.push_back(Update{property, std::string(*inherited)});
                     continue;
                 }
             }

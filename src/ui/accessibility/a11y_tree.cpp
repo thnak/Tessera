@@ -98,12 +98,12 @@ std::string_view paint_text(const Node& node) {
 // display:none removes the node and its subtree; visibility:hidden/collapse does the same for this
 // slice (the semantics model has no hidden-but-laid-out entry yet).
 bool style_hidden(const style::ComputedStyle& style) {
-    if (const std::string* display = style.find("display")) {
+    if (const auto display = style.find("display")) {
         if (detail::equal_ci(detail::trim(*display), "none")) {
             return true;
         }
     }
-    if (const std::string* visibility = style.find("visibility")) {
+    if (const auto visibility = style.find("visibility")) {
         const std::string_view value = detail::trim(*visibility);
         if (detail::equal_ci(value, "hidden") || detail::equal_ci(value, "collapse")) {
             return true;

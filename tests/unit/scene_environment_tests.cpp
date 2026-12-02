@@ -84,8 +84,8 @@ std::string property_of(const cli::CanvasSceneSession& session, const ui::Node& 
                         const char* name) {
     style::SceneStyleTree tree(node);
     const style::ComputedStyle computed = tree.compute(session.sheet(), node);
-    const std::string* value = computed.find(name);
-    return value != nullptr ? *value : std::string();
+    const auto value = computed.find(name);
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 hal::WindowInsets top_inset(float top, float bottom = 0.0f) {

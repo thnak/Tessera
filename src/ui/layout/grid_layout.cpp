@@ -14,7 +14,7 @@
 namespace tessera::ui::layout::detail {
 namespace {
 
-GridAlign parse_align_value(const std::string* value, GridAlign fallback) {
+GridAlign parse_align_value(style::StyleValue value, GridAlign fallback) {
     if (value == nullptr) {
         return fallback;
     }
@@ -47,7 +47,7 @@ GridAlign parse_align_value(const std::string* value, GridAlign fallback) {
     return fallback;
 }
 
-GridContentAlign parse_content_align(const std::string* value) {
+GridContentAlign parse_content_align(style::StyleValue value) {
     if (value == nullptr) {
         return GridContentAlign::Stretch;
     }
@@ -116,7 +116,7 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
       layouter_(layouter) {
     parse_tracks();
     const auto margin = [this](const style::ComputedStyle& style, const char* name) {
-        const std::string* value = style.find(name);
+        const auto value = style.find(name);
         if (value == nullptr) {
             return 0.0f;
         }
@@ -135,10 +135,10 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
         }
         Item item;
         item.input = &child;
-        if (const std::string* value = child.style.find("grid-column"); value != nullptr) {
+        if (const auto value = child.style.find("grid-column"); value != nullptr) {
             item.column = style::parse_grid_line(*value);
         }
-        if (const std::string* value = child.style.find("grid-row"); value != nullptr) {
+        if (const auto value = child.style.find("grid-row"); value != nullptr) {
             item.row = style::parse_grid_line(*value);
         }
         item.justify_self = parse_align_value(child.style.find("justify-self"), justify_items_);
@@ -155,10 +155,10 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
 
 void GridEngine::parse_tracks() {
     const style::ComputedStyle& style = container_.style;
-    if (const std::string* value = style.find("grid-template-columns"); value != nullptr) {
+    if (const auto value = style.find("grid-template-columns"); value != nullptr) {
         columns_.explicit_tracks = style::parse_grid_template(*value).tracks;
     }
-    if (const std::string* value = style.find("grid-template-rows"); value != nullptr) {
+    if (const auto value = style.find("grid-template-rows"); value != nullptr) {
         rows_.explicit_tracks = style::parse_grid_template(*value).tracks;
     }
     rtl_ = is_keyword(style.find("direction"), "rtl");

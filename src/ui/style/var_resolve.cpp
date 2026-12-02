@@ -378,8 +378,8 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
             // Invalid at computed-value time behaves like `unset`: an inherited property keeps the
             // parent's value, everything else is dropped so the initial-value pass applies.
             if (is_inherited_property(property) && parent != nullptr) {
-                if (const std::string* inherited = parent->find(property); inherited != nullptr) {
-                    updates.push_back(Update{property, *inherited});
+                if (const auto inherited = parent->find(property); inherited != nullptr) {
+                    updates.push_back(Update{property, std::string(*inherited)});
                     continue;
                 }
             }

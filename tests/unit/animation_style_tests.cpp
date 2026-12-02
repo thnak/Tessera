@@ -56,9 +56,9 @@ ComputedStyle base_style() {
 }
 
 float number(const ComputedStyle& style, const char* property, bool& found) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     found = value != nullptr;
-    return found ? std::stof(*value) : -1.0f;
+    return found ? std::stof(std::string(*value)) : -1.0f;
 }
 
 const std::string* value_for(const AnimationTickResult& result, AnimationId id) {

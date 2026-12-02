@@ -21,7 +21,7 @@ using tessera::detail::trim;
 namespace {
 
 std::string keyword(const ComputedStyle& style, const char* property) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     if (value == nullptr) {
         return {};
     }

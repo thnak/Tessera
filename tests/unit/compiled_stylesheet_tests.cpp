@@ -31,7 +31,7 @@ void attach(StyleNode& parent, StyleNode& child) {
 }
 
 bool value_is(const ComputedStyle& style, const char* property, std::string_view expected) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     return value != nullptr && *value == expected;
 }
 

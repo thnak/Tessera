@@ -128,8 +128,8 @@ inline std::vector<const ui::Node*> find_all(const ui::Node& node, std::string_v
 inline std::string background_of(const cli::CanvasSceneSession& session, const ui::Node& node) {
     ui::style::SceneStyleTree tree(*session.root());
     const ui::style::ComputedStyle style = tree.compute(session.sheet(), node);
-    const std::string* value = style.find("background-color");
-    return value != nullptr ? *value : std::string();
+    const auto value = style.find("background-color");
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 struct Point {

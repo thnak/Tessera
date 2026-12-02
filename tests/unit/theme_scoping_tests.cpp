@@ -135,7 +135,7 @@ bool has_supports() {
 // `compute` always fills a property's initial value, so "the rule did not apply" is asserted as
 // "the value is still the initial", not as "the property is absent".
 bool is_initial_color(const ComputedStyle& style) {
-    const std::string* color = style.find("color");
+    const auto color = style.find("color");
     return color == nullptr || *color == "black";
 }
 

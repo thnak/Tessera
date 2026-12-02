@@ -15,7 +15,7 @@ namespace tessera::ui::layout::detail {
 namespace {
 
 // `table-*` parts that need a table around them. `table` itself and `inline-table` do not.
-bool display_is_table_part(const std::string* display) {
+bool display_is_table_part(style::StyleValue display) {
     return display != nullptr && display->starts_with("table-");
 }
 
@@ -27,7 +27,7 @@ bool is_table_part(const LayoutInput& input) {
 // part under another table part is handled by the table engine itself.
 // One `display` lookup, not one per keyword: this runs for every container of the tree on every
 // layout (see has_stray_child).
-bool display_wraps_table_parts(const std::string* display) {
+bool display_wraps_table_parts(style::StyleValue display) {
     if (display == nullptr) {
         return false;
     }
@@ -68,7 +68,7 @@ std::uint64_t anonymous_table_id(std::uint64_t first_child_id) {
 }
 
 TableRole table_role(const LayoutInput& input) {
-    const std::string* display = input.style.find("display");
+    const auto display = input.style.find("display");
     return TableRole{display_wraps_table_parts(display), display_is_table_part(display)};
 }
 

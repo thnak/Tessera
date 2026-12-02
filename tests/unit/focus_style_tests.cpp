@@ -35,7 +35,7 @@ bool expect(bool condition, const char* message) {
 }
 
 std::string_view value_of(const ComputedStyle& style, const char* property) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     return value != nullptr ? std::string_view(*value) : std::string_view{};
 }
 

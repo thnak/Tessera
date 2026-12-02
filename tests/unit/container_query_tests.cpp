@@ -50,7 +50,7 @@ bool lookup(void* context, const Node& node, ContainerSize& out) {
 }
 
 bool has_color(const ComputedStyle& style, std::string_view expected) {
-    const std::string* value = style.find("background-color");
+    const auto value = style.find("background-color");
     return value != nullptr && *value == expected;
 }
 

@@ -1647,6 +1647,18 @@ add_executable(style_custom_block_tests
 target_link_libraries(style_custom_block_tests PRIVATE tessera_style)
 add_test(NAME style_custom_block COMMAND style_custom_block_tests)
 
+# `StyleValue`, the nullable view `ComputedStyle::find` returns.
+add_executable(style_value_tests
+    style_value_tests.cpp)
+target_link_libraries(style_value_tests PRIVATE tessera_style)
+add_test(NAME style_value COMMAND style_value_tests)
+
+# `InlineList` and `StableVector`, the containers behind the per-node allocation cuts of a capture.
+add_executable(style_small_containers_tests
+    style_small_containers_tests.cpp)
+target_link_libraries(style_small_containers_tests PRIVATE tessera_style)
+add_test(NAME style_small_containers COMMAND style_small_containers_tests)
+
 add_executable(compiled_stylesheet_tests
     compiled_stylesheet_tests.cpp)
 

@@ -31,7 +31,7 @@ namespace {
 void apply_dimension(YGNodeRef node, const ComputedStyle& style, const char* name,
                      const LayoutViewport& viewport, void (*set_points)(YGNodeRef, float),
                      void (*set_percent)(YGNodeRef, float), void (*set_auto)(YGNodeRef)) {
-    const std::string* value = computed_property(style, name);
+    const auto value = computed_property(style, name);
     if (value == nullptr) {
         return;
     }
@@ -63,7 +63,7 @@ void apply_margin(YGNodeRef node, const ComputedStyle& style, const LayoutViewpo
     constexpr YGEdge edges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
                                 YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        const std::string* value = computed_property(style, names[i]);
+        const auto value = computed_property(style, names[i]);
         if (value == nullptr) {
             continue;
         }
@@ -90,7 +90,7 @@ void apply_padding(YGNodeRef node, const ComputedStyle& style, const LayoutViewp
     constexpr YGEdge edges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
                                 YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        const std::string* value = computed_property(style, names[i]);
+        const auto value = computed_property(style, names[i]);
         if (value == nullptr) {
             continue;
         }
@@ -109,7 +109,7 @@ void apply_padding(YGNodeRef node, const ComputedStyle& style, const LayoutViewp
 float inline_border_width(const ComputedStyle& style, const char* logical_width,
                           const char* logical_style, const char* physical_width,
                           const char* physical_style, const LayoutViewport& viewport) {
-    const std::string* style_value = computed_property(style, logical_style);
+    auto style_value = computed_property(style, logical_style);
     if (style_value == nullptr) {
         style_value = computed_property(style, physical_style);
     }
@@ -119,7 +119,7 @@ float inline_border_width(const ComputedStyle& style, const char* logical_width,
         !is_keyword(style_value, "inset") && !is_keyword(style_value, "outset")) {
         return 0.0f;
     }
-    const std::string* width_value = computed_property(style, logical_width);
+    auto width_value = computed_property(style, logical_width);
     if (width_value == nullptr) {
         width_value = computed_property(style, physical_width);
     }
@@ -150,8 +150,7 @@ void apply_scrollbar_gutter(YGNodeRef node, const ComputedStyle& style,
     }
     const bool rtl = is_keyword(computed_property(style, "direction"), "rtl");
     const YGEdge edge = rtl ? YGEdgeLeft : YGEdgeRight;
-    const std::string* inline_end =
-        computed_property(style, rtl ? "padding-left" : "padding-right");
+    const auto inline_end = computed_property(style, rtl ? "padding-left" : "padding-right");
     const Length length = inline_end == nullptr ? Length{} : parse_length(*inline_end, viewport);
     if (length.kind == Length::Kind::Percent) {
         return;
@@ -172,7 +171,7 @@ void apply_border(YGNodeRef node, const ComputedStyle& style, const LayoutViewpo
             YGNodeStyleSetBorder(node, edges[i], 0.0f);
             continue;
         }
-        const std::string* value = computed_property(style, widths[i]);
+        const auto value = computed_property(style, widths[i]);
         if (value == nullptr) {
             continue;
         }
@@ -211,7 +210,7 @@ void apply_position(YGNodeRef node, const ComputedStyle& style, const LayoutView
     constexpr YGEdge edges[] = {YGEdgeTop,  YGEdgeRight, YGEdgeBottom,
                                 YGEdgeLeft, YGEdgeStart, YGEdgeEnd};
     for (std::size_t i = 0; i < std::size(edges); ++i) {
-        const std::string* value = computed_property(style, names[i]);
+        const auto value = computed_property(style, names[i]);
         if (value == nullptr) {
             continue;
         }
@@ -232,7 +231,7 @@ void apply_position(YGNodeRef node, const ComputedStyle& style, const LayoutView
     }
 }
 
-YGAlign align_from(const std::string* value) {
+YGAlign align_from(style::StyleValue value) {
     const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
     if (keyword == "flex-start" || keyword == "start" || keyword == "left") {
         return YGAlignFlexStart;
@@ -261,7 +260,7 @@ YGAlign align_from(const std::string* value) {
     return YGAlignStretch;
 }
 
-YGAlign align_self_from(const std::string* value) {
+YGAlign align_self_from(style::StyleValue value) {
     const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
     if (keyword.empty() || keyword == "auto" || keyword == kInlineAlignSelf) {
         return YGAlignAuto;
@@ -269,7 +268,7 @@ YGAlign align_self_from(const std::string* value) {
     return align_from(value);
 }
 
-YGJustify justify_from(const std::string* value) {
+YGJustify justify_from(style::StyleValue value) {
     const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
     if (keyword == "center") {
         return YGJustifyCenter;
@@ -289,7 +288,7 @@ YGJustify justify_from(const std::string* value) {
     return YGJustifyFlexStart;
 }
 
-YGFlexDirection flex_direction_from(const std::string* value) {
+YGFlexDirection flex_direction_from(style::StyleValue value) {
     const std::string keyword = value == nullptr ? std::string() : lower(trim(*value));
     if (keyword == "column") {
         return YGFlexDirectionColumn;
@@ -306,7 +305,7 @@ YGFlexDirection flex_direction_from(const std::string* value) {
 } // namespace
 
 void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewport& viewport) {
-    const std::string* display = computed_property(style, "display");
+    const auto display = computed_property(style, "display");
     const std::string display_value = display == nullptr ? std::string() : lower(trim(*display));
     if (display_value == "none") {
         YGNodeStyleSetDisplay(node, YGDisplayNone);
@@ -325,7 +324,7 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
         }
     }
 
-    const std::string* wrap = computed_property(style, "flex-wrap");
+    const auto wrap = computed_property(style, "flex-wrap");
     if (is_keyword(wrap, "wrap")) {
         YGNodeStyleSetFlexWrap(node, YGWrapWrap);
     } else if (is_keyword(wrap, "wrap-reverse")) {
@@ -336,8 +335,8 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     if (display_value == "table-cell") {
         // `vertical-align` on a cell places its content in the row's height; the cell is a column
         // box, so that is the main axis (an authored `justify-content` still wins).
-        const std::string* aligned = computed_property(style, "vertical-align");
-        const std::string* justify = computed_property(style, "justify-content");
+        const auto aligned = computed_property(style, "vertical-align");
+        const auto justify = computed_property(style, "justify-content");
         if (justify == nullptr || is_keyword(justify, "normal")) {
             if (is_keyword(aligned, "middle")) {
                 YGNodeStyleSetJustifyContent(node, YGJustifyCenter);
@@ -350,7 +349,7 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     YGNodeStyleSetAlignContent(node, align_from(computed_property(style, "align-content")));
     YGNodeStyleSetAlignSelf(node, align_self_from(computed_property(style, "align-self")));
 
-    const std::string* position = computed_property(style, "position");
+    const auto position = computed_property(style, "position");
     if (is_keyword(position, "absolute") || is_keyword(position, "fixed")) {
         YGNodeStyleSetPositionType(node, YGPositionTypeAbsolute);
     } else if (is_keyword(position, "relative") || is_keyword(position, "sticky")) {
@@ -373,10 +372,10 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
         YGNodeStyleSetOverflow(node, YGOverflowScroll);
     }
 
-    const std::string* direction = computed_property(style, "direction");
+    const auto direction = computed_property(style, "direction");
     YGNodeStyleSetDirection(node, is_keyword(direction, "rtl") ? YGDirectionRTL : YGDirectionLTR);
 
-    const std::string* box_sizing = computed_property(style, "box-sizing");
+    const auto box_sizing = computed_property(style, "box-sizing");
     YGNodeStyleSetBoxSizing(node, is_keyword(box_sizing, "border-box") ? YGBoxSizingBorderBox
                                                                        : YGBoxSizingContentBox);
 
@@ -411,7 +410,7 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
         YGNodeStyleSetFlexShrink(node, number);
     }
 
-    const std::string* aspect_ratio = computed_property(style, "aspect-ratio");
+    const auto aspect_ratio = computed_property(style, "aspect-ratio");
     // CSS applies the ratio only while one axis is `auto`; an explicit `width` and `height` both
     // win. Yoga's flex cross-size pass lets a ratio override a definite cross size, so the ratio is
     // not installed at all when both axes are already definite (issue #215).
@@ -451,7 +450,7 @@ void apply_style(YGNodeRef node, const ComputedStyle& style, const LayoutViewpor
     constexpr const char* gap_names[] = {"row-gap", "column-gap"};
     constexpr YGGutter gutters[] = {YGGutterRow, YGGutterColumn};
     for (std::size_t i = 0; i < 2; ++i) {
-        const std::string* gap = computed_property(style, gap_names[i]);
+        const auto gap = computed_property(style, gap_names[i]);
         if (gap == nullptr) {
             continue;
         }

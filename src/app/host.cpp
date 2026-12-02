@@ -269,7 +269,7 @@ rendering::rhi::Rect AppHost::Impl::overlay_viewport() const {
 }
 
 bool AppHost::Impl::root_is_rtl() const {
-    const std::string* direction = provider->compute(root).find("direction");
+    const auto direction = provider->compute(root).find("direction");
     return direction != nullptr && *direction == "rtl";
 }
 

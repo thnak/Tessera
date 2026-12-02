@@ -37,8 +37,9 @@ std::optional<std::int64_t> aria_integer(const Node& node, std::string_view name
         return std::nullopt;
     }
     std::int32_t value = 0;
-    const char* end = text->data() + text->size();
-    const auto [stop, error] = std::from_chars(text->data(), end, value);
+    const char* begin = text->data();
+    const char* end = begin + text->size();
+    const auto [stop, error] = std::from_chars(begin, end, value);
     if (error != std::errc{} || stop != end) {
         return std::nullopt;
     }
@@ -90,7 +91,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
                        float opacity, const PaintContext& context, PaintSink& sink,
                        PaintStats& stats) {
     const ListNumber number = list_item_number(node);
-    const std::string* type_value = style.find("list-style-type");
+    const auto type_value = style.find("list-style-type");
     if (!number.item || type_value == nullptr || opacity <= 0.0f) {
         return;
     }
@@ -100,7 +101,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     }
     // An inside marker is the first-line box of the item's first Text, which draws it
     // (list_marker_inside.hpp); an item with no Text of its own keeps the outside marker.
-    const std::string* position = style.find("list-style-position");
+    const auto position = style.find("list-style-position");
     if (position != nullptr && *position == "inside" && first_item_text(node) != nullptr) {
         return;
     }

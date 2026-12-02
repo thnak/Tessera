@@ -20,8 +20,8 @@ constexpr float kAutoThicknessEm = 1.0f / 16.0f;
 constexpr float kUnderlineDescentFraction = 0.4f;
 constexpr float kStrikeHeightEm = 0.3f;
 
-bool is_current_color(const std::string& value) {
-    std::string lowered = value;
+bool is_current_color(std::string_view value) {
+    std::string lowered(value);
     std::transform(lowered.begin(), lowered.end(), lowered.begin(),
                    [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
     return lowered.find("currentcolor") != std::string::npos;
@@ -39,7 +39,7 @@ TextRuleStyle resolve_text_rules(const style::ComputedStyle& computed,
     if (rules.lines == 0) {
         return rules;
     }
-    const std::string* declared = computed.find("text-decoration-color");
+    const auto declared = computed.find("text-decoration-color");
     if (declared == nullptr || is_current_color(*declared)) {
         return rules;
     }

@@ -40,7 +40,7 @@ bool is_grid_container(const ComputedStyle& style) {
 }
 
 int order_value(const ComputedStyle& style) {
-    const std::string* value = style.find("order");
+    const auto value = style.find("order");
     if (value == nullptr) {
         return 0;
     }
@@ -84,7 +84,7 @@ bool child_layout_order(const LayoutInput& input, std::vector<std::size_t>& orde
 }
 
 float paint_padding_px(const ComputedStyle& style, const char* property) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     if (value == nullptr) {
         return 0.0f;
     }

@@ -402,7 +402,7 @@ bool check_supports_pipeline() {
     node.classes = {"a"};
     const ComputedStyle style = sheet.compute(node, nullptr);
     const auto value_is = [&style](const char* property, std::string_view expected) {
-        const std::string* value = style.find(property);
+        const auto value = style.find(property);
         return value != nullptr && *value == expected;
     };
     return expect(sheet.diagnostics().empty(), "the @supports probe sheet is clean") &&

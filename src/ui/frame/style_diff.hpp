@@ -61,7 +61,7 @@ public:
     // A restyle that keeps its entries (the incremental path) still hits the pointer test.
     [[nodiscard]] const style::ComputedStyle& resolve(const Node& node) override {
         const style::ComputedStyle& next = inner_.resolve(node);
-        const std::string* const next_opacity = next.find("opacity");
+        const auto next_opacity = next.find("opacity");
         const auto found = previous_.find(node.id());
         if (found == previous_.end()) {
             previous_.emplace(

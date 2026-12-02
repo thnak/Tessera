@@ -30,7 +30,7 @@ void check(bool condition, std::string_view message) {
 
 void check_value(const style::ComputedStyle& computed, std::string_view property,
                  std::string_view expected, std::string_view message) {
-    const std::string* value = computed.find(property);
+    const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
         std::cerr << "style_var: " << message << " (" << property << " = "
                   << (value == nullptr ? "<absent>" : *value) << ", expected " << expected << ")\n";

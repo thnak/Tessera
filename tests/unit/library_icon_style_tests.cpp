@@ -33,8 +33,8 @@ std::string transform_of(const style::CompiledStyleSheet& sheet, const char* sec
     node.tag = "View";
     node.classes = {"ticon", "ticon-md", second_class};
     const style::ComputedStyle computed = sheet.compute(node, parent);
-    const std::string* value = computed.find("transform");
-    return value == nullptr ? "<none>" : *value;
+    const auto value = computed.find("transform");
+    return value == nullptr ? "<none>" : std::string(*value);
 }
 
 std::string width_of(const style::CompiledStyleSheet& sheet, const char* size_class) {
@@ -42,8 +42,8 @@ std::string width_of(const style::CompiledStyleSheet& sheet, const char* size_cl
     node.tag = "View";
     node.classes = {"ticon", size_class};
     const style::ComputedStyle computed = sheet.compute(node, nullptr);
-    const std::string* value = computed.find("width");
-    return value == nullptr ? "<none>" : *value;
+    const auto value = computed.find("width");
+    return value == nullptr ? "<none>" : std::string(*value);
 }
 
 } // namespace

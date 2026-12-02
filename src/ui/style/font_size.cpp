@@ -27,8 +27,9 @@ bool split_length(std::string_view text, float& number, std::string_view& unit) 
     if (end == 0) {
         return false;
     }
-    const auto parsed = std::from_chars(text.data(), text.data() + end, number);
-    if (parsed.ec != std::errc() || parsed.ptr != text.data() + end) {
+    const std::string_view digits = text.substr(0, end);
+    const auto parsed = std::from_chars(digits.data(), digits.data() + digits.size(), number);
+    if (parsed.ec != std::errc() || parsed.ptr != digits.data() + digits.size()) {
         return false;
     }
     unit = text.substr(end);
@@ -40,7 +41,7 @@ float parent_font_size(const ComputedStyle* parent) {
     if (parent == nullptr) {
         return kRootFontSize;
     }
-    const std::string* value = parent->find("font-size");
+    const auto value = parent->find("font-size");
     float number = 0.0F;
     std::string_view unit;
     if (value != nullptr && split_length(*value, number, unit) && unit == "px") {
@@ -52,7 +53,7 @@ float parent_font_size(const ComputedStyle* parent) {
 } // namespace
 
 void resolve_font_size(ComputedStyle& style, const ComputedStyle* parent) {
-    const std::string* value = style.find("font-size");
+    const auto value = style.find("font-size");
     if (value == nullptr) {
         return;
     }

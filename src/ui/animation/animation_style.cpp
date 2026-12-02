@@ -12,21 +12,21 @@ namespace {
 TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& style);
 
 std::string value(const style::ComputedStyle& style, const char* property) {
-    const std::string* found = style.find(property);
-    return found != nullptr ? *found : std::string();
+    const auto found = style.find(property);
+    return found != nullptr ? std::string(*found) : std::string();
 }
 
 } // namespace
 
 AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
-    if (const std::string* names = style.find("animation-name"); names != nullptr) {
+    if (const auto names = style.find("animation-name"); names != nullptr) {
         return parse_animation_longhands(
             *names, value(style, "animation-duration"), value(style, "animation-timing-function"),
             value(style, "animation-delay"), value(style, "animation-iteration-count"),
             value(style, "animation-direction"), value(style, "animation-fill-mode"),
             value(style, "animation-play-state"));
     }
-    if (const std::string* shorthand = style.find("animation"); shorthand != nullptr) {
+    if (const auto shorthand = style.find("animation"); shorthand != nullptr) {
         return parse_animation_list(*shorthand);
     }
     return {};
@@ -45,12 +45,12 @@ TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& sty
     // The longhands win when `transition-property` is present, matching CSS and
     // `parse_style_animations`: a stylesheet that sets both forms keeps the longhands
     // authoritative.
-    if (const std::string* properties = style.find("transition-property"); properties != nullptr) {
+    if (const auto properties = style.find("transition-property"); properties != nullptr) {
         return parse_transition_longhands(*properties, value(style, "transition-duration"),
                                           value(style, "transition-delay"),
                                           value(style, "transition-timing-function"));
     }
-    if (const std::string* shorthand = style.find("transition"); shorthand != nullptr) {
+    if (const auto shorthand = style.find("transition"); shorthand != nullptr) {
         return parse_transition_list(*shorthand);
     }
     return {};

@@ -209,12 +209,12 @@ void test_engine_accepts_the_output() {
     style::SceneStyleTree tree(root);
     style::CompiledStyleSheet light(prepared, style::Origin::Author);
     const style::ComputedStyle light_style = tree.compute(light, *button_ptr);
-    const std::string* light_fill = light_style.find("background-color");
+    const auto light_fill = light_style.find("background-color");
     check(light_fill != nullptr, "the base key sets a background colour");
     if (light_fill != nullptr) {
         check(*light_fill == "#0b5cad" || *light_fill == "rgb(11, 92, 173)",
-              "the light scheme resolves the accent fill through the token, got `" + *light_fill +
-                  "`");
+              "the light scheme resolves the accent fill through the token, got `" +
+                  std::string(*light_fill) + "`");
     }
 
     // The same sheet plus one rule putting the root in the dark scheme: `light-dark()` picks the
@@ -225,12 +225,12 @@ void test_engine_accepts_the_output() {
     style::SceneStyleTree dark_tree(root);
     style::CompiledStyleSheet dark(dark_prepared, style::Origin::Author);
     const style::ComputedStyle dark_style = dark_tree.compute(dark, *button_ptr);
-    const std::string* dark_fill = dark_style.find("background-color");
+    const auto dark_fill = dark_style.find("background-color");
     check(dark_fill != nullptr, "the base key sets a background colour in the dark scheme too");
     if (dark_fill != nullptr && light_fill != nullptr) {
         check(*dark_fill != *light_fill,
-              "the dark scheme resolves the same token to a different value, got `" + *dark_fill +
-                  "` and `" + *light_fill + "`");
+              "the dark scheme resolves the same token to a different value, got `" +
+                  std::string(*dark_fill) + "` and `" + std::string(*light_fill) + "`");
     }
 }
 
@@ -367,8 +367,8 @@ void test_fixture_three_modes() {
         style::CompiledStyleSheet sheet(mode_prepared, style::Origin::Author);
         const style::ComputedStyle computed = tree.compute(sheet, button_ref);
 
-        const std::string* fill = computed.find("background-color");
-        const std::string* ink = computed.find("color");
+        const auto fill = computed.find("background-color");
+        const auto ink = computed.find("color");
         check(fill != nullptr, std::string(mode.name) + ": the secondary Button has a fill");
         check(ink != nullptr, std::string(mode.name) + ": the secondary Button has an ink");
         if (fill == nullptr || ink == nullptr) {

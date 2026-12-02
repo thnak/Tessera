@@ -130,7 +130,7 @@ bool style_registry() {
                      "text-overflow is registered with the initial `clip`") &&
               expect(info != nullptr && !info->inherited, "text-overflow is not inherited");
     const ComputedStyle initial = registry.initial_style();
-    const std::string* value = initial.find("text-overflow");
+    const auto value = initial.find("text-overflow");
     ok = expect(value != nullptr && *value == "clip", "the initial computed style is `clip`") && ok;
 
     const auto expand = [&registry](std::string_view text) {

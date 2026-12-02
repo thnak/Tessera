@@ -29,7 +29,7 @@ void check(bool condition, std::string_view message) {
 }
 
 bool is(const ComputedStyle& computed, std::string_view property, std::string_view expected) {
-    const std::string* value = computed.find(property);
+    const auto value = computed.find(property);
     return value != nullptr && *value == expected;
 }
 

@@ -14,9 +14,9 @@ namespace {
 void collect_containers(const Node& node, style::SceneStyleTree& tree,
                         const style::CompiledStyleSheet& sheet, ContainerQueryTracker& tracker) {
     const style::ComputedStyle style = tree.compute(sheet, node);
-    const std::string* type = style.find("container-type");
+    const auto type = style.find("container-type");
     if (type != nullptr && (*type == "size" || *type == "inline-size")) {
-        const std::string* name = style.find("container-name");
+        const auto name = style.find("container-name");
         tracker.add(const_cast<Node&>(node), *type == "size",
                     name != nullptr && *name != "none" ? std::string_view(*name)
                                                        : std::string_view{});

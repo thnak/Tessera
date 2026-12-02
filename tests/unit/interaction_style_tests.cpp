@@ -115,7 +115,7 @@ bool matches(std::string_view text, const PropertyRegistry& registry) {
 }
 
 bool value_is(const ComputedStyle& style, std::string_view property, std::string_view expected) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     return value != nullptr && *value == expected;
 }
 

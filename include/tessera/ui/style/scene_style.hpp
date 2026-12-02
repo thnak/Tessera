@@ -5,10 +5,10 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/stable_vector.hpp"
 
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <optional>
 #include <string>
 #include <unordered_map>
@@ -136,8 +136,9 @@ private:
     struct Entry {
         const Node* node = nullptr;
         StyleNode view;
-        // Backing storage of the class names `view.classes` points at.
-        std::vector<std::string> class_tokens;
+        // Backing storage of the class names `view.classes` points at: a copy of the node's class
+        // string, which the views slice.
+        std::string class_storage;
     };
 
     void build(const Node& node, StyleNode* parent);
@@ -176,7 +177,9 @@ private:
     std::vector<RestyledEntry> restyled_;
     // The topmost nodes `restyle_subtree` was called on this round (see `restyled_roots`).
     std::vector<const Node*> restyled_roots_;
-    std::deque<Entry> entries_;
+    // Chunks of 128 rather than a deque's 512 bytes: the captured entry is ~200 bytes, so a deque
+    // allocated once per two nodes.
+    StableVector<Entry, 128> entries_;
     // Node to slot, for callers that are not a pre-order walk (restyle, view lookups). Built on
     // first use from `slot_nodes_`: a whole-scene resolve never needs it (the cursor answers the
     // walk and `parent_slot_` answers the parent), and inserting every node into a hash map at

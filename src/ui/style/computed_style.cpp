@@ -247,7 +247,7 @@ ComputedStyle::lower_bound(std::string_view normalized) const {
     return lower_bound_in(entries(), normalized);
 }
 
-const std::string* ComputedStyle::find(std::string_view property) const {
+StyleValue ComputedStyle::find(std::string_view property) const {
     // Property names are almost always already lower case; only materialise a copy when not.
     const bool lower = std::none_of(property.begin(), property.end(),
                                     [](unsigned char c) { return c >= 'A' && c <= 'Z'; });
@@ -263,7 +263,7 @@ bool ComputedStyle::contains(std::string_view property) const {
     return contains_normalized(normalize_property(property));
 }
 
-const std::string* ComputedStyle::find_normalized(std::string_view normalized) const {
+StyleValue ComputedStyle::find_normalized(std::string_view normalized) const {
     if (is_custom_name(normalized)) {
         const Entries& block = custom_entries();
         const auto at = lower_bound_in(block, normalized);

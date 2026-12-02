@@ -137,12 +137,12 @@ int main() {
         bool same = true;
         std::size_t inherited_seen = 0;
         for (const auto& [name, value] : parent.properties()) {
-            const std::string* inherited = child.find(name);
+            const auto inherited = child.find(name);
             if (is_inherited_property(name)) {
                 ++inherited_seen;
                 same = same && inherited != nullptr && *inherited == value;
             } else {
-                const std::string* initial = root.find(name);
+                const auto initial = root.find(name);
                 same = same &&
                        ((inherited == nullptr && initial == nullptr) ||
                         (inherited != nullptr && initial != nullptr && *inherited == *initial));
@@ -168,7 +168,8 @@ int main() {
         int builds = 0;
         const auto build = [&builds](const ComputedStyle& source) {
             ++builds;
-            return source.find("width") != nullptr ? *source.find("width") : std::string("none");
+            return source.find("width") != nullptr ? std::string(*source.find("width"))
+                                                   : std::string("none");
         };
         const auto slot = ComputedStyle::DerivedSlot::Paint;
         const ComputedStyle copy = style;

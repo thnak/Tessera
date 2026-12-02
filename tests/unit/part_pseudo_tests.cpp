@@ -311,14 +311,14 @@ bool cascade() {
         .card::part(label):hover { color: green; }
     )");
     const ComputedStyle style = tree.compute(sheet, *scene.label, nullptr);
-    const std::string* color = style.find("color");
+    const auto color = style.find("color");
     ok = expect(color != nullptr && *color == "red",
                 "a `::part()` rule styles the part across the boundary") &&
          ok;
 
     scene.label->set_pseudo_state(tessera::ui::style::PseudoState::Hover);
     const ComputedStyle hovered = tree.compute(sheet, *scene.label, nullptr);
-    const std::string* hover_color = hovered.find("color");
+    const auto hover_color = hovered.find("color");
     ok = expect(hover_color != nullptr && *hover_color == "green",
                 "`:hover` after `::part()` resolves the part's own state") &&
          ok;
@@ -332,7 +332,7 @@ bool cascade() {
     Node& plain_ref = plain_root.add_child(std::move(plain));
     SceneStyleTree plain_tree(plain_root);
     const ComputedStyle plain_style = plain_tree.compute(sheet, plain_ref, nullptr);
-    const std::string* plain_color = plain_style.find("color");
+    const auto plain_color = plain_style.find("color");
     ok = expect(plain_color == nullptr || *plain_color != "red",
                 "a part outside a component is not styled by `::part()`") &&
          ok;
@@ -407,7 +407,7 @@ bool supports_queries() {
     StyleNode node;
     node.classes = {"part"};
     const ComputedStyle style = gated.compute(node, nullptr);
-    const std::string* color = style.find("color");
+    const auto color = style.find("color");
     ok = expect(color != nullptr && *color == "red", "the supported block applies") && ok;
     return ok;
 }
@@ -456,7 +456,7 @@ bool blob_round_trip() {
     SceneStyleTree tree(scene.root);
     scene.label->set_pseudo_state(tessera::ui::style::PseudoState::Hover);
     const ComputedStyle style = tree.compute(sheet, *scene.label, nullptr);
-    const std::string* color = style.find("color");
+    const auto color = style.find("color");
     ok = expect(color != nullptr && *color == "red",
                 "a part rule loaded from the blob styles the part") &&
          ok;

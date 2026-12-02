@@ -13,6 +13,7 @@
 
 #include "tessera/ui/layout/layout_engine.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/style_value.hpp"
 
 #include <cstdint>
 #include <string>
@@ -37,8 +38,8 @@ struct Length {
 };
 
 // The computed value of `name`, or null when the property was not declared.
-[[nodiscard]] const std::string* computed_property(const style::ComputedStyle& style,
-                                                   const char* name);
+[[nodiscard]] style::StyleValue computed_property(const style::ComputedStyle& style,
+                                                  const char* name);
 
 // Parses `text` as a length in the CSS units layout supports: `px`, `%`, `auto`, `em`/`rem`
 // (against the viewport's font size) and the viewport units the shared table names (issue #691).
@@ -51,7 +52,7 @@ struct Length {
 // default `content-box` that is `width: 0`, so padding and border survive. Only an `auto` axis is
 // touched: this removes a dependency on content, it never overrides an authored length.
 void apply_size_containment(YGNodeRef node, const style::ComputedStyle& style,
-                            const std::string* box_sizing);
+                            style::StyleValue box_sizing);
 
 // Whether `style` is a query container that contains its inline axis, and whether its width is
 // `auto`: a box that is stretched by its parent (a block child, a grid item) takes the width of its

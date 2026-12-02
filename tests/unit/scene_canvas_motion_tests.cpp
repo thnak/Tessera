@@ -78,8 +78,8 @@ float opacity_of(const cli::CanvasSceneSession& session, const ui::Node& node) {
     if (session.motion() != nullptr) {
         session.motion()->view().overlay_style(node.id(), style);
     }
-    const std::string* value = style.find("opacity");
-    return value != nullptr ? std::stof(*value) : 1.0f;
+    const auto value = style.find("opacity");
+    return value != nullptr ? std::stof(std::string(*value)) : 1.0f;
 }
 
 bool near(float lhs, float rhs, float tolerance = 0.02f) {

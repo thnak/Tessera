@@ -31,13 +31,13 @@ bool near(float lhs, float rhs) {
 }
 
 float number(const ComputedStyle& style, const char* property, bool& found) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     found = value != nullptr;
-    return found ? std::stof(*value) : -1.0f;
+    return found ? std::stof(std::string(*value)) : -1.0f;
 }
 
 bool same_color(const ComputedStyle& style, const char* property, const char* expected) {
-    const std::string* value = style.find(property);
+    const auto value = style.find(property);
     if (value == nullptr) {
         return false;
     }
@@ -91,7 +91,7 @@ int main() {
     if (!expect(found && near(opacity, 0.875f), "opacity halfway")) {
         return 4;
     }
-    const std::string* color = animated.find("color");
+    const auto color = animated.find("color");
     if (!expect(color != nullptr && *color != "red" && *color != "blue", "color halfway") ||
         !expect(animated.find("background-color") != nullptr &&
                     *animated.find("background-color") == "red",

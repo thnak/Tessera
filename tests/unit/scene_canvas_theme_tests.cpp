@@ -167,8 +167,8 @@ std::string prepared_background(const cli::PreparedScene& scene) {
     }
     ui::style::SceneStyleTree tree(*scene.root);
     const ui::style::ComputedStyle style = tree.compute(*scene.sheet, *card);
-    const std::string* value = style.find("background-color");
-    return value != nullptr ? *value : std::string();
+    const auto value = style.find("background-color");
+    return value != nullptr ? std::string(*value) : std::string();
 }
 
 void test_one_shot_scene_applies_the_theme() {

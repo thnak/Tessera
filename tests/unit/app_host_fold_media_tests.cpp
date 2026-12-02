@@ -47,8 +47,8 @@ constexpr std::string_view kCss = R"(
 
 std::string property(AppHost& host, const Node& node, const char* name) {
     const ui::style::ComputedStyle style = host.styles().compute(node);
-    const std::string* const value = style.find(name);
-    return value == nullptr ? std::string{} : *value;
+    const auto value = style.find(name);
+    return value == nullptr ? std::string{} : std::string(*value);
 }
 
 hal::WindowMetrics metrics_with(hal::FoldPosture posture, float width = 1000.0f,

@@ -26,7 +26,7 @@ bool expect(bool condition, const char* message) {
 
 bool value_is(const style::ComputedStyle& computed, const char* property,
               std::string_view expected) {
-    const std::string* value = computed.find(property);
+    const auto value = computed.find(property);
     if (value == nullptr || *value != expected) {
         std::cerr << "ua_stylesheet: " << property << " is "
                   << (value == nullptr ? std::string("<unset>") : *value) << ", expected "
