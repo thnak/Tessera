@@ -70,6 +70,11 @@ cmake -S samples/guibench -B build -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo \
 ninja -C build guibench tessera_layout_dump
 ```
 
+Findings from the first two reports: [layout-findings.md](layout-findings.md). Each report also carries
+the MSVC dumps (`layout_msvc.txt`, Release; `layout_msvc_debug.txt`), made with
+`cl /std:c++latest /O2 /I include /I src/ui/layout /I third_party/yoga tools/perf/layout_dump.cpp`
+(no link libraries: the tool only measures).
+
 ## Layout dump
 
 `tessera_layout_dump` (`tools/perf/layout_dump.cpp`) prints the memory layout of the objects the whole-tree
