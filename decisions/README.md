@@ -96,6 +96,8 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-084](ADR-084-structure-journal.md) | A structure journal replaces the process-wide structure epoch: a structural change patches the style tree, layout input and bridges for the parent that changed instead of rebuilding the scene; typed interned style values and fewer whole walks carried with it; gated on measured click latency at 3,000 rows (#735 follow-up) | Proposed |
 | [ADR-085](ADR-085-typed-style-values.md) | Typed style values and property ids: values are parsed once at prepare, in generated code or in a setter, carried typed (8-byte entries) through the blob, cascade and computed style, and read without parsing; gated on a zero-parse steady frame and byte-identical goldens | Proposed |
 | [ADR-086](ADR-086-symbols-not-strings.md) | Identifiers are symbols, not strings, in the production runtime: generated symbol tables, integer selector matching, typed aria flags, names stripped from production builds, and a string-op gate | Proposed |
+| [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) | Dormant subtrees (`content-visibility`) and automatically windowed `.map` lists: the number of nodes the passes visit stops following the number that exist; kept-alive branches keep their caches so a page switch is not a rebuild; gated on 3,000-row probes at or below 8 ms with pixel-identical output | Proposed |
+| [ADR-088](ADR-088-build-time-style-resolution.md) | Style resolved at build time for statically known structure: the generator classifies each rule against each template element and bakes typed style ids, pseudo-state and environment variants into the binary; the dynamic engine stays as the fallback and the design-time engine | Proposed |
 
 ## Dependency overview
 
@@ -163,6 +165,8 @@ ADR-083 persistent frame target (proposed) ── ADR-018 dirty rendering, ADR-0
 ADR-084 structure journal (proposed) ── ADR-018 dirty rendering, #735, #711, #731, #732, #701, PR #1281 (guibench)
 ADR-085 typed style values (proposed) ── ADR-048 precompiled stylesheets, ADR-016 stylesheet engine, ADR-084, ADR-086, #735
 ADR-086 symbols not strings (proposed) ── ADR-024 native-first, ADR-040 generated base, ADR-085, #733, #701
+ADR-087 dormant subtrees and windowing (proposed) ── ADR-080 keep-alive branches, ADR-018, virtualization-v1, ADR-084, ADR-088
+ADR-088 build-time style resolution (proposed) ── ADR-048 precompiled stylesheets, ADR-016, ADR-085, ADR-086, ADR-087
 ADR-076 per-fragment gradients ── ADR-068 storage buffer, ADR-049 RHI versioning
 ADR-073 window presets (proposed) ── project-config-v1 window block, designer-studio-v1 skins and presets, responsive window-is-media-context, ADR-045 skins
 ADR-075 server data in TSX (proposed) ── ADR-058 class B shims, ADR-052 net stacks, async-data-v1 resources, ADR-067 useResource, ADR-050 services

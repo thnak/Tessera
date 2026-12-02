@@ -196,7 +196,9 @@ landed, each in its own slice.
 3. **Virtualize everything.** The recommended answer for long lists (`VirtualList`), and the
    gui-bench `list` scenario measures it. It does not help the scenes that are not lists (a chart,
    a menu, a page), nor a scene whose elements are real by design, as the gui-bench `app` scenario
-   requires.
+   requires. [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) proposes making that automatic for
+   the idiomatic `.map`, and dormant subtrees for pages; it complements this ADR (a journal patches
+   a few changes cheaply, dormancy bounds how many nodes there are to patch).
 4. **Diff the whole tree against a previous snapshot.** Finds exactly what changed, but it is itself
    a whole walk.
 5. **Dirty flag `Dirty::Children` on the parent only.** The node already marks `Layout | Paint |
