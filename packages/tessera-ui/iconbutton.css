@@ -57,8 +57,23 @@
   background-color: var(--surface-sunken);
 }
 
+.tibtn-primary:active {
+  background-color: var(--accent-pressed);
+  border-color: var(--accent-pressed);
+}
+
+.tibtn-danger:active {
+  background-color: var(--danger-pressed);
+  border-color: var(--danger-pressed);
+}
+
+.tibtn-ghost:active,
+.tibtn-secondary:active {
+  background-color: var(--surface-pressed);
+}
+
 .tibtn:active {
-  opacity: 0.8;
+  opacity: 1;
 }
 
 .tibtn:focus-visible {

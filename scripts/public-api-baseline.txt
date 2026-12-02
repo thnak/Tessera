@@ -82,10 +82,8 @@ class include/tessera/app/window.hpp tessera::ui::assets::AssetBundle
 class include/tessera/app/window.hpp tessera::ui::assets::ComposedAssetBundle
 class include/tessera/app/window.hpp tessera::ui::text::TextInputRuntime
 class include/tessera/app/window.hpp tessera::ui::text::TextMeasurer
-struct include/tessera/app/window.hpp tessera::app::WindowFrameStats
 struct include/tessera/app/window.hpp tessera::app::WindowOptions
 struct include/tessera/app/window.hpp tessera::ui::InputEvent
-enum include/tessera/app/window.hpp tessera::app::WindowDeviceState
 
 header include/tessera/app/window_capture.hpp
 class include/tessera/app/window_capture.hpp tessera::ui::Node
@@ -107,6 +105,10 @@ struct include/tessera/app/window_device.hpp tessera::app::WindowOptions
 alias include/tessera/app/window_device.hpp tessera::app::rhi
 constant include/tessera/app/window_device.hpp tessera::app::kFramesInFlightPerWindow
 constant include/tessera/app/window_device.hpp tessera::app::kMaxWindowsPerDevice
+
+header include/tessera/app/window_frame_stats.hpp
+struct include/tessera/app/window_frame_stats.hpp tessera::app::WindowFrameStats
+enum include/tessera/app/window_frame_stats.hpp tessera::app::WindowDeviceState
 
 header include/tessera/appfw/application.hpp
 class include/tessera/appfw/application.hpp tessera::appfw::AppLifecycleObserver
@@ -4196,6 +4198,9 @@ constant include/tessera/ui/virtual/collection_semantics.hpp tessera::ui::virtua
 
 header include/tessera/ui/virtual/grid_rows.hpp
 class include/tessera/ui/virtual/grid_rows.hpp tessera::ui::virtualization::VirtualGridRows
+
+header include/tessera/ui/virtual/inline_px.hpp
+class include/tessera/ui/virtual/inline_px.hpp tessera::ui::virtualization::InlinePx
 
 header include/tessera/ui/virtual/item_geometry.hpp
 class include/tessera/ui/virtual/item_geometry.hpp tessera::ui::virtualization::ItemGeometry

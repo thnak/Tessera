@@ -8,7 +8,6 @@
 
 import { useService, useObservable } from "tessera";
 import { useTranslation } from "react-i18next";
-import { Banner } from "tessera-ui/Banner";
 import { Button } from "tessera-ui/Button";
 import { Chip } from "tessera-ui/Chip";
 import { Heading } from "tessera-ui/Heading";
@@ -161,29 +160,31 @@ export function ListPane() {
         </View>
       )}
       {info.confirm !== "" && (
-        <Banner label={t("confirm.label")} variant="warning" onDismiss={() => notes.cancel()}>
+        <View className="confirm" role="status" aria-label={t("confirm.label")}>
           {info.confirm === "empty_trash" && (
             <Text>{t("confirm.empty_trash", { count: trash })}</Text>
           )}
           {info.confirm === "purge" && <Text>{t("confirm.purge")}</Text>}
           {info.confirm === "delete_notebook" && <Text>{t("confirm.delete_notebook")}</Text>}
-          <Button
-            label={t("confirm.ok")}
-            size="sm"
-            variant="danger"
-            onPress={() => notes.confirm()}
-          >
-            <Text>{t("confirm.ok")}</Text>
-          </Button>
-          <Button
-            label={t("confirm.cancel")}
-            size="sm"
-            variant="ghost"
-            onPress={() => notes.cancel()}
-          >
-            <Text>{t("confirm.cancel")}</Text>
-          </Button>
-        </Banner>
+          <View className="confirm-actions">
+            <Button
+              label={t("confirm.ok")}
+              size="sm"
+              variant="danger"
+              onPress={() => notes.confirm()}
+            >
+              <Text>{t("confirm.ok")}</Text>
+            </Button>
+            <Button
+              label={t("confirm.cancel")}
+              size="sm"
+              variant="ghost"
+              onPress={() => notes.cancel()}
+            >
+              <Text>{t("confirm.cancel")}</Text>
+            </Button>
+          </View>
+        </View>
       )}
       {info.shown === 0 && info.first_run && info.view === "notebook" && (
         <View className="hint" role="status" aria-label={t("list.welcome")}>

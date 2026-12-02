@@ -203,9 +203,10 @@ int main() {
     if (input.paint_data()) {
         check_eq(input.paint_data()->text, "Ada", "apply_state painted the controlled value");
     }
-    check(input.dirty() == (ui::Dirty::Paint | ui::Dirty::Render),
-          "the controlled value marks Paint|Render only");
-    check(!ui::has_flag(input.dirty(), ui::Dirty::Layout), "controlled text never marks Layout");
+    // The field started empty: its first text re-lays out (an empty text leaf has no measured
+    // size), and later edits to non-empty text stay paint-only (see node_metadata_tests).
+    check(input.dirty() == (ui::Dirty::Layout | ui::Dirty::Paint | ui::Dirty::Render),
+          "the first controlled text marks Layout|Paint|Render");
     input.clear_dirty(ui::Dirty::All);
     sample.apply_state();
     check(input.dirty() == ui::Dirty::Clean, "an unchanged controlled value marks nothing");

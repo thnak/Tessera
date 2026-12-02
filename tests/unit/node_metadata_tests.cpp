@@ -4,6 +4,8 @@
 // coupling, no-op-on-unchanged, borrowed view length caps and the accessibility pair cap. No GPU.
 
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/virtual/inline_px.hpp"
 
 #include <cstddef>
 #include <iostream>
@@ -83,6 +85,65 @@ void test_id_and_class_dirty() {
           "clearing className works and marks Dirty::Style");
 }
 
+// Text going from empty to non-empty re-runs layout (an empty text leaf has no measured size, so
+// its new text would never paint); every other payload change stays paint-only.
+void test_paint_data_dirty() {
+    ui::Node node(1);
+    const auto make = [](std::string text) {
+        ui::PaintData data;
+        data.kind = ui::PaintKind::Text;
+        data.text = std::move(text);
+        return data;
+    };
+    node.set_paint_data(make(""));
+    node.clear_dirty(ui::Dirty::All);
+
+    node.set_paint_data(make("[x]"));
+    check(ui::has_flag(node.dirty(), ui::Dirty::Layout) &&
+              ui::has_flag(node.dirty(), ui::Dirty::Paint),
+          "empty -> non-empty text marks Dirty::Layout and Dirty::Paint");
+
+    node.clear_dirty(ui::Dirty::All);
+    node.set_paint_data(make("[ ]"));
+    check(ui::has_flag(node.dirty(), ui::Dirty::Paint) &&
+              !ui::has_flag(node.dirty(), ui::Dirty::Layout),
+          "non-empty -> non-empty text stays paint-only");
+
+    node.clear_dirty(ui::Dirty::All);
+    node.set_paint_data(make(""));
+    check(ui::has_flag(node.dirty(), ui::Dirty::Layout),
+          "non-empty -> empty text marks Dirty::Layout");
+
+    node.clear_dirty(ui::Dirty::All);
+    node.set_paint_data(make(""));
+    check(node.dirty() == ui::Dirty::Clean, "the same payload is a no-op");
+
+    ui::Node fresh(2);
+    fresh.clear_dirty(ui::Dirty::All);
+    fresh.set_paint_data(make("A"));
+    check(!ui::has_flag(fresh.dirty(), ui::Dirty::Layout),
+          "a first payload on a node stays paint-only");
+}
+
+// A node borrows the inline-style value it is given, so InlinePx keeps the text alive across
+// writes.
+void test_inline_px() {
+    ui::Node node(1);
+    ui::virtualization::InlinePx lead;
+    lead.apply(node, "padding-top", 4556.0f);
+    check(node.inline_style().size() == 1 && node.inline_style()[0].name == "padding-top" &&
+              node.inline_style()[0].value == "4556.00px",
+          "InlinePx writes the declaration");
+    node.clear_dirty(ui::Dirty::All);
+    lead.apply(node, "padding-top", 4556.0f);
+    check(node.dirty() == ui::Dirty::Clean, "an unchanged value marks nothing");
+    lead.apply(node, "padding-top", 12.5f);
+    check(node.inline_style()[0].value == "12.50px" && ui::has_flag(node.dirty(), ui::Dirty::Style),
+          "a new value replaces the old one and marks Dirty::Style");
+    lead.apply(node, "padding-top", 4556.0f);
+    check(node.inline_style()[0].value == "4556.00px", "the two buffers alternate");
+}
+
 void test_automation_and_role() {
     ui::Node node(1);
     check(node.automation_id() == 0, "automationId 0 means unset");
@@ -150,6 +211,8 @@ void test_aria_pairs() {
 int main() {
     test_element_kind();
     test_id_and_class_dirty();
+    test_paint_data_dirty();
+    test_inline_px();
     test_automation_and_role();
     test_aria_pairs();
     if (failures != 0) {

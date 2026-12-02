@@ -214,6 +214,18 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     return stats;
 }
 
+void WindowHost::set_live_resize_frames(bool enabled) {
+    Impl& impl = *impl_;
+    if (!impl.available || impl.window == nullptr) {
+        return;
+    }
+    if (enabled) {
+        impl.window->set_live_frame_callback([&impl]() { impl.live_resize_frame(); });
+    } else {
+        impl.window->set_live_frame_callback({});
+    }
+}
+
 void WindowHost::Impl::live_resize_frame() {
     // Called from inside the platform's window procedure, so nothing may escape it. A failed live
     // frame is dropped and re-requested; the main loop retries once the drag ends.

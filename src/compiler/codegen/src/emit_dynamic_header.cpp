@@ -231,6 +231,8 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
                 const std::string base = "virtual_" + ordinal_text(list.container_ordinal) + "_";
                 writer.line("float " + base + "sync_scroll_ = -1.0f;");
                 writer.line("float " + base + "sync_viewport_ = -1.0f;");
+                writer.line("float " + base + "lead_ = 0.0f;");
+                writer.line("tessera::ui::virtualization::InlinePx " + base + "gap_px_;");
             }
         }
     }

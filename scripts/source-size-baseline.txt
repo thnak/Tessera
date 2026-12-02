@@ -15,9 +15,6 @@ src/platform/windows/window.cpp 608
 src/rendering/backend/vulkan/src/vulkan_command_list.cpp 685
 src/rendering/backend/vulkan/src/vulkan_internal.hpp 599
 src/rendering/backend/vulkan/src/vulkan_swapchain.cpp 591
-src/ui/layout/layout_style.cpp 538
-src/ui/scene/input_dispatch.cpp 516
-src/ui/style/property_registry.cpp 507
 tests/unit/adaptive_quality_tests.cpp 804
 tests/unit/frame_pipeline_tests.cpp 563
 tests/unit/input_router_tests.cpp 507

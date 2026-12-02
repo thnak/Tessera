@@ -25,8 +25,7 @@ per-tick input pump
 implemented in `src/platform/windows/`; Linux/X11 translates core input plus XInput2 smooth scroll,
 touch, pen and XIM pre-edit (sections 2.2 and 8). Other platform translation, platform-specific
 `:focus-visible` refinements (see section 6), window-blur focus retention policy (blur already
-cancels captures, hover, and active), ancestor hover chains (`:active` already covers the ancestors, issue #239) and hover recomputation on scene
-changes, IME producers beyond Win32 and X11, gesture handlers, and recording remain design-only.
+cancels captures, hover, and active), hover recomputation on scene changes, IME producers beyond Win32 and X11, gesture handlers, and recording remain design-only.
 Decision record:
 [ADR-017](../../decisions/ADR-017-input-and-fixed-step-runtime.md) (input handler and fixed-step runtime).
 Terms: IME = input method editor; HAL = hardware/OS abstraction layer ([`hal.md`](hal.md)); tick = one
@@ -434,9 +433,11 @@ Hover/active (implemented, primary pointer only):
   `hovered()`, the `Hover` bits, or fire over/out/enter/leave; the chain resumes on the first move
   after release. A window `Blur`, a primary mouse/pen `PointerCancel` and `InputRouter::reset()`
   clear it (cancel/blur fire out/leave so no stale enter state remains); touch never fires them.
-- Only the deepest target carries `Hover`; ancestor `:hover` chains and their recomputation on
-  scene changes are deferred: a chain must be recomputed when the tree, bounds or visibility
-  change, and the input layer has no change notification.
+- The hovered target and its ancestors carry `Hover` (Selectors 4, like `:active`), so a Button
+  whose label is under the pointer matches `.btn:hover`. A move clears only the part of the old
+  chain the new one does not share. Recomputation on scene changes is deferred: a chain must be
+  recomputed when the tree, bounds or visibility change, and the input layer has no change
+  notification.
 - `:active`: `InputRouter::active()` is the primary pointer's `PointerDown` target, cleared before
   its `PointerUp` and on its `PointerCancel`, a window `Focus`/`Blur` and `InputRouter::reset()`.
   A press that hits nothing clears any older active target; capture does not move `Active` and a
@@ -459,9 +460,8 @@ Text/IME routing (implemented, plumbing only): `Text` (one codepoint) and the IM
 Keyboard accelerators (implemented): `InputRouter` owns a bounded `KeyBindingRegistry` of
 `KeyChord` shortcuts; see [`os-events-v1.md`](../specs/os-events-v1.md) §12.1 (rules/bounds).
 
-Not implemented: ancestor `:hover` bits and hover recomputation on scene changes (boundary events
-fire on the chain, but the pseudo-state bit remains deepest-target only), OS-level pointer capture,
-accessibility announcements for pointer boundaries, ancestor hover recomputation driven by layout
+Not implemented: hover recomputation on scene changes, OS-level pointer capture,
+accessibility announcements for pointer boundaries, hover recomputation driven by layout
 changes, and interaction state derived from scene mutations not driven by input (for example a
 hovered node becoming invisible keeps its bit until the next move). A detached-but-not-destroyed
 node keeps its hover/active bits; only an id-resolvable node is cleared.

@@ -337,7 +337,9 @@ void NotesService::check_id(int id) {
 
 void NotesService::pick_row(int row, bool ctrl) {
     sync_route();
-    if (row < 0 || row >= static_cast<int>(ids_.size()) || editing()) {
+    // A note may be open: the list stays beside the editor, and open() saves the current draft
+    // before it switches.
+    if (row < 0 || row >= static_cast<int>(ids_.size())) {
         return;
     }
     cursor_ = row;
