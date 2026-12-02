@@ -151,6 +151,15 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
     // the children too (an overflowing child blurs just like the box does). The node's own box
     // already carries the halo through its outsets, so only the children's union grows here.
     const float halo = self.extent_.filter_reach();
+    // A zero-size node that paints nothing (a `display: contents` component host, the common case)
+    // has no pixels of its own, so its box must not enter the union: it sits at its parent's
+    // origin, and a row far down a scroll list would otherwise carry a box that stretches back to
+    // the top of the list, inside the viewport, and the subtree could never be culled (3000 rows
+    // painted one host each per frame).
+    bool has_box = self.bounds_.width != 0.0f || self.bounds_.height != 0.0f ||
+                   outsets.left > 0.0f || outsets.top > 0.0f || outsets.right > 0.0f ||
+                   outsets.bottom > 0.0f || sigma > 0.0f || halo > 0.0f ||
+                   self.paint_data().has_value() || !std::isfinite(box.width);
     for (const auto& child : self.children_) {
         const rhi::Rect child_box = child->subtree_paint_bounds();
         if (!std::isfinite(child_box.width)) {
@@ -169,7 +178,8 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
             mapped = rhi::Rect{mapped.x - halo, mapped.y - halo, mapped.width + 2.0f * halo,
                                mapped.height + 2.0f * halo};
         }
-        box = union_rect(box, mapped);
+        box = has_box ? union_rect(box, mapped) : mapped;
+        has_box = true;
     }
 
     self.extent_.store_box(box);
