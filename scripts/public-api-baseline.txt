@@ -3707,6 +3707,9 @@ function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_line
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_template
 
+header include/tessera/ui/style/inline_list.hpp
+class include/tessera/ui/style/inline_list.hpp tessera::ui::style::InlineList
+
 header include/tessera/ui/style/interaction_style.hpp
 struct include/tessera/ui/style/interaction_style.hpp tessera::ui::style::InteractionStyleSyncResult
 alias include/tessera/ui/style/interaction_style.hpp tessera::ui::style::InteractionStyleFn
@@ -3858,6 +3861,9 @@ struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
+
+header include/tessera/ui/style/stable_vector.hpp
+class include/tessera/ui/style/stable_vector.hpp tessera::ui::style::StableVector
 
 header include/tessera/ui/style/style_defaults.hpp
 class include/tessera/ui/style/style_defaults.hpp tessera::ui::style::StyleDefaults

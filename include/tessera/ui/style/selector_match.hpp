@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/ui/style/inline_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/style/selector.hpp"
 
@@ -26,7 +27,7 @@ struct StyleNode {
     // Whitespace-separated `part` attribute names: the styling API an element exposes to its host
     // (stylesheet-v1 section 6.3). Empty for an element that is no part.
     std::string_view part;
-    std::vector<std::string_view> classes;
+    InlineList<std::string_view, 3> classes;
     std::vector<AttributeView> attributes;
     std::vector<StyleNode*> children;
     StyleNode* parent = nullptr;

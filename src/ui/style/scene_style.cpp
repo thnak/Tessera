@@ -44,36 +44,52 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     // only by `aria-level` (issue #606). The views point at node-owned storage, which outlives this
     // tree.
     view.attributes.clear();
-    if (!node.role().empty()) {
+    const bool has_role = !node.role().empty();
+    const auto& aria_attributes = node.aria_attributes();
+    if (const std::size_t count = (has_role ? 1U : 0U) + aria_attributes.size(); count != 0) {
+        view.attributes.reserve(count);
+    }
+    if (has_role) {
         view.attributes.push_back(AttributeView{"role", node.role()});
     }
-    for (const Node::AriaAttribute& aria : node.aria_attributes()) {
+    for (const Node::AriaAttribute& aria : aria_attributes) {
         view.attributes.push_back(AttributeView{aria.name, aria.value});
     }
 
-    // The class views point into this entry's own token storage. The storage is filled completely
-    // before any view is taken, and a vector move keeps its element addresses.
-    std::vector<std::string> tokens;
-    const std::string_view class_name = node.class_name();
-    std::size_t position = 0;
-    while (position < class_name.size()) {
-        while (position < class_name.size() &&
-               std::isspace(static_cast<unsigned char>(class_name[position])) != 0) {
-            ++position;
+    // The class views point into this entry's own copy of the class string, one string for all the
+    // tokens (a token per `std::string` plus a vector of them was most of the allocations of
+    // capturing a node). The entry sits in a deque, so it never moves and the views stay valid, and
+    // the copy is complete before any view is taken. Two passes over the string - count, then
+    // slice - size `classes` exactly instead of growing it token by token.
+    entry.class_storage.assign(node.class_name());
+    const std::string_view classes_text = entry.class_storage;
+    const auto is_space = [](char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; };
+    std::size_t token_count = 0;
+    for (std::size_t i = 0; i < classes_text.size();) {
+        while (i < classes_text.size() && is_space(classes_text[i])) {
+            ++i;
         }
-        const std::size_t end = position;
-        while (position < class_name.size() &&
-               std::isspace(static_cast<unsigned char>(class_name[position])) == 0) {
-            ++position;
+        if (i == classes_text.size()) {
+            break;
         }
-        if (position > end) {
-            tokens.emplace_back(class_name.substr(end, position - end));
+        ++token_count;
+        while (i < classes_text.size() && !is_space(classes_text[i])) {
+            ++i;
         }
     }
-    entry.class_tokens = std::move(tokens);
     view.classes.clear();
-    for (const std::string& token : entry.class_tokens) {
-        view.classes.push_back(token);
+    view.classes.reserve(token_count);
+    for (std::size_t i = 0; i < classes_text.size();) {
+        while (i < classes_text.size() && is_space(classes_text[i])) {
+            ++i;
+        }
+        const std::size_t begin = i;
+        while (i < classes_text.size() && !is_space(classes_text[i])) {
+            ++i;
+        }
+        if (i > begin) {
+            view.classes.push_back(classes_text.substr(begin, i - begin));
+        }
     }
     view.parent = parent;
 }
