@@ -190,6 +190,13 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         tessera_text_edit
         tessera_text_render)
 
+    # The Direct3D 12 backend (Windows, TESSERA_BUILD_D3D12): selected per group with
+    # WindowDeviceOptions::backend = rhi::Backend::D3D12.
+    if (TESSERA_BUILD_D3D12)
+        target_link_libraries(tessera_app_window PUBLIC tessera_rhi_d3d12)
+        target_compile_definitions(tessera_app_window PUBLIC TESSERA_HAS_D3D12)
+    endif()
+
     target_compile_features(tessera_app_window PUBLIC cxx_std_23)
 endif()
 

@@ -2,10 +2,10 @@
 //
 // Backend arms for the cross-backend image parity harness (issue #245). An arm is one RHI device
 // the scene set is rendered on: the lavapipe software Vulkan reference (ADR-009), the host's own
-// Vulkan device, WebGPU, Metal (ADR-053, not implemented yet) and the null backend (structure
-// only, because it has no image output). Opening an arm never throws: a build without a backend or
-// a host without a device yields an unavailable arm carrying a fixed, machine-independent reason,
-// so the harness names the skip instead of passing silently.
+// Vulkan device, WebGPU, Metal (ADR-053, not implemented yet), Direct3D 12 (Windows) and the null
+// backend (structure only, because it has no image output). Opening an arm never throws: a build
+// without a backend or a host without a device yields an unavailable arm carrying a fixed,
+// machine-independent reason, so the harness names the skip instead of passing silently.
 
 #pragma once
 
@@ -25,11 +25,12 @@ enum class Arm : std::uint8_t {
     Vulkan,
     WebGpu,
     Metal,
+    D3D12,
 };
 
 [[nodiscard]] std::string_view arm_name(Arm arm) noexcept;
 
-// Every known arm, reference first: {Lavapipe, Vulkan, WebGpu, Metal, Null}.
+// Every known arm, reference first: {Lavapipe, Vulkan, WebGpu, Metal, D3D12, Null}.
 [[nodiscard]] std::vector<Arm> parity_arms();
 
 struct OpenedArm {

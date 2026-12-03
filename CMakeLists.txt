@@ -115,6 +115,7 @@ option(TESSERA_APPFW_SQLITE "Build the opt-in tessera_appfw_storage_sqlite modul
 option(TESSERA_BUILD_POC "Build Phase 0 proof-of-concept tools" ON)
 option(TESSERA_BUILD_TESTS "Build unit tests" ON)
 option(TESSERA_BUILD_VULKAN "Build the Vulkan backend and PoC" ON)
+option(TESSERA_BUILD_D3D12 "Build the native Direct3D 12 backend (Windows only; needs TESSERA_SHADER_CROSS)" OFF)
 option(TESSERA_BUILD_WEBGPU
     "Build the WebGPU device backend against a native webgpu.h (always built under Emscripten)" OFF)
 option(TESSERA_SHADER_CROSS
@@ -468,6 +469,9 @@ endif()
 # Metal mapping tables are API-free and always built (their unit tests run on every host); the
 # Objective-C++ device half is gated inside (TESSERA_BUILD_METAL, Apple only). ADR-053.
 add_subdirectory(src/rendering/backend/metal)
+
+# Native Direct3D 12 backend (Windows, OFF by default): docs/design/gpu/d3d12-backend.md.
+add_subdirectory(src/rendering/backend/d3d12)
 
 if (TESSERA_BUILD_VULKAN)
     add_subdirectory(src/rendering/backend/vulkan)

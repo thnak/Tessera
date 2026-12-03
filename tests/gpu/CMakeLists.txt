@@ -21,6 +21,16 @@ if (TARGET tessera_rhi_vulkan)
 endif()
 add_test(NAME rhi_buffer_bounds COMMAND rhi_buffer_bounds_tests)
 
+# Direct3D 12 backend checks (Windows, TESSERA_BUILD_D3D12=ON): pixels the conformance suite does not
+# read. A host without a D3D12 device prints a skip line and exits 0.
+if (TARGET tessera_rhi_d3d12)
+    add_executable(d3d12_backend_tests
+        rhi/d3d12_backend_tests.cpp)
+    target_link_libraries(d3d12_backend_tests PRIVATE tessera_rhi_d3d12)
+    add_test(NAME d3d12_backend COMMAND d3d12_backend_tests)
+    set_tests_properties(d3d12_backend PROPERTIES SKIP_REGULAR_EXPRESSION "d3d12_backend: skipped")
+endif()
+
 add_executable(rhi_memory_tests
     rhi/rhi_memory_tests.cpp)
 target_link_libraries(rhi_memory_tests PRIVATE tessera_rhi_null)

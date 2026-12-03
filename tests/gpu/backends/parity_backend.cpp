@@ -3,11 +3,18 @@
 #include "parity_backend.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 
+#if defined(TESSERA_TEST_HAS_D3D12)
+#include "tessera/rendering/d3d12/d3d12_device.hpp"
+#include "tessera/rendering/gpu/glass_blur.hpp"
+#include "tessera/rendering/gpu/shader_ids.hpp"
+#include "tessera/rendering/gpu/vertex2d.hpp"
+#endif
 #if defined(TESSERA_TEST_HAS_VULKAN)
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
 #endif
 
+#include <algorithm>
 #include <cstdlib>
 #include <exception>
 #include <string>
@@ -129,6 +136,30 @@ OpenedArm open_webgpu() {
 #endif
 }
 
+OpenedArm open_d3d12() {
+    OpenedArm opened;
+    opened.arm = Arm::D3D12;
+    opened.name = "d3d12";
+#if defined(TESSERA_TEST_HAS_D3D12)
+    rhi::DeviceDesc desc;
+    desc.backend = rhi::Backend::D3D12;
+    desc.validation = false;
+    try {
+        opened.device = d3d12::create_d3d12_device(desc);
+    } catch (const std::exception&) {
+        opened.device.reset();
+        return unavailable(Arm::D3D12, "no D3D12 device could be created");
+    }
+    if (opened.device == nullptr || opened.device->backend() != rhi::Backend::D3D12) {
+        opened.device.reset();
+        return unavailable(Arm::D3D12, "the D3D12 backend did not return a D3D12 device");
+    }
+#else
+    return unavailable(Arm::D3D12, "the D3D12 backend is not part of this build");
+#endif
+    return opened;
+}
+
 } // namespace
 
 std::string_view arm_name(Arm arm) noexcept {
@@ -143,12 +174,14 @@ std::string_view arm_name(Arm arm) noexcept {
         return "webgpu";
     case Arm::Metal:
         return "metal";
+    case Arm::D3D12:
+        return "d3d12";
     }
     return "unknown";
 }
 
 std::vector<Arm> parity_arms() {
-    return {Arm::Lavapipe, Arm::Vulkan, Arm::WebGpu, Arm::Metal, Arm::Null};
+    return {Arm::Lavapipe, Arm::Vulkan, Arm::WebGpu, Arm::Metal, Arm::D3D12, Arm::Null};
 }
 
 OpenedArm open_arm(Arm arm) {
@@ -163,6 +196,8 @@ OpenedArm open_arm(Arm arm) {
         return open_webgpu();
     case Arm::Metal:
         return unavailable(Arm::Metal, "the Metal backend is not implemented yet (ADR-053)");
+    case Arm::D3D12:
+        return open_d3d12();
     }
     return unavailable(arm, "the requested backend arm is not known");
 }
@@ -209,6 +244,26 @@ rhi::PipelineDesc pipeline_for(const OpenedArm& arm) {
     if ((arm.arm == Arm::Vulkan || arm.arm == Arm::Lavapipe) && arm.device != nullptr &&
         arm.device->backend() == rhi::Backend::Vulkan) {
         return vulkan::batched2d_pipeline_desc();
+    }
+#endif
+#if defined(TESSERA_TEST_HAS_D3D12)
+    if (arm.arm == Arm::D3D12 && arm.device != nullptr &&
+        arm.device->backend() == rhi::Backend::D3D12) {
+        // D3D12 resolves the program by id from its DXIL table; the layout is the same one the
+        // Vulkan fixture declares (the push block is sized for the glass program, see
+        // batched2d_pipeline.cpp).
+        rhi::PipelineDesc desc;
+        desc.shader_id = rendering::gpu::kBatched2dShaderId;
+        desc.vertex_layout.stride = rendering::gpu::kVertex2DStride;
+        desc.vertex_layout.attributes = rendering::gpu::kVertex2DAttributes;
+        desc.vertex_layout.attribute_count = rendering::gpu::kVertex2DAttributeCount;
+        desc.color_format = rhi::TextureFormat::R8G8B8A8Unorm;
+        desc.blend = rhi::BlendMode::Alpha;
+        desc.push_constant_size =
+            static_cast<std::uint32_t>(std::max(sizeof(rendering::gpu::Batched2DPushConstants),
+                                                sizeof(rendering::gpu::GlassPushConstants)));
+        desc.storage_buffer = true;
+        return desc;
     }
 #endif
     static_cast<void>(arm);
