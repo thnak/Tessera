@@ -17,7 +17,7 @@
 # docs/guides/testing.md section 6.
 
 set(TESSERA_SANITIZERS "OFF" CACHE STRING
-    "Sanitizers to build with: OFF, address, undefined, thread, or a comma list")
+    "Sanitizers to build with: OFF, address, undefined, thread, memory, cfi, or a comma list")
 
 string(STRIP "${TESSERA_SANITIZERS}" TESSERA_SANITIZERS_STRIPPED)
 string(TOUPPER "${TESSERA_SANITIZERS_STRIPPED}" TESSERA_SANITIZERS_UPPER)
@@ -28,6 +28,8 @@ string(TOUPPER "${TESSERA_SANITIZERS_STRIPPED}" TESSERA_SANITIZERS_UPPER)
 set(TESSERA_SANITIZER_HAS_ADDRESS -1)
 set(TESSERA_SANITIZER_HAS_UNDEFINED -1)
 set(TESSERA_SANITIZER_HAS_THREAD -1)
+set(TESSERA_SANITIZER_HAS_MEMORY -1)
+set(TESSERA_SANITIZER_HAS_CFI -1)
 
 if (TESSERA_SANITIZERS_STRIPPED STREQUAL "" OR TESSERA_SANITIZERS_UPPER STREQUAL "OFF")
     set(TESSERA_SANITIZER_LIST "")
@@ -48,16 +50,32 @@ if (TESSERA_SANITIZER_LIST)
     endif()
 
     foreach (sanitizer IN LISTS TESSERA_SANITIZER_LIST)
-        if (NOT sanitizer MATCHES "^(address|undefined|thread)$")
+        if (NOT sanitizer MATCHES "^(address|undefined|thread|memory|cfi)$")
             message(FATAL_ERROR
                 "TESSERA_SANITIZERS: unknown sanitizer '${sanitizer}' (expected address, "
-                "undefined or thread)")
+                "undefined, thread, memory or cfi)")
         endif()
     endforeach()
 
     list(FIND TESSERA_SANITIZER_LIST "address" TESSERA_SANITIZER_HAS_ADDRESS)
     list(FIND TESSERA_SANITIZER_LIST "undefined" TESSERA_SANITIZER_HAS_UNDEFINED)
     list(FIND TESSERA_SANITIZER_LIST "thread" TESSERA_SANITIZER_HAS_THREAD)
+    list(FIND TESSERA_SANITIZER_LIST "memory" TESSERA_SANITIZER_HAS_MEMORY)
+    list(FIND TESSERA_SANITIZER_LIST "cfi" TESSERA_SANITIZER_HAS_CFI)
+    if (TESSERA_SANITIZER_HAS_CFI GREATER -1 AND
+        (TESSERA_SANITIZER_HAS_ADDRESS GREATER -1 OR TESSERA_SANITIZER_HAS_THREAD GREATER -1 OR
+         TESSERA_SANITIZER_HAS_MEMORY GREATER -1))
+        message(FATAL_ERROR
+            "TESSERA_SANITIZERS: 'cfi' cannot be combined with 'address', 'thread' or 'memory'; "
+            "build it as the separate preset `cfi`")
+    endif()
+    if (TESSERA_SANITIZER_HAS_MEMORY GREATER -1 AND
+        (TESSERA_SANITIZER_HAS_ADDRESS GREATER -1 OR TESSERA_SANITIZER_HAS_THREAD GREATER -1))
+        message(FATAL_ERROR
+            "TESSERA_SANITIZERS: 'memory' cannot be combined with 'address' or 'thread'; build it "
+            "as the separate preset `msan` (it also needs an MSan-instrumented libc++, see "
+            "docs/guides/testing.md)")
+    endif()
     if (TESSERA_SANITIZER_HAS_ADDRESS GREATER -1 AND TESSERA_SANITIZER_HAS_THREAD GREATER -1)
         message(FATAL_ERROR
             "TESSERA_SANITIZERS: 'address' and 'thread' cannot be combined; ASan and TSan do not "
@@ -74,12 +92,27 @@ if (TESSERA_SANITIZER_LIST)
     # halt_on_error=1 is the runtime equivalent the lane sets.
     set(TESSERA_SANITIZER_COMPILE_OPTIONS
         "-fsanitize=${TESSERA_SANITIZER_VALUE}" -fno-omit-frame-pointer)
-    if (TESSERA_SANITIZER_HAS_ADDRESS GREATER -1 OR TESSERA_SANITIZER_HAS_UNDEFINED GREATER -1)
+    if (TESSERA_SANITIZER_HAS_ADDRESS GREATER -1 OR TESSERA_SANITIZER_HAS_UNDEFINED GREATER -1 OR
+        TESSERA_SANITIZER_HAS_MEMORY GREATER -1)
         list(APPEND TESSERA_SANITIZER_COMPILE_OPTIONS -fno-sanitize-recover=all)
+    endif()
+    if (TESSERA_SANITIZER_HAS_MEMORY GREATER -1)
+        # Origins name where an uninitialised value was created, not only where it was used.
+        list(APPEND TESSERA_SANITIZER_COMPILE_OPTIONS -fsanitize-memory-track-origins=2)
+    endif()
+
+    set(TESSERA_SANITIZER_LINK_OPTIONS "-fsanitize=${TESSERA_SANITIZER_VALUE}")
+    if (TESSERA_SANITIZER_HAS_CFI GREATER -1)
+        # Control-flow integrity needs whole-program visibility: LTO, hidden symbols and lld. A
+        # violation reports through the UBSan runtime instead of trapping, so the lane names it.
+        list(APPEND TESSERA_SANITIZER_COMPILE_OPTIONS -flto=thin -fvisibility=hidden
+             -fno-sanitize-trap=cfi -fno-sanitize-recover=all)
+        # The diagnostic handler lives in the UBSan runtime, which clang only links when asked to.
+        list(APPEND TESSERA_SANITIZER_LINK_OPTIONS -fsanitize=undefined -flto=thin -fuse-ld=lld)
     endif()
 
     add_compile_options(${TESSERA_SANITIZER_COMPILE_OPTIONS})
-    add_link_options("-fsanitize=${TESSERA_SANITIZER_VALUE}")
+    add_link_options(${TESSERA_SANITIZER_LINK_OPTIONS})
 
     # The warning policy is untouched: TESSERA_WARNINGS_AS_ERRORS keeps working exactly as it does
     # in every other lane, so a sanitizer build cannot quietly become a warnings-tolerant build.
@@ -89,7 +122,7 @@ if (TESSERA_SANITIZER_LIST)
 endif()
 
 # Targets that replace the global allocation functions (the allocation-counting tests and probes)
-# must call this. It is a no-op unless the build is a TSan build, so a caller writes it
+# must call this. It is a no-op unless the build is a TSan or MSan build, so a caller writes it
 # unconditionally and every other lane is byte-for-byte what it was.
 #
 # Why it is needed: clang links `libclang_rt.tsan_cxx` into every TSan executable, and that archive
@@ -107,7 +140,7 @@ endif()
 # Verified on the `tsan` preset: a heap race and a use-after-free both still fail the run, and the
 # allocation counter still counts.
 function(tessera_allow_allocator_override target)
-    if (TESSERA_SANITIZER_HAS_THREAD GREATER -1)
+    if (TESSERA_SANITIZER_HAS_THREAD GREATER -1 OR TESSERA_SANITIZER_HAS_MEMORY GREATER -1)
         target_link_options(${target} PRIVATE -fno-sanitize-link-c++-runtime)
     endif()
 endfunction()

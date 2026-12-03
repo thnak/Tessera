@@ -94,6 +94,38 @@
       }
     },
     {
+      "name": "msan",
+      "inherits": "base",
+      "displayName": "Ninja RelWithDebInfo, clang MSan (needs an MSan-instrumented libc++)",
+      "description": "MemorySanitizer with origin tracking. Linux/clang only and run by hand: MSan needs every library in the process instrumented, so the standard library must be an MSan build of libc++ (point TESSERA_MSAN_LIBCXX at its install prefix) and tests that load uninstrumented system libraries (X11, the Vulkan loader, a Vulkan driver) are excluded. See docs/guides/testing.md.",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "CMAKE_C_FLAGS": "-fsanitize=memory",
+        "CMAKE_CXX_FLAGS": "-fsanitize=memory -stdlib=libc++ -nostdinc++ -isystem $env{TESSERA_MSAN_LIBCXX}/include/c++/v1",
+        "CMAKE_EXE_LINKER_FLAGS": "-fsanitize=memory -stdlib=libc++ -L$env{TESSERA_MSAN_LIBCXX}/lib -Wl,-rpath,$env{TESSERA_MSAN_LIBCXX}/lib -lc++abi",
+        "CMAKE_SHARED_LINKER_FLAGS": "-fsanitize=memory -stdlib=libc++ -L$env{TESSERA_MSAN_LIBCXX}/lib -Wl,-rpath,$env{TESSERA_MSAN_LIBCXX}/lib -lc++abi",
+        "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_SANITIZERS": "memory"
+      }
+    },
+    {
+      "name": "cfi",
+      "inherits": "base",
+      "displayName": "Ninja RelWithDebInfo, clang CFI (ThinLTO + lld)",
+      "description": "Clang control-flow integrity (cfi-vcall, cfi-nvcall, casts, indirect calls) with ThinLTO, hidden visibility and lld. Linux/clang only; run by hand. A violation is reported through the UBSan runtime and fails the run.",
+      "generator": "Ninja",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "CMAKE_C_COMPILER": "clang",
+        "CMAKE_CXX_COMPILER": "clang++",
+        "TESSERA_BUILD_TESTS": "ON",
+        "TESSERA_SANITIZERS": "cfi"
+      }
+    },
+    {
       "name": "wasm-webgpu",
       "displayName": "Emscripten WebGPU (Wasm, needs EMSDK)",
       "description": "Builds the WebGPU device backend with the emdawnwebgpu port; emsdk version pinned in tools/emsdk-version.txt",
@@ -143,6 +175,14 @@
     {
       "name": "tsan",
       "configurePreset": "tsan"
+    },
+    {
+      "name": "msan",
+      "configurePreset": "msan"
+    },
+    {
+      "name": "cfi",
+      "configurePreset": "cfi"
     },
     {
       "name": "wasm-webgpu",
@@ -208,6 +248,30 @@
     {
       "name": "asan",
       "configurePreset": "asan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "uninstrumented_baseline"
+        }
+      }
+    },
+    {
+      "name": "msan",
+      "configurePreset": "msan",
+      "output": {
+        "outputOnFailure": true
+      },
+      "filter": {
+        "exclude": {
+          "label": "uninstrumented_baseline"
+        }
+      }
+    },
+    {
+      "name": "cfi",
+      "configurePreset": "cfi",
       "output": {
         "outputOnFailure": true
       },

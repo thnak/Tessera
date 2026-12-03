@@ -548,7 +548,7 @@ UBSAN_OPTIONS=print_stacktrace=1 ctest --preset asan --output-on-failure` (`tsan
 (advisory: a failure opens one tracking issue, never blocks a merge). Third-party suppressions live
 in `tests/sanitizers/{asan,lsan,tsan}.supp`, one comment line per entry with its reason; Tessera's
 own code is never suppressed, and ASan/LSan read separate files because `leak:` is LSan-only. Vulkan
-validation layers are mandatory in debug builds; clang-tidy/format are gates.
+validation layers are mandatory in debug builds; clang-tidy/format are gates. Two more lanes, `msan` and `cfi`, run by hand: [sanitizers-msan-cfi.md](sanitizers-msan-cfi.md).
 
 ## 7. Benchmarks
 
