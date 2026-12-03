@@ -80,8 +80,17 @@ public:
             // The waitable object is signalled when the compositor has room for another frame; it
             // is what keeps the UI thread from queueing frames the screen cannot show.
             const DWORD ms = static_cast<DWORD>(std::min<std::uint64_t>(timeout_ms, 100));
-            if (waitable_ != nullptr &&
-                WaitForSingleObjectEx(waitable_, ms, FALSE) != WAIT_OBJECT_0) {
+            const auto w0 = std::chrono::steady_clock::now();
+            const bool timed_out = waitable_ != nullptr &&
+                                   WaitForSingleObjectEx(waitable_, ms, FALSE) != WAIT_OBJECT_0;
+            if (verbose()) {
+                const auto w1 = std::chrono::steady_clock::now();
+                std::fprintf(stderr, "d3d12: acquire gap %.1f ms, wait %.1f ms\n",
+                             std::chrono::duration<double, std::milli>(w0 - last_acquire_).count(),
+                             std::chrono::duration<double, std::milli>(w1 - w0).count());
+                last_acquire_ = w1;
+            }
+            if (timed_out) {
                 return std::unexpected(rhi::SwapchainError::Timeout);
             }
             waited_ = true;
@@ -96,8 +105,15 @@ public:
             return std::unexpected(rhi::SwapchainError::OutOfDate);
         }
         const bool tearing = !vsync_ && (flags_ & DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING) != 0;
+        const auto p0 = std::chrono::steady_clock::now();
         const HRESULT result =
             chain_->Present(vsync_ ? 1 : 0, tearing ? DXGI_PRESENT_ALLOW_TEARING : 0);
+        if (verbose()) {
+            std::fprintf(stderr, "d3d12: present %.1f ms (since acquire %.1f ms)\n",
+                         std::chrono::duration<double, std::milli>(
+                             std::chrono::steady_clock::now() - p0).count(),
+                         std::chrono::duration<double, std::milli>(p0 - last_acquire_).count());
+        }
         std::fill(acquired_.begin(), acquired_.end(), false);
         waited_ = false;
         if (result == DXGI_ERROR_DEVICE_REMOVED || result == DXGI_ERROR_DEVICE_RESET) {
@@ -172,6 +188,7 @@ private:
     rhi::Extent2D extent_;
     rhi::Extent2D pending_;
     bool waited_ = false;
+    std::chrono::steady_clock::time_point last_acquire_{};
     std::vector<bool> acquired_;
     std::vector<std::unique_ptr<D3d12RenderTarget>> targets_;
 };
