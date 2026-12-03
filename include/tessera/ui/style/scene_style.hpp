@@ -97,6 +97,11 @@ public:
     // Each dropped entry's layout digest is remembered first (see `restyled_layout_changed`), so a
     // caller can ask whether the restyle moved any box without rebuilding the layout input.
     void restyle_subtree(const Node& node);
+    // Like `restyle_subtree`, but only `node` itself: its descendants keep their memoised styles.
+    // Sound only when the change cannot reach a descendant (a non-inherited property written in
+    // place, such as the root's width and height on a window resize). Recorded in `restyled_nodes`,
+    // not `restyled_roots`, so a caller never treats the descendants as restyled.
+    void restyle_node(const Node& node);
     // How many nodes had their style computed (not read from the memo) since the last call, for the
     // perf counters. Resets on read.
     [[nodiscard]] std::uint64_t take_resolved() noexcept {
@@ -108,6 +113,7 @@ public:
     void clear_restyled() {
         restyled_.clear();
         restyled_roots_.clear();
+        restyled_nodes_.clear();
     }
 
     // True when the restyle since `clear_restyled` changed a layout-affecting property on any node
@@ -131,6 +137,9 @@ public:
     //
     // Empty when the tree was rebuilt rather than patched: a rebuild recomputes every node, so
     // there is no "unchanged" set to skip.
+    [[nodiscard]] const std::vector<const Node*>& restyled_nodes() const {
+        return restyled_nodes_;
+    }
     [[nodiscard]] const std::vector<const Node*>& restyled_roots() const {
         return restyled_roots_;
     }
@@ -185,6 +194,8 @@ private:
     }
     void fill_view(Entry& entry, const Node& node, StyleNode* parent);
     void refresh(const Node& node, StyleNode* parent);
+    // Re-reads one node's view and drops its memo; returns its entry (null when not captured).
+    Entry* refresh_one(const Node& node, StyleNode* parent);
     [[nodiscard]] StyleNode* mutable_view(const Node& node);
     // Appends `node` to `chain` when its computed style makes it a query container.
     static void append_container(std::vector<ContainerRef>& chain, const Node& node,
@@ -216,6 +227,8 @@ private:
     std::vector<RestyledEntry> restyled_;
     // The topmost nodes `restyle_subtree` was called on this round (see `restyled_roots`).
     std::vector<const Node*> restyled_roots_;
+    // The nodes `restyle_node` was called on this round: restyled alone, descendants untouched.
+    std::vector<const Node*> restyled_nodes_;
     // Chunks of 128 rather than a deque's 512 bytes: the captured entry is ~200 bytes, so a deque
     // allocated once per two nodes.
     StableVector<Entry, 128> entries_;

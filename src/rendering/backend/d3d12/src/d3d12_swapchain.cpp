@@ -213,8 +213,9 @@ create_d3d12_swapchain(D3d12Device& device, const rhi::SwapchainDesc& desc) {
     description.SampleDesc.Count = 1;
     description.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
     description.BufferCount = desc.image_count;
-    // STRETCH shows the previous frame scaled while a resize is pending, instead of black.
-    description.Scaling = DXGI_SCALING_STRETCH;
+    // NONE keeps the previous frame 1:1 from the top-left while a resize is pending (the uncovered
+    // part is empty, like the Vulkan backend) instead of stretching it, which squashed text.
+    description.Scaling = DXGI_SCALING_NONE;
     description.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     description.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
     description.Flags = DXGI_SWAP_CHAIN_FLAG_FRAME_LATENCY_WAITABLE_OBJECT;

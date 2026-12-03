@@ -385,13 +385,24 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
     // `apply_style` bakes `vw`/`vh`/`rem` into points and the page adjustments depend on the
     // viewport height, so a viewport change invalidates every applied style. The tree shape and the
     // text are still valid, so only the style pass repeats - not the tree.
-    const bool viewport_changed = !state.primed || state.viewport.width != viewport.width ||
-                                  state.viewport.height != viewport.height ||
-                                  state.viewport.dpi_scale != viewport.dpi_scale ||
+    const bool everything_moved = !state.primed || state.viewport.dpi_scale != viewport.dpi_scale ||
                                   state.viewport.font_size != viewport.font_size;
-    if (viewport_changed) {
+    const bool size_moved =
+        state.viewport.width != viewport.width || state.viewport.height != viewport.height;
+    bool viewport_changed = everything_moved;
+    if (everything_moved) {
         for (auto& entry : state.nodes) {
             entry.second->style_digest = 0;
+        }
+    } else if (size_moved) {
+        // A size-only change reaches a style through a viewport unit and nothing else, so only the
+        // nodes whose applied style read one are applied again; a window resize of an app without
+        // `vw`/`vh` re-applies no style at all, and the unchanged subtrees can still be skipped.
+        for (auto& entry : state.nodes) {
+            if (entry.second->viewport_dependent) {
+                entry.second->style_digest = 0;
+                viewport_changed = true;
+            }
         }
     }
     state.may_skip = !viewport_changed;

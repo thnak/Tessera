@@ -83,6 +83,11 @@ void DamageAccumulator::force_full_redraw() {
     full_redraw_ = true;
 }
 
+void DamageAccumulator::set_target(rhi::Extent2D target) {
+    target_ = target;
+    clear();
+}
+
 void DamageAccumulator::clear() {
     rects_.clear();
     full_redraw_ = false;

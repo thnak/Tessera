@@ -63,9 +63,14 @@ bool is_unset_keyword(std::string_view value) {
            is_keyword(value, "revert-layer");
 }
 
+thread_local std::uint64_t g_inherit_size_uses = 0;
+
 void apply_keyword(ComputedStyle& style, std::string_view property, std::string_view value,
                    const ComputedStyle* parent) {
     if (is_keyword(value, "inherit")) {
+        if (property == "width" || property == "height") {
+            ++g_inherit_size_uses;
+        }
         if (parent != nullptr) {
             if (const auto inherited = parent->find(property); inherited != nullptr) {
                 style.set(std::string(property), std::string(*inherited));
@@ -93,6 +98,10 @@ void apply_keyword(ComputedStyle& style, std::string_view property, std::string_
 }
 
 } // namespace
+
+std::uint64_t inherit_size_uses() noexcept {
+    return g_inherit_size_uses;
+}
 
 CascadeKey cascade_key(const CascadeDeclaration& declaration) {
     return CascadeKey{declaration.origin, declaration.important, declaration.specificity,

@@ -500,6 +500,12 @@ target_link_libraries(layout_gate_tests PRIVATE tessera_app tessera_runtime)
 
 add_test(NAME layout_gate COMMAND layout_gate_tests)
 
+# A window resize restyles the root node alone and keeps the tree, the layout input and the pipeline:
+# same boxes and paint as a cold host at that size, with no whole-tree rebuild.
+add_executable(resize_incremental_tests resize_incremental_tests.cpp)
+target_link_libraries(resize_incremental_tests PRIVATE tessera_app tessera_runtime)
+add_test(NAME resize_incremental COMMAND resize_incremental_tests)
+
 # list-style-position: inside through the host: layout reserves the marker's box, paint draws into it.
 add_executable(list_inside_host_tests list_inside_host_tests.cpp)
 target_link_libraries(list_inside_host_tests PRIVATE tessera_app tessera_runtime)

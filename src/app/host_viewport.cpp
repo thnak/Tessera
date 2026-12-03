@@ -91,19 +91,32 @@ void AppHost::Impl::apply_size(float width, float height, float dpi_scale) {
     config.width = width;
     config.height = height;
     config.dpi_scale = dpi_scale;
+    // The root's size is a non-inherited property written in place, so when the selector tree is
+    // populated and no declaration reads the size with `inherit`, restyling the root node alone is
+    // exact. Anything else keeps the full restyle `apply_root_size` asks for. A live resize used to
+    // rebuild the tree and restyle every node on each size message.
+    const bool keep_tree = style_tree_populated && tree != nullptr && sheet.subtree_local() &&
+                           ui::style::inherit_size_uses() == 0;
+    const bool root_was_style_dirty = ui::has_flag(root.dirty(), ui::Dirty::Style);
     apply_root_size();
+    if (keep_tree) {
+        // The size text is rewritten in place, so a value of another length (640px -> 1000px) reads
+        // as an inline-style edit and marks the root Style-dirty, which would restyle the whole
+        // subtree. The root node alone is owed, and an earlier Style edit of the root's own stays.
+        if (!root_was_style_dirty) {
+            root.clear_dirty(ui::Dirty::Style);
+        }
+        style_tree_populated = true;
+        root_restyle_pending_ = true;
+    }
 
-    // The damage target and the pipeline borrow the accumulator, so both are recreated. Old damage
-    // rectangles belong to the previous size; a full redraw is the only safe plan.
+    // The pipeline borrows the accumulator, so the accumulator is retargeted in place and the
+    // pipeline (with its style diff baseline, scene sync memo and bridge state) is kept: rebuilding
+    // it on every size message made each live-resize frame a first sighting of every node. Old
+    // damage rectangles belong to the previous size; a full redraw is the only safe plan.
     tracker.clear();
-    damage = std::make_unique<rendering::DamageAccumulator>(rendering::DamageConfig{
-        detail::extent_for(width, height, dpi_scale), config.damage_max_rects});
+    damage->set_target(detail::extent_for(width, height, dpi_scale));
     damage->force_full_redraw();
-    pipeline = std::make_unique<ui::frame::FramePipeline>(animations, loop, tracker, *damage, dirty,
-                                                          config.pipeline);
-    pipeline->set_update_scheduler(scheduler);
-    // The new pipeline starts at full quality; carry the controller's decision over.
-    pipeline->set_reduce_effects(quality.decision().effects_reduced);
 
     apply_viewport(ui::Dirty::Layout | ui::Dirty::Paint | ui::Dirty::Render);
 }
@@ -128,7 +141,9 @@ void AppHost::Impl::apply_viewport(ui::Dirty dirty_mask) {
     if (!cascade_moves) {
         // No breakpoint was crossed: every rule that applied still applies, so the boxes re-lay out
         // against the new viewport and the cascade is left alone (a layout pass, not a re-resolve).
-        detail::mark_subtree(root, dirty_mask);
+        // Only the root is marked: its size changed, and the layout pass keeps the retained input
+        // of every clean subtree below it and re-lays out against the new viewport.
+        root.mark_dirty(dirty_mask);
         loop.mark_render_dirty();
         return;
     }

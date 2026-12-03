@@ -116,6 +116,7 @@ int main() {
     RetainedTree retained;
     LayoutInput scene = page();
 
+    bool first_pass = true;
     for (const LayoutViewport viewport :
          {LayoutViewport{600.0f, 200.0f}, LayoutViewport{400.0f, 300.0f},
           LayoutViewport{900.0f, 500.0f}}) {
@@ -127,8 +128,12 @@ int main() {
         if (!same_boxes(warm, cold, "viewport pass")) {
             return 1;
         }
-        // 120 children share three styles: all but the first of each (per parent fill) is a copy.
-        if (retained.style_template_hits() - hits_before < 100) {
+        // The first pass applies every style: 120 children share three styles, so all but the first
+        // of each (per parent fill) is a copy. A later size-only pass re-applies just the nodes
+        // whose style read a viewport unit, the 40 `10vw` cells, so 39 of them copy the first.
+        const std::size_t expected_hits = first_pass ? 100 : 39;
+        first_pass = false;
+        if (retained.style_template_hits() - hits_before < expected_hits) {
             std::cerr << "layout_style_template: siblings did not reuse the applied style ("
                       << (retained.style_template_hits() - hits_before) << " hits)\n";
             return 2;

@@ -46,6 +46,11 @@ struct Length {
 // Anything else is `Invalid`.
 [[nodiscard]] Length parse_length(std::string_view text, const LayoutViewport& viewport);
 
+// How many times, on this thread, `parse_length` resolved a viewport unit (`vw`, `vh`, `vmin`,
+// ...), the only way a length reads the viewport size. A caller that applies a style compares the
+// count before and after to learn whether that style depends on the viewport.
+[[nodiscard]] std::uint64_t viewport_unit_reads() noexcept;
+
 // CSS size containment (issue #700): a query container whose `container-type` contains an axis
 // sizes that axis from itself, not from its descendants, which keeps a self-referencing
 // `@container` rule from changing the size that selected it. Content contributes zero - on the
