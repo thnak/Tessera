@@ -20,6 +20,8 @@
 // construction: the gate only ever answers "unchanged" when every input is known to be equal.
 
 #include "host_impl.hpp"
+
+#include <cmath>
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/layout/table_span.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
@@ -348,11 +350,20 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     for (std::size_t i = 0; i < expected.boxes.size(); ++i) {
         const ui::layout::LayoutBox& want = expected.boxes[i];
         const ui::layout::LayoutBox& got = actual.boxes[i];
-        if (want.id != got.id || want.bounds.x != got.bounds.x || want.bounds.y != got.bounds.y ||
-            want.bounds.width != got.bounds.width || want.bounds.height != got.bounds.height ||
+        // Yoga's flex arithmetic is not associative: an incremental pass and a fresh one can differ in
+        // the last float bits of a size. A hundredth of a pixel is far below anything painted.
+        const auto near = [](float a, float b) { return std::fabs(a - b) <= 0.01F; };
+        if (want.id != got.id || !near(want.bounds.x, got.bounds.x) ||
+            !near(want.bounds.y, got.bounds.y) || !near(want.bounds.width, got.bounds.width) ||
+            !near(want.bounds.height, got.bounds.height) ||
             !(want.content_insets == got.content_insets) || want.text_fit != got.text_fit) {
             why = "layout: box " + std::to_string(i) + " (node id " + std::to_string(got.id) +
-                  ") differs from the one computed from scratch";
+                  ") differs from the one computed from scratch: x/y/w/h " +
+                  std::to_string(got.bounds.x) + "/" + std::to_string(got.bounds.y) + "/" +
+                  std::to_string(got.bounds.width) + "/" + std::to_string(got.bounds.height) +
+                  ", expected " + std::to_string(want.bounds.x) + "/" +
+                  std::to_string(want.bounds.y) + "/" + std::to_string(want.bounds.width) + "/" +
+                  std::to_string(want.bounds.height);
             return false;
         }
     }
