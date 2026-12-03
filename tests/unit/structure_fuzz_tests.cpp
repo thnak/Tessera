@@ -56,10 +56,28 @@ constexpr const char* kSiblingCss = R"(
 .tall { height: 30px; }
 )";
 
+// MSVC deprecates getenv (C4996 is an error here), so the read goes through one helper.
+std::string env_text(const char* name) {
+#if defined(_MSC_VER)
+    char* value = nullptr;
+    std::size_t length = 0;
+    std::string text;
+    if (_dupenv_s(&value, &length, name) == 0 && value != nullptr) {
+        text = value;
+        std::free(value);
+    }
+    return text;
+#else
+    const char* value = std::getenv(name);
+    return value != nullptr ? std::string(value) : std::string{};
+#endif
+}
+
 unsigned allowed_mask() {
     static const unsigned mask = [] {
-        const char* text = std::getenv("TESSERA_FUZZ_MASK");
-        return text != nullptr ? static_cast<unsigned>(std::strtoul(text, nullptr, 0)) : 0x7FU;
+        const std::string text = env_text("TESSERA_FUZZ_MASK");
+        return !text.empty() ? static_cast<unsigned>(std::strtoul(text.c_str(), nullptr, 0))
+                             : 0x7FU;
     }();
     return mask == 0 ? 0x7FU : mask;
 }
@@ -77,6 +95,9 @@ struct Rng {
         return n == 0 ? 0 : next() % n;
     }
 };
+
+// Inline declarations borrow their text, so the values are literals that outlive every node.
+constexpr const char* kInlineWidths[] = {"20px", "45px", "60px", "75px", "90px", "110px"};
 
 struct Scene {
     explicit Scene(std::uint32_t seed)
@@ -172,11 +193,7 @@ struct Scene {
             target.set_class_name(pick_class());
             return "class";
         case 5:
-            // Inline declarations borrow their text, so the values are literals that outlive every
-            // node.
-            static constexpr const char* kWidths[] = {"20px", "45px", "60px",
-                                                      "75px", "90px", "110px"};
-            (void)target.set_inline_style("width", kWidths[rng.below(6)]);
+            (void)target.set_inline_style("width", kInlineWidths[rng.below(6)]);
             return "inline width";
         default: { // remove, then add a fresh node: the allocator may hand the old address back
             if (&target == &root || target.parent() == nullptr) {
