@@ -112,6 +112,13 @@ public:
     // boxes, keyed focus, input capture), so callers must assign a unique id before attaching the
     // node and must never change it afterwards.
     void set_id(NodeId id);
+    // A number no other node of this process has had, assigned at construction and never changed.
+    // `id()` is chosen by the caller and may repeat (a pooled node, two generated components);
+    // the serial is what a cache keys a slot on when it must tell "this node" from "a node that
+    // took its address" or "its id". Wraps after 2^32 constructions, which skips 0.
+    [[nodiscard]] std::uint32_t serial() const {
+        return serial_;
+    }
     [[nodiscard]] Node* parent() const {
         return parent_;
     }
@@ -202,10 +209,11 @@ private:
 
     // line 1 and on (offsets 64..): read on demand, 256 bytes with no padding. The two 8-aligned
     // members are last so the object ends exactly at its last byte.
-    NodePaintExtent extent_;  // outsets, glass sigma, the cached subtree paint box
-    NodePlacement placement_; // transform and z-index; `hints_` says when they matter
-    int tab_index_ = 0;       // sequential focus order key
+    NodePaintExtent extent_;     // outsets, glass sigma, the cached subtree paint box
+    NodePlacement placement_;    // transform and z-index; `hints_` says when they matter
+    std::int16_t tab_index_ = 0; // sequential focus order key (HTML's range is +-32767)
     style::PseudoState pseudo_state_ = style::PseudoState::None; // selector-matching state
+    std::uint32_t serial_ = 0;
     NodeScroll scroll_; // content size, scrollport insets, offset, animation target
     NodeId id_ = 0;
     NodeMetadata metadata_;

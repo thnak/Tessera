@@ -48,14 +48,15 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     // restyled subtrees changed style, so a node outside them has nothing to re-apply. Without that
     // proof the whole tree is synced, which is the pre-slice-B behaviour.
     if (layout_unchanged && tree != nullptr) {
-        sync = pipeline->sync_style_scoped(root, restyle_memo, tree->restyled_roots(), tick, true);
+        sync = pipeline->sync_style_scoped(root, restyle_memo, tree->restyled_roots(), tick, true,
+                                           incremental);
     } else if (scoped_after_layout) {
         // Layout ran, but only the restyled subtrees changed style and only the nodes whose box
         // size moved can owe the sync anything (the scene sync reads width/height and nothing else
         // from the box). Position-only moves and untouched siblings are skipped.
         sync_roots.assign(tree->restyled_roots().begin(), tree->restyled_roots().end());
         sync_roots.insert(sync_roots.end(), resized_nodes.begin(), resized_nodes.end());
-        sync = pipeline->sync_style_scoped(root, restyle_memo, sync_roots, tick, true);
+        sync = pipeline->sync_style_scoped(root, restyle_memo, sync_roots, tick, true, incremental);
     } else {
         sync = pipeline->sync_style(root, restyle_memo, tick, true);
     }

@@ -169,7 +169,9 @@ void SceneStyleTree::begin_memo(bool keep_entries) {
         // released too, so a dropped generation does not keep its shared entries alive; that is a
         // per-generation cost, not a per-frame one (a new generation rebuilds the tree anyway).
         memoised_.assign(memoised_.size(), std::uint8_t{0});
-        std::fill(memo_.begin(), memo_.end(), ComputedStyle{});
+        for (std::size_t slot = 0; slot < memo_.size(); ++slot) {
+            memo_[slot] = ComputedStyle{};
+        }
         // The chains are dropped with the styles they belong to; a chain is only meaningful for the
         // style generation that produced it.
         containers_.clear();
@@ -193,7 +195,9 @@ void SceneStyleTree::set_container_source(ContainerSizeFn size, void* context) {
     // The chain a memoised style was computed under is only valid for the source that produced it,
     // so a new source starts a new generation.
     memoised_.assign(memoised_.size(), std::uint8_t{0});
-    std::fill(memo_.begin(), memo_.end(), ComputedStyle{});
+    for (std::size_t slot = 0; slot < memo_.size(); ++slot) {
+        memo_[slot] = ComputedStyle{};
+    }
     containers_.clear();
     outside_style_.reset();
 }

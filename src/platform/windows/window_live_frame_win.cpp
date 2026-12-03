@@ -25,4 +25,19 @@ bool win32_is_live_frame_timer(WPARAM timer_id) noexcept {
     return timer_id == kLiveFrameTimer;
 }
 
+LRESULT win32_def_proc_live(HWND window, UINT message, WPARAM wparam, LPARAM lparam,
+                            bool& in_size_move) {
+    const bool modal_press = message == WM_NCLBUTTONDOWN &&
+                             (wparam == HTCAPTION || (wparam >= HTLEFT && wparam <= HTBOTTOMRIGHT));
+    if (!modal_press || in_size_move) {
+        return DefWindowProcW(window, message, wparam, lparam);
+    }
+    in_size_move = true;
+    win32_live_frame_timer(window, true);
+    const LRESULT result = DefWindowProcW(window, message, wparam, lparam);
+    in_size_move = false;
+    win32_live_frame_timer(window, false);
+    return result;
+}
+
 } // namespace tessera::hal::detail

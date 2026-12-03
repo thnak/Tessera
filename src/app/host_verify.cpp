@@ -6,6 +6,7 @@
 // instead of a wrong pixel. The layout half lives with `fill_layout_input` (host_layout_gate.cpp).
 
 #include "host_impl.hpp"
+#include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 #include <string>
@@ -45,9 +46,32 @@ bool AppHost::Impl::verify_style(std::string& why) {
     return true;
 }
 
+bool AppHost::Impl::verify_scene(std::string& why) {
+    if (tree == nullptr || provider == nullptr || sheet.has_container_queries()) {
+        return true;
+    }
+    // What the scene sync applied (z-index, transform, outsets, glass, filter) is correct when a
+    // whole sync from a fresh tree has nothing left to change. A bug shows as a changed count; the
+    // sync then repairs the node, which is fine because the caller is failing anyway.
+    ui::style::SceneStyleTree fresh_tree(root);
+    ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
+    const ui::paint::SceneStyleSyncResult result =
+        ui::paint::sync_scene_style(root, fresh_provider);
+    const std::size_t moved = result.changed_z_index + result.changed_transform +
+                              result.changed_outsets + result.changed_glass + result.changed_filter;
+    if (moved != 0) {
+        why = "scene sync: a whole sync from scratch still changed " + std::to_string(moved) +
+              " node value(s) (z-index " + std::to_string(result.changed_z_index) + ", transform " +
+              std::to_string(result.changed_transform) + ", outsets " +
+              std::to_string(result.changed_outsets) + ")";
+        return false;
+    }
+    return true;
+}
+
 std::optional<std::string> AppHost::verify_incremental() {
     std::string why;
-    if (!impl_->verify_style(why) || !impl_->verify_layout(why)) {
+    if (!impl_->verify_style(why) || !impl_->verify_layout(why) || !impl_->verify_scene(why)) {
         return why;
     }
     return std::nullopt;

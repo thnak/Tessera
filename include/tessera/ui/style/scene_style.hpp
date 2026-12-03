@@ -138,6 +138,27 @@ public:
         return structure_epoch_;
     }
 
+    // Brings the tree up to date with child-list changes without capturing the scene again: every
+    // node under `root` marked `Dirty::Children` has its captured children matched against the
+    // scene's, by node and serial. A child already captured under that parent keeps its slot and
+    // its memoised style; a child that is new, or whose address a different node took, gets a fresh
+    // subtree of slots (style computed on first `resolve`); a captured child that is gone has its
+    // subtree retired. A node that moved here from another parent re-reads its views, as a restyle
+    // does. Slots are appended, never renumbered, so every reference `resolve` handed out stays
+    // valid.
+    //
+    // Returns false, leaving the tree to be rebuilt, when it cannot vouch for the result: a parent
+    // that was never captured, or too many retired slots (see `needs_rebuild`). The caller must
+    // not use this with a sheet whose styles depend on siblings or descendants
+    // (`CompiledStyleSheet::subtree_local`), because a new child can then change the style of
+    // nodes this does not restyle.
+    [[nodiscard]] bool reconcile(const Node& root);
+    // True when retired slots outnumber live ones enough that a rebuild is cheaper than carrying
+    // them.
+    [[nodiscard]] bool needs_rebuild() const noexcept {
+        return dead_slots_ > 1024 && dead_slots_ > live_slots();
+    }
+
 private:
     struct Entry {
         const Node* node = nullptr;
@@ -149,6 +170,19 @@ private:
 
     void build(const Node& node, StyleNode* parent);
     void build_node(const Node& node, StyleNode* parent, std::size_t parent_slot);
+    // Appends one slot for `node` and fills its view; the caller links it to its parent's children.
+    std::size_t add_slot(const Node& node, StyleNode* parent, std::size_t parent_slot);
+    // Appends slots for `node` and everything under it, linked to `parent`.
+    std::size_t append_subtree(const Node& node, StyleNode* parent, std::size_t parent_slot);
+    bool reconcile_below(const Node& node);
+    bool reconcile_parent(const Node& node);
+    // Retires `slot` and every slot under it. Reads only the slot tables, never the nodes: a
+    // retired node may already be freed.
+    void retire_subtree(std::size_t slot);
+    void drop_style(std::size_t slot);
+    [[nodiscard]] std::size_t live_slots() const noexcept {
+        return slot_nodes_.size() - dead_slots_;
+    }
     void fill_view(Entry& entry, const Node& node, StyleNode* parent);
     void refresh(const Node& node, StyleNode* parent);
     [[nodiscard]] StyleNode* mutable_view(const Node& node);
@@ -159,9 +193,8 @@ private:
     bool memo_active_ = false;
     // Computed styles (inline declarations included), one slot per `entries_` element: a dense
     // array in traversal order instead of a node-keyed hash map (issue #735, slice G). `resolve`
-    // hands out references into it, so it is sized exactly once, at the end of `build`, and never
-    // grows again; `entries_` is a deque, so its own references are stable regardless.
-    std::vector<ComputedStyle> memo_;
+    // hands out references into it, so it never moves an element: it only appends (`reconcile`).
+    StableVector<ComputedStyle, 256> memo_;
     // Whether `memo_[i]` holds a style for `entries_[i]`. A separate byte array, so the hit path
     // reads one byte per node instead of the entry's view.
     std::vector<std::uint8_t> memoised_;
@@ -194,6 +227,15 @@ private:
     mutable bool index_built_ = false;
     // The slot of each slot's parent, or kNoSlot for the root of the captured tree.
     std::vector<std::size_t> parent_slot_;
+    // Per slot: the serial of the node it was captured for (an address can be reused, a serial
+    // cannot), whether it is live, the slots of its captured children in order, and a scratch mark
+    // for reconcile.
+    std::vector<std::uint32_t> slot_serial_;
+    std::vector<std::uint8_t> live_;
+    std::vector<std::vector<std::uint32_t>> child_slots_;
+    std::vector<std::uint32_t> mark_;
+    std::uint32_t mark_generation_ = 0;
+    std::size_t dead_slots_ = 0;
     // The node of each slot, in the same traversal order, and the slot a pre-order walk is expected
     // to ask for next. `resolve` is called for every node of a whole-scene walk in tree order, so
     // checking `slot_nodes_[cursor_]` first answers it with one comparison against a contiguous
