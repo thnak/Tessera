@@ -259,7 +259,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
 }
 
 bool AppHost::Impl::scoped_sync_allowed(bool incremental) const {
-    if (!incremental || tree == nullptr || !sheet.subtree_local() || style_shape_changed) {
+    if (!incremental || tree == nullptr || !sheet.subtree_local()) {
         return false;
     }
     const ui::layout::LayoutViewport viewport{config.width, config.height, config.dpi_scale};

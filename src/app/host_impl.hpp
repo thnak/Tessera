@@ -124,6 +124,7 @@ struct AppHost::Impl {
     // computed from scratch.
     [[nodiscard]] bool verify_style(std::string& why);
     [[nodiscard]] bool verify_layout(std::string& why);
+    [[nodiscard]] bool verify_scene(std::string& why);
     // True when a scoped style sync is sound even though layout runs: the selector tree was updated
     // in place for an unchanged scene shape, no selector reads outside its subtree, and the
     // viewport and safe area are the ones the last layout used. A node outside the restyled roots

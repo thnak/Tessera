@@ -180,9 +180,13 @@ public:
     // two process-wide epochs): those walks skip invisible subtrees and keep per-node memos, so
     // those are the only two things besides a style change that could owe a node outside `roots`
     // anything. Until then, and after either epoch moves, they walk the whole tree.
+    // `shape_proven` is the caller's word that every node added since the last whole walk is under
+    // `roots` (the host's selector tree reconciled the child-list changes and the new subtrees are
+    // restyle roots), which stands in for the structure epoch.
     paint::SceneStyleSyncResult sync_style_scoped(Node& root, paint::StyleProvider& styles,
                                                   std::span<const Node* const> roots,
-                                                  const FrameTick& tick, bool force = false) const;
+                                                  const FrameTick& tick, bool force = false,
+                                                  bool shape_proven = false) const;
 
     // The compiled sheet's `@keyframes`, for the animation half of `sync_style`. A pointer, not a
     // copy: the sheet outlives the pipeline (the host rebuilds the pipeline when it swaps sheets).
