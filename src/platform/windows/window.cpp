@@ -466,7 +466,7 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
                                                  answer)) {
             return answer;
         }
-        return DefWindowProcW(window, message, wparam, lparam);
+        return detail::win32_def_proc_live(window, message, wparam, lparam, in_size_move_);
     }
     case WM_SIZE: {
         if (wparam == SIZE_MINIMIZED) {

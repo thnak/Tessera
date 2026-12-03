@@ -10,7 +10,7 @@ namespace tessera::ui::style {
 // (`Hover`, `Active`, `Focus`, `FocusVisible`); component state owns the rest. Keeping the bits
 // in one small header lets the scene graph expose state without depending on the stylesheet
 // engine's parsing and cascade code.
-enum class PseudoState : std::uint32_t {
+enum class PseudoState : std::uint8_t {
     None = 0,
     Hover = 1u << 0,
     Active = 1u << 1,
@@ -22,17 +22,17 @@ enum class PseudoState : std::uint32_t {
 };
 
 constexpr PseudoState operator|(PseudoState lhs, PseudoState rhs) {
-    return static_cast<PseudoState>(static_cast<std::uint32_t>(lhs) |
-                                    static_cast<std::uint32_t>(rhs));
+    return static_cast<PseudoState>(
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(lhs) | static_cast<std::uint8_t>(rhs)));
 }
 
 constexpr PseudoState operator&(PseudoState lhs, PseudoState rhs) {
-    return static_cast<PseudoState>(static_cast<std::uint32_t>(lhs) &
-                                    static_cast<std::uint32_t>(rhs));
+    return static_cast<PseudoState>(
+        static_cast<std::uint8_t>(static_cast<std::uint8_t>(lhs) & static_cast<std::uint8_t>(rhs)));
 }
 
 constexpr PseudoState operator~(PseudoState value) {
-    return static_cast<PseudoState>(~static_cast<std::uint32_t>(value));
+    return static_cast<PseudoState>(static_cast<std::uint8_t>(~static_cast<std::uint8_t>(value)));
 }
 
 constexpr PseudoState& operator|=(PseudoState& lhs, PseudoState rhs) {

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <atomic>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -56,6 +57,17 @@ public:
 
     static constexpr std::uint16_t kNoId = 0xFFFFU;
 
+    // A memo for the layout digest's base (the digest of the defaults' own layout values, computed
+    // in layout_digest.cpp): every style over this table folds it in, so it is worth one load
+    // rather than 85 lookups per style. Zero means "not computed yet"; the table is immutable, so
+    // the value never goes stale.
+    [[nodiscard]] std::uint64_t cached_layout_base() const noexcept {
+        return layout_base_.load(std::memory_order_relaxed);
+    }
+    void cache_layout_base(std::uint64_t value) const noexcept {
+        layout_base_.store(value == 0 ? 1 : value, std::memory_order_relaxed);
+    }
+
 private:
     struct Slot {
         // Owned, not a view: the definitions come from a registry's own map, which dies with the
@@ -69,6 +81,7 @@ private:
     // probe rather than a binary search over every registered longhand. The keys view `slots_`,
     // which is stable once the constructor returns.
     std::vector<std::pair<std::string_view, std::uint16_t>> index_;
+    mutable std::atomic<std::uint64_t> layout_base_{0};
 };
 
 } // namespace tessera::ui::style

@@ -5,6 +5,7 @@
 // Split out of `host.cpp`, which is at its size budget.
 
 #include "host_impl.hpp"
+#include "tessera/ui/perf_counters.hpp"
 
 namespace tessera::app {
 
@@ -47,19 +48,24 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     // restyled subtrees changed style, so a node outside them has nothing to re-apply. Without that
     // proof the whole tree is synced, which is the pre-slice-B behaviour.
     if (layout_unchanged && tree != nullptr) {
-        sync = pipeline->sync_style_scoped(root, restyle_memo, tree->restyled_roots(), tick, true);
+        sync = pipeline->sync_style_scoped(root, restyle_memo, tree->restyled_roots(), tick, true,
+                                           incremental);
     } else if (scoped_after_layout) {
         // Layout ran, but only the restyled subtrees changed style and only the nodes whose box
         // size moved can owe the sync anything (the scene sync reads width/height and nothing else
         // from the box). Position-only moves and untouched siblings are skipped.
         sync_roots.assign(tree->restyled_roots().begin(), tree->restyled_roots().end());
         sync_roots.insert(sync_roots.end(), resized_nodes.begin(), resized_nodes.end());
-        sync = pipeline->sync_style_scoped(root, restyle_memo, sync_roots, tick, true);
+        sync = pipeline->sync_style_scoped(root, restyle_memo, sync_roots, tick, true, incremental);
     } else {
         sync = pipeline->sync_style(root, restyle_memo, tick, true);
     }
     restyle_memo.end();
     style_tree_populated = true;
+    ui::perf::bump(ui::perf::Counter::RestyleLayoutRound);
+    if (tree != nullptr) {
+        ui::perf::bump(ui::perf::Counter::StyleNodesResolved, tree->take_resolved());
+    }
     pipeline->sample_started_animations(root);
     // The tracker holds `Node*` and a REBUILT selector tree can change the shape, so the containers
     // are re-registered from this style pass (issue #693 decision 2). A restyle in place keeps the

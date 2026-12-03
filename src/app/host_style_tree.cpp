@@ -4,6 +4,7 @@
 // its size budget.
 
 #include "host_impl.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
@@ -27,12 +28,33 @@ void restyle_dirty_subtrees(const ui::Node& node, ui::style::SceneStyleTree& tre
 
 } // namespace
 
+void AppHost::Impl::rebuild_style_tree() {
+    // Attaching/removing children invalidates the captured tree (SceneStyleTree), and the
+    // provider borrows it, so both are recreated together.
+    tree = std::make_unique<ui::style::SceneStyleTree>(root);
+    provider = std::make_unique<ui::paint::SceneStyleProvider>(sheet, *tree);
+    style_tree_populated = false;
+    ui::perf::bump(ui::perf::Counter::StyleTreeRebuild);
+}
+
 bool AppHost::Impl::prepare_style_tree() {
-    const bool reusable = style_tree_populated && tree != nullptr &&
-                          tree->built_for_structure_epoch() == ui::scene_structure_epoch() &&
-                          sheet.subtree_local();
+    const bool populated = style_tree_populated && tree != nullptr;
+    // Whether the scene's shape moved since the tree was captured. The layout gates read this, not
+    // the tree's epoch, because a reconcile below brings the tree's epoch up to date while the
+    // layout input, the retained layout and the bridges are still behind.
+    style_shape_changed =
+        !populated || tree->built_for_structure_epoch() != ui::scene_structure_epoch();
+    bool reusable = populated && sheet.subtree_local();
+    if (reusable && style_shape_changed) {
+        // A child-list change in a sheet whose rules stay inside a subtree only adds or retires
+        // nodes; the rest of the tree keeps its slots and styles. `@container` rules keep node
+        // pointers in the settle loop's tracker, which only a rebuild re-registers.
+        reusable = !sheet.has_container_queries() &&
+                   ui::has_flag(root.subtree_dirty(), ui::Dirty::Children) && tree->reconcile(root);
+    }
     if (!reusable) {
         rebuild_style_tree();
+        style_shape_changed = true;
         return false;
     }
     // The gate's "did this restyle move a box?" answer describes one round, so the record starts

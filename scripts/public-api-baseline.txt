@@ -3240,6 +3240,16 @@ enum include/tessera/ui/pending/suspense.hpp tessera::ui::pending::SuspensePhase
 header include/tessera/ui/pending/transition.hpp
 class include/tessera/ui/pending/transition.hpp tessera::ui::pending::TransitionMark
 
+header include/tessera/ui/perf_counters.hpp
+enum include/tessera/ui/perf_counters.hpp tessera::ui::perf::Counter
+alias include/tessera/ui/perf_counters.hpp tessera::ui::perf::CounterSnapshot
+function include/tessera/ui/perf_counters.hpp tessera::ui::perf::bump
+function include/tessera/ui/perf_counters.hpp tessera::ui::perf::delta
+function include/tessera/ui/perf_counters.hpp tessera::ui::perf::reset
+function include/tessera/ui/perf_counters.hpp tessera::ui::perf::snapshot
+constant include/tessera/ui/perf_counters.hpp tessera::ui::perf::kCounterCount
+constant include/tessera/ui/perf_counters.hpp tessera::ui::perf::kCounterNames
+
 header include/tessera/ui/responsive/environment_set.hpp
 class include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentSet
 struct include/tessera/ui/responsive/environment_set.hpp tessera::ui::responsive::EnvironmentConsumer
