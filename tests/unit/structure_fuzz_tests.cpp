@@ -247,15 +247,16 @@ std::string run(const char* css, std::uint32_t seed, int steps) {
 int main() {
     int failures = 0;
     // TESSERA_FUZZ_SEEDS raises the seed count for a longer soak; the registered test stays short.
-    const char* seeds_text = std::getenv("TESSERA_FUZZ_SEEDS");
+    const std::string seeds_text = env_text("TESSERA_FUZZ_SEEDS");
     const std::uint32_t seeds =
-        seeds_text != nullptr ? static_cast<std::uint32_t>(std::strtoul(seeds_text, nullptr, 0))
-                              : 24U;
+        !seeds_text.empty()
+            ? static_cast<std::uint32_t>(std::strtoul(seeds_text.c_str(), nullptr, 0))
+            : 24U;
+    const std::string only = env_text("TESSERA_FUZZ_SEED");
     for (const char* css : {kLocalCss, kSiblingCss}) {
-        const char* only = std::getenv("TESSERA_FUZZ_SEED");
         for (std::uint32_t seed = 1; seed <= seeds; ++seed) {
-            if (only != nullptr &&
-                seed != static_cast<std::uint32_t>(std::strtoul(only, nullptr, 0))) {
+            if (!only.empty() &&
+                seed != static_cast<std::uint32_t>(std::strtoul(only.c_str(), nullptr, 0))) {
                 continue;
             }
             const std::string problem = run(css, seed, 60);
