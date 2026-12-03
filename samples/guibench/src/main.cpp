@@ -3,9 +3,10 @@
 // guibench: the window entry point of the gui-bench "app" scenario.
 //
 // Modes (run from the project root: the library sheets, the theme and the fonts load from there):
-//   guibench [--rows N] [--frames N] [--live] [--no-vsync]     the window (1280x800); N > 0 frames
-//   stops after N guibench --capture out.png [--rows N] [state flags]
-//                                                  one windowless frame (lavapipe or any Vulkan)
+//   guibench [--rows N] [--frames N] [--live] [--no-vsync]
+//                       the window (1280x800); N > 0 frames stops after N
+//   guibench --capture out.png [--rows N] [state flags]
+//                       one windowless frame (lavapipe or any Vulkan)
 // State flags, applied through the same service calls a click makes: --nav I, --segment I,
 // --compare, --uncheck K (status row 0..3), --search TEXT, --sort, --live-ticks N, --menu.
 // Scripted input for checking the wiring (window mode, run before the frames): --click X,Y and
