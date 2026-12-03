@@ -43,6 +43,11 @@
 namespace tessera::hal {
 namespace {
 
+// A press the OS answers with its modal move or size loop: the caption, or a sizing border.
+bool is_move_or_size_press(WPARAM hit_test) noexcept {
+    return hit_test == HTCAPTION || (hit_test >= HTLEFT && hit_test <= HTBOTTOMRIGHT);
+}
+
 using detail::EventQueue;
 
 constexpr wchar_t kWindowClassName[] = L"Tessera.Hal.Window";
@@ -131,6 +136,9 @@ private:
     // Between WM_ENTERSIZEMOVE and WM_EXITSIZEMOVE the modal loop owns the thread, so `live_frame_`
     // renders from the size messages; `in_live_frame_` stops a pumped message re-entering it.
     bool in_size_move_ = false;
+    // A caption or border press whose DefWindowProc loop is running: the timer is already on, but
+    // WM_ENTERSIZEMOVE has not been sent yet (it waits for the first pointer move).
+    bool in_nc_press_ = false;
     bool in_live_frame_ = false;
     std::function<void()> live_frame_;
     // The OS backdrop resolved at creation (glass-v1.md section 6), read only via WindowMetrics.
@@ -407,7 +415,7 @@ void Win32Window::hide() {
 // One frame at the size the drag just produced: drains the Resize this message queued, lays out,
 // paints and presents, so content follows the frame instead of being stretched by the compositor.
 void Win32Window::run_live_frame() {
-    if (!in_size_move_ || !live_frame_ || in_live_frame_) {
+    if (!(in_size_move_ || in_nc_press_) || !live_frame_ || in_live_frame_) {
         return;
     }
     in_live_frame_ = true;
@@ -465,6 +473,19 @@ LRESULT Win32Window::handle_message(HWND window, UINT message, WPARAM wparam, LP
                                                  static_cast<int>(detail::win32_window_dpi(window)),
                                                  answer)) {
             return answer;
+        }
+        if (message == WM_NCLBUTTONDOWN && live_frame_ && is_move_or_size_press(wparam)) {
+            // DefWindowProc runs a loop of its own from the press until the button comes up, and
+            // WM_ENTERSIZEMOVE only arrives once the pointer has moved. Without a timer from the
+            // press, a held button freezes every animation until the drag starts.
+            in_nc_press_ = true;
+            detail::win32_live_frame_timer(window, true);
+            const LRESULT result = DefWindowProcW(window, message, wparam, lparam);
+            in_nc_press_ = false;
+            if (!in_size_move_) {
+                detail::win32_live_frame_timer(window, false);
+            }
+            return result;
         }
         return DefWindowProcW(window, message, wparam, lparam);
     }
