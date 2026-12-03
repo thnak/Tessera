@@ -469,6 +469,15 @@ target_link_libraries(app_host_repaint_tests PRIVATE tessera_app tessera_runtime
 
 add_test(NAME app_host_repaint COMMAND app_host_repaint_tests)
 
+# The incremental style and layout paths against a from-scratch pass, over seeded random insert,
+# remove, move, class and inline-style changes (AppHost::verify_incremental). Headless.
+add_executable(structure_fuzz_tests
+    structure_fuzz_tests.cpp)
+
+target_link_libraries(structure_fuzz_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME structure_fuzz COMMAND structure_fuzz_tests)
+
 # The ADR-041 settle loop wired into a real AppHost (issue #693): a `@container` rule that crosses a
 # condition re-styles in the same tick as the resize, a resize inside one condition costs no engine
 # round, a stylesheet without `@container` pays nothing, and the round budget terminates a

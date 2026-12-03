@@ -321,4 +321,48 @@ bool AppHost::Impl::layout_unchanged(bool incremental) {
     return true;
 }
 
+bool AppHost::Impl::verify_layout(std::string& why) {
+    if (!layout_scheduler.valid()) {
+        return true;
+    }
+    // Everything the incremental pass keeps is rebuilt here: a fresh selector tree, a whole layout
+    // input (nothing reused) and a fresh engine, so a stale cache cannot reach the answer.
+    ui::style::SceneStyleTree fresh_tree(root);
+    ui::paint::SceneStyleProvider fresh_provider(sheet, fresh_tree);
+    const ui::layout::LayoutViewport viewport{config.width, config.height, config.dpi_scale};
+    ui::layout::LayoutInput scratch;
+    ui::layout::LayoutSignatureBuilder signature(viewport);
+    LayoutInputReuse reuse;
+    reuse.force_all = true;
+    static const ui::text::StubTextMeasurer stub_measurer;
+    const ui::text::TextMeasurer& measurer =
+        config.text_measurer != nullptr ? *config.text_measurer : stub_measurer;
+    fill_layout_input(root, fresh_provider, safe_area, scratch, signature, reuse, false, false,
+                      measurer);
+    const ui::layout::LayoutEngine fresh_engine(config.text_measurer);
+    const ui::layout::LayoutResult expected = fresh_engine.layout(scratch, viewport);
+    const ui::layout::LayoutResult& actual = layout_scheduler.current();
+    if (expected.boxes.size() != actual.boxes.size()) {
+        why = "layout: " + std::to_string(actual.boxes.size()) + " boxes, from scratch " +
+              std::to_string(expected.boxes.size());
+        return false;
+    }
+    for (std::size_t i = 0; i < expected.boxes.size(); ++i) {
+        const ui::layout::LayoutBox& want = expected.boxes[i];
+        const ui::layout::LayoutBox& got = actual.boxes[i];
+        if (want.id != got.id || want.bounds.x != got.bounds.x || want.bounds.y != got.bounds.y ||
+            want.bounds.width != got.bounds.width || want.bounds.height != got.bounds.height ||
+            !(want.content_insets == got.content_insets) || want.text_fit != got.text_fit) {
+            why = "layout: box " + std::to_string(i) + " (node id " + std::to_string(got.id) +
+                  ") differs from the one computed from scratch";
+            return false;
+        }
+    }
+    if (layout_scheduler.has_signature() && layout_scheduler.signature() != signature.value()) {
+        why = "layout: the cached signature differs from the one computed from scratch";
+        return false;
+    }
+    return true;
+}
+
 } // namespace tessera::app

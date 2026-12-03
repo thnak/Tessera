@@ -115,6 +115,11 @@ struct AppHost::Impl {
     // from scratch, so there is no record of which nodes were restyled and the gate cannot prove
     // anything. It declines in that case rather than treating "no restyled nodes" as "no change".
     [[nodiscard]] bool layout_unchanged(bool incremental);
+    // The two halves of AppHost::verify_incremental() (host_verify.cpp, host_layout_gate.cpp): each
+    // returns false and sets `why` on the first difference between the incremental result and one
+    // computed from scratch.
+    [[nodiscard]] bool verify_style(std::string& why);
+    [[nodiscard]] bool verify_layout(std::string& why);
     // True when a scoped style sync is sound even though layout runs: the selector tree was updated
     // in place for an unchanged scene shape, no selector reads outside its subtree, and the
     // viewport and safe area are the ones the last layout used. A node outside the restyled roots
