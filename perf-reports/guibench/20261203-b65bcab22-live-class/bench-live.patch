@@ -1,0 +1,19 @@
+--- src/samples/guibench/src/bench.cpp	2026-12-03 00:27:38.000000000 +0000
++++ src-lv/samples/guibench/src/bench.cpp	2026-12-03 01:26:01.556366367 +0000
+@@ -59,7 +59,7 @@
+         e.is_primary = true;
+         host.post_input(e);
+     };
+-    const std::array<Scenario, 11> scenarios{{
++    const std::array<Scenario, 12> scenarios{{
+         {"idle", [](int) {}},
+         {"menu", [&](int) { service.toggle_menu(); }},
+         {"compare", [&](int) { service.toggle_compare(); }},
+@@ -75,6 +75,7 @@
+              }
+              service.tick();
+          }},
++        {"live", [&](int) { service.toggle_live(); }},
+         {"hover", [&](int i) { move(600.0F, 620.0F + 52.0F * static_cast<float>(i % 8)); }},
+         {"scroll", [&](int i) { wheel(500.0F, (i & 1) != 0 ? -120.0F : 120.0F); }},
+     }};
