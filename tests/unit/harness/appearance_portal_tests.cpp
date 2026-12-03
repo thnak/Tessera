@@ -26,14 +26,17 @@
 // Windows build happened to satisfy).
 #include "tessera/hal/portal_appearance.hpp"
 
+#include <chrono>
 #include <cstdint>
 #include <cstdlib>
+#include <ctime>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -130,6 +133,20 @@ int main() {
         expect(std::string_view(tessera::hal::detail::appearance_source_name(
                    AppearanceSource::GtkSettings)) == "gtk-settings",
                "the GTK source name is stable");
+    }
+
+    // --- 1b. No bus: the worker idles instead of spinning ----------------------------------------
+    // `pump` returns at once when there is no transport, so a loop that only calls it burns a whole
+    // core. A spinning worker uses about the full 300 ms of CPU; an idle one uses a few ms at most.
+    {
+        NoTransportProvider provider;
+        AppearancePortal portal(&provider);
+        const std::clock_t before = std::clock();
+        portal.start();
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        portal.stop();
+        const double cpu_ms = 1000.0 * static_cast<double>(std::clock() - before) / CLOCKS_PER_SEC;
+        expect(cpu_ms < 100.0, "a worker with no bus must idle, not spin a core");
     }
 
     // --- 2. The GTK settings path resolves under a temp XDG_CONFIG_HOME -------------------------

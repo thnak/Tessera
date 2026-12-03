@@ -16,6 +16,7 @@
 #include "tessera/hal/portal_appearance.hpp"
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -24,6 +25,7 @@
 #include <fstream>
 #include <span>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace tessera::hal::detail {
@@ -207,6 +209,13 @@ void AppearancePortal::run() {
         report_once(reported, "no session bus, portal or GTK settings; keeping the defaults");
     }
     while (!stop_requested_.load(std::memory_order_acquire)) {
+        if (transport_ == nullptr || !transport_->connected()) {
+            // No bus (a headless box, a container, a minimal session) or the peer hung up: `pump`
+            // returns at once with nothing to wait on, so looping on it would pin a core for the
+            // life of the app. Sleep one read timeout instead, which keeps `stop()` prompt.
+            std::this_thread::sleep_for(std::chrono::milliseconds(kReadTimeoutMs));
+            continue;
+        }
         (void)pump(kReadTimeoutMs);
     }
     if (transport_ != nullptr) {
