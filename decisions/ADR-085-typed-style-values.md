@@ -6,7 +6,7 @@
 - Amends: [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (the prepared stylesheet and its
   blob carry typed declarations, not only text), [ADR-016](ADR-016-stylesheet-engine.md) (computed
   values are typed).
-- Related: [ADR-084](ADR-084-structure-journal.md) (the structural cost this does not address),
+- Related: [ADR-089](ADR-089-structure-journal.md) (the structural cost this does not address),
   [ADR-086](ADR-086-symbols-not-strings.md) (identifiers as symbols; this ADR's property ids are the
   style half of it), issues #711, #735 slices E and F, #731, #732, #701,
   [compiled-stylesheet-v1.md](../docs/specs/compiled-stylesheet-v1.md),
@@ -44,7 +44,7 @@ blob --load--> PreparedStyleSheet --resolve--> CascadeDeclaration{string, string
 
 ### What the profile says
 
-[ADR-084](ADR-084-structure-journal.md) records the flat WPR profile of `samples/guibench` at 3,000
+[ADR-089](ADR-089-structure-journal.md) records the flat WPR profile of `samples/guibench` at 3,000
 rows (MSVC, release, PDB build, all probes together). The string-shaped entries in it:
 
 | Entry (self time, % of `guibench.exe`) | Share |
@@ -62,7 +62,7 @@ rows (MSVC, release, PDB build, all probes together). The string-shaped entries 
 
 That sum is an upper bound on what string handling costs here, not on what this ADR removes: ids
 remove the lookups, typed values remove the parsing, and some of these entries have other causes. It
-is also a constant factor. The O(rows) cost of a structural change is [ADR-084](ADR-084-structure-journal.md)'s
+is also a constant factor. The O(rows) cost of a structural change is [ADR-089](ADR-089-structure-journal.md)'s
 subject and does not move with this one.
 
 ## Decision
@@ -223,6 +223,6 @@ accepted.
   Per property gives exhaustive `switch`; shared gives a smaller generated header.
 - **Raw lifetime.** Is a `Raw` fallback allowed to ship in V1 for rare properties, or must every
   registered longhand be typed before the gate passes?
-- **Order.** Land this before, with or after [ADR-084](ADR-084-structure-journal.md)? They are
+- **Order.** Land this before, with or after [ADR-089](ADR-089-structure-journal.md)? They are
   independent; this one is the smaller change and lowers the cost of every whole walk the other one
   still needs as a fallback.

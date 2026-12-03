@@ -8,7 +8,7 @@
   remains the fallback and the design-time engine).
 - Related: [ADR-085](ADR-085-typed-style-values.md) (the baked data is typed),
   [ADR-086](ADR-086-symbols-not-strings.md) (the analysis runs over symbols),
-  [ADR-084](ADR-084-structure-journal.md), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md),
+  [ADR-089](ADR-089-structure-journal.md), [ADR-087](ADR-087-dormant-subtrees-and-windowing.md),
   [ADR-040](ADR-040-generated-base-and-developer-class.md), [ADR-063](ADR-063-browser-matching-user-agent-defaults.md),
   issues #711, #735, #1285,
   [performance-findings.md](../docs/design/performance-findings.md) section 3.4g,
@@ -35,7 +35,7 @@ its ancestors (`SelectorIndex::match`, `matches_compound`), cascades the matched
 - `StyleInterner` makes equal styles share storage, so the memo's key is cheap.
 
 The memo needs the matched rule list, so **matching still runs for every node**. In the flat WPR
-profile of `samples/guibench` at 3,000 rows ([ADR-084](ADR-084-structure-journal.md)),
+profile of `samples/guibench` at 3,000 rows ([ADR-089](ADR-089-structure-journal.md)),
 `SelectorIndex::match` is 1.6% of self time, `MatchedStyleMemo::find` 1.0%, the interaction and
 animation style syncs about 3.4% (and their share of the 12% in the heap), `DiffingStyleProvider::resolve`
 2.1% and `layout_digest` 1.8%, besides the lookups [ADR-085](ADR-085-typed-style-values.md) targets. This
@@ -165,7 +165,7 @@ transition bridge has nothing to start), and the layout digest of a style is com
   per sheet and is cached by content hash.
 - A change to a stylesheet or a component's template regenerates the baked table; the generated
   base ([ADR-040](ADR-040-generated-base-and-developer-class.md)) already regenerates wholesale.
-- The structural-change work of [ADR-084](ADR-084-structure-journal.md) gets simpler for static
+- The structural-change work of [ADR-089](ADR-089-structure-journal.md) gets simpler for static
   subtrees: an inserted node with a baked style id needs no restyle, so the style tree has nothing to
   patch for it.
 

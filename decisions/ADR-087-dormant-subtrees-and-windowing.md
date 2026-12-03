@@ -7,7 +7,7 @@
   retained caches, so showing it again is not a rebuild), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md)
   (a node can be dormant: outside every pass until woken).
 - Related: [UI virtualization v1](../docs/specs/virtualization-v1.md) (the data-source model this
-  reuses), [ADR-084](ADR-084-structure-journal.md) (structural changes), [ADR-088](ADR-088-build-time-style-resolution.md),
+  reuses), [ADR-089](ADR-089-structure-journal.md) (structural changes), [ADR-088](ADR-088-build-time-style-resolution.md),
   [ADR-085](ADR-085-typed-style-values.md), issues #735, #1285, PR #1281 (`samples/guibench`),
   [scroll-and-gestures-v1.md](../docs/specs/scroll-and-gestures-v1.md),
   [accessibility-v1.md](../docs/specs/accessibility-v1.md).
@@ -21,7 +21,7 @@
 
 ### What the measurements say
 
-[ADR-084](ADR-084-structure-journal.md) records the `samples/guibench` probes. The cost of every
+[ADR-089](ADR-089-structure-journal.md) records the `samples/guibench` probes. The cost of every
 structural interaction follows the number of nodes in the scene, not the size of the change:
 
 | Probe (median ms) | 30 rows (558 elements) | 300 rows | 3,000 rows (33,228 elements) |
@@ -32,7 +32,7 @@ structural interaction follows the number of nodes in the scene, not the size of
 | page switch to Messages | 1.9 | 10 | 126 |
 | page switch back to Overview | 4.0 | 18 | 206 |
 
-Two things in this table are not addressed by [ADR-084](ADR-084-structure-journal.md). A page switch
+Two things in this table are not addressed by [ADR-089](ADR-089-structure-journal.md). A page switch
 replaces thousands of nodes, so a journal that patches a few changes still has thousands of records.
 And the work for rows nobody can see is the same as for rows on screen. At 3,000 rows about ten rows
 (a few hundred elements) are in the viewport.
@@ -115,7 +115,7 @@ every item:
 A branch detached by [ADR-080](ADR-080-conditional-instance-keeps-state.md) is not discarded by the
 caches. Its style entries, layout result and paint draw list stay, each stamped with the generation
 of the inputs it depends on (stylesheet and theme generation, viewport and safe area, and the
-parent's constraint). Reattaching it is one `Insert` record in the [ADR-084](ADR-084-structure-journal.md)
+parent's constraint). Reattaching it is one `Insert` record in the [ADR-089](ADR-089-structure-journal.md)
 journal carrying the stamp. If the stamp is current, the subtree is spliced in without a restyle or
 a relayout and is dormant or woken by the same viewport rule as any other. If it is stale, only the
 stale part is recomputed. A branch that is large and rarely shown is made `hidden` while detached so
@@ -192,7 +192,7 @@ Accept only when all of these hold; repeat on Linux GCC before the ADR is accept
 | 0 | `--bench` probes at 300, 3,000 and 30,000 rows; resident-memory slope as a recorded metric | none | low |
 | 1 | `content-visibility`, `contain-intrinsic-size`, the dormant bit; style, layout, paint and hit-test skip; wake from scroll offset | 0 | high |
 | 2 | Accessibility and focus for dormant subtrees; animation pause and resume | 1 | high |
-| 3 | Stamps on detached branches; reattach as one journal record | 1, [ADR-084](ADR-084-structure-journal.md) slice 1 | high |
+| 3 | Stamps on detached branches; reattach as one journal record | 1, [ADR-089](ADR-089-structure-journal.md) slice 1 | high |
 | 4 | Compiler eligibility analysis, `windowing` lowering to `VirtualList`, diagnostics | 1 | high |
 | 5 | Logical-index selectors (`:nth-child`) over a windowed list; uniform-size inference | 4 | medium |
 | 6 | Lazy build of a non-list subtree on first wake (level 3) | 1, 3 | medium |

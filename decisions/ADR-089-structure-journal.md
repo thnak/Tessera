@@ -1,4 +1,4 @@
-# ADR-084: A structure journal replaces the process-wide structure epoch
+# ADR-089: A structure journal replaces the process-wide structure epoch
 
 - Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
   here is implemented; the owner decides after the numbers are in.

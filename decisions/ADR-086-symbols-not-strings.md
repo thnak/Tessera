@@ -7,7 +7,7 @@
   runtime also carries no name lookups it does not need), [ADR-040](ADR-040-generated-base-and-developer-class.md)
   (the generated base passes symbols, not names, to the scene).
 - Related: [ADR-085](ADR-085-typed-style-values.md) (typed style values and property ids; the value
-  half of this ADR), [ADR-084](ADR-084-structure-journal.md), issues #735, #733 (per-frame
+  half of this ADR), [ADR-089](ADR-089-structure-journal.md), issues #735, #733 (per-frame
   re-parse), #701, [compiled-stylesheet-v1.md](../docs/specs/compiled-stylesheet-v1.md),
   [scene-graph.md](../docs/design/scene-graph.md), [memory-model-v1.md](../docs/specs/memory-model-v1.md).
 - Terms: a **symbol** is a small integer (`uint32`) that names an interned string. An **identifier**
@@ -31,7 +31,7 @@ Identifiers reach the per-frame passes as strings and are compared as strings.
 | generated code | `set_element_tag("div")`, `set_class_name("card primary")`, `set_aria("aria-label", ...)`, `set_inline_style("width", "12px")` | `src/compiler/codegen/src/emit_node_attributes.cpp` |
 
 The numbers are from the flat WPR profile of `samples/guibench` at 3,000 rows described in
-[ADR-084](ADR-084-structure-journal.md): flat, no call graph, so the shares say where time sits, not
+[ADR-089](ADR-089-structure-journal.md): flat, no call graph, so the shares say where time sits, not
 which caller owns it.
 
 Two facts make this tractable:

@@ -94,7 +94,7 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-082](ADR-082-add-on-packages-and-extension-api.md) | Add-ons: packages that carry contributions (elements, services, shaders, styles, assets), a versioned source-level Extension API with conformance, and a measured runtime-sandbox spike; no plugin ABI | Accepted (tier 3: spike) |
 | [ADR-084](ADR-084-native-d3d12-backend.md) | Native Direct3D 12 backend for Windows (RHI 1.26; DXIL through the ADR-049 shader path; Tier 3, opt-in, Vulkan stays default). Accepted (2026-12-03, owner) |
 | [ADR-083](ADR-083-persistent-frame-target.md) | A window keeps one persistent frame target: partial frames paint into it and copy only the damage into the swapchain (per-image age), full redraws paint directly; adaptive scale/glass/MSAA on one path; gated on a measured GPU-time and power comparison (#1270) | Proposed |
-| [ADR-084](ADR-084-structure-journal.md) | A structure journal replaces the process-wide structure epoch: a structural change patches the style tree, layout input and bridges for the parent that changed instead of rebuilding the scene; typed interned style values and fewer whole walks carried with it; gated on measured click latency at 3,000 rows (#735 follow-up) | Proposed |
+| [ADR-089](ADR-089-structure-journal.md) | A structure journal replaces the process-wide structure epoch: a structural change patches the style tree, layout input and bridges for the parent that changed instead of rebuilding the scene; typed interned style values and fewer whole walks carried with it; gated on measured click latency at 3,000 rows (#735 follow-up) | Proposed |
 | [ADR-085](ADR-085-typed-style-values.md) | Typed style values and property ids: values are parsed once at prepare, in generated code or in a setter, carried typed (8-byte entries) through the blob, cascade and computed style, and read without parsing; gated on a zero-parse steady frame and byte-identical goldens | Proposed |
 | [ADR-086](ADR-086-symbols-not-strings.md) | Identifiers are symbols, not strings, in the production runtime: generated symbol tables, integer selector matching, typed aria flags, names stripped from production builds, and a string-op gate | Proposed |
 | [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) | Dormant subtrees (`content-visibility`) and automatically windowed `.map` lists: the number of nodes the passes visit stops following the number that exist; kept-alive branches keep their caches so a page switch is not a rebuild; gated on 3,000-row probes at or below 8 ms with pixel-identical output | Proposed |
@@ -163,10 +163,10 @@ ADR-078 secret storage (proposed) ── security.md sections 6/11, ADR-012 stat
 ADR-080 conditional instance keeps state (proposed) ── element-transitions-v1 section 3.2, compiler-node-state section 2, ADR-036 React-like model, ADR-058 ports
 ADR-082 add-ons and Extension API ── ADR-012 / ADR-024 (no plugin ABI, unchanged), ADR-049 versioning pattern, ADR-028 elements, ADR-050 services
 ADR-083 persistent frame target (proposed) ── ADR-018 dirty rendering, ADR-020 window resize, ADR-003 thin RHI, ADR-049 RHI versioning, #1270
-ADR-084 structure journal (proposed) ── ADR-018 dirty rendering, #735, #711, #731, #732, #701, PR #1281 (guibench)
-ADR-085 typed style values (proposed) ── ADR-048 precompiled stylesheets, ADR-016 stylesheet engine, ADR-084, ADR-086, #735
+ADR-089 structure journal (proposed) ── ADR-018 dirty rendering, #735, #711, #731, #732, #701, PR #1281 (guibench)
+ADR-085 typed style values (proposed) ── ADR-048 precompiled stylesheets, ADR-016 stylesheet engine, ADR-089, ADR-086, #735
 ADR-086 symbols not strings (proposed) ── ADR-024 native-first, ADR-040 generated base, ADR-085, #733, #701
-ADR-087 dormant subtrees and windowing (proposed) ── ADR-080 keep-alive branches, ADR-018, virtualization-v1, ADR-084, ADR-088
+ADR-087 dormant subtrees and windowing (proposed) ── ADR-080 keep-alive branches, ADR-018, virtualization-v1, ADR-089, ADR-088
 ADR-088 build-time style resolution (proposed) ── ADR-048 precompiled stylesheets, ADR-016, ADR-085, ADR-086, ADR-087
 ADR-076 per-fragment gradients ── ADR-068 storage buffer, ADR-049 RHI versioning
 ADR-073 window presets (proposed) ── project-config-v1 window block, designer-studio-v1 skins and presets, responsive window-is-media-context, ADR-045 skins
