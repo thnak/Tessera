@@ -1,0 +1,51 @@
+percent	symbol
+41.48	tessera::ui::a11y::(anonymous namespace)::last_modal(tessera::ui::Node const&)
+16.47	tessera::ui::a11y::(anonymous namespace)::aria_value(tessera::ui::Node const&, std::basic_string_view<char, std::char_traits<char> >)
+8.28	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+5.02	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+2.31	facebook::yoga::LayoutableChildren<facebook::yoga::Node>::Iterator::skipContentsNodes()
+1.36	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+1.30	tessera::ui::UpdateScheduler::tick(double)
+1.29	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+1.29	tessera::ui::style::SceneStyleTree::compute(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, bool (*)(void*, tessera::ui::Node const&, tessera::ui::style::ContainerSize&), void
+0.96	0x00000000000b26c8
+0.86	tessera::ui::UpdateScheduler::flush()
+0.71	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+0.63	tessera::ui::style::(anonymous namespace)::hash_name(std::basic_string_view<char, std::char_traits<char> >)
+0.53	facebook::yoga::Node::cloneChildrenIfNeeded()
+0.52	tessera::ui::NodeGeometryApi::world_transform() const
+0.51	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+0.44	tessera::ui::paint::FontPaintTextMetrics::layout(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::TextConstraints const&) const
+0.43	facebook::yoga::layoutAbsoluteDescendants(facebook::yoga::Node*, facebook::yoga::Node*, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::LayoutData&, unsigned int, unsigned int, 
+0.42	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+0.39	malloc
+0.38	cfree
+0.34	0x00000000000b237c
+0.28	0x00000000000b3cb8
+0.28	std::_Hashtable<tessera::ui::text::GlyphAtlas::Key, std::pair<tessera::ui::text::GlyphAtlas::Key const, tessera::ui::text::GlyphAtlasEntry>, std::allocator<std::pair<tessera::ui::text::GlyphAtlas::Key
+0.19	tessera::ui::NodeGeometryApi::world_bounds() const
+0.18	tessera::ui::paint::detail::collapses_borders(tessera::ui::style::ComputedStyle const&)
+0.17	0x000000000019fd40
+0.17	0x00000000000b2369
+0.17	0x00000000000b26ce
+0.17	0x00000000001a003d
+0.17	0x00000000000f8a59
+0.15	0x00000000001a07c7
+0.14	tessera::ui::paint::detail::snap_border_widths(tessera::ui::paint::detail::BorderWidths const&, float)
+0.14	tessera::rendering::gpu::Batched2DRenderer::begin_quad_batch(tessera::rendering::rhi::Texture*)
+0.12	0x00000000000fbaba
+0.12	operator new(unsigned long)
+0.12	tessera::ui::paint::(anonymous namespace)::paint_node(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::paint:
+0.12	tessera::ui::style::ComputedStyle::derived_get(tessera::ui::style::ComputedStyle::DerivedSlot) const
+0.11	0x0000000000087dbf
+0.11	0x00000000000b26e7
+0.11	tessera::rendering::gpu::Batched2DRenderer::cull_quad(tessera::rendering::rhi::Rect const&)
+0.10	tessera::ui::frame::DiffingStyleProvider::resolve(tessera::ui::Node const&)
+0.10	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+0.10	tessera::ui::text::TextRenderer::draw(tessera::rendering::gpu::Batched2DRenderer&, tessera::ui::text::ShapedRun const&, float, float, unsigned short, tessera::rendering::rhi::Color, bool)
+0.10	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+0.10	0x00000000000b20a8
+0.09	tolower
+0.09	tessera::rendering::gpu::Batched2DRenderer::push_soft_shadow(tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Color, float, float)
+0.09	0x00000000001a0536
+0.09	0x000000000019fe28

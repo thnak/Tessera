@@ -1,0 +1,11 @@
+--- src-lv/samples/guibench/ui/App.tsx	2026-12-03 00:27:38.000000000 +0000
++++ src-lvs/samples/guibench/ui/App.tsx	2026-12-03 01:26:01.844746482 +0000
+@@ -79,7 +79,7 @@
+               onToggle={() => svc.toggle_live()}
+             />
+           </View>
+-          <View className={`spinner ${info.live ? "shown" : "hidden"}`}></View>
++          {info.live && <View className="spinner shown"></View>}
+           <View className="export">
+             <Button label="Export" variant="primary" onPress={() => svc.toggle_menu()}>
+               <Text>Export</Text>
