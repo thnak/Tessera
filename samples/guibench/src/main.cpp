@@ -3,7 +3,7 @@
 // guibench: the window entry point of the gui-bench "app" scenario.
 //
 // Modes (run from the project root: the library sheets, the theme and the fonts load from there):
-//   guibench [--rows N] [--frames N] [--live]     the window (1280x800); N > 0 frames stops after N
+//   guibench [--rows N] [--frames N] [--live] [--no-vsync]     the window (1280x800); N > 0 frames stops after N
 //   guibench --capture out.png [--rows N] [state flags]
 //                                                  one windowless frame (lavapipe or any Vulkan)
 // State flags, applied through the same service calls a click makes: --nav I, --segment I,
@@ -104,6 +104,7 @@ int main(int argc, char** argv) {
     bool sort = false;
     bool menu = false;
     bool live = false;
+    bool vsync = true;
     int bench = 0;
     std::string bench_only;
     std::string search;
@@ -141,6 +142,8 @@ int main(int argc, char** argv) {
             uncheck_mask |= 1 << std::atoi(argv[++index]);
         } else if (arg == "--search" && value) {
             search = argv[++index];
+        } else if (arg == "--no-vsync") {
+            vsync = false; // MAILBOX where the driver offers it (an A/B check for resize)
         } else if (arg == "--live-ticks" && value) {
             live_ticks = std::atoi(argv[++index]);
         } else if (arg == "--click" && value) {
@@ -214,6 +217,7 @@ int main(int argc, char** argv) {
     if (!shot_path.empty()) {
         options.runtime.frame_target = tessera::FrameTargetMode::Always; // makes --shot possible
     }
+    options.vsync = vsync;
     options.title = "Acme Analytics";
     options.width = static_cast<std::uint32_t>(width);
     options.height = static_cast<std::uint32_t>(height);
