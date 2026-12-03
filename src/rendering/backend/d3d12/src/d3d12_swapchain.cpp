@@ -3,6 +3,8 @@
 #include "d3d12_swapchain.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <cstdio>
 
 namespace tessera::rendering::d3d12 {
 namespace {
@@ -17,6 +19,11 @@ DXGI_FORMAT swapchain_format(rhi::TextureFormat format) {
     default:
         return DXGI_FORMAT_UNKNOWN;
     }
+}
+
+bool verbose() {
+    static const bool on = GetEnvironmentVariableA("TESSERA_D3D12_VERBOSE", nullptr, 0) != 0;
+    return on;
 }
 
 class D3d12Swapchain final : public rhi::Swapchain {
@@ -126,11 +133,22 @@ private:
     // place this backend waits on the GPU outside teardown) and the next acquire reports OutOfDate
     // with the pending extent adopted, as the RHI contract says.
     std::expected<std::uint32_t, rhi::SwapchainError> recreate() {
+        const auto t0 = std::chrono::steady_clock::now();
         device_.wait_for(device_.last_submitted(), 2000);
         device_.reap();
         targets_.clear();
+        const auto t1 = std::chrono::steady_clock::now();
         const HRESULT result = chain_->ResizeBuffers(count_, pending_.width, pending_.height,
                                                      DXGI_FORMAT_UNKNOWN, flags_);
+        if (verbose()) {
+            const auto t2 = std::chrono::steady_clock::now();
+            const auto ms = [](auto a, auto b) {
+                return std::chrono::duration<double, std::milli>(b - a).count();
+            };
+            std::fprintf(stderr, "d3d12: ResizeBuffers %ux%u -> 0x%08lX (idle %.1f ms, resize %.1f ms)\n",
+                         pending_.width, pending_.height, static_cast<unsigned long>(result),
+                         ms(t0, t1), ms(t1, t2));
+        }
         if (FAILED(result)) {
             device_.check_lost();
             return std::unexpected(result == DXGI_ERROR_DEVICE_REMOVED
