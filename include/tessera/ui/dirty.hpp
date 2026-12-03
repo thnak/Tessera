@@ -17,7 +17,12 @@ enum class Dirty : std::uint8_t {
     Render = 1u << 3,
     Resource = 1u << 4,
     Gpu = 1u << 5,
-    All = (1u << 6) - 1u,
+    // Not a work domain: set on a node whose child list changed (insert, remove, move), and carried
+    // in the ancestors' subtree summaries, so a pass can reach exactly the parents to reconcile
+    // instead of comparing a process-wide epoch. The host clears it with the rest at the end of the
+    // frame, after every pass that reads it has run; nothing else may clear it earlier.
+    Children = 1u << 6,
+    All = (1u << 7) - 1u,
 };
 
 static_assert(static_cast<std::uint8_t>(Dirty::Clean) == 0,
