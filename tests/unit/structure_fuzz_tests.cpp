@@ -254,7 +254,8 @@ int main() {
     for (const char* css : {kLocalCss, kSiblingCss}) {
         const char* only = std::getenv("TESSERA_FUZZ_SEED");
         for (std::uint32_t seed = 1; seed <= seeds; ++seed) {
-            if (only != nullptr && seed != static_cast<std::uint32_t>(std::strtoul(only, nullptr, 0))) {
+            if (only != nullptr &&
+                seed != static_cast<std::uint32_t>(std::strtoul(only, nullptr, 0))) {
                 continue;
             }
             const std::string problem = run(css, seed, 60);
