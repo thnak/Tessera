@@ -1,0 +1,40 @@
+{
+  "label": "menu-structural",
+  "commit": "b65bcab226f8395d536e86515c8107b2c900a29e",
+  "dirty": true,
+  "notes": "b65bcab2 plus a throwaway patch: the export menu is rendered conditionally ({info.menu && ...}) so opening it inserts and removing it deletes nodes; nothing else changed",
+  "date": "2026-12-03T01:06:01Z",
+  "compiler": "c++ (Ubuntu 15.2.0-16ubuntu1) 15.2.0",
+  "build_type": "RelWithDebInfo",
+  "flags": "-fno-omit-frame-pointer -fno-var-tracking -O2 -g -DNDEBUG",
+  "cpu": "Intel(R) Xeon(R) CPU E5-2680 v4 @ 2.40GHz",
+  "logical_cpus": 28,
+  "kernel": "7.0.0-44-generic",
+  "perf": "perf version 7.0.14",
+  "rows": 3000,
+  "runs": 5,
+  "target_seconds": 4.0,
+  "event_groups": [
+    [
+      "cycles",
+      "instructions",
+      "branches",
+      "branch-misses"
+    ],
+    [
+      "L1-dcache-loads",
+      "L1-dcache-load-misses",
+      "LLC-loads",
+      "LLC-load-misses"
+    ],
+    [
+      "dTLB-load-misses",
+      "cache-references",
+      "cache-misses",
+      "page-faults",
+      "task-clock"
+    ]
+  ],
+  "top_k": 50,
+  "scope": "UI thread only (perf stat -p PID --per-thread, tid == pid), timed iterations only; worker threads under 'workers'"
+}

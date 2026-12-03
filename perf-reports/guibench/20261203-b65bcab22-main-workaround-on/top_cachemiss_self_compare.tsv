@@ -1,0 +1,51 @@
+percent	symbol
+36.98	tessera::ui::a11y::(anonymous namespace)::last_modal(tessera::ui::Node const&)
+17.29	tessera::ui::a11y::(anonymous namespace)::aria_value(tessera::ui::Node const&, std::basic_string_view<char, std::char_traits<char> >)
+7.77	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+6.96	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+2.78	facebook::yoga::LayoutableChildren<facebook::yoga::Node>::Iterator::skipContentsNodes()
+1.84	tessera::ui::UpdateScheduler::tick(double)
+1.36	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+1.17	tessera::ui::style::(anonymous namespace)::hash_name(std::basic_string_view<char, std::char_traits<char> >)
+0.94	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+0.84	tessera::ui::UpdateScheduler::flush()
+0.75	0x00000000000b26c8
+0.71	facebook::yoga::Node::cloneChildrenIfNeeded()
+0.62	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+0.60	malloc
+0.60	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+0.59	cfree
+0.56	tessera::ui::style::SceneStyleTree::compute(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, bool (*)(void*, tessera::ui::Node const&, tessera::ui::style::ContainerSize&), void
+0.52	0x00000000000b237c
+0.44	0x00000000000b2369
+0.43	tessera::ui::NodeGeometryApi::world_transform() const
+0.35	tessera::ui::style::SceneStyleTree::resolve_slot(tessera::ui::style::CompiledStyleSheet const&, unsigned long)
+0.33	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+0.26	facebook::yoga::layoutAbsoluteDescendants(facebook::yoga::Node*, facebook::yoga::Node*, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::LayoutData&, unsigned int, unsigned int, 
+0.25	tessera::ui::a11y::(anonymous namespace)::Builder::visit(tessera::ui::Node&, std::optional<tessera::rendering::rhi::Rect> const&, unsigned long)
+0.24	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+0.24	0x00000000000b3cb8
+0.24	tessera::ui::paint::detail::is_collapsed_table(tessera::ui::style::ComputedStyle const&)
+0.23	0x0000000000097780
+0.22	0x00000000001a003d
+0.20	0x00000000000b2145
+0.18	tessera::ui::paint::SceneStyleProvider::compute(tessera::ui::Node const&)
+0.16	0x00000000000b26e7
+0.15	0xffffffff8cfda44e
+0.15	pthread_mutex_lock
+0.15	0x0000000000097461
+0.14	tessera::ui::NodeGeometryApi::world_bounds() const
+0.13	tessera::rendering::vulkan::VulkanSwapchain::usable() const
+0.13	tessera::ui::frame::DiffingStyleProvider::resolve(tessera::ui::Node const&)
+0.13	tessera::ui::style::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, tessera::ui::style::SyncMemo*, tessera::u
+0.12	0x00000000000fbaba
+0.11	tessera::ui::style::StyleDefaults::find[abi:cxx11](std::basic_string_view<char, std::char_traits<char> >) const
+0.11	tessera::ui::assets::normalize_asset_name(std::basic_string_view<char, std::char_traits<char> >)
+0.11	0x00000000001a0041
+0.11	0x0000000000097470
+0.10	0x0000000000087dbf
+0.10	tessera::rendering::path::make_svg_document_key(std::span<unsigned char const, 18446744073709551615ul>, tessera::rendering::path::SvgLimits const&)
+0.10	tessera::ui::style::ComputedStyle::derived_get(tessera::ui::style::ComputedStyle::DerivedSlot) const
+0.10	facebook::yoga::hasNoAbsoluteDescendant(facebook::yoga::Node*)
+0.10	0x000000000019fe36
+0.10	0x00000000001a0505
