@@ -22,6 +22,7 @@ class SyncMemo {
 public:
     void begin() {
         ++generation_;
+        touched_ = 0;
     }
 
     // True when `id` was last applied with exactly this style and box; marks it seen.
@@ -32,15 +33,24 @@ public:
             found->second.width != width || found->second.height != height) {
             return false;
         }
-        found->second.generation = generation_;
+        touch(found->second);
         return true;
     }
 
     void put(NodeId id, const ComputedStyle& style, float width = 0.0f, float height = 0.0f) {
-        entries_[id] = Entry{style.identity(), width, height, generation_};
+        const auto [entry, fresh] = entries_.try_emplace(id);
+        if (fresh || entry->second.generation != generation_) {
+            ++touched_;
+        }
+        entry->second = Entry{style.identity(), width, height, generation_};
     }
 
     void sweep() {
+        // Every entry carries this walk's generation: nothing is stale, so the scan (a pointer
+        // chase over every node of the scene) has nothing to erase.
+        if (touched_ == entries_.size()) {
+            return;
+        }
         for (auto it = entries_.begin(); it != entries_.end();) {
             it = it->second.generation == generation_ ? std::next(it) : entries_.erase(it);
         }
@@ -48,6 +58,7 @@ public:
 
     void clear() {
         entries_.clear();
+        touched_ = 0;
     }
 
 private:
@@ -57,8 +68,17 @@ private:
         float height = 0.0f;
         std::uint64_t generation = 0;
     };
+    void touch(Entry& entry) {
+        if (entry.generation != generation_) {
+            entry.generation = generation_;
+            ++touched_;
+        }
+    }
+
     std::unordered_map<NodeId, Entry> entries_;
     std::uint64_t generation_ = 0;
+    // Entries stamped with `generation_` since `begin`.
+    std::size_t touched_ = 0;
 };
 
 } // namespace tessera::ui::style

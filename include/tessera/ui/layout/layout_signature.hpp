@@ -59,6 +59,11 @@ public:
     [[nodiscard]] std::uint64_t value() const noexcept {
         return value_;
     }
+    // How many nodes this builder entered (a reused subtree is not entered): the layout input
+    // pass's node count, for the perf counters.
+    [[nodiscard]] std::uint64_t entered() const noexcept {
+        return entered_;
+    }
 
 private:
     void fold_child(std::uint64_t subtree_signature) noexcept;
@@ -85,6 +90,7 @@ private:
     std::size_t depth_ = 0;
     std::uint64_t viewport_state_ = 0;
     std::uint64_t value_ = 0;
+    std::uint64_t entered_ = 0;
 };
 
 // The layout half of one computed style, as a digest: exactly the `kLayoutProperties` entries

@@ -66,9 +66,13 @@ public:
         if (found == previous_.end()) {
             previous_.emplace(
                 node.id(), Baseline{next.identity(), next, generation_, next_opacity != nullptr});
+            ++visited_;
             return next;
         }
-        found->second.generation = generation_;
+        if (found->second.generation != generation_) {
+            found->second.generation = generation_;
+            ++visited_;
+        }
         if (next.has_identity(found->second.identity)) {
             return next; // same entries block: the effective style cannot differ
         }
@@ -91,6 +95,10 @@ public:
     // without bound under churn. A node the pass visited carries this sync's generation, so the
     // test is a stamp comparison instead of a set lookup (issue #701).
     void prune() {
+        // Every baseline was visited this pass: none is stale, so skip the scan over the whole map.
+        if (visited_ == previous_.size()) {
+            return;
+        }
         for (auto it = previous_.begin(); it != previous_.end();) {
             it = it->second.generation == generation_ ? std::next(it) : previous_.erase(it);
         }
@@ -104,6 +112,7 @@ private:
     paint::StyleProvider& inner_;
     std::unordered_map<NodeId, Baseline>& previous_;
     std::uint64_t generation_ = 0;
+    std::size_t visited_ = 0; // baselines stamped with `generation_` by this provider
     std::vector<std::pair<NodeId, bool>>& changed_;
 };
 

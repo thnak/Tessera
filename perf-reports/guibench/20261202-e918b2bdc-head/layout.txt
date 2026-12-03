@@ -1,0 +1,106 @@
+# compiler: gcc 15.2.0
+# sizeof(void*)=8 cache line=64
+
+## standard-library building blocks
+type  std::string                                                    size=32    align=8   lines=1
+type  std::string_view                                               size=16    align=8   lines=1
+type  std::pair<std::string, std::string>   (a style delta entry)    size=64    align=8   lines=1
+type  std::pair<std::string_view, std::string_view>   (ComputedStyle::Entry) size=32    align=8   lines=1
+type  std::shared_ptr<int>                                           size=16    align=8   lines=1
+type  std::vector<int>                                               size=24    align=8   lines=1
+type  std::unique_ptr<int>                                           size=8     align=8   lines=1
+type  std::pair<const unsigned long, std::uint64_t> (map value; node adds a next ptr) size=16    align=8   lines=1
+
+## scene node
+type  ui::Node                                                       size=320   align=8   lines=5  OVER-64
+field ui::Node::parent_                                              offset=8     size=8     line=0
+field ui::Node::children_                                            offset=16    size=24    line=0
+field ui::Node::bounds_                                              offset=40    size=16    line=0
+field ui::Node::hints_                                               offset=56    size=1     line=0
+field ui::Node::dirty_                                               offset=57    size=1     line=0
+field ui::Node::subtree_dirty_                                       offset=58    size=1     line=0
+field ui::Node::input_                                               offset=59    size=4     line=0
+field ui::Node::scroll_style_                                        offset=63    size=1     line=0
+field ui::Node::extent_                                              offset=64    size=40    line=1
+field ui::Node::placement_                                           offset=104   size=40    line=1  STRADDLES
+field ui::Node::tab_index_                                           offset=144   size=4     line=2
+field ui::Node::pseudo_state_                                        offset=148   size=4     line=2
+field ui::Node::scroll_                                              offset=152   size=40    line=2
+field ui::Node::id_                                                  offset=192   size=8     line=3
+field ui::Node::metadata_                                            offset=200   size=120   line=3  STRADDLES
+
+## style
+type  ui::style::ComputedStyle                                       size=16    align=8   lines=1
+type  ui::style::ComputedStyle::Storage                              size=64    align=8   lines=1
+field ui::style::ComputedStyle::Storage::entries                     offset=0     size=24    line=0
+field ui::style::ComputedStyle::Storage::custom                      offset=24    size=16    line=0
+field ui::style::ComputedStyle::Storage::defaults                    offset=40    size=16    line=0
+field ui::style::ComputedStyle::Storage::derived                     offset=56    size=8     line=0
+type  ui::style::ComputedStyle::Entries::value_type                  size=64    align=8   lines=1
+type  ui::style::ComputedStyle::Entry                                size=32    align=8   lines=1
+type  ui::style::ComputedStyle::Properties::const_iterator           size=80    align=8   lines=2  OVER-64
+type  ui::style::StyleDefaults                                       size=48    align=8   lines=1
+type  ui::style::StyleDefaults::Slot                                 size=64    align=8   lines=1
+type  StyleDefaults index entry pair<string_view, uint16_t>          size=24    align=8   lines=1
+type  ui::style::MatchedStyleMemo::Item                              size=16    align=4   lines=1
+type  ui::style::SelectorMatch                                       size=24    align=8   lines=1
+type  ui::style::StyleNode                                           size=216   align=8   lines=4  OVER-64
+field ui::style::StyleNode::tag                                      offset=0     size=16    line=0
+field ui::style::StyleNode::id                                       offset=32    size=16    line=0
+field ui::style::StyleNode::classes                                  offset=64    size=80    line=1  STRADDLES
+field ui::style::StyleNode::attributes                               offset=144   size=24    line=2
+field ui::style::StyleNode::children                                 offset=168   size=24    line=2
+field ui::style::StyleNode::parent                                   offset=192   size=8     line=3
+field ui::style::StyleNode::host                                     offset=200   size=8     line=3
+field ui::style::StyleNode::state                                    offset=208   size=4     line=3
+type  ui::style::SceneStyleTree::Entry                               size=256   align=8   lines=4  OVER-64
+field ui::style::SceneStyleTree::Entry::node                         offset=0     size=8     line=0
+field ui::style::SceneStyleTree::Entry::view                         offset=8     size=216   line=0  STRADDLES
+field ui::style::SceneStyleTree::Entry::class_storage                offset=224   size=32    line=3
+type  ui::style::SceneStyleTree::ContainerRef                        size=48    align=8   lines=1
+
+## per-node tables of the whole-tree passes
+type  ui::style::SyncMemo::Entry                                     size=32    align=8   lines=1
+field ui::style::SyncMemo::Entry::style                              offset=0     size=16    line=0
+field ui::style::SyncMemo::Entry::width                              offset=16    size=4     line=0
+field ui::style::SyncMemo::Entry::generation                         offset=24    size=8     line=0
+type  unordered_map<NodeId, SyncMemo::Entry> value_type              size=40    align=8   lines=1
+type  ui::frame::StyleBaseline                                       size=48    align=8   lines=1
+field ui::frame::StyleBaseline::identity                             offset=0     size=16    line=0
+field ui::frame::StyleBaseline::style                                offset=16    size=16    line=0
+field ui::frame::StyleBaseline::generation                           offset=32    size=8     line=0
+field ui::frame::StyleBaseline::opacity_present                      offset=40    size=1     line=0
+type  unordered_map<NodeId, StyleBaseline> value_type                size=56    align=8   lines=1
+
+## layout
+type  ui::layout::LayoutInput                                        size=96    align=8   lines=2  OVER-64
+field ui::layout::LayoutInput::id                                    offset=0     size=8     line=0
+field ui::layout::LayoutInput::style                                 offset=8     size=16    line=0
+field ui::layout::LayoutInput::children                              offset=24    size=24    line=0
+field ui::layout::LayoutInput::text                                  offset=48    size=32    line=0  STRADDLES
+type  ui::layout::LayoutBox                                          size=48    align=8   lines=1
+field ui::layout::LayoutBox::id                                      offset=0     size=8     line=0
+field ui::layout::LayoutBox::bounds                                  offset=8     size=16    line=0
+field ui::layout::LayoutBox::content_insets                          offset=24    size=16    line=0
+field ui::layout::LayoutBox::text_fit                                offset=40    size=1     line=0
+type  ui::layout::LayoutReadModel::Entry                             size=40    align=8   lines=1
+type  ui::layout::detail::RetainedNode                               size=320   align=8   lines=5  OVER-64
+field ui::layout::detail::RetainedNode::node                         offset=0     size=8     line=0
+field ui::layout::detail::RetainedNode::id                           offset=8     size=8     line=0
+field ui::layout::detail::RetainedNode::owner                        offset=16    size=8     line=0
+field ui::layout::detail::RetainedNode::style_digest                 offset=24    size=8     line=0
+field ui::layout::detail::RetainedNode::text                         offset=48    size=32    line=0  STRADDLES
+field ui::layout::detail::RetainedNode::text_style                   offset=80    size=48    line=1
+field ui::layout::detail::RetainedNode::box_valid                    offset=148   size=1     line=2
+field ui::layout::detail::RetainedNode::box_left                     offset=152   size=4     line=2
+
+## paint and accessibility
+type  ui::PaintData                                                  size=232   align=8   lines=4  OVER-64
+type  ui::paint::PaintRecord                                         size=184   align=8   lines=3  OVER-64
+type  ui::paint::PaintCache::Entry                                   size=688   align=8   lines=11  OVER-64
+type  ui::a11y::A11yNode                                             size=600   align=8   lines=10  OVER-64
+field ui::a11y::A11yNode::id                                         offset=0     size=8     line=0
+field ui::a11y::A11yNode::role                                       offset=16    size=1     line=0
+field ui::a11y::A11yNode::name                                       offset=62    size=128   line=0  STRADDLES
+field ui::a11y::A11yNode::bounds                                     offset=448   size=16    line=7
+field ui::a11y::A11yNode::children                                   offset=464   size=128   line=7  STRADDLES

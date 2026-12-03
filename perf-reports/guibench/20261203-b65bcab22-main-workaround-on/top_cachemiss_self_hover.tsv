@@ -1,0 +1,51 @@
+percent	symbol
+36.34	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+6.61	tessera::ui::UpdateScheduler::tick(double)
+3.90	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+3.34	tessera::ui::NodeGeometryApi::world_transform() const
+2.36	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+2.23	tessera::ui::Node::hit_test_in_parent_space(float, float)
+1.54	tessera::ui::NodeGeometryApi::world_bounds() const
+1.45	tessera::ui::style::(anonymous namespace)::hash_name(std::basic_string_view<char, std::char_traits<char> >)
+1.16	tessera::ui::Node::hit_test_local(float, float)
+1.00	tessera::ui::style::ComputedStyle::derived_get(tessera::ui::style::ComputedStyle::DerivedSlot) const
+1.00	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+0.97	tessera::ui::paint::detail::is_collapsed_table(tessera::ui::style::ComputedStyle const&)
+0.77	cfree
+0.74	tessera::ui::style::SceneStyleTree::compute(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, bool (*)(void*, tessera::ui::Node const&, tessera::ui::style::ContainerSize&), void
+0.72	0x00000000000b237c
+0.64	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+0.60	tessera::ui::text::TextRenderer::draw(tessera::rendering::gpu::Batched2DRenderer&, tessera::ui::text::ShapedRun const&, float, float, unsigned short, tessera::rendering::rhi::Color, bool)
+0.52	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+0.51	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+0.47	std::_Hashtable<tessera::ui::text::GlyphAtlas::Key, std::pair<tessera::ui::text::GlyphAtlas::Key const, tessera::ui::text::GlyphAtlasEntry>, std::allocator<std::pair<tessera::ui::text::GlyphAtlas::Key
+0.45	tessera::ui::paint::FontPaintTextMetrics::layout(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::TextConstraints const&) const
+0.44	tessera::ui::paint::(anonymous namespace)::paint_node(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::paint:
+0.44	0x00000000000b2369
+0.42	tessera::ui::NodeMetadata::paint_data() const
+0.39	tessera::ui::style::SceneStyleTree::resolve_slot(tessera::ui::style::CompiledStyleSheet const&, unsigned long)
+0.39	tessera::ui::text::GlyphAtlas::get_glyph(unsigned int, unsigned short, unsigned short, unsigned char)
+0.38	tessera::ui::style::parse_background_layers(std::basic_string_view<char, std::char_traits<char> >)
+0.32	malloc
+0.32	pthread_mutex_lock
+0.32	tessera::ui::paint::detail::cull_verdict(tessera::ui::Node const&, tessera::rendering::rhi::Rect const&, tessera::ui::paint::detail::Frame const&, tessera::ui::style::ComputedStyle const*)
+0.28	tolower
+0.28	0xffffffff8cfda44e
+0.26	tessera::ui::paint::detail::transformed_aabb(tessera::rendering::rhi::Mat3 const&, tessera::rendering::rhi::Rect const&) [clone .isra.0]
+0.26	0x00000000001a07c7
+0.25	0x00000000001a003d
+0.23	tessera::ui::paint::detail::parse_box_shadows(tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Color const&)
+0.21	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+0.21	std::_Hash_bytes(void const*, unsigned long, unsigned long)
+0.19	VmaBlockMetadata_TLSF::AddDetailedStatistics(VmaDetailedStatistics&) const
+0.18	tessera::ui::paint::detail::has_mask_image(tessera::ui::style::ComputedStyle const&)
+0.18	tessera::ui::paint::detail::clips_children(tessera::ui::style::ComputedStyle const&)
+0.18	tessera::ui::assets::normalize_asset_name(std::basic_string_view<char, std::char_traits<char> >)
+0.17	tessera::ui::paint::detail::paint_image_content(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera
+0.16	tessera::detail::split_commas(std::basic_string_view<char, std::char_traits<char> >)
+0.16	tessera::ui::paint::detail::paint_gradient(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::ui:
+0.16	tessera::ui::layout::LayoutInput::~LayoutInput()
+0.15	0x00000000001a0060
+0.15	0x000000000019fe24
+0.15	tessera::ui::style::parse_filter(std::basic_string_view<char, std::char_traits<char> >)
+0.15	tessera::ui::paint::detail::reaches_cull(tessera::ui::Node const&, tessera::rendering::rhi::Mat3 const&, tessera::rendering::rhi::Rect const&)

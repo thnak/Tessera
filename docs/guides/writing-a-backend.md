@@ -39,6 +39,7 @@ Current assignments:
 | Null | 1 | No GPU; record-and-validate backend used by structural tests. Must reject invalid command order like a validating backend. |
 | Software/lavapipe | 1 | Deterministic golden source; never a real GPU framebuffer. |
 | WebGPU (Dawn/emdawnwebgpu) | 1 | Promoted 2026-11-13 once `wasm-build` and `wgsl-validation` were green in CI. Browser/Wasm GPU API. |
+| Direct3D 12 (native) | 3 | [ADR-084](../../decisions/ADR-084-native-d3d12-backend.md); Windows only behind `TESSERA_BUILD_D3D12`, not in CI. See [its README](../../src/rendering/backend/d3d12/README.md). |
 | MoltenVK | 3 | Deferred; see [ADR-010](../../decisions/ADR-010-macos-via-moltenvk-deferred.md). |
 | Metal (native) | 2 | [ADR-053](../../decisions/ADR-053-native-metal-backend.md); in progress, enters at Tier 2 until the conformance suite passes on a macOS lane. Mapping tables build and test on every host; the device half is Apple-only behind `TESSERA_BUILD_METAL`. See [its README](../../src/rendering/backend/metal/README.md). |
 

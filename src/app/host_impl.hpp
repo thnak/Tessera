@@ -81,6 +81,10 @@ struct AppHost::Impl {
     [[nodiscard]] bool prepare_style_tree();
     // True once a restyle has resolved every node of the current tree, so its memo can be reused.
     bool style_tree_populated = false;
+    // Set by `prepare_style_tree`: the scene's shape moved since the selector tree was captured, so
+    // the layout input, the retained layout and the bridges are behind even when the tree itself
+    // was brought up to date by a reconcile.
+    bool style_shape_changed = true;
     void rebuild_cascade();
     // Rebuilds the cascade and style tree, drops the paint cache and marks `dirty` on the subtree.
     void apply_style_generation(ui::Dirty dirty_mask);
@@ -115,6 +119,12 @@ struct AppHost::Impl {
     // from scratch, so there is no record of which nodes were restyled and the gate cannot prove
     // anything. It declines in that case rather than treating "no restyled nodes" as "no change".
     [[nodiscard]] bool layout_unchanged(bool incremental);
+    // The two halves of AppHost::verify_incremental() (host_verify.cpp, host_layout_gate.cpp): each
+    // returns false and sets `why` on the first difference between the incremental result and one
+    // computed from scratch.
+    [[nodiscard]] bool verify_style(std::string& why);
+    [[nodiscard]] bool verify_layout(std::string& why);
+    [[nodiscard]] bool verify_scene(std::string& why);
     // True when a scoped style sync is sound even though layout runs: the selector tree was updated
     // in place for an unchanged scene shape, no selector reads outside its subtree, and the
     // viewport and safe area are the ones the last layout used. A node outside the restyled roots

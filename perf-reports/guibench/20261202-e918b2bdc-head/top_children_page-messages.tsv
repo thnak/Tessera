@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+98.17	0.01	tessera::app::WindowHost::Impl::run(unsigned int)
+98.17	0.00	__libc_start_main
+98.17	0.00	_start
+98.17	0.00	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+98.17	0.00	main
+98.17	0.00	tessera::app::WindowHost::run(unsigned int)
+98.17	0.00	0x000077bf7be2a601
+89.69	0.00	tessera::app::AppHost::begin_frame(double, double)
+89.63	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+88.80	0.00	tessera::app::AppHost::Impl::restyle_and_layout(tessera::ui::frame::FrameTick&, tessera::ui::paint::SceneStyleSyncResult&, bool&)
+54.64	0.00	tessera::app::AppHost::Impl::run_layout_pass(tessera::ui::paint::StyleProvider&, bool)
+39.40	0.00	tessera::ui::layout::LayoutScheduler::update(tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, bool, unsigned long)
+39.39	0.01	tessera::ui::layout::detail::RetainedTree::layout_into(tessera::ui::layout::LayoutResult&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, tessera::ui::text::TextM
+31.32	0.27	tessera::ui::frame::FramePipeline::sync_style(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::ui::frame::FrameTick const&, bool) const
+17.76	2.60	tessera::ui::layout::detail::(anonymous namespace)::sync_node(tessera::ui::layout::detail::RetainedTreeState&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::detail::ParentFill, tessera
+17.03	0.40	tessera::ui::paint::sync_scene_style(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::rendering::gpu::GlassLimits const&, tessera::ui::style::SyncMemo*)
+16.06	1.20	facebook::yoga::calculateLayoutImpl(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::LayoutDa
+16.06	0.43	facebook::yoga::calculateLayoutInternal(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::Layo
+16.06	0.00	facebook::yoga::calculateLayout(facebook::yoga::Node*, float, float, facebook::yoga::Direction)
+15.46	2.25	tessera::ui::paint::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::rendering::gpu::GlassLimits const&, tessera::ui::style::SyncMemo*, tessera::ui::pa
+14.22	1.29	tessera::app::(anonymous namespace)::fill_layout_input(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::app::SafeAreaState const&, tessera::ui::layout::LayoutInput&, tessera::ui:
+11.64	0.48	facebook::yoga::distributeFreeSpaceSecondPass(facebook::yoga::FlexLine&, facebook::yoga::Node*, facebook::yoga::FlexDirection, facebook::yoga::FlexDirection, facebook::yoga::Direction, float, float, f
+10.28	1.25	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+8.96	1.21	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+8.60	0.52	facebook::yoga::computeFlexBasisForChildren(facebook::yoga::Node*, float, float, facebook::yoga::SizingMode, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::FlexDirection, bool,
+8.23	0.20	tessera::ui::animation::StyleBridge::sync(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, std
+7.34	0.00	tessera::app::WindowHost::Impl::render_and_present(bool)
+7.06	1.48	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+7.06	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+7.06	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+7.02	0.46	tessera::ui::style::SceneStyleTree::resolve_slot(tessera::ui::style::CompiledStyleSheet const&, unsigned long)
+6.13	1.61	tessera::ui::animation::StyleBridge::sync_node(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*
+5.79	0.45	tessera::ui::style::StyleDefaults::find[abi:cxx11](std::basic_string_view<char, std::char_traits<char> >) const
+5.52	0.54	tessera::ui::layout::detail::collect_retained_boxes(tessera::ui::layout::detail::RetainedNode const&, float, float, tessera::ui::layout::detail::RetainedTreeState const&, tessera::ui::layout::LayoutRe
+5.38	0.14	tessera::ui::style::CompiledStyleSheet::compute(tessera::ui::style::StyleNode const&, tessera::ui::style::ComputedStyle const*, tessera::ui::style::ContainerSizeSource const*) const
+4.88	0.61	tessera::ui::text::TextMeasureCache::measure(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::TextConstraints const&)
+4.63	0.30	tessera::ui::layout::detail::apply_node_style(tessera::ui::layout::detail::RetainedTreeState&, tessera::ui::layout::detail::RetainedNode&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout:
+4.45	0.45	tessera::ui::layout::LayoutSignatureBuilder::enter(tessera::ui::layout::LayoutInput const&)
+4.23	2.25	tessera::ui::layout::detail::(anonymous namespace)::forget_subtree(tessera::ui::layout::detail::RetainedTreeState&, tessera::ui::layout::detail::RetainedNode*)
+4.13	0.61	tessera::ui::style::CompiledStyleSheet::matched_rules(tessera::ui::style::StyleNode const&, tessera::ui::style::ContainerSizeSource const*) const
+4.10	1.82	tessera::ui::frame::DiffingStyleProvider::resolve(tessera::ui::Node const&)
+4.10	0.20	tessera::ui::style::sync_interaction_style(tessera::ui::Node&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, tessera::ui::style::SyncMemo*)
+4.09	2.23	std::_Hashtable<unsigned long, std::pair<unsigned long const, tessera::ui::style::SyncMemo::Entry>, std::allocator<std::pair<unsigned long const, tessera::ui::style::SyncMemo::Entry> >, std::__detail:
+4.08	1.59	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+3.87	0.26	tessera::ui::layout::detail::(anonymous namespace)::make_box(tessera::ui::layout::detail::RetainedNode const&, float, float, tessera::ui::layout::detail::RetainedTreeState const&)
+3.74	0.03	tessera::ui::text::FontTextMeasurer::measure(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::TextConstraints const&) const
+3.63	0.08	tessera::ui::layout::detail::measure_text_fit(tessera::ui::layout::detail::TextFitInputs const&, tessera::rendering::rhi::Rect const&, tessera::ui::text::TextMeasureCache&)
+3.60	0.01	tessera::ui::text::layout_text_measured(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::FontMetrics const&, tessera::ui::text::TextConstr
+3.57	0.07	tessera::ui::text::layout_text_with_breaks(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::FontMetrics const&, tessera::ui::text::TextCon
+3.37	0.78	tessera::ui::style::SelectorIndex::match(tessera::ui::style::StyleNode const&, std::vector<tessera::ui::style::SelectorMatch, std::allocator<tessera::ui::style::SelectorMatch> >&) const

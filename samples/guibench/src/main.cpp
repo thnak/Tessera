@@ -3,9 +3,10 @@
 // guibench: the window entry point of the gui-bench "app" scenario.
 //
 // Modes (run from the project root: the library sheets, the theme and the fonts load from there):
-//   guibench [--rows N] [--frames N] [--live]     the window (1280x800); N > 0 frames stops after N
+//   guibench [--rows N] [--frames N] [--live] [--no-vsync]
+//                       the window (1280x800); N > 0 frames stops after N
 //   guibench --capture out.png [--rows N] [state flags]
-//                                                  one windowless frame (lavapipe or any Vulkan)
+//                       one windowless frame (lavapipe or any Vulkan)
 // State flags, applied through the same service calls a click makes: --nav I, --segment I,
 // --compare, --uncheck K (status row 0..3), --search TEXT, --sort, --live-ticks N, --menu.
 // Scripted input for checking the wiring (window mode, run before the frames): --click X,Y and
@@ -15,6 +16,7 @@
 // --font PATH.
 
 #include "App.hpp"
+#include "bench.hpp"
 #include "dashboard_service.hpp"
 #include "guibench_vector_assets.hpp"
 
@@ -103,6 +105,10 @@ int main(int argc, char** argv) {
     bool sort = false;
     bool menu = false;
     bool live = false;
+    bool d3d12 = false;
+    bool vsync = true;
+    int bench = 0;
+    std::string bench_only;
     std::string search;
     std::string type_text;
     std::string shot_path;
@@ -138,6 +144,8 @@ int main(int argc, char** argv) {
             uncheck_mask |= 1 << std::atoi(argv[++index]);
         } else if (arg == "--search" && value) {
             search = argv[++index];
+        } else if (arg == "--no-vsync") {
+            vsync = false; // MAILBOX where the driver offers it (an A/B check for resize)
         } else if (arg == "--live-ticks" && value) {
             live_ticks = std::atoi(argv[++index]);
         } else if (arg == "--click" && value) {
@@ -152,6 +160,10 @@ int main(int argc, char** argv) {
             const char* second = std::strchr(std::strchr(argv[index], ',') + 1, ',');
             step[2] = second != nullptr ? static_cast<float>(std::atof(second + 1)) : 0.0F;
             script.push_back({step[0], step[1], -1000.0F - step[2]});
+        } else if (arg == "--bench" && value) {
+            bench = std::atoi(argv[++index]);
+        } else if (arg == "--bench-only" && value) {
+            bench_only = argv[++index];
         } else if (arg == "--hover" && value) {
             script.push_back(point(argv[++index], 0.0F));
         } else if (arg == "--compare") {
@@ -162,12 +174,14 @@ int main(int argc, char** argv) {
             menu = true;
         } else if (arg == "--live") {
             live = true;
+        } else if (arg == "--d3d12") {
+            d3d12 = true;
         } else {
             std::cerr << "usage: guibench [--rows N] [--frames N] [--live] [--capture out.png] "
                          "[--nav I] [--segment I] [--compare] [--uncheck K] [--search TEXT] "
                          "[--sort] [--live-ticks N] [--menu] [--click X,Y] [--hover X,Y] [--width "
                          "W] [--height H] "
-                         "[--font PATH]\n";
+                         "[--font PATH] [--d3d12]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -207,6 +221,7 @@ int main(int argc, char** argv) {
     if (!shot_path.empty()) {
         options.runtime.frame_target = tessera::FrameTargetMode::Always; // makes --shot possible
     }
+    options.vsync = vsync;
     options.title = "Acme Analytics";
     options.width = static_cast<std::uint32_t>(width);
     options.height = static_cast<std::uint32_t>(height);
@@ -284,9 +299,13 @@ int main(int argc, char** argv) {
     tessera::app::WindowDeviceOptions device_options;
     device_options.font_path = font;
     device_options.extra_font_paths = options.extra_font_paths;
+    if (d3d12) {
+        device_options.backend = tessera::rendering::rhi::Backend::D3D12;
+    }
     tessera::app::WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "guibench: skipped (Vulkan device unavailable)\n";
+        std::cout << "guibench: skipped (" << (d3d12 ? "D3D12" : "Vulkan")
+                  << " device unavailable)\n";
         return 0;
     }
     tessera::app::WindowHost host(root, sheet_for_window(), options, group, &scheduler);
@@ -397,6 +416,13 @@ int main(int argc, char** argv) {
                 out.write(png->data(), static_cast<std::streamsize>(png->size()));
             }
         }
+    }
+    if (bench > 0) {
+        guibench::run_bench(host, service, bench, bench_only);
+        host.set_input_hook(nullptr);
+        tessera::ui::detach_behaviors_of(app);
+        group.loop().set_timer_queue(nullptr);
+        return 0;
     }
     const tessera::app::WindowFrameStats stats = host.run(static_cast<std::uint32_t>(frames));
     std::cout << "guibench: frames=" << stats.frames << " presented=" << stats.presented

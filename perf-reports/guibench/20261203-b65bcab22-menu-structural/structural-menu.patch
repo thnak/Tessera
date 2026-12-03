@@ -1,0 +1,20 @@
+--- src/samples/guibench/ui/App.tsx	2026-12-03 00:27:38.000000000 +0000
++++ src-struct/samples/guibench/ui/App.tsx	2026-12-03 00:59:00.115618936 +0000
+@@ -86,7 +86,7 @@
+             </Button>
+           </View>
+           <View className="top-avatar"><Text className="top-initials">AL</Text></View>
+-          <View className={`menu ${info.menu ? "menu-open" : "menu-shut"}`} role="menu">
++          {info.menu && (<View className="menu menu-open" role="menu">
+             <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
+               <Text className="menu-text">Export CSV</Text>
+             </View>
+@@ -96,7 +96,7 @@
+             <View className="menu-item" role="menuitem" onClick={() => svc.close_menu()}>
+               <Text className="menu-text">Print</Text>
+             </View>
+-          </View>
++          </View>)}
+         </View>
+         <Scroll className="content">
+           {info.page === 0 && (

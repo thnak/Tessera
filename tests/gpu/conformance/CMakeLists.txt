@@ -31,6 +31,13 @@ if (TARGET tessera_rhi_metal)
     target_compile_definitions(tessera_gpu_conformance PUBLIC TESSERA_TEST_HAS_METAL)
 endif()
 
+# Direct3D 12 (docs/design/gpu/d3d12-backend.md): Windows with TESSERA_BUILD_D3D12=ON only; the
+# entry below is registered everywhere and skips with a named reason otherwise.
+if (TARGET tessera_rhi_d3d12)
+    target_link_libraries(tessera_gpu_conformance PUBLIC tessera_rhi_d3d12)
+    target_compile_definitions(tessera_gpu_conformance PUBLIC TESSERA_TEST_HAS_D3D12)
+endif()
+
 add_executable(gpu_conformance
     conformance_runner.cpp)
 target_link_libraries(gpu_conformance PRIVATE tessera_gpu_conformance)
@@ -63,6 +70,12 @@ add_test(NAME gpu_conformance_metal
     COMMAND gpu_conformance --backend metal
         --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_metal.json")
 set_tests_properties(gpu_conformance_metal PROPERTIES
+    SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
+
+add_test(NAME gpu_conformance_d3d12
+    COMMAND gpu_conformance --backend d3d12
+        --summary "${CMAKE_CURRENT_BINARY_DIR}/conformance_d3d12.json")
+set_tests_properties(gpu_conformance_d3d12 PROPERTIES
     SKIP_REGULAR_EXPRESSION "gpu_conformance: skipped")
 
 # Summary determinism and shape: two null runs must serialize byte-identically.

@@ -469,6 +469,15 @@ target_link_libraries(app_host_repaint_tests PRIVATE tessera_app tessera_runtime
 
 add_test(NAME app_host_repaint COMMAND app_host_repaint_tests)
 
+# The incremental style and layout paths against a from-scratch pass, over seeded random insert,
+# remove, move, class and inline-style changes (AppHost::verify_incremental). Headless.
+add_executable(structure_fuzz_tests
+    structure_fuzz_tests.cpp)
+
+target_link_libraries(structure_fuzz_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME structure_fuzz COMMAND structure_fuzz_tests)
+
 # The ADR-041 settle loop wired into a real AppHost (issue #693): a `@container` rule that crosses a
 # condition re-styles in the same tick as the resize, a resize inside one condition costs no engine
 # round, a stylesheet without `@container` pays nothing, and the round budget terminates a
@@ -516,6 +525,23 @@ add_executable(scoped_sync_tests
 target_link_libraries(scoped_sync_tests PRIVATE tessera_paint tessera_style)
 
 add_test(NAME scoped_sync COMMAND scoped_sync_tests)
+
+# SyncMemo's walk bracket: sweep drops exactly the untouched entries, and a walk that touched all of
+# them skips the scan without keeping a stale one.
+add_executable(sync_memo_tests
+    sync_memo_tests.cpp)
+
+target_link_libraries(sync_memo_tests PRIVATE tessera_paint tessera_style)
+
+add_test(NAME sync_memo COMMAND sync_memo_tests)
+
+# The keyed-list reconcile index of generated code: same slot a linear scan would pick, in O(1).
+add_executable(list_reconcile_tests
+    list_reconcile_tests.cpp)
+
+target_link_libraries(list_reconcile_tests PRIVATE tessera_paint tessera_style)
+
+add_test(NAME list_reconcile COMMAND list_reconcile_tests)
 
 # The host half of issue #187's acceptance: "the host updates reducedMotion and the media queries".
 # It drives the real AppHost with a media-independent prepared sheet (ADR-048's resolve step) and
@@ -1634,6 +1660,12 @@ add_test(NAME style_var COMMAND style_var_tests)
 
 # The computed style's representation (issue #735, slices E and F): a delta over the registry's
 # shared initial values, with a stable small id per registered longhand.
+add_executable(perf_counters_tests
+    perf_counters_tests.cpp)
+target_include_directories(perf_counters_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(perf_counters_tests PRIVATE cxx_std_23)
+add_test(NAME perf_counters COMMAND perf_counters_tests)
+
 add_executable(style_delta_tests
     style_delta_tests.cpp)
 
@@ -1677,6 +1709,12 @@ add_executable(scene_style_attributes_tests
 target_include_directories(scene_style_attributes_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 target_link_libraries(scene_style_attributes_tests PRIVATE tessera_style tessera_scene)
 add_test(NAME scene_style_attributes COMMAND scene_style_attributes_tests)
+
+add_executable(scene_style_reconcile_tests
+    scene_style_reconcile_tests.cpp)
+target_include_directories(scene_style_reconcile_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_link_libraries(scene_style_reconcile_tests PRIVATE tessera_style tessera_scene)
+add_test(NAME scene_style_reconcile COMMAND scene_style_reconcile_tests)
 
 add_executable(stylesheet_blob_tests
     stylesheet_blob_tests.cpp)

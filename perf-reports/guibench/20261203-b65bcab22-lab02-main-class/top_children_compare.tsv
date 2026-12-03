@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+77.04	0.00	__libc_start_call_main
+77.04	0.00	__libc_start_main@@GLIBC_2.34
+77.04	0.00	_start
+77.04	0.00	main
+76.92	0.00	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+76.90	0.00	tessera::app::WindowHost::run(unsigned int)
+76.80	0.08	tessera::app::WindowHost::Impl::run(unsigned int)
+37.58	0.02	tessera::app::WindowHost::Impl::render_and_present(bool)
+36.21	0.02	tessera::app::AppHost::begin_frame(double, double)
+33.00	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+32.99	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+32.97	13.48	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+30.47	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+22.64	0.00	__GI___clone3
+22.64	0.00	start_thread
+22.56	0.00	0x000076d461fcae4c
+22.28	0.00	0x000076d461e7492d
+22.24	0.00	0x000076d461e74676
+22.12	0.00	0x000076d461ed6cec
+21.26	0.00	0x000076d461eea7d1
+15.80	4.39	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+15.66	0.00	0x000076d461ee8d51
+14.45	0.00	0x000076d4621f0af5
+14.40	0.00	0x000076d461fded9d
+14.38	0.00	0x000076d461fde8c1
+13.66	0.00	0x000076d461fde4f4
+13.62	0.00	0x000076d461fe5d4a
+13.61	0.00	0x000076d462040645
+12.05	0.00	tessera::app::AppHost::Impl::restyle_and_layout(tessera::ui::frame::FrameTick&, tessera::ui::paint::SceneStyleSyncResult&, bool&)
+11.62	0.00	0x000076d4620404a3
+11.50	0.00	0x000076d462044a9d
+11.36	11.32	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+9.08	0.00	tessera::app::AppHost::Impl::run_layout_pass(tessera::ui::paint::StyleProvider&, bool)
+8.21	0.00	0x000076d46220c727
+8.13	7.49	__memmove_evex_unaligned_erms
+7.87	0.00	0x000076d462204a18
+6.48	0.00	tessera::ui::layout::LayoutScheduler::update(tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, bool, unsigned long)
+6.46	0.02	tessera::ui::layout::detail::RetainedTree::layout_into(tessera::ui::layout::LayoutResult&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, tessera::ui::text::TextM
+5.35	0.02	tessera::ui::frame::FramePipeline::tick_impl(tessera::ui::Node&, double, double, bool)
+5.31	0.00	tessera::ui::frame::FramePipeline::tick(tessera::ui::Node&, double, double)
+4.72	0.41	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+4.35	4.26	tessera::ui::UpdateScheduler::tick(double)
+4.33	0.04	entry_SYSCALL_64_after_hwframe
+4.23	0.04	do_syscall_64
+4.11	0.02	facebook::yoga::calculateLayoutInternal(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::Layo
+4.11	0.00	facebook::yoga::calculateLayout(facebook::yoga::Node*, float, float, facebook::yoga::Direction)
+4.09	0.08	facebook::yoga::calculateLayoutImpl(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::LayoutDa
+4.01	0.65	facebook::yoga::layoutAbsoluteDescendants(facebook::yoga::Node*, facebook::yoga::Node*, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::LayoutData&, unsigned int, unsigned int, 
+3.94	0.02	x64_sys_call
+3.91	0.35	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const

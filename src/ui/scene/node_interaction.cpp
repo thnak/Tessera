@@ -9,6 +9,9 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
+#include <algorithm>
+#include <cstdint>
+
 namespace tessera::ui {
 
 void NodeInteractionApi::set_visible(bool visible) {
@@ -64,7 +67,7 @@ bool NodeInteractionApi::text_selection_allowed() const {
 }
 
 void NodeInteractionApi::set_tab_index(int tab_index) {
-    node().tab_index_ = tab_index;
+    node().tab_index_ = static_cast<std::int16_t>(std::clamp(tab_index, -32767, 32767));
 }
 
 void NodeInteractionApi::set_pseudo_state(style::PseudoState state) {

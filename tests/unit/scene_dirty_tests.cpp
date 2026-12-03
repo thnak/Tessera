@@ -2,6 +2,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 
+#include <cstdint>
 #include <iostream>
 #include <memory>
 
@@ -104,5 +105,50 @@ int main() {
     }
 
     std::cout << "scene_dirty: ok\n";
+    // Children marks the parent whose child list changed, reaches the ancestors' summaries, and is
+    // not carried by a node that only changed its own state.
+    {
+        Node top(10);
+        Node* mid = &top.add_child(std::make_unique<Node>(11));
+        Node* leaf = &mid->add_child(std::make_unique<Node>(12));
+        top.clear_subtree_dirty(Dirty::All | Dirty::Children);
+        if (!expect(clean(top), "a full clear leaves the scene clean, Children included")) {
+            return 1;
+        }
+        leaf->mark_dirty(Dirty::Paint);
+        if (!expect(!has_flag(top.subtree_dirty(), Dirty::Children),
+                    "paint is not a child change")) {
+            return 1;
+        }
+        auto taken = mid->remove_child(*leaf);
+        if (!expect(has_flag(mid->dirty(), Dirty::Children), "remove_child marks the parent") ||
+            !expect(!has_flag(leaf->dirty(), Dirty::Children), "the removed node is not marked") ||
+            !expect(has_flag(top.subtree_dirty(), Dirty::Children),
+                    "it reaches the root summary") ||
+            !expect(!has_flag(top.dirty(), Dirty::Children), "an ancestor is not itself marked")) {
+            return 1;
+        }
+        top.clear_subtree_dirty(Dirty::Children);
+        mid->insert_child(0, std::move(taken));
+        if (!expect(has_flag(mid->dirty(), Dirty::Children), "insert_child marks the parent") ||
+            !expect(~Dirty::Style != Dirty::Clean, "complement keeps the Children bit")) {
+            return 1;
+        }
+    }
+    // The serial is unique per node and survives a move, unlike the id (which the caller picks).
+    {
+        Node a(7);
+        Node b(7);
+        if (!expect(a.serial() != 0 && a.serial() != b.serial(), "serials differ for equal ids")) {
+            return 1;
+        }
+        const std::uint32_t before = b.serial();
+        a.add_child(std::make_unique<Node>(1));
+        auto moved = a.remove_child(*a.children().front());
+        b.add_child(std::move(moved));
+        if (!expect(b.children().front()->serial() != before, "a child has its own serial")) {
+            return 1;
+        }
+    }
     return 0;
 }

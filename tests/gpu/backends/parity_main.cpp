@@ -50,12 +50,17 @@ struct Options {
     std::filesystem::path out_dir;
     bool write_reference = false;
     bool help = false;
+    // The arm the others are compared with. Lavapipe is the reference (ADR-009); "vulkan" lets a
+    // developer machine without lavapipe compare a new backend against its own Vulkan device.
+    Arm reference = Arm::Lavapipe;
 };
 
 void print_usage(std::ostream& out) {
     out << "usage: gpu_backend_parity --out-dir <dir> [--write-reference]\n"
            "  --out-dir          directory for actual/reference/diff artifacts and the report\n"
            "  --write-reference  render the lavapipe reference images (needs the lvp ICD)\n"
+           "  --reference-arm    lavapipe (default) or vulkan: the arm the others are compared "
+           "with\n"
            "  --help             print this text\n";
 }
 
@@ -68,6 +73,20 @@ bool parse_options(int argc, char** argv, Options& options) {
         }
         if (argument == "--write-reference") {
             options.write_reference = true;
+            continue;
+        }
+        if (argument == "--reference-arm") {
+            if (index + 1 >= argc) {
+                std::cerr << "gpu_backend_parity: --reference-arm needs a name\n";
+                return false;
+            }
+            const std::string_view name = argv[++index];
+            if (name == "vulkan") {
+                options.reference = Arm::Vulkan;
+            } else if (name != "lavapipe") {
+                std::cerr << "gpu_backend_parity: --reference-arm is lavapipe or vulkan\n";
+                return false;
+            }
             continue;
         }
         if (argument == "--out-dir") {
@@ -132,7 +151,7 @@ std::vector<std::filesystem::path> scene_png_paths(const std::filesystem::path& 
 }
 
 int run_reference(const Options& options) {
-    OpenedArm arm = open_arm(Arm::Lavapipe);
+    OpenedArm arm = open_arm(options.reference);
     if (!arm.available()) {
         std::cout << "gpu_backend_parity: reference skipped (" << arm.unavailable_reason << ")\n";
         return 0;
@@ -214,7 +233,7 @@ int run_compare(const Options& options) {
         const bool pixel_arm = !run.opened.structure_only;
         const ArmState state =
             !pixel_arm ? ArmState::StructureOnly
-                       : (arm == Arm::Lavapipe ? ArmState::Reference : ArmState::Compared);
+                       : (arm == options.reference ? ArmState::Reference : ArmState::Compared);
         report.arms.push_back(ArmReport{name, state, ""});
         const std::span<const Scene> scenes = parity_scenes();
         try {
@@ -302,7 +321,7 @@ int run_compare(const Options& options) {
 
     const ArmRun* reference_run = nullptr;
     for (const ArmRun& run : runs) {
-        if (run.opened.arm == Arm::Lavapipe) {
+        if (run.opened.arm == options.reference) {
             reference_run = &run;
             break;
         }
@@ -343,7 +362,7 @@ int run_compare(const Options& options) {
             scene_report.scene = std::string(scenes[scene_index].name);
             for (const ArmRun& run : runs) {
                 if (!run.opened.available() || run.opened.structure_only ||
-                    run.opened.arm == Arm::Lavapipe) {
+                    run.opened.arm == options.reference) {
                     continue;
                 }
                 const RenderedScene& rendered = run.scenes[scene_index];
@@ -352,7 +371,7 @@ int run_compare(const Options& options) {
 
                 PairReport pair_report;
                 pair_report.comparison =
-                    compare_pair(scene_report.scene, run.opened.name, "lavapipe",
+                    compare_pair(scene_report.scene, run.opened.name, arm_name(options.reference),
                                  {actual.width, actual.height}, actual.rgba, reference.rgba);
                 pair_report.artifacts.actual =
                     display_path(actual_root / run.opened.name / (scene_report.scene + ".png"));

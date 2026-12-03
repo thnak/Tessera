@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/state_snapshot.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/list_diagnostics.hpp"
+#include "tessera/ui/scene/list_reconcile.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "demo_types.hpp"
 
@@ -306,9 +307,12 @@ namespace demo {
         std::vector<std::uint64_t> tessera_old_hashes = std::move(list_4_hashes_);
         std::vector<bool> tessera_old_set = std::move(list_4_set_);
         std::vector<std::string> tessera_old_keys = std::move(list_4_keys_);
-        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+        for (std::size_t tessera_slot = tessera_old_count; tessera_slot-- > 0;) {
           tessera_old_nodes[tessera_slot] = parent.remove_child(*tessera_old_items[tessera_slot].root);
         }
+        // Key lookups by hash: a reorder or a filter must not scan the whole previous table for each item.
+        tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);
+        tessera::ui::ListKeySet tessera_seen_keys(tessera_position);
         // The new table is sized to the source: there is no item cap.
         std::vector<bool> tessera_reused(tessera_old_count);
         std::vector<std::string> tessera_next_keys(tessera_position);
@@ -324,19 +328,13 @@ namespace demo {
         for (const Entry& row : state_rows_) {
           std::string tessera_key = format_value(row.id);
           std::size_t tessera_match = tessera_old_count;
-          for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
-            if (!tessera_reused[tessera_slot] && tessera_old_keys[tessera_slot] == tessera_key) {
-              tessera_reused[tessera_slot] = true;
-              tessera_match = tessera_slot;
-              break;
-            }
+          if (const std::size_t tessera_claimed = tessera_old_index.take(tessera_key); tessera_claimed != tessera::ui::ListKeyIndex::kNone) {
+            tessera_reused[tessera_claimed] = true;
+            tessera_match = tessera_claimed;
           }
-          for (std::size_t tessera_prior = 0; tessera_prior < tessera_next; ++tessera_prior) {
-            if (tessera_next_keys[tessera_prior] == tessera_key) {
-              TESSERA_LIST_DUPLICATE_KEY(this, "node::4", tessera_key);
-              tessera_key += "#" + std::to_string(tessera_next);
-              break;
-            }
+          if (tessera_seen_keys.contains(tessera_key)) {
+            TESSERA_LIST_DUPLICATE_KEY(this, "node::4", tessera_key);
+            tessera_key += "#" + std::to_string(tessera_next);
           }
           if (tessera_match != tessera_old_count) {
             // Reuse: the node subtree, its interpolated text pointers, its per-item branch slots and its component instances move to the new slot, so the instance state follows the key across a reorder.
@@ -358,6 +356,7 @@ namespace demo {
             parent.insert_child(insert_at + tessera_next, std::move(tessera_built));
           }
           tessera_next_keys[tessera_next] = std::move(tessera_key);
+          tessera_seen_keys.add(tessera_next_keys[tessera_next]);
           ++tessera_next;
         }
         // Publish the new table; vector sizes track the live count, so no stale slot can match a removed key.

@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+75.78	0.00	__libc_start_call_main
+75.78	0.00	__libc_start_main@@GLIBC_2.34
+75.78	0.00	_start
+75.78	0.00	main
+75.74	0.00	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+75.69	0.00	tessera::app::WindowHost::run(unsigned int)
+75.61	0.08	tessera::app::WindowHost::Impl::run(unsigned int)
+38.24	0.04	tessera::app::WindowHost::Impl::render_and_present(bool)
+34.03	0.02	tessera::app::AppHost::begin_frame(double, double)
+34.00	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+34.00	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+33.96	13.74	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+28.61	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+23.93	0.00	__GI___clone3
+23.93	0.00	start_thread
+23.85	0.00	0x0000753f673cae4c
+23.45	0.00	0x0000753f6727492d
+23.40	0.00	0x0000753f67274676
+23.28	0.00	0x0000753f672d6cec
+22.54	0.00	0x0000753f672ea7d1
+16.81	0.00	0x0000753f672e8d51
+16.02	4.18	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+15.30	0.00	0x0000753f675f0af5
+15.07	0.00	0x0000753f673ded9d
+15.03	0.00	0x0000753f673de8c1
+14.44	0.00	0x0000753f673de4f4
+14.38	0.00	0x0000753f673e5d4a
+14.37	0.00	0x0000753f67440645
+12.09	0.00	0x0000753f674404a3
+11.92	0.00	0x0000753f67444a9d
+11.80	11.61	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+9.85	0.00	tessera::app::AppHost::Impl::restyle_and_layout(tessera::ui::frame::FrameTick&, tessera::ui::paint::SceneStyleSyncResult&, bool&)
+8.46	7.35	__memmove_evex_unaligned_erms
+8.44	0.00	0x0000753f6760c727
+7.97	0.00	0x0000753f67604a18
+7.03	0.00	tessera::app::AppHost::Impl::run_layout_pass(tessera::ui::paint::StyleProvider&, bool)
+5.99	0.06	tessera::ui::layout::detail::RetainedTree::layout_into(tessera::ui::layout::LayoutResult&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, tessera::ui::text::TextM
+5.99	0.00	tessera::ui::layout::LayoutScheduler::update(tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, bool, unsigned long)
+5.23	0.00	tessera::ui::frame::FramePipeline::tick(tessera::ui::Node&, double, double)
+5.19	0.02	tessera::ui::frame::FramePipeline::tick_impl(tessera::ui::Node&, double, double, bool)
+5.13	0.02	entry_SYSCALL_64_after_hwframe
+5.03	0.02	do_syscall_64
+4.89	0.14	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+4.75	0.00	x64_sys_call
+4.39	0.38	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+4.18	4.16	tessera::ui::UpdateScheduler::tick(double)
+3.55	0.11	tessera::ui::paint::detail::paint_box_and_border(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::rendering::rhi::Color const&,
+3.47	0.00	facebook::yoga::calculateLayout(facebook::yoga::Node*, float, float, facebook::yoga::Direction)
+3.45	0.06	facebook::yoga::calculateLayoutImpl(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::LayoutDa
+3.45	0.04	facebook::yoga::calculateLayoutInternal(facebook::yoga::Node*, float, float, facebook::yoga::Direction, facebook::yoga::SizingMode, facebook::yoga::SizingMode, float, float, bool, facebook::yoga::Layo

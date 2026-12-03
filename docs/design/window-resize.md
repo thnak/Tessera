@@ -188,7 +188,7 @@ Rules:
 | `adaptive` | Live for small changes, defer/throttle for large or slow frames (the thresholds are not specified) | default (see [`runtime-config-v1.md`](../specs/runtime-config-v1.md)) |
 
 `resizeMode` is infrastructure config; styles/animations never branch on it. A drag's swapchain recreations are
-budgeted (`LiveRecreateBudget`); Vulkan oversized MAILBOX swapchains ([RHI 1.24](gpu/rhi.md)) need none.
+budgeted (`LiveRecreateBudget`); Vulkan oversized MAILBOX ([RHI 1.24](gpu/rhi.md)) and in-place D3D12 `ResizeBuffers` skip it.
 
 ### 2.2 Animation during resize
 

@@ -43,6 +43,19 @@ border at y 63, metric cards at x 264 + 252k wide 236, chart card 264..904 x 216
   loop (`group.loop().set_timer_queue`) with a periodic 100 ms timer that calls `DashboardService::tick`
   and requests a frame; the service only owns the tick counter and the live flag.
 
+## Show and hide without changing the tree
+
+The framework keys its caches on a process-wide scene-structure epoch: any node gaining or losing a child
+rebuilds the style tree and the layout input and re-walks every node (measured on the Linux box, 3000 rows,
+about 33k nodes: 220-230 ms of UI-thread CPU for opening the export menu, vs 6 ms for a frame with no change).
+A class change restyles only its subtree. So what the reference shows and hides is always in the tree here
+and a class decides: the export menu (`menu-shut`), the spinner and the search placeholder (`hidden`, the
+spinner with `animation: none` so a hidden one never asks for frames), and the compare bars of each chart slot
+(two bars per slot, the first hidden and the second widened by the slot's `slot-single` class). The pixels are
+identical (captures byte-compared before and after); the cost is a few hidden nodes. Opening the menu is now
+about 24 ms, toggling compare about 28 ms. The cost that is left is the whole-tree sync a restyle still does
+and the 3000-item content pass of the generated `App` update.
+
 ## Workarounds forced by the compiler
 
 - **Per-item components.** An element of a `.map` template cannot take a dynamic `className`, a dynamic

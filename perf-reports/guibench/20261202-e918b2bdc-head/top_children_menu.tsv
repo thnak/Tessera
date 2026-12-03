@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+75.34	0.00	__libc_start_main
+75.34	0.00	_start
+75.34	0.00	main
+75.34	0.00	0x00007427ed02a601
+75.32	0.00	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+75.29	0.05	tessera::app::WindowHost::Impl::run(unsigned int)
+75.29	0.00	tessera::app::WindowHost::run(unsigned int)
+32.13	0.00	tessera::app::WindowHost::Impl::render_and_present(bool)
+28.31	0.02	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+28.31	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+28.26	9.06	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+24.06	0.00	0x00007427ed13758c
+24.05	0.00	0x00007427ed0a3dba
+23.68	0.00	0x00007427ec1ea85c
+23.43	0.00	0x00007427ec079f4d
+23.38	0.00	0x00007427ec07991b
+23.34	0.00	0x00007427ec0eb8a7
+22.35	0.00	tessera::app::AppHost::begin_frame(double, double)
+22.30	0.00	0x00007427ec0ff8ab
+21.40	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+17.97	4.72	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+16.20	0.00	tessera::app::AccessibilityHost::Impl::tick_atspi()
+16.12	0.00	std::_Function_handler<void (tessera::ui::a11y::A11ySnapshot&), tessera::app::WindowHost::Impl::start_accessibility()::{lambda(tessera::ui::a11y::A11ySnapshot&)#1}>::_M_invoke(std::_Any_data const&, t
+16.12	0.00	tessera::ui::a11y::build_a11y_tree(tessera::ui::Node&, tessera::ui::a11y::StyleProvider&, tessera::ui::a11y::A11ySnapshot&, tessera::ui::a11y::BuildOptions const&)
+13.86	0.00	0x00007427ec0fdf38
+13.61	0.00	0x00007427ec437df5
+13.46	0.00	0x00007427ec1fe76d
+13.42	0.00	0x00007427ec1fe281
+13.19	13.12	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+11.51	8.05	tessera::ui::a11y::(anonymous namespace)::last_modal(tessera::ui::Node const&)
+11.35	0.00	0x00007427ec1fdeb4
+11.31	0.00	0x00007427ec20570a
+11.29	0.00	0x00007427ec25ea75
+8.96	0.00	0x00007427ec25e8d3
+8.86	0.00	0x00007427ec262e6d
+6.05	0.00	0xffffffff8c60012b
+5.78	0.00	0xffffffff8dd36b85
+5.26	0.00	0x00007427ec454257
+4.98	0.00	0x00007427ec44c5b8
+4.78	0.00	0x00007427ed0ac7c2
+4.59	0.71	tessera::ui::a11y::(anonymous namespace)::Builder::visit(tessera::ui::Node&, std::optional<tessera::rendering::rhi::Rect> const&, unsigned long)
+4.49	0.15	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+4.08	0.05	tessera::ui::paint::detail::paint_box_and_border(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::rendering::rhi::Color const&,
+3.91	0.00	0x00007427ed1a07c7
+3.67	0.00	tessera::hal::(anonymous namespace)::X11Window::metrics() const
+3.53	3.53	0x00000000001a07c7
+3.50	3.46	tessera::ui::a11y::(anonymous namespace)::aria_value(tessera::ui::Node const&, std::basic_string_view<char, std::char_traits<char> >)
+3.42	0.30	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+3.33	0.09	_XReply
+3.28	0.00	0x00007427ec45489b

@@ -40,8 +40,8 @@ int main() {
     // `HeapBudgets` and `DeviceMemoryStats::heaps` (per-heap usage and budget); 1.24 added
     // `Swapchain::supports_oversized_present()`; 1.25 added `Swapchain::supports_copy_present()`
     // (ADR-083). All are additive compatible changes.
-    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 25 ||
-        rhi::kRhiVersion != ((1u << 16) | 25u)) {
+    if (rhi::kRhiVersionMajor != 1 || rhi::kRhiVersionMinor != 26 ||
+        rhi::kRhiVersion != ((1u << 16) | 26u)) {
         std::cerr << "unexpected RHI version constants\n";
         return 1;
     }

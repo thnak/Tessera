@@ -188,14 +188,6 @@ void AppHost::Impl::apply_root_size() {
     style_tree_populated = false;
 }
 
-void AppHost::Impl::rebuild_style_tree() {
-    // Attaching/removing children invalidates the captured tree (SceneStyleTree), and the
-    // provider borrows it, so both are recreated together.
-    tree = std::make_unique<ui::style::SceneStyleTree>(root);
-    provider = std::make_unique<ui::paint::SceneStyleProvider>(sheet, *tree);
-    style_tree_populated = false;
-}
-
 // One cascade: the constructor sheet (lowest source order), the embedded sheets in table order,
 // and the active theme's generated `:root` rule last with `Origin::Theme` (stylesheet-v1.md
 // section 9.1). The theme rule cannot win an author declaration of the same token because the

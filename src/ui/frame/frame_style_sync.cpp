@@ -16,6 +16,7 @@
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/interaction_style.hpp"
@@ -51,8 +52,8 @@ const std::vector<style::KeyframeBlock> kNoKeyframes;
 paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
                                                              paint::StyleProvider& styles,
                                                              std::span<const Node* const> roots,
-                                                             const FrameTick& tick,
-                                                             bool force) const {
+                                                             const FrameTick& tick, bool force,
+                                                             bool shape_proven) const {
     if (!force && !tick.needs_style && !tick.needs_layout) {
         style_bridge_snapshot_ = {};
         return {};
@@ -89,9 +90,11 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
     // the scene sync gets from the gate. Kept whole here so this slice changes one walk, not three.
     const std::vector<style::KeyframeBlock>& keyframes =
         style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes;
-    const bool scoped_walks = whole_walk_done_ &&
-                              whole_walk_structure_epoch_ == scene_structure_epoch() &&
-                              whole_walk_visibility_epoch_ == scene_visibility_epoch();
+    const bool scoped_walks =
+        whole_walk_done_ &&
+        (shape_proven || whole_walk_structure_epoch_ == scene_structure_epoch()) &&
+        whole_walk_visibility_epoch_ == scene_visibility_epoch();
+    ui::perf::bump(scoped_walks ? ui::perf::Counter::ScopedSync : ui::perf::Counter::WholeWalkSync);
     if (scoped_walks) {
         sync_interaction_style_scoped(roots, &interaction_style_thunk, &styles,
                                       &interaction_sync_memo_);
@@ -152,6 +155,7 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
     style_bridge_snapshot_ =
         style_bridge_state_.sync(*animations_, root, &interaction_style_thunk, &styles,
                                  style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes);
+    ui::perf::bump(ui::perf::Counter::WholeWalkSync);
     note_whole_walk();
     if (!style_bridge_snapshot_.ids.empty()) {
         // The transition or animation starts now, after this tick already decided whether the loop
