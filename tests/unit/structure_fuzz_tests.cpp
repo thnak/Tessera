@@ -17,6 +17,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstdint>
+#include <cstdlib>
 #include <iostream>
 #include <memory>
 #include <string>
@@ -53,6 +54,14 @@ constexpr const char* kSiblingCss = R"(
 .wide { width: 80px; }
 .tall { height: 30px; }
 )";
+
+unsigned allowed_mask() {
+    static const unsigned mask = [] {
+        const char* text = std::getenv("TESSERA_FUZZ_MASK");
+        return text != nullptr ? static_cast<unsigned>(std::strtoul(text, nullptr, 0)) : 0x7FU;
+    }();
+    return mask == 0 ? 0x7FU : mask;
+}
 
 // xorshift32: deterministic and independent of the standard library's distributions.
 struct Rng {
@@ -120,7 +129,13 @@ struct Scene {
         std::vector<Node*> all;
         collect(root, all);
         Node& target = *all[rng.below(all.size())];
-        switch (rng.below(7)) {
+        // TESSERA_FUZZ_MASK picks which of the seven changes may run (bit i = change i), so a failing
+        // seed can be narrowed to the change that causes it. Default: all.
+        std::size_t kind = rng.below(7);
+        while (((allowed_mask() >> kind) & 1U) == 0U) {
+            kind = (kind + 1) % 7;
+        }
+        switch (kind) {
         case 0: { // insert a leaf at a random index
             const std::size_t at = rng.below(target.children().size() + 1);
             target.insert_child(at, make_leaf());
@@ -156,7 +171,9 @@ struct Scene {
             target.set_class_name(pick_class());
             return "class";
         case 5:
-            (void)target.set_inline_style("width", std::to_string(20 + rng.below(90)) + "px");
+            // Inline declarations borrow their text, so the values are literals that outlive every node.
+            static constexpr const char* kWidths[] = {"20px", "45px", "60px", "75px", "90px", "110px"};
+            (void)target.set_inline_style("width", kWidths[rng.below(6)]);
             return "inline width";
         default: { // remove, then add a fresh node: the allocator may hand the old address back
             if (&target == &root || target.parent() == nullptr) {

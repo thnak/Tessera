@@ -75,6 +75,21 @@ void forget_subtree(RetainedTreeState& state, RetainedNode* retained) {
     state.nodes.erase(retained->id);
 }
 
+// True when this pass already reached `retained` or something below it: another parent took the node,
+// so the old parent's child list is stale and destroying its subtree would free a node the pass
+// still holds (two moves in one frame can even invert an ancestry the retained tree remembers).
+bool adopted_this_pass(const RetainedTreeState& state, const RetainedNode* retained) {
+    if (retained->visited == state.pass) {
+        return true;
+    }
+    for (const RetainedNode* child : retained->children) {
+        if (adopted_this_pass(state, child)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void destroy_subtree(RetainedTreeState& state, RetainedNode* retained) {
     ++state.structure_epoch;
     YGNodeFreeRecursive(retained->node);
@@ -120,6 +135,12 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
         if (std::find(retained.desired.begin(), retained.desired.end(), child) !=
             retained.desired.end()) {
             continue;
+        }
+        if (adopted_this_pass(state, child)) {
+            // Moved out from under this parent: discard the pass and run one from scratch (the same
+            // answer `reconcile_children` gives a node that arrives from another parent below).
+            state.restart = true;
+            return;
         }
         YGNodeRemoveChild(node, child->node);
         retained.children.erase(retained.children.begin() + static_cast<std::ptrdiff_t>(i));
