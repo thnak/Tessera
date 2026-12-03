@@ -136,6 +136,54 @@ void test_layout_digest_sees_defaults() {
           "a paint-only change keeps the digest");
 }
 
+// The digest is computed from the delta plus a per-table base, not from the merged view, so pin it
+// against the merged view: over one registry, two styles hash alike exactly when their effective
+// layout values are equal. Insertion order, an explicit default and paint-only entries must not
+// matter; any layout value that differs from the default must.
+void test_layout_digest_follows_effective_layout() {
+    const style::PropertyRegistry registry;
+    std::vector<style::ComputedStyle> styles;
+    const auto make = [&](std::initializer_list<std::pair<const char*, const char*>> entries) {
+        style::ComputedStyle style = registry.initial_style();
+        for (const auto& [name, value] : entries) {
+            style.set(name, value);
+        }
+        styles.push_back(std::move(style));
+    };
+    make({});
+    make({{"width", "auto"}});
+    make({{"width", "200px"}});
+    make({{"width", "200px"}, {"display", "flex"}});
+    make({{"display", "flex"}, {"width", "200px"}});
+    make({{"display", "flex"}});
+    make({{"display", "flex"}, {"color", "red"}});
+    make({{"align-content", "center"}});
+    make({{"word-spacing", "2px"}});
+    make({{"background-color", "red"}, {"z-index", "3"}});
+    make({{"--accent", "purple"}});
+    make({{"font-size", "20px"}, {"line-height", "1.5"}});
+    make({{"font-size", "20px"}, {"line-height", "normal"}});
+
+    const auto layout_values = [](const style::ComputedStyle& style) {
+        std::string joined;
+        for (const auto& [name, value] : style.properties()) {
+            if (style::is_layout_property(name)) {
+                joined.append(name).append("=").append(value).append(";");
+            }
+        }
+        return joined;
+    };
+    for (std::size_t a = 0; a < styles.size(); ++a) {
+        for (std::size_t b = 0; b < styles.size(); ++b) {
+            const bool same_layout = layout_values(styles[a]) == layout_values(styles[b]);
+            const bool same_digest =
+                style::layout_digest(styles[a]) == style::layout_digest(styles[b]);
+            check(same_layout == same_digest,
+                  "the digest is equal exactly when the effective layout values are");
+        }
+    }
+}
+
 // Copy-on-write still holds across the delta: a copy shares, the first write clones, and the digest
 // lives with the shared entries.
 void test_copy_on_write_with_defaults() {
@@ -201,6 +249,7 @@ int main() {
     test_redundant_writes_are_dropped();
     test_properties_is_the_effective_style();
     test_layout_digest_sees_defaults();
+    test_layout_digest_follows_effective_layout();
     test_copy_on_write_with_defaults();
     test_ids_are_stable();
     test_bare_style_holds_everything();

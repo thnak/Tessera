@@ -167,24 +167,15 @@ std::size_t layout_property_index(std::string_view name) noexcept {
     return static_cast<std::size_t>(found - kLayoutProperties.begin());
 }
 
-} // namespace
-
-bool is_layout_property(std::string_view property) noexcept {
-    return layout_property_index(property) != kLayoutProperties.size();
-}
-
-std::uint64_t layout_digest(const ComputedStyle& style) noexcept {
-    const std::uint64_t cached = style.cached_digest();
-    if (cached != 0) {
-        return cached;
-    }
+// The old walk, for a bare style that carries no defaults table: it merges nothing, so its own
+// entries are the whole effective style.
+std::uint64_t digest_of_entries(const ComputedStyle& style) {
     Hasher hasher;
     // The effective style is sorted by name, so this walk is deterministic regardless of insertion
     // order. Only the layout set is folded in; a paint-only change leaves the digest intact.
     //
     // Both sequences are sorted by byte value, so one forward cursor over the property set replaces
-    // a binary search per entry: this runs once per distinct style over its ~100 effective entries,
-    // and on a cold first frame that search was a fifth of the whole frame.
+    // a binary search per entry.
     std::size_t index = 0;
     for (const auto& [name, value] : style.properties()) {
         while (index < kLayoutProperties.size() && kLayoutProperties[index] < name) {
@@ -200,7 +191,66 @@ std::uint64_t layout_digest(const ComputedStyle& style) noexcept {
         hasher.u32(static_cast<std::uint32_t>(index));
         hasher.bytes(value);
     }
-    style.cache_digest(hasher.value());
+    return hasher.value();
+}
+
+// The digest of the defaults' own layout values, once per table. Every style computed against the
+// table starts from it, so the per-style work is only what the style changes.
+std::uint64_t defaults_base(const StyleDefaults& defaults) {
+    const std::uint64_t cached = defaults.cached_layout_base();
+    if (cached != 0) {
+        return cached;
+    }
+    Hasher hasher;
+    for (std::size_t index = 0; index < kLayoutProperties.size(); ++index) {
+        if (const std::string* initial = defaults.find(kLayoutProperties[index])) {
+            hasher.u8(kProperty);
+            hasher.u32(static_cast<std::uint32_t>(index));
+            hasher.bytes(*initial);
+        }
+    }
+    defaults.cache_layout_base(hasher.value());
+    return defaults.cached_layout_base();
+}
+
+// A style over a defaults table is that table plus a handful of entries, so its digest is the table's
+// base plus the layout entries that differ from the default. An entry equal to its default is left
+// out, which keeps the digest a function of the effective style: an explicit default hashes like an
+// implicit one. This replaces a merge walk over ~100 effective entries per distinct style.
+std::uint64_t digest_of_delta(const ComputedStyle& style, const StyleDefaults& defaults) {
+    Hasher hasher;
+    hasher.u32(static_cast<std::uint32_t>(defaults_base(defaults)));
+    hasher.u32(static_cast<std::uint32_t>(defaults_base(defaults) >> 32U));
+    for (const auto& [name, value] : style.delta()) {
+        const std::size_t index = layout_property_index(name);
+        if (index == kLayoutProperties.size()) {
+            continue;
+        }
+        const std::string* initial = defaults.find(name);
+        if (initial != nullptr && *initial == value) {
+            continue;
+        }
+        hasher.u8(kProperty);
+        hasher.u32(static_cast<std::uint32_t>(index));
+        hasher.bytes(value);
+    }
+    return hasher.value();
+}
+
+} // namespace
+
+bool is_layout_property(std::string_view property) noexcept {
+    return layout_property_index(property) != kLayoutProperties.size();
+}
+
+std::uint64_t layout_digest(const ComputedStyle& style) noexcept {
+    const std::uint64_t cached = style.cached_digest();
+    if (cached != 0) {
+        return cached;
+    }
+    const StyleDefaults* defaults = style.defaults();
+    style.cache_digest(defaults != nullptr ? digest_of_delta(style, *defaults)
+                                           : digest_of_entries(style));
     // `cache_digest` maps a zero digest to one, so read it back rather than returning the raw
     // value: every caller must agree on the stored form.
     return style.cached_digest();

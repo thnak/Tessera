@@ -243,6 +243,11 @@ public:
     // cascade tests pin. Attaching is idempotent and drops the cached digest, because the effective
     // style changed.
     void attach_defaults(std::shared_ptr<const StyleDefaults> defaults);
+    // The table this style is a delta over, or nullptr for a bare style. The pointer stays valid as
+    // long as this style (or any copy sharing its entries) lives.
+    [[nodiscard]] const StyleDefaults* defaults() const noexcept {
+        return properties_ != nullptr ? properties_->defaults.get() : nullptr;
+    }
 
     // Two styles that share their entries are equal without comparing them; `equals` takes that
     // shortcut first. `identity` keeps the entries alive, so a holder can recognise "the very same
