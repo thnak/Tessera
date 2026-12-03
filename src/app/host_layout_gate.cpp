@@ -20,8 +20,6 @@
 // construction: the gate only ever answers "unchanged" when every input is known to be equal.
 
 #include "host_impl.hpp"
-
-#include <cmath>
 #include "tessera/ui/layout/layout_signature.hpp"
 #include "tessera/ui/layout/table_span.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
@@ -31,6 +29,10 @@
 #include "tessera/ui/scene/text_wrap.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_measure.hpp"
+
+#include <cmath>
+#include <unordered_map>
+#include <vector>
 
 namespace tessera::app {
 
@@ -56,6 +58,33 @@ float marker_advance(std::string_view text, const ui::text::TextStyle& style, co
     ui::text::TextConstraints one_line;
     one_line.wrap = false;
     return static_cast<const ui::text::TextMeasurer*>(user)->measure(text, style, one_line).width;
+}
+
+// Reorders `input.children` to follow the scene node's children (inline spans excluded, as the fill
+// loop skips them): an input whose id is still a child moves to its new position, a missing one is
+// dropped, a new child gets a default input.
+void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
+                    const ui::PaintData* text_paint) {
+    std::unordered_map<std::uint64_t, std::size_t> old_index;
+    old_index.reserve(input.children.size());
+    for (std::size_t i = 0; i < input.children.size(); ++i) {
+        old_index.emplace(input.children[i].id, i);
+    }
+    std::vector<ui::layout::LayoutInput> next;
+    next.reserve(node.children().size());
+    for (const auto& child : node.children()) {
+        if (text_paint != nullptr && text_paint->has_span(child->id())) {
+            continue;
+        }
+        const auto found = old_index.find(child->id());
+        if (found != old_index.end() && input.children[found->second].id == child->id()) {
+            next.push_back(std::move(input.children[found->second]));
+            input.children[found->second].id = ~std::uint64_t{0}; // taken: a duplicate id misses
+        } else {
+            next.emplace_back();
+        }
+    }
+    input.children = std::move(next);
 }
 
 // One layout tree of computed styles (the paint pass resolves the same provider, so both agree),
@@ -128,6 +157,12 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     // happens mid-walk; an existing element is reused, a missing one is appended.
     if (input.children.capacity() < node.children().size()) {
         input.children.reserve(node.children().size());
+    }
+    if (!reuse.force_all && ui::has_flag(node.dirty(), ui::Dirty::Children)) {
+        // The child list changed: line the retained inputs up with it by node id, so a child that
+        // kept its place keeps its input (and its stored signature) however far it moved. A new
+        // child gets an empty input, which has no signature and so is built.
+        align_children(node, input, text_payload ? &*paint : nullptr);
     }
     std::size_t used = 0;
     for (const auto& child : node.children()) {
@@ -208,8 +243,10 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     LayoutInputReuse& reuse = input_reuse;
     reuse.roots.clear();
     reuse.path.clear();
+    // A changed shape does not force a rebuild: the parents whose child list changed carry
+    // Dirty::Children and realign their retained inputs (align_children); anything the flags cannot
+    // vouch for (`stale`, `!incremental`) still rebuilds whole.
     reuse.force_all = reuse.stale || !incremental || tree == nullptr || !sheet.subtree_local() ||
-                      style_shape_changed || reuse.structure_epoch != ui::scene_structure_epoch() ||
                       !same_safe_area(gated_metrics, gated_metrics_valid, safe_area) ||
                       tree->restyled_roots().size() > LayoutInputReuse::kMaxRoots;
     if (reuse.force_all) {
@@ -350,8 +387,8 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     for (std::size_t i = 0; i < expected.boxes.size(); ++i) {
         const ui::layout::LayoutBox& want = expected.boxes[i];
         const ui::layout::LayoutBox& got = actual.boxes[i];
-        // Yoga's flex arithmetic is not associative: an incremental pass and a fresh one can differ in
-        // the last float bits of a size. A hundredth of a pixel is far below anything painted.
+        // Yoga's flex arithmetic is not associative: an incremental pass and a fresh one can differ
+        // in the last float bits of a size. A hundredth of a pixel is far below anything painted.
         const auto near = [](float a, float b) { return std::fabs(a - b) <= 0.01F; };
         if (want.id != got.id || !near(want.bounds.x, got.bounds.x) ||
             !near(want.bounds.y, got.bounds.y) || !near(want.bounds.width, got.bounds.width) ||
