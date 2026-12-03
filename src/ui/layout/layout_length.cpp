@@ -20,6 +20,14 @@ style::StyleValue computed_property(const ComputedStyle& style, const char* name
     return style.find(name);
 }
 
+namespace {
+thread_local std::uint64_t g_viewport_unit_reads = 0;
+} // namespace
+
+std::uint64_t viewport_unit_reads() noexcept {
+    return g_viewport_unit_reads;
+}
+
 Length parse_length(std::string_view text, const LayoutViewport& viewport) {
     const std::string token = lower(trim(text));
     if (token == "auto") {
@@ -61,6 +69,7 @@ Length parse_length(std::string_view text, const LayoutViewport& viewport) {
     style::ViewportSize size = style::ViewportSize::Default;
     style::ViewportAxis axis = style::ViewportAxis::Width;
     if (style::parse_viewport_unit(unit, size, axis)) {
+        ++g_viewport_unit_reads;
         style::ViewportUnits units;
         units.width = viewport.width;
         units.height = viewport.height;

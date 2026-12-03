@@ -62,6 +62,10 @@ struct RetainedNode {
     // derived facts below. Zero means "never built" (the digest maps zero to one, so a real digest
     // is never zero).
     std::uint64_t style_digest = 0;
+    // The applied Yoga style read the viewport size (a `vw`/`vh`/`vmin`/`vmax` length), so a
+    // viewport resize must apply it again; every other style is a function of the computed style
+    // alone.
+    bool viewport_dependent = false;
     // How the parent sizes this node's inline axis, which decides `apply_parent_fill_style`.
     detail::ParentFill parent_fill = detail::ParentFill::None;
 
@@ -162,6 +166,7 @@ struct YogaNodeFree {
 struct AppliedStyle {
     std::unique_ptr<std::remove_pointer_t<YGNodeRef>, YogaNodeFree> style_node;
     std::uint64_t digest = 0;
+    bool viewport_dependent = false;
     bool grid = false;
     bool display_none = false;
     detail::ParentFill child_fill = detail::ParentFill::None;

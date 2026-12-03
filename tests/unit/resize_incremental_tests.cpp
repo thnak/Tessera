@@ -37,12 +37,24 @@ using tessera::ui::Node;
 using tessera::ui::style::compile_stylesheet;
 namespace perf = tessera::ui::perf;
 
-constexpr const char* kSheet =
+// `.c` is the one node whose height reads the viewport; the plain variant has no viewport unit at
+// all, so a resize applies no layout style and the retained layout can skip clean subtrees.
+constexpr const char* kSheetVh =
     R"(.bar { height: 40px; background-color: #123456; }
 .row { display: flex; flex: 1; }
 .side { width: 25%; background-color: #abcdef; }
 .main { flex: 1; display: flex; flex-direction: column; background-color: #222222; }
 .c { height: 10vh; width: 80%; background-color: #445566; }
+.c2 { flex: 1; background-color: #665544; border-radius: 8px; }
+.inh { height: inherit; background-color: #ff00ff; }
+)";
+
+constexpr const char* kSheetPlain =
+    R"(.bar { height: 40px; background-color: #123456; }
+.row { display: flex; flex: 1; }
+.side { width: 25%; background-color: #abcdef; }
+.main { flex: 1; display: flex; flex-direction: column; background-color: #222222; }
+.c { height: 90px; width: 80%; background-color: #445566; }
 .c2 { flex: 1; background-color: #665544; border-radius: 8px; }
 .inh { height: inherit; background-color: #ff00ff; }
 )";
@@ -101,7 +113,7 @@ struct Recorder final : tessera::ui::paint::PaintSink {
     }
 };
 
-bool run(bool with_inherit, bool expect_no_whole_tree_work) {
+bool run(const char* sheet_text, bool with_inherit, bool expect_no_whole_tree_work) {
     const std::vector<std::array<float, 2>> sizes = {
         {800.0f, 600.0f}, {640.0f, 480.0f},  {1000.0f, 700.0f}, {1000.0f, 500.0f},
         {300.0f, 400.0f}, {1280.0f, 720.0f}, {800.0f, 600.0f},  {799.0f, 599.0f}};
@@ -119,7 +131,7 @@ bool run(bool with_inherit, bool expect_no_whole_tree_work) {
         tessera::app::HostConfig config;
         config.width = sizes[0][0];
         config.height = sizes[0][1];
-        tessera::app::AppHost host(*root, compile_stylesheet(kSheet), loop, config);
+        tessera::app::AppHost host(*root, compile_stylesheet(sheet_text), loop, config);
         Recorder first;
         (void)host.begin_frame(1.0 / 60.0);
         (void)host.paint(first);
@@ -158,7 +170,8 @@ bool run(bool with_inherit, bool expect_no_whole_tree_work) {
         tessera::app::HostConfig cold_config;
         cold_config.width = sizes[i][0];
         cold_config.height = sizes[i][1];
-        tessera::app::AppHost cold(*cold_root, compile_stylesheet(kSheet), cold_loop, cold_config);
+        tessera::app::AppHost cold(*cold_root, compile_stylesheet(sheet_text), cold_loop,
+                                   cold_config);
         Recorder cold_sink;
         (void)cold.begin_frame(0.0);
         (void)cold.paint(cold_sink);
@@ -216,10 +229,13 @@ bool run(bool with_inherit, bool expect_no_whole_tree_work) {
 } // namespace
 
 int main() {
-    if (!run(false, true)) {
+    if (!run(kSheetVh, false, true)) {
         return 1;
     }
-    if (!run(true, false)) {
+    if (!run(kSheetPlain, false, true)) {
+        return 3;
+    }
+    if (!run(kSheetVh, true, false)) {
         return 2;
     }
     std::cout << "resize_incremental: every resize matched a cold host (boxes and paint), and the "

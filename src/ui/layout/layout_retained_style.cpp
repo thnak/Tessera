@@ -4,6 +4,7 @@
 // style, and every fact the frame path reads off it.
 
 #include "layout_cold.hpp"
+#include "layout_length.hpp"
 #include "layout_measure.hpp"
 #include "layout_retained.hpp"
 #include "layout_style.hpp"
@@ -47,6 +48,7 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
             const AppliedStyle& template_style = found->second;
             YGNodeCopyStyle(retained.node, template_style.style_node.get());
             retained.style_digest = template_style.digest;
+            retained.viewport_dependent = template_style.viewport_dependent;
             invalidate_fit(retained);
             retained.parent_fill = parent_fill;
             retained.grid = template_style.grid;
@@ -66,9 +68,11 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
         }
     }
     YGNodeCopyStyle(retained.node, state.pristine);
+    const std::uint64_t viewport_reads = viewport_unit_reads();
     apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
     apply_parent_fill_style(retained.node, input.style, parent_fill);
     retained.style_digest = style::layout_digest(input.style);
+    retained.viewport_dependent = viewport_unit_reads() != viewport_reads;
     invalidate_fit(retained); // text style, padding and `display` all feed the text-fit fact
     retained.parent_fill = parent_fill;
     retained.grid = is_grid_container(input.style);
@@ -89,6 +93,7 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
         entry.style_node.reset(YGNodeNewWithConfig(unrounded_config()));
         YGNodeCopyStyle(entry.style_node.get(), retained.node);
         entry.digest = retained.style_digest;
+        entry.viewport_dependent = retained.viewport_dependent;
         entry.grid = retained.grid;
         entry.display_none = retained.display_none;
         entry.child_fill = retained.child_fill;
