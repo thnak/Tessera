@@ -114,6 +114,7 @@ RHI versioning and capabilities (ADR-049):
   resize inside them creates no swapchain and exposes no uncovered edge; the window paints its
   window-sized region from the image's top-left. Vulkan presents such a swapchain in MAILBOX, so a drag shows the
   newest frame rather than a FIFO-queued one laid out for an older window size. A defaulted virtual: additive.
+  1.26 adds `Backend::D3D12` ([ADR-084](../../../decisions/ADR-084-native-d3d12-backend.md)); no new virtuals.
   1.25 adds `Swapchain::supports_copy_present()` ([ADR-083](../../../decisions/ADR-083-persistent-frame-target.md)):
   when true, `copy_target_region` may write an acquired swapchain image, so a window can paint into a
   persistent frame target and copy it into the image. Vulkan answers it from `TRANSFER_DST` usage; WebGPU

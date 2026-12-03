@@ -105,6 +105,7 @@ int main(int argc, char** argv) {
     bool sort = false;
     bool menu = false;
     bool live = false;
+    bool d3d12 = false;
     bool vsync = true;
     int bench = 0;
     std::string bench_only;
@@ -173,12 +174,14 @@ int main(int argc, char** argv) {
             menu = true;
         } else if (arg == "--live") {
             live = true;
+        } else if (arg == "--d3d12") {
+            d3d12 = true;
         } else {
             std::cerr << "usage: guibench [--rows N] [--frames N] [--live] [--capture out.png] "
                          "[--nav I] [--segment I] [--compare] [--uncheck K] [--search TEXT] "
                          "[--sort] [--live-ticks N] [--menu] [--click X,Y] [--hover X,Y] [--width "
                          "W] [--height H] "
-                         "[--font PATH]\n";
+                         "[--font PATH] [--d3d12]\n";
             return arg == "--help" ? 0 : 2;
         }
     }
@@ -296,9 +299,13 @@ int main(int argc, char** argv) {
     tessera::app::WindowDeviceOptions device_options;
     device_options.font_path = font;
     device_options.extra_font_paths = options.extra_font_paths;
+    if (d3d12) {
+        device_options.backend = tessera::rendering::rhi::Backend::D3D12;
+    }
     tessera::app::WindowDevice group(device_options);
     if (!group.available()) {
-        std::cout << "guibench: skipped (Vulkan device unavailable)\n";
+        std::cout << "guibench: skipped (" << (d3d12 ? "D3D12" : "Vulkan")
+                  << " device unavailable)\n";
         return 0;
     }
     tessera::app::WindowHost host(root, sheet_for_window(), options, group, &scheduler);

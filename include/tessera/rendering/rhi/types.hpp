@@ -165,7 +165,8 @@ inline bool Mat3::try_inverse(Mat3& out) const {
 
 // `Metal` is the native macOS/iOS backend (ADR-053), not MoltenVK: it is a distinct API, so it is a
 // distinct enumerator. A build that does not compile it in never reports it.
-enum class Backend : std::uint8_t { Null, Vulkan, WebGpu, Metal };
+// `D3D12` is the native Direct3D 12 backend (Windows), appended in RHI 1.26.
+enum class Backend : std::uint8_t { Null, Vulkan, WebGpu, Metal, D3D12 };
 
 // Color-renderable 8-bit formats. The `*Srgb` variants have the same byte layout as their UNORM
 // siblings but store/return sRGB-encoded values: attachment writes are encoded from linear light

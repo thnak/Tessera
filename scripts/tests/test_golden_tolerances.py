@@ -30,7 +30,7 @@ TOLERANCE_FILE = REPO_ROOT / "tests" / "golden" / "tolerance.json"
 
 ADD_TEST = re.compile(r"add_test\s*\(\s*NAME\s+([A-Za-z0-9_]+)\b")
 EXACT_PAIR = (0, 0.0, 1.0, 0.0)
-PAIR_NAMES = ("metal_vs_lavapipe", "vulkan_vs_lavapipe", "webgpu_vs_lavapipe")
+PAIR_NAMES = ("d3d12_vs_lavapipe", "metal_vs_lavapipe", "vulkan_vs_lavapipe", "webgpu_vs_lavapipe")
 
 
 def load_module():
@@ -140,7 +140,7 @@ class GoldenToleranceTests(unittest.TestCase):
         document = golden_tolerances.load(TOLERANCE_FILE)
         header = golden_tolerances.pairs_header(document, "gpu_backend_parity")
         self.assertEqual(header, golden_tolerances.pairs_header(document, "gpu_backend_parity"))
-        self.assertIn("std::array<tessera::rendering::golden::ParityTolerance, 3>", header)
+        self.assertIn("std::array<tessera::rendering::golden::ParityTolerance, 4>", header)
         self.assertIn('#include "tessera/rendering/golden/parity.hpp"', header)
         positions = [header.index(f'"{pair}"') for pair in PAIR_NAMES]
         self.assertEqual(positions, sorted(positions))

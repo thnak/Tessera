@@ -122,7 +122,11 @@ inline constexpr std::uint32_t kRhiVersionMajor = 1;
 // its own position, defaulting to one copy_target_region per region), `SwapchainDesc::
 // present_readback` and `Swapchain::supports_present_readback()`, which let copy_target_region
 // read an acquired image (Vulkan: TRANSFER_SRC usage, requested only when asked).
-inline constexpr std::uint32_t kRhiVersionMinor = 25;
+// 1.26 (2026-12-03): additive `Backend::D3D12`, the native Direct3D 12 backend for Windows
+// (docs/design/gpu/d3d12-backend.md). The enumerator is appended so no existing value changes and
+// no interface member changes, so a backend that does not implement D3D12 is unaffected; it exists
+// so a D3D12 device reports itself honestly instead of borrowing another backend's name.
+inline constexpr std::uint32_t kRhiVersionMinor = 26;
 inline constexpr std::uint32_t kRhiVersion = (kRhiVersionMajor << 16) | kRhiVersionMinor;
 
 } // namespace tessera::rendering::rhi

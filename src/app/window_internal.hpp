@@ -8,6 +8,9 @@
 
 #include "tessera/app/idle_policy.hpp"
 #include "tessera/hal/window.hpp"
+#if defined(TESSERA_HAS_D3D12)
+#include "tessera/rendering/d3d12/d3d12_device.hpp"
+#endif
 #include "tessera/rendering/gpu/batched2d_renderer.hpp"
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/rendering/rhi/device.hpp"
@@ -97,6 +100,11 @@ create_device(bool validation = false, rhi::SurfacePlatform surface = rhi::Surfa
         if (backend == rhi::Backend::Null) {
             return tessera::rendering::null::create_null_device(desc);
         }
+#if defined(TESSERA_HAS_D3D12)
+        if (backend == rhi::Backend::D3D12) {
+            return tessera::rendering::d3d12::create_d3d12_device(desc);
+        }
+#endif
         return tessera::rendering::vulkan::create_vulkan_device(desc);
     } catch (const std::exception&) {
         return nullptr;
