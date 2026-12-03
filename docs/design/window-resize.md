@@ -188,7 +188,9 @@ Rules:
 | `adaptive` | Live for small changes, defer/throttle for large or slow frames (the thresholds are not specified) | default (see [`runtime-config-v1.md`](../specs/runtime-config-v1.md)) |
 
 `resizeMode` is infrastructure config; styles/animations never branch on it. A drag's swapchain recreations are
-budgeted (`LiveRecreateBudget`); Vulkan oversized MAILBOX swapchains ([RHI 1.24](gpu/rhi.md)) need none.
+budgeted (`LiveRecreateBudget`); Vulkan oversized MAILBOX swapchains ([RHI 1.24](gpu/rhi.md)) need none, and
+D3D12 resizes its one swapchain in place (`ResizeBuffers`), so it skips the budget: measured on guibench, the
+budget capped a drag at about 10 frames per second, without it every size message gets a ~20 ms frame.
 
 ### 2.2 Animation during resize
 

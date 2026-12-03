@@ -279,7 +279,10 @@ void WindowHost::Impl::live_resize_frame_body() {
         swapchain != nullptr && swapchain->supports_oversized_present()
             ? size_now.physical_width <= have.width && size_now.physical_height <= have.height
             : have.width == size_now.physical_width && have.height == size_now.physical_height;
-    if (!extent_matches && !live_budget_.take(now)) {
+    // The budget exists because each Vulkan resize retires a swapchain that DWM frees lazily. D3D12
+    // resizes the one swapchain in place (ResizeBuffers), so nothing piles up and nothing throttles.
+    const bool resizes_in_place = device != nullptr && device->backend() == rhi::Backend::D3D12;
+    if (!extent_matches && !resizes_in_place && !live_budget_.take(now)) {
         live_retry_ = true;
         return;
     }
