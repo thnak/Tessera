@@ -1,0 +1,228 @@
+# ADR-085: Typed style values and property ids, parsed at prepare time and in generated code
+
+- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
+  here is implemented; the owner decides after the numbers are in.
+- Date: 2026-12-02
+- Amends: [ADR-048](ADR-048-precompiled-embedded-stylesheets.md) (the prepared stylesheet and its
+  blob carry typed declarations, not only text), [ADR-016](ADR-016-stylesheet-engine.md) (computed
+  values are typed).
+- Related: [ADR-089](ADR-089-structure-journal.md) (the structural cost this does not address),
+  [ADR-086](ADR-086-symbols-not-strings.md) (identifiers as symbols; this ADR's property ids are the
+  style half of it), issues #711, #735 slices E and F, #731, #732, #701,
+  [compiled-stylesheet-v1.md](../docs/specs/compiled-stylesheet-v1.md),
+  [stylesheet-v1.md](../docs/specs/stylesheet-v1.md), PR #1281 (`samples/guibench`).
+- Terms: a **declaration** is one `property: value` pair. The **prepared stylesheet** is the
+  media-independent form `prepare` produces and the blob serializes. A **hole** is a part of a value
+  that is only known at computed-value time: `var()`, a relative unit, `calc()`, `currentcolor`,
+  `env()`. A **typed value** is a value parsed into a small tagged record instead of text.
+
+## Context
+
+### How a value travels today
+
+```text
+CSS text --prepare--> Declaration{property: string, value: string} --serialize--> blob (strings)
+blob --load--> PreparedStyleSheet --resolve--> CascadeDeclaration{string, string}
+   --cascade--> ComputedStyle delta: vector<pair<string, string>>  --> paint, layout, a11y parse it again
+```
+
+- `prepare` already parses every value to validate it (`validate_property_value`,
+  `property_value_validation.cpp`) and then **discards the result**. The blob and everything after it
+  carry the original text.
+- Consumers parse at the point of use. Outside `color.cpp` and `parser.cpp`, `parse_length` has 50
+  call sites, `parse_number` 48, `parse_color` 18, `parse_time` 7 and `parse_gradient` 7. Paint reads a
+  colour as text, then `parse_color` allocates `lower(trim(text))` and looks it up in an
+  `unordered_map<string, ...>` of named colours (`src/ui/paint/paint_properties.cpp`,
+  `src/ui/style/color.cpp`).
+- A style entry is a `pair<string, string>`: 64 bytes on MSVC x64 (80 in Debug), usually spanning two cache lines in a vector, found by
+  name. #735 slices E and F stored the delta over a shared defaults table and interned property ids
+  inside `StyleDefaults`, but the hot callers still pass names (`raw(style, "opacity")`), so a read is
+  a hash of the name plus a `memcmp`, or a binary search with `memcmp`.
+- Codegen emits `set_inline_style` calls whose name and value are string literals
+  (`src/compiler/codegen/src/emit_node_attributes.cpp`), so what is known when the code is
+  generated is parsed again at every restyle.
+
+### What the profile says
+
+[ADR-089](ADR-089-structure-journal.md) records the flat WPR profile of `samples/guibench` at 3,000
+rows (MSVC, release, PDB build, all probes together). The string-shaped entries in it:
+
+| Entry (self time, % of `guibench.exe`) | Share |
+|---|---|
+| `StyleDefaults::find` | 4.9 |
+| `ComputedStyle::find` | 4.3 |
+| `memcmp` | 3.4 |
+| `ComputedStyle::Properties::const_iterator::advance` | 2.5 |
+| `style::lower_bound_in` | 1.3 |
+| `ComputedStyle::find_normalized` | 1.2 |
+| `MatchedStyleMemo::find` | 1.0 |
+| `isspace` and `detail::trim` | 1.5 |
+| string-keyed `_Hash` (`unordered_map<string, ...>`) | 0.5 |
+| **Sum** | **about 20** |
+
+That sum is an upper bound on what string handling costs here, not on what this ADR removes: ids
+remove the lookups, typed values remove the parsing, and some of these entries have other causes. It
+is also a constant factor. The O(rows) cost of a structural change is [ADR-089](ADR-089-structure-journal.md)'s
+subject and does not move with this one.
+
+## Decision
+
+Parse a value once, where it is known, and carry the result. Three places know a value: the stylesheet
+at `prepare`, the generated code at `tessera_codegen`, and a setter at run time. They all call the
+one parser of the engine.
+
+### 1. Property ids
+
+A **`PropertyId`** (`uint16`, dense) names every registered longhand. It is generated from a single
+canonical property table that also drives the registry, the value grammar and the blob, so the sets
+cannot drift (the same idea as the registry-built `StyleDefaults`, made static). The generated header
+exposes `enum class PropertyId : std::uint16_t` and, per keyword-valued property, its own
+`enum class` of keywords (`Display`, `Position`, `Overflow`, ...) so a consumer's `switch` is
+exhaustive under `check_switch_exhaustive.py`. Ids are ordered by name and the blob records the table
+version. A custom property (`--x`) is a **symbol** of [ADR-086](ADR-086-symbols-not-strings.md), not a
+`PropertyId`.
+
+### 2. Typed values
+
+```cpp
+struct ComputedValue {               // 8 bytes
+    PropertyId   id;                 // 2
+    ValueTag     tag;                // 1: None, Keyword, Number, Integer, Length, Percent, Color,
+                                     //    Time, Angle, Symbol, Ref, Raw
+    Unit         unit;               // 1: px (the only unit after resolution), deg, s, ms, ...
+    std::uint32_t payload;           // 4: f32 bits, enum value, RGBA8, symbol, or an index
+};
+```
+
+- A delta is a vector of `ComputedValue` sorted by id: 8 bytes per entry (eight per cache line)
+  where it is 64 today, found by an integer search or, for the hot ids, an id-indexed read of the
+  shared defaults.
+- **Ref** points into an immutable typed-aggregate table shared by the sheet (gradients, shadows,
+  background layers, transforms, grid templates, filters). The parsers for these already return
+  structs (`background_layers.cpp`, `gradient.hpp`, `transform.hpp`, `filter_value.hpp`); this
+  moves the call from use to `prepare` and keeps the struct. **Raw** is the fallback for a value the
+  typed form cannot hold yet; the property then keeps working on text, one property per slice.
+- **Colour.** Literal `#rgb`, `rgb()` and named colours that are exactly representable as RGBA8 are
+  stored inline. A colour that is not (`oklch()`, `color-mix()`, wide gamut, an alpha that does not
+  round-trip) is a **Ref** to a float RGBA entry, so no pixel changes. This is a gate item, not a
+  detail: goldens must stay byte-identical.
+
+### 3. Prepare produces typed declarations with holes
+
+`Declaration` gains a parsed value. A value without holes is final at `prepare`. A value with a hole
+keeps a small structure: the `var()` name (a symbol), its fallback (itself a parsed value), the unit
+to resolve (`em`, `rem`, `vw`, `%`), or a `calc()` tree. The cascade substitutes and resolves the
+holes, as it already does for text, and writes a `ComputedValue`. Percent lengths stay typed
+`Percent` for Yoga, which takes them natively.
+
+The blob (`kStylesheetBlobFormatVersion` 2 to 3, `kStylesheetEngineSchemaVersion` 4 to 5) stores the
+typed form and the aggregate table. It stores value text only for `Raw`. The loader rejects older
+blobs; `regenerate_assets` rewrites the committed ones. `value_to_text` prints a typed value back for
+the designer's `style.info`, the same way the resolve step already prints a selector back
+(`selector_text.cpp`), so provenance does not need the text in the artifact.
+
+### 4. Generated code emits typed setters
+
+For an inline style literal, codegen resolves the property and value at generation time and emits a
+typed call: `set_inline(PropertyId::Width, ComputedValue::px(12.0f))`. A dynamic value goes through
+`set_inline(PropertyId, std::string_view)`, which parses **at the call** and stores the typed result,
+never at the next paint. The compiler already rejects a style it cannot lower
+(`TESSERA_CODEGEN_UNSUPPORTED`), so an unknown property or invalid literal becomes a generation-time
+error with a source location instead of a dropped declaration at run time.
+
+### 5. Theme tokens
+
+A theme token's text is parsed to a typed value when the theme is applied or switched (once per
+switch, not once per node per frame), and `var(--token)` resolves to it.
+
+### 6. Consumers read typed values
+
+```cpp
+float opacity = style.number(PropertyId::Opacity);          // no parse, no string
+rhi::Color fill = style.color(PropertyId::BackgroundColor);  // currentcolor resolved by the cascade
+Display d = style.keyword<Display>(PropertyId::Display);
+```
+
+`raw(style, "opacity")` and the `parse_*` call sites in paint, layout, text and a11y are replaced as
+each property migrates. After a property's slice lands, `parse_*` of that kind is called only from
+`prepare`, the setters and the loaders.
+
+### 7. What stays a string
+
+Keyword values that are open-ended names (`font-family`, `animation-name`, `content`, a custom
+property's raw token stream) are **symbols** (interned names, ADR-086) or `Raw`. User-visible text is
+not a style value.
+
+## Alternatives considered
+
+1. **A constexpr CSS parser in C++.** CSS is an external file and the generator already runs the
+   engine's parser over it. A second constexpr parser would have to match the first byte for byte
+   (two sources of truth), and the compile-time allocation rules mean its result cannot be the engine's
+   own structures. The generated blob is already the compile-time artifact. Rejected.
+2. **Cache the parse of each interned string.** A `string pointer -> parsed value` cache beside the
+   style removes the repeated `parse_*` calls with no format change. It keeps text in the blob and in
+   the delta, keeps the name lookups, and is a cache that the typed form later deletes. Acceptable as a
+   stepping stone for one property if the blob change is delayed; not the end state.
+3. **Typed only for the hot properties, strings elsewhere.** This is the migration path (`Raw`), not
+   an end state: a half-typed delta needs both representations forever.
+4. **Resolve everything at prepare.** Impossible for `var()` (themes switch at run time),
+   `currentcolor`, `inherit`, container and viewport units. Holes are the honest model.
+
+## Consequences
+
+- The cost of a style value is paid where it is authored, once. The steady frame does no
+  `lower`/`trim`/`isspace` and no hash of a property name.
+- A style delta is about an eighth the size, so the memory and cache effects #735 measured (the
+  per-node style past L2) shrink further, and `StyleInterner` shares smaller blocks.
+- The blob format changes and every committed blob golden is regenerated; `format_version` and
+  `engine_schema` bump, so a blob written by an older engine is refused with a typed code.
+- Every property migrates in its own slice with its own tests; until then it is `Raw`, so the system
+  is always working.
+- A typed value must round-trip: `parse(text) -> value -> value_to_text -> parse` is a fixed point,
+  tested per type.
+- Designer and Studio keep working from `value_to_text`. A difference from authored spelling
+  (`#ff0000` printed as `#f00`) is accepted; provenance already is "text only" for selectors.
+
+## Measurement gate
+
+Accept only when all of these hold. Repeat on Linux GCC (the #735 numbers are Linux) before the ADR is
+accepted.
+
+1. **No parse in the steady frame.** A counter on `parse_color`, `parse_length`, `parse_number` and
+   `parse_time`, compiled into the test builds, reads 0 for the migrated properties over a
+   `frame_alloc_probe` steady frame and over the `samples/guibench` repaint probes.
+2. **Profile.** In the same WPR/`perf` profile of `samples/guibench` at 3,000 rows, the entries in the
+   table above fall from about 20% of self time to under 5%. Absolute frame time is reported with it,
+   not claimed.
+3. **Pixels.** All lavapipe goldens are byte-identical, including the colour-function and wide-gamut
+   cases, and the notes sample's.
+4. **Blob.** `load(serialize(prepare(x))) == prepare(x)` for every committed stylesheet and a
+   generated corpus, with typed values; a typed round-trip test per type.
+5. **Memory.** `check_memory_budget.py` records the per-node style delta before and after; the
+   allocation count of a restyle does not rise (`check_alloc_budget.py`).
+6. **Generation errors.** An invalid inline literal fails `tessera_codegen` with the source location.
+
+## Migration slices
+
+| # | Slice | Depends on | Risk |
+|---|---|---|---|
+| 0 | Counters on `parse_*`, and the guibench profile as the baseline | none | low |
+| 1 | Canonical property table, `PropertyId`, generated header, registry driven from it | 0 | medium |
+| 2 | `ComputedValue`, typed delta behind `ComputedStyle`'s existing API (`find` keeps working over `Raw`) | 1 | high |
+| 3 | Scalar types parsed at `prepare`: colour, length, number, time, keyword; blob v3 | 2 | high |
+| 4 | Consumers migrate by property family (paint colours, box lengths, text, opacity, layout keywords) | 3 | medium |
+| 5 | Aggregates (background layers, gradients, shadows, transforms, filters) as `Ref` | 3 | medium |
+| 6 | Codegen typed inline setters; theme tokens typed | 3 | medium |
+| 7 | Delete `StyleDefaults` string tables and the text paths of migrated properties | 4, 5 | low |
+
+## Open questions for the owner
+
+- **Colour storage.** Inline RGBA8 when exact and a table reference otherwise, or always a float
+  quadruple in the table? The first is smaller; the second has one path.
+- **Keyword enums.** Generated per property, or one shared keyword space with a per-property mask?
+  Per property gives exhaustive `switch`; shared gives a smaller generated header.
+- **Raw lifetime.** Is a `Raw` fallback allowed to ship in V1 for rare properties, or must every
+  registered longhand be typed before the gate passes?
+- **Order.** Land this before, with or after [ADR-089](ADR-089-structure-journal.md)? They are
+  independent; this one is the smaller change and lowers the cost of every whole walk the other one
+  still needs as a fallback.

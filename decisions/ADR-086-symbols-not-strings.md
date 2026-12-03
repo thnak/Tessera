@@ -1,0 +1,220 @@
+# ADR-086: Identifiers are symbols, not strings, in the production runtime
+
+- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
+  here is implemented; the owner decides after the numbers are in.
+- Date: 2026-12-02
+- Amends: [ADR-024](ADR-024-native-first-boundaries.md) (no production bridges: the production
+  runtime also carries no name lookups it does not need), [ADR-040](ADR-040-generated-base-and-developer-class.md)
+  (the generated base passes symbols, not names, to the scene).
+- Related: [ADR-085](ADR-085-typed-style-values.md) (typed style values and property ids; the value
+  half of this ADR), [ADR-089](ADR-089-structure-journal.md), issues #735, #733 (per-frame
+  re-parse), #701, [compiled-stylesheet-v1.md](../docs/specs/compiled-stylesheet-v1.md),
+  [scene-graph.md](../docs/design/scene-graph.md), [memory-model-v1.md](../docs/specs/memory-model-v1.md).
+- Terms: a **symbol** is a small integer (`uint32`) that names an interned string. An **identifier**
+  is a name the framework or the author chose: an element tag, an `id`, a class, a part, a component
+  name, an `aria-*` attribute name, a property name, an event name, a custom property, an
+  animation or keyframes name. **User text** is content a person reads or supplies: labels, messages,
+  URLs, file paths, catalog strings, data from a service. The **boundary** is where a name enters the
+  runtime: a stylesheet load, a generated call, a setter, a theme or catalog load.
+
+## Context
+
+Identifiers reach the per-frame passes as strings and are compared as strings.
+
+| Where | What is a string today | Evidence |
+|---|---|---|
+| selector matching | `CompoundSelector{std::string tag; std::string id; std::vector<std::string> classes; ...}` compared with `!=` and `std::find` per node per rule | `include/tessera/ui/style/selector.hpp`, `src/ui/style/selector_match.cpp` (`matches_compound`, `has_class`); `SelectorIndex::match` 1.6% of self time |
+| node metadata | `element_tag`, `element_id`, `class_name`, `part`, `component`, role and automation id as `string_view`; classes split to a three-slot `InlineList<string_view>` | `include/tessera/ui/scene/node_metadata.hpp`; `NodeMetadata::element_tag` 0.6% |
+| aria | a bounded table of `{name, value}` views; `aria_hidden(node)` scans names, trims a value and parses it for every node on every a11y rebuild | `src/ui/accessibility/a11y_tree.cpp`; `aria_hidden` 1.3% |
+| style | property and custom-property names (see [ADR-085](ADR-085-typed-style-values.md)) | about 20% of self time with the values |
+| registries | `unordered_map<string, ...>` for named colours, and the registry's handler map | 0.5% in the profile; `color.cpp` |
+| generated code | `set_element_tag("div")`, `set_class_name("card primary")`, `set_aria("aria-label", ...)`, `set_inline_style("width", "12px")` | `src/compiler/codegen/src/emit_node_attributes.cpp` |
+
+The numbers are from the flat WPR profile of `samples/guibench` at 3,000 rows described in
+[ADR-089](ADR-089-structure-journal.md): flat, no call graph, so the shares say where time sits, not
+which caller owns it.
+
+Two facts make this tractable:
+
+- **The world is closed.** There is no JS or React runtime in production (CLAUDE.md, ADR-024). Every
+  tag, class, id, part, component, `aria-*` name, property and event name written in TSX or CSS is
+  known when `tessera_codegen` runs. Only names built from run-time data (a class chosen by a service
+  value) are open.
+- **Most of these are already enums where it mattered.** `EventType` is an enum; roles and states have
+  enums in the a11y layer; the node's dirty and input-policy flags are bits. What is left is the
+  open-ended vocabulary: tags, ids, classes, parts, custom properties, and the attribute names.
+
+The recurring failure is the same one each time: a name is parsed or compared inside a pass that runs
+for every node, because the boundary was not where the parse happens. #733 fixed per-frame CSS
+re-parse once by hand; this ADR makes it a rule with a gate.
+
+## Decision
+
+At the boundary a name becomes a symbol or an enum, and nothing after the boundary compares,
+hashes, parses or allocates a string for an identifier.
+
+### 1. The symbol table
+
+```cpp
+enum class Symbol : std::uint32_t { None = 0 };
+
+class SymbolTable {
+public:
+    [[nodiscard]] Symbol intern(std::string_view name);           // boundary only
+    [[nodiscard]] Symbol find(std::string_view name) const;       // None when absent
+    [[nodiscard]] std::string_view name(Symbol) const;            // empty when names are stripped
+};
+```
+
+- **Built-in vocabulary** (HTML tags, `aria-*` names, event names, pseudo-class names, the keyword
+  spellings the cascade must accept) are compile-time constants generated from one canonical list,
+  `sym::div`, `sym::aria_hidden`. Their ids are fixed by the list and the list's version is part of
+  the blob's engine schema.
+- **Application vocabulary** (classes, ids, parts, component names, custom properties, keyframes and
+  animation names) is assigned by the generator: it sees every TSX file and stylesheet of the closed
+  project, sorts the names and emits a `symbols` table with constants (`gen::sym::card`). The embedded
+  blobs carry a symbol section and are written against it, so a selector's class is an integer in the
+  blob. A blob built against a different table is remapped once at load, in O(table).
+- **Open names** (built from data at run time) are interned by the setter, on the UI thread, once per
+  distinct string. The table is append-only. An async task that wants to set a class hands the string
+  to the UI thread; it never interns from another thread.
+- A property's id is the dense `PropertyId` of [ADR-085](ADR-085-typed-style-values.md), because it
+  indexes arrays; it is derived from the same built-in list.
+
+### 2. Metadata stores symbols
+
+`NodeMetadata` stores `Symbol` for tag, id, component, part names and a small sorted array of class
+symbols. `set_class_name(string_view)` splits and interns once. Generated code passes constants:
+
+```cpp
+node->set_tag(sym::div);
+node->set_classes({gen::sym::card, gen::sym::primary});  // a constexpr array
+```
+
+Element kind and role are enums. The `kMaxMetadataBytes` caps stay for the strings that remain (labels),
+and the node-size budget (`kNodeSizeBudget`) is re-measured: a symbol is 4 bytes where a view is 16.
+
+### 3. Selectors match integers
+
+`CompoundSelector` holds a tag symbol, an id symbol, class symbols and pseudo-class enums. A match is
+integer compares over sorted small arrays. The engine may add the standard descendant-combinator
+prefilter (a per-node and per-ancestor Bloom filter of class and id symbols) as a slice of its own
+when the profile shows `SelectorIndex::match` still matters; it is not part of the decision.
+
+### 4. Aria is typed where it is a flag or an enum
+
+The known keys are an `AriaKey` enum. Boolean and enumerated states (`aria-hidden`,
+`aria-expanded`, `aria-modal`, `aria-live`, `role`) are parsed when set and stored as bits or
+enums on the node next to the existing input-policy bits, so a pass reads a bit. Free text
+(`aria-label`, `aria-description`, `aria-href`) stays a view and is read, never parsed, in a frame
+pass. This also removes the `is_true(trim(...))` per node in `aria_hidden`.
+
+### 5. What stays a string
+
+User text and everything the author did not choose as a name: labels, messages, catalog entries,
+URLs, paths, service data, an `aria-label`'s content, an automation id (a test-facing contract; it is
+compared by test code, not by a pass). These are never parsed or compared in a per-frame pass. If one
+needs a lookup, the lookup is a hash built at load.
+
+### 6. Production builds do not carry the names
+
+A CMake option `TESSERA_RETAIN_NAMES` (ON in dev, design-time and Studio builds and in tests; OFF in a
+production release):
+
+- ON: the symbol table keeps its strings, `Symbol::name()` works, diagnostics read as they do today,
+  and the blob keeps whatever the designer needs.
+- OFF: the table keeps no name text. A symbol prints as `sym#1234`. The generator writes
+  `symbols.map` next to the build so `tessera symbols` can turn an id in a crash dump or log back
+  into a name. Selector text, class names and property names are not in the shipped binary.
+
+The saving is secondary (it shrinks the binary and removes strings from the shipped artifact); the
+reason for it is that code which cannot read a name cannot be tempted to compare one. A test lane
+builds with the option OFF so a name read on a production path fails there.
+
+### 7. Enforcement
+
+A rule with no check is a convention that erodes (the #733 history). Three checks:
+
+1. **A string-op counter in test builds.** `frame_alloc_probe` gains rows counting `intern`, `parse_*`
+   and identifier-string constructions in the steady frame. The budget is 0 and ratchets in the way
+   `tests/golden/perf/alloc_budget.json` does (`check_alloc_budget.py`): a row above budget fails, a
+   row below warns.
+2. **A source gate, `scripts/check_hot_path_strings.py`.** Over `src/ui/{paint,layout,frame,accessibility,scene}`
+   it forbids the `parse_*` family, `std::string` construction from a view, and `==`/`find` against a string
+   literal. An allowlist records what is not migrated yet and may only shrink, like the other ratchets
+   in `scripts/gates.py`.
+3. **The names-stripped lane** of section 6.
+
+## Alternatives considered
+
+1. **Intern to a canonical pointer and compare pointers.** Simpler: no ids and no generator tables.
+   It keeps the characters resident, gives no dense index for arrays or sorted sets, cannot strip
+   names from a production build, and a pointer is 8 bytes. Ids also make the blob smaller and the
+   remap well defined. Rejected unless the generator table proves too costly to maintain.
+2. **Keep strings and precompute a hash.** Cheaper than today and still a string to hold, compare on
+   collision, and allocate when built. It does not give the "cannot read a name" property.
+3. **A perfect hash for the built-in vocabulary only.** Fine for built-ins and subsumed by generated
+   constants; it does nothing for classes and ids, which are the open vocabulary.
+4. **Do nothing and fix call sites as the profile finds them.** What has happened so far; the same
+   class of problem has been fixed in #711, #733 and #735 and is back.
+
+## Consequences
+
+- A name costs one intern at the boundary and 4 bytes after. Selector matching, class tests and
+  `aria` flag reads become integer operations.
+- The generator gains a symbol pass and an output (`symbols`, `symbols.map`). Blobs carry a symbol
+  section (a blob format bump, together with [ADR-085](ADR-085-typed-style-values.md)'s).
+- The symbol table is process-wide and append-only, UI-thread-interned. Hot reload and Studio re-load
+  a blob and remap; live reload of a stylesheet never reuses an id for a different name within a
+  session.
+- A bug that used to print a name now prints `sym#N` in a stripped build; `tessera symbols` and the
+  retained-names builds cover support and development.
+- The node record shrinks (4-byte symbols for 16-byte views); the exact figure is measured, not
+  assumed.
+- Open names (a class from data) still cost an intern per distinct string, on the UI thread. That
+  is the price of the open vocabulary and is not hidden.
+
+## Measurement gate
+
+Accept only when all of these hold; repeat on Linux GCC before the ADR is accepted.
+
+1. **Steady frame.** The `intern`, `parse_*` and identifier-string rows of `frame_alloc_probe` are 0
+   over the steady frame, the `samples/guibench` probes and the notes sample.
+2. **Profile.** `SelectorIndex::match`, `aria_hidden`, `NodeMetadata::element_tag` and the string-keyed
+   hash fall out of the top of the WPR/`perf` profile at 3,000 rows; absolute frame time is reported,
+   not claimed.
+3. **Correctness.** A selector-matching equivalence test (symbols against the old string matcher) over
+   a generated corpus of selectors and trees, including `::part()`, attribute selectors and aliased
+   tags. A remap test for a blob built against another table.
+4. **Names stripped.** The production release builds and passes its test lane with
+   `TESSERA_RETAIN_NAMES=OFF`, and the shipped binary contains none of the class or property names of
+   the sample (checked with `strings`).
+5. **Memory.** `check_memory_budget.py` records the node size and the symbol table size; the node does
+   not grow.
+6. **Gate.** `check_hot_path_strings.py` passes with an allowlist, and the allowlist has no entry in
+   `paint`, `layout`, `frame` after the slices land.
+
+## Migration slices
+
+| # | Slice | Depends on | Risk |
+|---|---|---|---|
+| 0 | String-op counters in `frame_alloc_probe`; `check_hot_path_strings.py` with today's violations allowlisted | none | low |
+| 1 | `SymbolTable`, built-in vocabulary list and generated constants, `TESSERA_RETAIN_NAMES` | 0 | medium |
+| 2 | Generator symbol pass; blob symbol section and remap (format bump shared with ADR-085) | 1 | high |
+| 3 | Selectors and `StyleNode` on symbols; equivalence test | 2 | high |
+| 4 | `NodeMetadata` on symbols and enums; generated setters emit constants | 2 | high |
+| 5 | Aria keys and flag bits | 1 | medium |
+| 6 | Names-stripped release lane; `tessera symbols` | 4 | medium |
+| 7 | Shrink the allowlist to empty for `paint`, `layout`, `frame` | 3, 4, 5 | low |
+
+## Open questions for the owner
+
+- **Generator table.** App-wide static ids assigned by the generator (fast, needs the symbol pass), or
+  runtime interning of every class at startup (no generator change, a startup cost per name)?
+- **Automation ids.** Stay strings (tests compare them) or become symbols with names retained in test
+  builds only?
+- **Names in production.** Is stripping names an accepted goal or only a side effect? It decides
+  whether the names-stripped lane is required or optional.
+- **Bloom filters.** In scope here, or a follow-up once matching is integers?
+- **Threading.** Is "intern on the UI thread only" enough, or does a background task (a parser, a
+  service) need to intern?
