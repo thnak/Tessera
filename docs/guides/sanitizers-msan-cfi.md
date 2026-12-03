@@ -30,3 +30,14 @@ cmake --preset msan && cmake --build --preset msan && ctest --preset msan
 `cmake --preset cfi` builds with `-fsanitize=cfi`, ThinLTO, `-fvisibility=hidden` and lld. `-fno-sanitize-trap=cfi` makes a
 violation print through the UBSan runtime instead of trapping, so the failing call site is named. `cfi` cannot be combined with
 `address`, `thread` or `memory`.
+
+What is checked and what is not, all learned from the first run (every exclusion was a false positive, none a Tessera bug):
+
+- `cfi-icall` is off. Vulkan entry points come from `dlsym` through volk and are called through pointers whose declared type
+  CFI cannot match, so every Vulkan call reported. Virtual calls, non-virtual calls and the two cast checks stay on.
+- `cmake/cfi_ignorelist.txt` skips libstdc++'s headers (`make_shared` and allocators construct objects in raw storage, and CFI
+  checks the object before its vptr is set).
+- `src/vma_impl.cpp` is built with `-fno-sanitize=cfi -fsplit-lto-unit`: the Vulkan Memory Allocator does the same placement
+  construction. The flag is needed because CFI requires every translation unit in the link to be split-LTO.
+
+Result on 2026-12-03 (main plus the id-slot fix): 1109 of 1109 tests pass with no violation in Tessera's code.

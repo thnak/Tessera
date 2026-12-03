@@ -232,7 +232,12 @@ if (MSVC)
     set_source_files_properties(
         ${PROJECT_SOURCE_DIR}/third_party/volk/volk.c PROPERTIES COMPILE_OPTIONS "/W0")
 else()
-    set_source_files_properties(src/vma_impl.cpp PROPERTIES COMPILE_OPTIONS "-w")
+    # VMA placement-constructs its objects before their vptr is set, which CFI's call checks flag.
+    set(TESSERA_VMA_OPTIONS "-w")
+    if (TESSERA_SANITIZER_HAS_CFI GREATER -1)
+        list(APPEND TESSERA_VMA_OPTIONS -fno-sanitize=cfi -fsplit-lto-unit)
+    endif()
+    set_source_files_properties(src/vma_impl.cpp PROPERTIES COMPILE_OPTIONS "${TESSERA_VMA_OPTIONS}")
     set_source_files_properties(
         ${PROJECT_SOURCE_DIR}/third_party/volk/volk.c PROPERTIES COMPILE_OPTIONS "-w")
 endif()

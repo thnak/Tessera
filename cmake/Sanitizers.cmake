@@ -105,8 +105,12 @@ if (TESSERA_SANITIZER_LIST)
     if (TESSERA_SANITIZER_HAS_CFI GREATER -1)
         # Control-flow integrity needs whole-program visibility: LTO, hidden symbols and lld. A
         # violation reports through the UBSan runtime instead of trapping, so the lane names it.
+        # cfi-icall is off: the Vulkan entry points are loaded with dlsym and called through
+        # pointers whose declared type CFI cannot match, so every Vulkan call would be a false
+        # positive. The virtual-call, non-virtual-call and cast checks are the ones that find bugs.
         list(APPEND TESSERA_SANITIZER_COMPILE_OPTIONS -flto=thin -fvisibility=hidden
-             -fno-sanitize-trap=cfi -fno-sanitize-recover=all)
+             -fno-sanitize-trap=cfi -fno-sanitize-recover=all -fno-sanitize=cfi-icall
+             "-fsanitize-ignorelist=${CMAKE_CURRENT_LIST_DIR}/cfi_ignorelist.txt")
         # The diagnostic handler lives in the UBSan runtime, which clang only links when asked to.
         list(APPEND TESSERA_SANITIZER_LINK_OPTIONS -fsanitize=undefined -flto=thin -fuse-ld=lld)
     endif()

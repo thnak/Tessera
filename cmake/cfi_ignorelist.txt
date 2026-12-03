@@ -1,0 +1,14 @@
+# Clang CFI ignorelist for the `cfi` preset (docs/guides/sanitizers-msan-cfi.md).
+#
+# libstdc++ constructs objects through placement new in raw storage (make_shared, allocators,
+# std::function) and CFI's virtual and non-virtual call checks fire on the object before its vptr is
+# set. That is the standard library's business, not Tessera's, so its headers are not checked.
+# Third-party code (the Vulkan Memory Allocator does the same placement construction) is not ours to fix.
+# Tessera's own code, including every virtual call it makes on its own types, still is.
+src:*third_party*
+type:Vma*
+fun:*Vma*
+src:*/include/c++/*
+src:*/bits/*
+type:std::*
+type:__gnu_cxx::*
