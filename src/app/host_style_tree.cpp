@@ -8,6 +8,8 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
+#include <utility>
+
 namespace tessera::app {
 
 namespace {
@@ -38,6 +40,7 @@ void AppHost::Impl::rebuild_style_tree() {
 }
 
 bool AppHost::Impl::prepare_style_tree() {
+    const bool root_restyle = std::exchange(root_restyle_pending_, false);
     const bool populated = style_tree_populated && tree != nullptr;
     // Whether the scene's shape moved since the tree was captured. The layout gates read this, not
     // the tree's epoch, because a reconcile below brings the tree's epoch up to date while the
@@ -60,6 +63,9 @@ bool AppHost::Impl::prepare_style_tree() {
     // The gate's "did this restyle move a box?" answer describes one round, so the record starts
     // empty here (issue #735, slice A).
     tree->clear_restyled();
+    if (root_restyle) {
+        tree->restyle_node(root);
+    }
     if (ui::has_flag(root.subtree_dirty(), ui::Dirty::Style)) {
         restyle_dirty_subtrees(root, *tree);
     }

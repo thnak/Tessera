@@ -83,6 +83,11 @@ bool cascades_over(const CascadeDeclaration& candidate, const CascadeDeclaration
 std::string normalize_property(std::string_view property);
 bool is_inherited_property(std::string_view property);
 
+// How many times, on this thread, a declaration took `width` or `height` from its parent with the
+// `inherit` keyword. A host that never saw one can restyle only the root when the window size
+// changes: the size is not an inherited property, so nothing below the root can read the old value.
+[[nodiscard]] std::uint64_t inherit_size_uses() noexcept;
+
 class CascadeTable {
 public:
     void add(CascadeDeclaration declaration);

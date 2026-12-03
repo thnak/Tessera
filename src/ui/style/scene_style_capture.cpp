@@ -285,10 +285,30 @@ void SceneStyleTree::restyle_subtree(const Node& node) {
     refresh(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
 }
 
-void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
+void SceneStyleTree::restyle_node(const Node& node) {
     const std::size_t slot = find_slot(&node);
     if (slot == kNoSlot) {
         return;
+    }
+    restyled_nodes_.push_back(&node);
+    const std::size_t parent = node.parent() == nullptr ? kNoSlot : find_slot(node.parent());
+    refresh_one(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
+}
+
+void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
+    Entry* entry = refresh_one(node, parent);
+    if (entry == nullptr) {
+        return;
+    }
+    for (const auto& child : node.children()) {
+        refresh(*child, &entry->view);
+    }
+}
+
+SceneStyleTree::Entry* SceneStyleTree::refresh_one(const Node& node, StyleNode* parent) {
+    const std::size_t slot = find_slot(&node);
+    if (slot == kNoSlot) {
+        return nullptr;
     }
     Entry& entry = entries_[slot];
     fill_view(entry, node, parent);
@@ -302,9 +322,7 @@ void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
     // dropped generation should not keep its shared entries alive through a restyle.
     memo_[slot] = ComputedStyle{};
     memoised_[slot] = 0;
-    for (const auto& child : node.children()) {
-        refresh(*child, &entry.view);
-    }
+    return &entry;
 }
 
 StyleNode* SceneStyleTree::mutable_view(const Node& node) {

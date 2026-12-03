@@ -260,8 +260,18 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
             }
         }
     }
+    // A node restyled alone (the root, on a window resize) rebuilds its own input and leaves its
+    // children's retained inputs alone: it joins the path, not the roots.
+    if (!reuse.force_all && tree != nullptr) {
+        for (const ui::Node* restyled : tree->restyled_nodes()) {
+            reuse.path.insert(restyled);
+            for (const ui::Node* up = restyled->parent();
+                 up != nullptr && reuse.path.insert(up).second; up = up->parent()) {
+            }
+        }
+    }
     const bool root_on_path = reuse.roots.contains(&root) || reuse.path.contains(&root);
-    if (keep_input(root, layout_input, reuse, !reuse.roots.empty())) {
+    if (keep_input(root, layout_input, reuse, !reuse.roots.empty() || !reuse.path.empty())) {
         signature.reuse(layout_input.subtree_signature);
     } else {
         static const ui::text::StubTextMeasurer stub_measurer;

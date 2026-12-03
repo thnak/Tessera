@@ -32,6 +32,9 @@ public:
     // configuration: an empty accumulation produces an empty plan, and new damage is judged by the
     // policy from scratch. This is what keeps an idle frame idle after a whole-screen change.
     void clear();
+    // Retargets the accumulator at a new extent (a window resize) and drops everything accumulated:
+    // old rectangles belong to the previous size. Callers that need a full repaint latch it after.
+    void set_target(rhi::Extent2D target);
 
     [[nodiscard]] const std::vector<rhi::Rect>& rects() const {
         return rects_;
