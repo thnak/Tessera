@@ -207,8 +207,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     reuse.roots.clear();
     reuse.path.clear();
     reuse.force_all = reuse.stale || !incremental || tree == nullptr || !sheet.subtree_local() ||
-                      tree->built_for_structure_epoch() != ui::scene_structure_epoch() ||
-                      reuse.structure_epoch != ui::scene_structure_epoch() ||
+                      style_shape_changed || reuse.structure_epoch != ui::scene_structure_epoch() ||
                       !same_safe_area(gated_metrics, gated_metrics_valid, safe_area) ||
                       tree->restyled_roots().size() > LayoutInputReuse::kMaxRoots;
     if (reuse.force_all) {
@@ -260,8 +259,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
 }
 
 bool AppHost::Impl::scoped_sync_allowed(bool incremental) const {
-    if (!incremental || tree == nullptr || !sheet.subtree_local() ||
-        tree->built_for_structure_epoch() != ui::scene_structure_epoch()) {
+    if (!incremental || tree == nullptr || !sheet.subtree_local() || style_shape_changed) {
         return false;
     }
     const ui::layout::LayoutViewport viewport{config.width, config.height, config.dpi_scale};
@@ -298,7 +296,7 @@ bool AppHost::Impl::layout_unchanged(bool incremental) {
     if (ui::has_flag(root.subtree_dirty(), ui::Dirty::Layout)) {
         return decline(LayoutGate::LayoutDirt);
     }
-    if (tree == nullptr || tree->built_for_structure_epoch() != ui::scene_structure_epoch()) {
+    if (tree == nullptr || style_shape_changed) {
         return decline(LayoutGate::ShapeChanged);
     }
     if (!sheet.subtree_local()) {

@@ -229,8 +229,13 @@ std::string run(const char* css, std::uint32_t seed, int steps) {
 
 int main() {
     int failures = 0;
+    // TESSERA_FUZZ_SEEDS raises the seed count for a longer soak; the registered test stays short.
+    const char* seeds_text = std::getenv("TESSERA_FUZZ_SEEDS");
+    const std::uint32_t seeds =
+        seeds_text != nullptr ? static_cast<std::uint32_t>(std::strtoul(seeds_text, nullptr, 0))
+                              : 24U;
     for (const char* css : {kLocalCss, kSiblingCss}) {
-        for (std::uint32_t seed = 1; seed <= 24; ++seed) {
+        for (std::uint32_t seed = 1; seed <= seeds; ++seed) {
             const std::string problem = run(css, seed, 60);
             if (!problem.empty()) {
                 std::cerr << "structure_fuzz [" << (css == kLocalCss ? "local" : "sibling")

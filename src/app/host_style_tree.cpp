@@ -38,11 +38,23 @@ void AppHost::Impl::rebuild_style_tree() {
 }
 
 bool AppHost::Impl::prepare_style_tree() {
-    const bool reusable = style_tree_populated && tree != nullptr &&
-                          tree->built_for_structure_epoch() == ui::scene_structure_epoch() &&
-                          sheet.subtree_local();
+    const bool populated = style_tree_populated && tree != nullptr;
+    // Whether the scene's shape moved since the tree was captured. The layout gates read this, not
+    // the tree's epoch, because a reconcile below brings the tree's epoch up to date while the
+    // layout input, the retained layout and the bridges are still behind.
+    style_shape_changed =
+        !populated || tree->built_for_structure_epoch() != ui::scene_structure_epoch();
+    bool reusable = populated && sheet.subtree_local();
+    if (reusable && style_shape_changed) {
+        // A child-list change in a sheet whose rules stay inside a subtree only adds or retires
+        // nodes; the rest of the tree keeps its slots and styles. `@container` rules keep node
+        // pointers in the settle loop's tracker, which only a rebuild re-registers.
+        reusable = !sheet.has_container_queries() &&
+                   ui::has_flag(root.subtree_dirty(), ui::Dirty::Children) && tree->reconcile(root);
+    }
     if (!reusable) {
         rebuild_style_tree();
+        style_shape_changed = true;
         return false;
     }
     // The gate's "did this restyle move a box?" answer describes one round, so the record starts

@@ -98,33 +98,175 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
 
 void SceneStyleTree::build(const Node& node, StyleNode* parent) {
     build_node(node, parent, kNoSlot);
-    // The memo is a dense array parallel to `entries_` (issue #735, slice G), and `resolve` hands
-    // out references into it. Sizing it here, once, is what keeps those references valid for the
-    // tree's lifetime: a `std::vector` that grew later would move every element it already holds.
-    // `build_node` has just filled `entries_`, so this is the one moment the node count is known.
-    // Nothing resolves during the build, so growing the arrays while it ran would have been safe
-    // too - but reserving once is what makes the "reference stays valid" contract provable.
-    memo_.resize(entries_.size());
-    memoised_.assign(entries_.size(), std::uint8_t{0});
 }
 
-void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t parent_slot) {
+std::size_t SceneStyleTree::add_slot(const Node& node, StyleNode* parent, std::size_t parent_slot) {
     entries_.emplace_back();
     Entry& stored = entries_.back();
     const std::size_t slot = entries_.size() - 1;
     slot_nodes_.push_back(&node);
     parent_slot_.push_back(parent_slot);
-    fill_view(stored, node, parent);
-    for (const auto& child : node.children()) {
-        build_node(*child, &stored.view, slot);
+    slot_serial_.push_back(node.serial());
+    live_.push_back(1);
+    child_slots_.emplace_back();
+    mark_.push_back(0);
+    // The memo is a dense array parallel to `entries_` (issue #735, slice G), and `resolve` hands
+    // out references into it, so it must never move an element: a `StableVector` appends without
+    // doing so, which is also what lets `reconcile` add slots to a tree that has already resolved.
+    memo_.emplace_back();
+    memoised_.push_back(0);
+    if (index_built_) {
+        index_[&node] = slot;
     }
+    fill_view(stored, node, parent);
+    return slot;
+}
+
+void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t parent_slot) {
+    const std::size_t slot = add_slot(node, parent, parent_slot);
+    StyleNode* view = &entries_[slot].view;
+    if (parent != nullptr) {
+        parent->children.push_back(view);
+    }
+    if (parent_slot != kNoSlot) {
+        child_slots_[parent_slot].push_back(static_cast<std::uint32_t>(slot));
+    }
+    view->children.reserve(node.children().size());
+    child_slots_[slot].reserve(node.children().size());
+    for (const auto& child : node.children()) {
+        build_node(*child, view, slot);
+    }
+}
+
+std::size_t SceneStyleTree::append_subtree(const Node& node, StyleNode* parent,
+                                           std::size_t parent_slot) {
+    const std::size_t slot = add_slot(node, parent, parent_slot);
+    StyleNode* view = &entries_[slot].view;
+    view->children.reserve(node.children().size());
+    child_slots_[slot].reserve(node.children().size());
+    for (const auto& child : node.children()) {
+        const std::size_t child_slot = append_subtree(*child, view, slot);
+        view->children.push_back(&entries_[child_slot].view);
+        child_slots_[slot].push_back(static_cast<std::uint32_t>(child_slot));
+    }
+    return slot;
+}
+
+void SceneStyleTree::drop_style(std::size_t slot) {
+    memo_[slot] = ComputedStyle{};
+    memoised_[slot] = 0;
+}
+
+void SceneStyleTree::retire_subtree(std::size_t slot) {
+    std::vector<std::size_t> pending{slot};
+    while (!pending.empty()) {
+        const std::size_t current = pending.back();
+        pending.pop_back();
+        if (live_[current] == 0) {
+            continue;
+        }
+        live_[current] = 0;
+        ++dead_slots_;
+        if (index_built_) {
+            const auto found = index_.find(slot_nodes_[current]);
+            if (found != index_.end() && found->second == current) {
+                index_.erase(found);
+            }
+        }
+        slot_nodes_[current] = nullptr;
+        drop_style(current);
+        if (current < containers_.size()) {
+            containers_[current].clear();
+        }
+        entries_[current].view.children.clear();
+        for (const std::uint32_t child : child_slots_[current]) {
+            // A child already adopted by another parent (moved out, then its old parent removed in
+            // the same frame) is no longer this slot's to retire.
+            if (parent_slot_[child] == current) {
+                pending.push_back(child);
+            }
+        }
+        child_slots_[current].clear();
+    }
+}
+
+bool SceneStyleTree::reconcile(const Node& root) {
+    if (needs_rebuild() || !reconcile_below(root)) {
+        return false;
+    }
+    structure_epoch_ = scene_structure_epoch();
+    return true;
+}
+
+bool SceneStyleTree::reconcile_below(const Node& node) {
+    if (!has_flag(node.subtree_dirty(), Dirty::Children)) {
+        return true;
+    }
+    if (has_flag(node.dirty(), Dirty::Children) && !reconcile_parent(node)) {
+        return false;
+    }
+    for (const auto& child : node.children()) {
+        if (!reconcile_below(*child)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool SceneStyleTree::reconcile_parent(const Node& node) {
+    const std::size_t parent = find_slot(&node);
+    if (parent == kNoSlot || live_[parent] == 0 || slot_serial_[parent] != node.serial()) {
+        return false;
+    }
+    StyleNode* parent_view = &entries_[parent].view;
+    // Take the old list: retiring and appending below both touch the slot tables.
+    const std::vector<std::uint32_t> before = child_slots_[parent];
+    const std::uint32_t generation = ++mark_generation_;
+    std::vector<std::uint32_t> after;
+    after.reserve(node.children().size());
+    for (const auto& child : node.children()) {
+        std::size_t slot = find_slot(child.get());
+        if (slot != kNoSlot) {
+            if (live_[slot] != 0 && slot_serial_[slot] == child->serial()) {
+                if (parent_slot_[slot] != parent) {
+                    // Moved here from another parent: its views point at the old parent, and the
+                    // nearest component host may differ, so it re-reads like a restyled subtree.
+                    parent_slot_[slot] = parent;
+                    refresh(*child, parent_view);
+                }
+                mark_[slot] = generation;
+                after.push_back(static_cast<std::uint32_t>(slot));
+                continue;
+            }
+            // The address was reused by a different node, or the slot was retired.
+            retire_subtree(slot);
+        }
+        slot = append_subtree(*child, parent_view, parent);
+        mark_[slot] = generation;
+        after.push_back(static_cast<std::uint32_t>(slot));
+    }
+    for (const std::uint32_t old_slot : before) {
+        if (live_[old_slot] != 0 && mark_[old_slot] != generation &&
+            parent_slot_[old_slot] == parent) {
+            retire_subtree(old_slot);
+        }
+    }
+    parent_view->children.clear();
+    parent_view->children.reserve(after.size());
+    for (const std::uint32_t slot : after) {
+        parent_view->children.push_back(&entries_[slot].view);
+    }
+    child_slots_[parent] = std::move(after);
+    return true;
 }
 
 std::size_t SceneStyleTree::find_slot(const Node* node) const {
     if (!index_built_) {
         index_.reserve(slot_nodes_.size());
         for (std::size_t slot = 0; slot < slot_nodes_.size(); ++slot) {
-            index_.emplace(slot_nodes_[slot], slot);
+            if (live_[slot] != 0) {
+                index_.emplace(slot_nodes_[slot], slot);
+            }
         }
         index_built_ = true;
     }
