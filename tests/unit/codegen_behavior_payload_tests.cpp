@@ -53,9 +53,10 @@ ui::InputEvent key_down(ui::KeyCode key, ui::Modifier modifiers) {
 
 int main() {
     ui::Node root(1000);
+    // The router outlives the component: the component's hotkeys unregister from it when it dies.
+    ui::InputRouter router;
     behavior_payload::Chords component;
     component.build(root);
-    ui::InputRouter router;
     component.attach_behaviors(router);
     check(has_text(root, "none"), "the label starts at its initial value");
 

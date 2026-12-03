@@ -78,7 +78,9 @@ void fields_round_trip_and_stay_tolerant() {
     expect(PrefsStore::persist_decode("volume\t1\nvolume\t2\n").volume == 2,
            "the last occurrence of a name wins");
 
-    const auto entry = tessera::appfw::persist_unwrap(tessera::appfw::persist_wrap(3, "a\tb\n"));
+    // `persist_unwrap` returns views into its argument, so the wrapped text has to outlive them.
+    const std::string wrapped = tessera::appfw::persist_wrap(3, "a\tb\n");
+    const auto entry = tessera::appfw::persist_unwrap(wrapped);
     expect(entry && entry->version == 3 && entry->body == "a\tb\n", "the envelope round-trips");
     expect(!tessera::appfw::persist_unwrap("nope\nx"), "a foreign payload is not an entry");
     expect(!tessera::appfw::persist_unwrap("tessera-persist vx\nx"),

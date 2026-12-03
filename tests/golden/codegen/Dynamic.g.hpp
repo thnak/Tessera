@@ -494,8 +494,14 @@ namespace dynamic {
         std::vector<std::uint64_t> tessera_next_hashes(tessera_position);
         std::vector<bool> tessera_next_set(tessera_position);
         std::size_t tessera_next = 0;
-        // Id slots held by any item of the previous table; a new item takes a free one.
-        std::vector<bool> tessera_id_used(tessera_old_count + tessera_position + 1);
+        // Id slots held by any item of the previous table; a new item takes a free one. A surviving item keeps its slot when the table shrinks, so the bound follows the highest slot in use, not the item count.
+        std::size_t tessera_id_bound = tessera_old_count + tessera_position + 1;
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound) {
+            tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;
+          }
+        }
+        std::vector<bool> tessera_id_used(tessera_id_bound);
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;
         }

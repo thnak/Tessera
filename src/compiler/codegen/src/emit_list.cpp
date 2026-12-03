@@ -251,8 +251,18 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("std::vector<std::uint64_t> tessera_next_hashes(tessera_position);");
     writer.line("std::vector<bool> tessera_next_set(tessera_position);");
     writer.line("std::size_t tessera_next = 0;");
-    writer.line("// Id slots held by any item of the previous table; a new item takes a free one.");
-    writer.line("std::vector<bool> tessera_id_used(tessera_old_count + tessera_position + 1);");
+    writer.line(
+        "// Id slots held by any item of the previous table; a new item takes a free one. A "
+        "surviving item keeps its slot when the table shrinks, so the bound follows the "
+        "highest slot in use, not the item count.");
+    writer.line("std::size_t tessera_id_bound = tessera_old_count + tessera_position + 1;");
+    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                "++tessera_slot)");
+    writer.open("if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound)");
+    writer.line("tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;");
+    writer.close("");
+    writer.close("");
+    writer.line("std::vector<bool> tessera_id_used(tessera_id_bound);");
     writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
                 "++tessera_slot)");
     writer.line("tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;");

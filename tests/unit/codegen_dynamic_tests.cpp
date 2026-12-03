@@ -180,6 +180,8 @@ void test_generated_shape() {
           "the item builder is emitted");
     check(source.find("+ tessera_id_slot * kItemIdStride)") != std::string::npos,
           "item node ids are offset by the item's id slot");
+    check(source.find("std::vector<bool> tessera_id_used(tessera_id_bound);") != std::string::npos,
+          "the id table covers the highest slot a surviving item holds, not just the item count");
     check(source.find("tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;") !=
               std::string::npos,
           "a new item takes an id slot no live item holds");
