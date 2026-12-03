@@ -1,0 +1,126 @@
+{
+ "menu": {
+  "bench": {
+   "main_cpu_ms": {
+    "max": 234.009,
+    "median": 228.773,
+    "min": 213.467,
+    "n": 15
+   },
+   "median_ms": {
+    "max": 254.811,
+    "median": 248.89,
+    "min": 237.6,
+    "n": 15
+   }
+  },
+  "derived": {
+   "branch_miss_pct": 0.5823512440495641,
+   "branch_mpki": 1.1267126188778258,
+   "cache_miss_pct": 77.82036694327367,
+   "dtlb_mpki": 0.6261904961534267,
+   "ipc": 0.9769670647658196,
+   "l1d_miss_pct": 6.8508365750184925,
+   "l1d_mpki": 18.45761628538177,
+   "loads_per_instruction": 0.26942134852095706
+  },
+  "events": {
+   "L1-dcache-load-misses": {
+    "max": 151226589.0,
+    "median": 149969082.0,
+    "min": 148854583.0,
+    "n": 5
+   },
+   "L1-dcache-loads": {
+    "max": 2192857917.0,
+    "median": 2189062319.0,
+    "min": 2185924616.0,
+    "n": 5
+   },
+   "branch-misses": {
+    "max": 9366351.0,
+    "median": 9154598.0,
+    "min": 9054782.0,
+    "n": 5
+   },
+   "branches": {
+    "max": 1574154397.0,
+    "median": 1572006258.0,
+    "min": 1564899190.0,
+    "n": 5
+   },
+   "cache-misses": {
+    "max": 74979672.0,
+    "median": 74105095.0,
+    "min": 72632161.0,
+    "n": 5
+   },
+   "cache-references": {
+    "max": 95873413.0,
+    "median": 95225836.0,
+    "min": 94604239.0,
+    "n": 5
+   },
+   "cycles": {
+    "max": 8969882500.0,
+    "median": 8316607330.0,
+    "min": 8254899922.0,
+    "n": 5
+   },
+   "dTLB-load-misses": {
+    "max": 5154441.0,
+    "median": 5087830.0,
+    "min": 4847472.0,
+    "n": 5
+   },
+   "instructions": {
+    "max": 8135400194.0,
+    "median": 8125051452.0,
+    "min": 8092543697.0,
+    "n": 5
+   },
+   "page-faults": {
+    "max": 22546.0,
+    "median": 20744.0,
+    "min": 18025.0,
+    "n": 5
+   },
+   "task-clock": {
+    "max": 3563683522.0,
+    "median": 3560155965.0,
+    "min": 3363383961.0,
+    "n": 5
+   }
+  },
+  "iterations": 15,
+  "per_iteration": {
+   "L1-dcache-load-misses": 9997938.8,
+   "L1-dcache-loads": 145937487.93333334,
+   "branch-misses": 610306.5333333333,
+   "branches": 104800417.2,
+   "cache-misses": 4940339.666666667,
+   "cache-references": 6348389.066666666,
+   "cycles": 554440488.6666666,
+   "dTLB-load-misses": 339188.6666666667,
+   "instructions": 541670096.8,
+   "page-faults": 1382.9333333333334,
+   "task-clock": 237343731.0
+  },
+  "rows": 3000,
+  "runs": 5,
+  "workers": {
+   "cycles": {
+    "max": 9184401512.0,
+    "median": 9005341767.0,
+    "min": 8800444841.0,
+    "n": 5
+   },
+   "instructions": {
+    "max": 14360677949.0,
+    "median": 14353438703.0,
+    "min": 14348966205.0,
+    "n": 5
+   }
+  }
+ }
+}

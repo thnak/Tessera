@@ -1,0 +1,51 @@
+percent	symbol
+14.55	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+9.53	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+8.99	tessera::ui::UpdateScheduler::tick(double)
+4.05	tessera::ui::UpdateScheduler::sync_layout()
+3.94	__memmove_evex_unaligned_erms
+2.11	facebook::yoga::LayoutableChildren<facebook::yoga::Node>::Iterator::skipContentsNodes()
+1.93	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+1.70	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+1.54	tessera::ui::UpdateScheduler::flush()
+1.40	_int_malloc
+1.11	cfree@GLIBC_2.2.5
+0.86	0x0000796656f6bd0d
+0.79	tessera::rendering::gpu::VertexArena::push_vertex(tessera::rendering::gpu::Vertex2D const&)
+0.76	__memcmp_evex_movbe
+0.74	facebook::yoga::layoutAbsoluteDescendants(facebook::yoga::Node*, facebook::yoga::Node*, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::LayoutData&, unsigned int, unsigned int, 
+0.72	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+0.62	_int_free_chunk
+0.62	facebook::yoga::Node::cloneChildrenIfNeeded()
+0.47	tessera::ui::style::parse_background_layers(std::basic_string_view<char, std::char_traits<char> >)
+0.47	tessera::ui::style::SceneStyleTree::compute(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, bool (*)(void*, tessera::ui::Node const&, tessera::ui::style::ContainerSize&), void
+0.47	0x0000796656f6b3f2
+0.44	tessera::ui::style::ComputedStyle::derived_get(tessera::ui::style::ComputedStyle::DerivedSlot) const
+0.41	malloc
+0.40	tessera::ui::text::TextRenderer::draw(tessera::rendering::gpu::Batched2DRenderer&, tessera::ui::text::ShapedRun const&, float, float, unsigned short, tessera::rendering::rhi::Color, bool)
+0.40	tessera::rendering::gpu::Batched2DRenderer::emit_quad(tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Color, float, float, tessera::rendering::rhi:
+0.35	std::_Hashtable<tessera::ui::text::GlyphAtlas::Key, std::pair<tessera::ui::text::GlyphAtlas::Key const, tessera::ui::text::GlyphAtlasEntry>, std::allocator<std::pair<tessera::ui::text::GlyphAtlas::Key
+0.34	tessera::ui::paint::detail::is_collapsed_table(tessera::ui::style::ComputedStyle const&)
+0.34	pthread_mutex_lock@@GLIBC_2.2.5
+0.32	tessera::ui::NodeMetadata::paint_data() const
+0.31	0x0000000000417f89
+0.29	tessera::ui::NodeGeometryApi::world_transform() const
+0.28	tessera::rendering::gpu::Batched2DRenderer::cull_quad(tessera::rendering::rhi::Rect const&)
+0.26	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+0.26	0x000000000007fe2f
+0.25	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+0.24	__libc_malloc2
+0.23	tessera::ui::style::SceneStyleTree::resolve_slot(tessera::ui::style::CompiledStyleSheet const&, unsigned long)
+0.23	0x0000796642e000a9
+0.22	tessera::ui::style::(anonymous namespace)::hash_name(std::basic_string_view<char, std::char_traits<char> >)
+0.22	_int_free_merge_chunk
+0.22	0x0000796656f6ba3e
+0.21	0x000000000040c201
+0.20	tessera::ui::NodeGeometryApi::subtree_paint_bounds() const [clone .part.0]
+0.20	tessera::ui::paint::(anonymous namespace)::paint_node(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::paint:
+0.20	pthread_mutex_unlock@@GLIBC_2.2.5
+0.20	0x000000000040c20a
+0.20	facebook::yoga::hasNoAbsoluteDescendant(facebook::yoga::Node*)
+0.20	clear_page_erms
+0.20	0x0000796656f6bd05
+0.20	0x000000000040a905

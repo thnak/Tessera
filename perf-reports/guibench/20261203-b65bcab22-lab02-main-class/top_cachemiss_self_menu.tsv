@@ -1,0 +1,51 @@
+percent	symbol
+14.18	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+10.84	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+7.81	tessera::ui::UpdateScheduler::tick(double)
+4.24	__memmove_evex_unaligned_erms
+3.62	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+3.48	tessera::ui::UpdateScheduler::sync_layout()
+1.82	facebook::yoga::LayoutableChildren<facebook::yoga::Node>::Iterator::skipContentsNodes()
+1.46	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+1.33	tessera::ui::UpdateScheduler::flush()
+1.27	_int_malloc
+1.07	cfree@GLIBC_2.2.5
+1.01	tessera::rendering::gpu::VertexArena::push_vertex(tessera::rendering::gpu::Vertex2D const&)
+0.81	_int_free_chunk
+0.75	facebook::yoga::Node::cloneChildrenIfNeeded()
+0.69	std::_Hashtable<tessera::ui::text::GlyphAtlas::Key, std::pair<tessera::ui::text::GlyphAtlas::Key const, tessera::ui::text::GlyphAtlasEntry>, std::allocator<std::pair<tessera::ui::text::GlyphAtlas::Key
+0.59	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+0.58	0x00007019289423f2
+0.56	malloc
+0.55	facebook::yoga::layoutAbsoluteDescendants(facebook::yoga::Node*, facebook::yoga::Node*, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::LayoutData&, unsigned int, unsigned int, 
+0.54	tessera::ui::text::TextRenderer::draw(tessera::rendering::gpu::Batched2DRenderer&, tessera::ui::text::ShapedRun const&, float, float, unsigned short, tessera::rendering::rhi::Color, bool)
+0.53	__memcmp_evex_movbe
+0.50	0x0000701928942d0d
+0.48	tessera::rendering::gpu::Batched2DRenderer::emit_quad(tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Color, float, float, tessera::rendering::rhi:
+0.44	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+0.44	tessera::ui::style::SceneStyleTree::compute(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, bool (*)(void*, tessera::ui::Node const&, tessera::ui::style::ContainerSize&), void
+0.42	0x000000000040c201
+0.41	tessera::ui::style::parse_background_layers(std::basic_string_view<char, std::char_traits<char> >)
+0.39	tessera::ui::paint::detail::paint_gradient(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::ui:
+0.34	tessera::rendering::gpu::Batched2DRenderer::cull_quad(tessera::rendering::rhi::Rect const&)
+0.32	0x0000000000401363
+0.29	tessera::ui::NodeGeometryApi::world_transform() const
+0.28	tessera::ui::NodeGeometryApi::world_bounds() const
+0.28	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+0.28	0x0000701928942a27
+0.27	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+0.27	0x0000701928942876
+0.26	0x000070191480003e
+0.25	__libc_malloc2
+0.25	__strlen_evex
+0.24	pthread_mutex_lock@@GLIBC_2.2.5
+0.24	0x000000000040a905
+0.23	0x000070192894284f
+0.21	0x000000000007fe2f
+0.21	tessera::ui::paint::detail::cull_verdict(tessera::ui::Node const&, tessera::rendering::rhi::Rect const&, tessera::ui::paint::detail::Frame const&, tessera::ui::style::ComputedStyle const*)
+0.21	tessera::ui::style::ComputedStyle::derived_get(tessera::ui::style::ComputedStyle::DerivedSlot) const
+0.21	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+0.20	0x00000000000e6b13
+0.19	0x0000000000417f89
+0.19	tessera::ui::paint::detail::parse_box_shadows(tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Color const&)
+0.18	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
