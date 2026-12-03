@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+76.86	0.00	__libc_start_main
+76.86	0.00	_start
+76.86	0.00	main
+76.86	0.00	0x000073bbd7e2a601
+76.76	0.00	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+76.72	0.02	tessera::app::WindowHost::Impl::run(unsigned int)
+76.70	0.00	tessera::app::WindowHost::run(unsigned int)
+29.27	0.00	tessera::app::WindowHost::Impl::render_and_present(bool)
+28.43	0.00	tessera::app::AppHost::begin_frame(double, double)
+27.24	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+25.84	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+25.84	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+25.82	7.57	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+22.56	0.00	0x000073bbd7ea3dba
+22.56	0.00	0x000073bbd7f3758c
+22.17	0.00	0x000073bbd6fea85c
+22.02	0.00	0x000073bbd6e79f4d
+21.98	0.00	0x000073bbd6e7991b
+21.91	0.00	0x000073bbd6eeb8a7
+20.83	0.00	0x000073bbd6eff8ab
+16.51	4.30	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+14.71	0.00	tessera::app::AccessibilityHost::Impl::tick_atspi()
+14.66	0.00	std::_Function_handler<void (tessera::ui::a11y::A11ySnapshot&), tessera::app::WindowHost::Impl::start_accessibility()::{lambda(tessera::ui::a11y::A11ySnapshot&)#1}>::_M_invoke(std::_Any_data const&, t
+14.66	0.00	tessera::ui::a11y::build_a11y_tree(tessera::ui::Node&, tessera::ui::a11y::StyleProvider&, tessera::ui::a11y::A11ySnapshot&, tessera::ui::a11y::BuildOptions const&)
+13.02	0.00	0x000073bbd7237df5
+12.87	0.00	0x000073bbd6ffe76d
+12.84	0.00	0x000073bbd6efdf38
+12.83	0.00	0x000073bbd6ffe281
+12.19	12.12	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+11.01	0.00	0x000073bbd6ffdeb4
+10.99	0.00	0x000073bbd700570a
+10.99	0.00	0x000073bbd705ea75
+10.60	7.35	tessera::ui::a11y::(anonymous namespace)::last_modal(tessera::ui::Node const&)
+10.19	0.00	tessera::app::AppHost::Impl::restyle_and_layout(tessera::ui::frame::FrameTick&, tessera::ui::paint::SceneStyleSyncResult&, bool&)
+8.44	0.00	0x000073bbd705e8d3
+8.39	0.00	0x000073bbd7062e6d
+8.03	0.00	tessera::app::AppHost::Impl::run_layout_pass(tessera::ui::paint::StyleProvider&, bool)
+5.60	0.01	0xffffffff8c60012b
+5.36	0.02	0xffffffff8dd36b85
+5.22	0.63	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+5.00	0.02	tessera::ui::layout::detail::RetainedTree::layout_into(tessera::ui::layout::LayoutResult&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, tessera::ui::text::TextM
+5.00	0.00	tessera::ui::layout::LayoutScheduler::update(tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, bool, unsigned long)
+5.00	0.00	0x000073bbd7254257
+4.47	0.00	0x000073bbd724c5b8
+4.36	0.22	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+4.29	0.00	0x000073bbd7eac7c2
+4.21	0.65	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+4.06	0.65	tessera::ui::a11y::(anonymous namespace)::Builder::visit(tessera::ui::Node&, std::optional<tessera::rendering::rhi::Rect> const&, unsigned long)
+3.54	0.00	0x000073bbd7fa07c7
+3.44	0.05	tessera::ui::paint::detail::paint_box_and_border(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::rendering::rhi::Color const&,

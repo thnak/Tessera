@@ -1,0 +1,51 @@
+percent	symbol
+13.74	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+11.61	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+7.35	__memmove_evex_unaligned_erms
+4.18	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+4.16	tessera::ui::UpdateScheduler::tick(double)
+2.74	tessera::ui::UpdateScheduler::sync_layout()
+2.13	facebook::yoga::LayoutableChildren<facebook::yoga::Node>::Iterator::skipContentsNodes()
+2.04	tessera::ui::style::(anonymous namespace)::lower_bound_in(std::vector<std::pair<std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> >, std::__cxx11::basic_string<char, std::c
+1.85	tessera::ui::style::parse_background_layers(std::basic_string_view<char, std::char_traits<char> >)
+1.40	_int_malloc
+1.16	__memcmp_evex_movbe
+0.94	tessera::ui::style::SceneStyleTree::find_slot(tessera::ui::Node const*) const
+0.81	tessera::ui::paint::detail::paint_gradient(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::ui:
+0.80	tessera::ui::NodeGeometryApi::world_bounds() const
+0.78	tessera::rendering::gpu::VertexArena::push_vertex(tessera::rendering::gpu::Vertex2D const&)
+0.77	tessera::ui::UpdateScheduler::flush()
+0.75	cfree@GLIBC_2.2.5
+0.66	tessera::ui::style::SceneStyleTree::compute(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, bool (*)(void*, tessera::ui::Node const&, tessera::ui::style::ContainerSize&), void
+0.64	tessera::ui::NodeGeometryApi::world_transform() const
+0.63	clear_page_erms
+0.57	tessera::ui::text::TextRenderer::draw(tessera::rendering::gpu::Batched2DRenderer&, tessera::ui::text::ShapedRun const&, float, float, unsigned short, tessera::rendering::rhi::Color, bool)
+0.57	tessera::ui::style::(anonymous namespace)::hash_name(std::basic_string_view<char, std::char_traits<char> >)
+0.54	std::_Hashtable<tessera::ui::text::GlyphAtlas::Key, std::pair<tessera::ui::text::GlyphAtlas::Key const, tessera::ui::text::GlyphAtlasEntry>, std::allocator<std::pair<tessera::ui::text::GlyphAtlas::Key
+0.54	tessera::ui::style::StyleDefaults::id(std::basic_string_view<char, std::char_traits<char> >) const
+0.53	malloc
+0.48	tessera::rendering::gpu::Batched2DRenderer::emit_quad(tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Rect const&, tessera::rendering::rhi::Color, float, float, tessera::rendering::rhi:
+0.47	facebook::yoga::layoutAbsoluteDescendants(facebook::yoga::Node*, facebook::yoga::Node*, facebook::yoga::SizingMode, facebook::yoga::Direction, facebook::yoga::LayoutData&, unsigned int, unsigned int, 
+0.47	pthread_mutex_lock@@GLIBC_2.2.5
+0.45	tessera::ui::style::ComputedStyle::derived_get(tessera::ui::style::ComputedStyle::DerivedSlot) const
+0.45	tessera::ui::paint::FontPaintTextMetrics::layout(std::basic_string_view<char, std::char_traits<char> >, tessera::ui::text::TextStyle const&, tessera::ui::text::TextConstraints const&) const
+0.43	tessera::ui::NodeMetadata::paint_data() const
+0.42	_int_free_chunk
+0.42	tessera::ui::paint::detail::is_collapsed_table(tessera::ui::style::ComputedStyle const&)
+0.41	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+0.38	tessera::ui::paint::detail::transformed_aabb(tessera::rendering::rhi::Mat3 const&, tessera::rendering::rhi::Rect const&) [clone .isra.0]
+0.38	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+0.36	__libc_malloc2
+0.29	tessera::rendering::gpu::Batched2DRenderer::cull_quad(tessera::rendering::rhi::Rect const&)
+0.29	tessera::ui::style::SceneStyleTree::slot_of(tessera::ui::Node const&) const
+0.28	asm_exc_page_fault
+0.28	pthread_mutex_unlock@@GLIBC_2.2.5
+0.26	0x0000753f555383f2
+0.26	0x000000000007fe2f
+0.23	tessera::ui::paint::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::rendering::gpu::GlassLimits const&, tessera::ui::style::SyncMemo*, tessera::ui::pa
+0.23	tessera::ui::animation::StyleBridge::sync_node(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*
+0.22	tessera::ui::style::SceneStyleTree::resolve_slot(tessera::ui::style::CompiledStyleSheet const&, unsigned long)
+0.22	native_write_msr
+0.21	futex_wake
+0.21	__strlen_evex
+0.21	__GI_____strtof_l_internal

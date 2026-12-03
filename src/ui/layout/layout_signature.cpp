@@ -118,6 +118,7 @@ void LayoutSignatureBuilder::reuse(std::uint64_t subtree_signature) noexcept {
 }
 
 void LayoutSignatureBuilder::enter(const LayoutInput& input) noexcept {
+    ++entered_;
     Hasher hasher(kSeed);
     hasher.word(kNodeBegin);
     hasher.word(input.id);

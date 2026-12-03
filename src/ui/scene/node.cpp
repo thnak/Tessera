@@ -128,8 +128,21 @@ struct NodeLayoutCheck {
 #endif
 #endif
 
+namespace {
+std::atomic<std::uint32_t> g_next_serial{1};
+
+std::uint32_t take_serial() noexcept {
+    std::uint32_t serial = g_next_serial.fetch_add(1, std::memory_order_relaxed);
+    while (serial == 0) { // wrapped: 0 means "no node"
+        serial = g_next_serial.fetch_add(1, std::memory_order_relaxed);
+    }
+    return serial;
+}
+} // namespace
+
 Node::Node(NodeId id)
-    : id_(id) {}
+    : serial_(take_serial()),
+      id_(id) {}
 
 Node::~Node() {
     if (input_.focus_trap()) {
@@ -161,7 +174,7 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
     child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     child->parent_ = this;
     children_.push_back(std::move(child));
-    mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render);
+    mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
     absorb_child_dirty(children_.back()->subtree_dirty_);
     return *children_.back();
 }
@@ -173,7 +186,7 @@ Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
     const std::size_t at = std::min(index, children_.size());
     const auto inserted =
         children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(at), std::move(child));
-    mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render);
+    mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
     absorb_child_dirty((*inserted)->subtree_dirty_);
     return **inserted;
 }
@@ -187,7 +200,7 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         std::unique_ptr<Node> removed = std::move(*it);
         children_.erase(it);
         removed->parent_ = nullptr;
-        mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render);
+        mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
         refresh_subtree_dirty();
         return removed;
     }

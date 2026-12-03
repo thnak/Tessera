@@ -3,6 +3,7 @@
 #include "bench.hpp"
 
 #include "tessera/ui/input.hpp"
+#include "tessera/ui/perf_counters.hpp"
 
 #include <algorithm>
 #include <array>
@@ -85,6 +86,7 @@ void run_bench(tessera::app::WindowHost& host, DashboardService& service, int co
         }
         std::vector<double> ms;
         std::vector<double> cpu;
+        tessera::ui::perf::CounterSnapshot counters_before{};
         for (int i = 0; i <= count; ++i) {
             const auto begin = Clock::now();
             const double cpu_begin = thread_cpu_ms();
@@ -102,11 +104,24 @@ void run_bench(tessera::app::WindowHost& host, DashboardService& service, int co
             (void)host.run(2); // settle so the next input starts from rest
             if (i == 0) {
                 // A profiler attaches here, after the warm-up iteration, and detaches at bench-end.
+                counters_before = tessera::ui::perf::snapshot();
                 std::cout << "bench-begin " << scenario.name << " iterations=" << count
                           << std::endl;
             }
         }
         std::cout << "bench-end " << scenario.name << std::endl;
+        // Whole-tree work per iteration (perf_counters.hpp): what a change costs in nodes visited,
+        // which a timing on a noisy box cannot say.
+        {
+            const auto moved =
+                tessera::ui::perf::delta(counters_before, tessera::ui::perf::snapshot());
+            std::cout << "bench-counters " << scenario.name << " iterations=" << count;
+            for (std::size_t c = 0; c < tessera::ui::perf::kCounterCount; ++c) {
+                std::cout << ' ' << tessera::ui::perf::kCounterNames[c] << '='
+                          << static_cast<double>(moved[c]) / static_cast<double>(count);
+            }
+            std::cout << "\n";
+        }
         std::sort(ms.begin(), ms.end());
         std::sort(cpu.begin(), cpu.end());
         std::cout << "bench " << scenario.name << " rows=" << service.rows()

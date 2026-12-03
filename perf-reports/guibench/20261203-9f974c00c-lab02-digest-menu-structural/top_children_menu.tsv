@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+95.93	0.00	__libc_start_call_main
+95.93	0.00	__libc_start_main@@GLIBC_2.34
+95.93	0.00	_start
+95.93	0.00	main
+95.84	0.02	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+95.83	0.00	tessera::app::WindowHost::run(unsigned int)
+95.81	0.00	tessera::app::WindowHost::Impl::run(unsigned int)
+90.50	0.00	tessera::app::AppHost::begin_frame(double, double)
+89.88	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+87.66	0.00	tessera::app::AppHost::Impl::restyle_and_layout(tessera::ui::frame::FrameTick&, tessera::ui::paint::SceneStyleSyncResult&, bool&)
+42.05	0.89	tessera::ui::frame::FramePipeline::sync_style(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::ui::frame::FrameTick const&, bool) const
+35.33	0.02	tessera::app::AppHost::Impl::run_layout_pass(tessera::ui::paint::StyleProvider&, bool)
+26.87	4.20	tessera::app::(anonymous namespace)::fill_layout_input(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::app::SafeAreaState const&, tessera::ui::layout::LayoutInput&, tessera::ui:
+22.89	1.00	tessera::ui::paint::sync_scene_style(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::rendering::gpu::GlassLimits const&, tessera::ui::style::SyncMemo*)
+21.89	3.97	tessera::ui::paint::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::paint::StyleProvider&, tessera::rendering::gpu::GlassLimits const&, tessera::ui::style::SyncMemo*, tessera::ui::pa
+19.00	0.97	tessera::ui::style::SceneStyleTree::resolve_slot(tessera::ui::style::CompiledStyleSheet const&, unsigned long)
+13.74	0.38	tessera::ui::style::CompiledStyleSheet::compute(tessera::ui::style::StyleNode const&, tessera::ui::style::ComputedStyle const*, tessera::ui::style::ContainerSizeSource const*) const
+11.61	6.11	tessera::ui::frame::DiffingStyleProvider::resolve(tessera::ui::Node const&)
+10.69	0.61	tessera::ui::animation::StyleBridge::sync(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, std
+10.67	1.16	tessera::ui::style::CompiledStyleSheet::matched_rules(tessera::ui::style::StyleNode const&, tessera::ui::style::ContainerSizeSource const*) const
+10.25	0.02	tessera::app::AppHost::Impl::rebuild_style_tree()
+10.25	0.00	tessera::app::AppHost::Impl::prepare_style_tree()
+10.07	6.28	tessera::ui::animation::StyleBridge::sync_node(tessera::ui::animation::AnimationRuntime&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*
+9.09	2.12	tessera::ui::style::SelectorIndex::match(tessera::ui::style::StyleNode const&, std::vector<tessera::ui::style::SelectorMatch, std::allocator<tessera::ui::style::SelectorMatch> >&) const
+7.58	0.52	tessera::ui::style::sync_interaction_style(tessera::ui::Node&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, tessera::ui::style::SyncMemo*)
+7.38	0.68	tessera::ui::style::ComputedStyle::find_normalized(std::basic_string_view<char, std::char_traits<char> >) const
+7.27	0.00	tessera::ui::style::SceneStyleTree::SceneStyleTree(tessera::ui::Node const&)
+7.25	0.00	tessera::ui::style::SceneStyleTree::build(tessera::ui::Node const&, tessera::ui::style::StyleNode*)
+7.15	2.08	tessera::ui::style::SceneStyleTree::build_node(tessera::ui::Node const&, tessera::ui::style::StyleNode*, unsigned long)
+7.04	5.76	tessera::ui::style::(anonymous namespace)::sync_node(tessera::ui::Node&, tessera::ui::style::ComputedStyle const& (*)(void*, tessera::ui::Node const&), void*, tessera::ui::style::SyncMemo*, tessera::u
+5.08	0.02	tessera::ui::paint::detail::parsed_paint_style(tessera::ui::style::ComputedStyle const&)
+4.93	0.02	tessera::app::WindowHost::Impl::render_and_present(bool)
+4.89	0.59	tessera::ui::style::ComputedStyle::find(std::basic_string_view<char, std::char_traits<char> >) const
+4.89	0.00	tessera::ui::layout::(anonymous namespace)::apply_impl(tessera::ui::layout::LayoutResult const&, tessera::ui::Node&, std::vector<tessera::ui::Node const*, std::allocator<tessera::ui::Node const*> >*)
+4.89	0.00	tessera::ui::layout::apply_layout_changes(tessera::ui::layout::LayoutResult const&, tessera::ui::Node&, std::vector<tessera::ui::Node const*, std::allocator<tessera::ui::Node const*> >&, bool)
+4.71	0.21	tessera::ui::paint::detail::parsed_paint_style(tessera::ui::style::ComputedStyle const&)::{lambda(tessera::ui::style::ComputedStyle const&)#1}::operator()(tessera::ui::style::ComputedStyle const&) con
+4.31	1.36	__libc_malloc2
+3.99	1.42	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+3.99	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+3.99	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+3.98	0.00	__GI___clone3
+3.98	0.00	start_thread
+3.93	0.00	0x00007587441cae4c
+3.89	0.54	tessera::ui::style::(anonymous namespace)::apply_inline_declarations(tessera::ui::style::CompiledStyleSheet const&, tessera::ui::Node const&, tessera::ui::style::ComputedStyle&, tessera::ui::style::Co
+3.88	0.53	tessera::ui::style::(anonymous namespace)::match_at(tessera::ui::style::ComplexSelector const&, unsigned long, tessera::ui::style::StyleNode const&)
+3.87	0.00	0x000075874407492d
+3.85	0.00	0x0000758744074676
+3.85	0.00	0x00007587440d6cec
+3.74	0.00	0x00007587440ea7d1
+3.56	0.00	tessera::ui::layout::LayoutScheduler::update(tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, bool, unsigned long)

@@ -1,0 +1,12 @@
+class rows=30 bench-counters menu iterations=40 style_tree_rebuild=0 style_nodes_resolved=7 whole_walk_sync=0 scoped_sync=1 layout_input_force_all=0 layout_input_nodes=11 a11y_build=0 a11y_modal_visits=0 paint_cache_invalidate=1 restyle_layout_round=1
+class rows=30 bench menu rows=30 median_ms=20.3133 min_ms=16.5875 main_cpu_median_ms=2.53574
+class rows=300 bench-counters menu iterations=40 style_tree_rebuild=0 style_nodes_resolved=7 whole_walk_sync=0 scoped_sync=1 layout_input_force_all=0 layout_input_nodes=11 a11y_build=0 a11y_modal_visits=0 paint_cache_invalidate=1 restyle_layout_round=1
+class rows=300 bench menu rows=300 median_ms=20.4725 min_ms=18.1126 main_cpu_median_ms=3.2226
+class rows=3000 bench-counters menu iterations=12 style_tree_rebuild=0 style_nodes_resolved=7 whole_walk_sync=0 scoped_sync=1 layout_input_force_all=0 layout_input_nodes=11 a11y_build=0 a11y_modal_visits=0 paint_cache_invalidate=1 restyle_layout_round=1
+class rows=3000 bench menu rows=3000 median_ms=29.0467 min_ms=25.0241 main_cpu_median_ms=9.58443
+structural rows=30 bench-counters menu iterations=40 style_tree_rebuild=1 style_nodes_resolved=865.5 whole_walk_sync=1 scoped_sync=0 layout_input_force_all=1 layout_input_nodes=865.5 a11y_build=0 a11y_modal_visits=0 paint_cache_invalidate=1 restyle_layout_round=1
+structural rows=30 bench menu rows=30 median_ms=23.9805 min_ms=20.9212 main_cpu_median_ms=5.99192
+structural rows=300 bench-counters menu iterations=40 style_tree_rebuild=1 style_nodes_resolved=5185.5 whole_walk_sync=1 scoped_sync=0 layout_input_force_all=1 layout_input_nodes=5185.5 a11y_build=0 a11y_modal_visits=0 paint_cache_invalidate=1 restyle_layout_round=1
+structural rows=300 bench menu rows=300 median_ms=37.7757 min_ms=32.3525 main_cpu_median_ms=19.9775
+structural rows=3000 bench-counters menu iterations=12 style_tree_rebuild=1 style_nodes_resolved=48385.5 whole_walk_sync=1 scoped_sync=0 layout_input_force_all=1 layout_input_nodes=48385.5 a11y_build=0 a11y_modal_visits=0 paint_cache_invalidate=1 restyle_layout_round=1
+structural rows=3000 bench menu rows=3000 median_ms=222.894 min_ms=203.728 main_cpu_median_ms=206.459

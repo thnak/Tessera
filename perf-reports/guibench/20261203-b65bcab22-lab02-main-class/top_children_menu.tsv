@@ -1,0 +1,51 @@
+percent	self_percent	symbol
+74.46	0.00	__libc_start_call_main
+74.46	0.00	__libc_start_main@@GLIBC_2.34
+74.46	0.00	_start
+74.46	0.00	main
+74.27	0.02	guibench::run_bench(tessera::app::WindowHost&, guibench::DashboardService&, int, std::__cxx11::basic_string<char, std::char_traits<char>, std::allocator<char> > const&)
+74.22	0.02	tessera::app::WindowHost::run(unsigned int)
+74.15	0.07	tessera::app::WindowHost::Impl::run(unsigned int)
+40.85	0.00	tessera::app::WindowHost::Impl::render_and_present(bool)
+35.77	0.00	tessera::app::AppHost::paint_scene(tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext)
+35.70	0.00	tessera::ui::paint::paint_scene(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintContext const&)
+35.67	13.30	tessera::ui::paint::(anonymous namespace)::paint_node_body(tessera::ui::Node const&, tessera::ui::paint::StyleProvider&, tessera::ui::paint::PaintSink&, tessera::ui::paint::PaintStats&, tessera::ui::p
+30.02	0.03	tessera::app::AppHost::begin_frame(double, double)
+25.05	0.00	__GI___clone3
+25.05	0.00	start_thread
+24.99	0.00	0x000072f9c97cae4c
+24.77	0.00	0x000072f9c9674676
+24.77	0.00	0x000072f9c967492d
+24.66	0.00	0x000072f9c96d6cec
+24.38	0.00	tessera::app::AppHost::Impl::layout_frame(tessera::app::HostFrame&, bool)
+23.81	0.00	0x000072f9c96ea7d1
+18.01	0.00	0x000072f9c96e8d51
+16.98	4.40	tessera::ui::layout::LayoutReadModel::publish(tessera::ui::layout::LayoutResult const&, float)
+16.38	0.00	0x000072f9c99f0af5
+16.25	0.00	0x000072f9c97ded9d
+16.24	0.00	0x000072f9c97de8c1
+15.66	0.00	0x000072f9c97de4f4
+15.61	0.00	0x000072f9c97e5d4a
+15.61	0.00	0x000072f9c9840645
+13.36	0.00	0x000072f9c98404a3
+13.19	0.00	0x000072f9c9844a9d
+12.54	12.39	void std::__introsort_loop<__gnu_cxx::__normal_iterator<tessera::ui::layout::LayoutReadModel::Entry*, std::vector<tessera::ui::layout::LayoutReadModel::Entry, std::allocator<tessera::ui::layout::Layou
+9.33	0.00	0x000072f9c9a0c727
+9.24	7.70	__memmove_evex_unaligned_erms
+8.91	0.00	0x000072f9c9a04a18
+5.58	0.00	tessera::ui::frame::FramePipeline::tick(tessera::ui::Node&, double, double)
+5.57	0.00	tessera::ui::frame::FramePipeline::tick_impl(tessera::ui::Node&, double, double, bool)
+5.46	0.22	tessera::ui::paint::detail::paint_text_lines(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::u
+4.62	4.58	tessera::ui::UpdateScheduler::tick(double)
+4.33	0.01	do_syscall_64
+4.33	0.00	entry_SYSCALL_64_after_hwframe
+4.31	0.12	tessera::ui::paint::detail::paint_box_and_border(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::rendering::rhi::Color const&,
+4.21	0.00	tessera::app::AppHost::Impl::restyle_and_layout(tessera::ui::frame::FrameTick&, tessera::ui::paint::SceneStyleSyncResult&, bool&)
+4.03	0.04	x64_sys_call
+3.80	0.00	tessera::app::AppHost::Impl::run_layout_pass(tessera::ui::paint::StyleProvider&, bool)
+3.65	0.00	tessera::ui::layout::LayoutScheduler::update(tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, bool, unsigned long)
+3.62	0.05	tessera::ui::layout::detail::RetainedTree::layout_into(tessera::ui::layout::LayoutResult&, tessera::ui::layout::LayoutInput const&, tessera::ui::layout::LayoutViewport const&, tessera::ui::text::TextM
+3.58	0.19	tessera::ui::paint::Batched2DSink::draw_text(tessera::ui::paint::TextDraw const&)
+3.53	0.00	0x000072f9c9a0cd6b
+3.40	1.27	tessera::ui::paint::detail::paint_gradient(tessera::ui::Node const&, tessera::ui::style::ComputedStyle const&, tessera::rendering::rhi::Rect const&, float, tessera::ui::paint::PaintSink&, tessera::ui:
+3.39	0.00	0x000072f9c9a0c245
