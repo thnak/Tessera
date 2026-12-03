@@ -16,6 +16,7 @@
 #include "tessera/hal/portal_appearance.hpp"
 
 #include <array>
+#include <chrono>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -24,6 +25,7 @@
 #include <fstream>
 #include <span>
 #include <string_view>
+#include <thread>
 #include <vector>
 
 namespace tessera::hal::detail {
@@ -283,6 +285,8 @@ bool AppearancePortal::attempt_gtk_settings() {
 
 std::size_t AppearancePortal::pump(int timeout_ms) {
     if (transport_ == nullptr || !transport_->connected()) {
+        // Nothing to wait on (no bus, or the peer hung up): sleep so the worker never spins.
+        std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
         return 0;
     }
     // Authentication first: every byte up to BEGIN goes through the SASL state machine, and its own
