@@ -213,10 +213,10 @@ std::uint64_t defaults_base(const StyleDefaults& defaults) {
     return defaults.cached_layout_base();
 }
 
-// A style over a defaults table is that table plus a handful of entries, so its digest is the table's
-// base plus the layout entries that differ from the default. An entry equal to its default is left
-// out, which keeps the digest a function of the effective style: an explicit default hashes like an
-// implicit one. This replaces a merge walk over ~100 effective entries per distinct style.
+// A style over a defaults table is that table plus a handful of entries, so its digest is the
+// table's base plus the layout entries that differ from the default. An entry equal to its default
+// is left out, which keeps the digest a function of the effective style: an explicit default hashes
+// like an implicit one. This replaces a merge walk over ~100 effective entries per distinct style.
 std::uint64_t digest_of_delta(const ComputedStyle& style, const StyleDefaults& defaults) {
     Hasher hasher;
     hasher.u32(static_cast<std::uint32_t>(defaults_base(defaults)));

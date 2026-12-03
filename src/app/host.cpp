@@ -5,7 +5,6 @@
 #include "tessera/hal/safe_area.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
 #include "tessera/ui/key_code.hpp"
-#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
@@ -187,15 +186,6 @@ void AppHost::Impl::apply_root_size() {
     // The size text is rewritten in place, so the scene sees no edit and marks nothing Style-dirty:
     // the memoised root style (and what inherits from it) is stale until the next full restyle.
     style_tree_populated = false;
-}
-
-void AppHost::Impl::rebuild_style_tree() {
-    // Attaching/removing children invalidates the captured tree (SceneStyleTree), and the
-    // provider borrows it, so both are recreated together.
-    tree = std::make_unique<ui::style::SceneStyleTree>(root);
-    provider = std::make_unique<ui::paint::SceneStyleProvider>(sheet, *tree);
-    style_tree_populated = false;
-    ui::perf::bump(ui::perf::Counter::StyleTreeRebuild);
 }
 
 // One cascade: the constructor sheet (lowest source order), the embedded sheets in table order,

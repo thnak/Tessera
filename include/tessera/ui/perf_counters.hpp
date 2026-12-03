@@ -42,10 +42,9 @@ enum class Counter : std::uint8_t {
 inline constexpr std::size_t kCounterCount = static_cast<std::size_t>(Counter::Count);
 
 inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
-    "style_tree_rebuild", "style_nodes_resolved",   "whole_walk_sync",
-    "scoped_sync",        "layout_input_force_all", "layout_input_nodes",
-    "a11y_build",         "a11y_modal_visits",      "paint_cache_invalidate",
-    "restyle_layout_round",
+    "style_tree_rebuild",     "style_nodes_resolved", "whole_walk_sync", "scoped_sync",
+    "layout_input_force_all", "layout_input_nodes",   "a11y_build",      "a11y_modal_visits",
+    "paint_cache_invalidate", "restyle_layout_round",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

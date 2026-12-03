@@ -4,6 +4,7 @@
 // its size budget.
 
 #include "host_impl.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 
@@ -26,6 +27,15 @@ void restyle_dirty_subtrees(const ui::Node& node, ui::style::SceneStyleTree& tre
 }
 
 } // namespace
+
+void AppHost::Impl::rebuild_style_tree() {
+    // Attaching/removing children invalidates the captured tree (SceneStyleTree), and the
+    // provider borrows it, so both are recreated together.
+    tree = std::make_unique<ui::style::SceneStyleTree>(root);
+    provider = std::make_unique<ui::paint::SceneStyleProvider>(sheet, *tree);
+    style_tree_populated = false;
+    ui::perf::bump(ui::perf::Counter::StyleTreeRebuild);
+}
 
 bool AppHost::Impl::prepare_style_tree() {
     const bool reusable = style_tree_populated && tree != nullptr &&

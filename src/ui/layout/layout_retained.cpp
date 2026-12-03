@@ -75,9 +75,10 @@ void forget_subtree(RetainedTreeState& state, RetainedNode* retained) {
     state.nodes.erase(retained->id);
 }
 
-// True when this pass already reached `retained` or something below it: another parent took the node,
-// so the old parent's child list is stale and destroying its subtree would free a node the pass
-// still holds (two moves in one frame can even invert an ancestry the retained tree remembers).
+// True when this pass already reached `retained` or something below it: another parent took the
+// node, so the old parent's child list is stale and destroying its subtree would free a node the
+// pass still holds (two moves in one frame can even invert an ancestry the retained tree
+// remembers).
 bool adopted_this_pass(const RetainedTreeState& state, const RetainedNode* retained) {
     if (retained->visited == state.pass) {
         return true;

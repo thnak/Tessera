@@ -57,10 +57,10 @@ public:
 
     static constexpr std::uint16_t kNoId = 0xFFFFU;
 
-    // A memo for the layout digest's base (the digest of the defaults' own layout values, computed in
-    // layout_digest.cpp): every style over this table folds it in, so it is worth one load rather
-    // than 85 lookups per style. Zero means "not computed yet"; the table is immutable, so the
-    // value never goes stale.
+    // A memo for the layout digest's base (the digest of the defaults' own layout values, computed
+    // in layout_digest.cpp): every style over this table folds it in, so it is worth one load
+    // rather than 85 lookups per style. Zero means "not computed yet"; the table is immutable, so
+    // the value never goes stale.
     [[nodiscard]] std::uint64_t cached_layout_base() const noexcept {
         return layout_base_.load(std::memory_order_relaxed);
     }

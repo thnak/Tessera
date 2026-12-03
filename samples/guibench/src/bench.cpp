@@ -113,7 +113,8 @@ void run_bench(tessera::app::WindowHost& host, DashboardService& service, int co
         // Whole-tree work per iteration (perf_counters.hpp): what a change costs in nodes visited,
         // which a timing on a noisy box cannot say.
         {
-            const auto moved = tessera::ui::perf::delta(counters_before, tessera::ui::perf::snapshot());
+            const auto moved =
+                tessera::ui::perf::delta(counters_before, tessera::ui::perf::snapshot());
             std::cout << "bench-counters " << scenario.name << " iterations=" << count;
             for (std::size_t c = 0; c < tessera::ui::perf::kCounterCount; ++c) {
                 std::cout << ' ' << tessera::ui::perf::kCounterNames[c] << '='

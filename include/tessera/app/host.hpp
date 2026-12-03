@@ -387,9 +387,9 @@ public:
     [[nodiscard]] ui::layout::LayoutEngine& layout_engine();
     // A debug and test aid: recomputes style and layout from scratch (a fresh selector tree, a
     // whole layout input, a fresh engine) and compares them with what the incremental paths left in
-    // place after the last begin_frame(). Returns a description of the first difference, or an empty
-    // optional when they agree. It exists so that a cache or an incremental path that serves a
-    // stale answer fails a test instead of showing up as a wrong pixel; it costs a full pass, so
+    // place after the last begin_frame(). Returns a description of the first difference, or an
+    // empty optional when they agree. It exists so that a cache or an incremental path that serves
+    // a stale answer fails a test instead of showing up as a wrong pixel; it costs a full pass, so
     // it never belongs on a frame path. A sheet with `@container` rules is not checked (a fresh
     // tree has no container sizes).
     [[nodiscard]] std::optional<std::string> verify_incremental();

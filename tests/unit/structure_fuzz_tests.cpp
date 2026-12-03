@@ -3,12 +3,12 @@
 // Randomized structure changes against AppHost::verify_incremental(): after every frame, the style
 // and layout the incremental paths left in place must equal what a from-scratch pass computes.
 //
-// The incremental paths are caches keyed on the scene's shape and on dirty flags, and a cache can only
-// be shown right by a tree it was not written against. A hand-built scene exercises the cases its
-// author thought of; a seeded random walk over insert, remove, move, class change and inline style
-// reaches the ones nobody did (a node freed and its address reused, a move between parents, several
-// changes in one frame, an insert at index 0). Seeds are fixed, so a failure names a seed and a step
-// and reproduces exactly. Headless: ManualClock and a paint sink that counts.
+// The incremental paths are caches keyed on the scene's shape and on dirty flags, and a cache can
+// only be shown right by a tree it was not written against. A hand-built scene exercises the cases
+// its author thought of; a seeded random walk over insert, remove, move, class change and inline
+// style reaches the ones nobody did (a node freed and its address reused, a move between parents,
+// several changes in one frame, an insert at index 0). Seeds are fixed, so a failure names a seed
+// and a step and reproduces exactly. Headless: ManualClock and a paint sink that counts.
 
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
@@ -31,9 +31,10 @@ using tessera::ui::style::compile_stylesheet;
 
 class NullSink final : public tessera::ui::paint::PaintSink {
 public:
-    void fill_rect(const tessera::rendering::rhi::Rect&, const tessera::rendering::rhi::Color&) override {}
-    void fill_rounded_rect(const tessera::rendering::rhi::Rect&, const tessera::rendering::rhi::Color&,
-                           float) override {}
+    void fill_rect(const tessera::rendering::rhi::Rect&,
+                   const tessera::rendering::rhi::Color&) override {}
+    void fill_rounded_rect(const tessera::rendering::rhi::Rect&,
+                           const tessera::rendering::rhi::Color&, float) override {}
 };
 
 // Rules that stay inside a subtree, and a sheet that does not: `+` and :first-child read siblings,
@@ -104,8 +105,8 @@ struct Scene {
         return box;
     }
     const char* pick_class() {
-        static constexpr const char* kClasses[] = {"row", "row wide", "row tall", "row wide tall",
-                                                   "box", "box wide"};
+        static constexpr const char* kClasses[] = {"row",           "row wide", "row tall",
+                                                   "row wide tall", "box",      "box wide"};
         return kClasses[rng.below(sizeof(kClasses) / sizeof(kClasses[0]))];
     }
 
@@ -129,8 +130,8 @@ struct Scene {
         std::vector<Node*> all;
         collect(root, all);
         Node& target = *all[rng.below(all.size())];
-        // TESSERA_FUZZ_MASK picks which of the seven changes may run (bit i = change i), so a failing
-        // seed can be narrowed to the change that causes it. Default: all.
+        // TESSERA_FUZZ_MASK picks which of the seven changes may run (bit i = change i), so a
+        // failing seed can be narrowed to the change that causes it. Default: all.
         std::size_t kind = rng.below(7);
         while (((allowed_mask() >> kind) & 1U) == 0U) {
             kind = (kind + 1) % 7;
@@ -171,8 +172,10 @@ struct Scene {
             target.set_class_name(pick_class());
             return "class";
         case 5:
-            // Inline declarations borrow their text, so the values are literals that outlive every node.
-            static constexpr const char* kWidths[] = {"20px", "45px", "60px", "75px", "90px", "110px"};
+            // Inline declarations borrow their text, so the values are literals that outlive every
+            // node.
+            static constexpr const char* kWidths[] = {"20px", "45px", "60px",
+                                                      "75px", "90px", "110px"};
             (void)target.set_inline_style("width", kWidths[rng.below(6)]);
             return "inline width";
         default: { // remove, then add a fresh node: the allocator may hand the old address back
@@ -213,8 +216,8 @@ std::string run(const char* css, std::uint32_t seed, int steps) {
         }
         (void)host.begin_frame(1.0 / 60.0);
         if (const auto difference = host.verify_incremental()) {
-            return "seed " + std::to_string(seed) + ", frame " + std::to_string(frame) + " (" + what +
-                   "): " + *difference;
+            return "seed " + std::to_string(seed) + ", frame " + std::to_string(frame) + " (" +
+                   what + "): " + *difference;
         }
         (void)host.paint(sink);
         host.end_frame();
