@@ -79,6 +79,8 @@ add_library(tessera_rhi_d3d12 STATIC
     src/d3d12_command_list.cpp
     src/d3d12_command_list_copy.cpp
     src/d3d12_device.cpp
+    src/d3d12_device_bindings.cpp
+    src/d3d12_device_memory.cpp
     src/d3d12_shader_registry.cpp
     src/d3d12_swapchain.cpp
     src/d3d12_target_pipeline.cpp

@@ -32,6 +32,9 @@
 
 namespace tessera::rendering::d3d12 {
 
+// The shader-visible SRV ring: one slot per bind_texture / bind_sampled_target.
+inline constexpr std::uint64_t kRingCapacity = 8192;
+
 namespace rhi = tessera::rendering::rhi;
 using Microsoft::WRL::ComPtr;
 

@@ -109,10 +109,11 @@ public:
         const HRESULT result =
             chain_->Present(vsync_ ? 1 : 0, tearing ? DXGI_PRESENT_ALLOW_TEARING : 0);
         if (verbose()) {
-            std::fprintf(stderr, "d3d12: present %.1f ms (since acquire %.1f ms)\n",
-                         std::chrono::duration<double, std::milli>(
-                             std::chrono::steady_clock::now() - p0).count(),
-                         std::chrono::duration<double, std::milli>(p0 - last_acquire_).count());
+            std::fprintf(
+                stderr, "d3d12: present %.1f ms (since acquire %.1f ms)\n",
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - p0)
+                    .count(),
+                std::chrono::duration<double, std::milli>(p0 - last_acquire_).count());
         }
         std::fill(acquired_.begin(), acquired_.end(), false);
         waited_ = false;
@@ -161,7 +162,8 @@ private:
             const auto ms = [](auto a, auto b) {
                 return std::chrono::duration<double, std::milli>(b - a).count();
             };
-            std::fprintf(stderr, "d3d12: ResizeBuffers %ux%u -> 0x%08lX (idle %.1f ms, resize %.1f ms)\n",
+            std::fprintf(stderr,
+                         "d3d12: ResizeBuffers %ux%u -> 0x%08lX (idle %.1f ms, resize %.1f ms)\n",
                          pending_.width, pending_.height, static_cast<unsigned long>(result),
                          ms(t0, t1), ms(t1, t2));
         }

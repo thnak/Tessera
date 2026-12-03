@@ -236,6 +236,7 @@ This page is the map and reading order for the framework.
   requirements, mapping tables, WGSL registry, unbuilt device skeleton
 - [`design/gpu/metal-backend.md`](design/gpu/metal-backend.md) — Metal backend design: completion values,
   resource lifetime, `CAMetalLayer` presentation, errors
+- [`design/gpu/d3d12-backend.md`](design/gpu/d3d12-backend.md) — Direct3D 12 backend: shaders, root signature, DXGI flip
 - [`design/gpu/testing.md`](design/gpu/testing.md) — GPU test pyramid/tree, goldens, CI
 - [`design/antialiasing.md`](design/antialiasing.md) — current SDF (signed distance field) AA, text/path/MSAA gaps; display-dependent AA proposal in [`design/display-aware-rendering.md`](design/display-aware-rendering.md); CPU glyph rasterization cost and the GPU-route question in [`design/text-gpu-raster.md`](design/text-gpu-raster.md) (#686)
 - [`design/startup-and-loading.md`](design/startup-and-loading.md) — startup, loading screen,
