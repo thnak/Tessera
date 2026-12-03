@@ -209,13 +209,6 @@ void AppearancePortal::run() {
         report_once(reported, "no session bus, portal or GTK settings; keeping the defaults");
     }
     while (!stop_requested_.load(std::memory_order_acquire)) {
-        if (transport_ == nullptr || !transport_->connected()) {
-            // No bus (a headless box, a container, a minimal session) or the peer hung up: `pump`
-            // returns at once with nothing to wait on, so looping on it would pin a core for the
-            // life of the app. Sleep one read timeout instead, which keeps `stop()` prompt.
-            std::this_thread::sleep_for(std::chrono::milliseconds(kReadTimeoutMs));
-            continue;
-        }
         (void)pump(kReadTimeoutMs);
     }
     if (transport_ != nullptr) {
@@ -292,6 +285,8 @@ bool AppearancePortal::attempt_gtk_settings() {
 
 std::size_t AppearancePortal::pump(int timeout_ms) {
     if (transport_ == nullptr || !transport_->connected()) {
+        // Nothing to wait on (no bus, or the peer hung up): sleep so the worker never spins.
+        std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
         return 0;
     }
     // Authentication first: every byte up to BEGIN goes through the SASL state machine, and its own
