@@ -24,6 +24,7 @@
 #include "tessera/ui/layout/table_span.hpp"
 #include "tessera/ui/paint/list_marker_inside.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/text_wrap.hpp"
 #include "tessera/ui/text/size_runs.hpp"
@@ -210,6 +211,9 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
                       reuse.structure_epoch != ui::scene_structure_epoch() ||
                       !same_safe_area(gated_metrics, gated_metrics_valid, safe_area) ||
                       tree->restyled_roots().size() > LayoutInputReuse::kMaxRoots;
+    if (reuse.force_all) {
+        ui::perf::bump(ui::perf::Counter::LayoutInputForceAll);
+    }
     if (!reuse.force_all) {
         for (const ui::Node* restyled : tree->restyled_roots()) {
             reuse.roots.insert(restyled);
@@ -228,6 +232,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
         fill_layout_input(root, styles, safe_area, layout_input, signature, reuse, root_on_path,
                           false, measurer);
     }
+    ui::perf::bump(ui::perf::Counter::LayoutInputNodes, signature.entered());
     reuse.stale = false;
     reuse.built_this_frame = true;
     reuse.structure_epoch = ui::scene_structure_epoch();

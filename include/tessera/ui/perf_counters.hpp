@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <array>
+#include <atomic>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+
+namespace tessera::ui::perf {
+
+// Counts of whole-tree work, so a change that should cost O(changed) can be asserted instead of
+// inferred from a timing: a counter moves once per pass (or by a pass's node count), never per node
+// on a hot path. Process-wide and relaxed; a test or a bench takes a snapshot before and after.
+//
+// What each one counts (a "walk" visits nodes of the tree, not only the changed ones):
+//   StyleTreeRebuild      the selector tree was rebuilt from scratch (every node recaptured)
+//   StyleNodesResolved    nodes whose computed style was recomputed (cascade, not a memo hit)
+//   WholeWalkSync         the style sync ran its whole-tree interaction/animation walks
+//   ScopedSync            the style sync ran only over the restyled subtrees
+//   LayoutInputForceAll   the layout input was rebuilt for the whole tree (no reuse)
+//   LayoutInputNodes      nodes the layout input pass visited (rebuilt, not kept from last frame)
+//   A11yBuild             an accessibility tree build
+//   A11yModalVisits       nodes visited looking for the modal dialog (a full-tree walk per build)
+//   PaintCacheInvalidate  the paint cache was dropped for a style generation
+//   RestyleLayoutRound    one restyle-and-layout sequence (a frame runs several when lists realize)
+enum class Counter : std::uint8_t {
+    StyleTreeRebuild,
+    StyleNodesResolved,
+    WholeWalkSync,
+    ScopedSync,
+    LayoutInputForceAll,
+    LayoutInputNodes,
+    A11yBuild,
+    A11yModalVisits,
+    PaintCacheInvalidate,
+    RestyleLayoutRound,
+    Count,
+};
+
+inline constexpr std::size_t kCounterCount = static_cast<std::size_t>(Counter::Count);
+
+inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
+    "style_tree_rebuild", "style_nodes_resolved",   "whole_walk_sync",
+    "scoped_sync",        "layout_input_force_all", "layout_input_nodes",
+    "a11y_build",         "a11y_modal_visits",      "paint_cache_invalidate",
+    "restyle_layout_round",
+};
+
+using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;
+
+namespace detail {
+// An inline variable, not a function-local static: no initialisation guard on the increment.
+inline std::array<std::atomic<std::uint64_t>, kCounterCount> g_counters{};
+} // namespace detail
+
+inline void bump(Counter counter, std::uint64_t amount = 1) noexcept {
+    detail::g_counters[static_cast<std::size_t>(counter)].fetch_add(amount,
+                                                                    std::memory_order_relaxed);
+}
+
+[[nodiscard]] inline CounterSnapshot snapshot() noexcept {
+    CounterSnapshot out{};
+    for (std::size_t i = 0; i < kCounterCount; ++i) {
+        out[i] = detail::g_counters[i].load(std::memory_order_relaxed);
+    }
+    return out;
+}
+
+// What moved between two snapshots (`after` taken later).
+[[nodiscard]] inline CounterSnapshot delta(const CounterSnapshot& before,
+                                           const CounterSnapshot& after) noexcept {
+    CounterSnapshot out{};
+    for (std::size_t i = 0; i < kCounterCount; ++i) {
+        out[i] = after[i] - before[i];
+    }
+    return out;
+}
+
+inline void reset() noexcept {
+    for (auto& counter : detail::g_counters) {
+        counter.store(0, std::memory_order_relaxed);
+    }
+}
+
+} // namespace tessera::ui::perf

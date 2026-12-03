@@ -266,6 +266,7 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
                                container_context_);
     ComputedStyle computed =
         sheet.compute(entries_[slot].view, parent, use_containers ? &containers : nullptr);
+    ++resolved_;
     apply_inline_declarations(sheet, node, computed, parent);
     // The slot already exists (the array was sized at the end of `build`), so this assignment never
     // reallocates and the reference below stays valid for the generation.

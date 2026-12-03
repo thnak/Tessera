@@ -1651,6 +1651,12 @@ add_test(NAME style_var COMMAND style_var_tests)
 
 # The computed style's representation (issue #735, slices E and F): a delta over the registry's
 # shared initial values, with a stable small id per registered longhand.
+add_executable(perf_counters_tests
+    perf_counters_tests.cpp)
+target_include_directories(perf_counters_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(perf_counters_tests PRIVATE cxx_std_23)
+add_test(NAME perf_counters COMMAND perf_counters_tests)
+
 add_executable(style_delta_tests
     style_delta_tests.cpp)
 

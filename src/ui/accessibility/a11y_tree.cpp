@@ -6,6 +6,7 @@
 #include "a11y_text.hpp"
 #include "tessera/schema/intrinsics.hpp"
 #include "tessera/ui/accessibility/a11y_tree.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -65,13 +66,14 @@ bool aria_modal(const Node& node) {
 
 // The last visible `aria-modal` node in tree order (a nested dialog wins over its ancestor), or
 // nullptr. A hidden ancestor hides the dialog with it, so the walk stops at invisible nodes.
-const Node* last_modal(const Node& node) {
+const Node* last_modal(const Node& node, std::uint64_t& visits) {
+    ++visits;
     if (!node.rendered() || aria_hidden(node)) {
         return nullptr;
     }
     const Node* found = aria_modal(node) ? &node : nullptr;
     for (const auto& child : node.children()) {
-        if (const Node* inner = last_modal(*child)) {
+        if (const Node* inner = last_modal(*child, visits)) {
             found = inner;
         }
     }
@@ -216,7 +218,10 @@ public:
         if (out_.nodes.capacity() < limit_) {
             out_.nodes.reserve(limit_);
         }
-        modal_ = last_modal(root_);
+        std::uint64_t modal_visits = 0;
+        modal_ = last_modal(root_, modal_visits);
+        ui::perf::bump(ui::perf::Counter::A11yBuild);
+        ui::perf::bump(ui::perf::Counter::A11yModalVisits, modal_visits);
         std::optional<Rect> clip;
         visit(root_, clip, 0);
         detail::clear_unplaced_cells(out_.nodes);

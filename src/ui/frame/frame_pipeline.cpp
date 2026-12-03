@@ -5,6 +5,7 @@
 #include "style_diff.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/animation/loop_bridge.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/frame_pipeline.hpp"
 #include "tessera/ui/paint/clipped_paint_sink.hpp"
@@ -277,6 +278,7 @@ void FramePipeline::invalidate_paint_cache() {
     paint_cache_.invalidate();
     subtree_cache_.clear();
     ++retain_epoch_;
+    perf::bump(perf::Counter::PaintCacheInvalidate);
     // `background_layers_` is deliberately NOT reset here: it is keyed by style identity, and a
     // restyle hands the node a new entries block, so it can never serve a pre-restyle parse. The
     // entries it still holds for retired identities are bounded by the cache's own LRU budget.

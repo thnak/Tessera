@@ -5,6 +5,7 @@
 // Split out of `host.cpp`, which is at its size budget.
 
 #include "host_impl.hpp"
+#include "tessera/ui/perf_counters.hpp"
 
 namespace tessera::app {
 
@@ -60,6 +61,10 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     }
     restyle_memo.end();
     style_tree_populated = true;
+    ui::perf::bump(ui::perf::Counter::RestyleLayoutRound);
+    if (tree != nullptr) {
+        ui::perf::bump(ui::perf::Counter::StyleNodesResolved, tree->take_resolved());
+    }
     pipeline->sample_started_animations(root);
     // The tracker holds `Node*` and a REBUILT selector tree can change the shape, so the containers
     // are re-registered from this style pass (issue #693 decision 2). A restyle in place keeps the

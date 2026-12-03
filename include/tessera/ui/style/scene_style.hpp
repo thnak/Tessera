@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui::style {
@@ -96,6 +97,11 @@ public:
     // Each dropped entry's layout digest is remembered first (see `restyled_layout_changed`), so a
     // caller can ask whether the restyle moved any box without rebuilding the layout input.
     void restyle_subtree(const Node& node);
+    // How many nodes had their style computed (not read from the memo) since the last call, for the
+    // perf counters. Resets on read.
+    [[nodiscard]] std::uint64_t take_resolved() noexcept {
+        return std::exchange(resolved_, std::uint64_t{0});
+    }
 
     // Forgets the restyled nodes recorded so far. Call it before a restyle round, so the answer
     // below describes that round only.
@@ -199,6 +205,7 @@ private:
     [[nodiscard]] std::size_t find_slot(const Node* node) const;
     const ComputedStyle& resolve_slot(const CompiledStyleSheet& sheet, std::size_t slot);
     std::uint64_t structure_epoch_ = 0;
+    std::uint64_t resolved_ = 0;
     ContainerSizeFn container_size_ = nullptr;
     void* container_context_ = nullptr;
 };
