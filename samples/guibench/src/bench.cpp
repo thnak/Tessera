@@ -9,11 +9,16 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <cstdio>
 #include <ctime>
 #include <functional>
 #include <iostream>
 #include <memory>
 #include <vector>
+
+#if defined(__linux__)
+#include <unistd.h>
+#endif
 
 namespace guibench {
 namespace {
@@ -30,6 +35,31 @@ double thread_cpu_ms() {
     return std::chrono::duration<double, std::milli>(
                std::chrono::steady_clock::now().time_since_epoch())
         .count();
+}
+
+// Resident set in KiB (Linux statm), 0 elsewhere: the per-element memory slope of ADR-087.
+std::size_t resident_kib() {
+#if defined(__linux__)
+    if (std::FILE* statm = std::fopen("/proc/self/statm", "r")) {
+        unsigned long size = 0;
+        unsigned long resident = 0;
+        const int read = std::fscanf(statm, "%lu %lu", &size, &resident);
+        std::fclose(statm);
+        if (read == 2) {
+            return static_cast<std::size_t>(resident) *
+                   static_cast<std::size_t>(sysconf(_SC_PAGESIZE)) / 1024;
+        }
+    }
+#endif
+    return 0;
+}
+
+std::size_t count_nodes(const tessera::ui::Node& node) {
+    std::size_t total = 1;
+    for (const auto& child : node.children()) {
+        total += count_nodes(*child);
+    }
+    return total;
 }
 
 } // namespace
@@ -100,6 +130,15 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         {"struct3", struct3},
     }};
     (void)host.run(3);
+    {
+        // The realized node count and the resident set at rest: their ratio is the per-element
+        // memory cost, and the slope across --rows values is what windowing has to bend.
+        const std::size_t nodes = count_nodes(root);
+        const std::size_t kib = resident_kib();
+        std::cout << "bench-memory rows=" << service.rows() << " nodes=" << nodes
+                  << " resident_mib=" << static_cast<double>(kib) / 1024.0
+                  << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0) << std::endl;
+    }
     for (const Scenario& scenario : scenarios) {
         if (!only.empty() && only != scenario.name) {
             continue;

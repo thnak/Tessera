@@ -361,3 +361,36 @@ path does not read the paint cache; wiring that path to it is the larger paint i
 
 `ctest`: 1,120 tests, none failing (window tests skipped). New: `slot_index_tests` (40,000 random
 operations against a reference map, backward-shift deletion, a stale slot not erasing a reused address).
+
+
+## ADR-087 slice 0: memory slope and probes by size
+
+`guibench --bench` now prints `bench-memory rows= nodes= resident_mib= bytes_per_node=` once, at rest,
+before the scenarios (node count by walking the scene, resident set from `/proc/self/statm`). Linux GCC
+release build, headless Weston, one run each, idle scenario:
+
+| rows | nodes | resident MiB | idle UI-thread CPU (ms) | idle incl. settle (ms) |
+|---|---|---|---|---|
+| 30 | 869 | 148 | 2.8 | 8.4 |
+| 300 | 5,189 | 160 | 2.9 | 8.8 |
+| 3,000 | 48,389 | 281 | 4.8 | 14.0 |
+| 30,000 | 480,389 | 1,464 | 12.5 | 41.1 |
+
+- **Marginal memory is about 2.9 KB per node**: (281 − 160) MiB / 43,200 nodes between 300 and 3,000
+  rows, and (1,464 − 281) MiB / 432,000 nodes between 3,000 and 30,000. The 5.7 KB per element of the
+  ADR is the whole-process figure (a 148 MiB floor at 30 rows) divided by elements, not the slope.
+- **An idle frame is not free**: 2.8 ms at 869 nodes, 12.5 ms at 480,389 nodes (about 26 ns per node
+  per frame), so a static 30,000-row page spends a frame budget on nothing. That is the per-frame walk
+  that dormant subtrees remove.
+- Heavy probes at 3,000 rows (5 iterations, counters per iteration): **filter** 256 ms (`style_nodes_resolved`
+  43,208, `layout_input_nodes` 43,586, `layout_input_force_all` 1), **page-messages** 358 ms
+  (`style_nodes_resolved` 39,837, `style_tree_rebuild` 0.6). Both visit about every node: the generated
+  list diff detaches every item (`Node::remove_child`, one at a time) and reinserts the survivors, so
+  every cache sees them as new. In the filter profile `memmove` is 17% of the thread (vector erase and
+  insert in `children_`), then `remove_child` 4%, and the rest is the flat per-node style, layout-input,
+  animation-bridge and layout sync (no function above 4%). The call graph is not usable on this build
+  (no frame pointers in libc), so the attribution is by self time.
+
+What this says for the order of ADR-087: dormancy (slice 1) removes the per-frame walk, but the
+filter, search and page-switch probes also pay the detach and reinsert of every surviving item, and for
+search the rebuild of 3,000 rows. Those need the keep-caches-on-reattach slice (3) and windowing (4).
