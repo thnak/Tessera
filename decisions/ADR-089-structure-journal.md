@@ -297,3 +297,20 @@ the cost of every whole walk, which is what a page switch and a fallback rebuild
   - Writers take a short mutex and `head()` is a lock-free read, instead of the epoch's two relaxed
     `fetch_add`s. The `structural-toggle` row is unchanged (allocations 14 / 86.3 / 188, about
     1.8 ms per frame before and after).
+
+## Owner decisions (2026-12-04)
+
+Answers to the open questions above:
+
+- **Journal scope: one journal per scene root**, not one process-wide journal. Slice 1 landed a
+  process-wide ring; it is to be reworked so a root owns its journal (see the note on cost below).
+- **`:has`: must be incremental**, not a whole rebuild.
+- **Reference platform for the gate: Linux GCC** (the baseline is
+  [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md)).
+- **Scale: 3,000 rows** is a real target, so the 8 ms gate stands.
+
+Open consequence of the first answer: a root cannot carry a 4,096-record ring on every detached
+subtree that is being built (that would allocate per node of a rebuilt list). The journal is created
+only for roots a consumer registered (`AppHost` registers its scene root), found from a node by
+walking to its root; an unregistered root records nothing, and `scene_structure_epoch()` stays a
+process-wide counter for consumers that have not migrated.
