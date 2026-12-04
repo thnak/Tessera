@@ -284,6 +284,28 @@ void FramePipeline::invalidate_paint_cache() {
     // entries it still holds for retired identities are bounded by the cache's own LRU budget.
 }
 
+void FramePipeline::invalidate_paint_cache_under(std::span<const Node* const> roots) {
+    const auto drop_subtree = [this](const Node& node, const auto& self) -> void {
+        paint_cache_.erase(node.id());
+        subtree_cache_.erase(node.id());
+        for (const auto& child : node.children()) {
+            self(*child, self);
+        }
+    };
+    for (const Node* root : roots) {
+        if (root == nullptr) {
+            continue;
+        }
+        drop_subtree(*root, drop_subtree);
+        // A retained draw list of an ancestor replays the restyled nodes' old ops.
+        for (const Node* up = root->parent(); up != nullptr; up = up->parent()) {
+            subtree_cache_.erase(up->id());
+        }
+    }
+    ++retain_epoch_;
+    perf::bump(perf::Counter::PaintCacheNarrowInvalidate);
+}
+
 paint::SubtreePaintCacheStats FramePipeline::subtree_cache_stats() const {
     return subtree_cache_.stats();
 }

@@ -25,12 +25,6 @@ void AppHost::Impl::init_settle() {
 void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
                                        ui::paint::SceneStyleSyncResult& sync, bool& style_rebuilt) {
     const bool incremental = prepare_style_tree();
-    // A restyled selector tree is a new style generation. The paint cache key holds a node's own
-    // dirty flags, not its computed style, so a node that stayed Clean can still resolve a
-    // different style now (an inherited value, an ancestor/sibling selector, a restyled root or a
-    // new theme). Dropping every record is the only sound answer; replaying one would paint the
-    // previous generation and differ from a cold full paint.
-    pipeline->invalidate_paint_cache();
     style_rebuilt = true;
     restyle_memo.begin(*provider, incremental);
     // The layout-unchanged gate (issue #735, slice A): when the restyle provably kept every layout
@@ -61,6 +55,24 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
         sync = pipeline->sync_style(root, restyle_memo, tick, true);
     }
     restyle_memo.end();
+    // The paint cache key holds a node's own dirty flags, not its computed style, so a node that
+    // stayed Clean can still resolve a different style now (an inherited value, a restyled root or
+    // a new theme); replaying its record would paint the previous generation and differ from a
+    // cold full paint. A rebuilt selector tree, or a sync that did not stay inside the restyled
+    // subtrees, can touch any node, so every record goes. A tree patched in place (a node's style
+    // depends only on itself and its ancestors) can only have changed the restyled subtrees and
+    // the nodes whose box size moved, so only their records go (ADR-089).
+    if (incremental && (layout_unchanged || scoped_after_layout)) {
+        paint_roots.assign(tree->restyled_roots().begin(), tree->restyled_roots().end());
+        paint_roots.insert(paint_roots.end(), tree->restyled_nodes().begin(),
+                           tree->restyled_nodes().end());
+        if (!layout_unchanged) {
+            paint_roots.insert(paint_roots.end(), resized_nodes.begin(), resized_nodes.end());
+        }
+        pipeline->invalidate_paint_cache_under(paint_roots);
+    } else {
+        pipeline->invalidate_paint_cache();
+    }
     style_tree_populated = true;
     ui::perf::bump(ui::perf::Counter::RestyleLayoutRound);
     if (tree != nullptr) {

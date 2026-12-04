@@ -371,9 +371,10 @@ bool test_determinism() {
     return true;
 }
 
-// AppHost level: changing a class on the card is a style generation change. The label inherits the
+// AppHost level: changing a class on the card restyles the card's subtree. The label inherits the
 // card's new color while its own dirty flags stay Clean, so a surviving record would replay the old
-// color; begin_frame() must invalidate instead, once per generation.
+// color; begin_frame() must drop the records of the restyled subtree. The selector tree is patched
+// in place, so only that subtree goes (ADR-089): the root and an unrelated sibling keep theirs.
 bool test_app_host_style_generation_change() {
     Node root(1);
     Node& card = root.add_child(std::make_unique<Node>(2));
@@ -384,6 +385,8 @@ bool test_app_host_style_generation_change() {
     text.kind = PaintKind::Text;
     text.text = "Hello";
     label.set_paint_data(std::move(text));
+    Node& sibling = root.add_child(std::make_unique<Node>(4));
+    sibling.set_class_name("card");
 
     // The label has no rule of its own: its color is inherited from the card. `.accent` therefore
     // changes the label's computed style while only the card is marked dirty.
@@ -427,11 +430,12 @@ bool test_app_host_style_generation_change() {
     const Call* restyled_text = find_text(sink.calls, "Hello");
     if (!expect(restyled.style_rebuilt && restyled_paint.painted,
                 "the restyled frame rebuilds the selector tree and paints") ||
-        !expect(generation.invalidations - first.invalidations == 1,
-                "the generation change invalidates the cache once") ||
-        !expect(generation.hits == first.hits, "the new generation starts with no hits") ||
-        !expect(generation.misses - first.misses == visible,
-                "every node re-records for the new generation") ||
+        !expect(generation.invalidations == first.invalidations,
+                "a patched restyle does not drop the whole cache") ||
+        !expect(generation.hits - first.hits == 2,
+                "the root and the unrelated sibling replay their records") ||
+        !expect(generation.misses - first.misses == visible - 2,
+                "the restyled card and its label re-record") ||
         !expect(restyled_text != nullptr && same_color(restyled_text->color, rgba8(0, 255, 0)),
                 "the label paints the new inherited color, not a stale replay")) {
         return false;

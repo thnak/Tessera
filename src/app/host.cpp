@@ -591,6 +591,9 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     if (!context.canvas.has_value()) {
         context.canvas = impl_->canvas_color;
     }
+    if (context.background_layers == nullptr) {
+        context.background_layers = impl_->pipeline->background_layer_cache();
+    }
     return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
 }
 

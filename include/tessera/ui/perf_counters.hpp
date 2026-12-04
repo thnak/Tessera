@@ -24,7 +24,11 @@ namespace tessera::ui::perf {
 //   A11yBuild             an accessibility tree build
 //   A11yModalVisits       nodes visited looking for the modal dialog (a full-tree walk per build)
 //   PaintCacheInvalidate  the paint cache was dropped for a style generation
+//   PaintCacheNarrowInvalidate  the paint records of the restyled subtrees only were dropped
 //   RestyleLayoutRound    one restyle-and-layout sequence (a frame runs several when lists realize)
+//   PaintPass             one `paint_scene` call
+//   PaintNodes            nodes that painted their own visuals (not replayed from a cache)
+//   PaintCulledNodes      nodes the paint pass skipped for lying outside the cull rect
 enum class Counter : std::uint8_t {
     StyleTreeRebuild,
     StyleNodesResolved,
@@ -35,16 +39,22 @@ enum class Counter : std::uint8_t {
     A11yBuild,
     A11yModalVisits,
     PaintCacheInvalidate,
+    PaintCacheNarrowInvalidate,
     RestyleLayoutRound,
+    PaintPass,
+    PaintNodes,
+    PaintCulledNodes,
     Count,
 };
 
 inline constexpr std::size_t kCounterCount = static_cast<std::size_t>(Counter::Count);
 
 inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
-    "style_tree_rebuild",     "style_nodes_resolved", "whole_walk_sync", "scoped_sync",
-    "layout_input_force_all", "layout_input_nodes",   "a11y_build",      "a11y_modal_visits",
-    "paint_cache_invalidate", "restyle_layout_round",
+    "style_tree_rebuild", "style_nodes_resolved",   "whole_walk_sync",
+    "scoped_sync",        "layout_input_force_all", "layout_input_nodes",
+    "a11y_build",         "a11y_modal_visits",      "paint_cache_invalidate",
+    "paint_cache_narrow", "restyle_layout_round",   "paint_pass",
+    "paint_nodes",        "paint_culled_nodes",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

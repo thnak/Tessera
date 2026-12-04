@@ -18,6 +18,7 @@
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/z_order.hpp"
 
 #include <algorithm>
@@ -484,6 +485,9 @@ PaintStats paint_scene(const Node& root, StyleProvider& styles, PaintSink& sink,
     }
     paint_node(root, styles, sink, stats, effective_context, Frame{}, PaintScope{},
                detail::ClipScope{}, pass);
+    perf::bump(perf::Counter::PaintPass);
+    perf::bump(perf::Counter::PaintNodes, stats.nodes);
+    perf::bump(perf::Counter::PaintCulledNodes, stats.culled_nodes);
     return stats;
 }
 

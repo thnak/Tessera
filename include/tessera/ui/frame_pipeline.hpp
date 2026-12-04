@@ -253,6 +253,21 @@ public:
     //     output, so any doubt resolves to an invalidate call.
     void invalidate_paint_cache();
 
+    // The narrow form of the call above, for a restyle that patched the selector tree in place: a
+    // node's computed style depends only on itself and its ancestors, so only the subtrees of the
+    // restyled roots can have changed it while their own dirty flags stay Clean. Their records go,
+    // and so does every retained draw list that contains one (the roots' ancestors). The records
+    // of every other node stay, which is what lets a three-node edit repaint three nodes instead
+    // of everything on screen. Retained layers are dropped wholesale, as in the full call.
+    void invalidate_paint_cache_under(std::span<const Node* const> roots);
+
+    // The `background-image` parse memo `paint_frame` hands to every paint. A driver that paints
+    // through its own `PaintContext` borrows it, or it parses each painted node's value every
+    // frame.
+    [[nodiscard]] paint::BackgroundLayerCache* background_layer_cache() const {
+        return &background_layers_;
+    }
+
     // Cumulative counters of the pipeline-owned cache. After a paint that re-recorded nothing,
     // `hits` equals the visible node count and the `recorded_draws` delta is zero. The returned
     // reference is owned by the pipeline and refreshed by every call; read it after paint_frame().

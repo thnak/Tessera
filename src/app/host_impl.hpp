@@ -257,6 +257,7 @@ struct AppHost::Impl {
     // list (restyled roots plus those). Kept as members so a steady frame reuses their capacity.
     std::vector<const ui::Node*> resized_nodes;
     std::vector<const ui::Node*> sync_roots;
+    std::vector<const ui::Node*> paint_roots; // restyled subtrees whose paint records must go
     // The ADR-041 settle loop (issue #693): the layout read model, the container-query tracker and
     // the app observations, in one shared component the Studio canvas session also uses. It costs
     // one boolean test per frame when the sheet has no `@container` and nothing observes.
