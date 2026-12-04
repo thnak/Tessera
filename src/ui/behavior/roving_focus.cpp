@@ -50,7 +50,7 @@ void collect_items(Node& node, std::vector<Node*>& items) {
     if (node.focusable()) {
         items.push_back(&node);
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_items(*child, items);
     }
 }

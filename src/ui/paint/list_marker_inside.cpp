@@ -21,7 +21,7 @@ bool is_text(const Node& node) {
 }
 
 const Node* first_text_below(const Node& node) {
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (is_text(*child)) {
             return child.get();
         }

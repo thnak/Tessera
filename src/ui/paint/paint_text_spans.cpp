@@ -66,7 +66,7 @@ bool identity_transform(const rhi::Mat3& matrix) {
 }
 
 const Node* find_child(const Node& node, std::uint64_t id) {
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (child->id() == id) {
             return child.get();
         }
@@ -285,7 +285,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         if (!styles[index].painted) {
             continue;
         }
-        for (const auto& child : node.children()) {
+        for (const auto& child : node.live_children()) {
             if (child->id() != data->spans[index].node_id) {
                 continue;
             }

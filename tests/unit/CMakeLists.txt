@@ -1892,6 +1892,15 @@ target_compile_features(structure_journal_tests PRIVATE cxx_std_23)
 
 add_test(NAME structure_journal COMMAND structure_journal_tests)
 
+add_executable(node_park_tests
+    node_park_tests.cpp)
+
+target_link_libraries(node_park_tests PRIVATE tessera_scene)
+
+target_compile_features(node_park_tests PRIVATE cxx_std_23)
+
+add_test(NAME node_park COMMAND node_park_tests)
+
 add_executable(slot_index_tests
     slot_index_tests.cpp)
 

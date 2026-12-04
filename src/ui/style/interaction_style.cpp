@@ -106,7 +106,7 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
     ++result.nodes;
     if (memo != nullptr && memo->hit(node.id(), style)) {
         if (!node.style_hidden()) {
-            for (const auto& child : node.children()) {
+            for (const auto& child : node.live_children()) {
                 sync_node(*child, compute, context, memo, result);
             }
         }
@@ -148,7 +148,7 @@ void sync_node(Node& node, InteractionStyleFn compute, void* context, SyncMemo* 
         return;
     }
 
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         sync_node(*child, compute, context, memo, result);
     }
 }

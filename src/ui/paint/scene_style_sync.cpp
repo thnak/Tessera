@@ -71,7 +71,7 @@ struct SubtreeLayers {
 
 // Folds a node's own facts and its children's flags into the node's two subtree bits.
 SubtreeLayers fold_subtree(Node& node, SubtreeLayers layers) {
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         layers.merge({child->glass_subtree(), child->filter_subtree()});
     }
     node.set_glass_subtree(layers.glass);
@@ -91,7 +91,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         SubtreeLayers layers{node.glass_blur_sigma() > 0.0f, node.filter_reach() > 0.0f};
         result.glass_nodes += layers.glass ? 1 : 0;
         result.filter_nodes += layers.filter ? 1 : 0;
-        for (const auto& child : node.children()) {
+        for (const auto& child : node.live_children()) {
             layers.merge(sync_node(*child, styles, glass, memo, result));
         }
         node.set_glass_subtree(layers.glass);
@@ -173,7 +173,7 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     if (memo != nullptr) {
         memo->put(node.id(), style, node.bounds().width, node.bounds().height);
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         layers.merge(sync_node(*child, styles, glass, memo, result));
     }
     node.set_glass_subtree(layers.glass);

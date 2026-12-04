@@ -160,7 +160,7 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
                    outsets.left > 0.0f || outsets.top > 0.0f || outsets.right > 0.0f ||
                    outsets.bottom > 0.0f || sigma > 0.0f || halo > 0.0f ||
                    self.paint_data().has_value() || !std::isfinite(box.width);
-    for (const auto& child : self.children_) {
+    for (const auto& child : self.live_children()) {
         const rhi::Rect child_box = child->subtree_paint_bounds();
         if (!std::isfinite(child_box.width)) {
             box = unbounded_paint_box();
@@ -418,7 +418,7 @@ Node* Node::hit_test_local(float local_x, float local_y) {
 
     // Topmost first: highest z-index, and later siblings over earlier ones at equal z-index.
     Node* hit = nullptr;
-    for_each_by_z(children_, true, [&](Node& child) {
+    for_each_by_z(live_children(), true, [&](Node& child) {
         hit = child.hit_test_in_parent_space(content_x, content_y);
         return hit != nullptr;
     });

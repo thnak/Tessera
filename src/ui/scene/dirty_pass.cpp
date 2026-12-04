@@ -45,7 +45,7 @@ void DirtyPass::visit(Node& node, Dirty domain) {
         }
         nodes_.push_back(DirtyNode{&node, node.dirty() & domain});
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         visit(*child, domain);
     }
 }

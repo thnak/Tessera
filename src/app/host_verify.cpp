@@ -22,7 +22,7 @@ const ui::Node* first_style_difference(const ui::Node& node, ui::paint::StylePro
     if (!have.resolve(node).equals(want.resolve(node))) {
         return &node;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (const ui::Node* found = first_style_difference(*child, have, want)) {
             return found;
         }

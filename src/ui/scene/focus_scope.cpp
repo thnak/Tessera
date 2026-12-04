@@ -33,7 +33,7 @@ Node* last_trap(Node& node) {
         return nullptr;
     }
     Node* found = node.focus_trap() ? &node : nullptr;
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (Node* inner = last_trap(*child)) {
             found = inner;
         }
@@ -48,7 +48,7 @@ void collect_items(Node& node, std::vector<Node*>& items) {
     if (node.focusable() && !aria_disabled(node)) {
         items.push_back(&node);
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_items(*child, items);
     }
 }

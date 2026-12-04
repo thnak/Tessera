@@ -22,7 +22,7 @@ bool names_contain(const std::string& names, std::string_view wanted) {
 }
 
 void mark_descendants_style_dirty(Node& node) {
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         child->mark_dirty(Dirty::Style);
         mark_descendants_style_dirty(*child);
     }

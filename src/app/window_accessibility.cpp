@@ -41,7 +41,7 @@ ui::Node* find_node_by_id(ui::Node& node, ui::NodeId id) {
     if (node.id() == id) {
         return &node;
     }
-    for (const std::unique_ptr<ui::Node>& child : node.children()) {
+    for (const std::unique_ptr<ui::Node>& child : node.live_children()) {
         if (ui::Node* found = find_node_by_id(*child, id); found != nullptr) {
             return found;
         }

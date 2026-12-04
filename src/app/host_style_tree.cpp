@@ -21,7 +21,7 @@ void restyle_dirty_subtrees(const ui::Node& node, ui::style::SceneStyleTree& tre
         tree.restyle_subtree(node);
         return;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (ui::has_flag(child->subtree_dirty(), ui::Dirty::Style)) {
             restyle_dirty_subtrees(*child, tree);
         }

@@ -104,7 +104,7 @@ namespace {
 
 // A container worth tracking: it has children (a leaf is already one draw) and a real box.
 bool promotion_shape(const Node& node, const rhi::Rect& rect) {
-    return !node.children().empty() && rect.width > 0.0f && rect.height > 0.0f;
+    return !node.live_children().empty() && rect.width > 0.0f && rect.height > 0.0f;
 }
 
 } // namespace

@@ -131,9 +131,9 @@ void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t
     if (parent_slot != kNoSlot) {
         child_slots_[parent_slot].push_back(static_cast<std::uint32_t>(slot));
     }
-    view->children.reserve(node.children().size());
-    child_slots_[slot].reserve(node.children().size());
-    for (const auto& child : node.children()) {
+    view->children.reserve(node.live_children().size());
+    child_slots_[slot].reserve(node.live_children().size());
+    for (const auto& child : node.live_children()) {
         build_node(*child, view, slot);
     }
 }
@@ -142,9 +142,9 @@ std::size_t SceneStyleTree::append_subtree(const Node& node, StyleNode* parent,
                                            std::size_t parent_slot) {
     const std::size_t slot = add_slot(node, parent, parent_slot);
     StyleNode* view = &entries_[slot].view;
-    view->children.reserve(node.children().size());
-    child_slots_[slot].reserve(node.children().size());
-    for (const auto& child : node.children()) {
+    view->children.reserve(node.live_children().size());
+    child_slots_[slot].reserve(node.live_children().size());
+    for (const auto& child : node.live_children()) {
         const std::size_t child_slot = append_subtree(*child, view, slot);
         view->children.push_back(&entries_[child_slot].view);
         child_slots_[slot].push_back(static_cast<std::uint32_t>(child_slot));
@@ -202,7 +202,7 @@ bool SceneStyleTree::reconcile_below(const Node& node) {
     if (has_flag(node.dirty(), Dirty::Children) && !reconcile_parent(node)) {
         return false;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (!reconcile_below(*child)) {
             return false;
         }
@@ -220,8 +220,8 @@ bool SceneStyleTree::reconcile_parent(const Node& node) {
     const std::vector<std::uint32_t> before = child_slots_[parent];
     const std::uint32_t generation = ++mark_generation_;
     std::vector<std::uint32_t> after;
-    after.reserve(node.children().size());
-    for (const auto& child : node.children()) {
+    after.reserve(node.live_children().size());
+    for (const auto& child : node.live_children()) {
         std::size_t slot = find_slot(child.get());
         if (slot != kNoSlot) {
             if (live_[slot] != 0 && slot_serial_[slot] == child->serial()) {
@@ -296,7 +296,7 @@ void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
     if (entry == nullptr) {
         return;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         refresh(*child, &entry->view);
     }
 }

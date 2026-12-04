@@ -71,8 +71,8 @@ void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
         old_index.emplace(input.children[i].id, i);
     }
     std::vector<ui::layout::LayoutInput> next;
-    next.reserve(node.children().size());
-    for (const auto& child : node.children()) {
+    next.reserve(node.live_children().size());
+    for (const auto& child : node.live_children()) {
         if (text_paint != nullptr && text_paint->has_span(child->id())) {
             continue;
         }
@@ -133,7 +133,7 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
         std::vector<ui::text::SpanFontSize> sizes;
         sizes.reserve(paint->spans.size());
         for (const ui::PaintSpan& span : paint->spans) {
-            for (const auto& child : node.children()) {
+            for (const auto& child : node.live_children()) {
                 if (child->id() != span.node_id) {
                     continue;
                 }
@@ -155,8 +155,8 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     // not `noexcept`: the vector then copies every element, subtree and 101-entry style included.
     // Measured at ~330 allocations per node (issue #711). Reserving up front means a grow never
     // happens mid-walk; an existing element is reused, a missing one is appended.
-    if (input.children.capacity() < node.children().size()) {
-        input.children.reserve(node.children().size());
+    if (input.children.capacity() < node.live_children().size()) {
+        input.children.reserve(node.live_children().size());
     }
     if (!reuse.force_all && ui::has_flag(node.dirty(), ui::Dirty::Children)) {
         // The child list changed: line the retained inputs up with it by node id, so a child that
@@ -165,7 +165,7 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
         align_children(node, input, text_payload ? &*paint : nullptr);
     }
     std::size_t used = 0;
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         // Inline spans are runs of this text, not boxes (issue #229, elements-basic.md 2.1).
         if (text_payload && paint->has_span(child->id())) {
             continue;

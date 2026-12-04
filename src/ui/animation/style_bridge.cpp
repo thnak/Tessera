@@ -135,7 +135,7 @@ void StyleBridge::sync_node(AnimationRuntime& runtime, const Node& node, StyleBr
         }
     }
 
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         sync_node(runtime, *child, compute, context, keyframes, on_complete, generation, result);
     }
 }

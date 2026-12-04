@@ -42,7 +42,7 @@ void collect_glass_boxes(const Node& node, const std::vector<rendering::rhi::Rec
             }
         }
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_glass_boxes(*child, damage_rects, dpi_scale, out);
     }
 }
@@ -64,14 +64,14 @@ void collect_filter_boxes(const Node& node, const std::vector<rendering::rhi::Re
             }
         }
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_filter_boxes(*child, damage_rects, dpi_scale, out);
     }
 }
 
 void collect_ids(const Node& node, std::unordered_set<NodeId>& ids) {
     ids.insert(node.id());
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_ids(*child, ids);
     }
 }

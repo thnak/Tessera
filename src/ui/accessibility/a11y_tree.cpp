@@ -73,7 +73,7 @@ const Node* last_modal(const Node& node, std::uint64_t& visits) {
         return nullptr;
     }
     const Node* found = aria_modal(node) ? &node : nullptr;
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (const Node* inner = last_modal(*child, visits)) {
             found = inner;
         }
@@ -301,7 +301,7 @@ private:
             }
         }
 
-        for (const auto& child : node.children()) {
+        for (const auto& child : node.live_children()) {
             if (stats_.truncated) {
                 break;
             }
@@ -429,7 +429,7 @@ private:
         if (node.element_id() == id) {
             return &node;
         }
-        for (const auto& child : node.children()) {
+        for (const auto& child : node.live_children()) {
             if (Node* const found = find_by_element_id(*child, id)) {
                 return found;
             }

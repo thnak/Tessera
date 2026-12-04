@@ -288,7 +288,7 @@ void FramePipeline::invalidate_paint_cache_under(std::span<const Node* const> ro
     const auto drop_subtree = [this](const Node& node, const auto& self) -> void {
         paint_cache_.erase(node.id());
         subtree_cache_.erase(node.id());
-        for (const auto& child : node.children()) {
+        for (const auto& child : node.live_children()) {
             self(*child, self);
         }
     };

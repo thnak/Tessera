@@ -17,7 +17,7 @@ namespace {
 std::size_t clear_text_fit_subtree(Node& node) {
     node.set_text_fits_box(false);
     std::size_t count = 1;
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         count += clear_text_fit_subtree(*child);
     }
     return count;
@@ -136,7 +136,7 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
     node.set_text_fits_box(box->text_fit == TextFit::Fits);
     ++result.applied;
 
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         apply_node(*child, boxes, box->bounds.x, box->bounds.y, result, resized,
                    ancestor_resized || size_changed);
     }
@@ -154,7 +154,7 @@ bool boxes_follow_tree(const Node& node, const std::vector<LayoutBox>& boxes, st
         return false;
     }
     ++cursor;
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (!boxes_follow_tree(*child, boxes, cursor)) {
             return false;
         }
@@ -224,7 +224,7 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         return;
     }
     std::size_t child_index = index + 1;
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (child_index >= end) {
             walk.ok = false;
             return;

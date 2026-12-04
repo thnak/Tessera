@@ -26,7 +26,7 @@ bool scene_has_blurred_shadow(const ui::Node& node) noexcept {
     if (node.paint_outsets().blurred) {
         return true;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (scene_has_blurred_shadow(*child)) {
             return true;
         }

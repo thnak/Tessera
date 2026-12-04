@@ -123,9 +123,26 @@ public:
         return parent_;
     }
 
+    // The owned children, parked ones included: what a mutation or a lookup by identity needs.
     [[nodiscard]] const std::vector<std::unique_ptr<Node>>& children() const {
         return children_;
     }
+    // The children a pass visits: none while this node is parked. Every whole-scene walk (style,
+    // layout, paint, hit test, accessibility, focus, animation) iterates this, so a parked subtree
+    // costs those passes nothing.
+    [[nodiscard]] const std::vector<std::unique_ptr<Node>>& live_children() const {
+        return hints_.parked() ? no_children() : children_;
+    }
+    [[nodiscard]] bool parked() const {
+        return hints_.parked();
+    }
+    // Parks the children (ADR-087, dormant subtrees): the journal sees each child leave, so every
+    // cache drops its records, and the passes skip the subtree until `unpark`. A write to a parked
+    // descendant marks nothing above this node. A node with no children stays unparked.
+    void park();
+    // Brings the children back: each is journalled as inserted and the whole subtree is marked
+    // dirty, since the caches forgot it.
+    void unpark();
     Node& add_child(std::unique_ptr<Node> child);
     // Inserts an owned child at `index` (clamped to the current child count, so a value at or above
     // size() appends). The dirty marks are the same as add_child. Generated code uses this to put a
@@ -170,6 +187,7 @@ private:
     friend class NodeMetadataApi;
     friend struct NodeLayoutCheck; // pins the first-line layout in node.cpp
 
+    [[nodiscard]] static const std::vector<std::unique_ptr<Node>>& no_children() noexcept;
     void refresh_subtree_dirty();
     // Adds a new child's summary bits to this node and the ancestors that lack them. Adding a child
     // can only raise the summary, so this replaces the re-derive-from-every-child scan, which made

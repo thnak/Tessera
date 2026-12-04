@@ -55,7 +55,7 @@ void mark_safe_area_nodes(ui::Node& node) {
     if (ui::style::is_safe_area_node(node)) {
         node.mark_dirty(ui::Dirty::Layout);
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         mark_safe_area_nodes(*child);
     }
 }

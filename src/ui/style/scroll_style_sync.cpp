@@ -96,7 +96,7 @@ void sync_node(Node& node, SceneStyleTree& tree, const CompiledStyleSheet& sheet
     if (apply_scroll_style(node, computed)) {
         ++result.changed;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         sync_node(*child, tree, sheet, result);
     }
 }

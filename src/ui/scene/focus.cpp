@@ -26,7 +26,7 @@ void collect_focusable(Node& node, std::vector<Node*>& tree_order) {
     if (node.focusable()) {
         tree_order.push_back(&node);
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_focusable(*child, tree_order);
     }
 }
@@ -128,7 +128,7 @@ Node* find_node_in(Node& node, NodeId id) {
     if (node.id() == id) {
         return &node;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (Node* found = find_node_in(*child, id)) {
             return found;
         }

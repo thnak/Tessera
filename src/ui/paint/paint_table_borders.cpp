@@ -138,7 +138,7 @@ bool is_part(const style::ComputedStyle& style, std::string_view display) {
 // Collects the cells below a row or group, in tree order, with their boxes in the table's frame.
 void collect_cells(const Node& parent, StyleProvider& styles, float x, float y,
                    const rhi::Rect& table, float device_scale, std::vector<Segment>& out) {
-    for (const auto& child : parent.children()) {
+    for (const auto& child : parent.live_children()) {
         if (!child->rendered()) {
             continue;
         }

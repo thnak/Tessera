@@ -130,7 +130,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     detail::CullVerdict verdict = detail::CullVerdict::Paint;
     if (pass.cull != nullptr && !open_frame && !records_dirty &&
         !detail::reaches_cull(node, painted_world, *pass.cull)) {
-        if (!node.children().empty()) {
+        if (!node.live_children().empty()) {
             // A culled node with children pays the cascade anyway: whether its children can escape
             // its box is a style question (overflow), and so is the opacity they compose with.
             culled_style = &styles.resolve(node);
@@ -159,7 +159,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             return;
         }
         child_scope.opacity = scope.opacity * detail::opacity_value(*culled_style);
-        for_each_by_z(node.children(), false, [&](const Node& child) {
+        for_each_by_z(node.live_children(), false, [&](const Node& child) {
             if (is_inline_span_child(node, child)) {
                 return false;
             }
@@ -196,7 +196,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         }
         if (pass.subtree != nullptr && pass.subtree_replay && !pass.in_subtree && !promote &&
             node.dirty() == Dirty::Clean && node.subtree_dirty() == Dirty::Clean &&
-            !node.children().empty()) {
+            !node.live_children().empty()) {
             const std::optional<rhi::Rect> cull = detail::cull_key(pass);
             const SubtreeRecord* list = pass.subtree->find(*signature, cull, node.paint_data());
             if (list != nullptr && !list->tombstone) {
@@ -230,7 +230,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             replay_paint_ops(record->ops, record->gradients, sink);
             const detail::ClipScope child_clip =
                 pushed_clip ? detail::pushed_clip_scope(clip_scope, clip) : clip_scope;
-            for_each_by_z(node.children(), false, [&](const Node& child) {
+            for_each_by_z(node.live_children(), false, [&](const Node& child) {
                 if (is_inline_span_child(node, child)) {
                     return false;
                 }
@@ -276,7 +276,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // A node that may keep its pixels (#617) is not per-node recorded either: the sink is asked
     // before the layer opens, and a hit skips everything a record would replay.
     const bool group_candidate = pass.isolate_group_opacity && own_opacity < 1.0f &&
-                                 own_opacity > 0.0f && !node.children().empty() &&
+                                 own_opacity > 0.0f && !node.live_children().empty() &&
                                  rect.width > 0.0f && rect.height > 0.0f && sink.supports_layers();
     const bool natural_layer = masked || !filter.empty() || group_candidate;
     const bool promoted = promote && !natural_layer && own_opacity == 1.0f;
@@ -312,7 +312,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // renderer clamps it). `opacity: 0` paints nothing and stays on the flat path.
     const bool isolate_group =
         layered || (pass.isolate_group_opacity && own_opacity < 1.0f && own_opacity > 0.0f &&
-                    !node.children().empty() && rect.width > 0.0f && rect.height > 0.0f &&
+                    !node.live_children().empty() && rect.width > 0.0f && rect.height > 0.0f &&
                     own->supports_layers());
     const float effective_opacity = scope.opacity * (isolate_group ? 1.0f : own_opacity);
     child_scope.opacity = effective_opacity;
@@ -421,7 +421,7 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
 
     const detail::ClipScope child_clip =
         pushed_clip ? detail::pushed_clip_scope(clip_scope, pushed_clip_value) : clip_scope;
-    for_each_by_z(node.children(), false, [&](const Node& child) {
+    for_each_by_z(node.live_children(), false, [&](const Node& child) {
         if (is_inline_span_child(node, child)) {
             return false;
         }

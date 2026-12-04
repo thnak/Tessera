@@ -223,6 +223,37 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
     return nullptr;
 }
 
+const std::vector<std::unique_ptr<Node>>& Node::no_children() noexcept {
+    static const std::vector<std::unique_ptr<Node>> none;
+    return none;
+}
+
+void Node::park() {
+    if (hints_.parked() || children_.empty()) {
+        return;
+    }
+    for (std::size_t index = 0; index < children_.size(); ++index) {
+        note_structure_change(*this, *children_[index], index, StructureOp::Remove);
+    }
+    hints_.set_parked(true);
+    mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
+    refresh_subtree_dirty();
+}
+
+void Node::unpark() {
+    if (!hints_.parked()) {
+        return;
+    }
+    hints_.set_parked(false);
+    for (std::size_t index = 0; index < children_.size(); ++index) {
+        note_structure_change(*this, *children_[index], index, StructureOp::Insert);
+    }
+    for (const auto& child : children_) {
+        child->mark_subtree_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
+    }
+    mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
+}
+
 void Node::mark_dirty(Dirty flags) {
     if (flags == Dirty::Clean) {
         return;
@@ -243,7 +274,9 @@ void Node::mark_dirty(Dirty flags) {
         }
     }
     for (Node* ancestor = parent_; ancestor != nullptr; ancestor = ancestor->parent_) {
-        if ((ancestor->subtree_dirty_ & flags) == flags) {
+        // A parked node hides everything below it from the passes (ADR-087): a write inside it
+        // marks nothing from here up, and the whole subtree is marked when it is unparked.
+        if (ancestor->hints_.parked() || (ancestor->subtree_dirty_ & flags) == flags) {
             break;
         }
         ancestor->subtree_dirty_ |= flags;
@@ -255,7 +288,7 @@ void Node::mark_subtree_dirty(Dirty flags) {
         return;
     }
     mark_dirty(flags);
-    for (const auto& child : children_) {
+    for (const auto& child : live_children()) {
         child->mark_subtree_dirty(flags);
     }
 }
@@ -286,7 +319,7 @@ void Node::clear_subtree_dirty_below(Dirty flags) {
     // final. Clearing node by node with `clear_dirty` made every child's change re-scan the whole
     // child list of its parent, which is quadratic in the width of a wide container.
     Dirty next = dirty_ & ~flags;
-    for (const auto& child : children_) {
+    for (const auto& child : live_children()) {
         if (has_any(child->subtree_dirty_, flags)) {
             child->clear_subtree_dirty_below(flags);
         }
@@ -305,7 +338,7 @@ void Node::absorb_child_dirty(Dirty bits) {
 
 void Node::refresh_subtree_dirty() {
     Dirty next = dirty_;
-    for (const auto& child : children_) {
+    for (const auto& child : live_children()) {
         next |= child->subtree_dirty();
     }
     if (next == subtree_dirty_) {

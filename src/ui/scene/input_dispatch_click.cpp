@@ -34,7 +34,7 @@ Node* find_by_element_id(Node& node, std::string_view id) {
     if (node.element_id() == id) {
         return &node;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (Node* found = find_by_element_id(*child, id)) {
             return found;
         }

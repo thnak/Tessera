@@ -21,7 +21,7 @@ void collect_containers(const Node& node, style::SceneStyleTree& tree,
                     name != nullptr && *name != "none" ? std::string_view(*name)
                                                        : std::string_view{});
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         collect_containers(*child, tree, sheet, tracker);
     }
 }

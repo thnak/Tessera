@@ -60,6 +60,15 @@ public:
     void set_has_item_key(bool on) noexcept {
         assign(kHasItemKey, on);
     }
+    // The node's children are parked (ADR-087): they exist and stay owned, but every pass sees a
+    // node without children (`Node::live_children`). The node itself styles, lays out and paints as
+    // an empty box.
+    [[nodiscard]] bool parked() const noexcept {
+        return test(kParked);
+    }
+    void set_parked(bool on) noexcept {
+        assign(kParked, on);
+    }
     // A smooth-scroll animation is running. The target lives in `NodeScroll`.
     [[nodiscard]] bool scroll_animation_active() const noexcept {
         return test(kScrollAnimationActive);
@@ -77,6 +86,7 @@ private:
         kHasItemKey = 1u << 4,
         kScrollAnimationActive = 1u << 5,
         kFilterSubtree = 1u << 6,
+        kParked = 1u << 7,
     };
     [[nodiscard]] bool test(Bit bit) const noexcept {
         return (bits_ & bit) != 0;

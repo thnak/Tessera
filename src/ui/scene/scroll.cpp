@@ -173,7 +173,7 @@ Node* find_node_by_id(Node& node, NodeId id) {
     if (node.id() == id) {
         return &node;
     }
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         if (Node* const found = find_node_by_id(*child, id)) {
             return found;
         }

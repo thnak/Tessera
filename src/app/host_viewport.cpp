@@ -63,7 +63,7 @@ rendering::rhi::Extent2D extent_for(float width, float height, float dpi_scale) 
 
 void mark_subtree(ui::Node& node, ui::Dirty dirty) {
     node.mark_dirty(dirty);
-    for (const auto& child : node.children()) {
+    for (const auto& child : node.live_children()) {
         mark_subtree(*child, dirty);
     }
 }

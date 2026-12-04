@@ -66,12 +66,12 @@ ListNumber list_item_number(const Node& node) {
         return result;
     }
     std::int64_t count = 0;
-    for (const auto& sibling : parent->children()) {
+    for (const auto& sibling : parent->live_children()) {
         count += sibling->role() == kListItemRole ? 1 : 0;
     }
     const bool reversed = aria_flag(*parent, "aria-reversed");
     std::int64_t counter = aria_integer(*parent, "aria-start").value_or(reversed ? count : 1);
-    for (const auto& sibling : parent->children()) {
+    for (const auto& sibling : parent->live_children()) {
         if (sibling->role() != kListItemRole) {
             continue;
         }
