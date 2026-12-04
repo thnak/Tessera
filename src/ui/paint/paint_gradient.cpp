@@ -242,7 +242,7 @@ style::BackgroundLayerList resolve_layers(const Node& node, const style::Compute
     // One parse per *style*, not per painted node per frame (issue #733 item 2). A null cache is
     // the uncached path and parses every call, byte-identical to before the cache existed.
     if (cache != nullptr) {
-        return cache->get(style, *image).parsed.value_or(list);
+        return cache->get(*image).parsed.value_or(list);
     }
     const std::optional<style::BackgroundLayerList> parsed = style::parse_background_layers(*image);
     return parsed.value_or(list);

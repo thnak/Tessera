@@ -2,18 +2,18 @@
 //
 // The per-style `background-image` parse cache (issue #733 item 2). What it must prove:
 //
-//   1. A second read of the same style hits, and a *different* style that holds the same value
-//      text is a distinct entry -- the key is style identity, not the text.
-//   2. A style whose entries are mutated afterwards cannot serve a stale parse: the copy-on-write
-//      storage hands it a new identity, so the old entry is simply not found.
+//   1. A second read of the same text hits, whichever style or buffer holds it: the key is the
+//      value text, so nodes sharing a value share one parse.
+//   2. A value that changes is different text, so a stale parse cannot be served, and a few
+//      distinct values read by thousands of nodes cause no eviction.
 //   3. An invalid value is cached as "does not parse" and is not retried.
 //   4. The cache is bounded in entries and bytes, evicts least-recently-used first, and keeps the
 //      answer correct when a value does not fit the byte budget at all.
 //   5. `enabled(false)` bypasses the cache (miss-only), and `invalidate`/`clear` drop everything.
 //
 // The paint-level half asserts the observable consequence: a scene inside one paint pass parses
-// each distinct style once, so the miss count is the number of distinct styles, not the number of
-// nodes.
+// each distinct value once, so the miss count is the number of distinct values, not the number
+// of nodes.
 
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -57,64 +57,75 @@ ComputedStyle image_style(const std::string& value) {
     return style;
 }
 
-// 1. Identity is the key: one style hits, two styles holding the same text do not share an entry.
-bool identity_is_the_key() {
+// 1. The text is the key: equal text hits whichever style holds it, different text does not.
+bool text_is_the_key() {
     bool ok = true;
     BackgroundLayerCache cache;
-    const ComputedStyle first = image_style(kGradient);
 
-    const auto& a = cache.get(first, kGradient);
+    const auto& a = cache.get(kGradient);
     ok = expect(a.parsed.has_value(), "a valid value parses") && ok;
+    const std::size_t layers = a.parsed->count;
     BackgroundLayerCacheStats stats = cache.stats();
     ok = expect(stats.misses == 1 && stats.hits == 0, "the first read misses") && ok;
 
-    const auto& b = cache.get(first, kGradient);
+    const auto& b = cache.get(kGradient);
     stats = cache.stats();
-    ok = expect(stats.hits == 1, "the same style hits the second time") && ok;
-    ok = expect(a.parsed->count == b.parsed->count, "a hit returns the same value") && ok;
+    ok = expect(stats.hits == 1, "the same text hits the second time") && ok;
+    ok = expect(layers == b.parsed->count, "a hit returns the same value") && ok;
 
-    // A copy of the style shares the entries block, so it is the same identity and the same entry.
-    const ComputedStyle copy = first;
-    (void)cache.get(copy, kGradient);
+    // Another buffer holding equal text is the same entry: nodes sharing a value share a parse,
+    // however many distinct styles (identities) carry it. This is what the old identity key
+    // missed, and why it thrashed at 64 entries on a list of a few thousand rows.
+    const std::string copy(kGradient);
+    const auto& c = cache.get(copy);
     stats = cache.stats();
-    ok = expect(stats.hits == 2, "a copy of the style shares its identity and hits") && ok;
-    ok = expect(stats.entries == 1, "a copy does not add a second entry") && ok;
+    ok = expect(stats.hits == 2 && stats.misses == 1, "equal text in another buffer hits") && ok;
+    ok = expect(stats.entries == 1, "equal text is one entry") && ok;
+    ok = expect(c.parsed.has_value() && c.parsed->count == layers, "and the same list") && ok;
 
-    // A *different* style with the same text is a different identity: its own entry.
-    const ComputedStyle second = image_style(kGradient);
-    const auto& c = cache.get(second, kGradient);
+    (void)cache.get(kOtherGradient);
     stats = cache.stats();
-    ok = expect(stats.misses == 2, "a different style with the same text is a new entry") && ok;
-    ok = expect(stats.entries == 2, "two identities hold two entries") && ok;
-    ok = expect(c.parsed.has_value() && c.parsed->count == a.parsed->count,
-                "the second style parses to the same list") &&
-         ok;
+    ok = expect(stats.misses == 2 && stats.entries == 2, "different text is its own entry") && ok;
     return ok;
 }
 
-// 2. A restyle that mutates the entries gets a new identity, so the old parse is never served.
-bool mutation_changes_identity() {
+// 2. A changed value is different text, so an old parse is never served for it.
+bool changed_text_never_serves_a_stale_parse() {
     bool ok = true;
     BackgroundLayerCache cache;
     ComputedStyle style = image_style(kGradient);
-    (void)cache.get(style, kGradient);
-    ok = expect(cache.stats().entries == 1, "the first value is cached") && ok;
+    const auto before = cache.get(kGradient);
 
-    // Copy-on-write: the shared block is replaced, so the identity the entry was keyed by is gone.
     style.set("background-image", kOtherGradient);
-    const auto& after = cache.get(style, kOtherGradient);
+    const auto& after = cache.get(kOtherGradient);
     const BackgroundLayerCacheStats stats = cache.stats();
-    ok = expect(stats.misses == 2, "a mutated style misses instead of serving the old parse") && ok;
-    ok = expect(stats.entries == 2, "the mutated style gets its own entry") && ok;
-    ok = expect(after.parsed.has_value(), "the new value still parses") && ok;
-
+    ok = expect(stats.misses == 2, "a mutated value misses instead of serving the old parse") && ok;
+    ok = expect(after.parsed.has_value() && before.parsed.has_value(), "both values parse") && ok;
     // The two parses must actually differ, or the test above proves nothing about staleness.
-    const auto old = cache.get(image_style(kGradient), kGradient);
-    ok = expect(old.parsed.has_value(), "the old value still parses on its own identity") && ok;
     ok = expect(after.parsed->layers[0].gradient.linear.angle_degrees !=
-                    old.parsed->layers[0].gradient.linear.angle_degrees,
+                    before.parsed->layers[0].gradient.linear.angle_degrees,
                 "the two parsed values differ, so a stale hit would be observable") &&
          ok;
+    // The old text still hits its own entry.
+    (void)cache.get(kGradient);
+    ok = expect(cache.stats().hits == 1, "the old text still hits its own entry") && ok;
+    return ok;
+}
+
+// 2b. The case that thrashed: far more nodes than the entry bound, a handful of distinct values.
+bool many_nodes_few_values_do_not_evict() {
+    bool ok = true;
+    BackgroundLayerCacheConfig config; // the default 64-entry bound
+    BackgroundLayerCache cache(config);
+    const std::string values[4] = {kGradient, kOtherGradient, "linear-gradient(0deg, #111111, #222222)",
+                                   "linear-gradient(45deg, #333333, #444444)"};
+    for (int node = 0; node < 3000; ++node) {
+        (void)cache.get(values[static_cast<std::size_t>(node) % 4]);
+    }
+    const BackgroundLayerCacheStats stats = cache.stats();
+    ok = expect(stats.misses == 4, "one parse per distinct value, not per node") && ok;
+    ok = expect(stats.hits == 2996, "every other read hits") && ok;
+    ok = expect(stats.evictions == 0 && stats.entries == 4, "nothing is evicted") && ok;
     return ok;
 }
 
@@ -124,9 +135,9 @@ bool invalid_values_are_cached() {
     BackgroundLayerCache cache;
     const ComputedStyle style = image_style("url(a.png)");
 
-    const auto& first = cache.get(style, "url(a.png)");
+    const auto& first = cache.get("url(a.png)");
     ok = expect(!first.parsed.has_value(), "a url() layer does not parse") && ok;
-    const auto& second = cache.get(style, "url(a.png)");
+    const auto& second = cache.get("url(a.png)");
     ok = expect(!second.parsed.has_value(), "the cached answer is still 'does not parse'") && ok;
     const BackgroundLayerCacheStats stats = cache.stats();
     ok = expect(stats.misses == 1 && stats.hits == 1, "the invalid value is cached and hit") && ok;
@@ -144,11 +155,11 @@ bool entry_budget_evicts_lru() {
     const ComputedStyle b = image_style(kOtherGradient);
     const ComputedStyle c = image_style("linear-gradient(0deg, #111111, #222222)");
 
-    (void)cache.get(a, kGradient);
-    (void)cache.get(b, kOtherGradient);
+    (void)cache.get(kGradient);
+    (void)cache.get(kOtherGradient);
     // Touch `a` so `b` becomes the least recently used.
-    (void)cache.get(a, kGradient);
-    (void)cache.get(c, "linear-gradient(0deg, #111111, #222222)");
+    (void)cache.get(kGradient);
+    (void)cache.get("linear-gradient(0deg, #111111, #222222)");
 
     BackgroundLayerCacheStats stats = cache.stats();
     ok = expect(stats.entries == 2, "the entry budget is enforced") && ok;
@@ -156,12 +167,12 @@ bool entry_budget_evicts_lru() {
 
     // `a` was touched, so it survived: reading it hits.
     const std::uint64_t hits_before = cache.stats().hits;
-    (void)cache.get(a, kGradient);
+    (void)cache.get(kGradient);
     ok = expect(cache.stats().hits == hits_before + 1, "the recently used entry survived") && ok;
 
     // `b` was the victim: reading it misses and re-inserts.
     const std::uint64_t misses_before = cache.stats().misses;
-    const auto& revived = cache.get(b, kOtherGradient);
+    const auto& revived = cache.get(kOtherGradient);
     stats = cache.stats();
     ok = expect(stats.misses == misses_before + 1, "the least recently used entry was evicted") &&
          ok;
@@ -177,9 +188,9 @@ bool byte_budget_falls_back_to_scratch() {
     BackgroundLayerCache cache(config);
 
     const ComputedStyle style = image_style(kGradient);
-    const auto& first = cache.get(style, kGradient);
+    const auto& first = cache.get(kGradient);
     ok = expect(first.parsed.has_value(), "the value parses even when it cannot be stored") && ok;
-    const auto& second = cache.get(style, kGradient);
+    const auto& second = cache.get(kGradient);
     ok = expect(second.parsed.has_value(), "the second read parses again") && ok;
     const BackgroundLayerCacheStats stats = cache.stats();
     ok = expect(stats.entries == 0, "nothing was stored") && ok;
@@ -195,17 +206,17 @@ bool bypass_and_reset() {
 
     cache.set_enabled(false);
     ok = expect(!cache.enabled(), "the cache reports disabled") && ok;
-    (void)cache.get(style, kGradient);
-    (void)cache.get(style, kGradient);
+    (void)cache.get(kGradient);
+    (void)cache.get(kGradient);
     BackgroundLayerCacheStats stats = cache.stats();
     ok = expect(stats.entries == 0, "a disabled cache stores nothing") && ok;
     ok = expect(stats.misses == 2 && stats.hits == 0, "a disabled cache misses every read") && ok;
     // The answer is still correct on the bypass path.
-    const auto& bypassed = cache.get(style, kGradient);
+    const auto& bypassed = cache.get(kGradient);
     ok = expect(bypassed.parsed.has_value(), "the bypass path still parses") && ok;
 
     cache.set_enabled(true);
-    (void)cache.get(style, kGradient);
+    (void)cache.get(kGradient);
     ok = expect(cache.stats().entries == 1, "re-enabling caches again") && ok;
 
     cache.invalidate();
@@ -213,16 +224,10 @@ bool bypass_and_reset() {
     ok = expect(stats.entries == 0 && stats.invalidations == 1, "invalidate drops every entry") &&
          ok;
 
-    (void)cache.get(style, kGradient);
+    (void)cache.get(kGradient);
     cache.clear();
     ok = expect(cache.stats().entries == 0, "clear drops every entry") && ok;
 
-    // A default-constructed style has no entries, hence no identity: it is never cached, so one
-    // empty style's value can never be served to another.
-    BackgroundLayerCache plain_cache;
-    const ComputedStyle empty;
-    (void)plain_cache.get(empty, kGradient);
-    ok = expect(plain_cache.stats().entries == 0, "a style with no entries is not cached") && ok;
     return ok;
 }
 
@@ -278,9 +283,8 @@ Node& add_children(Node& root, int count, float width) {
 // 6. Ends to end: one parse per distinct style across a whole paint, not one per node.
 bool one_parse_per_style_per_paint() {
     bool ok = true;
-    // Six painted children, but only two distinct styles: three nodes get a copy of the first
-    // template and three a copy of the second. Copies share their entries block, so the paint pass
-    // sees two identities, not six.
+    // Six painted children, but only two distinct values: three nodes get a copy of the first
+    // template and three a copy of the second.
     const ComputedStyle first = image_style(kGradient);
     const ComputedStyle second = image_style(kOtherGradient);
 
@@ -304,10 +308,10 @@ bool one_parse_per_style_per_paint() {
         ok;
     const BackgroundLayerCacheStats cache_stats = cache.stats();
     ok = expect(cache_stats.misses == 2,
-                "six nodes sharing two style identities parse twice, not six times") &&
+                "six nodes sharing two values parse twice, not six times") &&
          ok;
 
-    // A second paint of the same scene parses nothing: every style identity is already known.
+    // A second paint of the same scene parses nothing: every value is already known.
     CountingSink second_sink;
     (void)paint_scene(root, provider, second_sink, context);
     const BackgroundLayerCacheStats after = cache.stats();
@@ -351,8 +355,9 @@ bool null_cache_matches_the_uncached_path() {
 
 int main() {
     bool ok = true;
-    ok = identity_is_the_key() && ok;
-    ok = mutation_changes_identity() && ok;
+    ok = text_is_the_key() && ok;
+    ok = changed_text_never_serves_a_stale_parse() && ok;
+    ok = many_nodes_few_values_do_not_evict() && ok;
     ok = invalid_values_are_cached() && ok;
     ok = entry_budget_evicts_lru() && ok;
     ok = byte_budget_falls_back_to_scratch() && ok;

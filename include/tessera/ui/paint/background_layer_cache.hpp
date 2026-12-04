@@ -7,9 +7,11 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <list>
 #include <memory>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 
@@ -19,7 +21,7 @@ struct BackgroundLayerCacheConfig {
     // Both budgets are enforced; the newest entry is always kept when it fits. Entries are evicted
     // least-recently-used first, in the same order on every run. One entry is dominated by the
     // cached `BackgroundLayerList` (1672 bytes, issue #731), so 64 entries of distinct values fit
-    // the 256 KiB budget; a theme sharing one value across many nodes needs a single entry.
+    // the 256 KiB budget; entries are per distinct value, not per node.
     std::size_t max_entries = 64;
     std::size_t max_bytes = 256 * 1024;
 };
@@ -43,24 +45,22 @@ struct BackgroundLayerCacheStats {
 // `paint_gradient`, so only a *miss* pays the parse, but the first frame, every dirty node and
 // every PaintView pay it in full.
 //
-// The key is the style's own identity (`ComputedStyle::identity`, the shared-entries block PR #730
-// introduced), not the value text. Two consequences, both deliberate:
-//   - A node whose restyle kept its entries -- which the style tree's memo guarantees for a node
-//     outside every restyled subtree -- hits without comparing a single byte of the value.
-//   - The parse is *style*-scoped, not node-scoped, so a theme that gives 5,000 nodes the same
-//     `background-image` parses it once. That is the shape the cost has: one authored value read by
-//     many nodes.
+// The key is the authored value text. It was the style's identity first (the shared-entries block),
+// and that was wrong for the shape the cost has: a restyle gives every node its own entries block,
+// so a list of 3,000 rows holding 4 distinct gradients needed ~550 entries, the 64-entry bound
+// evicted on every miss, and a scan over more nodes than the bound hit 0% (ADR-087 follow-up,
+// guibench: miss == evict ~549 per frame). Keyed by text, the number of entries is the number of
+// *distinct values*, which is small whatever the node count, and a node that mutates its value
+// simply looks up other text, so a cached parse can never describe later text.
 //
-// `identity` is a `shared_ptr` to the entries block, so an entry also keeps the text it was parsed
-// from alive: the address cannot be reused by a different style while a parse result refers to it.
-// An identity of null (a default-constructed style with no entries) is never cached, because every
-// such style shares it and none of them owns a value.
+// The cost of the key is one hash of the value (tens of bytes) per lookup, against a parse that
+// allocates; the lookup takes a `string_view` and copies the text only when it inserts.
 //
 // A `nullopt` from the parser is cached too -- an invalid value is the most expensive case to
 // re-parse and the most stable, and a caller paints nothing either way.
 class BackgroundLayerCache {
 public:
-    // The resolved answer for one style: either the layer list, or "this value does not parse".
+    // The resolved answer for one value: either the layer list, or "this value does not parse".
     // `parsed` mirrors `style::parse_background_layers`' own `std::optional` contract, so a caller
     // cannot tell a cached invalid value from a fresh one.
     struct Value {
@@ -72,10 +72,9 @@ public:
     BackgroundLayerCache(const BackgroundLayerCache&) = delete;
     BackgroundLayerCache& operator=(const BackgroundLayerCache&) = delete;
 
-    // The parsed value of `style`'s `background-image`, parsing and caching it on a miss. `text` is
-    // the authored value the caller already looked up, so the cache never re-reads the style. A
-    // style with no cacheable identity is parsed without being stored.
-    const Value& get(const style::ComputedStyle& style, std::string_view text);
+    // The parsed value of `text` (a `background-image` the caller already looked up), parsing and
+    // caching it on a miss. The reference is valid until the next `get`, `clear` or `invalidate`.
+    const Value& get(std::string_view text);
 
     void invalidate();
     void clear();
@@ -87,26 +86,35 @@ public:
     [[nodiscard]] BackgroundLayerCacheStats stats() const;
 
 private:
-    // The map is keyed by the owned identity block's address, so the key stays stable and the
-    // entry keeps the block alive. 64-bit because two different styles cannot share an address
-    // while both are alive, which the held `shared_ptr` guarantees.
-    using Key = std::uintptr_t;
-
-    struct Entry {
-        std::shared_ptr<const void> owner;
-        Value value;
-        std::size_t bytes = 0;
-        std::list<Key>::iterator lru;
+    // Lookups by `string_view` without building a `std::string`.
+    struct TextHash {
+        using is_transparent = void;
+        std::size_t operator()(std::string_view text) const noexcept {
+            return std::hash<std::string_view>{}(text);
+        }
+    };
+    struct TextEqual {
+        using is_transparent = void;
+        bool operator()(std::string_view a, std::string_view b) const noexcept {
+            return a == b;
+        }
     };
 
-    static std::size_t entry_bytes();
+    struct Entry {
+        Value value;
+        std::size_t bytes = 0;
+        // Views the map's own key string, which a node-based map never moves.
+        std::list<std::string_view>::iterator lru;
+    };
+
+    static std::size_t entry_bytes(std::size_t text_size);
     void evict_one();
 
     BackgroundLayerCacheConfig config_;
-    std::unordered_map<Key, Entry> entries_;
+    std::unordered_map<std::string, Entry, TextHash, TextEqual> entries_;
     // Most recently used at the front. Holds the same keys as `entries_`, so the LRU order is
     // deterministic and independent of the unordered_map's bucket layout.
-    std::list<Key> lru_;
+    std::list<std::string_view> lru_;
     std::size_t bytes_ = 0;
     bool enabled_ = true;
     Value scratch_;

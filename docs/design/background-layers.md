@@ -67,18 +67,24 @@ A value outside the grammar returns `nullopt`, so the caller keeps its discrete 
 `parse_background_layers` on the authored text each time -- a `split_commas` vector plus a `lower`
 string per layer, thrown away when the call returned. `BackgroundLayerCache` memoises that parse.
 
-The key is **style identity**, not the value text (`ComputedStyle::identity`, the shared-entries
-block from issue #711). Three consequences:
+The key is the **value text**. It was style identity first (`ComputedStyle::identity`, the
+shared-entries block from issue #711), and that thrashed: a restyle gives every node its own entries
+block, so 3,000 guibench rows holding a few distinct gradients needed ~550 entries, the 64-entry bound
+evicted on every miss, and a cyclic scan over more nodes than the bound hits 0% (measured with the
+`bg_layer_hit/miss/evict` counters: 378 hits, 549 misses, 549 evictions per frame). Keyed by text the
+same scene does 0 misses and 0 evictions, and guibench main-thread CPU at 3,000 rows drops by 4-5% for
+filter/sort (9.9-10.0 to 9.5 ms) and 15% for idle (2.90 to 2.48 ms); `page-messages` alternates between
+about 8 and 12-13 ms from run to run with or without the cache, so no gain is claimed there. Keyed by text:
 
-- A node whose restyle kept its entries hits without comparing a byte of the value.
-- A theme giving 5,000 nodes the same `background-image` parses it **once**, which is the shape the
-  cost has: one authored value read by many nodes.
-- A restyle hands the node a new entries block (`mutable_entries` is copy-on-write), so a cached
-  parse can never describe later text. That is why `invalidate_paint_cache` does not reset it.
+- A theme giving 5,000 nodes the same `background-image` parses it **once**, whatever their
+  identities: the entry count is the number of distinct values, not nodes.
+- A node that changes its value looks up other text, so a cached parse can never describe later
+  text. That is why `invalidate_paint_cache` does not reset it.
+- The cost is one hash of the value (tens of bytes) per lookup; the lookup takes a `string_view`
+  and copies the text only on insert.
 
 An invalid value is cached as "does not parse" too: it is the most stable and most expensive case to
-re-parse. A style with no entries (a default-constructed one) shares a null identity and is never
-cached, so one empty style's value cannot be served to another.
+re-parse.
 
 The paint cache does not make this redundant: a paint-cache *hit* replays recorded ops and never
 reaches `paint_gradient`, so this only serves the misses -- which is exactly where the parse was
@@ -92,7 +98,7 @@ before the cache existed.
 | Test | What it proves |
 |---|---|
 | `background_layers` | unit: the grammar (including the `url()`/radial/trailing-comma/9-layer rejections), the printed form round-trips, the shorthand's final-layer colour rule, the interpolation (channel blend, bottom padding, `none` fade, shorter arc), and the paint order through a recording sink |
-| `background_layer_cache` | unit: identity keying (a copy hits, a distinct style with the same text does not), the copy-on-write staleness rule, a cached invalid value, LRU and byte budgets, the disabled bypass, and one parse per style across a whole paint rather than one per node |
+| `background_layer_cache` | unit: text keying (equal text in any buffer hits, different text does not), a changed value never serves a stale parse, 3,000 nodes over 4 values cost 4 parses and no eviction, a cached invalid value, LRU and byte budgets, the disabled bypass, and one parse per value across a whole paint rather than one per node |
 | `paint_gradient_gpu` | real Vulkan readback: the bottom ramp shows through the translucent top layer, and the CPU sink agrees within 2/255 per channel |
 | `cpu_wide_golden` `layers` | the committed CPU baseline `tests/golden/baseline/cpu_wide/layers.png`: a two-layer stack, a three-layer stack with a `none` in the middle, and a single opaque layer |
 
