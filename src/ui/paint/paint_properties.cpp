@@ -375,11 +375,15 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.clips_children = parse_clips_children(source);
             parsed.has_box_shadow = declares_shadow(raw(source, "box-shadow"));
             parsed.has_text_shadow = declares_shadow(raw(source, "text-shadow"));
-            parsed.has_z_index = raw(source, "z-index") != nullptr;
-            parsed.has_transform = raw(source, "transform") != nullptr;
-            parsed.has_filter = raw(source, "filter") != nullptr;
-            parsed.has_backdrop_filter = raw(source, "backdrop-filter") != nullptr ||
-                                         raw(source, "-webkit-backdrop-filter") != nullptr;
+            // The style's own entries, not `raw`: `raw` falls back to the registry default, which
+            // is `none` or `auto` for these, so a lookup that includes it is non-null for every
+            // node and the flag would never say no. The delta never stores a value equal to its
+            // default.
+            parsed.has_z_index = source.contains("z-index");
+            parsed.has_transform = source.contains("transform");
+            parsed.has_filter = source.contains("filter");
+            parsed.has_backdrop_filter =
+                source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter");
             parsed.has_background_image =
                 source.find(style::PropertyId::BackgroundImage) != nullptr;
             parsed.has_mask_image = parse_has_mask_image(source);
