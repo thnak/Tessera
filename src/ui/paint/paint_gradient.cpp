@@ -166,12 +166,17 @@ ResolvedGradient resolve_value(const GradientValue& value, const rhi::Rect& rect
 // A payload gradient (set in code) wins; otherwise the stylesheet's `background-image` feeds the
 // list. Reading it from the resolved style keeps themes, `var()` and state rules working without
 // the scene holding a second copy. Empty when there is nothing to paint.
-style::BackgroundLayerList resolve_layers(const Node& node, const style::ComputedStyle& style,
-                                          const rhi::Rect& rect,
-                                          BackgroundLayerCache* const cache) {
-    style::BackgroundLayerList list;
+//
+// Returns the list to paint, or null when there is none. A list is 1.6 KiB, so it is never copied
+// or zero-filled on the way out: a cache hit returns the cache's own entry, and only a payload
+// gradient or an uncached parse is built, into `storage` (empty on entry, owned by the caller).
+const style::BackgroundLayerList* resolve_layers(const Node& node, const style::ComputedStyle& style,
+                                                 const rhi::Rect& rect,
+                                                 BackgroundLayerCache* const cache,
+                                                 std::optional<style::BackgroundLayerList>& storage) {
     const auto& data = node.paint_data();
     if (data && data->gradient) {
+        style::BackgroundLayerList& list = storage.emplace();
         // A payload may carry more stops than the value grammar allows (a caller can set any
         // count); the layer list is fixed-size, so clamp here rather than write past its array.
         // Its offsets are clamped to 0..1 as the payload contract says; only a stylesheet value
@@ -233,19 +238,20 @@ style::BackgroundLayerList resolve_layers(const Node& node, const style::Compute
             layer.gradient.linear = linear;
         }
         list.count = 1;
-        return list;
+        return &list;
     }
     const auto image = style.find(style::PropertyId::BackgroundImage);
     if (image == nullptr) {
-        return list;
+        return nullptr;
     }
     // One parse per *style*, not per painted node per frame (issue #733 item 2). A null cache is
     // the uncached path and parses every call, byte-identical to before the cache existed.
     if (cache != nullptr) {
-        return cache->get(*image).parsed.value_or(list);
+        const auto& parsed = cache->get(*image).parsed;
+        return parsed ? &*parsed : nullptr;
     }
-    const std::optional<style::BackgroundLayerList> parsed = style::parse_background_layers(*image);
-    return parsed.value_or(list);
+    storage = style::parse_background_layers(*image);
+    return storage ? &*storage : nullptr;
 }
 
 // One gradient layer drawn into `tile`: resolved against the tile (a radial's size keyword and a
@@ -442,11 +448,12 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
     if (opacity <= 0.0f || rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
     }
-    const style::BackgroundLayerList list = resolve_layers(node, style, rect, cache);
-    if (list.empty()) {
+    std::optional<style::BackgroundLayerList> storage;
+    const style::BackgroundLayerList* const list = resolve_layers(node, style, rect, cache, storage);
+    if (list == nullptr || list->empty()) {
         return;
     }
-    emit_layers(list, rect, corner_clip(style, rect), opacity, sink, stats);
+    emit_layers(*list, rect, corner_clip(style, rect), opacity, sink, stats);
 }
 
 bool has_mask_image(const style::ComputedStyle& style) {
