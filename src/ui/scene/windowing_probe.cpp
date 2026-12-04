@@ -55,8 +55,29 @@ WindowingProbe probe_windowing(Node& list_parent) {
     WindowingProbe probe;
     probe.scroller = vertical_scroller(list_parent);
     if (probe.scroller == nullptr) {
-        probe.fallback = WindowingFallback::NoScroller;
+        // A branch that is built but not attached (a hidden page) ends in a root that is not the
+        // scene's: that is "not placed", not "no scroller", and it must not be decided for good.
+        const Node* top = &list_parent;
+        while (top->parent() != nullptr) {
+            top = top->parent();
+        }
+        // A component host with no parent is a branch a conditional detached (it keeps the boxes of
+        // its last placement); the scene root is never a component host.
+        const auto& box = top->bounds();
+        const bool placed =
+            (box.width > 0.0f || box.height > 0.0f) && top->element_kind() != "Component";
+        probe.fallback = placed ? WindowingFallback::NoScroller : WindowingFallback::NoViewport;
         return probe;
+    }
+    // A child with no box at all (just attached, the layout has not reached it) has nothing to
+    // measure: ask again after the layout instead of calling the list not-a-column.
+    for (const auto& child : list_parent.live_children()) {
+        const auto& box = child->bounds();
+        if (!(box.width > 0.0f) && !(box.height > 0.0f)) {
+            probe.fallback = WindowingFallback::NoViewport;
+            probe.scroller = nullptr;
+            return probe;
+        }
     }
     if (!stacks_as_column(list_parent, probe.gap)) {
         probe.fallback = WindowingFallback::NotColumn;

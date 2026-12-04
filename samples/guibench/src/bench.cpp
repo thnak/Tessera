@@ -193,6 +193,17 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
                           << static_cast<double>(moved[c]) / static_cast<double>(count);
             }
             std::cout << "\n";
+            // Totals since start: a windowing fallback is decided once, so it is not in the delta.
+            const auto totals = tessera::ui::perf::snapshot();
+            std::cout << "bench-window " << scenario.name;
+            for (const auto c : {tessera::ui::perf::Counter::WindowFallbackNotColumn,
+                                 tessera::ui::perf::Counter::WindowFallbackNoScroller,
+                                 tessera::ui::perf::Counter::WindowFallbackSmall,
+                                 tessera::ui::perf::Counter::WindowFallbackNoViewport}) {
+                std::cout << ' ' << tessera::ui::perf::kCounterNames[static_cast<std::size_t>(c)]
+                          << '=' << totals[static_cast<std::size_t>(c)];
+            }
+            std::cout << "\n";
         }
         std::sort(ms.begin(), ms.end());
         std::sort(cpu.begin(), cpu.end());

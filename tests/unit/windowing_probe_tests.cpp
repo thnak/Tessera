@@ -35,6 +35,9 @@ Node* add(Node& parent, tessera::ui::NodeId id, float x, float y, float w, float
     Node* node = owner.get();
     node->set_bounds({x, y, w, h});
     parent.add_child(std::move(owner));
+    parent.clear_dirty(tessera::ui::Dirty::Layout);
+    // A laid-out box: the layout pass is what clears the flag in the app.
+    node->clear_dirty(tessera::ui::Dirty::Layout);
     return node;
 }
 
@@ -76,6 +79,19 @@ bool the_scroller_can_be_the_parent() {
            expect(probe.fallback == WindowingFallback::None, "applies");
 }
 
+bool pending_layout_is_not_a_verdict() {
+    Scene scene;
+    // A row attached this frame has no committed box yet: the probe waits instead of calling the
+    // list not-a-column (its zero rect would fail the stacking test).
+    Node* fresh = add(*scene.card, 99, 0, 0, 0, 0);
+    const auto waiting = tessera::ui::probe_windowing(*scene.card);
+    fresh->set_bounds({0, 10.0f + 36.0f * 5.0f, 300, 30});
+    const auto settled = tessera::ui::probe_windowing(*scene.card);
+    return expect(waiting.fallback == WindowingFallback::NoViewport, "waits for the layout") &&
+           expect(settled.fallback == WindowingFallback::None,
+                  "and judges the committed boxes once it ran");
+}
+
 bool no_scroller() {
     Node root{1};
     root.set_bounds({0, 0, 100, 100});
@@ -83,6 +99,18 @@ bool no_scroller() {
     add(*box, 3, 0, 0, 100, 30);
     const auto probe = tessera::ui::probe_windowing(*box);
     return expect(probe.fallback == WindowingFallback::NoScroller, "no ancestor scrolls");
+}
+
+bool detached_branch_is_not_placed_yet() {
+    // A page a conditional detached: a component host with no parent.
+    Node page{1};
+    page.set_element_kind("Component");
+    page.set_bounds({24, 24, 100, 100}); // the boxes of its last placement
+    Node* box = add(page, 2, 0, 0, 100, 100);
+    add(*box, 3, 0, 0, 100, 30);
+    const auto probe = tessera::ui::probe_windowing(*box);
+    return expect(probe.fallback == WindowingFallback::NoViewport,
+                  "an unplaced branch waits, it is not decided for good");
 }
 
 bool not_a_column() {
@@ -142,7 +170,8 @@ bool counters() {
 
 int main() {
     const bool ok = reads_viewport_and_origin() && the_scroller_can_be_the_parent() &&
-                    no_scroller() && not_a_column() && no_viewport() && anchoring_shift() &&
-                    counters();
+                    pending_layout_is_not_a_verdict() && no_scroller() &&
+                    detached_branch_is_not_placed_yet() && not_a_column() && no_viewport() &&
+                    anchoring_shift() && counters();
     return ok ? 0 : 1;
 }

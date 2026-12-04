@@ -18,7 +18,7 @@ enum class WindowingFallback : std::uint8_t {
     NoScroller, // no scrolling ancestor, so there is no viewport to window against
     SmallList,  // at or below `ui.windowedListThreshold` (decided by the caller, which has the
                 // count)
-    NoViewport, // the scroller has no visible extent yet
+    NoViewport, // the scroller has no visible extent yet, or a row's layout is still pending
 };
 
 // What a windowed list reads from the committed layout: the nearest vertical scroller above (or at)

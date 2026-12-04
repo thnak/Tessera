@@ -548,5 +548,37 @@ mark of a list that cannot be windowed and emits `TESSERA_WINDOWING_INELIGIBLE` 
 - Deviation from the text above: there is no separate `scroll_to_key`; a key is resolved to an index by the
   author's own data, which the component already holds.
 
+**Slice 4f: measured (Linux GCC, lavapipe, `guibench --bench 15`, main-thread CPU median in ms).**
+
+| probe | before windowing, 3,000 | windowing, 3,000 | windowing, 30,000 |
+|---|---|---|---|
+| filter | 99 | 11.7 | 31.8 |
+| sort | 88 | 13.0 | 36.1 |
+| search | 126 | 9.0 | 34.1 |
+| page-messages | 60 | 13.1 | 12.9 |
+| idle / struct3 | 4.3 / 7.6 | 2.9 / 3.3 | 2.9 / 3.3 |
+
+- **Per-row work is gone.** The style, layout and paint counters of a filter fall from about 12,000 nodes
+  resolved to 513, and culled paint nodes from 7,881 to 57. The page switch (a list built from nothing) is
+  flat in N (13.1 against 12.9 ms): the cost is O(window).
+- **Filter, sort and search still grow with N** (about 3 times from 3,000 to 30,000 rows), and the 1.5 times
+  gate is not met by those three. A main-thread profile at 30,000 rows puts the growth in the benchmark's
+  own model (`publish_orders`, the order and amount text of every order, rebuilt per query: the app's data,
+  O(N) by construction), with `apply_list`, `ItemGeometry::set_count` and the key hash each under 0.2
+  percent. The framework side of the amendment is O(window); the app data is not.
+- The 8 ms bar is not met at 3,000 rows either (9 to 13 ms); what is left is the window's own style and
+  layout round plus the data publish.
+- **Two bugs the measurement found, fixed in this slice** (neither shows in a unit test with a stand-in
+  layout): (1) the probe ran when rows had been attached but not laid out, saw their zero boxes and decided
+  `NotColumn` for good; a child with no box now means "wait" (`NoViewport`). (2) A page that a conditional
+  detached (a component host with no parent, which keeps the boxes of its last placement) was decided
+  `NoScroller` for good; it now waits too.
+- **Equality and fling are not measured, and cannot be yet.** The engine does not produce a content size
+  for an ordinary scroller (`docs/specs/scroll-and-gestures-v1.md` section 2, "layout-produced content
+  sizes", is deferred; only `VirtualList`, the harness and tests call `set_content_size`). A `<Scroll>` with
+  plain children therefore clamps every offset to 0 and cannot scroll, with or without windowing, so a
+  scripted wheel or `set_scroll_offset` has nothing to move. Pixel equality at a scroll offset and a fling
+  need that content size first.
+
 The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
 its scroller writes `VirtualList`, which already exists.

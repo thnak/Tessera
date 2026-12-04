@@ -78,6 +78,7 @@ float layout(ui::Node& view, ui::Node& scroller) {
         y += first ? 0.0f : kGap;
         first = false;
         child->set_bounds({0.0f, y, 300.0f, height});
+        child->clear_dirty(ui::Dirty::Layout); // the layout pass clears it
         y += height;
     }
     view.set_bounds({0.0f, 0.0f, 300.0f, y});
