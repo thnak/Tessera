@@ -250,3 +250,21 @@ UI-thread CPU median (3 runs for struct3):
 
 `ctest`: 1,020 of 1,020 pass. `layout_read_model_index_tests` replays random insert, remove, move and
 shuffle edits against a reference; a one-line mutation of the shift made it fail.
+
+### struct3 profile after slice 6 (UI-thread share, same method)
+
+`main_cpu_median_ms=27.2` under the profiler (24.4 to 24.9 without it). The read-model sort is gone from
+the list. What is left, all proportional to the 48,000-node scene:
+
+| Group | Share | Symbols |
+|---|---|---|
+| Layout result rebuilt and applied | about 28% | `collect_retained_boxes` 7.3, `boxes_follow_tree` 6.5, `apply_node` 4.3, `refresh_box` 3.9, `make_box` 3.5, `YGNodeGetHasNewLayout` 2.5, `publish` 1.8, `patch_index` 0.8 |
+| Paint walk | about 12% | `paint_scene` 11.6 (`paint_node_body` 7.7 self), `parse_background_layers` 2.4 |
+| Accessibility | about 5.4% (top rows only) | `last_modal` 2.8, `aria_value` 2.6 |
+| Style engine | about 6% | `find_slot` 1.6, `lower_bound_in` 1.1, `compute` 0.9, `find` 0.8, `StyleDefaults::id` 0.7 |
+
+Why the layout group is whole-tree: `RetainedTree` only patches the previous box list when the tree shape
+is unchanged (`state.collected_epoch == state.structure_epoch`, `layout_retained.cpp`). A child-list change
+bumps `structure_epoch`, so the pass runs `collect_retained_boxes` over every node and returns
+`changed_all`, and `apply_layout` then takes the full path (`boxes_follow_tree` plus `apply_node` over
+every node). The layout *input* side is already incremental (`layout_input_nodes=3.4`); the result side is not.
