@@ -591,10 +591,10 @@ mark of a list that cannot be windowed and emits `TESSERA_WINDOWING_INELIGIBLE` 
   fling over the orders table differs, and not because of windowing: both builds report the same scroll
   offset (11,600 px) when the script ends and then move different distances, because the wheel's inertia
   advances with the frame time and a build with fewer rows has cheaper frames.
-- **Engine against app** (guibench prints `act_cpu_median_ms` and `engine_cpu_median_ms`; ms, 3,000 then 30,000
-  rows): filter engine 6.9 then 7.8 (app 2.4 then 22.6), sort 6.7 then 6.8 (app 2.7 then 24.5), search about
-  6 then 7.2, idle 2.38 then 2.38. **The 1.5 times gate holds for the engine**; the 3 times growth above is
-  the app's O(N) service. `page-messages` is bimodal (8 or 13 ms) and no single run of it is a result.
+- **Engine against app** (guibench prints `act_cpu_median_ms`, `engine_cpu_median_ms`; ms, 3,000 then 30,000 rows):
+  filter engine 6.9 then 7.8 (app 2.4 then 22.6), sort 6.7 then 6.8, idle 2.38 then 2.38: **the 1.5 times gate
+  holds for the engine**, the growth is the app's O(N) service. Pinned to one core (`bench-isolated.sh`) every
+  figure is 2.6 times lower, the 8 ms bar holds at 3,000 rows and the page switch is 5.1 ms: baseline note.
 - **Not measured:** an in-engine fling harness with a fixed clock (the scripted wheel runs on wall time).
 The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
 its scroller writes `VirtualList`, which already exists.

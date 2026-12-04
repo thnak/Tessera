@@ -470,3 +470,43 @@ Giving freed pages back is a separate, smaller question. `runtime::HeapTrimPolic
 at least 25% and 32 MiB, quiet for 2 s, no growth between samples, a 30 s interval that doubles while trims
 reclaim under 16 MiB) is in place and, on this scene, correctly does nothing: 19% cached is under the
 threshold, so there is no trim and no page-fault storm to follow it.
+
+## Isolating the UI thread (2026-12-04)
+
+Every UI-thread CPU figure above was taken with the process free to run anywhere, on a 28-thread Xeon
+(14 cores, 2 threads each) where Mesa's llvmpipe starts one rasterizer thread per hardware thread. Two
+findings changed how those numbers are read.
+
+- **The same build, pinned to one core, costs 2.6 to 2.7 times less UI-thread CPU** (`taskset -c 2`,
+  3,000 rows, median ms per iteration): idle 2.38 to 0.90, filter 9.4 to 3.6, sort 9.4 to 3.7, search 6 to 8
+  to 3.7. The code did not change. The likely cause is core migration and sharing a physical core and the
+  last-level cache with rasterizer threads; this was not separated further (no per-cause counters were taken).
+- **The bimodal `page-messages` (about 8 or 12 to 13 ms from run to run) is this effect**: pinned, six runs
+  in a row gave 4.96 to 5.14 ms. It was never two code paths; which core the scheduler gave the process decided it.
+
+Pinned, with the benchmark's own action (`act`) timed apart from the engine (update, style, layout, paint):
+
+| rows | scenario | main CPU | act (app) | engine |
+|---|---|---|---|---|
+| 3,000 | filter | 3.6 | 0.9 | 2.7 |
+| 3,000 | sort | 3.7 | 1.0 | 2.6 |
+| 3,000 | search | 3.7 | 0.9 | 2.8 |
+| 3,000 | page-messages | 5.1 | 0.0 | 5.1 |
+| 3,000 | idle | 0.9 | 0.0 | 0.9 |
+| 30,000 | filter | 12.2 | 8.9 | 3.3 |
+| 30,000 | sort | 14.2 | 11.0 | 3.1 |
+| 30,000 | search | 11.9 | 8.5 | 3.3 |
+| 30,000 | page-messages | 5.1 | 0.0 | 5.1 |
+| 30,000 | idle | 0.9 | 0.0 | 0.9 |
+
+**What it means for the gates.** The 8 ms bar holds at 3,000 rows in every scenario (the worst is the page
+switch, 5.1 ms), and the engine part of filter, sort and search grows 1.2 times from 3,000 to 30,000 rows
+(the 1.5 times gate holds); the growth of the total is the benchmark's `publish_orders`, which is O(N) by
+construction. The page switch does not grow with N at all.
+
+**Limits.** One Xeon, Linux GCC, lavapipe, 40 iterations, two runs per row (they agree within 2%). Pinning
+the whole process also pins the rasterizer threads onto the same core, so wall-clock columns are meaningless
+in this mode, and a real GPU build would not have those threads at all, which is the case this mode stands in
+for. It does not say what a 4-core laptop with the rasterizer on the CPU would measure. The unpinned runs
+remain the right way to compare two builds on the same box (the ratio held), but not to quote an absolute
+against the 8 ms bar. `samples/guibench/bench-isolated.sh` is the recipe.

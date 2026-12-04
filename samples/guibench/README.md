@@ -42,7 +42,9 @@ headless on Mesa lavapipe.
 
 `--bench N [--bench-only NAME]` (window mode) applies N input-equivalent calls per scenario (menu, compare, struct3,
 filter, sort, search, segment, page-messages, live-tick, hover, scroll, idle) and prints the median wall time
-and UI-thread CPU time until the first presented frame; `--bench-only` runs one scenario for a profiler.
+and UI-thread CPU time until the first presented frame; `--bench-only` runs one scenario for a profiler. On a many-core Linux box run it through
+[`bench-isolated.sh`](bench-isolated.sh): the UI-thread CPU time is 2 to 3 times lower, and no longer
+bimodal, when the process is pinned to one core.
 
 Flags: `--rows N` (orders and messages, default 30), `--frames N`, `--live` (start with the live switch on),
 `--capture FILE` with the state flags `--nav I --segment I --compare --uncheck K --search TEXT --sort
