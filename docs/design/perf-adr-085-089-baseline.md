@@ -510,3 +510,25 @@ in this mode, and a real GPU build would not have those threads at all, which is
 for. It does not say what a 4-core laptop with the rasterizer on the CPU would measure. The unpinned runs
 remain the right way to compare two builds on the same box (the ratio held), but not to quote an absolute
 against the 8 ms bar. `samples/guibench/bench-isolated.sh` is the recipe.
+
+## ADR-085 follow-up: what the isolated profile pointed at (2026-12-04)
+
+A `perf record` of the UI thread alone (pinned, filter scenario, 3,000 rows) put string-keyed style reads at
+about 10% of the thread and selector matching under 1% (ADR-088, "Slice 0 measurement"). Callers, found with
+`--call-graph dwarf` on the paint and layout side, each a lookup of a property most nodes do not set:
+
+- `has_mask_image` parsed `mask-image` with `parse_background_layers` on every paint of every node (3.5%);
+- `paint_box_shadows` parsed `box-shadow` twice per node per frame, outer and inset (1.2%, plus `parse_color`);
+- the flags `has_filter`, `has_transform`, `has_z_index` and `has_backdrop_filter` of the derived paint style
+  were computed from `raw(...) != nullptr`, and `raw` falls back to the registry default (`none`, `auto`), so
+  every flag was true for every node and none of them skipped a parse or a lookup. They now test the style's own
+  entries (the delta never stores a value equal to its default).
+
+Fixes: `has_mask_image` and `has_background_image` are derived once per shared style, box shadows are parsed
+once per shared style (`DerivedSlot::BoxShadows`; a different current colour is parsed fresh, not cached), and
+the four flags are real. Pinned, 3,000 rows, median UI-thread ms before then after: filter 3.50 to 3.19, sort
+3.55 to 3.31, idle 0.89 to 0.68, page-messages 5.15 to 4.76 (idle -23%, the others -7 to -9%). Two runs per row,
+within 3% of each other. What is left is spread thin: `lower_bound_in` 2.8% on idle, the content-visibility read
+of every node in the dormancy walk, `layout::computed_property` on a layout pass, `filter_value` and
+`backdrop_filter_value` for nodes that do set one. The typed value table of ADR-085 is the structural fix for
+those; no further point fix was made because none is above 1% on its own.
