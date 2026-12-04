@@ -195,7 +195,7 @@ Accept only when all of these hold; repeat on Linux GCC before the ADR is accept
 | 3 | Stamps on detached branches; reattach as one journal record | 1, [ADR-089](ADR-089-structure-journal.md) slice 1 | high |
 | 4 | Compiler eligibility analysis, `windowing` lowering to `VirtualList`, diagnostics | 1 | high |
 | 5 | Logical-index selectors (`:nth-child`) over a windowed list; uniform-size inference | 4 | medium |
-| 6 | Lazy build of a non-list subtree on first wake (level 3) | 1, 3 | medium |
+| 6 | Build a conditional component instance on its first show (React's mount timing); later: author options | none | medium |
 
 ## Open questions for the owner
 
@@ -248,6 +248,50 @@ small enough to land:
   whose entry expired (4,096 passes without a visit) while detached, which re-measures from its collapsed
   box.
 
-Result: the heavy probes at 3,000 rows fall by 2.4 to 5.7 times (filter 239 to 99 ms, sort 203 to 88,
+Result (slice 1): the heavy probes at 3,000 rows fall by 2.4 to 5.7 times (filter 239 to 99 ms, sort 203 to 88,
 search 309 to 126, page switch 342 to 60) and none reaches the gate; see the baseline note for the
 remaining per-row cost, which only slice 4 removes.
+
+### Slice 6 (2026-12-04): a conditional instance is built on its first show
+
+Slice 6 as first written ("build a non-list subtree lazily on its first wake, with the stamp") assumed the
+compiler would decide to build late on its own. It does not need dormancy or stamps, and it should not
+decide alone: ADR-080 gives a hidden branch a lifetime, and an author may rely on its effects having run.
+The order of work is React first, then Tessera's own options:
+
+1. **React's rule is the default.** A conditional's subtree does not exist until its condition first
+   holds. This is what React does, so no new syntax is needed, and the only difference left from React is
+   what ADR-080 already records: a hidden branch is kept, not destroyed. Implemented for the conditional
+   component instances that are safe to build late ([compiler-node-state.md](../docs/design/compiler-node-state.md)
+   section 2.1); a bare element branch has node-pointer updates in the owner's passes (text, metadata,
+   events) that would each need a guard, so it stays eager. A page that is a component of its own, which
+   is also the idiomatic split, gets the saving.
+2. **Author options, when a use case needs them** (not built): `mount="eager"` on the instance to build
+   it at start-up (the first switch must be instant), `mount="idle"` to build it after the first frame
+   when the scene is quiet (instant first switch without start-up cost, but it pays the memory and needs the
+   build to be sliced across frames), and `<Activity mode="hidden">` as React 19.2's name for the
+   keep-alive state this engine already has. Pre-init does not reduce memory; lazy does.
+
+Measured on guibench at 3,000 rows (one page of the three each time; 3 runs, same box, old and new binaries
+alternated; `OverviewPage` and `MessagesPage` are components, both pages render pixel-identically, md5 of
+three captures equal):
+
+| | before | after |
+|---|---|---|
+| resident at rest | 282 MiB | 266 MiB (-16 MiB, -5.6%) |
+| peak resident (`time -v`) | 285 MiB | 269 MiB |
+| nodes attached at rest | 48,389 | 48,391 |
+| first show of Messages (warm-up iteration) | 259 to 303 ms | 299 to 315 ms (+35 ms: the build moved here) |
+| page switch to Messages, steady state (median of 15) | 74.7, 76.7, 73.7 ms | 78.5, 77.0 ms (equal within the box's noise) |
+| process start to 3 frames | 0.96 to 1.03 s | 1.00 s |
+
+Two things this table says. The saving is the memory of the 3,000 message cards that were built and never
+shown: about 21,000 detached nodes at about 0.75 KB each (a detached node costs a `Node`, its paint data
+and strings, not the 2.9 KB of an attached one that also holds style, layout and accessibility state).
+That is smaller than the 46 MB of aligned allocations heaptrack attributed to nodes, because most of those
+belong to the attached Overview. And the cost moves, it does not disappear: the first visit pays the build
+(+35 ms here), which is what option `idle` would hide at the price of the memory.
+
+A trap found on the way: a page component's host node is a flex item of the scroller, and with the default
+`flex-shrink: 1` the scroller re-measured the whole page to resolve the shrink (the steady switch went from
+75 to 83 ms). The page hosts are styled `flex-shrink: 0` in `cards.css`, which restored the old time.

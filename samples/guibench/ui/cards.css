@@ -15,6 +15,24 @@
   overflow-y: auto;
 }
 
+/* The Overview page: the content scroller's column layout, so its three blocks sit where they sat as
+   direct children of `.content`. */
+.page {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+/* A page component's host node is a flex item of the scroller like the block it wraps: it must not
+   shrink, or the scroller re-measures the whole page to resolve the shrink. */
+OverviewPage,
+MessagesPage {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
 .kpis {
   display: flex;
   flex-direction: row;

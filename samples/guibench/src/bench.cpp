@@ -147,6 +147,7 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::vector<double> cpu;
         std::vector<double> settled_cpu; // the same iteration including the settle frames
         tessera::ui::perf::CounterSnapshot counters_before{};
+        double first_ms = 0.0; // the warm-up iteration: the first time a page is shown
         for (int i = 0; i <= count; ++i) {
             const auto begin = Clock::now();
             const double cpu_begin = thread_cpu_ms();
@@ -160,6 +161,9 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
                 cpu.push_back(thread_cpu_ms() - cpu_begin);
                 ms.push_back(
                     std::chrono::duration<double, std::milli>(Clock::now() - begin).count());
+            }
+            if (i == 0) {
+                first_ms = std::chrono::duration<double, std::milli>(Clock::now() - begin).count();
             }
             (void)host.run(2); // settle so the next input starts from rest
             if (i > 0) {
@@ -189,8 +193,8 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::sort(cpu.begin(), cpu.end());
         std::sort(settled_cpu.begin(), settled_cpu.end());
         std::cout << "bench " << scenario.name << " rows=" << service.rows()
-                  << " median_ms=" << ms[ms.size() / 2] << " min_ms=" << ms.front()
-                  << " main_cpu_median_ms=" << cpu[cpu.size() / 2]
+                  << " first_ms=" << first_ms << " median_ms=" << ms[ms.size() / 2]
+                  << " min_ms=" << ms.front() << " main_cpu_median_ms=" << cpu[cpu.size() / 2]
                   << " settled_cpu_median_ms=" << settled_cpu[settled_cpu.size() / 2] << "\n";
     }
 }
