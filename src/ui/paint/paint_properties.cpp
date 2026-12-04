@@ -3,6 +3,7 @@
 #include "paint_properties.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/background_layers.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
 
@@ -295,6 +296,19 @@ static bool declares_shadow(style::StyleValue value) {
     return !text.empty() && lower(text) != "none";
 }
 
+static bool parse_has_mask_image(const style::ComputedStyle& style) {
+    const auto image = style.find(style::PropertyId::MaskImage);
+    if (image == nullptr) {
+        return false;
+    }
+    const std::optional<style::BackgroundLayerList> parsed = style::parse_background_layers(*image);
+    return parsed.has_value() && !parsed->empty() &&
+           std::any_of(parsed->layers.begin(), parsed->layers.begin() + parsed->count,
+                       [](const style::BackgroundLayer& layer) {
+                           return layer.kind != style::BackgroundLayerKind::None;
+                       });
+}
+
 static bool parse_clips_children(const style::ComputedStyle& style) {
     static constexpr const char* kOverflowProperties[2] = {"overflow-x", "overflow-y"};
     for (const char* property : kOverflowProperties) {
@@ -366,6 +380,9 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_filter = raw(source, "filter") != nullptr;
             parsed.has_backdrop_filter = raw(source, "backdrop-filter") != nullptr ||
                                          raw(source, "-webkit-backdrop-filter") != nullptr;
+            parsed.has_background_image =
+                source.find(style::PropertyId::BackgroundImage) != nullptr;
+            parsed.has_mask_image = parse_has_mask_image(source);
             const auto collapse = raw(source, "border-collapse");
             parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
             return parsed;

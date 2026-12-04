@@ -221,8 +221,38 @@ void paint_inset_shadow(const BoxShadow& shadow, const rhi::Rect& rect, float ra
 
 } // namespace
 
+namespace {
+
+// The list for the style's own current colour, parsed once per shared style: a card's two
+// `paint_box_shadows` calls (outer, inset) and its reach in the style sync all read it, per frame.
+const BoxShadowList& own_box_shadows(const style::ComputedStyle& style) {
+    return style.derived<BoxShadowList>(
+        style::ComputedStyle::DerivedSlot::BoxShadows, [](const style::ComputedStyle& source) {
+            return parse_box_shadows_uncached(source, parsed_paint_style(source).current);
+        });
+}
+
+} // namespace
+
+const BoxShadowList& shadow_list_for(const style::ComputedStyle& style,
+                                     const rhi::Color& current_color, BoxShadowList& storage) {
+    const rhi::Color& own = parsed_paint_style(style).current;
+    if (current_color.r == own.r && current_color.g == own.g && current_color.b == own.b &&
+        current_color.a == own.a) {
+        return own_box_shadows(style);
+    }
+    storage = parse_box_shadows_uncached(style, current_color);
+    return storage;
+}
+
 BoxShadowList parse_box_shadows(const style::ComputedStyle& style,
                                 const rhi::Color& current_color) {
+    BoxShadowList storage;
+    return shadow_list_for(style, current_color, storage);
+}
+
+BoxShadowList parse_box_shadows_uncached(const style::ComputedStyle& style,
+                                         const rhi::Color& current_color) {
     BoxShadowList list;
     if (!parsed_paint_style(style).has_box_shadow) {
         return list;
@@ -250,7 +280,7 @@ BoxShadowList parse_box_shadows(const style::ComputedStyle& style,
 ShadowOutsets shadow_outsets(const style::ComputedStyle& style) {
     ShadowOutsets outsets;
     // Reach does not depend on the color, so any color works for the parse.
-    const BoxShadowList list = parse_box_shadows(style, rhi::Color{0.0f, 0.0f, 0.0f, 1.0f});
+    const BoxShadowList& list = own_box_shadows(style);
     for (std::size_t i = 0; i < list.count; ++i) {
         const BoxShadow& shadow = list.items[i];
         if (shadow.inset) {
@@ -272,7 +302,8 @@ void paint_box_shadows(const style::ComputedStyle& style, const rhi::Rect& rect,
     if (opacity <= 0.0f) {
         return;
     }
-    const BoxShadowList list = parse_box_shadows(style, current_color);
+    BoxShadowList storage;
+    const BoxShadowList& list = shadow_list_for(style, current_color, storage);
     // The node's own border box, rounded: CSS paints an outer shadow only outside it (CSS
     // Backgrounds 3 section 7.1.1), so a transparent node shows nothing where its own box covers
     // the shadow and an opaque one is unchanged.

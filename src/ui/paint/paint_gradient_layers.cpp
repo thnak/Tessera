@@ -4,6 +4,7 @@
 // parsed `background-image`. Split out of paint_gradient.cpp, which is at its size limit.
 
 #include "paint_gradient.hpp"
+#include "paint_properties.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/background_layers.hpp"
@@ -93,6 +94,9 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
         }
         list.count = 1;
         return &list;
+    }
+    if (!parsed_paint_style(style).has_background_image) {
+        return nullptr;
     }
     const auto image = style.find(style::PropertyId::BackgroundImage);
     if (image == nullptr) {

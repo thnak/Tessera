@@ -38,6 +38,14 @@ struct BoxShadowList {
 // declaration; `none` and a missing property also yield none.
 BoxShadowList parse_box_shadows(const style::ComputedStyle& style, const rhi::Color& current_color);
 
+// The same parse with no cache, for the style's own current colour being something else; and the
+// list for a colour `current_color`, from the style's cached parse when it is the style's own (the
+// case for every node), else parsed into `storage`.
+BoxShadowList parse_box_shadows_uncached(const style::ComputedStyle& style,
+                                         const rhi::Color& current_color);
+const BoxShadowList& shadow_list_for(const style::ComputedStyle& style,
+                                     const rhi::Color& current_color, BoxShadowList& storage);
+
 // How far the painted shadows reach beyond the border box on each side (px, local box space),
 // accounting for offsets, spread and blur. Zero when there is no outer shadow.
 struct ShadowOutsets {

@@ -47,9 +47,11 @@ struct ParsedPaintStyle {
     bool has_box_shadow = false;
     bool has_text_shadow = false;
     bool has_z_index = false;
-    bool has_transform = false;       // `transform` declared (any value)
-    bool has_filter = false;          // `filter` declared (any value)
-    bool has_backdrop_filter = false; // `backdrop-filter` or its -webkit- alias declared
+    bool has_transform = false;        // `transform` declared (any value)
+    bool has_filter = false;           // `filter` declared (any value)
+    bool has_backdrop_filter = false;  // `backdrop-filter` or its -webkit- alias declared
+    bool has_background_image = false; // `background-image` declared (any value)
+    bool has_mask_image = false;       // `mask-image` parses to at least one non-`none` layer
     bool border_collapse =
         false; // `border-collapse: collapse`, the precondition of every table check
 };

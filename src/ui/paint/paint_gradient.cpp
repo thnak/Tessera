@@ -367,16 +367,7 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
 }
 
 bool has_mask_image(const style::ComputedStyle& style) {
-    const auto image = style.find(style::PropertyId::MaskImage);
-    if (image == nullptr) {
-        return false;
-    }
-    const std::optional<style::BackgroundLayerList> parsed = style::parse_background_layers(*image);
-    return parsed.has_value() && !parsed->empty() &&
-           std::any_of(parsed->layers.begin(), parsed->layers.begin() + parsed->count,
-                       [](const style::BackgroundLayer& layer) {
-                           return layer.kind != style::BackgroundLayerKind::None;
-                       });
+    return parsed_paint_style(style).has_mask_image;
 }
 
 void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,

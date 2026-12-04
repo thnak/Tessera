@@ -276,6 +276,25 @@ bool list_is_bounded() {
                   "the shadow list is capped");
 }
 
+// The parse is cached per shared style for the style's own current colour; asking for another
+// colour must neither read nor poison that cache (a shadow with no colour is `currentColor`).
+bool cached_parse_follows_the_asked_colour() {
+    const ComputedStyle style = styled({{"box-shadow", "1px 1px 2px"}});
+    const Color own{0, 0, 0, 1};
+    const Color other{1, 0, 0, 1};
+    const auto first = parse_box_shadows(style, own);
+    const auto second = parse_box_shadows(style, own);
+    const auto red = parse_box_shadows(style, other);
+    const auto again = parse_box_shadows(style, own);
+    return expect(first.count == 1 && second.count == 1 && red.count == 1,
+                  "the shadow parses every time") &&
+           expect(first.items[0].color.r == second.items[0].color.r &&
+                      first.items[0].color.r == again.items[0].color.r,
+                  "a repeated parse for the same colour agrees") &&
+           expect(red.items[0].color.r > 0.9f && first.items[0].color.r < 0.1f,
+                  "another current colour is parsed fresh and does not poison the cache");
+}
+
 } // namespace
 
 // A sink that can draw a whole shadow shape gets one call per shadow instead of the strips: the
@@ -463,6 +482,7 @@ int main() {
     ok = reduced_effects_keep_the_reach_with_fewer_layers() && ok;
     ok = outsets_reach() && ok;
     ok = list_is_bounded() && ok;
+    ok = cached_parse_follows_the_asked_colour() && ok;
     ok = inset_shadow_fills_the_ring() && ok;
     ok = inset_shadow_is_one_call() && ok;
     ok = inset_and_outer_mix() && ok;
