@@ -40,7 +40,7 @@ cmake --build --preset vs2026-release --target guibench
 Linux: `cmake --preset release -DTESSERA_SOURCE_DIR=...` and `./build/release/guibench`; `--capture` runs
 headless on Mesa lavapipe.
 
-`--bench N [--bench-only NAME]` (window mode) applies N input-equivalent calls per scenario (menu, compare,
+`--bench N [--bench-only NAME]` (window mode) applies N input-equivalent calls per scenario (menu, compare, struct3,
 filter, sort, search, segment, page-messages, live-tick, hover, scroll, idle) and prints the median wall time
 and UI-thread CPU time until the first presented frame; `--bench-only` runs one scenario for a profiler.
 

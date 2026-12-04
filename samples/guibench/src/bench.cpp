@@ -8,9 +8,11 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdint>
 #include <ctime>
 #include <functional>
 #include <iostream>
+#include <memory>
 #include <vector>
 
 namespace guibench {
@@ -32,8 +34,8 @@ double thread_cpu_ms() {
 
 } // namespace
 
-void run_bench(tessera::app::WindowHost& host, DashboardService& service, int count,
-               const std::string& only) {
+void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, DashboardService& service,
+               int count, const std::string& only) {
     using Clock = std::chrono::steady_clock;
     struct Scenario {
         const char* name;
@@ -60,7 +62,24 @@ void run_bench(tessera::app::WindowHost& host, DashboardService& service, int co
         e.is_primary = true;
         host.post_input(e);
     };
-    const std::array<Scenario, 11> scenarios{{
+    std::vector<tessera::ui::Node*> inserted;
+    const auto struct3 = [&](int) {
+        tessera::ui::Node& parent = *root.children().front();
+        if (inserted.empty()) {
+            for (std::uint64_t i = 0; i < 3; ++i) {
+                tessera::ui::Node& added =
+                    parent.add_child(std::make_unique<tessera::ui::Node>(9000000 + i));
+                added.set_element_kind("View");
+                inserted.push_back(&added);
+            }
+        } else {
+            for (tessera::ui::Node* added : inserted) {
+                (void)parent.remove_child(*added);
+            }
+            inserted.clear();
+        }
+    };
+    const std::array<Scenario, 12> scenarios{{
         {"idle", [](int) {}},
         {"menu", [&](int) { service.toggle_menu(); }},
         {"compare", [&](int) { service.toggle_compare(); }},
@@ -78,6 +97,7 @@ void run_bench(tessera::app::WindowHost& host, DashboardService& service, int co
          }},
         {"hover", [&](int i) { move(600.0F, 620.0F + 52.0F * static_cast<float>(i % 8)); }},
         {"scroll", [&](int i) { wheel(500.0F, (i & 1) != 0 ? -120.0F : 120.0F); }},
+        {"struct3", struct3},
     }};
     (void)host.run(3);
     for (const Scenario& scenario : scenarios) {

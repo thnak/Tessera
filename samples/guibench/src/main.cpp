@@ -418,7 +418,7 @@ int main(int argc, char** argv) {
         }
     }
     if (bench > 0) {
-        guibench::run_bench(host, service, bench, bench_only);
+        guibench::run_bench(host, root, service, bench, bench_only);
         host.set_input_hook(nullptr);
         tessera::ui::detach_behaviors_of(app);
         group.loop().set_timer_queue(nullptr);

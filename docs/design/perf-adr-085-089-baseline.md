@@ -199,3 +199,37 @@ Measured on the same box with `-DTESSERA_PARSE_COUNTERS=ON` (`--frames 60 --warm
 structural-toggle frame), so it counts allocations and whole-tree rebuilds, not the guibench cost.
 The steady idle frame parses nothing and allocates nothing, so gate 1 holds for idle today; the
 rows with a change are the ones the ADR-085 slices have to bring to zero.
+
+## A real three-node change in guibench (`struct3`)
+
+`guibench --bench N --bench-only struct3` inserts three nodes under the first child of the root on one
+iteration and removes them on the next, with no class-toggle workaround (the `menu` and `compare`
+probes never change the tree, see above). 3,000 rows, median of 15, Linux GCC, lavapipe:
+
+| Probe | wall ms | UI-thread CPU ms |
+|---|---|---|
+| struct3 | 44.6 | 31.7 |
+| menu (class toggle, for comparison) | 38.5 | 20.6 |
+| idle | 25.5 | 4.6 |
+
+Counters per iteration: `style_tree_rebuild=0`, `style_nodes_resolved=1.4`, `whole_walk_sync=0`,
+`scoped_sync=1`, `layout_input_force_all=0`, `layout_input_nodes=3.4`, `a11y_build=1` with
+`a11y_modal_visits=48,378`. So today a small structural change already takes the incremental
+style and layout-input paths (`SceneStyleTree::reconcile`, scoped syncs), and the 220 ms recorded in
+`samples/guibench/IDIOMS.md` is out of date. The 220 ms was before those paths landed.
+
+UI-thread profile of the same run (`perf record -g --call-graph fp -p`, 200 iterations after
+`bench-begin`, share of the `guibench` thread):
+
+| Group | Share | Symbols |
+|---|---|---|
+| Layout result apply and publish | about 39% | `LayoutReadModel` sort 10.7, `collect_retained_boxes` 6.1, `boxes_follow_tree` 5.7, `publish` 3.6, `apply_node` 3.5, `refresh_box` 3.4, `make_box` 2.8, `YGNodeGetHasNewLayout` 2.4 |
+| Paint | about 10% | `paint_node_body` 6.7, `parse_background_layers` 2.1, `paint_gradient` 0.8 |
+| Accessibility rebuild | about 5% (more below the top rows) | `aria_value` 2.6, `last_modal` 2.4 |
+| Style engine | about 5% | `find_slot` 2.1, `compute` 1.0, `lower_bound_in` 0.9, `StyleDefaults::id` 0.7 |
+
+Reading: the cost left in a small structural change is proportional to the scene (about 48,000 nodes),
+and it sits in applying and publishing layout boxes and in the accessibility and paint walks, not in
+the style tree or the structure epoch. A journal-driven style patch (ADR-089 slice 2) would act on
+about 5%. The work that moves this probe is ADR-089 slices 3 and 6 (layout input roots from the
+journal, the layout read model in tree order) and an incremental accessibility build.

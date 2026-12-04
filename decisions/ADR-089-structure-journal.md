@@ -314,3 +314,15 @@ subtree that is being built (that would allocate per node of a rebuilt list). Th
 only for roots a consumer registered (`AppHost` registers its scene root), found from a node by
 walking to its root; an unregistered root records nothing, and `scene_structure_epoch()` stays a
 process-wide counter for consumers that have not migrated.
+
+## Measurement finding (2026-12-04)
+
+A real three-node insert and remove in the 3,000-row guibench scene (`--bench-only struct3`) costs
+31.7 ms of UI-thread CPU on Linux GCC with `style_tree_rebuild=0`, `whole_walk_sync=0` and
+`layout_input_force_all=0`: the style tree and layout input are already patched, not rebuilt. About
+39% of the thread is layout result application and publishing (read-model sort, box collection,
+`apply_node`), about 10% paint and 5% each for the accessibility rebuild and the style engine; see
+[perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md). Consequence for the
+slices: slice 2 (style patch) addresses the smallest group, so the order becomes slice 6 (layout
+read model), slice 3 (layout apply from the journal), an incremental accessibility build, then
+slice 2. The measurement gate's 8 ms target needs those, not the style work alone.
