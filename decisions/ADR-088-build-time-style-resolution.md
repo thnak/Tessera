@@ -224,6 +224,30 @@ the UI thread, so it is **not built**. The evidence points at the typed values o
 selector resolution, for the next step. Limits: one scenario profiled (filter, after a 4 s warm-up), no hover or
 theme profile, and the premise of this ADR may still hold for larger sheets or deeper selectors than guibench's.
 
+## Slice 1: the classification pass (2026-12-04)
+
+`tessera_codegen --style-coverage FILE [--coverage-css CSS]... FILE.tsx...` writes a report and no C++
+(`tools/codegen/style_coverage.{hpp,cpp}`, tested by `style_coverage_tests`). For every element of every
+component template and every style rule it decides one of the six classes of section 1: static-true,
+static-false, state (`:hover`, `:focus`, ...), env (`@media`, `@container`), context (an ancestor outside the
+component, `@scope`, `::part`) or dynamic (a dynamic `className`, an attribute or id selector, a sibling
+combinator, `:nth-child`, `:has`, a pseudo-element). An element is *resolvable* when it has a literal class set,
+no dynamic inline style and no context or dynamic pair. Nothing in the generated code follows the report.
+
+**`samples/guibench`** (its three sheets passed with `--coverage-css`, because the app loads them at run time
+from `main.cpp` and the build therefore does not see them): 147 template elements and 143 rules give 106
+static-true, 4 state, 0 env, 0 context and 2,135 dynamic pairs (all from the 15 elements with a dynamic
+`className`), and the rest static-false. **117 of 147 elements (80%) are resolvable at build time**; the 30 that
+are not are 15 dynamic classes and 4 dynamic inline styles (some overlap).
+
+**What this does and does not say.** It says how much of a template the build can decide, which is the
+precondition of sections 2 to 4, and that for guibench the answer is most of it. It does not say it is worth
+doing: slice 0 measured matching under 1% of the UI thread, and the 147 elements stand in for about 48,000
+nodes through the list templates. Two things it shows that the ADR assumed: the sheets are not known to the
+build for an app that loads them at run time (the open question "whole-program analysis" is not
+hypothetical), and the library components (`Button`, `Switch`) and the user-agent sheet are not in the
+numbers. Not run on `samples/notes` (its package roots need the build's `--package` options).
+
 ## Open questions for the owner
 
 - **Eligibility.** Is whole-program analysis acceptable (the generator needs every TSX file and every

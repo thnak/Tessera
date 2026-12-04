@@ -853,6 +853,15 @@ target_link_libraries(cache_line_tests PRIVATE tessera_input tessera_runtime tes
 
 add_test(NAME cache_line COMMAND cache_line_tests)
 
+add_executable(style_coverage_tests
+    style_coverage_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp)
+
+target_include_directories(style_coverage_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(style_coverage_tests PRIVATE tessera_ir tessera_style)
+
+add_test(NAME style_coverage COMMAND style_coverage_tests)
+
 add_executable(element_kind_tests
     element_kind_tests.cpp)
 

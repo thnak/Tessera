@@ -21,6 +21,7 @@ constexpr std::string_view kUsage =
     "       tessera_codegen --emit-ir FILE [options] FILE.tsx...\n"
     "       tessera_codegen --emit-library-cpp FILE [options] FILE.tsx...\n"
     "       tessera_codegen --diagnostics-json FILE [options] FILE.tsx...\n"
+    "       tessera_codegen --style-coverage FILE [options] FILE.tsx...\n"
     "\n"
     "  --out DIR         output directory for the generated .hpp/.cpp files\n"
     "  --check           fail (exit 1) when DIR is out of date; writes nothing\n"
@@ -33,6 +34,13 @@ constexpr std::string_view kUsage =
     "  --emit-library-cpp FILE\n"
     "                    write the build-time C++ translation unit that rebuilds the lowered\n"
     "                    library components as IR data (no --out needed)\n"
+    "  --style-coverage FILE\n"
+    "                    write the style coverage report (ADR-088 slice 1) and no C++ (no --out\n"
+    "                    needed)\n"
+    "  --coverage-css FILE\n"
+    "                    with --style-coverage: also analyse this stylesheet, which the app loads "
+    "at\n"
+    "                    run time (repeatable)\n"
     "  --diagnostics-json FILE\n"
     "                    write the machine-readable diagnostics document and no C++ (no --out\n"
     "                    needed); an empty `diagnostics` array means the input is valid\n"
@@ -90,8 +98,8 @@ int main(int argc, char** argv) {
             options.strict_catalog = true;
         } else if (arg == "--out" || arg == "--namespace" || arg == "--salt" || arg == "--root" ||
                    arg == "--emit-ir" || arg == "--ir-out" || arg == "--emit-library-cpp" ||
-                   arg == "--diagnostics-json" || arg == "--catalog" || arg == "--dev-dir" ||
-                   arg == "--list-outputs") {
+                   arg == "--diagnostics-json" || arg == "--style-coverage" || arg == "--catalog" ||
+                   arg == "--dev-dir" || arg == "--coverage-css" || arg == "--list-outputs") {
             if (i + 1 >= argc) {
                 return usage_error("`" + std::string(arg) + "` needs a value");
             }
@@ -115,6 +123,10 @@ int main(int argc, char** argv) {
                 options.catalog_path = value;
             } else if (arg == "--diagnostics-json") {
                 options.diagnostics_json_path = value;
+            } else if (arg == "--style-coverage") {
+                options.style_coverage_path = value;
+            } else if (arg == "--coverage-css") {
+                options.coverage_css_paths.emplace_back(value);
             } else {
                 options.module_name = value;
             }
@@ -130,7 +142,8 @@ int main(int argc, char** argv) {
         return 0;
     }
     const bool emits = !options.emit_ir_path.empty() || !options.emit_library_cpp_path.empty() ||
-                       !options.diagnostics_json_path.empty();
+                       !options.diagnostics_json_path.empty() ||
+                       !options.style_coverage_path.empty();
     if (!have_out && !emits) {
         return usage_error("--out is required");
     }

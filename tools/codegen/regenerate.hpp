@@ -39,6 +39,14 @@ struct Options {
     // serializer through the Wasm entry point, which is what makes native and browser diagnostics
     // comparable (issue #165, docs/design/compiler-wasm.md section 6).
     std::string diagnostics_json_path;
+    // --style-coverage FILE: write the style coverage report (tools/codegen/style_coverage.hpp,
+    // ADR-088 slice 1): which elements and rules the build could resolve ahead of time, and why the
+    // rest not. Generates no C++; --out is not required.
+    std::string style_coverage_path;
+    // --coverage-css FILE (repeatable): a stylesheet the app loads at run time and the build
+    // therefore does not see (guibench loads ui/app.css from main.cpp), added to the ones the
+    // sources import.
+    std::vector<std::string> coverage_css_paths;
     // --line-directives: emit `#line <tsx-line> "<tsx-file>"` into the generated base so a C++
     // compiler error or a debugger frame points at the TSX statement the code came from, not at a
     // line of the generated header (issue #78). Off by default: the directives change every

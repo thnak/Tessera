@@ -14,6 +14,7 @@
 #include "regenerate_assets.hpp"
 #include "regenerate_catalog.hpp"
 #include "regenerate_developer.hpp"
+#include "regenerate_emit.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -118,15 +119,17 @@ Outcome run_impl(const Options& options) {
     }
     const int output_modes =
         (!options.emit_ir_path.empty() ? 1 : 0) + (!options.emit_library_cpp_path.empty() ? 1 : 0) +
-        (!options.diagnostics_json_path.empty() ? 1 : 0) + (options.query ? 1 : 0);
+        (!options.diagnostics_json_path.empty() ? 1 : 0) + (options.query ? 1 : 0) +
+        (!options.style_coverage_path.empty() ? 1 : 0);
     if (output_modes > 1) {
         report(outcome, true,
-               "tessera_codegen: choose one of --emit-ir, --emit-library-cpp and "
-               "--diagnostics-json");
+               "tessera_codegen: choose one of --emit-ir, --emit-library-cpp, "
+               "--style-coverage and --diagnostics-json");
         outcome.exit_code = 2;
         return outcome;
     }
-    const bool emits = !options.emit_ir_path.empty() || !options.emit_library_cpp_path.empty();
+    const bool emits = !options.emit_ir_path.empty() || !options.emit_library_cpp_path.empty() ||
+                       !options.style_coverage_path.empty();
     // `--diagnostics-json` needs no --out: it is another "write one file, generate no C++" mode.
     const bool diagnostics_only = !options.diagnostics_json_path.empty() || options.query;
     if (!emits && !diagnostics_only && options.output_dir.empty()) {
@@ -378,41 +381,11 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
 
-    // Build-time emission modes. Both write exactly one file and generate no per-component C++;
+    // Build-time emission modes. Each writes exactly one file and generates no per-component C++;
     // the TSX sources are the single source of truth, so a source that does not lower cleanly
     // stops the run here (the build fails rather than falling back to hand-built data).
     if (emits) {
-        const std::string& target_path = options.emit_library_cpp_path.empty()
-                                             ? options.emit_ir_path
-                                             : options.emit_library_cpp_path;
-        const fs::path target(target_path);
-        if (target.has_parent_path()) {
-            std::error_code directory_error;
-            fs::create_directories(target.parent_path(), directory_error);
-            if (directory_error) {
-                report(outcome, true,
-                       "tessera_codegen: cannot create `" + target.parent_path().string() +
-                           "`: " + directory_error.message());
-                outcome.exit_code = 2;
-                return outcome;
-            }
-        }
-        if (!options.emit_ir_path.empty()) {
-            std::ofstream out(target, std::ios::binary | std::ios::trunc);
-            out << ir::write_ir_json(module);
-            if (!out) {
-                report(outcome, true, "tessera_codegen: cannot write `" + target.string() + "`");
-                outcome.exit_code = 2;
-                return outcome;
-            }
-        } else if (std::string why; !emit_library_components_cpp(module, target.string(), why)) {
-            report(outcome, true, "tessera_codegen: " + why);
-            outcome.exit_code = 1;
-            return outcome;
-        }
-        if (options.verbose) {
-            report(outcome, false, target.string() + ": written");
-        }
+        internal::emit_single_output(options, module, stylesheets, outcome);
         return outcome;
     }
 
