@@ -122,7 +122,33 @@ int main(int argc, char** argv) {
         return std::array<float, 3>{x, y, kind};
     };
     for (int index = 1; index < argc; ++index) {
-        const std::string arg(argv[index]);
+        std::string arg(argv[index]);
+        // gui-bench's command line (apps/shared/cli.rs): `--scenario NAME` and `--rows N`, each
+        // also as
+        // `--option=value`. Only the `app` scenario exists here; `list` (the virtual list) does
+        // not.
+        std::string inline_value;
+        if (const std::size_t equals = arg.find('=');
+            equals != std::string::npos &&
+            (arg.rfind("--scenario=", 0) == 0 || arg.rfind("--rows=", 0) == 0)) {
+            inline_value = arg.substr(equals + 1);
+            arg.resize(equals);
+        }
+        if (arg == "--scenario") {
+            const std::string name = !inline_value.empty() ? inline_value
+                                     : index + 1 < argc    ? std::string(argv[++index])
+                                                           : std::string();
+            if (name != "app") {
+                std::cerr << "guibench: unknown scenario '" << name
+                          << "'; only 'app' is implemented (no virtual-list scenario)\n";
+                return 2;
+            }
+            continue;
+        }
+        if (arg == "--rows" && !inline_value.empty()) {
+            rows = std::atoi(inline_value.c_str());
+            continue;
+        }
         const bool value = index + 1 < argc;
         if (arg == "--capture" && value) {
             capture = argv[++index];
@@ -177,7 +203,8 @@ int main(int argc, char** argv) {
         } else if (arg == "--d3d12") {
             d3d12 = true;
         } else {
-            std::cerr << "usage: guibench [--rows N] [--frames N] [--live] [--capture out.png] "
+            std::cerr << "usage: guibench [--scenario app] [--rows N] [--frames N] [--live] "
+                         "[--capture out.png] "
                          "[--nav I] [--segment I] [--compare] [--uncheck K] [--search TEXT] "
                          "[--sort] [--live-ticks N] [--menu] [--click X,Y] [--hover X,Y] [--width "
                          "W] [--height H] "
