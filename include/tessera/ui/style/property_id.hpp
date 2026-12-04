@@ -1,0 +1,80 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+
+namespace tessera::ui::style {
+
+// A dense id for every registered longhand (ADR-085). Ids follow the sorted-name order of
+// `property_list.def`, so `StyleDefaults` ids are these values. A custom property (`--x`) has no
+// `PropertyId`; it is a symbol (ADR-086).
+enum class PropertyId : std::uint16_t {
+#define TESSERA_STYLE_PROPERTY(id, name, initial, inherited) id,
+#include "tessera/ui/style/property_list.def"
+#undef TESSERA_STYLE_PROPERTY
+    Count,
+};
+
+inline constexpr std::size_t kPropertyCount = static_cast<std::size_t>(PropertyId::Count);
+
+struct PropertyDef {
+    const char* name;
+    const char* initial;
+    bool inherited;
+};
+
+inline constexpr std::array<PropertyDef, kPropertyCount> kPropertyTable = {{
+#define TESSERA_STYLE_PROPERTY(id, name, initial, inherited) {name, initial, inherited},
+#include "tessera/ui/style/property_list.def"
+#undef TESSERA_STYLE_PROPERTY
+}};
+
+namespace detail {
+
+constexpr bool property_table_sorted() {
+    for (std::size_t i = 1; i < kPropertyCount; ++i) {
+        if (!(std::string_view(kPropertyTable[i - 1].name) <
+              std::string_view(kPropertyTable[i].name))) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace detail
+
+static_assert(detail::property_table_sorted(),
+              "property_list.def must be sorted by name, without duplicates");
+
+[[nodiscard]] constexpr std::string_view property_name(PropertyId id) noexcept {
+    return static_cast<std::size_t>(id) < kPropertyCount
+               ? std::string_view(kPropertyTable[static_cast<std::size_t>(id)].name)
+               : std::string_view{};
+}
+
+// The id of a registered longhand, or `PropertyId::Count` for anything else (a custom property, a
+// shorthand, an unknown name). Usable at compile time, so a literal at a call site resolves to an
+// integer with no lookup at run time.
+[[nodiscard]] constexpr PropertyId property_id(std::string_view name) noexcept {
+    std::size_t low = 0;
+    std::size_t high = kPropertyCount;
+    while (low < high) {
+        const std::size_t middle = low + (high - low) / 2;
+        const std::string_view probe = kPropertyTable[middle].name;
+        if (probe == name) {
+            return static_cast<PropertyId>(middle);
+        }
+        if (probe < name) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return PropertyId::Count;
+}
+
+} // namespace tessera::ui::style

@@ -3833,6 +3833,15 @@ enum include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::Prepar
 function include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::fnv1a64
 function include/tessera/ui/style/prepared_stylesheet.hpp tessera::ui::style::prepare_stylesheet
 
+header include/tessera/ui/style/property_id.hpp
+struct include/tessera/ui/style/property_id.hpp tessera::ui::style::PropertyDef
+enum include/tessera/ui/style/property_id.hpp tessera::ui::style::PropertyId
+function include/tessera/ui/style/property_id.hpp tessera::ui::style::detail::property_table_sorted
+function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_id
+function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_name
+constant include/tessera/ui/style/property_id.hpp tessera::ui::style::kPropertyCount
+constant include/tessera/ui/style/property_id.hpp tessera::ui::style::kPropertyTable
+
 header include/tessera/ui/style/property_registry.hpp
 class include/tessera/ui/style/property_registry.hpp tessera::ui::style::PropertyRegistry
 struct include/tessera/ui/style/property_registry.hpp tessera::ui::style::PropertyExpansionResult

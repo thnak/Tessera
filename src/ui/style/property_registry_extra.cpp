@@ -25,25 +25,6 @@
 namespace tessera::ui::style {
 namespace {
 
-// The eight animation longhands and the `animation` shorthand, then the four transition longhands
-// and the `transition` shorthand. None inherits (CSS).
-constexpr const char* kAnimationProperties[] = {
-    "animation-name",
-    "animation-duration",
-    "animation-timing-function",
-    "animation-delay",
-    "animation-iteration-count",
-    "animation-direction",
-    "animation-fill-mode",
-    "animation-play-state",
-    "animation",
-    "transition-property",
-    "transition-duration",
-    "transition-timing-function",
-    "transition-delay",
-    "transition",
-};
-
 // `border` is `<width> || <style> || <color>` applied to all four sides, so it expands through the
 // same BorderSide path as `border-inline-start`/`-end` (logical_properties.cpp) over twelve
 // longhands instead of three.
@@ -56,35 +37,8 @@ constexpr const char* kBorderLonghands[] = {
 } // namespace
 
 void PropertyRegistry::register_extension_properties() {
-    for (const char* name : kAnimationProperties) {
-        properties_[name] = PropertyInfo{std::string(), false};
-    }
-
-    // Decorations propagate to descendants in CSS; the engine models that as inheritance
-    // (docs/design/text-decoration.md section 3). `vertical-align` is not inherited.
-    properties_["text-decoration-line"] = PropertyInfo{"none", true};
-    properties_["text-decoration-style"] = PropertyInfo{"solid", true};
-    properties_["text-decoration-color"] = PropertyInfo{"currentColor", true};
-    properties_["text-decoration-thickness"] = PropertyInfo{"auto", true};
-    properties_["vertical-align"] = PropertyInfo{"baseline", false};
-    // List markers (docs/design/list-style.md). Both inherit, so a `ul` rule reaches its `li`
-    // children. The initial type is `none`, not CSS's `disc`: the engine has no `display:
-    // list-item`, so a marker is drawn only where a rule asks for one (the user-agent sheet does
-    // for `ul`/`ol`), and a `role="listitem"` View in a custom list stays bare.
-    properties_["list-style-type"] = PropertyInfo{"none", true};
-    // Table layout (issue #543, docs/design/table-layout.md): the table-wide inherited properties
-    // and the layout algorithm switch. The table engine reads them from the `display: table` box.
-    properties_["border-collapse"] = PropertyInfo{"separate", true};
-    properties_["border-spacing"] = PropertyInfo{"0", true};
-    properties_["caption-side"] = PropertyInfo{"top", true};
-    properties_["table-layout"] = PropertyInfo{"auto", false};
-    properties_["list-style-position"] = PropertyInfo{"outside", true};
     shorthands_["list-style"] =
         ShorthandInfo{{"list-style-type", "list-style-position"}, ShorthandKind::Pair};
-    // `text-shadow` (issue #616): a paint-only list painted behind a text node's glyphs. Not
-    // inherited, like `box-shadow`; the initial `none` paints nothing. Registered here rather than
-    // in the physical-longhand table because that table is at its source-size baseline.
-    properties_["text-shadow"] = PropertyInfo{"none", false};
     // `font-variant` expands to its six longhands (property_font_variant.cpp, issue #998).
     shorthands_["font-variant"] = ShorthandInfo{
         {"font-variant-ligatures", "font-variant-numeric", "font-variant-caps",

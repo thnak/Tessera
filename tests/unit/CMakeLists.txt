@@ -1901,6 +1901,15 @@ target_compile_features(slot_index_tests PRIVATE cxx_std_23)
 
 add_test(NAME slot_index COMMAND slot_index_tests)
 
+add_executable(property_id_tests
+    property_id_tests.cpp)
+
+target_link_libraries(property_id_tests PRIVATE tessera_style)
+
+target_compile_features(property_id_tests PRIVATE cxx_std_23)
+
+add_test(NAME property_id COMMAND property_id_tests)
+
 # `light-dark()` and `color-mix()` (issues #620, #621): the two colour functions that take other
 # colours as arguments, plus the computed-value-time substitution that resolves them inside a larger
 # value and the `color-scheme` property they read.

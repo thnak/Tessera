@@ -1,0 +1,200 @@
+// SPDX-License-Identifier: MIT
+//
+// The canonical property table (ADR-085 slice 1): every longhand the cascade knows, with its CSS
+// initial value (empty when the property is absent until declared, as the animation, transition and
+// logical longhands are) and whether it inherits. One list drives the `PropertyId` enum, the sorted
+// name table the registry is built from, and the compile-time name to id lookup, so the sets cannot
+// drift. Entries are sorted by name (a byte compare, the order `std::map` gives), which makes an id
+// stable across builds and equal to the id `StyleDefaults` assigns; `property_id.hpp` checks the order.
+// `docs/specs/stylesheet-v1.properties.txt` lists the same names and `property_registry_matrix` fails
+// when the two disagree, so adding a property means adding a line here and a row there.
+//
+// TESSERA_STYLE_PROPERTY(Enumerator, "name", "initial", inherited)
+
+TESSERA_STYLE_PROPERTY(WebkitBackdropFilter, "-webkit-backdrop-filter", "none", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskClip, "-webkit-mask-clip", "border-box", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskComposite, "-webkit-mask-composite", "add", false)
+// The `-webkit-mask*` longhands (issue #617), aliases of their canonical names for the same
+// reason: one computed value per node, so the two spellings cannot fight in the cascade. The
+// `mask` shorthand is a shorthand, not a longhand, so it is not in this table.
+TESSERA_STYLE_PROPERTY(WebkitMaskImage, "-webkit-mask-image", "none", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskMode, "-webkit-mask-mode", "match-source", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskOrigin, "-webkit-mask-origin", "border-box", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskPosition, "-webkit-mask-position", "0% 0%", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskRepeat, "-webkit-mask-repeat", "repeat", false)
+TESSERA_STYLE_PROPERTY(WebkitMaskSize, "-webkit-mask-size", "auto", false)
+TESSERA_STYLE_PROPERTY(AlignContent, "align-content", "normal", false)
+TESSERA_STYLE_PROPERTY(AlignItems, "align-items", "stretch", false)
+TESSERA_STYLE_PROPERTY(AlignSelf, "align-self", "auto", false)
+TESSERA_STYLE_PROPERTY(Animation, "animation", "", false)
+TESSERA_STYLE_PROPERTY(AnimationDelay, "animation-delay", "", false)
+TESSERA_STYLE_PROPERTY(AnimationDirection, "animation-direction", "", false)
+TESSERA_STYLE_PROPERTY(AnimationDuration, "animation-duration", "", false)
+TESSERA_STYLE_PROPERTY(AnimationFillMode, "animation-fill-mode", "", false)
+TESSERA_STYLE_PROPERTY(AnimationIterationCount, "animation-iteration-count", "", false)
+TESSERA_STYLE_PROPERTY(AnimationName, "animation-name", "", false)
+TESSERA_STYLE_PROPERTY(AnimationPlayState, "animation-play-state", "", false)
+TESSERA_STYLE_PROPERTY(AnimationTimingFunction, "animation-timing-function", "", false)
+// Ratio of width to height (issue #247): per box, not inherited, read by the layout adapter.
+TESSERA_STYLE_PROPERTY(AspectRatio, "aspect-ratio", "auto", false)
+// Pasted-web-CSS alias of `backdrop-filter` (glass-v1 section 2); one winner per node.
+TESSERA_STYLE_PROPERTY(BackdropFilter, "backdrop-filter", "none", false)
+TESSERA_STYLE_PROPERTY(BackgroundColor, "background-color", "transparent", false)
+TESSERA_STYLE_PROPERTY(BackgroundImage, "background-image", "none", false)
+TESSERA_STYLE_PROPERTY(BorderBottomColor, "border-bottom-color", "currentColor", false)
+TESSERA_STYLE_PROPERTY(BorderBottomLeftRadius, "border-bottom-left-radius", "0", false)
+TESSERA_STYLE_PROPERTY(BorderBottomRightRadius, "border-bottom-right-radius", "0", false)
+TESSERA_STYLE_PROPERTY(BorderBottomStyle, "border-bottom-style", "none", false)
+TESSERA_STYLE_PROPERTY(BorderBottomWidth, "border-bottom-width", "0", false)
+// Table layout (issue #543, docs/design/table-layout.md).
+TESSERA_STYLE_PROPERTY(BorderCollapse, "border-collapse", "separate", true)
+TESSERA_STYLE_PROPERTY(BorderInlineEndColor, "border-inline-end-color", "", false)
+TESSERA_STYLE_PROPERTY(BorderInlineEndStyle, "border-inline-end-style", "", false)
+TESSERA_STYLE_PROPERTY(BorderInlineEndWidth, "border-inline-end-width", "", false)
+TESSERA_STYLE_PROPERTY(BorderInlineStartColor, "border-inline-start-color", "", false)
+TESSERA_STYLE_PROPERTY(BorderInlineStartStyle, "border-inline-start-style", "", false)
+TESSERA_STYLE_PROPERTY(BorderInlineStartWidth, "border-inline-start-width", "", false)
+TESSERA_STYLE_PROPERTY(BorderLeftColor, "border-left-color", "currentColor", false)
+TESSERA_STYLE_PROPERTY(BorderLeftStyle, "border-left-style", "none", false)
+TESSERA_STYLE_PROPERTY(BorderLeftWidth, "border-left-width", "0", false)
+TESSERA_STYLE_PROPERTY(BorderRightColor, "border-right-color", "currentColor", false)
+TESSERA_STYLE_PROPERTY(BorderRightStyle, "border-right-style", "none", false)
+TESSERA_STYLE_PROPERTY(BorderRightWidth, "border-right-width", "0", false)
+TESSERA_STYLE_PROPERTY(BorderSpacing, "border-spacing", "0", true)
+TESSERA_STYLE_PROPERTY(BorderTopColor, "border-top-color", "currentColor", false)
+TESSERA_STYLE_PROPERTY(BorderTopLeftRadius, "border-top-left-radius", "0", false)
+TESSERA_STYLE_PROPERTY(BorderTopRightRadius, "border-top-right-radius", "0", false)
+TESSERA_STYLE_PROPERTY(BorderTopStyle, "border-top-style", "none", false)
+TESSERA_STYLE_PROPERTY(BorderTopWidth, "border-top-width", "0", false)
+TESSERA_STYLE_PROPERTY(Bottom, "bottom", "auto", false)
+TESSERA_STYLE_PROPERTY(BoxShadow, "box-shadow", "none", false)
+TESSERA_STYLE_PROPERTY(BoxSizing, "box-sizing", "content-box", false)
+TESSERA_STYLE_PROPERTY(CaptionSide, "caption-side", "top", true)
+// `clip-path` basic shapes (ADR-068 slice 4, issue #672). The initial value is `none`, which is
+// what every element had before the property existed, so no existing scene changes. Not
+// inherited: a clip applies to the element that declares it and its subtree, which the paint
+// pass handles by pushing the clip around the subtree rather than by inheritance.
+TESSERA_STYLE_PROPERTY(ClipPath, "clip-path", "none", false)
+TESSERA_STYLE_PROPERTY(Color, "color", "black", true)
+TESSERA_STYLE_PROPERTY(ColorScheme, "color-scheme", "normal", true)
+TESSERA_STYLE_PROPERTY(ColumnGap, "column-gap", "normal", false)
+TESSERA_STYLE_PROPERTY(ContainerName, "container-name", "none", false)
+TESSERA_STYLE_PROPERTY(ContainerType, "container-type", "normal", false)
+TESSERA_STYLE_PROPERTY(Cursor, "cursor", "auto", true)
+TESSERA_STYLE_PROPERTY(Direction, "direction", "ltr", true)
+TESSERA_STYLE_PROPERTY(Display, "display", "inline", false)
+TESSERA_STYLE_PROPERTY(FieldSizing, "field-sizing", "fixed", false)
+// `none` or a list of blur() and drop-shadow() applied to an isolated layer (issue #617).
+TESSERA_STYLE_PROPERTY(Filter, "filter", "none", false)
+TESSERA_STYLE_PROPERTY(FlexBasis, "flex-basis", "auto", false)
+TESSERA_STYLE_PROPERTY(FlexDirection, "flex-direction", "row", false)
+TESSERA_STYLE_PROPERTY(FlexGrow, "flex-grow", "0", false)
+TESSERA_STYLE_PROPERTY(FlexShrink, "flex-shrink", "1", false)
+TESSERA_STYLE_PROPERTY(FlexWrap, "flex-wrap", "nowrap", false)
+TESSERA_STYLE_PROPERTY(FontFamily, "font-family", "sans-serif", true)
+// OpenType feature requests the shaper applies (issue #966, docs/design/text.md section 3.1).
+TESSERA_STYLE_PROPERTY(FontFeatureSettings, "font-feature-settings", "normal", true)
+TESSERA_STYLE_PROPERTY(FontSize, "font-size", "16px", true)
+TESSERA_STYLE_PROPERTY(FontStyle, "font-style", "normal", true)
+TESSERA_STYLE_PROPERTY(FontVariantAlternates, "font-variant-alternates", "normal", true)
+TESSERA_STYLE_PROPERTY(FontVariantCaps, "font-variant-caps", "normal", true)
+TESSERA_STYLE_PROPERTY(FontVariantEastAsian, "font-variant-east-asian", "normal", true)
+TESSERA_STYLE_PROPERTY(FontVariantLigatures, "font-variant-ligatures", "normal", true)
+TESSERA_STYLE_PROPERTY(FontVariantNumeric, "font-variant-numeric", "normal", true)
+TESSERA_STYLE_PROPERTY(FontVariantPosition, "font-variant-position", "normal", true)
+TESSERA_STYLE_PROPERTY(FontWeight, "font-weight", "400", true)
+TESSERA_STYLE_PROPERTY(GridAutoFlow, "grid-auto-flow", "row", false)
+TESSERA_STYLE_PROPERTY(GridColumn, "grid-column", "auto", false)
+TESSERA_STYLE_PROPERTY(GridRow, "grid-row", "auto", false)
+// CSS Grid (issue #249, docs/specs/grid-v1.md): `grid-column`/`grid-row` hold the whole
+// `<start> / <end>` value; V1 has no `-start`/`-end` longhands.
+TESSERA_STYLE_PROPERTY(GridTemplateColumns, "grid-template-columns", "none", false)
+TESSERA_STYLE_PROPERTY(GridTemplateRows, "grid-template-rows", "none", false)
+TESSERA_STYLE_PROPERTY(Height, "height", "auto", false)
+TESSERA_STYLE_PROPERTY(InsetInlineEnd, "inset-inline-end", "", false)
+TESSERA_STYLE_PROPERTY(InsetInlineStart, "inset-inline-start", "", false)
+TESSERA_STYLE_PROPERTY(JustifyContent, "justify-content", "normal", false)
+TESSERA_STYLE_PROPERTY(JustifyItems, "justify-items", "legacy", false)
+TESSERA_STYLE_PROPERTY(JustifySelf, "justify-self", "auto", false)
+TESSERA_STYLE_PROPERTY(Left, "left", "auto", false)
+TESSERA_STYLE_PROPERTY(LetterSpacing, "letter-spacing", "normal", true)
+TESSERA_STYLE_PROPERTY(LineHeight, "line-height", "normal", true)
+TESSERA_STYLE_PROPERTY(ListStylePosition, "list-style-position", "outside", true)
+// The initial list type is `none`, not CSS `disc`: a marker is drawn only where a rule asks for
+// one (docs/design/list-style.md).
+TESSERA_STYLE_PROPERTY(ListStyleType, "list-style-type", "none", true)
+TESSERA_STYLE_PROPERTY(MarginBottom, "margin-bottom", "0", false)
+TESSERA_STYLE_PROPERTY(MarginInlineEnd, "margin-inline-end", "", false)
+TESSERA_STYLE_PROPERTY(MarginInlineStart, "margin-inline-start", "", false)
+TESSERA_STYLE_PROPERTY(MarginLeft, "margin-left", "0", false)
+TESSERA_STYLE_PROPERTY(MarginRight, "margin-right", "0", false)
+TESSERA_STYLE_PROPERTY(MarginTop, "margin-top", "0", false)
+TESSERA_STYLE_PROPERTY(MaskClip, "mask-clip", "border-box", false)
+TESSERA_STYLE_PROPERTY(MaskComposite, "mask-composite", "add", false)
+// Same grammar as `background-image` (a list of gradients, painted bottom to top); the paint
+// pass draws it as the alpha mask of an isolated layer (issue #617, offscreen-layers.md 5.2).
+TESSERA_STYLE_PROPERTY(MaskImage, "mask-image", "none", false)
+TESSERA_STYLE_PROPERTY(MaskMode, "mask-mode", "match-source", false)
+TESSERA_STYLE_PROPERTY(MaskOrigin, "mask-origin", "border-box", false)
+TESSERA_STYLE_PROPERTY(MaskPosition, "mask-position", "0% 0%", false)
+TESSERA_STYLE_PROPERTY(MaskRepeat, "mask-repeat", "repeat", false)
+// Per-layer geometry of the mask image list (mask_layers.hpp); a short list repeats cyclically.
+TESSERA_STYLE_PROPERTY(MaskSize, "mask-size", "auto", false)
+TESSERA_STYLE_PROPERTY(MaxHeight, "max-height", "none", false)
+TESSERA_STYLE_PROPERTY(MaxWidth, "max-width", "none", false)
+TESSERA_STYLE_PROPERTY(MinHeight, "min-height", "auto", false)
+TESSERA_STYLE_PROPERTY(MinWidth, "min-width", "auto", false)
+TESSERA_STYLE_PROPERTY(Opacity, "opacity", "1", false)
+TESSERA_STYLE_PROPERTY(Order, "order", "0", false)
+TESSERA_STYLE_PROPERTY(OverflowX, "overflow-x", "visible", false)
+TESSERA_STYLE_PROPERTY(OverflowY, "overflow-y", "visible", false)
+TESSERA_STYLE_PROPERTY(OverscrollBehavior, "overscroll-behavior", "auto", false)
+TESSERA_STYLE_PROPERTY(OverscrollEffect, "overscroll-effect", "platform", false)
+TESSERA_STYLE_PROPERTY(PaddingBottom, "padding-bottom", "0", false)
+TESSERA_STYLE_PROPERTY(PaddingInlineEnd, "padding-inline-end", "", false)
+TESSERA_STYLE_PROPERTY(PaddingInlineStart, "padding-inline-start", "", false)
+TESSERA_STYLE_PROPERTY(PaddingLeft, "padding-left", "0", false)
+TESSERA_STYLE_PROPERTY(PaddingRight, "padding-right", "0", false)
+TESSERA_STYLE_PROPERTY(PaddingTop, "padding-top", "0", false)
+// Interaction (issue #247): inherited; the scene reads both through sync_interaction_style.
+TESSERA_STYLE_PROPERTY(PointerEvents, "pointer-events", "auto", true)
+TESSERA_STYLE_PROPERTY(Position, "position", "static", false)
+TESSERA_STYLE_PROPERTY(Right, "right", "auto", false)
+TESSERA_STYLE_PROPERTY(RowGap, "row-gap", "normal", false)
+// Scroll runtime/style inputs (stylesheet-v1 section 11, scroll-and-gestures-v1 section 4).
+// None is inherited: scroll policy belongs to the container that owns the scrollport.
+// `overscroll-effect` has no `auto` keyword; the initial request is `platform`.
+TESSERA_STYLE_PROPERTY(ScrollBehavior, "scroll-behavior", "auto", false)
+TESSERA_STYLE_PROPERTY(ScrollbarGutter, "scrollbar-gutter", "auto", false)
+TESSERA_STYLE_PROPERTY(TableLayout, "table-layout", "auto", false)
+TESSERA_STYLE_PROPERTY(TextAlign, "text-align", "start", true)
+TESSERA_STYLE_PROPERTY(TextDecorationColor, "text-decoration-color", "currentColor", true)
+// Decorations propagate to descendants in CSS; the engine models that as inheritance
+// (docs/design/text-decoration.md section 3).
+TESSERA_STYLE_PROPERTY(TextDecorationLine, "text-decoration-line", "none", true)
+TESSERA_STYLE_PROPERTY(TextDecorationStyle, "text-decoration-style", "solid", true)
+TESSERA_STYLE_PROPERTY(TextDecorationThickness, "text-decoration-thickness", "auto", true)
+// Not inherited (CSS): the box that paints the line owns truncation (docs/design/text.md 6.3).
+TESSERA_STYLE_PROPERTY(TextOverflow, "text-overflow", "clip", false)
+// A paint-only list painted behind a text node's glyphs (issue #616).
+TESSERA_STYLE_PROPERTY(TextShadow, "text-shadow", "none", false)
+TESSERA_STYLE_PROPERTY(TextTransform, "text-transform", "none", true)
+TESSERA_STYLE_PROPERTY(Top, "top", "auto", false)
+TESSERA_STYLE_PROPERTY(Transform, "transform", "none", false)
+TESSERA_STYLE_PROPERTY(TransformOrigin, "transform-origin", "50% 50%", false)
+TESSERA_STYLE_PROPERTY(Transition, "transition", "", false)
+TESSERA_STYLE_PROPERTY(TransitionDelay, "transition-delay", "", false)
+TESSERA_STYLE_PROPERTY(TransitionDuration, "transition-duration", "", false)
+TESSERA_STYLE_PROPERTY(TransitionProperty, "transition-property", "", false)
+TESSERA_STYLE_PROPERTY(TransitionTimingFunction, "transition-timing-function", "", false)
+TESSERA_STYLE_PROPERTY(UserSelect, "user-select", "auto", true)
+TESSERA_STYLE_PROPERTY(VerticalAlign, "vertical-align", "baseline", false)
+TESSERA_STYLE_PROPERTY(Visibility, "visibility", "visible", true)
+TESSERA_STYLE_PROPERTY(WhiteSpace, "white-space", "normal", true)
+TESSERA_STYLE_PROPERTY(Width, "width", "auto", false)
+// The OS backdrop of the root window (glass-v1.md section 6): an ordinary cascade property so a
+// theme can set it; only the window's root reads it, and the platform resolves `auto`.
+TESSERA_STYLE_PROPERTY(WindowBackdrop, "window-backdrop", "none", false)
+TESSERA_STYLE_PROPERTY(WordSpacing, "word-spacing", "normal", true)
+TESSERA_STYLE_PROPERTY(WritingMode, "writing-mode", "horizontal-tb", true)
+TESSERA_STYLE_PROPERTY(ZIndex, "z-index", "auto", false)

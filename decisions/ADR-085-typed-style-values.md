@@ -215,14 +215,25 @@ accepted.
 | 6 | Codegen typed inline setters; theme tokens typed | 3 | medium |
 | 7 | Delete `StyleDefaults` string tables and the text paths of migrated properties | 4, 5 | low |
 
-## Open questions for the owner
+## Owner decisions (2026-12-04)
 
-- **Colour storage.** Inline RGBA8 when exact and a table reference otherwise, or always a float
-  quadruple in the table? The first is smaller; the second has one path.
-- **Keyword enums.** Generated per property, or one shared keyword space with a per-property mask?
-  Per property gives exhaustive `switch`; shared gives a smaller generated header.
-- **Raw lifetime.** Is a `Raw` fallback allowed to ship in V1 for rare properties, or must every
-  registered longhand be typed before the gate passes?
-- **Order.** Land this before, with or after [ADR-089](ADR-089-structure-journal.md)? They are
-  independent; this one is the smaller change and lowers the cost of every whole walk the other one
-  still needs as a fallback.
+- **Colour storage:** always a float RGBA entry in the table (one path; no inline RGBA8).
+- **Keywords:** one shared keyword space with a per-property mask, not a generated enum per property.
+  Exhaustive `switch` checking is therefore done per property by a test over the mask, not by the
+  compiler.
+- **Raw:** not allowed in V1. Every registered longhand is typed before the measurement gate passes.
+- **Order:** after the [ADR-089](ADR-089-structure-journal.md) measurement work (done: the struct3 gate of
+  8 ms is met, see [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md)).
+
+## Implementation notes
+
+- **Slice 1 (done).** `include/tessera/ui/style/property_list.def` is the one canonical list: 158
+  longhands (the 120 physical ones plus the logical, animation, transition, text-decoration, list and
+  table ones that used to be registered in three other files), each with its initial value and
+  inheritance, sorted by name. `property_id.hpp` builds `PropertyId`, `kPropertyTable` and a
+  `constexpr property_id(name)` from it and static-asserts the order. `PropertyRegistry` is built from
+  `kPropertyTable`, so the registry, the ids and `StyleDefaults` (whose ids are sorted-name order) cannot
+  drift: `property_id_tests` checks that the registry holds exactly the table, that `StyleDefaults::id`
+  equals the `PropertyId` for every property, and that initial values and inheritance match. Shorthands
+  stay in the registry. Comments that sat above entries of the old table now sit above whichever entry
+  followed them in the sorted list.

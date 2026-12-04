@@ -27,13 +27,6 @@ namespace {
 
 // Every logical longhand is a plain box/border value, so none inherits. See the file comment for
 // why `initial` is empty.
-constexpr const char* kLogicalLonghands[] = {
-    "margin-inline-start",       "margin-inline-end",         "padding-inline-start",
-    "padding-inline-end",        "inset-inline-start",        "inset-inline-end",
-    "border-inline-start-width", "border-inline-start-style", "border-inline-start-color",
-    "border-inline-end-width",   "border-inline-end-style",   "border-inline-end-color",
-};
-
 constexpr std::string_view kWidthDefault = "0";
 constexpr std::string_view kStyleDefault = "none";
 constexpr std::string_view kColorDefault = "currentColor";
@@ -127,10 +120,6 @@ bool is_var_reference(std::string_view token) {
 } // namespace
 
 void PropertyRegistry::register_logical_properties() {
-    for (const char* name : kLogicalLonghands) {
-        properties_[name] = PropertyInfo{std::string(), false};
-    }
-
     shorthands_["margin-inline"] =
         ShorthandInfo{{"margin-inline-start", "margin-inline-end"}, ShorthandKind::Pair};
     shorthands_["padding-inline"] =

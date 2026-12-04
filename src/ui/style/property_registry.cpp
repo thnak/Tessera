@@ -4,12 +4,12 @@
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
-#include "property_table.hpp"
 #include "property_text_decoration.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
+#include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/property_value_validation.hpp"
 
@@ -140,7 +140,7 @@ Declaration make_declaration(const Declaration& source, std::string property, st
 } // namespace
 
 PropertyRegistry::PropertyRegistry() {
-    for (const PropertyDef& definition : kProperties) {
+    for (const PropertyDef& definition : kPropertyTable) {
         properties_[definition.name] = PropertyInfo{definition.initial, definition.inherited};
     }
 
