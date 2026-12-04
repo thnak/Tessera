@@ -4,6 +4,8 @@
 
 #include "tessera/ui/scene/node_fwd.hpp"
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 
 namespace tessera::ui {
@@ -46,5 +48,23 @@ void count_windowing_fallback(WindowingFallback reason) noexcept;
 // Moves the scroller's vertical offset by `delta` as an anchoring correction: state-only (no Scroll
 // event, Paint|Render damage, clamped to the scrollable range). True when the offset changed.
 bool shift_scroll_y(Node& scroller, float delta);
+
+// True when `node` or a live descendant holds keyboard focus (`PseudoState::Focus`). A windowed
+// list asks it of a row that is about to leave the window, so the focused row stays realized.
+[[nodiscard]] bool subtree_holds_focus(const Node& node);
+
+// The text behind one row's `aria-posinset`/`aria-setsize`. A node's aria pairs borrow their value
+// text, so the owner of the row keeps this alive (and at a stable address) while the row is in the
+// tree: a windowed list holds one per realized slot.
+struct RowPositionText {
+    std::array<char, 24> pos{};
+    std::array<char, 24> size{};
+};
+
+// Writes `aria-posinset` (1-based) and `aria-setsize` on a realized row, so the accessibility tree
+// reports "row 1203 of 3000" for a row of a windowed list (the same fields a `VirtualList` row
+// gets from `collection_semantics`). Idempotent; touches no dirty domain.
+void set_row_position(Node& row, RowPositionText& storage, std::size_t pos_in_set,
+                      std::size_t set_size);
 
 } // namespace tessera::ui

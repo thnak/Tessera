@@ -521,5 +521,32 @@ mark of a list that cannot be windowed and emits `TESSERA_WINDOWING_INELIGIBLE` 
 - Generated code that uses a list now needs `tessera_virtual` at link time (`tessera_app` has it; three
   test targets gained it).
 
+**Slice 4e as built.**
+
+- **Accessibility.** A realized row of a windowed list carries `aria-posinset` (its 1-based source index) and
+  `aria-setsize` (the whole list), written when the window is reconciled. The text lives in a per-slot
+  buffer in the list's members, because a node's aria pairs borrow their value. The accessibility builder
+  reads the two attributes as a fallback when no `collection_position` source claimed the node, so a
+  screen reader hears "row 1203 of 3000"; a hand-written `aria-posinset`/`aria-setsize` on any element now
+  works the same way. The spacers are `aria-hidden`.
+- **Focus pin.** When the window is about to change, a realized row that is leaving it and holds focus
+  (`PseudoState::Focus` on the row or a descendant) stays: the range is stretched to include it
+  (`pin_row`), up to `kWindowedPinMaxRows` = 128 rows from the window. The range is contiguous, so a row
+  farther away is released instead of realizing everything in between; focus is then lost the way it is in
+  react-window. Stepping focus with Tab or the arrows needs nothing more: the overscan has already realized
+  the next row.
+- **`ensure_list_<n>_row(index)`** returns the row's node when it is realized and otherwise pins the index
+  and marks the parent for layout; the next layout realizes it and a second call returns the node (the
+  caller then requests focus, and the focus pin takes over). The pin ends when the scroller moves by more
+  than a pixel after the row was realized. It is a request over frames, not a synchronous call, because a
+  row has no bounds before the layout that follows its creation.
+- **`scroll_list_<n>_to(index, align)`** moves the scroller so row `index` sits at `align` (0 top, 1 bottom)
+  of the viewport using the geometry (`windowed_scroll_target`), so it works for a row that is not
+  realized; false for a list that fell back to every row (the row exists and the ordinary scroll-into-view
+  applies) or for an index past the list. Both methods are generated per windowed list, named by the list's
+  ordinal like `apply_list_<n>`.
+- Deviation from the text above: there is no separate `scroll_to_key`; a key is resolved to an index by the
+  author's own data, which the component already holds.
+
 The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
 its scroller writes `VirtualList`, which already exists.

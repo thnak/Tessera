@@ -243,6 +243,7 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
             "// UpdateTicket::sync hook: measures the realized rows of every windowed list and");
         writer.line("// moves its window to the committed viewport; true while a window changed.");
         writer.line("bool sync_windowed_lists();");
+        emit_window_method_declarations(writer, plan);
     }
     if (plan_has_virtual_lists(plan)) {
         writer.line(

@@ -69,4 +69,32 @@ WindowedRange windowed_range(const ItemGeometry& geometry, const WindowedViewpor
     return out;
 }
 
+PinnedRange pin_row(ItemGeometry::Range range, std::size_t index, std::size_t item_count,
+                    std::size_t max_rows) noexcept {
+    PinnedRange out;
+    out.range = range;
+    if (index >= item_count || (index >= range.first && index < range.last)) {
+        return out;
+    }
+    // An empty range has no edge to stretch from: it becomes the one row.
+    const std::size_t first = range.last > range.first ? std::min(range.first, index) : index;
+    const std::size_t last = range.last > range.first ? std::max(range.last, index + 1) : index + 1;
+    if (last - first > max_rows) {
+        return out;
+    }
+    out.range = {first, last};
+    out.pinned = true;
+    return out;
+}
+
+float windowed_scroll_target(const ItemGeometry& geometry, std::size_t index, float origin,
+                             float viewport, float align) noexcept {
+    if (index >= geometry.item_count()) {
+        return 0.0f;
+    }
+    const float a = std::clamp(align, 0.0f, 1.0f);
+    const float spare = std::max(viewport - geometry.item_main_size(index), 0.0f);
+    return std::max(origin + geometry.item_offset(index) - a * spare, 0.0f);
+}
+
 } // namespace tessera::ui::virtualization

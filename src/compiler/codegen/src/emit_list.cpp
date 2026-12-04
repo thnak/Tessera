@@ -354,6 +354,18 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("list_" + ordinal + "_count_ = tessera_next;");
     if (win) {
         writer.line("list_" + ordinal + "_first_ = tessera_lo;");
+        writer.open("if (tessera_windowed)");
+        writer.line("// Each row reports its place in the whole list to the accessibility tree.");
+        writer.open("for (std::size_t tessera_r = 0; tessera_r < tessera_next; ++tessera_r)");
+        writer.open("if (tessera_r == list_" + ordinal + "_pos_text_.size())");
+        writer.line("list_" + ordinal +
+                    "_pos_text_.push_back(std::make_unique<tessera::ui::RowPositionText>());");
+        writer.close("");
+        writer.line("tessera::ui::set_row_position(*list_" + ordinal +
+                    "_items_[tessera_r].root, *list_" + ordinal +
+                    "_pos_text_[tessera_r], tessera_lo + tessera_r + 1, tessera_total);");
+        writer.close("");
+        writer.close("");
     }
     writer.close("");
     if (win) {

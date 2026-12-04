@@ -84,6 +84,11 @@ namespace winfeed {
       tessera::ui::Node* list_3_after_ = nullptr;
       float list_3_after_px_ = -1.0f;
       std::string list_3_after_text_;
+      // A row asked for through ensure_list_3_row stays realized until the user scrolls.
+      std::size_t list_3_pin_ = static_cast<std::size_t>(-1);
+      // Text behind each realized slot's aria-posinset/-setsize (the node borrows it).
+      std::vector<std::unique_ptr<tessera::ui::RowPositionText>> list_3_pos_text_;
+      float list_3_pin_scroll_ = -1.0f;
     public:
       void build(tessera::ui::Node& parent);
       // Lifecycle: mount() runs effects once; update_effects() re-runs changed deps;
@@ -125,6 +130,12 @@ namespace winfeed {
       // UpdateTicket::sync hook: measures the realized rows of every windowed list and
       // moves its window to the committed viewport; true while a window changed.
       bool sync_windowed_lists();
+      // Windowed list `node::3`: scroll row `index` to `align` (0 top, 1 bottom) of
+      // the viewport through the geometry, so it works for a row that is not realized.
+      bool scroll_list_3_to(std::size_t index, float align = 0.0f);
+      // The row's node when it exists; otherwise nullptr, and the row is realized by the
+      // next layout (ask again then, and request focus on it).
+      tessera::ui::Node* ensure_list_3_row(std::size_t index);
       std::unique_ptr<tessera::ui::Node> build_item_3(const std::string& item, std::size_t tessera_index, std::size_t tessera_id_slot, Feed_detail::Item_3& tessera_out);
       void apply_item_3(std::size_t tessera_slot, const std::string& item, std::size_t tessera_index);
       void apply_list_3(tessera::ui::Node& parent, std::size_t insert_at);
@@ -461,6 +472,15 @@ namespace winfeed {
         list_3_keys_ = std::move(tessera_next_keys);
         list_3_count_ = tessera_next;
         list_3_first_ = tessera_lo;
+        if (tessera_windowed) {
+          // Each row reports its place in the whole list to the accessibility tree.
+          for (std::size_t tessera_r = 0; tessera_r < tessera_next; ++tessera_r) {
+            if (tessera_r == list_3_pos_text_.size()) {
+              list_3_pos_text_.push_back(std::make_unique<tessera::ui::RowPositionText>());
+            }
+            tessera::ui::set_row_position(*list_3_items_[tessera_r].root, *list_3_pos_text_[tessera_r], tessera_lo + tessera_r + 1, tessera_total);
+          }
+        }
       }
       // Spacer extents follow the geometry even when the range did not move.
       (void)apply_window_spacer(parent, insert_at, tessera_lead != 0, tessera_before_px, static_cast<tessera::ui::NodeId>(node_id_base_ + 7ull * kItemIdStride), list_3_before_owned_, list_3_before_, list_3_before_px_, list_3_before_text_);
@@ -526,16 +546,48 @@ namespace winfeed {
             }
             const auto tessera_window = tessera::ui::virtualization::windowed_range(tessera_geom, {tessera_probe.scroll, tessera_probe.viewport, tessera_origin, tessera::ui::virtualization::kWindowedOverscanPx});
             if (tessera_window.valid) {
-              if (tessera_window.range.first != list_3_lo_ || tessera_window.range.last != list_3_hi_) {
-                list_3_lo_ = tessera_window.range.first;
-                list_3_hi_ = tessera_window.range.last;
+              auto tessera_range = tessera_window.range;
+              const std::size_t tessera_all = state_items_.size();
+              if (list_3_pin_ != static_cast<std::size_t>(-1)) {
+                // A row asked for by ensure_list_3_row stays until the user scrolls.
+                const bool tessera_have = list_3_pin_ >= list_3_first_ && list_3_pin_ < list_3_first_ + list_3_count_;
+                if (tessera_have && list_3_pin_scroll_ < 0.0f) {
+                  list_3_pin_scroll_ = tessera_probe.scroll;
+                }
+                else if (tessera_have && (tessera_probe.scroll - list_3_pin_scroll_ > 1.0f || list_3_pin_scroll_ - tessera_probe.scroll > 1.0f)) {
+                  list_3_pin_ = static_cast<std::size_t>(-1);
+                  list_3_pin_scroll_ = -1.0f;
+                }
+                if (list_3_pin_ != static_cast<std::size_t>(-1)) {
+                  const auto tessera_pin = tessera::ui::virtualization::pin_row(tessera_range, list_3_pin_, tessera_all);
+                  tessera_range = tessera_pin.range;
+                  if (!tessera_pin.pinned && !(list_3_pin_ >= tessera_range.first && list_3_pin_ < tessera_range.last)) {
+                    // Out of the list, or too far to realize everything in between.
+                    list_3_pin_ = static_cast<std::size_t>(-1);
+                  }
+                }
+              }
+              if (tessera_range.first != list_3_lo_ || tessera_range.last != list_3_hi_) {
+                // A row that is about to leave the window keeps its node while it holds focus.
+                for (std::size_t tessera_k = 0; tessera_k < list_3_count_; ++tessera_k) {
+                  const std::size_t tessera_idx = list_3_first_ + tessera_k;
+                  if ((tessera_idx < tessera_range.first || tessera_idx >= tessera_range.last) && tessera::ui::subtree_holds_focus(*list_3_items_[tessera_k].root)) {
+                    tessera_range = tessera::ui::virtualization::pin_row(tessera_range, tessera_idx, tessera_all).range;
+                    break;
+                  }
+                }
+              }
+              const auto tessera_sp = tessera::ui::virtualization::windowed_spacers(tessera_geom, tessera_range);
+              if (tessera_range.first != list_3_lo_ || tessera_range.last != list_3_hi_) {
+                list_3_lo_ = tessera_range.first;
+                list_3_hi_ = tessera_range.last;
                 apply_list_3(tessera_parent, list_3_insert_at_);
                 tessera_changed = true;
               }
               else {
                 const std::size_t tessera_lead = list_3_lo_ > 0 ? 1 : 0;
-                const bool tessera_a = apply_window_spacer(tessera_parent, list_3_insert_at_, tessera_lead != 0, tessera_window.before, static_cast<tessera::ui::NodeId>(node_id_base_ + 7ull * kItemIdStride), list_3_before_owned_, list_3_before_, list_3_before_px_, list_3_before_text_);
-                const bool tessera_b = apply_window_spacer(tessera_parent, list_3_insert_at_ + tessera_lead + list_3_count_, list_3_hi_ < state_items_.size(), tessera_window.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 8ull * kItemIdStride), list_3_after_owned_, list_3_after_, list_3_after_px_, list_3_after_text_);
+                const bool tessera_a = apply_window_spacer(tessera_parent, list_3_insert_at_, tessera_lead != 0, tessera_sp.before, static_cast<tessera::ui::NodeId>(node_id_base_ + 7ull * kItemIdStride), list_3_before_owned_, list_3_before_, list_3_before_px_, list_3_before_text_);
+                const bool tessera_b = apply_window_spacer(tessera_parent, list_3_insert_at_ + tessera_lead + list_3_count_, list_3_hi_ < state_items_.size(), tessera_sp.after, static_cast<tessera::ui::NodeId>(node_id_base_ + 8ull * kItemIdStride), list_3_after_owned_, list_3_after_, list_3_after_px_, list_3_after_text_);
                 tessera_changed = tessera_changed || tessera_a || tessera_b;
               }
             }
@@ -543,6 +595,35 @@ namespace winfeed {
         }
       }
       return tessera_changed;
+    }
+    template <class Self>
+    inline bool FeedBase<Self>::scroll_list_3_to(std::size_t index, float align) {
+      using namespace Feed_detail;
+      if (list_3_parent_ == nullptr || !list_3_active_ || !list_3_geom_ || index >= list_3_geom_->item_count())
+          return false;
+      auto& tessera_geom = *list_3_geom_;
+      const tessera::ui::WindowingProbe tessera_probe = tessera::ui::probe_windowing(*list_3_parent_);
+      if (tessera_probe.fallback != tessera::ui::WindowingFallback::None)
+          return false;
+      const tessera::ui::Node* tessera_head = list_3_before_ != nullptr ? list_3_before_ : (list_3_count_ > 0 ? list_3_items_[0].root : list_3_after_);
+      if (tessera_head == nullptr)
+          return false;
+      const float tessera_origin = tessera::ui::content_top_in(*tessera_probe.scroller, *tessera_head) - (list_3_before_ != nullptr ? 0.0f : tessera_geom.item_offset(list_3_first_));
+      const float tessera_target = tessera::ui::virtualization::windowed_scroll_target(tessera_geom, index, tessera_origin, tessera_probe.viewport, align);
+      return tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_target - tessera_probe.scroll);
+    }
+    template <class Self>
+    inline tessera::ui::Node* FeedBase<Self>::ensure_list_3_row(std::size_t index) {
+      using namespace Feed_detail;
+      if (index >= list_3_first_ && index < list_3_first_ + list_3_count_) {
+        return list_3_items_[index - list_3_first_].root;
+      }
+      if (list_3_active_ && list_3_parent_ != nullptr) {
+        list_3_pin_ = index;
+        list_3_pin_scroll_ = -1.0f;
+        list_3_parent_->mark_dirty(tessera::ui::Dirty::Layout);
+      }
+      return nullptr;
     }
     template <class Self>
     inline void FeedBase<Self>::mount() {}

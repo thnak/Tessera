@@ -66,6 +66,31 @@ void emit_window_members(CppWriter& writer, const ListTemplate& list) {
     line("tessera::ui::Node* " + member(list, "after_") + " = nullptr;");
     line("float " + member(list, "after_px_") + " = -1.0f;");
     line("std::string " + member(list, "after_text_") + ";");
+    line("// A row asked for through ensure_list_" + std::to_string(list.ordinal) +
+         "_row stays realized until the user scrolls.");
+    line("std::size_t " + member(list, "pin_") + " = static_cast<std::size_t>(-1);");
+    line("// Text behind each realized slot's aria-posinset/-setsize (the node borrows it).");
+    line("std::vector<std::unique_ptr<tessera::ui::RowPositionText>> " + member(list, "pos_text_") +
+         ";");
+    line("float " + member(list, "pin_scroll_") + " = -1.0f;");
+}
+
+void emit_window_method_declarations(CppWriter& writer, const DynamicPlan& plan) {
+    for (const ListTemplate& list : plan.lists) {
+        if (!list_is_windowed(list)) {
+            continue;
+        }
+        const std::string n = std::to_string(list.ordinal);
+        writer.line("// Windowed list `node::" + n +
+                    "`: scroll row `index` to `align` (0 top, 1 bottom) of");
+        writer.line(
+            "// the viewport through the geometry, so it works for a row that is not realized.");
+        writer.line("bool scroll_list_" + n + "_to(std::size_t index, float align = 0.0f);");
+        writer.line(
+            "// The row's node when it exists; otherwise nullptr, and the row is realized by the");
+        writer.line("// next layout (ask again then, and request focus on it).");
+        writer.line("tessera::ui::Node* ensure_list_" + n + "_row(std::size_t index);");
+    }
 }
 
 void emit_window_helper(CppWriter& writer) {
@@ -299,10 +324,57 @@ bool emit_window_sync(CppWriter& writer, const ir::Component& component, const D
                     "tessera_geom, {tessera_probe.scroll, tessera_probe.viewport, "
                     "tessera_origin, tessera::ui::virtualization::kWindowedOverscanPx});");
         writer.open("if (tessera_window.valid)");
-        writer.open("if (tessera_window.range.first != " + m("lo_") +
-                    " || tessera_window.range.last != " + m("hi_") + ")");
-        writer.line(m("lo_") + " = tessera_window.range.first;");
-        writer.line(m("hi_") + " = tessera_window.range.last;");
+        writer.line("auto tessera_range = tessera_window.range;");
+        writer.line("const std::size_t tessera_all = " + source + ".size();");
+        writer.open("if (" + m("pin_") + " != static_cast<std::size_t>(-1))");
+        writer.line("// A row asked for by ensure_list_" + ordinal +
+                    "_row stays until the user scrolls.");
+        writer.line("const bool tessera_have = " + m("pin_") + " >= " + m("first_") + " && " +
+                    m("pin_") + " < " + m("first_") + " + " + m("count_") + ";");
+        writer.open("if (tessera_have && " + m("pin_scroll_") + " < 0.0f)");
+        writer.line(m("pin_scroll_") + " = tessera_probe.scroll;");
+        writer.close("");
+        writer.open("else if (tessera_have && (tessera_probe.scroll - " + m("pin_scroll_") +
+                    " > 1.0f || " + m("pin_scroll_") + " - tessera_probe.scroll > 1.0f))");
+        writer.line(m("pin_") + " = static_cast<std::size_t>(-1);");
+        writer.line(m("pin_scroll_") + " = -1.0f;");
+        writer.close("");
+        writer.open("if (" + m("pin_") + " != static_cast<std::size_t>(-1))");
+        writer.line(
+            "const auto tessera_pin = tessera::ui::virtualization::pin_row(tessera_range, " +
+            m("pin_") + ", tessera_all);");
+        writer.line("tessera_range = tessera_pin.range;");
+        writer.open("if (!tessera_pin.pinned && !(" + m("pin_") + " >= tessera_range.first && " +
+                    m("pin_") + " < tessera_range.last))");
+        writer.line("// Out of the list, or too far to realize everything in between.");
+        writer.line(m("pin_") + " = static_cast<std::size_t>(-1);");
+        writer.close("");
+        writer.close("");
+        writer.close("");
+        writer.open("if (tessera_range.first != " + m("lo_") +
+                    " || tessera_range.last != " + m("hi_") + ")");
+        writer.line(
+            "// A row that is about to leave the window keeps its node while it holds focus.");
+        writer.open("for (std::size_t tessera_k = 0; tessera_k < " + m("count_") +
+                    "; ++tessera_k)");
+        writer.line("const std::size_t tessera_idx = " + m("first_") + " + tessera_k;");
+        writer.open(
+            "if ((tessera_idx < tessera_range.first || tessera_idx >= tessera_range.last) && "
+            "tessera::ui::subtree_holds_focus(*" +
+            m("items_") + "[tessera_k].root))");
+        writer.line("tessera_range = tessera::ui::virtualization::pin_row(tessera_range, "
+                    "tessera_idx, tessera_all).range;");
+        writer.line("break;");
+        writer.close("");
+        writer.close("");
+        writer.close("");
+        writer.line(
+            "const auto tessera_sp = tessera::ui::virtualization::windowed_spacers(tessera_geom, "
+            "tessera_range);");
+        writer.open("if (tessera_range.first != " + m("lo_") +
+                    " || tessera_range.last != " + m("hi_") + ")");
+        writer.line(m("lo_") + " = tessera_range.first;");
+        writer.line(m("hi_") + " = tessera_range.last;");
         writer.line("apply_list_" + ordinal + "(tessera_parent, " + m("insert_at_") + ");");
         writer.line("tessera_changed = true;");
         writer.close("");
@@ -311,11 +383,11 @@ bool emit_window_sync(CppWriter& writer, const ir::Component& component, const D
         writer.line("const std::size_t tessera_lead = " + m("lo_") + " > 0 ? 1 : 0;");
         writer.line("const bool tessera_a = " +
                     spacer_call(list, true, m("insert_at_"), "tessera_lead != 0",
-                                "tessera_window.before", "tessera_parent") +
+                                "tessera_sp.before", "tessera_parent") +
                     ";");
         writer.line("const bool tessera_b = " +
                     spacer_call(list, false, m("insert_at_") + " + tessera_lead + " + m("count_"),
-                                m("hi_") + " < " + source + ".size()", "tessera_window.after",
+                                m("hi_") + " < " + source + ".size()", "tessera_sp.after",
                                 "tessera_parent") +
                     ";");
         writer.line("tessera_changed = tessera_changed || tessera_a || tessera_b;");
@@ -330,6 +402,57 @@ bool emit_window_sync(CppWriter& writer, const ir::Component& component, const D
     writer.line("return tessera_changed;");
     writer.close("");
     writer.line("");
+    for (const ListTemplate& list : plan.lists) {
+        if (!list_is_windowed(list)) {
+            continue;
+        }
+        const std::string n = std::to_string(list.ordinal);
+        const auto m = [&](std::string_view suffix) { return member(list, suffix); };
+        writer.open("bool " + component.name + "::scroll_list_" + n +
+                    "_to(std::size_t index, float align)");
+        writer.line("if (" + m("parent_") + " == nullptr || !" + m("active_") + " || !" +
+                    m("geom_") + " || index >= " + m("geom_") + "->item_count())");
+        writer.line("    return false;");
+        writer.line("auto& tessera_geom = *" + m("geom_") + ";");
+        writer.line("const tessera::ui::WindowingProbe tessera_probe = "
+                    "tessera::ui::probe_windowing(*" +
+                    m("parent_") + ");");
+        writer.line("if (tessera_probe.fallback != tessera::ui::WindowingFallback::None)");
+        writer.line("    return false;");
+        writer.line("const tessera::ui::Node* tessera_head = " + m("before_") + " != nullptr ? " +
+                    m("before_") + " : (" + m("count_") + " > 0 ? " + m("items_") +
+                    "[0].root : " + m("after_") + ");");
+        writer.line("if (tessera_head == nullptr)");
+        writer.line("    return false;");
+        writer.line(
+            "const float tessera_origin = tessera::ui::content_top_in(*tessera_probe.scroller, "
+            "*tessera_head) - (" +
+            m("before_") +
+            " != nullptr ? 0.0f : "
+            "tessera_geom.item_offset(" +
+            m("first_") + "));");
+        writer.line(
+            "const float tessera_target = tessera::ui::virtualization::windowed_scroll_target("
+            "tessera_geom, index, tessera_origin, tessera_probe.viewport, align);");
+        writer.line("return tessera::ui::shift_scroll_y(*tessera_probe.scroller, "
+                    "tessera_target - tessera_probe.scroll);");
+        writer.close("");
+        writer.line("");
+        writer.open("tessera::ui::Node* " + component.name + "::ensure_list_" + n +
+                    "_row(std::size_t index)");
+        writer.open("if (index >= " + m("first_") + " && index < " + m("first_") + " + " +
+                    m("count_") + ")");
+        writer.line("return " + m("items_") + "[index - " + m("first_") + "].root;");
+        writer.close("");
+        writer.open("if (" + m("active_") + " && " + m("parent_") + " != nullptr)");
+        writer.line(m("pin_") + " = index;");
+        writer.line(m("pin_scroll_") + " = -1.0f;");
+        writer.line(m("parent_") + "->mark_dirty(tessera::ui::Dirty::Layout);");
+        writer.close("");
+        writer.line("return nullptr;");
+        writer.close("");
+        writer.line("");
+    }
     return true;
 }
 

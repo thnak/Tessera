@@ -12,6 +12,7 @@
 #include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <string>
 #include <string_view>
@@ -36,6 +37,15 @@ std::string_view aria_value(const Node& node, std::string_view name) {
         }
     }
     return {};
+}
+
+// A positive integer `aria-*` value; 0 when absent or not a number (ARIA allows -1 for "unknown"
+// set sizes, which this snapshot has no field for).
+std::size_t aria_count(const Node& node, std::string_view name) {
+    const std::string_view text = aria_value(node, name);
+    std::size_t value = 0;
+    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
+    return error == std::errc() && end == text.data() + text.size() ? value : 0;
 }
 
 bool aria_hidden(const Node& node) {
@@ -341,6 +351,16 @@ private:
             if (const std::optional<CollectionPosition> position =
                     collection_position_(node.id())) {
                 entry.collection = *position;
+            }
+        }
+        // The author's (or a windowed list's) own `aria-setsize`/`aria-posinset` is the fallback
+        // when no source claimed the node, so a windowed row reports its place in the whole list.
+        if (entry.collection.set_size == 0) {
+            const std::size_t set_size = aria_count(node, "aria-setsize");
+            if (set_size != 0) {
+                entry.collection.set_size = set_size;
+                const std::size_t pos = aria_count(node, "aria-posinset");
+                entry.collection.pos_in_set = pos != 0 ? pos : 1;
             }
         }
         if (detail::is_cell_role(role)) {

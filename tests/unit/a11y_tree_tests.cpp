@@ -197,6 +197,9 @@ int main() {
     if (!a11y_test::collection_position_from_source()) {
         return 11;
     }
+    if (!a11y_test::collection_position_from_aria()) {
+        return 12;
+    }
 
     std::cout << "a11y_tree: ok\n";
     return 0;

@@ -110,5 +110,6 @@ bool determinism_and_automation_ids();
 bool combined_scroll_focus_metadata();
 // A collection item's position reaches the snapshot; a node outside one keeps the default.
 bool collection_position_from_source();
+bool collection_position_from_aria();
 
 } // namespace a11y_test

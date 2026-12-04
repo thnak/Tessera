@@ -289,6 +289,8 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
 [[nodiscard]] bool list_source_text(const ListTemplate& list, const ir::Component& component,
                                     std::string& out, std::string& error);
 void emit_window_members(CppWriter& writer, const ListTemplate& list);
+// `scroll_list_<n>_to` and `ensure_list_<n>_row` for every windowed list (declarations).
+void emit_window_method_declarations(CppWriter& writer, const DynamicPlan& plan);
 void emit_window_helper(CppWriter& writer);
 // Inside apply_list, after the key/order hash: the window decision, the spacer extents and the
 // window's contribution to the order hash.

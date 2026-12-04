@@ -4,8 +4,10 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 #include "tessera/ui/scene/windowing_probe.hpp"
+#include "tessera/ui/style/pseudo_state.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 
 namespace tessera::ui {
@@ -103,6 +105,28 @@ void count_windowing_fallback(WindowingFallback reason) noexcept {
     case WindowingFallback::None:
         break;
     }
+}
+
+bool subtree_holds_focus(const Node& node) {
+    if ((node.pseudo_state() & style::PseudoState::Focus) != style::PseudoState::None) {
+        return true;
+    }
+    for (const auto& child : node.live_children()) {
+        if (subtree_holds_focus(*child)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void set_row_position(Node& row, RowPositionText& storage, std::size_t pos_in_set,
+                      std::size_t set_size) {
+    const auto text = [](std::array<char, 24>& into, std::size_t value) {
+        const auto end = std::to_chars(into.data(), into.data() + into.size(), value).ptr;
+        return std::string_view(into.data(), static_cast<std::size_t>(end - into.data()));
+    };
+    (void)row.set_aria("aria-posinset", text(storage.pos, pos_in_set));
+    (void)row.set_aria("aria-setsize", text(storage.size, set_size));
 }
 
 bool shift_scroll_y(Node& scroller, float delta) {

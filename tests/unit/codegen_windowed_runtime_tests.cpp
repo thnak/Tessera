@@ -12,6 +12,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
+#include "tessera/ui/style/pseudo_state.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -236,6 +237,81 @@ void test_data_change_in_the_middle() {
                                              std::to_string(row_index(*rows.front())));
 }
 
+std::string aria_of(const ui::Node& node, std::string_view name) {
+    for (const auto& attribute : node.aria_attributes()) {
+        if (attribute.name == name) {
+            return std::string(attribute.value);
+        }
+    }
+    return {};
+}
+
+void test_rows_report_their_position() {
+    Scene scene;
+    scene.scroll_to(3000.0f);
+    bool all = !scene.rows().empty();
+    for (const ui::Node* row : scene.rows()) {
+        all = all && aria_of(*row, "aria-setsize") == "200" &&
+              aria_of(*row, "aria-posinset") == std::to_string(row_index(*row) + 1);
+    }
+    check(all, "every realized row reports its 1-based place among all 200");
+}
+
+void test_focused_row_stays() {
+    Scene scene;
+    const ui::Node* first = scene.rows().front();
+    ui::Node* inner = first->children().front().get();
+    inner->set_pseudo_state(tessera::ui::style::PseudoState::Focus, true);
+    scene.scroll_to(2000.0f);
+    const auto rows = scene.rows();
+    check(!rows.empty() && row_index(*rows.front()) == 0,
+          "the focused row stays realized while the window moves away");
+    bool placed = true;
+    for (const ui::Node* row : rows) {
+        const float expected = kBar + kGap + static_cast<float>(row_index(*row)) * (kRow + kGap);
+        placed = placed && std::fabs(row->bounds().y - expected) < 0.5f;
+    }
+    check(placed, "every row, pinned or not, sits where the full list would put it");
+    check(std::fabs(scene.view->bounds().height - kFullExtent) < 0.5f,
+          "the extent is preserved with a pinned row");
+    inner->set_pseudo_state(tessera::ui::style::PseudoState::Focus, false);
+    scene.scroll_to(2100.0f);
+    check(row_index(*scene.rows().front()) > 0, "the row is released once it loses focus");
+
+    // Too far to pin: focus on row 0 while the window is at the end releases it.
+    Scene far_scene;
+    ui::Node* far_inner = const_cast<ui::Node*>(far_scene.rows().front())->children().front().get();
+    far_inner->set_pseudo_state(tessera::ui::style::PseudoState::Focus, true);
+    far_scene.scroll_to(1.0e6f);
+    check(row_index(*far_scene.rows().front()) > 100,
+          "a focused row farther than the pin limit is not kept");
+}
+
+void test_scroll_and_ensure() {
+    Scene scene;
+    check(scene.feed.ensure_list_3_row(0) != nullptr, "a realized row is returned at once");
+    check(scene.feed.ensure_list_3_row(120) == nullptr, "an unrealized row is not");
+    scene.settle();
+    const ui::Node* row = scene.feed.ensure_list_3_row(120);
+    check(row != nullptr && row_index(*row) == 120, "and exists after the next layout");
+    const auto before = scene.rows().size();
+    scene.scroll_to(500.0f);
+    // Scrolling drops the request.
+    check(scene.rows().size() <= before && row_index(*scene.rows().back()) < 120,
+          "the request ends when the user scrolls");
+
+    Scene jump;
+    check(jump.feed.scroll_list_3_to(150, 0.0f), "scroll_to moves the scroller");
+    jump.settle();
+    const ui::Node* target = jump.feed.ensure_list_3_row(150);
+    check(target != nullptr, "the row is realized after a jump");
+    check(target != nullptr &&
+              std::fabs(target->bounds().y - (kBar + kGap + 150 * (kRow + kGap)) - 0.0f) < 0.5f &&
+              std::fabs(jump.scroller.scroll_y() - (kBar + kGap + 150 * (kRow + kGap))) < 0.5f,
+          "at the top of the viewport");
+    check(!jump.feed.scroll_list_3_to(100000, 0.0f), "an index past the list is refused");
+}
+
 void test_no_scroller_falls_back() {
     ui::Node root{1};
     root.set_bounds({0, 0, 300, 200});
@@ -280,6 +356,9 @@ int main() {
     test_back_to_top();
     test_small_list_falls_back();
     test_data_change_in_the_middle();
+    test_rows_report_their_position();
+    test_focused_row_stays();
+    test_scroll_and_ensure();
     test_no_scroller_falls_back();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

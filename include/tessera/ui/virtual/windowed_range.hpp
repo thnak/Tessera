@@ -64,4 +64,26 @@ struct WindowedSpacers {
 [[nodiscard]] WindowedRange windowed_range(const ItemGeometry& geometry,
                                            const WindowedViewport& view) noexcept;
 
+// The most rows a pin may add to a window. A focused (or requested) row farther from the window
+// than this is released rather than realizing everything in between: the range is contiguous, and a
+// row thousands of positions away is not worth thousands of nodes.
+inline constexpr std::size_t kWindowedPinMaxRows = 128;
+
+// `range` stretched to include row `index` (ADR-087 amendment 1, slice 4e: focus pin and
+// `ensure_realized`). Unchanged when the row is inside, out of the list, or the stretched range
+// would exceed `max_rows` rows; `pinned` tells which.
+struct PinnedRange {
+    ItemGeometry::Range range{};
+    bool pinned = false;
+};
+[[nodiscard]] PinnedRange pin_row(ItemGeometry::Range range, std::size_t index,
+                                  std::size_t item_count,
+                                  std::size_t max_rows = kWindowedPinMaxRows) noexcept;
+
+// The scroller offset that puts row `index` at `align` of the viewport (0 top, 1 bottom, clamped),
+// read from the geometry, so it works for a row that is not realized. `origin` is the content-space
+// start of the first item slot. Zero for an index past the list.
+[[nodiscard]] float windowed_scroll_target(const ItemGeometry& geometry, std::size_t index,
+                                           float origin, float viewport, float align) noexcept;
+
 } // namespace tessera::ui::virtualization

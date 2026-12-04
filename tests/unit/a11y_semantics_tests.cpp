@@ -299,4 +299,36 @@ bool collection_position_from_source() {
                   "with the 1-based default, not a 0 that would print as `0 of 0`");
 }
 
+// A windowed list writes `aria-setsize`/`aria-posinset` on its rows; with no source the builder
+// reads them, and a source's answer still wins.
+bool collection_position_from_aria() {
+    Node root(1);
+    root.set_bounds({0, 0, 100, 100});
+    Node& row = child(root, 2);
+    row.set_element_kind("View");
+    row.set_bounds({0, 0, 100, 20});
+    row.set_aria("aria-setsize", "3000");
+    row.set_aria("aria-posinset", "1203");
+    Node& bad = child(root, 3);
+    bad.set_element_kind("View");
+    bad.set_bounds({0, 20, 100, 20});
+    bad.set_aria("aria-setsize", "many");
+
+    StubStyles styles;
+    A11ySnapshot snapshot;
+    build(root, styles, snapshot, {});
+    const A11yNode* found = nullptr;
+    const A11yNode* unparsed = nullptr;
+    for (const A11yNode& node : snapshot.nodes) {
+        found = node.id == 2 ? &node : found;
+        unparsed = node.id == 3 ? &node : unparsed;
+    }
+    if (!expect(found != nullptr && unparsed != nullptr, "both nodes are in the snapshot")) {
+        return false;
+    }
+    return expect(found->collection.set_size == 3000 && found->collection.pos_in_set == 1203,
+                  "a row reports its place in the whole list") &&
+           expect(unparsed->collection.set_size == 0, "a value that is not a number is ignored");
+}
+
 } // namespace a11y_test

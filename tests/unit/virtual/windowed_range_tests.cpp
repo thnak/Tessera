@@ -115,11 +115,45 @@ bool measured_rows_move_the_range() {
            expect(windowed_range(g, view) == after, "deterministic");
 }
 
+bool pinning_a_row() {
+    using tessera::ui::virtualization::pin_row;
+    const auto inside = pin_row({10, 30}, 20, 100);
+    const auto above = pin_row({10, 30}, 4, 100);
+    const auto below = pin_row({10, 30}, 40, 100);
+    const auto far_row = pin_row({10, 30}, 290, 300);
+    const auto empty = pin_row({0, 0}, 7, 100);
+    const auto past_end = pin_row({10, 30}, 100, 100);
+    return expect(!inside.pinned && inside.range.first == 10 && inside.range.last == 30,
+                  "a row inside is left alone") &&
+           expect(above.pinned && above.range.first == 4 && above.range.last == 30,
+                  "a row above stretches the front") &&
+           expect(below.pinned && below.range.first == 10 && below.range.last == 41,
+                  "a row below stretches the back") &&
+           expect(!far_row.pinned && far_row.range.first == 10 && far_row.range.last == 30,
+                  "a row too far away is not pinned") &&
+           expect(empty.pinned && empty.range.first == 7 && empty.range.last == 8,
+                  "an empty window becomes the one row") &&
+           expect(!past_end.pinned, "an index past the list is ignored");
+}
+
+bool scroll_target() {
+    using tessera::ui::virtualization::windowed_scroll_target;
+    const ItemGeometry g = make();
+    // Row 50 starts at 50 * 36 = 1800; the origin shifts it by 20.
+    return expect(near(windowed_scroll_target(g, 50, 20.0f, 400.0f, 0.0f), 1820.0f),
+                  "top alignment") &&
+           expect(near(windowed_scroll_target(g, 50, 20.0f, 400.0f, 1.0f), 1820.0f - 370.0f),
+                  "bottom alignment leaves the row at the bottom edge") &&
+           expect(near(windowed_scroll_target(g, 0, 0.0f, 400.0f, 1.0f), 0.0f), "clamped at 0") &&
+           expect(near(windowed_scroll_target(g, 500, 0.0f, 400.0f, 0.0f), 0.0f),
+                  "past the list is 0");
+}
+
 } // namespace
 
 int main() {
     const bool ok = middle_window() && spacers_keep_the_extent() && list_ends() &&
                     list_off_screen() && partial_overlap_at_top() && degenerate() &&
-                    measured_rows_move_the_range();
+                    measured_rows_move_the_range() && pinning_a_row() && scroll_target();
     return ok ? 0 : 1;
 }
