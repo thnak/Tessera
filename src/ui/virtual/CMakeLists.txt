@@ -14,7 +14,8 @@ add_library(tessera_virtual STATIC
     item_state_store.cpp
     virtual_range.cpp
     virtual_range_focus.cpp
-    virtual_range_query.cpp)
+    virtual_range_query.cpp
+    windowed_range.cpp)
 
 target_include_directories(tessera_virtual PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

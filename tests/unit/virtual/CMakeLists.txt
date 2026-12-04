@@ -146,3 +146,10 @@ add_executable(realized_window_tests
 target_link_libraries(realized_window_tests PRIVATE tessera_virtual)
 
 add_test(NAME realized_window COMMAND realized_window_tests)
+
+add_executable(windowed_range_tests
+    windowed_range_tests.cpp)
+
+target_link_libraries(windowed_range_tests PRIVATE tessera_virtual)
+
+add_test(NAME windowed_range COMMAND windowed_range_tests)
