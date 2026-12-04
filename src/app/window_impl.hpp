@@ -26,6 +26,7 @@
 #include "tessera/runtime/device_recovery.hpp"
 #include "tessera/runtime/frame_pacer.hpp"
 #include "tessera/runtime/frame_time_source.hpp"
+#include "tessera/runtime/heap_trim.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/steady_clock.hpp"
 #include "tessera/ui/input_pump.hpp"
@@ -120,6 +121,10 @@ struct WindowHost::Impl {
     // `WindowOptions::offscreen_idle_seconds` and every in-flight frame has completed.
     // Single-window groups only, because another window's frames may still read the shared pool.
     void trim_idle_offscreen(double now_seconds);
+    // From the same settled branch: hands freed heap pages back to the OS when the policy says the
+    // cached share is large, stable and worth it (runtime/heap_trim.hpp).
+    void trim_idle_heap(double now_seconds);
+    runtime::HeapTrimPolicy heap_trim_policy;
     void apply_metrics(const hal::WindowMetrics& metrics);
     WindowFrameStats run(std::uint32_t max_frames);
     // One frame from inside the OS's modal resize loop (hal::Window::set_live_frame_callback):

@@ -433,23 +433,22 @@ about 10% off filter by itself. And the guibench memory slope is 2.9 KB per node
 
 ## Where the memory is (3,000 rows, parked rows, idle, 2026-12-04)
 
-Measured with an `LD_PRELOAD` malloc counter (live blocks by usable size) and `/proc/PID/smaps`
-after `bench-begin`, on the build with `content-visibility: auto` rows:
+Resident 282 MiB from `/proc/PID/smaps`: [heap] 159 MiB, anonymous maps 39 MiB, libLLVM (the lavapipe
+rasterizer) 55 MiB, other libraries and the binary about 25 MiB. The 148 MiB floor of the 30-row run is the
+same libraries plus GPU-side buffers; it is not scene memory.
 
-- Resident 282 MiB = [heap] 159 MiB, anonymous maps 39 MiB, libLLVM (the lavapipe rasterizer) 55 MiB, other
-  libraries and the binary about 25 MiB. The 148 MiB floor of the 30-row run is the same libraries plus the
-  GPU-side buffers; it is not scene memory.
-- **Live** malloc blocks are about 41 MiB (plus the 48,389 `Node`s at 320 bytes, 15.5 MiB, which come from
-  an aligned allocation the counter does not see). The rest of the heap is the high-water mark of the first
-  materialization: every row is built, styled and laid out once before it parks, and the allocator does not
-  hand those pages back. `RetainedNode` (336 bytes) has 6,660 live instances, not 48,000, because parked
-  rows free theirs.
-- The classes that remain live are about 350,000 small blocks (16, 32, 48 and 64 bytes: strings, child
-  vectors, per-node records, about 7 per node) and per-row records (752, 704 and 1,008 bytes for the
-  component instance and its item state).
+`mallinfo2` on the same run: main arena 204 MB, **in use 166 MB**, free 38 MB (19% of the arena), mmapped
+52 MB. So most of the heap is live data, not a freed high-water mark: a first reading of this section, from
+an `LD_PRELOAD` malloc counter, said the opposite and is withdrawn. That counter did not hook the aligned
+allocations (`Node` is allocated aligned) and counted only size classes with more than 2,000 live blocks, so
+its 41 MiB total was a floor, not the heap. It does show that `RetainedNode` (336 bytes) has only 6,660 live
+instances because parked rows free theirs, which is why shrinking it, or `StyleNode`, would save little.
 
-So shrinking `RetainedNode` (336) or `StyleNode` (216) would save little: parked rows no longer hold them,
-and the resident figure is dominated by the transient peak, not the steady state. What would move it: parking
-nodes before their first style (done for list-built rows, not for a branch's first attach), returning freed
-pages (`malloc_trim` after a settled frame that freed a large share of the heap), fewer small allocations per
-node (`Node` carries `std::string` ids and vectors), and the per-row component-instance records.
+What is open: attributing the 166 MB of live heap. The next measurement needs an allocator that records
+call sites (jemalloc with profiling, or heaptrack) rather than a size histogram; none is installed on the
+box. Until then no per-node memory change is justified by evidence.
+
+Giving freed pages back is a separate, smaller question. `runtime::HeapTrimPolicy` (idle only, cached share
+at least 25% and 32 MiB, quiet for 2 s, no growth between samples, a 30 s interval that doubles while trims
+reclaim under 16 MiB) is in place and, on this scene, correctly does nothing: 19% cached is under the
+threshold, so there is no trim and no page-fault storm to follow it.

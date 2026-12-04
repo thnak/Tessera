@@ -20,6 +20,8 @@ add_library(tessera_runtime STATIC
     diagnostics.cpp
     fixed_step.cpp
     frame_pacer.cpp
+    # When to give freed heap pages back to the OS (a policy with a backoff, not a reflex).
+    heap_trim.cpp
     io_executor.cpp
     # ADR-050 AF7 (issue #179): the I/O executor seam the storage module is handed, plus its
     # deterministic manual driver. Layer 0 owns the seam; layer 1 owns the module that uses it.

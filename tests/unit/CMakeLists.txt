@@ -1910,6 +1910,15 @@ target_compile_features(dormancy_tests PRIVATE cxx_std_23)
 
 add_test(NAME dormancy COMMAND dormancy_tests)
 
+add_executable(heap_trim_tests
+    heap_trim_tests.cpp)
+
+target_link_libraries(heap_trim_tests PRIVATE tessera_runtime)
+
+target_compile_features(heap_trim_tests PRIVATE cxx_std_23)
+
+add_test(NAME heap_trim COMMAND heap_trim_tests)
+
 add_executable(slot_index_tests
     slot_index_tests.cpp)
 

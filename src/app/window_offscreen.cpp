@@ -63,4 +63,15 @@ void WindowHost::Impl::trim_idle_offscreen(double now_seconds) {
     stats.offscreen_bytes = batched->offscreen_stats().bytes;
 }
 
+void WindowHost::Impl::trim_idle_heap(double now_seconds) {
+    if (!heap_trim_policy.should_sample(now_seconds)) {
+        return;
+    }
+    const std::optional<runtime::HeapSample> before = runtime::heap_sample();
+    if (!before.has_value() || !heap_trim_policy.should_trim(*before, now_seconds)) {
+        return;
+    }
+    heap_trim_policy.trimmed(runtime::heap_trim(), now_seconds);
+}
+
 } // namespace tessera::app

@@ -2049,6 +2049,13 @@ header include/tessera/runtime/frame_wait.hpp
 struct include/tessera/runtime/frame_wait.hpp tessera::runtime::FrameWaitResult
 function include/tessera/runtime/frame_wait.hpp tessera::runtime::wait_for_next_frame
 
+header include/tessera/runtime/heap_trim.hpp
+class include/tessera/runtime/heap_trim.hpp tessera::runtime::HeapTrimPolicy
+struct include/tessera/runtime/heap_trim.hpp tessera::runtime::HeapSample
+struct include/tessera/runtime/heap_trim.hpp tessera::runtime::HeapTrimConfig
+function include/tessera/runtime/heap_trim.hpp tessera::runtime::heap_sample
+function include/tessera/runtime/heap_trim.hpp tessera::runtime::heap_trim
+
 header include/tessera/runtime/io_executor.hpp
 class include/tessera/runtime/io_executor.hpp tessera::runtime::IoExecutor
 class include/tessera/runtime/io_executor.hpp tessera::runtime::WorkerExecutor

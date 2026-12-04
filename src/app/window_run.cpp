@@ -121,6 +121,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             tick_accessibility();
             ++stats.idle_waits;
             trim_idle_offscreen(hal::steady_now_seconds());
+            trim_idle_heap(hal::steady_now_seconds());
             idle(idle_wait_seconds(pacer->ready(hal::steady_now_seconds())));
             continue;
         }
@@ -137,6 +138,7 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
 
         const double dt = now - last_tick_seconds_;
         last_tick_seconds_ = now;
+        heap_trim_policy.note_busy(now);
         const HostFrame frame = host->begin_frame(dt, tick.alpha);
         apply_initial_auto_focus();
         tick_accessibility(&frame.tick);
@@ -289,6 +291,7 @@ void WindowHost::Impl::live_resize_frame_body() {
     }
     const double dt = now - last_tick_seconds_;
     last_tick_seconds_ = now;
+    heap_trim_policy.note_busy(now);
     const HostFrame frame = host->begin_frame(dt, tick.alpha);
     const FrameResult live_outcome = render_and_present(true);
     if (live_outcome != FrameResult::Presented) {
