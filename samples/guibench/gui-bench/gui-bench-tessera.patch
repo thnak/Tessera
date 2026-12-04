@@ -1,0 +1,75 @@
+diff --git a/justfile b/justfile
+index 5aa0caf..065302a 100644
+--- a/justfile
++++ b/justfile
+@@ -2,7 +2,7 @@
+ default: build run plots
+ 
+ # The framework apps under `apps/`.
+-apps := "zgui gpui-kit gpui-kit-fast freya vizia floem iced egui dioxus lorelei tauri"
++apps := "zgui gpui-kit gpui-kit-fast freya vizia floem iced egui dioxus lorelei tessera tauri"
+ 
+ # Memory limits: the runner and the apps it launches, and one app build. Each runs in its own
+ # systemd scope without swap, so a runaway process is killed there instead of stalling the host.
+diff --git a/runner/src/frameworks.rs b/runner/src/frameworks.rs
+index 657ff94..4f218c8 100644
+--- a/runner/src/frameworks.rs
++++ b/runner/src/frameworks.rs
+@@ -103,6 +103,28 @@ const LORELEI: &[(&str, &str)] = &[
+         "the Wayland host never frees the elements that left the tree: the app runs empty turns after a frame until they are free",
+     ),
+ ];
++const TESSERA: &[(&str, &str)] = &[
++    (
++        "menu",
++        "no menu or popover: the app places an absolutely positioned view over the content and a class shows it",
++    ),
++    (
++        "spinner",
++        "the library spinner is a ring with a dot: the app turns a filled square with a CSS keyframes rotation",
++    ),
++    (
++        "timer",
++        "no timer hook in the markup: the host registers a 100 ms timer on the window loop that ticks the service",
++    ),
++    (
++        "placeholder",
++        "the text field never paints its placeholder: a text laid over the field shows it while the field is empty",
++    ),
++    (
++        "list",
++        "no virtual-list build: the list scenario exits with status 2",
++    ),
++];
+ const DIOXUS: &[(&str, &str)] = &[(
+     "list",
+     "no virtual list: the app renders the rows of the viewport from the scroll offset",
+@@ -251,6 +273,16 @@ pub const ALL: &[Framework] = &[
+         full: false,
+         flags: LORELEI,
+     },
++    Framework {
++        name: "tessera",
++        app: "tessera",
++        package: "tessera",
++        build: "",
++        marks: false,
++        default: false,
++        full: false,
++        flags: TESSERA,
++    },
+     Framework {
+         name: "tauri",
+         app: "tauri",
+diff --git a/runner/src/index.rs b/runner/src/index.rs
+index ec6b707..d804a0a 100644
+--- a/runner/src/index.rs
++++ b/runner/src/index.rs
+@@ -218,6 +218,7 @@ fn revisions() -> Value {
+         "zgui": revision(&root.join("../zgui")),
+         "zgui-compositor": revision(&root.join("../zgui-compositor")),
+         "iceblink": revision(&root.join("../iceblink")),
++        "tessera": revision(&root.join("../Tessera")),
+     })
+ }
+ 

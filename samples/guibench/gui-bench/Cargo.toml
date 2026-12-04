@@ -1,0 +1,14 @@
+# gui-bench adapter: the app of Tessera in gui-bench (apps/tessera). `tessera-bench` builds samples/guibench
+# of a Tessera checkout and starts it with the arguments the runner gives (`--scenario app --rows N`).
+[package]
+name = "tessera"
+version = "0.1.0"
+edition = "2021"
+publish = false
+description = "gui-bench adapter that runs samples/guibench of a Tessera checkout"
+
+[[bin]]
+name = "tessera-bench"
+path = "src/main.rs"
+
+[workspace]
