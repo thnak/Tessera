@@ -2849,6 +2849,9 @@ function include/tessera/ui/dirty.hpp tessera::ui::operator_or_assign
 function include/tessera/ui/dirty.hpp tessera::ui::operator_pipe
 function include/tessera/ui/dirty.hpp tessera::ui::operator_tilde
 
+header include/tessera/ui/dormancy.hpp
+class include/tessera/ui/dormancy.hpp tessera::ui::frame::Dormancy
+
 header include/tessera/ui/forms/form_model.hpp
 class include/tessera/ui/forms/form_model.hpp tessera::ui::forms::Form
 alias include/tessera/ui/forms/form_model.hpp tessera::ui::forms::AsyncValidateFn

@@ -1901,6 +1901,15 @@ target_compile_features(node_park_tests PRIVATE cxx_std_23)
 
 add_test(NAME node_park COMMAND node_park_tests)
 
+add_executable(dormancy_tests
+    dormancy_tests.cpp)
+
+target_link_libraries(dormancy_tests PRIVATE tessera_frame tessera_style)
+
+target_compile_features(dormancy_tests PRIVATE cxx_std_23)
+
+add_test(NAME dormancy COMMAND dormancy_tests)
+
 add_executable(slot_index_tests
     slot_index_tests.cpp)
 

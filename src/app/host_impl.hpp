@@ -14,6 +14,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/rendering/damage.hpp"
+#include "tessera/ui/dormancy.hpp"
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
@@ -216,6 +217,8 @@ struct AppHost::Impl {
     MemoStyleProvider restyle_memo;
     ui::layout::LayoutEngine engine;
     ui::layout::LayoutScheduler layout_scheduler{engine};
+    // `content-visibility` (ADR-087): parks and wakes subtrees against the committed layout.
+    ui::frame::Dormancy dormancy;
     ui::DirtyPass dirty;
     ui::layout::DamageTracker tracker;
     std::unique_ptr<rendering::DamageAccumulator> damage;

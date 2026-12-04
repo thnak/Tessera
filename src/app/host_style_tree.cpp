@@ -55,6 +55,12 @@ bool AppHost::Impl::prepare_style_tree() {
         reusable = !sheet.has_container_queries() &&
                    ui::has_flag(root.subtree_dirty(), ui::Dirty::Children) && tree->reconcile(root);
     }
+    if (reusable && style_shape_changed && dormancy.enabled() &&
+        dormancy.park_unplaced(root, *provider) != 0) {
+        // Nodes a list just built park before they are styled (ADR-087); the tree forgets the
+        // children they hid.
+        reusable = tree->reconcile(root);
+    }
     if (!reusable) {
         rebuild_style_tree();
         style_shape_changed = true;

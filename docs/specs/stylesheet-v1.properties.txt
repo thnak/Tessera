@@ -216,6 +216,10 @@ longhand user-select interaction
 # Responsive: the container query inputs.
 longhand container-type responsive
 longhand container-name responsive
+# `content-visibility` parks the children of a node outside its scrollport (ADR-087);
+# `contain-intrinsic-size` is the size a parked node keeps when nothing was measured.
+longhand content-visibility responsive
+longhand contain-intrinsic-size responsive
 
 # Layout direction: the direction property and the inline-axis logical properties (section 11.1).
 longhand direction layout-direction

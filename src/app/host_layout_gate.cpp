@@ -105,6 +105,9 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     input.text.clear();
     input.text_wrap = false;
     input.style = styles.resolve(node);
+    if (reuse.dormancy != nullptr && node.parked()) {
+        reuse.dormancy->shape_style(node, input.style);
+    }
     ui::layout::apply_table_spans(input, node);
     // A SafeArea node's padding or margin is host-owned, and the resolution is the SAME function
     // the design-time preview calls (issue #408): the app's metrics come from the OS and the
@@ -241,6 +244,7 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
     // Which subtrees the retained input can keep (layout_input_reuse.hpp). Anything the dirty flags
     // cannot vouch for rebuilds the whole input, which is what every pass did before.
     LayoutInputReuse& reuse = input_reuse;
+    reuse.dormancy = dormancy.enabled() ? &dormancy : nullptr;
     reuse.roots.clear();
     reuse.path.clear();
     // A changed shape does not force a rebuild: the parents whose child list changed carry

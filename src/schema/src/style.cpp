@@ -188,6 +188,8 @@ constexpr StyleProperty kStyleProperties[] = {
     // Responsive: the container query inputs.
     {"container-type", StyleKind::Keyword, ""},
     {"container-name", StyleKind::Keyword, ""},
+    {"content-visibility", StyleKind::Keyword, ""},
+    {"contain-intrinsic-size", StyleKind::List, "none, or one or two lengths (auto before them)"},
 
     // Transforms: the function list and its origin (an origin is one or two lengths).
     {"transform", StyleKind::List, "function list; a bare number is not a transform"},
@@ -242,7 +244,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 158, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 160, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

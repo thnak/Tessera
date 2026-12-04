@@ -2,6 +2,8 @@
 
 add_library(tessera_frame STATIC
     frame_pipeline.cpp
+    # Dormant subtrees: `content-visibility` parks the children of a node (ADR-087).
+    dormancy.cpp
     # The style-to-scene sync half of FramePipeline (issue #735, slice B): the whole-tree walk and
     # the scoped walk that visits only the restyled subtrees. Split out of frame_pipeline.cpp,
     # which is at its size limit.

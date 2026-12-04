@@ -394,3 +394,39 @@ release build, headless Weston, one run each, idle scenario:
 What this says for the order of ADR-087: dormancy (slice 1) removes the per-frame walk, but the
 filter, search and page-switch probes also pay the detach and reinsert of every surviving item, and for
 search the rebuild of 3,000 rows. Those need the keep-caches-on-reattach slice (3) and windowing (4).
+
+## ADR-087 slice 1: parked subtrees (`content-visibility`)
+
+A node can park its children (`Node::park`, `live_children()`): the style, layout, paint, hit-test,
+accessibility, focus and animation walks iterate `live_children()` and so visit the node and nothing
+below it. `content-visibility: hidden` parks always; `auto` parks while the node's last layout box is
+outside its scrollport plus one scrollport each side (`Dormancy::update`, run in the frame's window loop
+next to the virtual-list sync, only on frames with style, layout, paint or children dirt). A parked node
+lays out as an empty border-box of the height it was measured at (else `contain-intrinsic-size`). Nodes
+a list has just built park before they are styled (`Dormancy::park_unplaced`, between the style tree's
+reconcile and its restyle), so the first materialization does not style and lay out their children.
+guibench opts in with `content-visibility: auto` on `.orow` and `.message`.
+
+3,000 rows, UI-thread CPU median ms (Linux GCC release, headless Weston, 11 iterations), before and after:
+
+| probe | before | after | nodes resolved (before, after) |
+|---|---|---|---|
+| filter | 239 | 99 | 43,208, 12,176 |
+| sort | 203 | 88 | 48,002, 12,536 |
+| search | 309 | 126 | 27,651, 20,065 |
+| page-messages | 342 | 60 | 39,226, 6,412 |
+| idle | 4.8 | 4.3 | 0, 0 |
+| struct3 | 7.2 | 7.6 | 1, 1 |
+
+None of the heavy probes reaches the 8 ms gate. What remains is per-row work that parking cannot remove:
+the 3,000 row hosts and row boxes (about 4 nodes per row are still styled, laid out and journalled on a
+reorder or a filter), the list diff's detach and reinsert, and the allocation of the rows a filter or
+a search brings back (`search` and `filter` rebuild items that were torn down). Those are the
+windowing slice (4): rows that are not near the viewport should not exist. `struct3` is 0.4 ms slower
+because a structure change now also runs the window pass.
+
+Two things were found on the way. `update_children` in the retained box walk moved the tail of the box
+list once per removed or added child (17% of the thread in the filter profile, a `memmove` of the
+whole result per gap); it now rebuilds one parent's range in a scratch buffer and splices it once
+(`layout_splice_tests` gained an op that removes and inserts several children in one step), which took
+about 10% off filter by itself. And the guibench memory slope is 2.9 KB per node (slice 0 above).

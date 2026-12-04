@@ -209,3 +209,45 @@ Accept only when all of these hold; repeat on Linux GCC before the ADR is accept
   them until woken (as browsers do for `content-visibility: auto`)?
 - **Estimates.** Is a wrong estimate acceptable to correct on wake with anchoring (a visible shift
   below the fold), or must a template with variable height require `contain-intrinsic-size`?
+
+## Implementation notes
+
+### Slice 0 and slice 1 (2026-12-04)
+
+Slice 0 is the `bench-memory` line and the size table in
+[perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md): the marginal cost is about
+2.9 KB per node (the 5.7 KB above divides the whole process, with its 148 MiB floor, by elements), and an
+idle frame costs about 26 ns per node.
+
+Slice 1 differs from the text above in how a dormant subtree is represented, which is what made it
+small enough to land:
+
+- **Parking, not a flag the walks test.** `Node::park()` keeps the children owned and in `children()`
+  (generated code indexes and mutates them) and sets one bit; `Node::live_children()` returns the
+  empty list while it is set, and the 30 whole-scene walks (style capture and sync, layout input,
+  layout apply, damage, paint, hit test, accessibility, focus, scroll, animation bridge, the dirty
+  pass) iterate that. A walk that was missed only costs time, because it sees a node with its children
+  where the others see none, never a dangling one.
+- **The node itself is not dormant**, its children are. A parked node styles, lays out and paints as an
+  empty box, which is CSS `content-visibility: hidden` size containment, so no pass needs a "dormant
+  root" case. The size it keeps is a rewritten border-box `height` (`Dormancy::shape_style`), shared by
+  equal rows so the layout's per-style template still applies.
+- **Journal.** Parking journals a `Remove` per child and unparking an `Insert`, so every cache that
+  already follows the structure journal (style tree, layout input, retained layout, read model) drops or
+  rebuilds the subtree with no new mechanism. A write below a parked node marks nothing above it
+  (`mark_dirty` stops at the parked node); unparking marks the subtree dirty.
+- **Wake is after layout.** `Dormancy::update` compares each `auto` node's committed box with its nearest
+  scrolling ancestor's box grown by one scrollport on every side, and the frame's window loop (which
+  already re-lays out after a virtual list moved a window) runs another round when something woke or
+  parked. A woken subtree is not visited in the pass that woke it: it has no layout yet.
+- **Not decided here, and not done:** accessibility of parked content (it is omitted until woken, as
+  browsers do), animations inside a parked subtree (not sampled while parked; a running one resumes on
+  wake, and one that should have finished does so on the first sample), focus on a parked node (not
+  reachable), `content-visibility` set by an inline style (the pass reads the stylesheet only), an
+  `auto` row whose width changes while parked (it keeps its old height until woken), and a parked node
+  whose entry expired (4,096 passes without a visit) while detached, which re-measures from its collapsed
+  box.
+
+Result: the heavy probes at 3,000 rows fall by 2.4 to 5.7 times (filter 239 to 99 ms, sort 203 to 88,
+search 309 to 126, page switch 342 to 60) and none reaches the gate; see the baseline note for the
+remaining per-row cost, which only slice 4 removes.

@@ -20,6 +20,8 @@
 
 #pragma once
 
+#include "tessera/ui/dormancy.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <unordered_set>
@@ -31,6 +33,8 @@ class Node;
 namespace tessera::app {
 
 struct LayoutInputReuse {
+    // Shapes the style of a parked node (ADR-087); null when nothing is parked.
+    ui::frame::Dormancy* dormancy = nullptr;
     // More restyle roots than this and a full rebuild is cheaper than tracking them.
     static constexpr std::size_t kMaxRoots = 64;
 

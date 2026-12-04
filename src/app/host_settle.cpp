@@ -111,11 +111,23 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
     // scroll that moved the window or a data change that added rows lands in THIS frame. A pass
     // that changed a window re-lays out, and the new rows' measures may move the next window, so
     // the loop is bounded; a spent budget asks for another frame instead of spinning.
-    if (scheduler == nullptr) {
-        return;
-    }
+    // `content-visibility` (ADR-087) joins the same loop: parking or waking a subtree is decided
+    // against the committed layout and changes what the next round styles and lays out.
+    dormancy.bind(sheet);
+    // A scroll marks Paint on the scroller and a layout or restyle marks its own domain, so a frame
+    // with none of them has nothing that could move a box into or out of a scrollport.
+    constexpr ui::Dirty kWindowDirt =
+        ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint | ui::Dirty::Children;
+    const bool window_dirt = geometry_work || ui::has_any(root.subtree_dirty(), kWindowDirt);
+    const auto window_changed = [this, window_dirt] {
+        bool changed = scheduler != nullptr && scheduler->sync_layout();
+        if (dormancy.enabled() && window_dirt) {
+            changed = dormancy.update(root, *provider, root.bounds()).changed() || changed;
+        }
+        return changed;
+    };
     constexpr int kVirtualSyncRounds = 4;
-    for (int round = 0; round < kVirtualSyncRounds && scheduler->sync_layout(); ++round) {
+    for (int round = 0; round < kVirtualSyncRounds && window_changed(); ++round) {
         restyle_and_layout_once();
         if (round + 1 == kVirtualSyncRounds) {
             loop.mark_render_dirty();

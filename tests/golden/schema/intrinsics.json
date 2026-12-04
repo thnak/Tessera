@@ -4118,6 +4118,15 @@
       "name": "container-name"
     },
     {
+      "kind": "keyword",
+      "name": "content-visibility"
+    },
+    {
+      "kind": "list",
+      "name": "contain-intrinsic-size",
+      "note": "none, or one or two lengths (auto before them)"
+    },
+    {
       "kind": "list",
       "name": "transform",
       "note": "function list; a bare number is not a transform"

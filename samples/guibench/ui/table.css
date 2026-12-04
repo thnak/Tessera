@@ -75,6 +75,9 @@
   border-bottom-width: 1px;
   border-bottom-style: solid;
   border-bottom-color: #f3f4f6;
+  /* ADR-087: a row outside the scrollport (plus one scrollport each side) parks its cells. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 52px;
 }
 
 .orow:hover {
@@ -245,6 +248,8 @@
   flex-shrink: 0;
   box-sizing: border-box;
   padding: 16px 20px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 72px;
 }
 
 .msg-avatar {

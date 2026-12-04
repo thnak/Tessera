@@ -78,8 +78,14 @@ TESSERA_STYLE_PROPERTY(ClipPath, "clip-path", "none", false)
 TESSERA_STYLE_PROPERTY(Color, "color", "black", true)
 TESSERA_STYLE_PROPERTY(ColorScheme, "color-scheme", "normal", true)
 TESSERA_STYLE_PROPERTY(ColumnGap, "column-gap", "normal", false)
+// `none` or one or two lengths (`auto` before them: the last measured size wins): the size a parked
+// subtree occupies when nothing was measured (ADR-087).
+TESSERA_STYLE_PROPERTY(ContainIntrinsicSize, "contain-intrinsic-size", "none", false)
 TESSERA_STYLE_PROPERTY(ContainerName, "container-name", "none", false)
 TESSERA_STYLE_PROPERTY(ContainerType, "container-type", "normal", false)
+// `visible`, `auto` (parked while outside the scrollport plus a margin) or `hidden` (always
+// parked): the children of the node take no part in style, layout, paint or hit testing (ADR-087).
+TESSERA_STYLE_PROPERTY(ContentVisibility, "content-visibility", "visible", false)
 TESSERA_STYLE_PROPERTY(Cursor, "cursor", "auto", true)
 TESSERA_STYLE_PROPERTY(Direction, "direction", "ltr", true)
 TESSERA_STYLE_PROPERTY(Display, "display", "inline", false)
