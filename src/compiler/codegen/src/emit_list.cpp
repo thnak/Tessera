@@ -186,8 +186,18 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                      std::span<const ir::RecordType> records, const ListTemplate& list,
                      const std::vector<ComponentInstance>& instances, std::string& error) {
     const std::string ordinal = std::to_string(list.ordinal);
+    const bool win = list_is_windowed(list);
+    // A windowed list realizes rows [tessera_lo, tessera_hi) only (emit_window.cpp); every other
+    // list keeps the exact text it always had.
+    const std::string rows = win ? "(tessera_hi - tessera_lo)" : "tessera_position";
+    const std::string item_index = win ? "tessera_lo + tessera_next" : "tessera_next";
+    const std::string at_base = win ? "insert_at + tessera_lead" : "insert_at";
     writer.open("void " + component.name + "::apply_list_" + ordinal +
                 "(tessera::ui::Node& parent, std::size_t insert_at)");
+    if (win) {
+        writer.line("list_" + ordinal + "_parent_ = &parent;");
+        writer.line("list_" + ordinal + "_insert_at_ = insert_at;");
+    }
     const ir::Expr& source_expr = *list.node->loop->source;
     const ExprEmission emission = emit_expr(source_expr, component);
     if (!emission.error.empty()) {
@@ -200,7 +210,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
         source_needs_cache(source_expr) ? derived_source_member(list.ordinal) : emission.text;
     const std::string key_locals_cpp = "static_cast<int>(tessera_position)";
     const LocalBindings key_locals = list_locals(list, key_locals_cpp);
-    const LocalBindings next_locals = list_locals(list, "static_cast<int>(tessera_next)");
+    const LocalBindings next_locals = list_locals(list, "static_cast<int>(" + item_index + ")");
     writer.line("// Key/order hash first: an unchanged key list allocates nothing and touches no "
                 "node.");
     writer.line("std::uint64_t tessera_order = tessera::ui::kEffectHashSeed;");
@@ -217,6 +227,9 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.close("");
     writer.line("tessera_order = tessera::ui::effect_hash(tessera_order, "
                 "static_cast<int>(tessera_position));");
+    if (win) {
+        emit_window_prelude(writer, list);
+    }
     writer.open("if (!list_" + ordinal + "_order_set_ || tessera_order != list_" + ordinal +
                 "_order_hash_)");
     writer.line("list_" + ordinal + "_order_set_ = true;");
@@ -239,23 +252,26 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("tessera_old_nodes[tessera_slot] = "
                 "parent.remove_child(*tessera_old_items[tessera_slot].root);");
     writer.close("");
+    if (win) {
+        emit_window_spacer_before_rows(writer, list);
+    }
     writer.line(
         "// Key lookups by hash: a reorder or a filter must not scan the whole previous table "
         "for each item.");
     writer.line("tessera::ui::ListKeyIndex tessera_old_index(tessera_old_keys);");
-    writer.line("tessera::ui::ListKeySet tessera_seen_keys(tessera_position);");
+    writer.line("tessera::ui::ListKeySet tessera_seen_keys(" + rows + ");");
     writer.line("// The new table is sized to the source: there is no item cap.");
     writer.line("std::vector<bool> tessera_reused(tessera_old_count);");
-    writer.line("std::vector<std::string> tessera_next_keys(tessera_position);");
-    writer.line("std::vector<Item_" + ordinal + "> tessera_next_items(tessera_position);");
-    writer.line("std::vector<std::uint64_t> tessera_next_hashes(tessera_position);");
-    writer.line("std::vector<bool> tessera_next_set(tessera_position);");
+    writer.line("std::vector<std::string> tessera_next_keys(" + rows + ");");
+    writer.line("std::vector<Item_" + ordinal + "> tessera_next_items(" + rows + ");");
+    writer.line("std::vector<std::uint64_t> tessera_next_hashes(" + rows + ");");
+    writer.line("std::vector<bool> tessera_next_set(" + rows + ");");
     writer.line("std::size_t tessera_next = 0;");
     writer.line(
         "// Id slots held by any item of the previous table; a new item takes a free one. A "
         "surviving item keeps its slot when the table shrinks, so the bound follows the "
         "highest slot in use, not the item count.");
-    writer.line("std::size_t tessera_id_bound = tessera_old_count + tessera_position + 1;");
+    writer.line("std::size_t tessera_id_bound = tessera_old_count + " + rows + " + 1;");
     writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
                 "++tessera_slot)");
     writer.open("if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound)");
@@ -267,7 +283,16 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                 "++tessera_slot)");
     writer.line("tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;");
     writer.close("");
+    if (win) {
+        writer.line("std::size_t tessera_src = 0;");
+    }
     writer.open("for (const " + list.element_cpp + "& " + list.item + " : " + source + ")");
+    if (win) {
+        writer.line("// Rows outside [lo, hi) are not built; they are only counted past.");
+        writer.line("if (tessera_src < tessera_lo) { ++tessera_src; continue; }");
+        writer.line("if (tessera_src >= tessera_hi) { break; }");
+        writer.line("++tessera_src;");
+    }
     const ExprEmission key = emit_expr(*list.node->key, component, next_locals);
     if (!key.error.empty()) {
         return fail(error, "the key of `" + list.node->id + "`: " + key.error);
@@ -295,7 +320,8 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("tessera_next_items[tessera_next] = std::move(tessera_old_items[tessera_match]);");
     writer.line("tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];");
     writer.line("tessera_next_set[tessera_next] = tessera_old_set[tessera_match];");
-    writer.line("parent.insert_child(insert_at + tessera_next, "
+    writer.line("parent.insert_child(" + at_base +
+                " + tessera_next, "
                 "std::move(tessera_old_nodes[tessera_match]));");
     writer.close("");
     writer.line("else {");
@@ -306,11 +332,12 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("}");
     writer.line("tessera_id_used[tessera_id_slot] = true;");
     writer.line("std::unique_ptr<tessera::ui::Node> tessera_built = build_item_" + ordinal + "(" +
-                list.item + ", tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);");
+                list.item + ", " + item_index +
+                ", tessera_id_slot, tessera_next_items[tessera_next]);");
     writer.line("tessera_next_items[tessera_next].root = tessera_built.get();");
     writer.line("tessera_next_hashes[tessera_next] = 0;");
     writer.line("tessera_next_set[tessera_next] = false;");
-    writer.line("parent.insert_child(insert_at + tessera_next, std::move(tessera_built));");
+    writer.line("parent.insert_child(" + at_base + " + tessera_next, std::move(tessera_built));");
     --writer.indent;
     writer.line("}");
     writer.line("tessera_next_keys[tessera_next] = std::move(tessera_key);");
@@ -325,15 +352,29 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("list_" + ordinal + "_set_ = std::move(tessera_next_set);");
     writer.line("list_" + ordinal + "_keys_ = std::move(tessera_next_keys);");
     writer.line("list_" + ordinal + "_count_ = tessera_next;");
+    if (win) {
+        writer.line("list_" + ordinal + "_first_ = tessera_lo;");
+    }
     writer.close("");
+    if (win) {
+        emit_window_spacers_after_rows(writer, list);
+    }
     writer.line(
         "// Content pass: hash-compared per item, so an unchanged item marks nothing dirty.");
     writer.line("std::size_t tessera_slot = 0;");
+    if (win) {
+        writer.line("std::size_t tessera_src = 0;");
+    }
     writer.open("for (const " + list.element_cpp + "& " + list.item + " : " + source + ")");
     writer.open("if (tessera_slot == list_" + ordinal + "_count_)");
     writer.line("break;");
     writer.close("");
-    writer.line("apply_item_" + ordinal + "(tessera_slot, " + list.item + ", tessera_slot);");
+    if (win) {
+        writer.line("if (tessera_src < list_" + ordinal + "_first_) { ++tessera_src; continue; }");
+    }
+    writer.line("apply_item_" + ordinal + "(tessera_slot, " + list.item + ", " +
+                (win ? "list_" + ordinal + "_first_ + tessera_slot" : std::string("tessera_slot")) +
+                ");");
     writer.line("++tessera_slot;");
     writer.close("");
     writer.close("");
@@ -342,6 +383,17 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
 }
 
 } // namespace
+
+bool list_source_text(const ListTemplate& list, const ir::Component& component, std::string& out,
+                      std::string& error) {
+    const ir::Expr& source_expr = *list.node->loop->source;
+    const ExprEmission emission = emit_expr(source_expr, component);
+    if (!emission.error.empty()) {
+        return fail(error, "the source of `" + list.node->id + "`: " + emission.error);
+    }
+    out = source_needs_cache(source_expr) ? derived_source_member(list.ordinal) : emission.text;
+    return true;
+}
 
 bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                        const ir::IrModule& module, const DynamicPlan& plan,
@@ -373,7 +425,7 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
         }
     }
     emit_virtual_sync(writer, component, plan);
-    return true;
+    return emit_window_sync(writer, component, plan, error);
 }
 
 bool emit_dynamic_sources(CppWriter& writer, const ir::Component& component,

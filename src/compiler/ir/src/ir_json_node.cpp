@@ -368,6 +368,9 @@ JsonValue to_json(const Node& node) {
         if (!node.loop->index.empty()) {
             loop.set("index", JsonValue::string(node.loop->index));
         }
+        if (!node.loop->windowing.empty()) {
+            loop.set("windowing", JsonValue::string(node.loop->windowing));
+        }
         loop.set("source", expr_to_json(node.loop->source.get()));
         json.set("loop", std::move(loop));
     }

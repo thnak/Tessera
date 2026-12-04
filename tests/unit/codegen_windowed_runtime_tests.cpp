@@ -1,0 +1,290 @@
+// SPDX-License-Identifier: MIT
+
+// ADR-087 amendment 1, slice 4c: a windowed list's behavior on the committed `Feed` base. The scene
+// has no layout engine here, so a small stand-in stacks the root view's children as a flex column
+// with a 6 px gap (the same arithmetic the real layout gives): spacers use their inline height, a
+// row is 30 px, the header and footer 20 px. What the test proves is the contract of the amendment:
+// only the rows around the viewport exist, every row that exists sits exactly where the unwindowed
+// list would put it, the extent of the list is preserved, and every fallback realizes every row.
+
+#include "Feed.hpp"
+#include "tessera/ui/perf_counters.hpp"
+#include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/update_scheduler.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdlib>
+#include <iostream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace {
+
+namespace ui = tessera::ui;
+
+int failures = 0;
+
+void check(bool condition, const std::string& message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << "\n";
+        ++failures;
+    }
+}
+
+constexpr float kGap = 6.0f;
+constexpr float kRow = 30.0f;
+constexpr float kBar = 20.0f; // header and footer
+
+float inline_height(const ui::Node& node) {
+    for (const auto& style : node.inline_style()) {
+        if (style.name == "height") {
+            return std::strtof(std::string(style.value).c_str(), nullptr);
+        }
+    }
+    return -1.0f;
+}
+
+bool is_spacer(const ui::Node& node) {
+    return inline_height(node) >= 0.0f;
+}
+
+bool is_row(const ui::Node& node) {
+    return node.element_kind() == "View" && !is_spacer(node);
+}
+
+std::string text_of(const ui::Node& node) {
+    if (node.paint_data()) {
+        return node.paint_data()->text;
+    }
+    // A row holds its text in the first child.
+    if (!node.children().empty() && node.children()[0]->paint_data()) {
+        return node.children()[0]->paint_data()->text;
+    }
+    return {};
+}
+
+// A flex column: children stacked top to bottom with kGap between them.
+float layout(ui::Node& view, ui::Node& scroller) {
+    float y = 0.0f;
+    bool first = true;
+    for (const auto& child : view.children()) {
+        const float height = is_spacer(*child) ? inline_height(*child)
+                             : is_row(*child)  ? kRow
+                                               : kBar;
+        y += first ? 0.0f : kGap;
+        first = false;
+        child->set_bounds({0.0f, y, 300.0f, height});
+        y += height;
+    }
+    view.set_bounds({0.0f, 0.0f, 300.0f, y});
+    scroller.set_content_size(300.0f, y);
+    return y;
+}
+
+struct Scene {
+    ui::Node scroller{1};
+    winfeed::Feed feed;
+    ui::UpdateScheduler scheduler;
+    ui::Node* view = nullptr;
+
+    Scene() {
+        scroller.set_bounds({0, 0, 300, 200});
+        scroller.set_scrollable_y(true);
+        feed.build(scroller);
+        view = scroller.children().front().get();
+        feed.mount();
+        feed.attach_scheduler(scheduler);
+        settle();
+    }
+    ~Scene() {
+        feed.detach_scheduler(scheduler);
+    }
+
+    // The host's loop: layout, then the post-layout sync, up to four rounds.
+    void settle() {
+        for (int round = 0; round < 4; ++round) {
+            layout(*view, scroller);
+            if (!scheduler.sync_layout()) {
+                break;
+            }
+        }
+        layout(*view, scroller);
+    }
+
+    void scroll_to(float offset) {
+        (void)scroller.set_scroll_offset(0.0f, offset);
+        settle();
+    }
+
+    std::vector<const ui::Node*> rows() const {
+        std::vector<const ui::Node*> out;
+        for (const auto& child : view->children()) {
+            if (is_row(*child)) {
+                out.push_back(child.get());
+            }
+        }
+        return out;
+    }
+    const ui::Node* spacer_before() const {
+        const auto& children = view->children();
+        return children.size() > 1 && is_spacer(*children[1]) ? children[1].get() : nullptr;
+    }
+    const ui::Node* spacer_after() const {
+        const auto& children = view->children();
+        return children.size() > 2 && is_spacer(*children[children.size() - 2])
+                   ? children[children.size() - 2].get()
+                   : nullptr;
+    }
+};
+
+int row_index(const ui::Node& row) {
+    const std::string text = text_of(row);
+    return text.rfind("row-", 0) == 0 ? std::atoi(text.c_str() + 4) : -1;
+}
+
+// 200 rows of 30 px with 6 px gaps, between the header and the footer.
+constexpr float kFullList = 200 * kRow + 199 * kGap;
+constexpr float kFullExtent = kBar + kGap + kFullList + kGap + kBar;
+
+void test_first_window() {
+    Scene scene;
+    const auto rows = scene.rows();
+    check(!rows.empty() && rows.size() < 20,
+          "only the rows around the viewport exist, got " + std::to_string(rows.size()));
+    check(row_index(*rows.front()) == 0, "the window starts at the first row");
+    check(scene.spacer_before() == nullptr, "no spacer before a window at the top");
+    check(scene.spacer_after() != nullptr, "a spacer stands in for the rows below");
+    check(text_of(*scene.view->children().front()) == "Header" &&
+              text_of(*scene.view->children().back()) == "Footer",
+          "the siblings stay at both ends");
+    check(std::fabs(scene.view->bounds().height - kFullExtent) < 0.5f,
+          "the list keeps its full extent, got " + std::to_string(scene.view->bounds().height));
+}
+
+void test_scrolling_keeps_positions() {
+    Scene scene;
+    for (const float offset : {900.0f, 3000.0f, 5200.0f}) {
+        scene.scroll_to(offset);
+        const auto rows = scene.rows();
+        check(!rows.empty() && rows.size() < 20, "a bounded window at " + std::to_string(offset));
+        check(scene.spacer_before() != nullptr, "a spacer before at " + std::to_string(offset));
+        bool placed = !rows.empty();
+        for (const ui::Node* row : rows) {
+            const float expected =
+                kBar + kGap + static_cast<float>(row_index(*row)) * (kRow + kGap);
+            placed = placed && std::fabs(row->bounds().y - expected) < 0.5f;
+        }
+        check(placed, "every realized row sits where the full list would put it at " +
+                          std::to_string(offset));
+        check(std::fabs(scene.view->bounds().height - kFullExtent) < 0.5f,
+              "the extent is preserved at " + std::to_string(offset));
+        // The viewport is covered: some row spans [offset, offset + 200).
+        const float top = rows.front()->bounds().y;
+        const float bottom = rows.back()->bounds().y + kRow;
+        check(top <= offset && bottom >= offset + 200.0f,
+              "the viewport is covered at " + std::to_string(offset));
+    }
+}
+
+void test_end_of_list() {
+    Scene scene;
+    scene.scroll_to(1.0e6f);
+    const auto rows = scene.rows();
+    check(!rows.empty() && row_index(*rows.back()) == 199, "the last row is realized at the end");
+    check(scene.spacer_after() == nullptr, "no spacer after at the end");
+    check(scene.spacer_before() != nullptr, "a spacer before at the end");
+}
+
+void test_back_to_top() {
+    Scene scene;
+    scene.scroll_to(4000.0f);
+    scene.scroll_to(0.0f);
+    const auto rows = scene.rows();
+    check(!rows.empty() && row_index(*rows.front()) == 0 && scene.spacer_before() == nullptr,
+          "scrolling back restores the top window");
+}
+
+void test_small_list_falls_back() {
+    Scene scene;
+    const auto before = ui::perf::snapshot();
+    scene.feed.set_items({"a", "b", "c", "d", "e"});
+    scene.scheduler.flush();
+    scene.settle();
+    const auto moved = ui::perf::delta(before, ui::perf::snapshot());
+    check(scene.rows().size() == 5, "a short list realizes every row");
+    check(scene.spacer_before() == nullptr && scene.spacer_after() == nullptr, "and has no spacer");
+    check(moved[static_cast<std::size_t>(ui::perf::Counter::WindowFallbackSmall)] == 1,
+          "the small-list fallback is counted once");
+}
+
+void test_data_change_in_the_middle() {
+    Scene scene;
+    scene.scroll_to(3000.0f);
+    std::vector<std::string> items;
+    for (int i = 0; i < 300; ++i) {
+        items.push_back("row-" + std::to_string(i));
+    }
+    scene.feed.set_items(items);
+    scene.scheduler.flush();
+    scene.settle();
+    const auto rows = scene.rows();
+    check(!rows.empty() && rows.size() < 20, "a longer list stays windowed");
+    check(row_index(*rows.front()) > 60, "and stays near the scroll position, got row " +
+                                             std::to_string(row_index(*rows.front())));
+}
+
+void test_no_scroller_falls_back() {
+    ui::Node root{1};
+    root.set_bounds({0, 0, 300, 200});
+    winfeed::Feed feed;
+    ui::UpdateScheduler scheduler;
+    feed.build(root);
+    feed.mount();
+    feed.attach_scheduler(scheduler);
+    ui::Node& view = *root.children().front();
+    const auto before = ui::perf::snapshot();
+    for (int round = 0; round < 4; ++round) {
+        float y = 0.0f;
+        for (const auto& child : view.children()) {
+            const float height = is_spacer(*child) ? inline_height(*child)
+                                 : is_row(*child)  ? kRow
+                                                   : kBar;
+            child->set_bounds({0.0f, y, 300.0f, height});
+            y += height + kGap;
+        }
+        if (!scheduler.sync_layout()) {
+            break;
+        }
+    }
+    const auto moved = ui::perf::delta(before, ui::perf::snapshot());
+    std::size_t rows = 0;
+    for (const auto& child : view.children()) {
+        rows += is_row(*child) ? 1 : 0;
+    }
+    check(rows == 200,
+          "a list with no scroller above realizes every row, got " + std::to_string(rows));
+    check(moved[static_cast<std::size_t>(ui::perf::Counter::WindowFallbackNoScroller)] == 1,
+          "the no-scroller fallback is counted once");
+    feed.detach_scheduler(scheduler);
+}
+
+} // namespace
+
+int main() {
+    test_first_window();
+    test_scrolling_keeps_positions();
+    test_end_of_list();
+    test_back_to_top();
+    test_small_list_falls_back();
+    test_data_change_in_the_middle();
+    test_no_scroller_falls_back();
+    if (failures != 0) {
+        std::cerr << failures << " check(s) failed\n";
+        return 1;
+    }
+    std::cout << "codegen windowed runtime tests passed\n";
+    return 0;
+}

@@ -475,5 +475,30 @@ In addition to the gate above, on Linux GCC and on lavapipe:
 | 4e | Accessibility set size and position, focus pin, `ensure_realized`, `scroll_to_key` | 4c | high |
 | 4f | guibench with windowing on; the gate above, recorded in the baseline note | 4d | medium |
 
+**Slice 4c as built (measured on gcc, 1129 of 1129 tests).** The windowed `apply_list` reconciles over
+`[lo, hi)` with the same keyed reuse; `sync_windowed_lists()` runs in the ticket's `sync` hook with
+`sync_virtual_lists()`. The runtime test stacks the children as a flex column and checks, at four scroll
+offsets, that every realized row sits exactly where the full list puts it, that the parent keeps its
+extent (7246 px for 200 rows), that the end and the return to the top are right, and that a short list and
+a list with no scroller realize every row and bump their counters. Differences from the text above, each
+chosen while building:
+
+- A viewport with no extent (a hidden or not-yet-laid-out scroller) keeps the current window instead of
+  realizing every row; realizing everything there would undo what dormancy saved. It is the one fallback
+  that is not counted.
+- A fallback decided from layout (no scroller, not a column) is sticky for the component's life. Re-probing
+  on every data change would rebuild the window each time for a list that can never be windowed.
+- The anchor is kept inline in the sync hook (the offset of the row at the viewport start before and after
+  the measurements, applied with `shift_scroll_y`), not through `reanchor_scroll`, because that function
+  works on a `VirtualRange` that a windowed list does not have.
+- A data change keeps the measured heights by index (`set_count`); they self-correct as rows realize, and
+  an append, the common case, loses nothing. The geometry is sized to the list, not capped at 4096.
+- `ui.windowedListThreshold` and the overscan are constants for now (`kWindowedListThreshold` 64,
+  `kWindowedOverscanPx` 200, asserted equal to a `VirtualList`'s); the config keys come with 4d.
+- A spacer's `height` is an inline style, whose value the node borrows, so the string lives in the list's
+  member (the same rule as interpolated styles).
+- The IR carries the decision as `loop.windowing` (`auto` or `on`); nothing sets it yet, so no existing
+  output changed. Slice 4d sets it.
+
 The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
 its scroller writes `VirtualList`, which already exists.

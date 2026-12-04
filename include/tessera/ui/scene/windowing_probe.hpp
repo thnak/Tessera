@@ -36,6 +36,10 @@ struct WindowingProbe {
 // none).
 [[nodiscard]] WindowingProbe probe_windowing(Node& list_parent);
 
+// Content-space top of `node` in `scroller` (its world position with the scroller's transform and
+// scroll translation undone). Zero when the transform is singular.
+[[nodiscard]] float content_top_in(Node& scroller, const Node& node);
+
 // Counts one fallback in `perf::Counter` (None is ignored).
 void count_windowing_fallback(WindowingFallback reason) noexcept;
 

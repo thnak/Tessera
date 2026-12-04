@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/virtual/virtual_data_source.hpp"
 #include "tessera/ui/virtual/windowed_range.hpp"
 
 #include <algorithm>
 
 namespace tessera::ui::virtualization {
+
+static_assert(kWindowedOverscanPx == kDefaultVirtualListOverscanPx);
 
 namespace {
 
@@ -22,6 +25,24 @@ float spacer_after(const ItemGeometry& geometry, std::size_t hi) noexcept {
 }
 
 } // namespace
+
+WindowedSpacers windowed_spacers(const ItemGeometry& geometry, ItemGeometry::Range range) noexcept {
+    WindowedSpacers out;
+    const std::size_t count = geometry.item_count();
+    if (count == 0) {
+        return out;
+    }
+    if (range.empty()) {
+        // No row to put a gap next to: the single spacer is the whole list.
+        const float all = geometry.total_extent();
+        out.before = range.first == 0 ? 0.0f : all;
+        out.after = range.first == 0 ? all : 0.0f;
+        return out;
+    }
+    out.before = spacer_before(geometry, range.first);
+    out.after = spacer_after(geometry, range.last);
+    return out;
+}
 
 WindowedRange windowed_range(const ItemGeometry& geometry, const WindowedViewport& view) noexcept {
     WindowedRange out;
@@ -42,14 +63,9 @@ WindowedRange windowed_range(const ItemGeometry& geometry, const WindowedViewpor
         const float start = std::max(begin, 0.0f);
         out.range = geometry.visible_range(start, end - start);
     }
-    if (out.range.empty()) {
-        // No row to put a gap next to: the single spacer is the whole list.
-        out.before = out.range.first == 0 ? 0.0f : geometry.total_extent();
-        out.after = out.range.first == 0 ? geometry.total_extent() : 0.0f;
-        return out;
-    }
-    out.before = spacer_before(geometry, out.range.first);
-    out.after = spacer_after(geometry, out.range.last);
+    const WindowedSpacers spacers = windowed_spacers(geometry, out.range);
+    out.before = spacers.before;
+    out.after = spacers.after;
     return out;
 }
 

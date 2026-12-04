@@ -68,6 +68,7 @@ add_library(tessera_codegen STATIC
     src/emit_virtual.cpp
     src/emit_virtual_geometry.cpp
     src/emit_virtual_scroll.cpp
+    src/emit_window.cpp
     src/interpolation.cpp
     src/value_ops.cpp)
 
@@ -2180,6 +2181,28 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(codegen_mask_runtime_tests PRIVATE tessera_scene)
         target_compile_features(codegen_mask_runtime_tests PRIVATE cxx_std_23)
         add_test(NAME codegen_mask_runtime COMMAND codegen_mask_runtime_tests)
+    endif ()
+
+    # ADR-087 amendment 1 (slice 4c): the generated shape of a windowed list and its behavior over
+    # the committed golden. `codegen_windowed_tests --write` owns tests/golden/codegen/windowed.
+    set(_tessera_codegen_windowed_golden_dir ${_tessera_codegen_golden_dir}/windowed)
+    add_executable(codegen_windowed_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_windowed_tests.cpp)
+    target_link_libraries(codegen_windowed_tests PRIVATE tessera_codegen tessera_ir)
+    target_include_directories(codegen_windowed_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(codegen_windowed_tests PRIVATE
+        TESSERA_CODEGEN_WINDOWED_GOLDEN_DIR="${_tessera_codegen_windowed_golden_dir}")
+    add_test(NAME codegen_windowed COMMAND codegen_windowed_tests)
+
+    if (EXISTS ${_tessera_codegen_windowed_golden_dir}/Feed.g.hpp)
+        add_executable(codegen_windowed_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_windowed_runtime_tests.cpp)
+        target_include_directories(codegen_windowed_runtime_tests PRIVATE
+            ${_tessera_codegen_windowed_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/windowed)
+        target_link_libraries(codegen_windowed_runtime_tests PRIVATE tessera_scene tessera_virtual)
+        target_compile_features(codegen_windowed_runtime_tests PRIVATE cxx_std_23)
+        add_test(NAME codegen_windowed_runtime COMMAND codegen_windowed_runtime_tests)
     endif ()
 
     # ADR-056 slice 3: a parent schedules a child on a prop change instead of calling update().

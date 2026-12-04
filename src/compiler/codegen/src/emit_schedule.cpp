@@ -123,10 +123,23 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
     writer.line("static_cast<" + component.name + "*>(context)->flush_update();");
     --writer.indent;
     writer.line("};");
-    if (virtual_lists) {
+    const bool windowed_lists = plan_has_windowed_lists(plan);
+    if (virtual_lists || windowed_lists) {
         writer.line("update_ticket_.sync = [](void* context) {");
         ++writer.indent;
-        writer.line("return static_cast<" + component.name + "*>(context)->sync_virtual_lists();");
+        if (virtual_lists && windowed_lists) {
+            // Both hooks always run: the first changing must not skip the second's measuring.
+            writer.line("auto* tessera_self = static_cast<" + component.name + "*>(context);");
+            writer.line("const bool tessera_virtual = tessera_self->sync_virtual_lists();");
+            writer.line("const bool tessera_windowed = tessera_self->sync_windowed_lists();");
+            writer.line("return tessera_virtual || tessera_windowed;");
+        } else if (virtual_lists) {
+            writer.line("return static_cast<" + component.name +
+                        "*>(context)->sync_virtual_lists();");
+        } else {
+            writer.line("return static_cast<" + component.name +
+                        "*>(context)->sync_windowed_lists();");
+        }
         --writer.indent;
         writer.line("};");
     }

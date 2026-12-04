@@ -280,6 +280,24 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
 // `sync_virtual_lists()` the host's UpdateScheduler calls after layout (issue #1218).
 [[nodiscard]] bool plan_has_virtual_lists(const DynamicPlan& plan);
 
+// ADR-087 amendment 1 (emit_window.cpp). A windowed list is an eager keyed list whose loop the
+// compiler marked `windowing`; `apply_list_<n>` realizes only a row range of it and
+// `sync_windowed_lists()` moves that range after layout.
+[[nodiscard]] bool list_is_windowed(const ListTemplate& list);
+[[nodiscard]] bool plan_has_windowed_lists(const DynamicPlan& plan);
+// The C++ expression `apply_list_<n>` iterates (a derived source is its cached member).
+[[nodiscard]] bool list_source_text(const ListTemplate& list, const ir::Component& component,
+                                    std::string& out, std::string& error);
+void emit_window_members(CppWriter& writer, const ListTemplate& list);
+void emit_window_helper(CppWriter& writer);
+// Inside apply_list, after the key/order hash: the window decision, the spacer extents and the
+// window's contribution to the order hash.
+void emit_window_prelude(CppWriter& writer, const ListTemplate& list);
+void emit_window_spacer_before_rows(CppWriter& writer, const ListTemplate& list);
+void emit_window_spacers_after_rows(CppWriter& writer, const ListTemplate& list);
+[[nodiscard]] bool emit_window_sync(CppWriter& writer, const ir::Component& component,
+                                    const DynamicPlan& plan, std::string& error);
+
 // The generated member name for one conditional branch slot (`branch_7_owned_`).
 [[nodiscard]] std::string branch_member(unsigned ordinal, std::string_view suffix);
 

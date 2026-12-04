@@ -191,6 +191,12 @@ The `loop` is a field of the node it repeats; the key is that node's `key`:
   They are distinct valid local names (no dots), and the source is an existing list reference or a
   derivation of one.
 - No nested dynamic loops beyond depth 2 in V1.
+- `windowing` (additive, omitted when empty, `irVersion` stays `1`; [ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md)
+  amendment 1) is `auto` or `on` when the compiler decided the list is windowed: codegen then realizes
+  only the rows around the viewport of the nearest scrolling ancestor, with two spacers for the rest.
+  `auto` keeps every row of a list at or below the run-time threshold; `on` windows at any size. Any
+  other value is `TESSERA_IR_LOOP`. It has no meaning on a virtual collection's item template, which
+  already owns its window.
 
 ## 5.1 ErrorBoundary
 

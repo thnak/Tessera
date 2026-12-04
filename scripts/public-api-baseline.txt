@@ -3577,6 +3577,7 @@ struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateTicket
 header include/tessera/ui/scene/windowing_probe.hpp
 struct include/tessera/ui/scene/windowing_probe.hpp tessera::ui::WindowingProbe
 enum include/tessera/ui/scene/windowing_probe.hpp tessera::ui::WindowingFallback
+function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::content_top_in
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::count_windowing_fallback
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::probe_windowing
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::shift_scroll_y
@@ -4337,8 +4338,13 @@ enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::V
 
 header include/tessera/ui/virtual/windowed_range.hpp
 struct include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::WindowedRange
+struct include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::WindowedSpacers
 struct include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::WindowedViewport
 function include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::windowed_range
+function include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::windowed_spacers
+constant include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::kWindowedInitialRows
+constant include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::kWindowedListThreshold
+constant include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::kWindowedOverscanPx
 
 component packages/tessera-ui/AreaChart.tsx AreaChart
 prop packages/tessera-ui/AreaChart.tsx AreaChart.id

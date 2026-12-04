@@ -176,6 +176,9 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("std::size_t list_" + ordinal + "_count_ = 0;");
         writer.line("std::uint64_t list_" + ordinal + "_order_hash_ = 0;");
         writer.line("bool list_" + ordinal + "_order_set_ = false;");
+        if (list_is_windowed(list)) {
+            emit_window_members(writer, list);
+        }
         // A derived source is materialized into this member once per input change (issue #830):
         // `apply_state()` refreshes it under the loop's source mask and `apply_list_<n>()` reads
         // it.
@@ -234,6 +237,12 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("// UpdateTicket::idle hook (mount=\"idle\"): builds one waiting branch, true "
                     "if it did.");
         writer.line("bool idle_build();");
+    }
+    if (plan_has_windowed_lists(plan)) {
+        writer.line(
+            "// UpdateTicket::sync hook: measures the realized rows of every windowed list and");
+        writer.line("// moves its window to the committed viewport; true while a window changed.");
+        writer.line("bool sync_windowed_lists();");
     }
     if (plan_has_virtual_lists(plan)) {
         writer.line(
@@ -298,7 +307,7 @@ void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {
                     std::to_string(plan.max_ordinal + 1) + "ull;");
         writer.line("");
     }
-    if (plan.has_conditionals) {
+    if (plan.has_conditionals || plan_has_windowed_lists(plan)) {
         // A conditional branch lives in its ownership slot while detached and in the parent while
         // attached; `live` is non-null only in the attached state, so a repeated update is a no-op.
         writer.line("// Attach (or reposition) a conditional branch at its deterministic child "
@@ -348,6 +357,9 @@ void emit_dynamic_helpers(CppWriter& writer, const DynamicPlan& plan) {
         --writer.indent;
         writer.line("}");
         writer.line("");
+    }
+    if (plan_has_windowed_lists(plan)) {
+        emit_window_helper(writer);
     }
     writer.close("");
     writer.line("");

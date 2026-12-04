@@ -45,6 +45,9 @@ struct Loop {
     std::string item;
     std::string index; // empty when the source has no index parameter
     ExprPtr source;
+    // ADR-087 amendment 1: empty (realize every row), "auto" (window above the run-time threshold)
+    // or "on" (window at any size). Decided by the compiler; codegen only follows it.
+    std::string windowing = {};
 };
 
 struct Node {

@@ -68,20 +68,22 @@ WindowingProbe probe_windowing(Node& list_parent) {
         return probe;
     }
 
-    // Content space of the scroller: undo its world transform and scroll translation.
-    rhi::Mat3 inverse;
-    if (!probe.scroller->content_transform().try_inverse(inverse)) {
-        probe.fallback = WindowingFallback::NoViewport;
-        return probe;
-    }
     const auto& children = list_parent.live_children();
-    const rhi::Rect first =
-        children.empty() ? list_parent.world_bounds() : children.front()->world_bounds();
+    probe.origin =
+        content_top_in(*probe.scroller, children.empty() ? list_parent : *children.front());
+    return probe;
+}
+
+float content_top_in(Node& scroller, const Node& node) {
+    rhi::Mat3 inverse;
+    if (!scroller.content_transform().try_inverse(inverse)) {
+        return 0.0f;
+    }
+    const rhi::Rect box = node.world_bounds();
     float x = 0.0f;
     float y = 0.0f;
-    inverse.transform_point(first.x, first.y, x, y);
-    probe.origin = y;
-    return probe;
+    inverse.transform_point(box.x, box.y, x, y);
+    return y;
 }
 
 void count_windowing_fallback(WindowingFallback reason) noexcept {

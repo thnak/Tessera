@@ -121,8 +121,12 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!instances.empty()) {
         writer.line("#include \"tessera/ui/scene/node_ids.hpp\"");
     }
-    if (plan.has_virtual) {
+    if (plan.has_virtual || plan_has_windowed_lists(plan)) {
         writer.line("#include \"tessera/ui/virtual/item_geometry.hpp\"");
+    }
+    if (plan_has_windowed_lists(plan)) {
+        writer.line("#include \"tessera/ui/scene/windowing_probe.hpp\"");
+        writer.line("#include \"tessera/ui/virtual/windowed_range.hpp\"");
     }
     for (const std::string& include : includes) {
         writer.line("#include \"" + include + ".hpp\"");

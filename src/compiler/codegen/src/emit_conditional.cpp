@@ -98,9 +98,20 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
             // decision 5); the position still advances by the live count when the list is skipped.
             const bool gated = open_dirty_gate(writer, plan.dirty, BindingKind::ListItem,
                                                child.ordinal, {}, "list:" + list_ordinal);
+            const ListTemplate* windowed = plan.list(child.ordinal);
+            const bool win = windowed != nullptr && list_is_windowed(*windowed);
+            if (win) {
+                // The sync hook re-applies the window later, so it needs where the list starts.
+                writer.line("list_" + list_ordinal + "_parent_ = &parent;");
+                writer.line("list_" + list_ordinal + "_insert_at_ = position;");
+            }
             writer.line("apply_list_" + list_ordinal + "(parent, position);");
             close_dirty_gate(writer, gated);
-            writer.line("position += list_" + list_ordinal + "_count_;");
+            writer.line("position += list_" + list_ordinal + "_count_" +
+                        (win ? " + (list_" + list_ordinal +
+                                   "_before_ != nullptr ? 1 : 0) + (list_" + list_ordinal +
+                                   "_after_ != nullptr ? 1 : 0);"
+                             : ";"));
             break;
         }
         case DynamicChildKind::Conditional: {

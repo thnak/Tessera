@@ -382,6 +382,10 @@ void NodeWalker::check_loop(const Node& node, const LocalNames& outer, int loop_
         context.report("TESSERA_IR_LOOP",
                        "a loop index must be a local name different from the item", node.source);
     }
+    if (!loop.windowing.empty() && loop.windowing != "auto" && loop.windowing != "on") {
+        context.report("TESSERA_IR_LOOP", "a loop's windowing is `auto` or `on` when present",
+                       node.source);
+    }
     // Section 5: a source is a list `Ref`, or a `listFilter`/`listSlice` whose list is
     // (recursively) an allowed source. A derived source's element type is its innermost list's, so
     // codegen resolves the same ref this rule does (`list_source_ref`).

@@ -8,6 +8,14 @@
 
 namespace tessera::ui::virtualization {
 
+// A list at or below this many items realizes every row: a window saves nothing there. The first
+// window of a list is also this large, so something is on screen to measure before any layout.
+inline constexpr std::size_t kWindowedListThreshold = 64;
+inline constexpr std::size_t kWindowedInitialRows = 16;
+// Realized on each side of the viewport; the same distance a VirtualList uses (static_assert in
+// windowed_range.cpp keeps them equal).
+inline constexpr float kWindowedOverscanPx = 200.0f;
+
 // What a windowed list sees of its scroller (ADR-087 amendment 1). All values are main-axis
 // pixels in the scroller's content space, read from the committed layout.
 struct WindowedViewport {
@@ -38,6 +46,17 @@ struct WindowedRange {
                before == other.before && after == other.after && valid == other.valid;
     }
 };
+
+struct WindowedSpacers {
+    float before = 0.0f;
+    float after = 0.0f;
+};
+
+// The two spacer extents for an already chosen range (the range a generated `apply_list` realizes,
+// which is not always the one `windowed_range` just computed). An empty or full range has no spacer
+// on the side it does not leave.
+[[nodiscard]] WindowedSpacers windowed_spacers(const ItemGeometry& geometry,
+                                               ItemGeometry::Range range) noexcept;
 
 // Pure: the same geometry and viewport give the same range. A window that lies wholly before the
 // list yields the empty range at 0, one wholly after it the empty range at `item_count`; one
