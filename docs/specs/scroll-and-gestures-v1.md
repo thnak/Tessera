@@ -40,7 +40,7 @@ struct ScrollState {
 
 - Content is laid out at its intrinsic size; the scroll container clips to the viewport.
 - Scroll offset is a transform, not a relayout; content marks paint/render dirty only.
-- `content_size` comes from layout; changes clamp/retain offset deterministically.
+- `content_size` comes from layout (for a `Scroll` element: the extent of its children); changes clamp/retain offset deterministically.
 - Sticky headers/anchors are resolved in the scroll/layout pass; see §6.
 - `Scroll` is the only built-in scrollable container; custom elements manage their own internal
   scroll only if declared (see [`custom-elements-v1.md`](custom-elements-v1.md)).
@@ -149,7 +149,8 @@ the state and operations on `Node`; `src/ui/scene/wheel_dispatch.cpp` owns the w
 
 Deferred: inertia/spring-back/overscroll physics and the stretch/bounce paint state, fling after a
 pan release, scrollbars, snap/sticky, virtualization, automatic style-to-scene scrollport insets
-(callers set them today), scroll-linked animation, and layout-produced content sizes. Nested
+(callers set them today), scroll-linked animation, and layout-produced content sizes for anything but the
+`Scroll` element (`apply_layout` sets its content size to the extent of its children; ADR-087). Nested
 chaining and the scroll style properties are implemented (section 4 and the bullets above).
 
 ## 3. Physics

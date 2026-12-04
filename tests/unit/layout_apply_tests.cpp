@@ -167,6 +167,37 @@ int main() {
         return 11;
     }
 
+    // Layout-produced scroll content: the extent of the children, in the scroller's content space;
+    // a virtual container keeps the size its owner set.
+    {
+        Node host(1);
+        Node& scroller = host.add_child(std::make_unique<Node>(2));
+        scroller.set_element_kind("Scroll");
+        scroller.set_scrollable_y(true);
+        scroller.add_child(std::make_unique<Node>(3));
+        scroller.add_child(std::make_unique<Node>(4));
+        Node& owned = host.add_child(std::make_unique<Node>(5));
+        owned.set_element_kind("VirtualList");
+        owned.set_scrollable_y(true);
+        owned.set_content_size(100.0f, 777.0f);
+        const LayoutResult tall{{LayoutBox{1, {0.0f, 0.0f, 400.0f, 300.0f}},
+                                 LayoutBox{2, {0.0f, 0.0f, 400.0f, 200.0f}},
+                                 LayoutBox{3, {0.0f, 0.0f, 400.0f, 500.0f}},
+                                 LayoutBox{4, {0.0f, 510.0f, 400.0f, 90.0f}},
+                                 LayoutBox{5, {0.0f, 200.0f, 400.0f, 100.0f}}}};
+        (void)tessera::ui::layout::apply_layout(tall, host);
+        if (!expect(near(scroller.content_height(), 600.0f),
+                    "a scroller's content is its children's extent") ||
+            !expect(near(owned.content_height(), 777.0f),
+                    "a virtual container keeps its owner's size")) {
+            return 12;
+        }
+        (void)scroller.set_scroll_offset(0.0f, 1000.0f);
+        if (!expect(near(scroller.scroll_y(), 400.0f), "the offset clamps to content - viewport")) {
+            return 13;
+        }
+    }
+
     std::cout << "layout_apply: ok\n";
     return 0;
 }

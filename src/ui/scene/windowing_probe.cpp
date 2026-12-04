@@ -34,8 +34,8 @@ bool stacks_as_column(const Node& parent, float& gap) {
         return true;
     }
     for (std::size_t i = 1; i < children.size(); ++i) {
-        const auto& previous = children[i - 1]->bounds();
-        const auto& current = children[i]->bounds();
+        const auto& previous = row_surface(*children[i - 1]).bounds();
+        const auto& current = row_surface(*children[i]).bounds();
         const float between = current.y - (previous.y + previous.height);
         if (i == 1) {
             if (between < -kStackTolerance) {
@@ -72,7 +72,7 @@ WindowingProbe probe_windowing(Node& list_parent) {
     // A child with no box at all (just attached, the layout has not reached it) has nothing to
     // measure: ask again after the layout instead of calling the list not-a-column.
     for (const auto& child : list_parent.live_children()) {
-        const auto& box = child->bounds();
+        const auto& box = row_surface(*child).bounds();
         if (!(box.width > 0.0f) && !(box.height > 0.0f)) {
             probe.fallback = WindowingFallback::NoViewport;
             probe.scroller = nullptr;
@@ -102,7 +102,7 @@ float content_top_in(Node& scroller, const Node& node) {
     if (!scroller.content_transform().try_inverse(inverse)) {
         return 0.0f;
     }
-    const rhi::Rect box = node.world_bounds();
+    const rhi::Rect box = row_surface(node).world_bounds();
     float x = 0.0f;
     float y = 0.0f;
     inverse.transform_point(box.x, box.y, x, y);
@@ -126,6 +126,18 @@ void count_windowing_fallback(WindowingFallback reason) noexcept {
     case WindowingFallback::None:
         break;
     }
+}
+
+const Node& row_surface(const Node& row) {
+    const Node* node = &row;
+    while (node->element_kind() == "Component" && node->live_children().size() == 1) {
+        const auto& box = node->bounds();
+        if (box.width > 0.0f || box.height > 0.0f) {
+            break;
+        }
+        node = node->live_children().front().get();
+    }
+    return *node;
 }
 
 bool subtree_holds_focus(const Node& node) {

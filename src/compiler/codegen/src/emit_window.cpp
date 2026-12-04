@@ -290,16 +290,34 @@ bool emit_window_sync(CppWriter& writer, const ir::Component& component, const D
                     "tessera_probe.scroll - tessera_origin : 0.0f;");
         writer.line(
             "const std::size_t tessera_anchor = tessera_geom.index_at_offset(tessera_view_start);");
+        writer.line("float tessera_anchor_before = tessera_geom.item_offset(tessera_anchor);");
+        writer.line("// The reference row is read from the committed layout (the first realized "
+                    "row that ends");
         writer.line(
-            "const float tessera_anchor_before = tessera_geom.item_offset(tessera_anchor);");
+            "// below the viewport top), not from the estimates: it is where the user is looking.");
+        writer.line("std::size_t tessera_anchor_row = tessera_anchor;");
+        writer.open("for (std::size_t tessera_k = 0; tessera_k < " + m("count_") +
+                    "; ++tessera_k)");
+        writer.line("const tessera::ui::Node& tessera_surface = tessera::ui::row_surface(*" +
+                    m("items_") + "[tessera_k].root);");
+        writer.line(
+            "const float tessera_top = tessera::ui::content_top_in(*tessera_probe.scroller, "
+            "tessera_surface) - tessera_origin;");
+        writer.open("if (tessera_surface.bounds().height > 0.0f && tessera_top + "
+                    "tessera_surface.bounds().height > tessera_view_start)");
+        writer.line("tessera_anchor_row = " + m("first_") + " + tessera_k;");
+        writer.line("tessera_anchor_before = tessera_top;");
+        writer.line("break;");
+        writer.close("");
+        writer.close("");
         writer.open("if (tessera_probe.gap != tessera_geom.gap())");
         writer.line("(void)tessera_geom.reseed(tessera_geom.estimate_main(), tessera_probe.gap);");
         writer.line(m("gap_") + " = tessera_probe.gap;");
         writer.close("");
         writer.open("for (std::size_t tessera_k = 0; tessera_k < " + m("count_") +
                     "; ++tessera_k)");
-        writer.line("const float tessera_h = " + m("items_") +
-                    "[tessera_k].root->bounds().height;");
+        writer.line("const float tessera_h = tessera::ui::row_surface(*" + m("items_") +
+                    "[tessera_k].root).bounds().height;");
         writer.open("if (!(tessera_h > 0.0f))");
         writer.line("continue;");
         writer.close("");
@@ -312,7 +330,7 @@ bool emit_window_sync(CppWriter& writer, const ir::Component& component, const D
         writer.line("(void)tessera_geom.refine_measure(" + m("first_") +
                     " + tessera_k, tessera_h);");
         writer.close("");
-        writer.line("const float tessera_shift = tessera_geom.item_offset(tessera_anchor) - "
+        writer.line("const float tessera_shift = tessera_geom.item_offset(tessera_anchor_row) - "
                     "tessera_anchor_before;");
         writer.open("if (tessera_view_start > 0.0f && tessera_shift != 0.0f)");
         writer.line(

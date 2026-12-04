@@ -92,6 +92,24 @@ bool pending_layout_is_not_a_verdict() {
                   "and judges the committed boxes once it ran");
 }
 
+bool component_rows_are_measured_through_their_child() {
+    Scene scene;
+    // Rows that are component instances: a host with no box around the one node that has it.
+    Node* feed = add(*scene.scroller, 30, 0, 800, 300, 400);
+    for (int i = 0; i < 4; ++i) {
+        Node* host = add(*feed, 40 + 2 * i, 0, 0, 0, 0);
+        host->set_element_kind("Component");
+        add(*host, 41 + 2 * i, 0, 50.0f * static_cast<float>(i), 300, 40);
+    }
+    const auto probe = tessera::ui::probe_windowing(*feed);
+    const Node& surface = tessera::ui::row_surface(*feed->children()[1]);
+    return expect(probe.fallback == WindowingFallback::None,
+                  "a column of component rows applies") &&
+           expect(near(probe.gap, 10.0f), "the gap is measured between the rows' own boxes") &&
+           expect(surface.id() == 43, "the surface of a component host is the node it renders") &&
+           expect(&tessera::ui::row_surface(*feed) == feed, "a plain node is its own surface");
+}
+
 bool no_scroller() {
     Node root{1};
     root.set_bounds({0, 0, 100, 100});
@@ -170,7 +188,8 @@ bool counters() {
 
 int main() {
     const bool ok = reads_viewport_and_origin() && the_scroller_can_be_the_parent() &&
-                    pending_layout_is_not_a_verdict() && no_scroller() &&
+                    pending_layout_is_not_a_verdict() &&
+                    component_rows_are_measured_through_their_child() && no_scroller() &&
                     detached_branch_is_not_placed_yet() && not_a_column() && no_viewport() &&
                     anchoring_shift() && counters();
     return ok ? 0 : 1;

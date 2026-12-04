@@ -520,13 +520,25 @@ namespace winfeed {
             const float tessera_origin = tessera::ui::content_top_in(*tessera_probe.scroller, *tessera_head) - (list_3_before_ != nullptr ? 0.0f : tessera_geom.item_offset(list_3_first_));
             const float tessera_view_start = tessera_probe.scroll > tessera_origin ? tessera_probe.scroll - tessera_origin : 0.0f;
             const std::size_t tessera_anchor = tessera_geom.index_at_offset(tessera_view_start);
-            const float tessera_anchor_before = tessera_geom.item_offset(tessera_anchor);
+            float tessera_anchor_before = tessera_geom.item_offset(tessera_anchor);
+            // The reference row is read from the committed layout (the first realized row that ends
+            // below the viewport top), not from the estimates: it is where the user is looking.
+            std::size_t tessera_anchor_row = tessera_anchor;
+            for (std::size_t tessera_k = 0; tessera_k < list_3_count_; ++tessera_k) {
+              const tessera::ui::Node& tessera_surface = tessera::ui::row_surface(*list_3_items_[tessera_k].root);
+              const float tessera_top = tessera::ui::content_top_in(*tessera_probe.scroller, tessera_surface) - tessera_origin;
+              if (tessera_surface.bounds().height > 0.0f && tessera_top + tessera_surface.bounds().height > tessera_view_start) {
+                tessera_anchor_row = list_3_first_ + tessera_k;
+                tessera_anchor_before = tessera_top;
+                break;
+              }
+            }
             if (tessera_probe.gap != tessera_geom.gap()) {
               (void)tessera_geom.reseed(tessera_geom.estimate_main(), tessera_probe.gap);
               list_3_gap_ = tessera_probe.gap;
             }
             for (std::size_t tessera_k = 0; tessera_k < list_3_count_; ++tessera_k) {
-              const float tessera_h = list_3_items_[tessera_k].root->bounds().height;
+              const float tessera_h = tessera::ui::row_surface(*list_3_items_[tessera_k].root).bounds().height;
               if (!(tessera_h > 0.0f)) {
                 continue;
               }
@@ -538,7 +550,7 @@ namespace winfeed {
               }
               (void)tessera_geom.refine_measure(list_3_first_ + tessera_k, tessera_h);
             }
-            const float tessera_shift = tessera_geom.item_offset(tessera_anchor) - tessera_anchor_before;
+            const float tessera_shift = tessera_geom.item_offset(tessera_anchor_row) - tessera_anchor_before;
             if (tessera_view_start > 0.0f && tessera_shift != 0.0f) {
               // A row above the viewport measured differently: keep the anchor row in place.
               (void)tessera::ui::shift_scroll_y(*tessera_probe.scroller, tessera_shift);

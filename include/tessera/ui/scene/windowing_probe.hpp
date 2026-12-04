@@ -49,6 +49,11 @@ void count_windowing_fallback(WindowingFallback reason) noexcept;
 // event, Paint|Render damage, clamped to the scrollable range). True when the offset changed.
 bool shift_scroll_y(Node& scroller, float delta);
 
+// The node whose box is a row's box. A component instance is a host node with no box of its own
+// (zero size at the origin of its parent's content space) around the one node the component
+// renders, so a row that is a component is measured and placed through that child.
+[[nodiscard]] const Node& row_surface(const Node& row);
+
 // True when `node` or a live descendant holds keyboard focus (`PseudoState::Focus`). A windowed
 // list asks it of a row that is about to leave the window, so the focused row stays realized.
 [[nodiscard]] bool subtree_holds_focus(const Node& node);

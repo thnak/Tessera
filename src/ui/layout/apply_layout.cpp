@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <string_view>
 #include <vector>
 
 namespace tessera::ui::layout {
@@ -111,6 +112,27 @@ private:
     std::size_t matched_ = 0;
 };
 
+// Layout-produced scroll content size (scroll-and-gestures-v1 section 2): a scroll container's
+// content is the extent of its children's boxes, in its own content space. Only the `Scroll`
+// element gets it: a VirtualList/VirtualGrid owns its content size (its total extent, which its
+// rows do not fill), and a node whose caller declared a size (the harness fixtures) keeps it.
+void produce_scroll_content(Node& node) {
+    if (!node.scrollable_x() && !node.scrollable_y()) {
+        return;
+    }
+    if (node.element_kind() != "Scroll") {
+        return;
+    }
+    float width = 0.0f;
+    float height = 0.0f;
+    for (const auto& child : node.live_children()) {
+        const rhi::Rect& box = child->bounds();
+        width = std::max(width, box.x + box.width);
+        height = std::max(height, box.y + box.height);
+    }
+    node.set_content_size(width, height);
+}
+
 void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
                 LayoutApplyResult& result, std::vector<const Node*>* resized,
                 bool ancestor_resized) {
@@ -140,6 +162,7 @@ void apply_node(Node& node, BoxIndex& boxes, float parent_x, float parent_y,
         apply_node(*child, boxes, box->bounds.x, box->bounds.y, result, resized,
                    ancestor_resized || size_changed);
     }
+    produce_scroll_content(node);
 }
 
 } // namespace
@@ -236,6 +259,7 @@ void apply_changes_node(Node& node, ChangeWalk& walk, std::size_t index, float p
         }
         child_index += walk.result.subtree_boxes[child_index];
     }
+    produce_scroll_content(node);
 }
 
 } // namespace

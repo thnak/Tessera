@@ -3581,6 +3581,7 @@ enum include/tessera/ui/scene/windowing_probe.hpp tessera::ui::WindowingFallback
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::content_top_in
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::count_windowing_fallback
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::probe_windowing
+function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::row_surface
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::set_row_position
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::shift_scroll_y
 function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::subtree_holds_focus
