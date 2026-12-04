@@ -258,6 +258,50 @@ void YGNodeSetChildren(
   }
 }
 
+void YGNodeSpliceChildren(
+    const YGNodeRef ownerRef,
+    const YGNodeRef* droppedRefs,
+    const size_t droppedCount,
+    const YGNodeRef* addedRefs,
+    const size_t addedCount,
+    const YGNodeRef* childrenRefs,
+    const size_t count) {
+  auto owner = resolveRef(ownerRef);
+  uint32_t contentsDropped = 0;
+  for (size_t i = 0; i < droppedCount; ++i) {
+    auto* child = resolveRef(droppedRefs[i]);
+    if (child->style().display() == Display::Contents) {
+      ++contentsDropped;
+    }
+    if (child->getOwner() == owner) {
+      child->setLayout({}); // layout is no longer valid
+      child->setOwner(nullptr);
+    }
+  }
+  uint32_t contentsAdded = 0;
+  for (size_t i = 0; i < addedCount; ++i) {
+    auto* child = resolveRef(addedRefs[i]);
+    yoga::assertFatalWithNode(
+        owner,
+        child->getOwner() == nullptr,
+        "Child already has a owner, it must be removed first.");
+    yoga::assertFatalWithNode(
+        owner,
+        !owner->hasMeasureFunc(),
+        "Cannot add child: Nodes with measure functions cannot have children.");
+    if (child->style().display() == Display::Contents) {
+      ++contentsAdded;
+    }
+    child->setOwner(owner);
+  }
+  owner->spliceChildren(
+      reinterpret_cast<yoga::Node* const*>(childrenRefs),
+      count,
+      contentsDropped,
+      contentsAdded);
+  owner->markDirtyAndPropagate();
+}
+
 YGNodeRef YGNodeGetChild(const YGNodeRef nodeRef, const size_t index) {
   const auto node = resolveRef(nodeRef);
 

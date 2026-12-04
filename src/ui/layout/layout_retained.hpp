@@ -133,6 +133,12 @@ struct RetainedNode {
     // The retained parent (null for the root), kept by `reconcile_children`: a node never changes
     // parent in place (that restarts the pass), so it is stable for the node's life.
     RetainedNode* parent = nullptr;
+    // Position in the parent's `desired` list, written by `reconcile_children` when it runs. A
+    // child is in `desired` exactly when `desired[desired_slot] == child`, an integer test that
+    // replaces a scan of the whole list (a stale value is harmless: the pointer compare decides).
+    std::uint32_t desired_slot = UINT32_MAX;
+    // The bulk reconcile that last saw this node among its parent's current children.
+    std::uint64_t bulk_mark = 0;
     // This node's child list gained or lost a child since the last box walk, and the same for this
     // node or anything below it. Set by `reconcile_children` on the node and every ancestor, so the
     // box walk reaches each parent whose box range has to be spliced; cleared by the walk.
@@ -222,6 +228,13 @@ struct RetainedTreeState {
     text::TextMeasureCache* cache = nullptr;
     // Scratch reused across the pass so a steady frame allocates nothing.
     std::uint64_t pass = 0;
+    // Reused by `reconcile_children`: the children that leave, the nodes that join, and the Yoga
+    // child list handed over in one step when a container changed in many places.
+    std::vector<RetainedNode*> dropped_scratch;
+    std::vector<YGNodeRef> yoga_dropped;
+    std::vector<YGNodeRef> yoga_added;
+    std::vector<YGNodeRef> yoga_children;
+    std::uint64_t bulk_epoch = 0;
     bool primed = false;
     // The pass cannot be completed incrementally: two input nodes shared an id, or a node moved to
     // a different parent. The caller discards the tree and runs one from-scratch pass rather than
@@ -231,6 +244,8 @@ struct RetainedTreeState {
     std::size_t rebuilds = 0;
     // Subtrees a pass skipped because their signature matched the retained one.
     std::size_t skipped_subtrees = 0;
+    // Containers whose child list was replaced in one step (`reconcile_in_bulk`).
+    std::size_t bulk_reconciles = 0;
     // False on a pass whose viewport changed: every style is re-applied then, so nothing is
     // skipped.
     bool may_skip = false;
@@ -273,6 +288,8 @@ public:
     [[nodiscard]] std::size_t style_template_hits() const;
     [[nodiscard]] std::size_t rebuilds() const;
     [[nodiscard]] std::size_t skipped_subtrees() const;
+    // How many container child lists were replaced in one step rather than child by child.
+    [[nodiscard]] std::size_t bulk_reconciles() const;
 
 private:
     std::unique_ptr<RetainedTreeState> state_;
@@ -310,5 +327,10 @@ YGSize retained_measure_text(YGNodeConstRef node, float width, YGMeasureMode wid
                              float height, YGMeasureMode height_mode);
 YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode,
                              float height, YGMeasureMode height_mode);
+
+// layout_retained_reconcile.cpp: frees a subtree's Yoga nodes and retained nodes, and makes one
+// container's Yoga child list match this pass's `desired` list.
+void destroy_subtree(RetainedTreeState& state, RetainedNode* retained);
+void reconcile_children(RetainedTreeState& state, RetainedNode& retained);
 
 } // namespace tessera::ui::layout::detail

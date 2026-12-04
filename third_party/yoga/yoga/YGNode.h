@@ -148,6 +148,23 @@ YG_EXPORT void
 YGNodeSetChildren(YGNodeRef owner, const YGNodeRef* children, size_t count);
 
 /**
+ * Tessera patch. Replaces the child list with `children` in one step, for a container whose list
+ * changed in many places (one insert or remove is O(children), so n of them are O(n^2)).
+ * `dropped` are current children that leave (their layout is reset and they lose their owner, like
+ * YGNodeRemoveChild) and `added` are ownerless nodes that join (like YGNodeInsertChild); every
+ * other entry of `children` is a current child that stays and keeps its layout and cache. The
+ * caller guarantees the three lists agree. Marks the owner dirty once.
+ */
+YG_EXPORT void YGNodeSpliceChildren(
+    YGNodeRef owner,
+    const YGNodeRef* dropped,
+    size_t droppedCount,
+    const YGNodeRef* added,
+    size_t addedCount,
+    const YGNodeRef* children,
+    size_t count);
+
+/**
  * Get the child node at a given index.
  */
 YG_EXPORT YGNodeRef YGNodeGetChild(YGNodeRef node, size_t index);

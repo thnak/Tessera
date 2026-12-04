@@ -20,6 +20,7 @@ add_library(tessera_layout STATIC
     layout_font_size.cpp
     layout_measure.cpp
     layout_retained.cpp
+    layout_retained_reconcile.cpp
     layout_retained_measure.cpp
     layout_retained_collect.cpp
     layout_retained_style.cpp
@@ -94,6 +95,15 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
     target_link_libraries(layout_retained_tests PRIVATE tessera_layout)
     add_test(NAME layout_retained COMMAND layout_retained_tests)
+
+    # The bulk child-list rebuild of the retained tree (layout_retained_reconcile.cpp), against the
+    # from-scratch layout.
+    add_executable(layout_retained_bulk_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_bulk_tests.cpp)
+    target_include_directories(layout_retained_bulk_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/ui/layout)
+    target_link_libraries(layout_retained_bulk_tests PRIVATE tessera_layout)
+    add_test(NAME layout_retained_bulk COMMAND layout_retained_bulk_tests)
 
     # Siblings sharing a computed style copy one application's result; the retained boxes must still
     # equal the from-scratch ones across viewport changes (docs/design/performance-findings.md 3.4e).

@@ -532,3 +532,20 @@ within 3% of each other. What is left is spread thin: `lower_bound_in` 2.8% on i
 of every node in the dormancy walk, `layout::computed_property` on a layout pass, `filter_value` and
 `backdrop_filter_value` for nodes that do set one. The typed value table of ADR-085 is the structural fix for
 those; no further point fix was made because none is above 1% on its own.
+
+## Retained layout: child lists rebuilt in one step (2026-12-04)
+
+Measured on a list that is not windowed (`windowing="off"`, `samples/guibench --rows 30000`, 480,391 nodes,
+process pinned to one core). A `perf record --call-graph dwarf` of the filter scenario put 23% of the UI thread
+in the retained layout's `sync_node`: 14% was its own time, and the hot instructions were an unrolled
+`std::find` over `vector<RetainedNode*>` (`reconcile_children` searching `desired` for every existing
+child), and 5.7% was `memmove` from `children.erase/insert` and Yoga's `removeChild/insertChild`, one
+O(children) edit per changed child. A pass that hides or shows thousands of rows is therefore quadratic.
+
+`reconcile_children` (now `layout_retained_reconcile.cpp`) tests membership through a per-node
+`desired_slot` and, when eight or more children leave, join or move, replaces the whole list with the new
+Yoga patch `YGNodeSpliceChildren` (layout and cache of the children that stay are kept). Below eight changes
+the per-child edits stay. `UI-thread engine_cpu_median_ms`, same binary otherwise: **filter 1089 to 925 ms
+(-15%), sort 1469 to 646 ms (-56%)**. `layout_retained_bulk_tests` checks every shape of change against the
+from-scratch layout and counts the bulk path. Windowed lists (the default for eligible `.map`) never had
+this many children, so their numbers do not move.

@@ -42,37 +42,6 @@ using detail::ParentFill;
 using detail::root_auto_margin_offset;
 using detail::with_element_font_size;
 
-// Drops `retained`'s subtree from the id map. The Yoga nodes are already gone, so this only
-// releases the `RetainedNode`s; the children are erased before the parent because the parent owns
-// the vector the walk is reading.
-void forget_subtree(RetainedTreeState& state, RetainedNode* retained) {
-    for (RetainedNode* child : retained->children) {
-        forget_subtree(state, child);
-    }
-    state.nodes.erase(retained->id);
-}
-
-// True when this pass already reached `retained` or something below it: another parent took the
-// node, so the old parent's child list is stale and destroying its subtree would free a node the
-// pass still holds (two moves in one frame can even invert an ancestry the retained tree
-// remembers).
-bool adopted_this_pass(const RetainedTreeState& state, const RetainedNode* retained) {
-    if (retained->visited == state.pass) {
-        return true;
-    }
-    for (const RetainedNode* child : retained->children) {
-        if (adopted_this_pass(state, child)) {
-            return true;
-        }
-    }
-    return false;
-}
-
-void destroy_subtree(RetainedTreeState& state, RetainedNode* retained) {
-    YGNodeFreeRecursive(retained->node);
-    forget_subtree(state, retained);
-}
-
 // Discards the whole tree. Every node is either attached to an owner or is the root of a detached
 // fragment (a pass that restarted mid-sync can leave one), so the ownerless nodes are collected
 // first and each fragment is then freed exactly once. Collecting before freeing matters: freeing a
@@ -92,67 +61,6 @@ void reset(RetainedTreeState& state) {
     state.root = nullptr;
     state.primed = false;
     ++state.structure_epoch;
-}
-
-// Makes the Yoga child list match `retained.desired`, which is in layout order. Insert and remove
-// rather than `YGNodeSetChildren`, because only those maintain Yoga's `contentsChildrenCount_` -
-// the counter that decides whether `display: contents` children have to be skipped - and a
-// stale-low count would make Yoga lay out a `display: contents` node as a real box.
-void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
-    YGNodeRef node = retained.node;
-    // A steady frame keeps every child in place. Checking that first is one pass; the removal scan
-    // below searches `desired` for every existing child, which is quadratic in a container with
-    // thousands of children (a 2.3k-row list spent ~4 percent of the incremental frame there).
-    if (retained.children == retained.desired) {
-        return;
-    }
-    // Inserting and removing children is spliced into the box list; reordering the ones that stay
-    // is not, and bumps the epoch below.
-    bool reordered = false;
-    for (std::size_t i = retained.children.size(); i-- > 0;) {
-        RetainedNode* child = retained.children[i];
-        if (std::find(retained.desired.begin(), retained.desired.end(), child) !=
-            retained.desired.end()) {
-            continue;
-        }
-        if (adopted_this_pass(state, child)) {
-            // Moved out from under this parent: discard the pass and run one from scratch (the same
-            // answer `reconcile_children` gives a node that arrives from another parent below).
-            state.restart = true;
-            return;
-        }
-        YGNodeRemoveChild(node, child->node);
-        retained.children.erase(retained.children.begin() + static_cast<std::ptrdiff_t>(i));
-        destroy_subtree(state, child);
-    }
-    for (std::size_t i = 0; i < retained.desired.size(); ++i) {
-        RetainedNode* want = retained.desired[i];
-        if (i < retained.children.size() && retained.children[i] == want) {
-            continue;
-        }
-        const auto found = std::find(retained.children.begin() + static_cast<std::ptrdiff_t>(i),
-                                     retained.children.end(), want);
-        if (found != retained.children.end()) {
-            reordered = true;
-            YGNodeRemoveChild(node, want->node);
-            retained.children.erase(found);
-        } else if (YGNodeGetOwner(want->node) != nullptr) {
-            // The node moved to a different parent. Reconciling that in place would need a second
-            // pass over the whole tree, so the pass is discarded and one from-scratch pass runs.
-            state.restart = true;
-            return;
-        }
-        YGNodeInsertChild(node, want->node, i);
-        retained.children.insert(retained.children.begin() + static_cast<std::ptrdiff_t>(i), want);
-        want->parent = &retained;
-    }
-    if (reordered) {
-        ++state.structure_epoch;
-    }
-    retained.shape_changed = true;
-    for (RetainedNode* up = &retained; up != nullptr; up = up->parent) {
-        up->shape_below = true;
-    }
 }
 
 // Switches how `retained` is measured. Yoga forbids a measure function on a node with children and
@@ -479,6 +387,10 @@ std::size_t RetainedTree::style_template_hits() const {
 
 std::size_t RetainedTree::rebuilds() const {
     return state_ != nullptr ? state_->rebuilds : 0;
+}
+
+std::size_t RetainedTree::bulk_reconciles() const {
+    return state_ != nullptr ? state_->bulk_reconciles : 0;
 }
 
 std::size_t RetainedTree::skipped_subtrees() const {

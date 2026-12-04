@@ -278,6 +278,18 @@ class YG_EXPORT Node : public ::YGNode {
     children_ = children;
   }
 
+  // Tessera patch (YGNodeSpliceChildren): replaces the child list with `count` nodes, reusing the
+  // vector's capacity, and corrects the display:contents count by the nodes that left and joined
+  // (the caller counted them, so the surviving children are never read).
+  void spliceChildren(
+      Node* const* children,
+      size_t count,
+      uint32_t contentsDropped,
+      uint32_t contentsAdded) {
+    children_.assign(children, children + count);
+    contentsChildrenCount_ = contentsChildrenCount_ - contentsDropped + contentsAdded;
+  }
+
   // TODO: rvalue override for setChildren
 
   void setConfig(Config* config);
