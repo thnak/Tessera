@@ -549,3 +549,13 @@ the per-child edits stay. `UI-thread engine_cpu_median_ms`, same binary otherwis
 (-15%), sort 1469 to 646 ms (-56%)**. `layout_retained_bulk_tests` checks every shape of change against the
 from-scratch layout and counts the bulk path. Windowed lists (the default for eligible `.map`) never had
 this many children, so their numbers do not move.
+
+## guibench as the spec asks: rows are not virtualized (2026-12-04)
+
+gui-bench's `app` scenario requires real, non-virtualized rows, so the orders table and the Messages feed are
+`windowing="off"` in `samples/guibench` (they were windowed by default, 520 nodes whatever `--rows`).
+`--rows 3000` (48,391 nodes), pinned to one core, Linux GCC, UI-thread CPU median of 15, ms:
+idle 1.2, menu 2.5, compare 3.6, segment 3.8, live tick 2.2, hover 2.1, struct3 6.5, scroll 16.9,
+**filter 61, sort 45, search 99, page-messages 37**. At 144 Hz a frame is 6.9 ms, so the last four and the
+scroll are over it; the windowed figures quoted before (filter 3 ms) belong to the spec's `list` scenario, not
+to this one. Node count against the spec: IDIOMS.md.

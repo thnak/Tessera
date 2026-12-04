@@ -10,7 +10,7 @@ export function MessagesPage() {
   const svc = useService<DashboardService>();
   const messages = useObservable(svc.messages);
   return (
-    <View className="feed">
+    <View className="feed" windowing="off">
       {messages.map((m) => (
         <MessageCard
           key={m.id}

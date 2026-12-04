@@ -88,7 +88,21 @@ and the 3000-item content pass of the generated `App` update.
   checked in.
 - **Idle behavior** (zero presents for a static scene) was not measured; `--frames N` forces N frames.
 - **Rows.** Every filter, search or sort republishes the whole `orders` list; the rows are real nodes, not
-  virtualized, as the spec asks.
+  virtualized, as the spec asks. The engine windows an eligible `.map` by default (ADR-087), which would keep
+  about 520 nodes whatever `--rows` is, so the orders table and the Messages feed say `windowing="off"`.
+  The `list` scenario of the spec, the virtual list, is where windowing belongs and is not part of this app.
+
+## Node count against the spec's element count
+
+The spec counts 228 chrome elements and 11 per order row (the row, five cells, the avatar, the name, the
+pill, the track and its fill): 558, 3,528, 11,228 and 33,228 at 30, 300, 1,000 and 3,000 rows.
+`--bench` prints `bench-kinds`, and the realized tree here is 871, 5,191, 16,391 and 48,391 nodes (1.46x
+at 3,000). Per row: the same 10 `View`s the spec has as elements plus the name, **plus four `Text` nodes (order
+number, initials, status, amount) and one component host**. In the spec's apps the text of a cell, avatar or
+pill is that element's own content; in Tessera text is a `Text` node, and a component instance is a node. Eight
+more nodes are hidden by class (the menu, the spinner, the placeholder). The gap is the framework's model, not
+an extra row or cell, and is reported with the results instead of being removed by flattening the cells (the
+library's idiom is `Text` inside `View`).
 
 ## Phase 2
 

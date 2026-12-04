@@ -40,7 +40,7 @@ cmake --build --preset vs2026-release --target guibench
 Linux: `cmake --preset release -DTESSERA_SOURCE_DIR=...` and `./build/release/guibench`; `--capture` runs
 headless on Mesa lavapipe.
 
-`--bench N [--bench-only NAME]` (window mode) applies N input-equivalent calls per scenario (menu, compare, struct3,
+`--bench N [--bench-only NAME]` (window mode; the orders and messages lists are not windowed, as the spec asks, see [IDIOMS.md](IDIOMS.md)) applies N input-equivalent calls per scenario (menu, compare, struct3,
 filter, sort, search, segment, page-messages, live-tick, hover, scroll, idle) and prints the median wall time
 and UI-thread CPU time until the first presented frame; `--bench-only` runs one scenario for a profiler. On a many-core Linux box run it through
 [`bench-isolated.sh`](bench-isolated.sh): the UI-thread CPU time is 2 to 3 times lower, and no longer

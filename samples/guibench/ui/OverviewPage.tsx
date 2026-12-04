@@ -118,7 +118,7 @@ export function OverviewPage() {
           </View>
         </View>
       </View>
-      <View className="card table" role="table" aria-label="Orders">
+      <View className="card table" role="table" aria-label="Orders" windowing="off">
         <View className="thead">
           <Text className="th th-order">ORDER</Text>
           <Text className="th th-customer">CUSTOMER</Text>

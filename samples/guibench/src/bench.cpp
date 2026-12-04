@@ -14,7 +14,10 @@
 #include <ctime>
 #include <functional>
 #include <iostream>
+#include <map>
 #include <memory>
+#include <string>
+#include <string_view>
 #include <vector>
 
 #if defined(__linux__)
@@ -61,6 +64,23 @@ std::size_t count_nodes(const tessera::ui::Node& node) {
         total += count_nodes(*child);
     }
     return total;
+}
+
+// Nodes per element kind, and how many sit under a subtree the page keeps in the tree but hides by
+// class (the menu, the spinner, the search placeholder): the reference's element count has neither
+// the hidden nodes nor ours, so the gap to its numbers is read off this line.
+void count_kinds(const tessera::ui::Node& node, bool hidden,
+                 std::map<std::string, std::size_t>& kinds, std::size_t& hidden_nodes) {
+    const std::string_view classes = node.class_name();
+    const bool here = hidden || classes.find("hidden") != std::string_view::npos ||
+                      classes.find("menu-shut") != std::string_view::npos;
+    ++kinds[std::string(node.element_kind().name())];
+    if (here) {
+        ++hidden_nodes;
+    }
+    for (const auto& child : node.children()) {
+        count_kinds(*child, here, kinds, hidden_nodes);
+    }
 }
 
 } // namespace
@@ -143,6 +163,16 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
                   << " resident_mib=" << static_cast<double>(kib) / 1024.0 << " heap_in_use_mib="
                   << (heap ? static_cast<double>(heap->in_use) / (1024.0 * 1024.0) : 0.0)
                   << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0) << std::endl;
+    }
+    {
+        std::map<std::string, std::size_t> kinds;
+        std::size_t hidden_nodes = 0;
+        count_kinds(root, false, kinds, hidden_nodes);
+        std::cout << "bench-kinds rows=" << service.rows() << " hidden=" << hidden_nodes;
+        for (const auto& [name, total] : kinds) {
+            std::cout << " " << name << "=" << total;
+        }
+        std::cout << std::endl;
     }
     for (const Scenario& scenario : scenarios) {
         if (!only.empty() && only != scenario.name) {
