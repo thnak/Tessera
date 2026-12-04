@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/ui/scene/node_fwd.hpp"
+
+#include <cstdint>
+
+namespace tessera::ui {
+
+// Why a list that could be windowed realizes every row instead (ADR-087 amendment 1). Windowing
+// never fails: each of these is a silent run-time fallback, counted in `perf::Counter`.
+enum class WindowingFallback : std::uint8_t {
+    None,       // windowing applies
+    NotColumn,  // the parent's children do not stack as a gap-separated column
+    NoScroller, // no scrolling ancestor, so there is no viewport to window against
+    SmallList,  // at or below `ui.windowedListThreshold` (decided by the caller, which has the
+                // count)
+    NoViewport, // the scroller has no visible extent yet
+};
+
+// What a windowed list reads from the committed layout: the nearest vertical scroller above (or at)
+// the list's parent and where the parent's first child sits in that scroller's content space.
+struct WindowingProbe {
+    WindowingFallback fallback = WindowingFallback::None;
+    Node* scroller = nullptr;
+    float scroll = 0.0f;   // the scroller's vertical offset
+    float viewport = 0.0f; // its scrollport height
+    float origin = 0.0f;   // content-space top of the parent's first child
+    float gap = 0.0f;      // measured gap between consecutive children (0 with fewer than two)
+};
+
+// Reads the probe from committed boxes. The column test is geometric, not stylistic: every child
+// starts where the previous one ends plus one constant gap, which rules out rows, wrapping,
+// reversed order and justify-content spreading without reading a computed style (the scene has
+// none).
+[[nodiscard]] WindowingProbe probe_windowing(Node& list_parent);
+
+// Counts one fallback in `perf::Counter` (None is ignored).
+void count_windowing_fallback(WindowingFallback reason) noexcept;
+
+// Moves the scroller's vertical offset by `delta` as an anchoring correction: state-only (no Scroll
+// event, Paint|Render damage, clamped to the scrollable range). True when the offset changed.
+bool shift_scroll_y(Node& scroller, float delta);
+
+} // namespace tessera::ui

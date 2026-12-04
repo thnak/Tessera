@@ -29,6 +29,9 @@ namespace tessera::ui::perf {
 //   PaintPass             one `paint_scene` call
 //   PaintNodes            nodes that painted their own visuals (not replayed from a cache)
 //   PaintCulledNodes      nodes the paint pass skipped for lying outside the cull rect
+//   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
+//                         are not a column, there is no scroller, it is short, or the scroller has
+//                         no extent yet
 enum class Counter : std::uint8_t {
     StyleTreeRebuild,
     StyleNodesResolved,
@@ -44,17 +47,34 @@ enum class Counter : std::uint8_t {
     PaintPass,
     PaintNodes,
     PaintCulledNodes,
+    WindowFallbackNotColumn,
+    WindowFallbackNoScroller,
+    WindowFallbackSmall,
+    WindowFallbackNoViewport,
     Count,
 };
 
 inline constexpr std::size_t kCounterCount = static_cast<std::size_t>(Counter::Count);
 
 inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
-    "style_tree_rebuild", "style_nodes_resolved",   "whole_walk_sync",
-    "scoped_sync",        "layout_input_force_all", "layout_input_nodes",
-    "a11y_build",         "a11y_modal_visits",      "paint_cache_invalidate",
-    "paint_cache_narrow", "restyle_layout_round",   "paint_pass",
-    "paint_nodes",        "paint_culled_nodes",
+    "style_tree_rebuild",
+    "style_nodes_resolved",
+    "whole_walk_sync",
+    "scoped_sync",
+    "layout_input_force_all",
+    "layout_input_nodes",
+    "a11y_build",
+    "a11y_modal_visits",
+    "paint_cache_invalidate",
+    "paint_cache_narrow",
+    "restyle_layout_round",
+    "paint_pass",
+    "paint_nodes",
+    "paint_culled_nodes",
+    "window_fallback_not_column",
+    "window_fallback_no_scroller",
+    "window_fallback_small",
+    "window_fallback_no_viewport",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

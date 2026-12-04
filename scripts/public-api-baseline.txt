@@ -3574,6 +3574,13 @@ class include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateScheduler
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateFlushStats
 struct include/tessera/ui/scene/update_scheduler.hpp tessera::ui::UpdateTicket
 
+header include/tessera/ui/scene/windowing_probe.hpp
+struct include/tessera/ui/scene/windowing_probe.hpp tessera::ui::WindowingProbe
+enum include/tessera/ui/scene/windowing_probe.hpp tessera::ui::WindowingFallback
+function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::count_windowing_fallback
+function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::probe_windowing
+function include/tessera/ui/scene/windowing_probe.hpp tessera::ui::shift_scroll_y
+
 header include/tessera/ui/scene/z_order.hpp
 function include/tessera/ui/scene/z_order.hpp tessera::ui::for_each_by_z
 
@@ -4327,6 +4334,11 @@ class include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::FocusStep
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::ScrollAlignment
 enum include/tessera/ui/virtual/virtual_range.hpp tessera::ui::virtualization::VirtualRangeError
+
+header include/tessera/ui/virtual/windowed_range.hpp
+struct include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::WindowedRange
+struct include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::WindowedViewport
+function include/tessera/ui/virtual/windowed_range.hpp tessera::ui::virtualization::windowed_range
 
 component packages/tessera-ui/AreaChart.tsx AreaChart
 prop packages/tessera-ui/AreaChart.tsx AreaChart.id

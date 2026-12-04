@@ -4228,3 +4228,10 @@ add_executable(paint_layer_promotion_tests
     paint_layer_promotion_tests.cpp)
 target_link_libraries(paint_layer_promotion_tests PRIVATE tessera_paint tessera_style)
 add_test(NAME paint_layer_promotion COMMAND paint_layer_promotion_tests)
+
+add_executable(windowing_probe_tests
+    windowing_probe_tests.cpp)
+
+target_link_libraries(windowing_probe_tests PRIVATE tessera_scene)
+
+add_test(NAME windowing_probe COMMAND windowing_probe_tests)
