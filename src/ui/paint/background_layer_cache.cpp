@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/paint/background_layer_cache.hpp"
-
 #include "tessera/ui/perf_counters.hpp"
 
 #include <string_view>

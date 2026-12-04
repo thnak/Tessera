@@ -60,8 +60,7 @@ PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
     return physical_end ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
-FlexTextCentering flex_text_centering(ElementKind element_kind,
-                                      const style::ComputedStyle& style) {
+FlexTextCentering flex_text_centering(ElementKind element_kind, const style::ComputedStyle& style) {
     FlexTextCentering result;
     if (element_kind != ElementKind::Text ||
         !(is(style, "display", "flex") || is(style, "display", "inline-flex"))) {

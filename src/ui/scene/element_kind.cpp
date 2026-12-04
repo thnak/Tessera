@@ -19,23 +19,9 @@ namespace tessera::ui {
 namespace {
 
 constexpr std::array<std::string_view, kBuiltinElementKinds> kBuiltinNames = {
-    "View",
-    "Text",
-    "Button",
-    "TextInput",
-    "TextArea",
-    "Image",
-    "Path",
-    "Scroll",
-    "Spacer",
-    "VirtualList",
-    "VirtualGrid",
-    "ErrorBoundary",
-    "Suspense",
-    "CustomElement",
-    "Component",
-    "Slot",
-    "VirtualItem",
+    "View",     "Text",          "Button",    "TextInput",   "TextArea",    "Image",
+    "Path",     "Scroll",        "Spacer",    "VirtualList", "VirtualGrid", "ErrorBoundary",
+    "Suspense", "CustomElement", "Component", "Slot",        "VirtualItem",
 };
 
 // The id of a builtin name, or 0. Candidates are narrowed by length then compared, so the common
@@ -101,7 +87,7 @@ std::string_view ElementKind::name() const noexcept {
     const std::size_t slot = static_cast<std::size_t>(id_) - kBuiltinElementKinds - 1;
     DynamicTable& dynamic = table();
     return slot < dynamic.count.load(std::memory_order_acquire) ? dynamic.names[slot]
-                                                               : std::string_view{};
+                                                                : std::string_view{};
 }
 
 } // namespace tessera::ui

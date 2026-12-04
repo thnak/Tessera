@@ -29,7 +29,8 @@ namespace tessera::ui::perf {
 //   PaintPass             one `paint_scene` call
 //   PaintNodes            nodes that painted their own visuals (not replayed from a cache)
 //   PaintCulledNodes      nodes the paint pass skipped for lying outside the cull rect
-//   BgLayerHit/Miss/Evict the background-image parse cache: a style identity found, parsed again, or
+//   BgLayerHit/Miss/Evict the background-image parse cache: a style identity found, parsed again,
+//   or
 //                         pushed out for room (ADR-087 follow-up: is the 64-entry bound thrashing)
 //   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
 //                         are not a column, there is no scroller, it is short, or the scroller has

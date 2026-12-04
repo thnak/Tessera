@@ -64,8 +64,8 @@ WindowingProbe probe_windowing(Node& list_parent) {
         // A component host with no parent is a branch a conditional detached (it keeps the boxes of
         // its last placement); the scene root is never a component host.
         const auto& box = top->bounds();
-        const bool placed =
-            (box.width > 0.0f || box.height > 0.0f) && top->element_kind() != ElementKind::Component;
+        const bool placed = (box.width > 0.0f || box.height > 0.0f) &&
+                            top->element_kind() != ElementKind::Component;
         probe.fallback = placed ? WindowingFallback::NoScroller : WindowingFallback::NoViewport;
         return probe;
     }

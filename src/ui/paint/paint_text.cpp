@@ -314,7 +314,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     const FlexTextCentering flex = flex_text_centering(node.element_kind(), style);
     PaintTextAlign text_align = data->text_align.value_or(computed_text_align(style));
     text_align = flex.horizontal ? PaintTextAlign::Center : text_align;
-    if (((node.element_kind() == ElementKind::TextInput || node.element_kind() == ElementKind::Button) && !wrap) ||
+    if (((node.element_kind() == ElementKind::TextInput ||
+          node.element_kind() == ElementKind::Button) &&
+         !wrap) ||
         flex.vertical) {
         // A single-line field and a button's caption centre their line in the content box, as a
         // browser does (the caption is the node's own text, so no flex item exists for

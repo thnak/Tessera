@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// ElementKind (include/tessera/ui/scene/element_kind.hpp): the engine's names have stable constants,
-// every other name is interned once, the empty name is "no kind", an over-long name is cut, the
-// table is bounded, and concurrent interning agrees on one id per name. No GPU.
+// ElementKind (include/tessera/ui/scene/element_kind.hpp): the engine's names have stable
+// constants, every other name is interned once, the empty name is "no kind", an over-long name is
+// cut, the table is bounded, and concurrent interning agrees on one id per name. No GPU.
 
 #include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/node.hpp"

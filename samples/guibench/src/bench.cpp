@@ -151,8 +151,8 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::vector<double> ms;
         std::vector<double> cpu;
         std::vector<double> settled_cpu; // the same iteration including the settle frames
-        // The action alone (the app's own service work, e.g. guibench's O(N) publish_orders) and the
-        // rest of the iteration (the engine: update, style, layout, paint): the 3,000 vs 30,000
+        // The action alone (the app's own service work, e.g. guibench's O(N) publish_orders) and
+        // the rest of the iteration (the engine: update, style, layout, paint): the 3,000 vs 30,000
         // comparison is about the engine, so the two are reported apart.
         std::vector<double> act_cpu;
         std::vector<double> engine_cpu;

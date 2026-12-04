@@ -117,7 +117,8 @@ bool many_nodes_few_values_do_not_evict() {
     bool ok = true;
     BackgroundLayerCacheConfig config; // the default 64-entry bound
     BackgroundLayerCache cache(config);
-    const std::string values[4] = {kGradient, kOtherGradient, "linear-gradient(0deg, #111111, #222222)",
+    const std::string values[4] = {kGradient, kOtherGradient,
+                                   "linear-gradient(0deg, #111111, #222222)",
                                    "linear-gradient(45deg, #333333, #444444)"};
     for (int node = 0; node < 3000; ++node) {
         (void)cache.get(values[static_cast<std::size_t>(node) % 4]);

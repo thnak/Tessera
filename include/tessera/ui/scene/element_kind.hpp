@@ -2,9 +2,9 @@
 //
 // The kind of a scene node ("View", "Text", "Button", ...): a 16-bit id, not a string. The set is
 // open (the compiler emits the schema's element names, a custom element or a harness fixture adds
-// its own), so an enum cannot be closed; instead the names the engine itself reads have constants and
-// every other name is interned on first use into a bounded process-wide table. Comparing two kinds
-// is an integer compare, and the node stores two bytes instead of a 16-byte string_view.
+// its own), so an enum cannot be closed; instead the names the engine itself reads have constants
+// and every other name is interned on first use into a bounded process-wide table. Comparing two
+// kinds is an integer compare, and the node stores two bytes instead of a 16-byte string_view.
 
 #pragma once
 
