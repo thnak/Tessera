@@ -106,7 +106,7 @@ Node* ClickSynthesizer::common_ancestor(Node* a, Node* b) {
 
 bool ClickSynthesizer::keyboard_activatable(const Node& node) {
     const std::string_view role = node.role();
-    return node.element_kind() == "Button" || role == "button" || role == "switch" ||
+    return node.element_kind() == ElementKind::Button || role == "button" || role == "switch" ||
            role == "checkbox" || role == "radio" || role == "link" || role == "tab";
 }
 
@@ -114,7 +114,7 @@ bool ClickSynthesizer::keyboard_activatable(const Node& node) {
 // link takes Enter only; a tab takes both (manual activation, issue #240).
 bool ClickSynthesizer::enter_activates(const Node& node) {
     const std::string_view role = node.role();
-    return node.element_kind() == "Button" || role == "button" || role == "switch" ||
+    return node.element_kind() == ElementKind::Button || role == "button" || role == "switch" ||
            role == "link" || role == "tab";
 }
 

@@ -55,12 +55,8 @@ std::string_view bounded_view(std::string_view text, std::size_t max_bytes) {
 
 } // namespace
 
-Dirty NodeMetadata::set_element_kind(std::string_view kind) {
-    const std::string_view next = bounded_view(kind, kMaxMetadataBytes);
-    if (next == element_kind_) {
-        return Dirty::Clean;
-    }
-    element_kind_ = next;
+Dirty NodeMetadata::set_element_kind(ElementKind kind) {
+    element_kind_ = kind;
     return Dirty::Clean;
 }
 
@@ -392,6 +388,11 @@ Dirty NodeMetadata::clear_paint_data() {
 // the domain `NodeMetadata` reported into the node's dirty marks.
 
 void NodeMetadataApi::set_element_kind(std::string_view kind) {
+    Node& self = node();
+    self.metadata_.set_element_kind(ElementKind::named(kind));
+}
+
+void NodeMetadataApi::set_element_kind(ElementKind kind) {
     Node& self = node();
     self.metadata_.set_element_kind(kind);
 }

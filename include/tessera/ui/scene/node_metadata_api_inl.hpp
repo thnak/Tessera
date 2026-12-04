@@ -14,7 +14,7 @@ inline const Node& NodeMetadataApi::node() const noexcept {
     return static_cast<const Node&>(*this);
 }
 
-inline std::string_view NodeMetadataApi::element_kind() const {
+inline ElementKind NodeMetadataApi::element_kind() const {
     return node().metadata_.element_kind();
 }
 inline std::string_view NodeMetadataApi::element_id() const {

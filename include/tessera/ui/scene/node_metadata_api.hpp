@@ -26,7 +26,8 @@ class Node;
 class NodeMetadataApi {
 public:
     void set_element_kind(std::string_view kind);
-    [[nodiscard]] std::string_view element_kind() const;
+    void set_element_kind(ElementKind kind);
+    [[nodiscard]] ElementKind element_kind() const;
     // `id` and `className` are selector inputs: setting or clearing them marks Dirty::Style.
     void set_element_id(std::string_view id);
     void clear_element_id();

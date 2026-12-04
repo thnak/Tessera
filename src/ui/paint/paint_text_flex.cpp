@@ -60,10 +60,10 @@ PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
     return physical_end ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
-FlexTextCentering flex_text_centering(std::string_view element_kind,
+FlexTextCentering flex_text_centering(ElementKind element_kind,
                                       const style::ComputedStyle& style) {
     FlexTextCentering result;
-    if (element_kind != "Text" ||
+    if (element_kind != ElementKind::Text ||
         !(is(style, "display", "flex") || is(style, "display", "inline-flex"))) {
         return result;
     }
@@ -76,7 +76,7 @@ FlexTextCentering flex_text_centering(std::string_view element_kind,
     return result;
 }
 
-bool text_wraps(std::string_view element_kind, const PaintData& data, text::WhiteSpace white_space,
+bool text_wraps(ElementKind element_kind, const PaintData& data, text::WhiteSpace white_space,
                 const paint::PaintTextMetricsSource& metrics, const text::TextStyle& style,
                 float content_height) {
     if (!paint_wraps(element_kind, data) || !text::white_space_wraps(white_space)) {

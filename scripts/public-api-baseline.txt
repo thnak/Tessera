@@ -3351,6 +3351,10 @@ header include/tessera/ui/scene/dirty_pass.hpp
 class include/tessera/ui/scene/dirty_pass.hpp tessera::ui::DirtyPass
 struct include/tessera/ui/scene/dirty_pass.hpp tessera::ui::DirtyNode
 
+header include/tessera/ui/scene/element_kind.hpp
+class include/tessera/ui/scene/element_kind.hpp tessera::ui::ElementKind
+constant include/tessera/ui/scene/element_kind.hpp tessera::ui::kBuiltinElementKinds
+
 header include/tessera/ui/scene/event.hpp
 struct include/tessera/ui/scene/event.hpp tessera::ui::Event
 

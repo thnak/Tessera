@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/dirty.hpp"
+#include "tessera/ui/scene/element_kind.hpp"
 #include "tessera/ui/scene/event_type.hpp"
 
 #include <array>
@@ -103,12 +104,15 @@ public:
     NodeMetadata(const NodeMetadata&) = delete;
     NodeMetadata& operator=(const NodeMetadata&) = delete;
 
-    [[nodiscard]] std::string_view element_kind() const {
+    [[nodiscard]] ElementKind element_kind() const {
         return element_kind_;
     }
     // A node's kind is read by paint and by the text-selection gate but is not itself a selector
     // input (`element_tag` is), so setting it invalidates nothing.
-    Dirty set_element_kind(std::string_view kind);
+    Dirty set_element_kind(ElementKind kind);
+    Dirty set_element_kind(std::string_view kind) {
+        return set_element_kind(ElementKind::named(kind));
+    }
 
     [[nodiscard]] std::string_view element_id() const {
         return element_id_;
@@ -243,7 +247,7 @@ private:
     };
 
     // Borrowed views: the caller keeps the storage alive (codegen passes literals). No allocations.
-    std::string_view element_kind_;
+    ElementKind element_kind_;
     std::string_view element_id_;
     std::string_view class_name_;
     std::string_view role_;

@@ -120,7 +120,7 @@ void produce_scroll_content(Node& node) {
     if (!node.scrollable_x() && !node.scrollable_y()) {
         return;
     }
-    if (node.element_kind() != "Scroll") {
+    if (node.element_kind() != ElementKind::Scroll) {
         return;
     }
     float width = 0.0f;

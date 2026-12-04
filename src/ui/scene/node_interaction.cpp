@@ -60,7 +60,7 @@ bool NodeInteractionApi::text_selection_allowed() const {
     const Node& self = node();
     // A text field stays selectable even inside a `user-select: none` subtree, as in CSS: `none`
     // suppresses the document's selection gesture, it does not disable an editable control.
-    if (self.element_kind() == "TextInput" || self.element_kind() == "TextArea") {
+    if (self.element_kind() == ElementKind::TextInput || self.element_kind() == ElementKind::TextArea) {
         return true;
     }
     return self.input_.user_select() != UserSelect::None;

@@ -63,7 +63,7 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
     const FlexTextCentering flex = flex_text_centering(node.element_kind(), style);
     PaintTextAlign align = data->text_align.value_or(computed_text_align(style));
     align = flex.horizontal ? PaintTextAlign::Center : align;
-    if (((node.element_kind() == "TextInput" || node.element_kind() == "Button") && !wrap) ||
+    if (((node.element_kind() == ElementKind::TextInput || node.element_kind() == ElementKind::Button) && !wrap) ||
         flex.vertical) {
         text::TextConstraints one_line;
         one_line.wrap = wrap;

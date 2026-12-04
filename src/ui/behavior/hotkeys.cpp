@@ -287,8 +287,8 @@ bool Hotkeys::text_input_focused() const {
     if (focused == nullptr) {
         return false;
     }
-    const std::string_view kind = focused->element_kind();
-    return kind == "TextInput" || kind == "TextArea";
+    const ElementKind kind = focused->element_kind();
+    return kind == ElementKind::TextInput || kind == ElementKind::TextArea;
 }
 
 } // namespace tessera::ui::behavior

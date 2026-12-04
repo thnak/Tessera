@@ -205,7 +205,8 @@ private:
 
     // --- Members: small role types, laid out for the cache (god-type audit section 3.1) ---------
     //
-    // `sizeof(Node)` is 320, five 64-byte lines, and heap nodes start on a line (`operator new`).
+    // `sizeof(Node)` is 312, just under five 64-byte lines, and heap nodes start on a line
+    // (`operator new`); lines 1.. are untouched by the walks, so the missing 8 bytes cost nothing.
     // Each role keeps its own data and rules in a small type (the `node_*.hpp` headers); `Node`
     // owns the tree, the dirty summaries and the frame policy that decides which dirty domain a
     // role's change raises. The types are placed by what a whole-scene pass reads at every node -
@@ -245,8 +246,10 @@ private:
 // the scroll floats and the 8-byte scalar tail lands exactly on `NodeMetadata`'s alignment. That
 // removed all 8 bytes of padding, so the budget goes back down with no behavior change. The four
 // role bases are empty and add nothing.
+// 320 -> 312: the element kind is a 2-byte `ElementKind` id, not a 16-byte `string_view`, so the
+// metadata record is 8 bytes smaller (the budget stays 320: it is a ceiling, not the size).
 // **What is pinned, and why it is derived.** The claim is "no padding, and nothing grew". Both are
-// about the object, not about a number: `Node` is 320 bytes in the configuration that ships, and
+// about the object, not about a number: `Node` is 312 bytes in the configuration that ships, and
 // one member is a `std::vector` whose size is a stdlib decision rather than ours - MSVC's Debug
 // `std::vector` carries an extra allocator pointer when `_ITERATOR_DEBUG_LEVEL != 0`, so it is 32
 // bytes instead of 24 and `Node` is 328 (issue #896, measured by bracketing `static_assert`s: the
@@ -259,7 +262,7 @@ private:
 // Kept for the callers that quote the shipping budget; the assert below does not use it directly
 // because it must also be true in a Debug configuration whose `std::vector` is wider.
 inline constexpr std::size_t kNodeSizeBudget = 320;
-inline constexpr std::size_t kNodeSizeWithoutChildren = 296;
+inline constexpr std::size_t kNodeSizeWithoutChildren = 288;
 inline constexpr std::size_t kNodeSizeExpected =
     kNodeSizeWithoutChildren + sizeof(std::vector<std::unique_ptr<Node>>);
 

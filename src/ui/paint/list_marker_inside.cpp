@@ -17,7 +17,7 @@ constexpr const char* kListRole = "list";
 
 bool is_text(const Node& node) {
     const auto& data = node.paint_data();
-    return data && data->kind == PaintKind::Text && node.element_kind() == "Text";
+    return data && data->kind == PaintKind::Text && node.element_kind() == ElementKind::Text;
 }
 
 const Node* first_text_below(const Node& node) {

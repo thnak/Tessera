@@ -65,7 +65,7 @@ WindowingProbe probe_windowing(Node& list_parent) {
         // its last placement); the scene root is never a component host.
         const auto& box = top->bounds();
         const bool placed =
-            (box.width > 0.0f || box.height > 0.0f) && top->element_kind() != "Component";
+            (box.width > 0.0f || box.height > 0.0f) && top->element_kind() != ElementKind::Component;
         probe.fallback = placed ? WindowingFallback::NoScroller : WindowingFallback::NoViewport;
         return probe;
     }
@@ -130,7 +130,7 @@ void count_windowing_fallback(WindowingFallback reason) noexcept {
 
 const Node& row_surface(const Node& row) {
     const Node* node = &row;
-    while (node->element_kind() == "Component" && node->live_children().size() == 1) {
+    while (node->element_kind() == ElementKind::Component && node->live_children().size() == 1) {
         const auto& box = node->bounds();
         if (box.width > 0.0f || box.height > 0.0f) {
             break;

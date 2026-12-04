@@ -118,7 +118,7 @@ pointer chase as much as by lines. The layout is kept because it removes the mis
 is pinned, not because this benchmark's wall time proves it; a larger or colder tree is where it
 should pay, and is not measured here.
 
-**What is on the first line.** `sizeof(Node)` is 320 (five lines) with no padding. Offsets 0..63:
+**What is on the first line.** `sizeof(Node)` is 312 (320 until the element kind became a 2-byte `ElementKind` id) with no padding. Offsets 0..63:
 the vptr, `parent_`, `children_`, `bounds_`, the flag word, both dirty summaries, `scroll_bits_`,
 `user_select_`, `cursor_` and `focus_group_`: 8 + 8 + 24 + 16 + 2 + 1 + 1 + 1 + 1 + 1 + 1 = 64. The
 36-byte transform and the z-index do not fit, so two flag bits (`kHasTransform`, `kHasZIndex`) stand
@@ -137,7 +137,7 @@ which costs speed and never correctness. The default aligned `operator new` does
 
 **How it is pinned.** `NodeLayoutCheck` in `node.cpp` asserts, on the 64-bit lanes, that each hot
 field ends inside the first 64 bytes and that the first on-demand field starts exactly at 64. The
-exact `sizeof(Node) == 320` assert in `node.hpp` is unchanged. A new member on line 0 by mistake, or
+exact `sizeof(Node)` assert in `node.hpp` is unchanged in kind (now 312). A new member on line 0 by mistake, or
 a reorder that pushes a hot field across the boundary, is a build failure. `scene_hit_test_prune`
 pins the flag semantics (`has_z_index`, `has_transform` follow every write, including back to the
 default).

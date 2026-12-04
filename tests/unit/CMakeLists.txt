@@ -853,6 +853,13 @@ target_link_libraries(cache_line_tests PRIVATE tessera_input tessera_runtime tes
 
 add_test(NAME cache_line COMMAND cache_line_tests)
 
+add_executable(element_kind_tests
+    element_kind_tests.cpp)
+
+target_link_libraries(element_kind_tests PRIVATE tessera_scene Threads::Threads)
+
+add_test(NAME element_kind COMMAND element_kind_tests)
+
 add_executable(node_metadata_tests
     node_metadata_tests.cpp)
 

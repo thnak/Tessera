@@ -14,11 +14,11 @@ int main() {
 
     bool ok = true;
     PaintData data;
-    ok &= paint_wraps("Text", data);
-    ok &= !paint_wraps("TextInput", data);
-    ok &= !paint_wraps("Button", data);
+    ok &= paint_wraps(tessera::ui::ElementKind::named("Text"), data);
+    ok &= !paint_wraps(tessera::ui::ElementKind::named("TextInput"), data);
+    ok &= !paint_wraps(tessera::ui::ElementKind::named("Button"), data);
     data.wrap = PaintWrap::Wrap;
-    ok &= paint_wraps("TextInput", data);
+    ok &= paint_wraps(tessera::ui::ElementKind::named("TextInput"), data);
     if (!ok) {
         std::cerr << "paint_wrap_policy: unexpected wrap decision\n";
     }

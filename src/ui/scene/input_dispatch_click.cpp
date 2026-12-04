@@ -46,7 +46,7 @@ Node* find_by_element_id(Node& node, std::string_view id) {
 // meaning. A text field just takes focus, as in a browser.
 bool activates_on_click(const Node& control) {
     const std::string_view role = control.role();
-    return control.element_kind() == "Button" || role == "button" || role == "checkbox" ||
+    return control.element_kind() == ElementKind::Button || role == "button" || role == "checkbox" ||
            role == "radio" || role == "switch" || role == "link";
 }
 

@@ -5,6 +5,7 @@ add_library(tessera_scene STATIC
     structure_journal.cpp
     node_geometry.cpp
     node_interaction.cpp
+    element_kind.cpp
     node_metadata.cpp
     node_scroll.cpp
     overlay_binding.cpp

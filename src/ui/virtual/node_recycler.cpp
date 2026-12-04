@@ -77,7 +77,7 @@ void clear_node_item_state(Node& node) noexcept {
         (void)node.remove_child(*node.children().back());
     }
     node.clear_paint_data();
-    node.set_element_kind(std::string_view{});
+    node.set_element_kind(ElementKind{});
     node.clear_element_id();
     node.clear_class_name();
     node.clear_part();

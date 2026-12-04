@@ -44,7 +44,7 @@ void test_element_kind() {
     node.set_element_kind("View");
     check_eq(node.element_kind(), "View", "element kind is read back");
     node.set_element_kind(long_text(ui::Node::kMaxMetadataBytes + 4));
-    check(node.element_kind().size() == ui::Node::kMaxMetadataBytes,
+    check(node.element_kind().name().size() == ui::Node::kMaxMetadataBytes,
           "element kind is truncated to the byte cap");
     check(node.dirty() == ui::Dirty::Clean, "element kind does not invalidate style or layout");
 }

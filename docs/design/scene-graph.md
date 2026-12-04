@@ -100,7 +100,7 @@ The dispatcher is UI-thread-only. No locking, no async delivery, and no event po
 ## 5. Element metadata
 
 `Node` stores additive, allocation-free element metadata for codegen and future selector/accessibility
-use: `set_element_kind`/`element_kind` (borrowed view, byte cap `kMaxMetadataBytes = 256`),
+use: `set_element_kind`/`element_kind` (an `ElementKind`: a 2-byte id, the engine's names are constants and any other name is interned once into a bounded table; name cut at 256 bytes),
 `set_element_id`/`clear_element_id` and `set_class_name`/`clear_class_name` (borrowed views; setting
 or clearing marks `Dirty::Style` and is a no-op when unchanged), `set_automation_id`/`automation_id`
 (`std::uint64_t`, 0 means unset), `set_role`/`clear_role`, and `set_aria(name, value)`/
@@ -168,6 +168,7 @@ ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)).
   routing to the focused node, pointer-down focus, and focus cleanup on router reset.
 - `tests/unit/scene_dirty_tests.cpp`: dirty-domain marking, ancestor aggregation, clear/recompute,
   setter invalidation, add-child propagation.
+- `tests/unit/element_kind_tests.cpp`: constants, interning, the cut, the bound and a threaded intern.
 - `tests/unit/node_metadata_tests.cpp`: element kind/id/className/role/aria/automationId get/set/
   clear, Dirty::Style no-op semantics, borrowed-view byte caps and the aria pair cap.
 - `tests/unit/codegen_runtime_tests.cpp`: builds the generated sample component and asserts the
