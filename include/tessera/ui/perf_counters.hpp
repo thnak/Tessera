@@ -29,6 +29,8 @@ namespace tessera::ui::perf {
 //   PaintPass             one `paint_scene` call
 //   PaintNodes            nodes that painted their own visuals (not replayed from a cache)
 //   PaintCulledNodes      nodes the paint pass skipped for lying outside the cull rect
+//   BgLayerHit/Miss/Evict the background-image parse cache: a style identity found, parsed again, or
+//                         pushed out for room (ADR-087 follow-up: is the 64-entry bound thrashing)
 //   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
 //                         are not a column, there is no scroller, it is short, or the scroller has
 //                         no extent yet
@@ -47,6 +49,9 @@ enum class Counter : std::uint8_t {
     PaintPass,
     PaintNodes,
     PaintCulledNodes,
+    BgLayerHit,
+    BgLayerMiss,
+    BgLayerEvict,
     WindowFallbackNotColumn,
     WindowFallbackNoScroller,
     WindowFallbackSmall,
@@ -71,6 +76,9 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "paint_pass",
     "paint_nodes",
     "paint_culled_nodes",
+    "bg_layer_hit",
+    "bg_layer_miss",
+    "bg_layer_evict",
     "window_fallback_not_column",
     "window_fallback_no_scroller",
     "window_fallback_small",

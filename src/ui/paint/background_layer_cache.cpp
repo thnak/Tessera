@@ -2,6 +2,8 @@
 
 #include "tessera/ui/paint/background_layer_cache.hpp"
 
+#include "tessera/ui/perf_counters.hpp"
+
 #include <cstdint>
 #include <string_view>
 #include <utility>
@@ -34,6 +36,7 @@ const BackgroundLayerCache::Value& BackgroundLayerCache::get(const style::Comput
         const auto found = entries_.find(reinterpret_cast<std::uintptr_t>(owner.get()));
         if (found != entries_.end()) {
             ++counters_.hits;
+            perf::bump(perf::Counter::BgLayerHit);
             // Splice only moves the existing list node; a hit allocates nothing.
             lru_.splice(lru_.begin(), lru_, found->second.lru);
             return found->second.value;
@@ -41,6 +44,7 @@ const BackgroundLayerCache::Value& BackgroundLayerCache::get(const style::Comput
     }
 
     ++counters_.misses;
+    perf::bump(perf::Counter::BgLayerMiss);
     Value value;
     value.parsed = style::parse_background_layers(text);
     if (!cacheable) {
@@ -84,6 +88,7 @@ void BackgroundLayerCache::evict_one() {
         bytes_ -= found->second.bytes;
         entries_.erase(found);
         ++counters_.evictions;
+        perf::bump(perf::Counter::BgLayerEvict);
     }
     lru_.pop_back();
 }
