@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/text/font_metrics.hpp"
 #include "tessera/ui/text/text_layout.hpp"
@@ -26,6 +27,7 @@ std::string trim(std::string_view value) {
 }
 
 bool parse_number(std::string_view text, float& value) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     const std::string token = trim(text);
     if (token.empty()) {
         return false;
@@ -86,6 +88,7 @@ TextTransform parse_text_transform(std::string_view value) {
 }
 
 float parse_length(std::string_view value, float relative_to) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     const std::string token = lower(trim(value));
     if (token.empty() || token == "normal") {
         return 0.0f;

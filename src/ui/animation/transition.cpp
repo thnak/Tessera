@@ -2,6 +2,7 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/transition.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -51,6 +52,7 @@ bool tokenize_spec(std::string_view text, std::vector<std::string>& tokens) {
 }
 
 bool parse_time(std::string_view text, float& seconds) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Time);
     std::string value = lower(text);
     float scale = 1.0f;
     if (value.size() > 2 && value.substr(value.size() - 2) == "ms") {

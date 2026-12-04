@@ -2,6 +2,7 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/filter_value.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -39,6 +40,7 @@ constexpr std::string_view kTooMany =
 // A CSS number with an optional `px` suffix. A bare number is accepted (the engine's V1 length
 // rule); NaN, inf and any other unit are not lengths.
 bool parse_length(std::string_view text, float& value) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     text = trim(text);
     if (!text.empty() && text.front() == '+') {
         text.remove_prefix(1);

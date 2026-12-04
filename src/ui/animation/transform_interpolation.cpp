@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "transform_interpolation.hpp"
 
 #include <algorithm>
@@ -38,6 +39,7 @@ bool same_text(std::string_view a, std::string_view b) {
 }
 
 bool parse_number(std::string_view text, double& value, std::string_view& unit) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     text = tessera::detail::trim(text);
     char token[48];
     if (text.empty() || text.size() >= sizeof(token)) {

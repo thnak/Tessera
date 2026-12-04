@@ -4,6 +4,7 @@
 #include "color_names.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -267,6 +268,9 @@ int channel_byte(float value) {
 } // namespace
 
 ColorParseResult parse_color(std::string_view text, const ColorContext& context, int depth) {
+    if (depth == 0) {
+        tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Color);
+    }
     ColorParseResult result;
     // A colour function nested past the budget is an invalid colour, not a stack overflow
     // (security review finding S11). Checked before any work so a hostile value costs nothing.

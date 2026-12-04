@@ -1874,6 +1874,15 @@ target_link_libraries(color_tests PRIVATE tessera_style)
 
 add_test(NAME color COMMAND color_tests)
 
+add_executable(parse_counters_tests
+    parse_counters_tests.cpp)
+
+target_link_libraries(parse_counters_tests PRIVATE tessera_style)
+
+target_compile_features(parse_counters_tests PRIVATE cxx_std_23)
+
+add_test(NAME parse_counters COMMAND parse_counters_tests)
+
 # `light-dark()` and `color-mix()` (issues #620, #621): the two colour functions that take other
 # colours as arguments, plus the computed-value-time substitution that resolves them inside a larger
 # value and the `color-scheme` property they read.

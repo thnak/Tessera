@@ -24,7 +24,8 @@
       "generator": "Ninja",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
-        "TESSERA_ENABLE_TRACING": "ON"
+        "TESSERA_ENABLE_TRACING": "ON",
+        "TESSERA_PARSE_COUNTERS": "ON"
       }
     },
     {
@@ -42,7 +43,8 @@
       "displayName": "CI Release",
       "cacheVariables": {
         "TESSERA_BUILD_TESTS": "ON",
-        "TESSERA_ENABLE_TRACING": "ON"
+        "TESSERA_ENABLE_TRACING": "ON",
+        "TESSERA_PARSE_COUNTERS": "ON"
       }
     },
     {
@@ -52,7 +54,8 @@
       "generator": "Visual Studio 18 2026",
       "architecture": "x64",
       "cacheVariables": {
-        "TESSERA_ENABLE_TRACING": "ON"
+        "TESSERA_ENABLE_TRACING": "ON",
+        "TESSERA_PARSE_COUNTERS": "ON"
       }
     },
     {
@@ -62,7 +65,8 @@
       "generator": "Visual Studio 17 2022",
       "architecture": "x64",
       "cacheVariables": {
-        "TESSERA_ENABLE_TRACING": "ON"
+        "TESSERA_ENABLE_TRACING": "ON",
+        "TESSERA_PARSE_COUNTERS": "ON"
       }
     },
     {

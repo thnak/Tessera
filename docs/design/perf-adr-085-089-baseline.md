@@ -1,0 +1,201 @@
+# Baseline for ADR-085 to ADR-089 (Linux, GCC, perf)
+
+Measured 2026-12-04 on `main` at `cd484562`, to decide whether
+[ADR-085](../../decisions/ADR-085-typed-style-values.md),
+[ADR-086](../../decisions/ADR-086-symbols-not-strings.md),
+[ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md),
+[ADR-088](../../decisions/ADR-088-build-time-style-resolution.md) and
+[ADR-089](../../decisions/ADR-089-structure-journal.md) can start, and to give their measurement
+gates a Linux baseline (the numbers in the ADRs are MSVC on Windows). This is the slice 0 baseline;
+repeat it after each slice with the same commands.
+
+## Setup
+
+- Box: thnak-remote, 28 cores, 61 GB, Ubuntu, GCC 15.2, Mesa lavapipe (llvmpipe, LLVM 21.1.8).
+- Build: `cmake --preset release` (warnings as errors) in `~/Tessera-adr`, then in
+  `samples/guibench`: `cmake --preset release -DTESSERA_SOURCE_DIR=$HOME/Tessera-adr` and
+  `cmake --build --preset release --target guibench`.
+- `guibench --bench` needs a window. Run it on a headless Weston:
+
+  ```bash
+  export VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json XDG_RUNTIME_DIR=/tmp/xdg-adr
+  mkdir -p $XDG_RUNTIME_DIR && chmod 700 $XDG_RUNTIME_DIR
+  weston --backend=headless --socket=wl-adr --idle-time=0 &
+  export WAYLAND_DISPLAY=wl-adr
+  ./build/release/guibench --rows 3000 --bench 7 --bench-only filter
+  ```
+
+- The ICD file is `lvp_icd.json`; the `.x86_64` name in CLAUDE.md does not exist on this box.
+  Without `WAYLAND_DISPLAY` the bench prints `skipped (no window backend ...)` and exits 0, so check
+  that a `bench <name> rows=...` line appears.
+- `sudo -n perf` works but drops the environment, so a profile run as `sudo perf record -- guibench`
+  is a profile of a skipped run. Attach instead, after the bench starts, so start-up (building 3,000
+  rows) is excluded:
+
+  ```bash
+  ./build/release/guibench --rows 3000 --bench 50 --bench-only filter > /tmp/gb.log 2>&1 & PID=$!
+  until grep -q bench-begin /tmp/gb.log; do sleep 0.2; done
+  sudo -n perf record -q -F 1999 -p $PID -o /tmp/adr-filter.data
+  sudo -n perf report -i /tmp/adr-filter.data --comm guibench --percentage relative \
+      --no-children --sort symbol --stdio
+  ```
+
+  `--comm guibench` keeps the UI thread and drops the lavapipe rasterizer threads (about 2m20s of
+  CPU per 25 s of wall). The release build has no frame pointers, so this is a flat profile like the
+  WPR one in ADR-089: it says where time sits, not which caller owns it.
+
+## Probe table (3,000 rows, median of 7)
+
+| Probe | wall ms | UI-thread CPU ms | Whole-tree path taken |
+|---|---|---|---|
+| menu | 38.5 | 20.6 | no (scoped sync, 11 layout nodes) |
+| compare | 37.5 | 19.8 | no (110 layout nodes) |
+| segment | 46.6 | 24.3 | no |
+| filter | 258 | 247 | yes, `layout_input_force_all=1`, 42,919 nodes restyled |
+| sort | 207 | 194 | yes, 48,002 nodes |
+| search | 343 | 331 | yes, mostly (rebuild 0.57 per iteration) |
+| page-messages | 389 | 356 | yes, 39,226 nodes |
+| live-tick, hover, scroll, idle | 25.5 | 4.6 to 5.2 | no (wall is the 25 ms frame pacing floor under lavapipe) |
+
+A 300-iteration menu run gives median 30.0 ms wall and 21.1 ms CPU, so the 7-iteration figure is
+slightly pessimistic for the cheap probes.
+
+## What differs from the ADRs
+
+- ADR-089 says menu and compare cost 83 to 88 ms because one structure epoch forces whole walks.
+  Here they cost about 38 ms and take no whole walk: `whole_walk_sync=0`, `style_tree_rebuild=0`,
+  `layout_input_force_all=0`. The sample toggles always-present nodes, so these two probes do not
+  exercise the journal. The probes that do are filter, sort, search and the page switches, and
+  those replace tens of thousands of nodes, which is the case ADR-089 says stays high and
+  ADR-087 targets.
+- The gate numbers (at most 8 ms) were set against the Windows figures. The owner has to say which
+  platform is the reference (open question at the end of ADR-089).
+- `scripts/check_hot_path_strings.py` (ADR-086 slice 0) does not exist yet.
+
+## UI-thread profile, share of the `guibench` thread
+
+### menu (21 ms of UI CPU): not string-bound
+
+| Self | Symbol |
+|---|---|
+| 14.59% | `std::__introsort_loop` |
+| 8.35% | `paint::` |
+| 8.26% | `a11y::` |
+| 5.14% | `layout::LayoutReadModel::publish` |
+| 4.70% | `__memmove_avx_unaligned_erms_rtm` |
+| 2.71% | `style::parse_background_layers` |
+| 2.16% | `a11y::` |
+| 1.91% | `style::SceneStyleTree::find_slot` |
+| 1.27% | `_int_malloc` |
+| 1.08% | `style::` |
+| 1.03% | `style::StyleDefaults::id` |
+| 1.03% | `entry_SYSRETQ_unsafe_stack` |
+
+The first four rows are 36% of the thread and none is a string cost. `LayoutReadModel` sorts and
+publishes boxes (ADR-089 slice 6, "layout read model in tree order"), `last_modal` is an a11y
+walk (48,377 modal visits per rebuild, see `a11y_modal_visits`), `paint_node_body` is paint. The
+string entries of ADR-085 sum to about 5% here.
+
+### filter (213 ms)
+
+| Self | Symbol |
+|---|---|
+| 5.07% | `Node::remove_child` |
+| 4.23% | `frame::DiffingStyleProvider::resolve` |
+| 4.08% | `animation::StyleBridge::sync_node` |
+| 3.32% | `__memcmp_avx2_movbe_rtm` |
+| 3.25% | `style::` |
+| 3.18% | `style::` |
+| 3.13% | `paint::` |
+| 2.46% | `tessera::app::` |
+| 2.39% | `_int_malloc` |
+| 2.27% | `style::SceneStyleTree::find_slot` |
+| 2.03% | `style::StyleDefaults::id` |
+| 1.90% | `cfree@GLIBC_2.2.5` |
+| 1.89% | `layout::detail::` |
+| 1.84% | `style::SelectorIndex::match` |
+| 1.77% | `_int_free_merge_chunk` |
+
+### sort (203 ms)
+
+| Self | Symbol |
+|---|---|
+| 8.96% | `Node::remove_child` |
+| 3.89% | `frame::DiffingStyleProvider::resolve` |
+| 3.80% | `__memcmp_avx2_movbe_rtm` |
+| 3.59% | `animation::StyleBridge::sync_node` |
+| 3.35% | `tessera::app::` |
+| 3.14% | `style::` |
+| 2.89% | `style::` |
+| 2.44% | `style::MatchedStyleMemo::find` |
+| 2.40% | `style::SelectorIndex::match` |
+| 2.34% | `paint::` |
+| 2.18% | `__memmove_avx_unaligned_erms_rtm` |
+| 2.06% | `style::SceneStyleTree::find_slot` |
+| 2.05% | `style::SceneStyleTree::fill_view` |
+| 1.97% | `style::` |
+| 1.84% | `layout::detail::` |
+
+### String-shaped entries, summed
+
+Same entries as the ADR-085 table, matched by name in the flat profile (percent of the UI thread).
+`memcmp` is only partly a style cost, so the sums are upper bounds.
+
+| Entry | menu | filter | sort |
+|---|---|---|---|
+| `StyleDefaults::id` and `find` | 1.3 | 2.7 | 2.4 |
+| `ComputedStyle::find` and `find_normalized` | 1.5 | 2.6 | 2.2 |
+| `lower_bound_in` | 1.1 | 3.2 | 2.9 |
+| `memcmp` | 1.0 | 3.8 | 4.5 |
+| `MatchedStyleMemo::find` | 0 | 1.6 | 2.4 |
+| trim, isspace, lower | 0.2 | 1.0 | 1.2 |
+| string-keyed `_Hash_bytes` | 0.0 | 0.9 | 1.0 |
+| **Sum** | **5.1** | **15.8** | **16.6** |
+| `SelectorIndex::match`, `matches_compound`, `matched_rules` | 0 | 4.0 | 5.5 |
+| `aria_value` and friends | 2.6 | 0.5 | 0.6 |
+| `Node::remove_child` | 0 | 5.1 | 9.0 |
+| `parse_*` (style) | 3.0 | 0.7 | 0.6 |
+
+## Reading for the ADRs
+
+- ADR-085 and ADR-086: the string-shaped share is about 16% on filter and sort (ADR-085 estimated
+  about 20% on Windows) and about 5% on menu. The gate "under 5%" is reachable only where the
+  scene is restyled wholesale.
+- ADR-089: `Node::remove_child` (5 to 9%) is a linear removal from a child vector and shows only in
+  the replace-thousands cases. The `LayoutReadModel` sort (14.6% of menu) is independent of the
+  journal and is the largest single cost of the cheap probes. Both are cheap to land on their own
+  (ADR-089 slices 5 and 6).
+- ADR-087: sort, filter, search and page switches are the probes it targets; the profile is flat
+  across the style, layout and animation syncs, so only a smaller realized node count helps.
+- ADR-088: `SelectorIndex::match` and `MatchedStyleMemo::find` are 5.6 to 7.9% on filter and sort and
+  about 0 on menu.
+
+Raw data: `/tmp/adr-{menu,filter,sort}.data` on thnak-remote (not kept in the repository).
+
+## Slice 0 instrumentation (landed with this note)
+
+Two measurements the ADR gates need, added to the existing probe rather than a new tool.
+
+- **Parse counters** (ADR-085 gate 1, ADR-086 gate 1).
+  [`parse_counters.hpp`](../../include/tessera/ui/style/parse_counters.hpp) counts calls of the
+  `parse_color`, `parse_length`, `parse_number` and `parse_time` definitions (18 sites in style,
+  layout, paint, text, animation and frame; a top-level `parse_color` counts once, nested colours do
+  not). Compiled in with `-DTESSERA_PARSE_COUNTERS=ON` (on in the `dev` and `ci` presets, off by
+  default so a release build pays nothing). `frame_alloc_probe` prints `parses/frame` per row.
+  Compiler-side parsers (`src/compiler`) are not counted: they run at build time.
+- **Structural-toggle row** (ADR-089 gate 4). `frame_alloc_probe --only structural-toggle --cards 2000`
+  inserts three nodes under one card on one frame and removes them on the next, in a 6,001-node scene.
+  It also runs by default, at 2,000 cards only.
+
+Measured on the same box with `-DTESSERA_PARSE_COUNTERS=ON` (`--frames 60 --warmup 20`):
+
+| Row | nodes | allocs/frame min / mean / max | style rebuilt | parses/frame (color, length, number) |
+|---|---|---|---|---|
+| idle | 601 | 0 / 0.0 / 0 | 0 of 60 | 0, 0, 0 |
+| size-change | 601 | 49 / 91.0 / 115 | 60 of 60 | 2.0, 26.0, 39.0 |
+| structural-toggle | 6,001 | 14 / 86.3 / 188 | 60 of 60 | 0.0, 11.0, 10.5 |
+
+`alloc_per_frame_tests` still passes (7 rows within budget). The probe's host is light (about 1.9 ms per
+structural-toggle frame), so it counts allocations and whole-tree rebuilds, not the guibench cost.
+The steady idle frame parses nothing and allocates nothing, so gate 1 holds for idle today; the
+rows with a change are the ones the ADR-085 slices have to bring to zero.

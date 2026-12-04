@@ -3,6 +3,7 @@
 #include "media_query_internal.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/media_query.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
 #include <algorithm>
@@ -44,6 +45,7 @@ bool parse_number_value(std::string_view text, double& value, std::string_view& 
 }
 
 bool parse_length(std::string_view text, const MediaContext& context, double& pixels) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     double number = 0.0;
     std::string_view unit;
     if (!parse_number_value(text, number, unit)) {

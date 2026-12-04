@@ -4,6 +4,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/color.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -21,6 +22,7 @@ using tessera::detail::trim;
 namespace {
 
 bool parse_number(std::string_view text, float& value) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     const std::string token(trim(text));
     if (token.empty()) {
         return false;

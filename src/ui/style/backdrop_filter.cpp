@@ -2,6 +2,7 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -66,6 +67,7 @@ bool parse_number_prefix(std::string_view text, double& value, std::string_view&
 }
 
 bool parse_length(std::string_view text, double& value) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     std::string_view suffix;
     if (!parse_number_prefix(text, value, suffix)) {
         return false;

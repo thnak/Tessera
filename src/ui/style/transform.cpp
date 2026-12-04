@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
@@ -69,6 +70,7 @@ bool ends_with(std::string_view text, std::string_view suffix) {
 
 // `px`, `%` (of `reference`) or a bare 0.
 bool parse_length(std::string_view text, float reference, float& px) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     const std::string token = lower(trim(text));
     const std::string_view view = token;
     float value = 0.0f;

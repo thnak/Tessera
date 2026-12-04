@@ -2,6 +2,7 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/container_query.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -19,6 +20,7 @@ bool is_space(char c) {
 }
 
 bool parse_length(std::string_view text, double& out) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     text = trim(text);
     if (text.empty()) {
         return false;

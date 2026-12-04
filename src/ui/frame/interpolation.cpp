@@ -3,6 +3,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
@@ -30,6 +31,7 @@ constexpr const char* kBorderColorProperties[4] = {"border-top-color", "border-r
                                                    "border-bottom-color", "border-left-color"};
 
 bool parse_number(std::string_view text, float& out) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     const std::string_view trimmed = trim(text);
     if (trimmed.empty()) {
         return false;

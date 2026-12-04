@@ -3799,6 +3799,14 @@ function include/tessera/ui/style/media_query.hpp tessera::ui::style::parse_medi
 function include/tessera/ui/style/media_query.hpp tessera::ui::style::with_appearance
 function include/tessera/ui/style/media_query.hpp tessera::ui::style::with_fold
 
+header include/tessera/ui/style/parse_counters.hpp
+enum include/tessera/ui/style/parse_counters.hpp tessera::ui::style::ParseKind
+function include/tessera/ui/style/parse_counters.hpp tessera::ui::style::count_parse
+function include/tessera/ui/style/parse_counters.hpp tessera::ui::style::parse_count
+function include/tessera/ui/style/parse_counters.hpp tessera::ui::style::reset_parse_counts
+constant include/tessera/ui/style/parse_counters.hpp tessera::ui::style::kParseCountersEnabled
+constant include/tessera/ui/style/parse_counters.hpp tessera::ui::style::kParseKindCount
+
 header include/tessera/ui/style/parser.hpp
 struct include/tessera/ui/style/parser.hpp tessera::ui::style::AtRule
 struct include/tessera/ui/style/parser.hpp tessera::ui::style::Declaration

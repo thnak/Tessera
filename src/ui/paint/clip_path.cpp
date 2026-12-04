@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/paint/clip_path.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -87,6 +88,7 @@ std::vector<std::string> tokenize_arguments(std::string_view text) {
 // (the cascade resolves `calc()` before this point, so a surviving one is a value this build cannot
 // read).
 bool parse_length(std::string_view token, Length& out) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     if (token.empty()) {
         return false;
     }

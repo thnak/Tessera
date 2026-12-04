@@ -4,6 +4,7 @@
 
 #include "layout_length.hpp"
 #include "layout_style.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
 #include <cctype>
@@ -29,6 +30,7 @@ std::uint64_t viewport_unit_reads() noexcept {
 }
 
 Length parse_length(std::string_view text, const LayoutViewport& viewport) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     const std::string token = lower(trim(text));
     if (token == "auto") {
         return Length{Length::Kind::Auto, 0.0f};

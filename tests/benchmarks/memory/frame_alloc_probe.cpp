@@ -35,6 +35,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
 #include <algorithm>
@@ -149,9 +150,13 @@ struct Scene {
     std::unique_ptr<Node> root = std::make_unique<Node>(1);
     std::vector<Node*> cards;
     std::vector<Node*> labels;
+    // The nodes the structural-toggle action inserted and has not yet removed, and the next free
+    // id.
+    std::vector<Node*> inserted;
+    std::uint64_t next_id = 2;
 
     explicit Scene(int card_count) {
-        std::uint64_t id = 2;
+        std::uint64_t id = next_id;
         for (int i = 0; i < card_count; ++i) {
             Node& card = root->add_child(std::make_unique<Node>(id++));
             card.set_element_kind("View");
@@ -165,6 +170,7 @@ struct Scene {
                 labels.push_back(&label);
             }
         }
+        next_id = id;
     }
 };
 
@@ -174,7 +180,15 @@ constexpr const char* kSheet = R"(
 Text { font-size: 14px; color: #e2e8f0; }
 )";
 
-enum class Action { Idle, PaintDirty, TextChange, ClassToggle, LayoutDirty, SizeChange };
+enum class Action {
+    Idle,
+    PaintDirty,
+    TextChange,
+    ClassToggle,
+    LayoutDirty,
+    SizeChange,
+    StructuralToggle
+};
 
 const char* name_of(Action action) {
     switch (action) {
@@ -190,6 +204,8 @@ const char* name_of(Action action) {
         return "layout-dirty";
     case Action::SizeChange:
         return "size-change";
+    case Action::StructuralToggle:
+        return "structural-toggle";
     }
     return "?";
 }
@@ -197,7 +213,7 @@ const char* name_of(Action action) {
 // The inverse of `name_of`, for `--sites --only <scenario>`.
 Action action_from_name(const char* name) {
     for (Action action : {Action::Idle, Action::PaintDirty, Action::TextChange, Action::ClassToggle,
-                          Action::LayoutDirty, Action::SizeChange}) {
+                          Action::LayoutDirty, Action::SizeChange, Action::StructuralToggle}) {
         if (std::strcmp(name_of(action), name) == 0) {
             return action;
         }
@@ -231,6 +247,25 @@ void apply(Action action, Scene& scene, int frame) {
         // which made half of this row a no-op and halved the reported per-frame cost (issue #735).
         card.set_inline_style("width", (frame % 2) == 0 ? "121px" : "123px");
         break;
+    case Action::StructuralToggle:
+        // ADR-089 slice 0: insert three nodes on one frame and remove the same three on the next,
+        // so every frame changes the scene's shape by a few nodes. Today any such change bumps the
+        // process-wide structure epoch, and the row shows what that costs in a big scene.
+        if (scene.inserted.empty()) {
+            for (int i = 0; i < 3; ++i) {
+                Node& added = card.add_child(std::make_unique<Node>(scene.next_id++));
+                added.set_element_kind("Text");
+                added.set_paint_data(text_payload("Added " + std::to_string(i)));
+                scene.inserted.push_back(&added);
+            }
+        } else {
+            for (Node* added : scene.inserted) {
+                Node* parent = added->parent();
+                (void)parent->remove_child(*added);
+            }
+            scene.inserted.clear();
+        }
+        break;
     }
 }
 
@@ -261,6 +296,9 @@ void measure(int card_count, Action action, int warmup, int frames) {
     for (int frame = 0; frame < warmup + frames; ++frame) {
         apply(action, scene, frame);
         const bool measured = frame >= warmup;
+        if (frame == warmup) {
+            tessera::ui::style::reset_parse_counts();
+        }
         if (measured) {
             g_allocations = 0;
             g_bytes = 0;
@@ -293,7 +331,7 @@ void measure(int card_count, Action action, int warmup, int frames) {
     }
     std::fflush(stdout);
     std::printf(
-        "%-13s cards=%-4d nodes=%-5zu allocs/frame min=%zu mean=%.1f max=%zu  bytes/frame=%.0f\n",
+        "%-17s cards=%-4d nodes=%-5zu allocs/frame min=%zu mean=%.1f max=%zu  bytes/frame=%.0f\n",
         name_of(action), card_count, 1 + scene.cards.size() * 3, min_allocs,
         static_cast<double>(total_allocs) / frames, max_allocs,
         static_cast<double>(total_bytes) / frames);
@@ -302,6 +340,17 @@ void measure(int card_count, Action action, int warmup, int frames) {
                 static_cast<double>(begin_total) / frames,
                 static_cast<double>(total_allocs - begin_total) / frames, style_rebuilds, frames,
                 needs_layout, frames, should_render, frames, layout_gate_hits, frames);
+    // ADR-085 gate 1: style values parsed per frame (0 when the build has no parse counters).
+    if constexpr (tessera::ui::style::kParseCountersEnabled) {
+        using tessera::ui::style::parse_count;
+        using tessera::ui::style::ParseKind;
+        const double per_frame = 1.0 / frames;
+        std::printf("              parses/frame color=%.1f length=%.1f number=%.1f time=%.1f\n",
+                    static_cast<double>(parse_count(ParseKind::Color)) * per_frame,
+                    static_cast<double>(parse_count(ParseKind::Length)) * per_frame,
+                    static_cast<double>(parse_count(ParseKind::Number)) * per_frame,
+                    static_cast<double>(parse_count(ParseKind::Time)) * per_frame);
+    }
     const auto& cache = host.paint_cache_stats();
     std::printf("              ms/frame=%.3f painted_nodes/frame=%.1f culled=%.1f  cache hits=%llu "
                 "misses=%llu\n",
@@ -442,14 +491,20 @@ int main(int argc, char** argv) {
         tessera::probe::print_sites();
         return 0;
     }
-    std::vector<int> sizes{10, 200};
+    // 2000 cards is the 6,000-node scene of ADR-089's structural-toggle row; the other rows keep
+    // their sizes so the recorded numbers stay comparable.
+    std::vector<int> sizes{10, 200, 2000};
     if (only != nullptr) {
         sizes = {only_cards};
     }
     for (int cards : sizes) {
-        for (Action action : {Action::Idle, Action::PaintDirty, Action::TextChange,
-                              Action::ClassToggle, Action::LayoutDirty, Action::SizeChange}) {
+        for (Action action :
+             {Action::Idle, Action::PaintDirty, Action::TextChange, Action::ClassToggle,
+              Action::LayoutDirty, Action::SizeChange, Action::StructuralToggle}) {
             if (only != nullptr && std::strcmp(only, name_of(action)) != 0) {
+                continue;
+            }
+            if (only == nullptr && cards == 2000 && action != Action::StructuralToggle) {
                 continue;
             }
             measure(cards, action, warmup, frames);

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "gradient_internal.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -55,6 +56,7 @@ std::vector<std::string_view> split_spaces(std::string_view text) {
 }
 
 bool parse_number(const std::string& text, float& value, std::string& unit) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     char* end = nullptr;
     const float parsed = std::strtof(text.c_str(), &end);
     if (end == text.c_str() || !std::isfinite(parsed)) {

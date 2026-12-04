@@ -11,6 +11,7 @@
 
 #include "layout_style.hpp"
 #include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -49,6 +50,7 @@ bool equals_keyword(std::string_view value, std::string_view keyword) noexcept {
 }
 
 bool parse_number(std::string_view text, float& value) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     const std::string token = trim(text);
     if (token.empty()) {
         return false;

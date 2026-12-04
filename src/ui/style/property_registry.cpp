@@ -9,6 +9,7 @@
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
+#include "tessera/ui/style/parse_counters.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/property_value_validation.hpp"
 
@@ -100,6 +101,7 @@ std::vector<std::string_view> split_components(std::string_view value) {
 }
 
 bool parse_number(std::string_view text, double& value) {
+    tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Number);
     if (!text.empty() && text.front() == '+') {
         text.remove_prefix(1);
     }
