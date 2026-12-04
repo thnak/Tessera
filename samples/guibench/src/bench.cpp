@@ -151,12 +151,18 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::vector<double> ms;
         std::vector<double> cpu;
         std::vector<double> settled_cpu; // the same iteration including the settle frames
+        // The action alone (the app's own service work, e.g. guibench's O(N) publish_orders) and the
+        // rest of the iteration (the engine: update, style, layout, paint): the 3,000 vs 30,000
+        // comparison is about the engine, so the two are reported apart.
+        std::vector<double> act_cpu;
+        std::vector<double> engine_cpu;
         tessera::ui::perf::CounterSnapshot counters_before{};
         double first_ms = 0.0; // the warm-up iteration: the first time a page is shown
         for (int i = 0; i <= count; ++i) {
             const auto begin = Clock::now();
             const double cpu_begin = thread_cpu_ms();
             scenario.act(i);
+            const double act_end = thread_cpu_ms();
             for (int guard = 0; guard < 8; ++guard) {
                 if (host.run(1).presented > 0) {
                     break;
@@ -164,6 +170,8 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
             }
             if (i > 0) {
                 cpu.push_back(thread_cpu_ms() - cpu_begin);
+                act_cpu.push_back(act_end - cpu_begin);
+                engine_cpu.push_back(thread_cpu_ms() - act_end);
                 ms.push_back(
                     std::chrono::duration<double, std::milli>(Clock::now() - begin).count());
             }
@@ -208,9 +216,13 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::sort(ms.begin(), ms.end());
         std::sort(cpu.begin(), cpu.end());
         std::sort(settled_cpu.begin(), settled_cpu.end());
+        std::sort(act_cpu.begin(), act_cpu.end());
+        std::sort(engine_cpu.begin(), engine_cpu.end());
         std::cout << "bench " << scenario.name << " rows=" << service.rows()
                   << " first_ms=" << first_ms << " median_ms=" << ms[ms.size() / 2]
                   << " min_ms=" << ms.front() << " main_cpu_median_ms=" << cpu[cpu.size() / 2]
+                  << " act_cpu_median_ms=" << act_cpu[act_cpu.size() / 2]
+                  << " engine_cpu_median_ms=" << engine_cpu[engine_cpu.size() / 2]
                   << " settled_cpu_median_ms=" << settled_cpu[settled_cpu.size() / 2] << "\n";
     }
 }

@@ -566,17 +566,14 @@ mark of a list that cannot be windowed and emits `TESSERA_WINDOWING_INELIGIBLE` 
   construction); `apply_list`, `ItemGeometry::set_count` and the key hash are each under 0.2 percent.
 - The 8 ms bar is not met at 3,000 rows (10 to 14 ms); what is left is the window's own style and layout
   round plus the data publish.
-- **What the first measurement got wrong.** The first numbers of this slice were taken while every
-  windowed list was stuck on its initial 16 rows: a component instance is a host node with no box of its
-  own around the node it renders, so the probe saw zero boxes and waited for ever. They looked like a win
-  and measured nothing. Found by comparing a scrolled screenshot with the same screenshot windowing off
-  (a blank page). Fixed: a row is measured and placed through `row_surface` (the host's one child when the
-  host has no box), in the column test, the origin, the measure and the anchor.
-- **Bugs the screenshots found, all fixed:** (1) a row with no box yet, or a page a conditional detached
-  (a component host with no parent, keeping the boxes of its last placement), made the probe decide a
-  fallback for good; both now wait. (2) The scroll anchor was read from the estimates, so the first sync
-  after a scroll moved the scroller by the error of the estimates (a jump of thousands of pixels); it is now
-  the first realized row that ends below the viewport top, read from the committed layout.
+- **What the first measurement got wrong.** The first numbers were taken with every windowed list stuck on its
+  initial 16 rows (a component host has no box of its own, so the probe saw zero boxes and waited): a win
+  that measured nothing, found by a blank scrolled screenshot. Fixed: a row is measured and placed through
+  `row_surface` (the host's one child when the host has no box).
+- **Bugs the screenshots found, all fixed:** (1) a row with no box yet, or a page a conditional detached,
+  made the probe decide a fallback for good; both now wait. (2) The scroll anchor was read from the
+  estimates, so the first sync after a scroll jumped by their error (thousands of pixels); it is now the
+  first realized row that ends below the viewport top, read from the committed layout.
 - **Layout-produced content size (new, prerequisite).** The engine had no content size for an ordinary
   scroller (scroll-and-gestures-v1 section 2 listed it as deferred): a `<Scroll>` with plain children
   clamped every offset to 0, windowing or not. `apply_layout` now sets a `Scroll` element's content size
@@ -594,7 +591,10 @@ mark of a list that cannot be windowed and emits `TESSERA_WINDOWING_INELIGIBLE` 
   fling over the orders table differs, and not because of windowing: both builds report the same scroll
   offset (11,600 px) when the script ends and then move different distances, because the wheel's inertia
   advances with the frame time and a build with fewer rows has cheaper frames.
+- **Engine against app** (guibench prints `act_cpu_median_ms` and `engine_cpu_median_ms`; ms, 3,000 then 30,000
+  rows): filter engine 6.9 then 7.8 (app 2.4 then 22.6), sort 6.7 then 6.8 (app 2.7 then 24.5), search about
+  6 then 7.2, idle 2.38 then 2.38. **The 1.5 times gate holds for the engine**; the 3 times growth above is
+  the app's O(N) service. `page-messages` is bimodal (8 or 13 ms) and no single run of it is a result.
 - **Not measured:** an in-engine fling harness with a fixed clock (the scripted wheel runs on wall time).
-
 The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
 its scroller writes `VirtualList`, which already exists.
