@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -30,6 +31,20 @@ std::string truncate_utf8(std::string_view text, std::size_t max_bytes) {
         --end;
     }
     return std::string(text.substr(0, end));
+}
+
+constexpr std::string_view kAriaModal = "aria-modal";
+
+// Whether an aria table holds the `aria-modal` attribute, for the process-wide count that lets the
+// accessibility build skip its search for a modal dialog. A template so it can name the private
+// table type without befriending a free function.
+template<typename Table> bool aria_holds_modal(const Table& table) {
+    for (std::size_t i = 0; i < table.count; ++i) {
+        if (table.items[i].name == kAriaModal) {
+            return true;
+        }
+    }
+    return false;
 }
 
 // Element metadata is borrowed (docs/design/scene-graph.md section 5), so a cap only shortens the
@@ -190,11 +205,17 @@ bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
         return false;
     }
     aria_->items[aria_->count++] = AriaAttribute{bounded_name, bounded_value};
+    if (bounded_name == kAriaModal) {
+        note_aria_modal_change(true);
+    }
     return true;
 }
 
 void NodeMetadata::clear_aria() {
     if (aria_) {
+        if (aria_holds_modal(*aria_)) {
+            note_aria_modal_change(false);
+        }
         aria_->count = 0;
     }
 }
@@ -312,7 +333,11 @@ Dirty NodeMetadata::clear_inline_style() {
 }
 
 NodeMetadata::NodeMetadata() = default;
-NodeMetadata::~NodeMetadata() = default;
+NodeMetadata::~NodeMetadata() {
+    if (aria_ && aria_holds_modal(*aria_)) {
+        note_aria_modal_change(false);
+    }
+}
 
 const std::optional<PaintData>& NodeMetadata::paint_data() const {
     static const std::optional<PaintData> kNone;

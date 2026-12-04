@@ -35,4 +35,14 @@ void note_scene_visibility_change() noexcept;
 // it.
 void note_focus_trap_change(bool added) noexcept;
 
+// How many live nodes carry an `aria-modal` attribute (any value), across every scene. Zero means
+// no node can be the modal dialog, so the accessibility build skips its whole-tree search for one
+// (`last_modal`, which cost a visit per node on every build). Process-wide and conservative:
+// another scene's dialog only makes the walk run, and a count that drifted high is safe, one that
+// drifted low is not, so every path that drops a table holding the attribute decrements.
+[[nodiscard]] std::uint32_t scene_aria_modal_count() noexcept;
+
+// Called by `NodeMetadata` when a node gains the attribute, loses it (clear), or dies holding it.
+void note_aria_modal_change(bool added) noexcept;
+
 } // namespace tessera::ui

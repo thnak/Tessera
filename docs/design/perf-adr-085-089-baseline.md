@@ -302,3 +302,26 @@ compares scene bounds, box order and box values after every edit; 44 steps staye
 structural change and 21 took the full apply, as designed. It also found a bug that exists on
 `cd484562` (a node created under a `display: none` ancestor read NaN from Yoga where a cold layout gives
 zero; `refresh_box` now reads it as zero). `ctest`: 1,021 of 1,021 pass.
+
+## After skipping the modal search (accessibility)
+
+The accessibility build looked for the modal dialog with `last_modal`, a walk of every node (it called
+`aria_hidden` and `aria_modal` on each, so two aria-table scans per node) on every build:
+`a11y_modal_visits=48,378` per `struct3` iteration, 10.2% of the UI thread self plus most of
+`aria_value`'s 3.3%. A dialog is rare, so `NodeMetadata` now keeps a process-wide count of nodes that
+carry an `aria-modal` attribute (set, clear and destructor maintain it, the same pattern as
+`scene_focus_trap_count`) and the build skips the walk while it is zero. The rest of the build,
+`Builder::visit`, was 0.6% and already prunes, so it is left alone.
+
+UI-thread CPU median, same box and commands:
+
+| Probe | Before (ms) | After (ms) |
+|---|---|---|
+| struct3 | 13.5 to 14.0 | 8.7 to 8.9 |
+| menu | 13.6 | 8.7 |
+| compare | not measured | 11.4 |
+
+`a11y_modal_visits` is 0 per iteration. The idle floor under the profiler is 4.6 ms, so a three-node
+structural change now costs about 4 ms above it. `aria_modal_tests` checks the count through set,
+replace, clear and destruction, and that the build still marks the nodes before a modal dialog inert.
+`ctest`: 1,022 of 1,022 pass.

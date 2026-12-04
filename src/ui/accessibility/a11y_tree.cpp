@@ -9,6 +9,7 @@
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/scene/structure_epoch.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -219,7 +220,9 @@ public:
             out_.nodes.reserve(limit_);
         }
         std::uint64_t modal_visits = 0;
-        modal_ = last_modal(root_, modal_visits);
+        // No node anywhere carries `aria-modal`, so there is no dialog to find: skip the walk,
+        // which visited every node of the scene on every build.
+        modal_ = scene_aria_modal_count() == 0 ? nullptr : last_modal(root_, modal_visits);
         ui::perf::bump(ui::perf::Counter::A11yBuild);
         ui::perf::bump(ui::perf::Counter::A11yModalVisits, modal_visits);
         std::optional<Rect> clip;

@@ -346,3 +346,11 @@ The journal is still process-wide, so another scene's inserts make the check ans
 apply, never a wrong one); the per-root journal decision is not needed for this and is still open work.
 Still whole-tree in the `struct3` profile: the accessibility rebuild (`a11y_modal_visits`), the paint
 walk and the style syncs.
+
+## Accessibility (landed)
+
+The whole-tree cost the accessibility build paid on every structural change was its search for the
+modal dialog, not the tree build. A process-wide count of `aria-modal` attributes lets the build skip
+it while no dialog exists (`scene_aria_modal_count`). `struct3` goes from 13.5 to 8.8 ms and `menu` from
+13.6 to 8.7 ms of UI-thread CPU; see [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md).
+No journal was needed for this one. When a dialog is open the search still walks the scene.

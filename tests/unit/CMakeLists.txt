@@ -3450,6 +3450,15 @@ target_link_libraries(a11y_live_tests PRIVATE tessera_accessibility)
 
 add_test(NAME a11y_live COMMAND a11y_live_tests)
 
+add_executable(aria_modal_tests
+    aria_modal_tests.cpp)
+
+target_link_libraries(aria_modal_tests PRIVATE tessera_accessibility)
+
+target_compile_features(aria_modal_tests PRIVATE cxx_std_23)
+
+add_test(NAME aria_modal COMMAND aria_modal_tests)
+
 add_executable(schema_tests
     schema_tests.cpp)
 

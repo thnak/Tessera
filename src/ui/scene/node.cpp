@@ -60,6 +60,22 @@ std::uint32_t scene_focus_trap_count() noexcept {
     return g_focus_trap_count.load(std::memory_order_relaxed);
 }
 
+namespace {
+std::atomic<std::uint32_t> g_aria_modal_count{0};
+} // namespace
+
+std::uint32_t scene_aria_modal_count() noexcept {
+    return g_aria_modal_count.load(std::memory_order_relaxed);
+}
+
+void note_aria_modal_change(bool added) noexcept {
+    if (added) {
+        g_aria_modal_count.fetch_add(1, std::memory_order_relaxed);
+    } else {
+        g_aria_modal_count.fetch_sub(1, std::memory_order_relaxed);
+    }
+}
+
 void note_focus_trap_change(bool added) noexcept {
     if (added) {
         g_focus_trap_count.fetch_add(1, std::memory_order_relaxed);
