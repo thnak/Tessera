@@ -185,6 +185,9 @@ struct ComponentInstance {
     // True when the referenced component (or one nested under it) declares a `useService`, so the
     // owner's mount(context) must hand the context to this instance (issue #1216).
     bool services = false;
+    // A conditional instance whose subtree is built on the first show instead of in build()
+    // (docs/design/compiler-node-state.md, "lazy branch"); see mark_lazy_branches.
+    bool lazy = false;
 
     [[nodiscard]] bool in_template() const {
         return template_ordinal != 0;

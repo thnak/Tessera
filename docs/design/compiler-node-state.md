@@ -41,6 +41,29 @@ every branch subtree once in `build()` into `branch_<n>_owned_` and attaches/det
   which the presence state machine of element-transitions-v1 section 3.2 replaces with an explicit
   `Exiting` state.
 
+### 2.1 Lazy branch: built on the first show (ADR-087 slice 6)
+
+React mounts a conditional's subtree when its condition first holds, so a branch the program never
+shows costs nothing. Codegen does the same for the conditional instances that are safe to build late
+(`mark_lazy_branches`): the host node, the slot content, the callee's `build()` and its prop
+assignments move out of `build()` into a generated `build_branch_<n>()`, which `apply_children_<p>()`
+calls the first time the condition holds, just before it attaches the host. From then on the branch is
+the keep-alive branch of section 2.
+
+- **Eligible**: a conditional `Component` node with no slot children, outside a list template and
+  outside a slot host, whose callee has no behaviors, form role, size observation or context it reads.
+  A callee that uses services is eligible (the late mount hands it the owner's kept context). Anything
+  else stays eager; nothing is rejected.
+- `build_branch_<n>()` first pushes the instance's props (every value evaluated, no dirty gate: the
+  owner's cells may have been consumed while the branch was unbuilt), builds the instance, then joins
+  the owner's lifecycle the way a late list item does: it mounts when `mounted_` is set and attaches to
+  `scheduler_` when the owner has one. The owner's `mount`/`unmount`/`attach_scheduler`/
+  `detach_scheduler` skip a branch with `branch_<n>_built_` false, and `apply_props()` skips its prop
+  pushes until it is built, so no pass touches an instance that has no nodes.
+- What a program can observe: the callee's effects and `useObservable` subscriptions start at the first
+  show (React's timing; they started at construction before), its `ref`s and `bind::` members are
+  empty until then, and its `node::N` ids do not exist until then.
+
 ## 3. Keyed list of instances
 
 `Item_<n>` (emitted in the caller's header, inside `namespace gen`) gains, for every `Component` node

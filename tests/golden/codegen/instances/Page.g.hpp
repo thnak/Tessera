@@ -85,6 +85,8 @@ namespace demo {
       std::uint64_t branch_5_hash_ = 0;
       bool branch_5_set_ = false;
       bool branch_5_present_ = false;
+      // Built by build_branch_5() on the first show, not by build().
+      bool branch_5_built_ = false;
       // Dynamic child set of `node::1`.
       tessera::ui::Node* children_parent_1_ = nullptr;
       // `node::2` keyed list over `int` items (bounded item table; reused by key).
@@ -150,6 +152,7 @@ namespace demo {
       [[nodiscard]] tessera::ui::StateSnapshot snapshot_state() const;
       // Generated dynamic child paths: deterministic child positions and bounded keyed lists.
       void apply_children_1();
+      void build_branch_5();
       void apply_item_children_2(Page_detail::Item_2& tessera_out, const int& n, std::size_t tessera_index);
       std::unique_ptr<tessera::ui::Node> build_item_2(const int& n, std::size_t tessera_index, std::size_t tessera_id_slot, Page_detail::Item_2& tessera_out);
       void apply_item_2(std::size_t tessera_slot, const int& n, std::size_t tessera_index);
@@ -250,6 +253,27 @@ namespace demo {
       this->children_parent_1_ = node_1.get();
       // node::2 is a list template: its items are built by build_item_2() (bounded item table)
       // node::4 is a list template: its items are built by build_item_4() (bounded item table)
+      parent.add_child(std::move(node_1));
+      apply_state();
+    }
+    template <class Self>
+    inline void PageBase<Self>::build_branch_5() {
+      using namespace Page_detail;
+      // comp::Row instance (pre-order index 5) props.
+      std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
+      prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("cond"));
+      if (prop_5_label_hash != child_5_prop_label_hash_) {
+        child_5_prop_label_hash_ = prop_5_label_hash;
+        this->child_5_.prop_label_ = "cond";
+        this->child_5_.note_dirty(Row::kBit_prop_label_);
+      }
+      std::uint64_t prop_5_notes_hash = tessera::ui::kEffectHashSeed;
+      prop_5_notes_hash = tessera::ui::effect_hash(prop_5_notes_hash, static_cast<std::int64_t>(0));
+      if (prop_5_notes_hash != child_5_prop_notes_hash_) {
+        child_5_prop_notes_hash_ = prop_5_notes_hash;
+        this->child_5_.prop_notes_ = {};
+        this->child_5_.note_dirty(Row::kBit_prop_notes_);
+      }
       // node::5 ("comp::Row" instance, slot children: 0)
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(2105ull + node_id_base_));
       node_5->set_element_kind("Component");
@@ -258,33 +282,36 @@ namespace demo {
       this->child_5_.node_id_base_ = static_cast<tessera::ui::NodeId>(2105ull + node_id_base_) * tessera::ui::kNodeIdBaseStride;
       this->child_5_.build(*node_5);
       this->branch_5_owned_ = std::move(node_5);
-      parent.add_child(std::move(node_1));
-      apply_state();
+      this->branch_5_built_ = true;
+      if (this->mounted_) { this->child_5_.mount(); }
+      if (this->scheduler_ != nullptr) { this->child_5_.attach_scheduler(*this->scheduler_); }
     }
     template <class Self>
     inline void PageBase<Self>::apply_props() {
       using namespace Page_detail;
-      // comp::Row instance (pre-order index 5) props.
-      if (dirty_.intersects(kDirty_prop_5_label)) {
-        TESSERA_BINDING_RAN(this, "prop:5:label");
-        std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
-        prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("cond"));
-        if (prop_5_label_hash != child_5_prop_label_hash_) {
-          child_5_prop_label_hash_ = prop_5_label_hash;
-          this->child_5_.prop_label_ = "cond";
-          this->child_5_.note_dirty(Row::kBit_prop_label_);
-          this->child_5_.schedule_update();
+      if (branch_5_built_) {
+        // comp::Row instance (pre-order index 5) props.
+        if (dirty_.intersects(kDirty_prop_5_label)) {
+          TESSERA_BINDING_RAN(this, "prop:5:label");
+          std::uint64_t prop_5_label_hash = tessera::ui::kEffectHashSeed;
+          prop_5_label_hash = tessera::ui::effect_hash(prop_5_label_hash, std::string_view("cond"));
+          if (prop_5_label_hash != child_5_prop_label_hash_) {
+            child_5_prop_label_hash_ = prop_5_label_hash;
+            this->child_5_.prop_label_ = "cond";
+            this->child_5_.note_dirty(Row::kBit_prop_label_);
+            this->child_5_.schedule_update();
+          }
         }
-      }
-      if (dirty_.intersects(kDirty_prop_5_notes)) {
-        TESSERA_BINDING_RAN(this, "prop:5:notes");
-        std::uint64_t prop_5_notes_hash = tessera::ui::kEffectHashSeed;
-        prop_5_notes_hash = tessera::ui::effect_hash(prop_5_notes_hash, static_cast<std::int64_t>(0));
-        if (prop_5_notes_hash != child_5_prop_notes_hash_) {
-          child_5_prop_notes_hash_ = prop_5_notes_hash;
-          this->child_5_.prop_notes_ = {};
-          this->child_5_.note_dirty(Row::kBit_prop_notes_);
-          this->child_5_.schedule_update();
+        if (dirty_.intersects(kDirty_prop_5_notes)) {
+          TESSERA_BINDING_RAN(this, "prop:5:notes");
+          std::uint64_t prop_5_notes_hash = tessera::ui::kEffectHashSeed;
+          prop_5_notes_hash = tessera::ui::effect_hash(prop_5_notes_hash, static_cast<std::int64_t>(0));
+          if (prop_5_notes_hash != child_5_prop_notes_hash_) {
+            child_5_prop_notes_hash_ = prop_5_notes_hash;
+            this->child_5_.prop_notes_ = {};
+            this->child_5_.note_dirty(Row::kBit_prop_notes_);
+            this->child_5_.schedule_update();
+          }
         }
       }
     }
@@ -323,6 +350,7 @@ namespace demo {
             branch_5_set_ = true;
             branch_5_present_ = branch_5_show;
             if (branch_5_show) {
+              if (!branch_5_built_) { build_branch_5(); }
               attach_child_at(parent, position, branch_5_owned_, branch_5_node_);
             }
             else {
@@ -662,7 +690,7 @@ namespace demo {
     template <class Self>
     inline void PageBase<Self>::mount() {
       using namespace Page_detail;
-      child_5_.mount();
+      if (branch_5_built_) { child_5_.mount(); }
       for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_4_items_[tessera_item];
         if (tessera_slot.child_4 == nullptr) {
@@ -687,7 +715,7 @@ namespace demo {
         }
         tessera_slot.child_4->unmount();
       }
-      child_5_.unmount();
+      if (branch_5_built_) { child_5_.unmount(); }
     }
     template <class Self>
     inline void PageBase<Self>::update() {
@@ -719,7 +747,7 @@ namespace demo {
         static_cast<PageBase<Self>*>(context)->flush_update();
       };
       scheduler.attach(update_ticket_);
-      child_5_.attach_scheduler(scheduler);
+      if (branch_5_built_) { child_5_.attach_scheduler(scheduler); }
       scheduler_ = &scheduler;
       for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
         auto& tessera_slot = list_4_items_[tessera_item];
@@ -732,7 +760,7 @@ namespace demo {
     template <class Self>
     inline void PageBase<Self>::detach_scheduler(tessera::ui::UpdateScheduler& scheduler) {
       using namespace Page_detail;
-      child_5_.detach_scheduler(scheduler);
+      if (branch_5_built_) { child_5_.detach_scheduler(scheduler); }
       for (std::size_t tessera_item = list_4_items_.size(); tessera_item-- > 0;) {
         auto& tessera_slot = list_4_items_[tessera_item];
         if (tessera_slot.child_4 == nullptr) {

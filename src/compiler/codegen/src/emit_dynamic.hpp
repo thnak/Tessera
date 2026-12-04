@@ -32,6 +32,8 @@ struct DynamicChild {
     // A Static entry that is the callee's `Slot`: it advances the walk by the live number of slot
     // nodes, not by one (#1180).
     bool slot = false;
+    // A conditional component instance built by `build_branch_<ordinal>()` on the first show.
+    bool lazy = false;
 };
 
 // A parent node whose child set is dynamic. `children` lists every child in IR order so the
@@ -167,7 +169,18 @@ struct DynamicPlan {
     // The kind of `child_ordinal` among the children of `parent_ordinal`.
     [[nodiscard]] DynamicChildKind child_kind(unsigned parent_ordinal,
                                               unsigned child_ordinal) const;
+    // True when the conditional branch `child_ordinal` is built on its first show.
+    [[nodiscard]] bool lazy_branch(unsigned child_ordinal) const;
+    [[nodiscard]] bool has_lazy_branches() const;
 };
+
+// Marks the conditional component instances that are safe to build on their first show (React
+// mounts a branch when its condition first holds). A branch stays eager when its instance has slot
+// children, behaviors, services, a form role, size observation or a context it reads, because those
+// reach the unbuilt instance from the owner's own passes. Sets `DynamicChild::lazy` and
+// `ComponentInstance::lazy`.
+void mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
+                        std::vector<ComponentInstance>& instances);
 
 // Walks the component tree once, validates the dynamic forms this slice supports, and fills `plan`.
 // The ordinal numbering matches emit_node/the other collectors (pre-order over every node, template

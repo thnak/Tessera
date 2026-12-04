@@ -119,6 +119,11 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
             writer.line("std::uint64_t branch_" + ordinal + "_hash_ = 0;");
             writer.line("bool branch_" + ordinal + "_set_ = false;");
             writer.line("bool branch_" + ordinal + "_present_ = false;");
+            if (child.lazy) {
+                writer.line("// Built by build_branch_" + ordinal +
+                            "() on the first show, not by build().");
+                writer.line("bool branch_" + ordinal + "_built_ = false;");
+            }
         }
         writer.line("// Dynamic child set of `node::" + ordinal_text(group.parent_ordinal) + "`.");
         writer.line("tessera::ui::Node* children_parent_" + ordinal_text(group.parent_ordinal) +
@@ -189,7 +194,7 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
     for (const ListTemplate& list : plan.lists) {
         item_instances = item_instances || !list.instance_ordinals.empty();
     }
-    if (item_instances) {
+    if (item_instances || plan.has_lazy_branches()) {
         writer.line("// The owner's lifecycle and scheduler, so an item created later joins them.");
         writer.line("bool mounted_ = false;");
         writer.line("tessera::ui::UpdateScheduler* scheduler_ = nullptr;");
@@ -202,6 +207,11 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
     for (const DynamicGroup& group : plan.groups) {
         if (!group.in_template()) {
             writer.line("void apply_children_" + ordinal_text(group.parent_ordinal) + "();");
+            for (const DynamicChild& child : group.children) {
+                if (child.lazy) {
+                    writer.line("void build_branch_" + ordinal_text(child.ordinal) + "();");
+                }
+            }
             continue;
         }
         const ListTemplate* owner = nullptr;

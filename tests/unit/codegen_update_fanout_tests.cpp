@@ -60,6 +60,10 @@ struct Fixture {
 
     explicit Fixture(std::size_t n) {
         page.build(root);
+        // The conditional `Row` is built on its first show, and only a built instance has an
+        // update ticket, so show it before the measured scenarios use it.
+        page.set_show(true);
+        page.update();
         std::vector<std::string> entries;
         entries.reserve(n);
         for (std::size_t i = 0; i < n; ++i) {

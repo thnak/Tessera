@@ -220,6 +220,8 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
                     const std::vector<ComponentInstance>& instances, const DynamicPlan& plan,
                     CppWriter& writer, std::string& error) {
     const bool item_instances = plan_has_item_instances(plan);
+    // A lazy branch joins the owner's lifecycle when it is built, so the owner keeps its flags.
+    const bool owner_flags = item_instances || plan.has_lazy_branches();
     const auto static_instances = [&]() {
         std::vector<const ComponentInstance*> result;
         for (const ComponentInstance& instance : instances) {
@@ -230,20 +232,29 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         return result;
     }();
     const auto instance_calls = [&](std::string_view method, bool reverse) {
+        // An unbuilt lazy instance has no nodes to mount or unmount.
+        const auto call = [&](const ComponentInstance& instance, const std::string& text) {
+            if (instance.lazy) {
+                writer.line("if (" + branch_member(instance.ordinal, "built_") + ") { " + text +
+                            " }");
+                return;
+            }
+            writer.line(text);
+        };
         if (reverse) {
             for (std::size_t i = static_instances.size(); i-- > 0;) {
-                writer.line(instance_member(static_instances[i]->ordinal) + "." +
-                            std::string(method) + "();");
+                call(*static_instances[i], instance_member(static_instances[i]->ordinal) + "." +
+                                               std::string(method) + "();");
             }
             return;
         }
         for (const ComponentInstance* instance : static_instances) {
             if (method == "mount" && instance->services) {
-                writer.line("tessera::appfw::mount_child(" + instance_member(instance->ordinal) +
-                            ", mount_context_);");
+                call(*instance, "tessera::appfw::mount_child(" +
+                                    instance_member(instance->ordinal) + ", mount_context_);");
                 continue;
             }
-            writer.line(instance_member(instance->ordinal) + "." + std::string(method) + "();");
+            call(*instance, instance_member(instance->ordinal) + "." + std::string(method) + "();");
         }
     };
     // Live per-item instances mount/unmount/update with their owner; `mounted_` is the owner's flag
@@ -263,7 +274,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         writer.line("");
     };
     const auto mount_items = [&]() {
-        if (!item_instances) {
+        if (!owner_flags) {
             return;
         }
         item_calls("mount", false);
@@ -276,7 +287,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         }
     };
     const auto unmount_items = [&]() {
-        if (!item_instances) {
+        if (!owner_flags) {
             return;
         }
         writer.line("mounted_ = false;");

@@ -148,9 +148,15 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         if (instance.in_template()) {
             continue; // the item record owns it; the item path attaches it below
         }
+        if (instance.lazy) {
+            // Built later: build_branch_<n>() attaches it to `scheduler_` then.
+            writer.line("if (" + branch_member(instance.ordinal, "built_") + ") { " +
+                        instance_member(instance.ordinal) + ".attach_scheduler(scheduler); }");
+            continue;
+        }
         writer.line(instance_member(instance.ordinal) + ".attach_scheduler(scheduler);");
     }
-    if (item_instances) {
+    if (item_instances || plan.has_lazy_branches()) {
         // Live item instances join here, and a late-created item joins through the stored pointer
         // (docs/design/compiler-node-state.md section 3).
         writer.line("scheduler_ = &scheduler;");
@@ -165,9 +171,14 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         if (instances[i].in_template()) {
             continue;
         }
+        if (instances[i].lazy) {
+            writer.line("if (" + branch_member(instances[i].ordinal, "built_") + ") { " +
+                        instance_member(instances[i].ordinal) + ".detach_scheduler(scheduler); }");
+            continue;
+        }
         writer.line(instance_member(instances[i].ordinal) + ".detach_scheduler(scheduler);");
     }
-    if (item_instances) {
+    if (item_instances || plan.has_lazy_branches()) {
         emit_item_instance_calls(writer, plan, "detach_scheduler", "scheduler", true);
         writer.line("scheduler_ = nullptr;");
     }

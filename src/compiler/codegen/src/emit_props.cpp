@@ -6,6 +6,7 @@
 // children ride the static `Children` slot. There is no Field-specific branch.
 
 #include "emit_dirty.hpp"
+#include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_props.hpp"
 #include "value_ops.hpp"
@@ -387,6 +388,83 @@ bool build_value_guard(CppWriter& out, const PropBinding& binding, const ir::Com
 
 } // namespace
 
+// The prop assignments of one instance, as the owner's apply_props() makes them. `first_build`
+// is the push a lazy branch makes before it builds its instance: every value is evaluated (the
+// dirty gates are skipped, the owner's cells may have been consumed while the branch was unbuilt)
+// and the child is not scheduled, because its build() applies its own state.
+bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
+                         std::span<const ir::RecordType> records, const DirtyPlan& dirty,
+                         const ComponentInstance& instance, bool first_build, std::string& error) {
+    if (instance.props.empty()) {
+        return true;
+    }
+    writer.line("// " + instance.component_id + " instance (pre-order index " +
+                std::to_string(instance.ordinal) + ") props.");
+    const std::string member_prefix = "this->" + instance_member(instance.ordinal) + ".";
+    for (const PropBinding& binding : instance.props) {
+        const std::string member = member_prefix + member_name("prop::" + binding.name);
+        if (binding.is_callback()) {
+            // A callback prop's lambda is built once; re-binding it on every update would
+            // allocate and replace the same callable.
+            const std::string bound = prop_bound_member(instance.ordinal, binding.name);
+            writer.line("if (!" + bound + ") {");
+            ++writer.indent;
+            writer.line(bound + " = true;");
+            if (!emit_callback_lambda(writer, member, binding, error)) {
+                return false;
+            }
+            --writer.indent;
+            writer.line("}");
+            continue;
+        }
+        ExprEmission value = emit_initializer_expr(*binding.value, owner);
+        if (!value.error.empty()) {
+            return fail(error, value.error);
+        }
+        // The owner re-evaluates a prop only when a cell it reads is dirty, and a written prop
+        // marks its bit on the child (ADR-056).
+        const bool gated =
+            !first_build &&
+            open_dirty_gate(writer, dirty, BindingKind::InstanceProp, instance.ordinal,
+                            binding.name,
+                            "prop:" + std::to_string(instance.ordinal) + ":" + binding.name);
+        const std::string note = member_prefix + "note_dirty(" + instance.type_name +
+                                 "::" + dirty_bit_name("prop::" + binding.name) + ");";
+        // The child runs from its own ticket, in this same flush pass (ADR-056 decision 3).
+        const std::string schedule = member_prefix + "schedule_update();";
+        // Value props are hash-guarded: an unchanged value copies and allocates nothing, the
+        // same deterministic FNV-1a contract as apply_state() (docs/design/compiler.md 11).
+        CppWriter guard;
+        guard.indent = writer.indent;
+        const std::string hash_var =
+            "prop_" + std::to_string(instance.ordinal) + "_" + binding.name + "_hash";
+        if (prop_guard(binding.type) == PropGuard::Value &&
+            build_value_guard(guard, binding, owner, records, hash_var, error)) {
+            const std::string hash_member = prop_guard_member(instance.ordinal, binding.name);
+            writer.text += guard.text;
+            writer.line("if (" + hash_var + " != " + hash_member + ") {");
+            ++writer.indent;
+            writer.line(hash_member + " = " + hash_var + ";");
+            writer.line(member + " = " + value.text + ";");
+            writer.line(note);
+            if (!first_build) {
+                writer.line(schedule);
+            }
+            --writer.indent;
+            writer.line("}");
+            close_dirty_gate(writer, gated);
+            continue;
+        }
+        writer.line(member + " = " + value.text + ";");
+        writer.line(note);
+        if (!first_build) {
+            writer.line(schedule);
+        }
+        close_dirty_gate(writer, gated);
+    }
+    return true;
+}
+
 bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner,
                                    const ir::IrModule& module,
                                    std::span<const ir::RecordType> records, const DirtyPlan& dirty,
@@ -419,63 +497,16 @@ bool emit_apply_props_with_context(CppWriter& writer, const ir::Component& owner
         if (instance.props.empty()) {
             continue;
         }
-        writer.line("// " + instance.component_id + " instance (pre-order index " +
-                    std::to_string(instance.ordinal) + ") props.");
-        const std::string member_prefix = "this->" + instance_member(instance.ordinal) + ".";
-        for (const PropBinding& binding : instance.props) {
-            const std::string member = member_prefix + member_name("prop::" + binding.name);
-            if (binding.is_callback()) {
-                // A callback prop's lambda is built once; re-binding it on every update would
-                // allocate and replace the same callable.
-                const std::string bound = prop_bound_member(instance.ordinal, binding.name);
-                writer.line("if (!" + bound + ") {");
-                ++writer.indent;
-                writer.line(bound + " = true;");
-                if (!emit_callback_lambda(writer, member, binding, error)) {
-                    return false;
-                }
-                --writer.indent;
-                writer.line("}");
-                continue;
-            }
-            ExprEmission value = emit_initializer_expr(*binding.value, owner);
-            if (!value.error.empty()) {
-                return fail(error, value.error);
-            }
-            // The owner re-evaluates a prop only when a cell it reads is dirty, and a written prop
-            // marks its bit on the child (ADR-056).
-            const bool gated = open_dirty_gate(
-                writer, dirty, BindingKind::InstanceProp, instance.ordinal, binding.name,
-                "prop:" + std::to_string(instance.ordinal) + ":" + binding.name);
-            const std::string note = member_prefix + "note_dirty(" + instance.type_name +
-                                     "::" + dirty_bit_name("prop::" + binding.name) + ");";
-            // The child runs from its own ticket, in this same flush pass (ADR-056 decision 3).
-            const std::string schedule = member_prefix + "schedule_update();";
-            // Value props are hash-guarded: an unchanged value copies and allocates nothing, the
-            // same deterministic FNV-1a contract as apply_state() (docs/design/compiler.md 11).
-            CppWriter guard;
-            guard.indent = writer.indent;
-            const std::string hash_var =
-                "prop_" + std::to_string(instance.ordinal) + "_" + binding.name + "_hash";
-            if (prop_guard(binding.type) == PropGuard::Value &&
-                build_value_guard(guard, binding, owner, records, hash_var, error)) {
-                const std::string hash_member = prop_guard_member(instance.ordinal, binding.name);
-                writer.text += guard.text;
-                writer.line("if (" + hash_var + " != " + hash_member + ") {");
-                ++writer.indent;
-                writer.line(hash_member + " = " + hash_var + ";");
-                writer.line(member + " = " + value.text + ";");
-                writer.line(note);
-                writer.line(schedule);
-                --writer.indent;
-                writer.line("}");
-                close_dirty_gate(writer, gated);
-                continue;
-            }
-            writer.line(member + " = " + value.text + ";");
-            writer.line(note);
-            writer.line(schedule);
-            close_dirty_gate(writer, gated);
+        // A lazy branch's instance is not built until its first show: its props are pushed by
+        // build_branch_<n>() then, and by this pass only once it exists.
+        if (instance.lazy) {
+            writer.open("if (" + branch_member(instance.ordinal, "built_") + ")");
+        }
+        if (!emit_instance_props(writer, owner, records, dirty, instance, false, error)) {
+            return false;
+        }
+        if (instance.lazy) {
+            writer.close("");
         }
     }
     writer.close("");

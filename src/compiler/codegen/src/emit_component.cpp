@@ -246,6 +246,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     NodeEmitState state{component,        adapters,          dynamic_text,
                         dynamic_metadata, controlled_inputs, &plan};
     state.module = &module;
+    state.instances = &instances;
     state.forms = &forms;
     state.slot_variable = takes_children ? "slot" : std::string();
     std::string root_variable;
@@ -258,6 +259,14 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     }
     writer.close("");
     writer.line("");
+    // The lazy conditional branches: each is built by its own function on its first show.
+    for (const auto& [branch_ordinal, branch_body] : state.lazy_bodies) {
+        writer.open("void " + component.name + "::build_branch_" + std::to_string(branch_ordinal) +
+                    "()");
+        writer.text += branch_body;
+        writer.close("");
+        writer.line("");
+    }
     if (!emit_apply_props_with_context(writer, component, module, module.types, plan.dirty,
                                        instances, error)) {
         return false;
@@ -372,6 +381,7 @@ bool emit_component(const ir::Component& component, const ir::IrModule& module,
     if (!collect_dynamic_plan(component, module.types, plan, error)) {
         return false;
     }
+    mark_lazy_branches(module, plan, instances);
     plan.dirty = make_dirty_plan(component, module.types);
     // The collection-level events of every virtual collection in the plan (onScroll/onEndReached):
     // resolved here so a failing form reports one deterministic error before any file is emitted.

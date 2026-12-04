@@ -49,6 +49,28 @@ DynamicChildKind DynamicPlan::child_kind(unsigned parent_ordinal, unsigned child
     return DynamicChildKind::Static;
 }
 
+bool DynamicPlan::lazy_branch(unsigned child_ordinal) const {
+    for (const DynamicGroup& owning : groups) {
+        for (const DynamicChild& child : owning.children) {
+            if (child.lazy && child.ordinal == child_ordinal) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+bool DynamicPlan::has_lazy_branches() const {
+    for (const DynamicGroup& owning : groups) {
+        for (const DynamicChild& child : owning.children) {
+            if (child.lazy) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 std::string branch_member(unsigned ordinal, std::string_view suffix) {
     return "branch_" + std::to_string(ordinal) + "_" + std::string(suffix);
 }

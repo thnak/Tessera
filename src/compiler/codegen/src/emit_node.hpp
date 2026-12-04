@@ -70,6 +70,9 @@ struct NodeEmitState {
     // `Suspense` boundary is a static node: it attaches its live subtree to *this* node, at the
     // source position the boundary occupies, so it needs the parent's name and not its own.
     std::string parent_variable;
+    // The bodies of the lazy conditional branches (`build_branch_<ordinal>()`), in emission order:
+    // emit_node writes a lazy branch's subtree here instead of into build().
+    std::vector<std::pair<unsigned, std::string>> lazy_bodies;
 };
 
 // Emits `node` and its subtree; `variable` receives the generated variable name of the created

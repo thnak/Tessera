@@ -30,8 +30,10 @@
 #include "emit_dynamic.hpp"
 #include "emit_node.hpp"
 #include "emit_node_groups.hpp"
+#include "emit_props.hpp"
 #include "emit_suspense.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -135,8 +137,28 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
             state.next_var = list->subtree_end;
             continue;
         }
+        // A lazy branch's subtree is built by its own function on the first show (React mounts a
+        // branch when its condition first holds), so it goes to a side buffer, led by the push of
+        // its instance's props (the callee's build() reads them).
+        const bool lazy = kind == DynamicChildKind::Conditional && state.item_out.empty() &&
+                          state.plan != nullptr && state.plan->lazy_branch(child_ordinal);
+        CppWriter lazy_writer;
+        lazy_writer.indent = writer.indent;
+        if (lazy) {
+            const auto instance = std::find_if(
+                state.instances->begin(), state.instances->end(),
+                [&](const ComponentInstance& entry) { return entry.ordinal == child_ordinal; });
+            if (instance == state.instances->end() ||
+                !emit_instance_props(lazy_writer, state.component, state.module->types,
+                                     state.plan->dirty, *instance, true, error)) {
+                return error.empty()
+                           ? fail(error, "lazy branch `" + child.id + "` has no collected instance")
+                           : false;
+            }
+        }
+        CppWriter& branch_writer = lazy ? lazy_writer : writer;
         std::string child_variable;
-        if (!emit_node(writer, child, state, child_variable, error)) {
+        if (!emit_node(branch_writer, child, state, child_variable, error)) {
             return false;
         }
         // The child's id is read before `add_child` moves the pointer away (reading it after is a
@@ -150,8 +172,28 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         }
         if (kind == DynamicChildKind::Conditional) {
             if (state.item_out.empty()) {
-                writer.line("this->" + branch_member(child_ordinal, "owned_") + " = std::move(" +
-                            child_variable + ");");
+                branch_writer.line("this->" + branch_member(child_ordinal, "owned_") +
+                                   " = std::move(" + child_variable + ");");
+                if (lazy) {
+                    // The branch joins its owner's lifecycle the way a late list item does.
+                    const std::string instance_name = "this->" + instance_member(child_ordinal);
+                    branch_writer.line("this->" + branch_member(child_ordinal, "built_") +
+                                       " = true;");
+                    const auto entry =
+                        std::find_if(state.instances->begin(), state.instances->end(),
+                                     [&](const ComponentInstance& item) {
+                                         return item.ordinal == child_ordinal;
+                                     });
+                    // An instance that uses services mounts with the context the owner kept.
+                    branch_writer.line(entry != state.instances->end() && entry->services
+                                           ? "if (this->mounted_) { tessera::appfw::mount_child(" +
+                                                 instance_name + ", this->mount_context_); }"
+                                           : "if (this->mounted_) { " + instance_name +
+                                                 ".mount(); }");
+                    branch_writer.line("if (this->scheduler_ != nullptr) { " + instance_name +
+                                       ".attach_scheduler(*this->scheduler_); }");
+                    state.lazy_bodies.emplace_back(child_ordinal, std::move(lazy_writer.text));
+                }
             } else {
                 writer.line(state.item_out + ".branch_" + std::to_string(child_ordinal) +
                             "_owned = std::move(" + child_variable + ");");

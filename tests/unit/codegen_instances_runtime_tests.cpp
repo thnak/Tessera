@@ -332,6 +332,52 @@ void test_owner_lifecycle() {
     page.unmount();
 }
 
+// A conditional instance is built on its first show (React mounts a branch when its condition first
+// holds): the owner's lifecycle passes over a branch that was never shown, and a branch built after
+// the owner was mounted and given a scheduler joins both.
+void test_lazy_branch_joins_the_owner() {
+    {
+        demo::Page page;
+        ui::UpdateScheduler scheduler;
+        ui::Node root(1000);
+        page.build(root);
+        page.attach_scheduler(scheduler);
+        page.mount();
+        page.update();
+        scheduler.flush();
+        // Nothing of the unbuilt branch is touched by any pass, in either direction.
+        page.unmount();
+        page.detach_scheduler(scheduler);
+    }
+    demo::Page page;
+    ui::UpdateScheduler scheduler;
+    ui::Node root(1000);
+    page.build(root);
+    page.attach_scheduler(scheduler);
+    page.mount();
+    ui::Node& view = root_view(root);
+    page.set_show(true);
+    page.update();
+    scheduler.flush();
+    check(view.children().size() == kChildCount + 1,
+          "the first show builds and attaches the branch");
+    ui::Node* const host = &*view.children().back();
+    check(row_text(*host) == "cond:0", "the branch built on its first show paints its props");
+    page.child_5().set_count(3);
+    scheduler.flush(); // the late instance joined the owner's scheduler
+    check(row_text(*host) == "cond:3", "the late instance runs from its own ticket");
+    page.set_show(false);
+    page.update();
+    scheduler.flush();
+    page.set_show(true);
+    page.update();
+    scheduler.flush();
+    check(&*view.children().back() == host && row_text(*host) == "cond:3",
+          "the built branch is kept alive, not rebuilt, on later toggles");
+    page.unmount();
+    page.detach_scheduler(scheduler);
+}
+
 } // namespace
 
 int main() {
@@ -340,6 +386,7 @@ int main() {
     test_conditional_instance_keeps_state();
     test_conditional_inside_item();
     test_owner_lifecycle();
+    test_lazy_branch_joins_the_owner();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

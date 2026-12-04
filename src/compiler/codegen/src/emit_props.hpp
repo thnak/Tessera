@@ -99,6 +99,13 @@ struct SlotContext {
 [[nodiscard]] std::vector<SlotContext> slot_contexts(const ir::Component& owner,
                                                      const ir::IrModule& module);
 
+// The prop assignments of one instance (see emit_props.cpp); `first_build` is a lazy branch's
+// first push, which skips the dirty gates and the child's schedule.
+[[nodiscard]] bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
+                                       std::span<const ir::RecordType> records,
+                                       const DirtyPlan& dirty, const ComponentInstance& instance,
+                                       bool first_build, std::string& error);
+
 // True when `apply_props()` has anything to do: an instance prop or a provider.
 [[nodiscard]] bool needs_apply_props(const ir::Component& owner,
                                      const std::vector<ComponentInstance>& instances);

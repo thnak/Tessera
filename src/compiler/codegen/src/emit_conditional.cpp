@@ -141,6 +141,9 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
             writer.line(set_field + " = true;");
             writer.line(present_field + " = " + show + ";");
             writer.open("if (" + show + ")");
+            if (child.lazy) {
+                writer.line("if (!" + prefix + "_built_) { build_branch_" + branch + "(); }");
+            }
             writer.line("attach_child_at(parent, position, " + owned + ", " + node_field + ");");
             writer.close("");
             writer.line("else {");

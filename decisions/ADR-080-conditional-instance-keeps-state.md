@@ -49,6 +49,20 @@ was therefore already wrong for elements and contradicts the instance behavior.
 - **Per-use opt-in** (`<Card keepAlive={false}>`). Rejected for V1: two lifetimes per construct, and
   `key` already expresses a reset.
 
+## Amendment (2026-12-04): a branch is built on its first show
+
+Keep-alive describes what happens after a branch has been shown. It does not oblige the engine to build
+a branch that has never been shown, and React does not either: `{page === 1 && <Messages />}` creates
+nothing until the condition first holds. For the conditional component instances that are safe to build
+late, codegen now builds the branch on its first show and keeps it from then on, so hiding and showing
+it still reattaches the same nodes with the same ids and the same state. Other branches stay eager.
+Details and limits: [compiler-node-state.md](../docs/design/compiler-node-state.md) section 2.1;
+measurement: [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), implementation notes, slice 6.
+
+What changes for an author: effects and observable subscriptions of the instance start at the first
+show instead of at construction. A page that needs to be ready before it is shown asks for it
+explicitly (a follow-up option, see ADR-087 slice 6), it does not rely on construction order.
+
 ## Follow-up
 
 - Owner: accept or choose destroy-on-false. Until then the spec carries the keep-alive sentence with a
