@@ -255,3 +255,24 @@ accepted.
   slice 2, then slices 3 and 4) is therefore a memory and correctness gain (no `Raw`, one parse at
   `prepare`, typed designer output) more than a frame-time one; re-measure the lookup share before
   committing to the storage change.
+
+### Slice 2 storage change: measured, not done (2026-12-04)
+
+Moving the delta behind `ComputedStyle` from `vector<pair<string, string>>` to typed entries was
+re-examined before starting, as the notes above required:
+
+- **Memory.** Styles are shared: the interner folds the 48,000 nodes of the 3,000-row guibench scene onto
+  a few hundred storages, and `ComputedStyle` itself is 16 bytes per node. The per-node cost is
+  elsewhere: `Node` 320 bytes, `RetainedNode` 336, `StyleNode` 216, `LayoutInput` 96, `LayoutBox` 48, plus
+  the Yoga node, the style-tree slot and the read-model entries (about 2.9 KB per node in total, see the
+  baseline note). A typed delta shrinks none of those.
+- **Time.** String lookups (`find_normalized`, `find`, `lower_bound_in`, `StyleDefaults::id`) are
+  4 to 5% of the self time of the struct and filter profiles, and `find(PropertyId)` already took the
+  hot literal reads (7.19 to 7.10 ms). The ceiling for the storage change is a few percent of a frame.
+- **Cost.** `delta()`, `Properties` iteration and `Entries` are used by the cascade, the interner, the
+  digest, the transition diff and the designer, and the public API baseline carries them.
+
+So the storage change is deferred until something needs it for correctness (typed validation of a
+value at prepare time, a typed `style.info`), not for speed or memory. The per-node memory that
+matters is `RetainedNode`, `Node` and `StyleNode`, which ADR-088 (resolution at build time) and a
+slimmer retained layout node attack, not this ADR.
