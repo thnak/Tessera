@@ -280,6 +280,27 @@ int main() {
                 parent->insert_child(0, build_nodes(target->kids.front()));
             }
             break;
+        case 15: // several gaps and several inserts in one step: the batched splice of one parent
+            if (target->kids.size() >= 3 || target == &root) {
+                Node* parent = find(*scene, target->id);
+                for (std::size_t at = target->kids.size(); at-- > 0;) {
+                    if (at % 2 == 0) {
+                        continue;
+                    }
+                    Node* child = find(*scene, target->kids[at].id);
+                    (void)parent->remove_child(*child);
+                    target->kids.erase(target->kids.begin() + static_cast<std::ptrdiff_t>(at));
+                }
+                for (int added_count = 0; added_count < 3; ++added_count) {
+                    Model added = leaf(rng);
+                    const std::size_t at =
+                        rng.next(static_cast<std::uint32_t>(target->kids.size() + 1));
+                    parent->insert_child(at, build_nodes(added));
+                    target->kids.insert(target->kids.begin() + static_cast<std::ptrdiff_t>(at),
+                                        std::move(added));
+                }
+            }
+            break;
         default:
             break; // no edit: a cache hit
         }
