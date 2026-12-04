@@ -14,6 +14,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/hal/window_cutout_fold.hpp"
 #include "tessera/rendering/damage.hpp"
+#include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/layout/layout_scheduler.hpp"
 #include "tessera/ui/layout/layout_settle.hpp"
 
@@ -251,6 +252,7 @@ struct AppHost::Impl {
     const ui::Node* applied_root = nullptr;
     std::uint64_t applied_epoch = 0;
     std::uint64_t applied_token = 0;
+    ui::layout::StructureCoverScratch cover_scratch;
     // The topmost nodes whose box size changed in the last layout pass, and the scoped sync's root
     // list (restyled roots plus those). Kept as members so a steady frame reuses their capacity.
     std::vector<const ui::Node*> resized_nodes;

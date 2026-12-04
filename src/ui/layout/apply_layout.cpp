@@ -3,6 +3,7 @@
 #include "tessera/ui/layout/apply_layout.hpp"
 #include "tessera/ui/scene/node.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <vector>
 
@@ -256,6 +257,41 @@ LayoutApplyResult apply_layout_changes(const LayoutResult& result, Node& root,
         return apply_layout(result, root, resized); // the full apply heals whatever was missed
     }
     return walk.applied;
+}
+
+bool structure_changes_covered(const LayoutResult& result, std::uint64_t since,
+                               StructureCoverScratch& scratch) {
+    // Past this many changed boxes building the id set costs about what the full apply does.
+    constexpr std::size_t kMaxChangedChecked = 4096;
+    if (result.changed_all || result.subtree_boxes.size() != result.boxes.size() ||
+        result.changed.size() > kMaxChangedChecked) {
+        return false;
+    }
+    if (!scene_structure_journal().read_since(since, scratch.changes)) {
+        return false;
+    }
+    scratch.ids.clear();
+    for (const StructureChange& change : scratch.changes) {
+        if (change.op == StructureOp::Insert) {
+            scratch.ids.push_back(change.child);
+        }
+    }
+    if (scratch.ids.empty()) {
+        return true; // removals only
+    }
+    std::vector<std::uint64_t>& listed = scratch.listed;
+    listed.clear();
+    listed.reserve(result.changed.size());
+    for (std::uint32_t index : result.changed) {
+        if (index >= result.boxes.size()) {
+            return false;
+        }
+        listed.push_back(result.boxes[index].id);
+    }
+    std::sort(listed.begin(), listed.end());
+    return std::all_of(scratch.ids.begin(), scratch.ids.end(), [&listed](std::uint64_t id) {
+        return std::binary_search(listed.begin(), listed.end(), id);
+    });
 }
 
 LayoutApplyResult apply_layout(const LayoutResult& result, Node& root,

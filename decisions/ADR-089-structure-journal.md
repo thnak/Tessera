@@ -333,3 +333,16 @@ slice 2. The measurement gate's 8 ms target needs those, not the style work alon
 [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md)): `struct3` 31.7 to about
 24.7 ms and `menu` 20.6 to 13.4 ms of UI-thread CPU. Slice 6's other item, allocation per rebuilt
 element, is not done.
+
+## Slice 3, result side (landed)
+
+The measurement finding above moved the work from the layout *input* (already incremental) to the
+layout *result*: `RetainedTree` splices the box list when children are inserted or removed instead of
+rebuilding it, and the apply stays incremental when `structure_changes_covered` (which reads the
+journal from slice 1) proves every inserted node is listed in `result.changed`.
+`struct3` is 13.5 to 14.0 ms of UI-thread CPU (31.7 at the baseline), under one 60 Hz frame.
+Details and the differential test: [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md).
+The journal is still process-wide, so another scene's inserts make the check answer false (a full
+apply, never a wrong one); the per-root journal decision is not needed for this and is still open work.
+Still whole-tree in the `struct3` profile: the accessibility rebuild (`a11y_modal_visits`), the paint
+walk and the style syncs.

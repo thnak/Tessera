@@ -268,3 +268,37 @@ is unchanged (`state.collected_epoch == state.structure_epoch`, `layout_retained
 bumps `structure_epoch`, so the pass runs `collect_retained_boxes` over every node and returns
 `changed_all`, and `apply_layout` then takes the full path (`boxes_follow_tree` plus `apply_node` over
 every node). The layout *input* side is already incremental (`layout_input_nodes=3.4`); the result side is not.
+
+## After the layout result splice (ADR-089, result side of slice 3)
+
+`RetainedTree` no longer rebuilds the whole box list when children are inserted or removed. Each node
+keeps its box as an offset from its parent's box, `reconcile_children` flags the parents whose child
+list changed (`shape_changed`, and `shape_below` up the chain), and `update_retained_boxes` splices the
+list: boxes of a new subtree are collected on the side and inserted at the cursor (and listed in
+`result.changed`), boxes of removed children are erased, and `subtree_boxes` is kept consistent. A
+reorder of the surviving children, a moved node and a grid container that changed still take the full
+walk. The apply side stays incremental after a structural change when
+`structure_changes_covered` proves every node inserted since the last apply is in `result.changed`
+(it reads the structure journal); an insert it cannot find in the list, a replaced twin with the same id,
+or an unreadable cursor applies in full.
+
+Same box, same commands, UI-thread CPU median:
+
+| Probe | Before (ms) | After (ms) |
+|---|---|---|
+| struct3 | 24.4 to 24.9 (after slice 6), 31.7 (baseline) | 13.5 to 14.0 |
+| menu | 13.4 | 13.6 |
+| filter | about 247 | 247 to 250 |
+| sort | about 194 | 155 to 197 |
+| search | about 331 | 332 to 344 |
+| page-messages | about 356 | 355 |
+
+The probes that replace thousands of nodes did not move: they take the same work as before (a splice of
+that size costs about what the full walk did). `struct3` is now under one 60 Hz frame.
+
+`layout_splice_tests` replays 600 random edits (insert at a position, remove any child, add a
+container, replace a node by a twin with the same id, reorder, resize) against a from-scratch layout and
+compares scene bounds, box order and box values after every edit; 44 steps stayed incremental across a
+structural change and 21 took the full apply, as designed. It also found a bug that exists on
+`cd484562` (a node created under a `display: none` ancestor read NaN from Yoga where a cold layout gives
+zero; `refresh_box` now reads it as zero). `ctest`: 1,021 of 1,021 pass.

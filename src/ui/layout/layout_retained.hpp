@@ -130,6 +130,14 @@ struct RetainedNode {
     // a steady frame allocates nothing.
     std::vector<RetainedNode*> children;
     std::vector<RetainedNode*> desired;
+    // The retained parent (null for the root), kept by `reconcile_children`: a node never changes
+    // parent in place (that restarts the pass), so it is stable for the node's life.
+    RetainedNode* parent = nullptr;
+    // This node's child list gained or lost a child since the last box walk, and the same for this
+    // node or anything below it. Set by `reconcile_children` on the node and every ancestor, so the
+    // box walk reaches each parent whose box range has to be spliced; cleared by the walk.
+    mutable bool shape_changed = false;
+    mutable bool shape_below = false;
     // The node each input child synced to last pass, in input order (`children` is in layout order,
     // which `order` permutes). A steady frame hands the same children in the same order, so the
     // i-th input child is checked against `source[i]` by id before the id-keyed map is asked: an
@@ -138,9 +146,13 @@ struct RetainedNode {
     // destroyed wholesale (`set_measure`).
     std::vector<RetainedNode*> source;
 
-    // Where this node's box sits in the result the last full walk built, and how many boxes its
-    // subtree owns (a grid container owns its items'). The incremental walk patches that range.
-    mutable std::uint32_t first_box = 0;
+    // Where this node's box sits in the result, as an offset from its parent's box (from zero for
+    // the root), and how many boxes its subtree owns (a grid container owns its items'). Relative,
+    // so splicing boxes in or out before a subtree moves that subtree's root only: nothing below
+    // it needs renumbering, and an unchanged subtree can be skipped without being visited.
+    // `kNoBox` marks a node no box walk has reached yet (a node created since).
+    static constexpr std::uint32_t kNoBox = UINT32_MAX;
+    mutable std::uint32_t first_box = kNoBox;
     mutable std::uint32_t box_count = 0;
 
     // The layout pass that last reached this node; anything older has left the input tree.
@@ -222,9 +234,12 @@ struct RetainedTreeState {
     // False on a pass whose viewport changed: every style is re-applied then, so nothing is
     // skipped.
     bool may_skip = false;
-    // Bumped whenever the set, the order or the parentage of the retained nodes (or the way one is
-    // measured) changes: the box list then has a different shape and cannot be patched in place.
+    // Bumped when the box list cannot be patched in place: the tree was discarded, the order of
+    // surviving children changed, or a node's measuring changed. Inserting or removing nodes does
+    // not bump it: the box walk splices those ranges (`update_retained_boxes`).
     std::uint64_t structure_epoch = 1;
+    // Boxes of a subtree the box walk collected on the side before splicing them into the result.
+    mutable LayoutResult fragment;
     // What the last walk built its result from, and the token it stamped on that result.
     std::uint64_t collected_epoch = 0;
     std::uint64_t collected_generation = 0;
@@ -272,14 +287,19 @@ void invalidate_fit(RetainedNode& retained);
 
 // Appends the boxes of `retained` and its subtree, in the same order the from-scratch walk emits
 // them (layout_retained_collect.cpp), and records where each node's boxes sit.
+// `parent_index` is the index of the parent's box in `result` (zero for the root).
 void collect_retained_boxes(const RetainedNode& retained, float parent_x, float parent_y,
-                            const RetainedTreeState& state, LayoutResult& result);
+                            const RetainedTreeState& state, LayoutResult& result,
+                            std::size_t parent_index);
 
 // Rewrites in `result` the boxes of the nodes Yoga touched since the last walk, appending their
-// indexes to `result.changed`. Returns false when the walk met something it cannot patch in place
-// (a grid container that moved or was re-laid out); the caller then collects from scratch.
+// indexes to `result.changed`, and splices the boxes of inserted and removed nodes in and out of
+// the list (inserted boxes are listed in `changed`; `subtree_boxes` is kept consistent). `index` is
+// `retained`'s box in `result`. Returns false when the walk met something it cannot patch in place
+// (a grid container that moved or was re-laid out, or children whose order changed); the caller
+// then collects from scratch.
 [[nodiscard]] bool update_retained_boxes(const RetainedNode& retained, float parent_x,
                                          float parent_y, const RetainedTreeState& state,
-                                         LayoutResult& result);
+                                         LayoutResult& result, std::size_t index);
 
 } // namespace tessera::ui::layout::detail

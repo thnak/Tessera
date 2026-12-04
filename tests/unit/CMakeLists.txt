@@ -2534,6 +2534,15 @@ target_link_libraries(layout_incremental_tests PRIVATE tessera_layout)
 
 add_test(NAME layout_incremental COMMAND layout_incremental_tests)
 
+add_executable(layout_splice_tests
+    layout_splice_tests.cpp)
+
+target_link_libraries(layout_splice_tests PRIVATE tessera_layout)
+
+target_compile_features(layout_splice_tests PRIVATE cxx_std_23)
+
+add_test(NAME layout_splice COMMAND layout_splice_tests)
+
 # A percentage width resolves against the containing block's content box (issue #791 part 2). The
 # Android shell's card has `padding: 24px` and its children ask for `width: 100%`; resolving against
 # the padding box makes every child end at the card's border edge, so the right padding is never

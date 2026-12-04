@@ -293,8 +293,14 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
         layout_scheduler.update(input, viewport, true, signature.value());
     // The boxes are written incrementally while this is the same scene the previous result was
     // applied to: same root, no node created or destroyed since, and that very result.
-    const bool base_valid = applied_root == &root && applied_epoch == ui::scene_structure_epoch() &&
-                            applied_token != 0 && applied_token == laid_out.token;
+    // After a structural change the retained layout splices the box list, so the result can still
+    // be applied incrementally when it lists every node inserted since the last apply
+    // (`structure_changes_covered`); anything it cannot vouch for applies in full.
+    bool base_valid =
+        applied_root == &root && applied_token != 0 && applied_token == laid_out.token;
+    if (base_valid && applied_epoch != ui::scene_structure_epoch()) {
+        base_valid = ui::layout::structure_changes_covered(laid_out, applied_epoch, cover_scratch);
+    }
     last_applied = ui::layout::apply_layout_changes(laid_out, root, resized_nodes, base_valid);
     applied_root = &root;
     applied_epoch = ui::scene_structure_epoch();

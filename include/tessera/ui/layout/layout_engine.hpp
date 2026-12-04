@@ -109,10 +109,12 @@ struct LayoutResult {
     // layout_update` keeps a result alive across frames and rewrites only the boxes that differ,
     // so a consumer that applies every result it is handed can apply only those boxes.
     //   * `changed_all`: every box must be treated as changed. True for a result built by
-    //     `layout`, the first update, and any update whose tree shape, grid content or text cache
-    //     moved; a consumer then applies everything, as before.
+    //     `layout`, the first update, and any update whose grid content or text cache moved or
+    //     whose surviving children changed order; a consumer then applies everything, as before.
+    //     Nodes inserted or removed do not set it: the boxes are spliced in or out (ADR-089).
     //   * `changed`: otherwise, the ascending indexes of the boxes that differ from the same
-    //     result as the previous update returned it.
+    //     result as the previous update returned it. A box inserted since is listed; a removed one
+    //     is simply gone.
     //   * `subtree_boxes[i]`: how many boxes (box `i` included) belong to box `i`'s subtree, so a
     //     consumer walking the scene can step over an unchanged one. Parallel to `boxes` when
     //     `changed_all` is false.

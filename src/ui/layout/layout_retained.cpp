@@ -92,7 +92,6 @@ bool adopted_this_pass(const RetainedTreeState& state, const RetainedNode* retai
 }
 
 void destroy_subtree(RetainedTreeState& state, RetainedNode* retained) {
-    ++state.structure_epoch;
     YGNodeFreeRecursive(retained->node);
     forget_subtree(state, retained);
 }
@@ -130,7 +129,9 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
     if (retained.children == retained.desired) {
         return;
     }
-    ++state.structure_epoch;
+    // Inserting and removing children is spliced into the box list; reordering the ones that stay
+    // is not, and bumps the epoch below.
+    bool reordered = false;
     for (std::size_t i = retained.children.size(); i-- > 0;) {
         RetainedNode* child = retained.children[i];
         if (std::find(retained.desired.begin(), retained.desired.end(), child) !=
@@ -155,6 +156,7 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
         const auto found = std::find(retained.children.begin() + static_cast<std::ptrdiff_t>(i),
                                      retained.children.end(), want);
         if (found != retained.children.end()) {
+            reordered = true;
             YGNodeRemoveChild(node, want->node);
             retained.children.erase(found);
         } else if (YGNodeGetOwner(want->node) != nullptr) {
@@ -165,6 +167,14 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
         }
         YGNodeInsertChild(node, want->node, i);
         retained.children.insert(retained.children.begin() + static_cast<std::ptrdiff_t>(i), want);
+        want->parent = &retained;
+    }
+    if (reordered) {
+        ++state.structure_epoch;
+    }
+    retained.shape_changed = true;
+    for (RetainedNode* up = &retained; up != nullptr; up = up->parent) {
+        up->shape_below = true;
     }
 }
 
@@ -172,7 +182,11 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
 // children on a node with a measure function, so a container that becomes a leaf drops its subtree
 // first and a leaf that becomes a container clears its measure function first.
 void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasure next) {
-    ++state.structure_epoch;
+    // A node no box walk has reached yet is not in the box list, so a new node taking its measure
+    // function changes nothing the list holds; one that is in it changes what its range contains.
+    if (retained.first_box != RetainedNode::kNoBox) {
+        ++state.structure_epoch;
+    }
     if (next == RetainedMeasure::None) {
         YGNodeSetMeasureFunc(retained.node, nullptr);
         YGNodeSetContext(retained.node, nullptr);
@@ -259,7 +273,6 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
             return retained;
         }
     } else {
-        ++state.structure_epoch;
         auto created = std::make_unique<RetainedNode>();
         created->node = YGNodeNewWithConfig(unrounded_config());
         created->id = input.id;
@@ -456,7 +469,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
                            !result.boxes.empty();
     if (patchable) {
         result.changed.clear();
-        if (update_retained_boxes(*retained_root, origin_x, 0.0f, state, result)) {
+        if (update_retained_boxes(*retained_root, origin_x, 0.0f, state, result, 0)) {
             result.changed_all = false;
             return;
         }
@@ -466,7 +479,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
     result.subtree_boxes.clear();
     result.boxes.reserve(state.nodes.size());
     result.subtree_boxes.reserve(state.nodes.size());
-    collect_retained_boxes(*retained_root, origin_x, 0.0f, state, result);
+    collect_retained_boxes(*retained_root, origin_x, 0.0f, state, result, 0);
     result.subtree_boxes.resize(result.boxes.size(), 1);
     result.changed_all = true;
     result.token = state.next_token++;
