@@ -444,9 +444,27 @@ allocations (`Node` is allocated aligned) and counted only size classes with mor
 its 41 MiB total was a floor, not the heap. It does show that `RetainedNode` (336 bytes) has only 6,660 live
 instances because parked rows free theirs, which is why shrinking it, or `StyleNode`, would save little.
 
-What is open: attributing the 166 MB of live heap. The next measurement needs an allocator that records
-call sites (jemalloc with profiling, or heaptrack) rather than a size histogram; none is installed on the
-box. Until then no per-node memory change is justified by evidence.
+**Attribution (heaptrack, same scene, installed on the box).** Peak heap 203 MB (the peak is the first
+materialization, before rows park), by allocation site:
+
+| site | peak | note |
+|---|---|---|
+| `libvulkan_lvp` (the software GPU) | 66 MB | a test-box artifact: a real GPU driver keeps this on the device |
+| `Node` and other aligned `operator new` (80,000 calls) | 46 MB | both pages are built (keep-alive branches), so about 80,000 nodes exist, not 48,000 |
+| retained layout tree (`layout_retained.cpp sync_node`) | 18.8 MB | 224,000 allocations: Yoga nodes, `RetainedNode`, its vectors |
+| style tree slots (`SceneStyleTree::add_slot`) | 16.5 MB | 2,117 calls: the slot vectors |
+| paint data (`NodeMetadata::set_paint_data`) | 6.9 MB | 30,000 calls, about 230 bytes each |
+| layout input (`fill_layout_input`) | 5.0 MB | |
+| layout read model | 3.9 MB + 0.8 MB | |
+| style resolve, style clones, animation bridge, paint sync | 3.1 + 3.0 + 2.3 + 2.3 MB | one allocation per node each |
+| text measure cache | 2.6 MB | |
+
+So of the 203 MB, about a third is the rasterizer, another third is `Node` (aligned allocation, 320 bytes
+each, 80,000 of them because the keep-alive pages are built up front), and the retained layout and style
+tree are the next two. Shrinking `RetainedNode` or `StyleNode` would touch only the 18.8 and part of the
+16.5 MB, and parked rows already free most of that in steady state. The levers with evidence behind them are
+the number of nodes that exist (ADR-087's lazy build of a keep-alive branch, slice 6, and windowing) and
+`Node`'s own 320 bytes, not the two records this note started from.
 
 Giving freed pages back is a separate, smaller question. `runtime::HeapTrimPolicy` (idle only, cached share
 at least 25% and 32 MiB, quiet for 2 s, no growth between samples, a 30 s interval that doubles while trims
