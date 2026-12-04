@@ -32,6 +32,12 @@ namespace tessera::ui::perf {
 //   BgLayerHit/Miss/Evict the background-image parse cache: a style identity found, parsed again,
 //   or
 //                         pushed out for room (ADR-087 follow-up: is the 64-entry bound thrashing)
+//   StyleMatchRuns        nodes whose computed style went through the selector match (every
+//   restyled
+//                         node does: the memo needs the matched rule list for its key; ADR-088)
+//   StyleMemoHit          of those, nodes whose (parent style, matched rules) was already resolved,
+//   so
+//                         the cascade and merge were skipped; the rest are StyleMemoMiss
 //   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
 //                         are not a column, there is no scroller, it is short, or the scroller has
 //                         no extent yet
@@ -53,6 +59,8 @@ enum class Counter : std::uint8_t {
     BgLayerHit,
     BgLayerMiss,
     BgLayerEvict,
+    StyleMatchRuns,
+    StyleMemoHit,
     WindowFallbackNotColumn,
     WindowFallbackNoScroller,
     WindowFallbackSmall,
@@ -80,6 +88,8 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "bg_layer_hit",
     "bg_layer_miss",
     "bg_layer_evict",
+    "style_match_runs",
+    "style_memo_hit",
     "window_fallback_not_column",
     "window_fallback_no_scroller",
     "window_fallback_small",

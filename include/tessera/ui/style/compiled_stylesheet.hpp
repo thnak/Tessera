@@ -171,6 +171,20 @@ public:
         return origin_;
     }
 
+    // What `compute` did since the last call, then reset: how many nodes ran the selector match,
+    // and how many of those found their (parent style, matched rules) pair in the memo. The host
+    // adds them to the perf counters once per restyle pass, so the hot path pays two integer
+    // increments, not an atomic (ADR-088 slice 0).
+    struct ComputeStats {
+        std::uint64_t matches = 0;
+        std::uint64_t memo_hits = 0;
+    };
+    [[nodiscard]] ComputeStats take_compute_stats() const noexcept {
+        const ComputeStats taken = compute_stats_;
+        compute_stats_ = ComputeStats{};
+        return taken;
+    }
+
 private:
     void resolve(const PreparedStyleSheet& prepared);
     // Global slot of `name` (optionally namespaced by `prefix`), assigned on first use.
@@ -202,6 +216,7 @@ private:
     // the sheet.
     mutable MatchedStyleMemo memo_;
     mutable std::vector<MatchedStyleMemo::Item> memo_items_;
+    mutable ComputeStats compute_stats_;
 };
 
 CompiledStyleSheet compile_stylesheet(std::string_view source, Origin origin = Origin::Author,

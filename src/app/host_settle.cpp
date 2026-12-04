@@ -77,6 +77,9 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     ui::perf::bump(ui::perf::Counter::RestyleLayoutRound);
     if (tree != nullptr) {
         ui::perf::bump(ui::perf::Counter::StyleNodesResolved, tree->take_resolved());
+        const ui::style::CompiledStyleSheet::ComputeStats compute = sheet.take_compute_stats();
+        ui::perf::bump(ui::perf::Counter::StyleMatchRuns, compute.matches);
+        ui::perf::bump(ui::perf::Counter::StyleMemoHit, compute.memo_hits);
     }
     pipeline->sample_started_animations(root);
     // The tracker holds `Node*` and a REBUILT selector tree can change the shape, so the containers

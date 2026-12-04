@@ -336,7 +336,9 @@ ComputedStyle CompiledStyleSheet::compute(const StyleNode& node, const ComputedS
         memo_items_.push_back(
             {static_cast<std::uint32_t>(match.rule - rules_.data()), match.specificity});
     }
+    ++compute_stats_.matches;
     if (const ComputedStyle* hit = memo_.find(parent, memo_items_)) {
+        ++compute_stats_.memo_hits;
         return *hit;
     }
     CascadeTable table;

@@ -205,6 +205,25 @@ Accept only when all of these hold; repeat on Linux GCC before the ADR is accept
 | 6 | Closed dynamic classes as variant bits | 2 | medium |
 | 7 | Remove the redundant run-time work for `Static` nodes (`DiffingStyleProvider`, layout digest) | 3 | low |
 
+## Slice 0 measurement (2026-12-04, Linux GCC, lavapipe, `samples/guibench --rows 3000`)
+
+Counters `style_match_runs` and `style_memo_hit` now exist (per restyle pass, no atomic on the hot path).
+Per iteration: filter 284 matches and 284 memo hits, page switch 290 and 290, hover-class scenarios 7 to 76 and
+every one a hit, idle 0. So **the memo already hits on essentially every node** and matching runs only for the
+few hundred nodes a change restyles (windowing, ADR-087, cut that from 12,000).
+
+A `perf record` of the UI thread alone (process pinned to one core, filter scenario, 8 s, flat): none of
+`SelectorIndex::match`, `MatchedStyleMemo::find` or the cascade is in the top 45 symbols (each under 0.5%;
+`SceneStyleTree::resolve` and `compute` 0.7% each). What is there is the string-keyed property access that
+[ADR-085](ADR-085-typed-style-values.md) targets: `lower_bound_in` over the computed-style entries 4.7%,
+`StyleDefaults::id` 2.0%, `find_normalized` 1.4%, `StyleDefaults::find` 0.8%, `parse_background_layers`
+2.9%, `parse_box_shadows` 1.0%, `parse_color` 0.5%, with `memcmp` 3.3%.
+
+**Reading.** The slice 0 extension (skip the match when the key is known) would remove a cost that is under 1% of
+the UI thread, so it is **not built**. The evidence points at the typed values of ADR-085, not at build-time
+selector resolution, for the next step. Limits: one scenario profiled (filter, after a 4 s warm-up), no hover or
+theme profile, and the premise of this ADR may still hold for larger sheets or deeper selectors than guibench's.
+
 ## Open questions for the owner
 
 - **Eligibility.** Is whole-program analysis acceptable (the generator needs every TSX file and every
