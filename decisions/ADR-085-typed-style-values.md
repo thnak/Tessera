@@ -272,6 +272,13 @@ re-examined before starting, as the notes above required:
 - **Cost.** `delta()`, `Properties` iteration and `Entries` are used by the cascade, the interner, the
   digest, the transition diff and the designer, and the public API baseline carries them.
 
+**Follow-up the same day, measured.** A by-id position index per shared storage (`ComputedStyle::IdIndex`, built on
+first read, dropped with the other derived values on a write) makes `find(PropertyId)` one array read instead of a
+binary search over name strings, with no change to the entries or the API. Pinned guibench, 3,000 rows, UI-thread
+ms: filter 3.19 to 3.12, sort 3.31 to 3.25, idle 0.68 to 0.67 (about 2%, the ceiling this section predicted).
+With the paint-side fixes in [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md) the
+string-keyed reads left in the profile are each under 1%, which is the evidence for keeping the storage as it is.
+
 So the storage change is deferred until something needs it for correctness (typed validation of a
 value at prepare time, a typed `style.info`), not for speed or memory. The per-node memory that
 matters is `RetainedNode`, `Node` and `StyleNode`, which ADR-088 (resolution at build time) and a

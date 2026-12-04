@@ -8,7 +8,9 @@
 #include "tessera/ui/style/cascade.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <cstdint>
 #include <iterator>
 #include <utility>
 
@@ -29,8 +31,21 @@ const ComputedStyle::Entries& ComputedStyle::empty_entries() {
     return kEmpty;
 }
 
+// Where each registered property sits in the delta, by `PropertyId`: a lookup by id is one array
+// read instead of a binary search over name strings. Built on first use for a storage and dropped
+// with the other derived values when the storage is mutated (`mutable_entries`); 255 means "not in
+// the delta".
+struct ComputedStyle::IdIndex {
+    std::array<std::uint8_t, kPropertyCount> slot;
+    IdIndex() {
+        slot.fill(kAbsent);
+    }
+    static constexpr std::uint8_t kAbsent = 255;
+};
+
 struct ComputedStyle::Derived {
     std::atomic<std::uint64_t> digest{0};
+    std::atomic<IdIndex*> by_id{nullptr};
     struct Slot {
         std::atomic<void*> value{nullptr};
         void (*release)(void*) = nullptr; // written once by the thread that stored `value`
@@ -38,6 +53,7 @@ struct ComputedStyle::Derived {
     Slot slots[static_cast<std::size_t>(DerivedSlot::Count)];
 
     ~Derived() {
+        delete by_id.load(std::memory_order_relaxed);
         for (Slot& slot : slots) {
             if (void* value = slot.value.load(std::memory_order_relaxed)) {
                 slot.release(value);
@@ -257,14 +273,52 @@ StyleValue ComputedStyle::find(std::string_view property) const {
     return find_normalized(normalize_property(property));
 }
 
+const ComputedStyle::IdIndex* ComputedStyle::id_index() const {
+    Derived* table = properties_->derived.load(std::memory_order_acquire);
+    if (table == nullptr) {
+        auto* fresh = new Derived;
+        if (properties_->derived.compare_exchange_strong(table, fresh, std::memory_order_acq_rel)) {
+            table = fresh;
+        } else {
+            delete fresh;
+        }
+    }
+    if (const IdIndex* built = table->by_id.load(std::memory_order_acquire)) {
+        return built;
+    }
+    auto* index = new IdIndex;
+    const Entries& values = properties_->entries;
+    for (std::size_t at = 0; at < values.size() && at < IdIndex::kAbsent; ++at) {
+        const PropertyId id = property_id(values[at].first);
+        if (id != PropertyId::Count) {
+            index->slot[static_cast<std::size_t>(id)] = static_cast<std::uint8_t>(at);
+        }
+    }
+    IdIndex* expected = nullptr;
+    if (table->by_id.compare_exchange_strong(expected, index, std::memory_order_acq_rel)) {
+        return index;
+    }
+    delete index; // lost the race: `expected` is the winner
+    return expected;
+}
+
 StyleValue ComputedStyle::find(PropertyId property) const {
     const std::string_view name = property_name(property);
     if (name.empty()) {
         return nullptr;
     }
-    const auto found = lower_bound(name);
-    if (found != entries().end() && found->first == name) {
-        return &found->second;
+    // A delta of more than 255 entries cannot be indexed by a byte; no style has more than the 161
+    // registered longhands, so the branch below is for safety, not for a real case.
+    if (properties_ != nullptr && properties_->entries.size() < IdIndex::kAbsent) {
+        const std::uint8_t at = id_index()->slot[static_cast<std::size_t>(property)];
+        if (at != IdIndex::kAbsent) {
+            return &properties_->entries[at].second;
+        }
+    } else {
+        const auto found = lower_bound(name);
+        if (found != entries().end() && found->first == name) {
+            return &found->second;
+        }
     }
     const StyleDefaults* defaults = properties_ != nullptr ? properties_->defaults.get() : nullptr;
     if (defaults == nullptr) {

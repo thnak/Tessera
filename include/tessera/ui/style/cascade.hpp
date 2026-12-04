@@ -391,6 +391,8 @@ private:
                                                                 std::size_t extra);
 
     struct Derived;
+    struct IdIndex;
+    [[nodiscard]] const IdIndex* id_index() const;
     [[nodiscard]] const void* derived_get(DerivedSlot slot) const noexcept;
     // Stores `value` unless another thread got there first; returns the stored one and frees the
     // loser with `release`.

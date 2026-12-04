@@ -99,10 +99,34 @@ bool find_by_id_matches_find_by_name() {
            expect(registry.defaults()->canonical(), "the registry's table is canonical");
 }
 
+// The by-id index is built on first read and must follow every later write: a read before a write
+// must not leave a stale position behind, and a copy that is written must not disturb the original.
+bool id_index_follows_writes() {
+    const PropertyRegistry registry;
+    ComputedStyle style = registry.initial_style();
+    style.set("width", "12px");
+    bool ok = expect(*style.find(PropertyId::Width) == "12px", "the first read sees the entry");
+    style.set("height", "30px"); // inserts before width in sorted order: every position shifts
+    style.set("width", "14px");
+    ok = expect(*style.find(PropertyId::Height) == "30px", "a later insert is found") && ok;
+    ok = expect(*style.find(PropertyId::Width) == "14px", "a later overwrite is found") && ok;
+    const ComputedStyle copy = style;
+    ComputedStyle changed = style;
+    changed.set("margin-top", "3px");
+    ok = expect(*changed.find(PropertyId::MarginTop) == "3px", "the written copy sees its entry") &&
+         ok;
+    ok = expect(*copy.find(PropertyId::MarginTop) != "3px", "the original does not see it") && ok;
+    ok = expect(*copy.find(PropertyId::Height) == "30px" &&
+                    *changed.find(PropertyId::Height) == "30px",
+                "both still see the shared entries") &&
+         ok;
+    return ok;
+}
+
 } // namespace
 
 int main() {
-    if (!find_by_id_matches_find_by_name()) {
+    if (!find_by_id_matches_find_by_name() || !id_index_follows_writes()) {
         return 1;
     }
     if (!registry_matches_table()) {
