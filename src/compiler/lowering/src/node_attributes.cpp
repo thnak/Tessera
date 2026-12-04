@@ -370,6 +370,9 @@ bool check_button_click_owner(NodeState& state, const jsx::JsxNode& element,
 
 bool lower_attribute(NodeState& state, const ElementInfo& element,
                      const jsx::JsxAttribute& attribute, ir::Node& node) {
+    if (attribute.name == "windowing") {
+        return true; // read after the children are lowered (apply_windowing_attribute)
+    }
     if (attribute.kind != jsx::JsxAttrKind::Spread) {
         if (const std::optional<bool> handled =
                 lower_alias_attribute(state, element, attribute, node);

@@ -12,6 +12,7 @@
 #include "store_lowering.hpp"
 #include "tessera/compiler/lowering/library_components.hpp"
 #include "type_scope.hpp"
+#include "windowing.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -545,6 +546,8 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
     if (!module) {
         return std::unexpected(NodeLoweringErrors{*state.error});
     }
+    // ADR-087 amendment 1: which lists are windowed, now that every callee and sheet is known.
+    internal::decide_windowing(*module, stylesheets);
     // Issue #1102: the zustand-shim stores of every file, against the record table.
     if (auto error = internal::lower_stores(sources, records, module->stores)) {
         return std::unexpected(NodeLoweringErrors{std::move(*error)});

@@ -6,6 +6,7 @@
 #include "node_lowering_internal.hpp"
 #include "record_internal.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
+#include "windowing.hpp"
 
 #include <algorithm>
 #include <optional>
@@ -188,6 +189,9 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
     }
     apply_alias_defaults(*info, node);
     if (!lower_children(state, element, *info, node)) {
+        return std::nullopt;
+    }
+    if (!apply_windowing_attribute(state, element, node)) {
         return std::nullopt;
     }
     if (!check_focusable_semantics(state, element, node)) {

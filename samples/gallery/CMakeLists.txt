@@ -352,7 +352,7 @@ if (TESSERA_BUILD_TESTS)
     # The page types are generated components: a Form page pulls in the text-input runtime even
     # though the test never types, because the table instantiates every page's Scene.
     target_link_libraries(gallery_page_table_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
-        tessera_animation tessera_layout)
+        tessera_animation tessera_layout tessera_virtual)
     target_include_directories(gallery_page_table_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR} ${_gallery_gen})
     target_compile_features(gallery_page_table_tests PRIVATE cxx_std_23)
@@ -389,7 +389,7 @@ if (TESSERA_BUILD_TESTS)
     # pointer through the real InputRouter, no GPU.
     add_executable(gallery_tags_runtime_tests tags_runtime_tests.cpp ${_gallery_outputs})
     target_link_libraries(gallery_tags_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
-        tessera_animation tessera_layout)
+        tessera_animation tessera_layout tessera_virtual)
     target_include_directories(gallery_tags_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_tags_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_tags_runtime COMMAND gallery_tags_runtime_tests)

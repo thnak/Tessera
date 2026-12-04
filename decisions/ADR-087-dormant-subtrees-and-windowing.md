@@ -500,5 +500,26 @@ chosen while building:
 - The IR carries the decision as `loop.windowing` (`auto` or `on`); nothing sets it yet, so no existing
   output changed. Slice 4d sets it.
 
+**Slice 4d as built.** Lowering marks every top-level `.map` `windowing = "auto"` (a list inside a row is
+left alone: the outermost list only); the parent's `windowing` attribute turns it `on` or clears it for
+`off`. After the whole project is lowered (library components included), `decide_windowing` clears the
+mark of a list that cannot be windowed and emits `TESSERA_WINDOWING_INELIGIBLE` as a warning at the row:
+
+- **State** (skipped by `on`): the row holds a component that keeps state, an effect, a ref, an animated
+  value, a behavior, a service, a resource or an observable (directly or through the components it
+  renders), a text field, or an element a `ref` points at.
+- **Siblings** (not skipped by `on`): a scan of every stylesheet of the project finds selectors that read
+  the position among siblings or the existence of descendants (`:nth-child` and the other structural
+  pseudos, `+`, `~`, `:has`, and any of them inside `:not`/`:is`); a compound that needs a class the row
+  never carries is ignored, a row with a dynamic `className` can be any class, and a CSS module's scoped
+  name is matched by containment. The scan is deliberately conservative: a false positive only keeps a list
+  from being windowed, and the note says which selector.
+- The third rule above (another dynamic child above the list) was dropped: the origin is read from layout,
+  so nothing there can go wrong at run time.
+- The config keys for the threshold and the overscan are not added yet; they come with 4f, where the
+  measurement says whether anyone needs to tune them.
+- Generated code that uses a list now needs `tessera_virtual` at link time (`tessera_app` has it; three
+  test targets gained it).
+
 The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
 its scroller writes `VirtualList`, which already exists.

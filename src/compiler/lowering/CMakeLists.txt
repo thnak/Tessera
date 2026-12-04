@@ -32,6 +32,8 @@ set(_tessera_lowering_core_sources
     src/node_alias_attributes.cpp
     src/node_attributes.cpp
     src/node_children.cpp
+    src/windowing.cpp
+    src/windowing_selectors.cpp
     src/node_children_items.cpp
     src/node_lowering.cpp
     src/observable_lowering.cpp

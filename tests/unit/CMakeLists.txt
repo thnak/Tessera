@@ -4235,3 +4235,10 @@ add_executable(windowing_probe_tests
 target_link_libraries(windowing_probe_tests PRIVATE tessera_scene)
 
 add_test(NAME windowing_probe COMMAND windowing_probe_tests)
+
+add_executable(lowering_windowing_tests
+    lowering_windowing_tests.cpp)
+
+target_link_libraries(lowering_windowing_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_windowing COMMAND lowering_windowing_tests)

@@ -221,6 +221,9 @@ bool lower_loop(NodeState& state, const jsx::Expr& expr, std::vector<ir::Node>& 
     loop.item = callback.params[0];
     loop.index = callback.params.size() == 2 ? callback.params[1] : "";
     loop.source = std::move(source);
+    // ADR-087 amendment 1: a top-level list is a windowing candidate; the parent's `windowing`
+    // attribute and the project-wide eligibility pass (windowing.cpp) decide whether it stays one.
+    loop.windowing = state.loop_depth == 0 ? "auto" : "";
     template_node->loop = std::move(loop);
     nodes.push_back(std::move(*template_node));
     return true;

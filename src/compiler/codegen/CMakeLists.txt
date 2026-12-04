@@ -1192,7 +1192,8 @@ if (TESSERA_BUILD_TESTS)
                 target_include_directories(codegen_list_callback_tests PRIVATE
                     ${_tessera_list_callback_dir}
                     ${_tessera_codegen_base_dev_dir}/list_callback)
-                target_link_libraries(codegen_list_callback_tests PRIVATE tessera_scene)
+                # A generated list may be windowed (ADR-087 amendment 1), which uses the virtual geometry.
+                target_link_libraries(codegen_list_callback_tests PRIVATE tessera_scene tessera_virtual)
                 target_compile_features(codegen_list_callback_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_list_callback COMMAND codegen_list_callback_tests)
 
