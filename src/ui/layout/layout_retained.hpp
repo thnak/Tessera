@@ -240,11 +240,8 @@ struct RetainedTreeState {
     std::uint64_t structure_epoch = 1;
     // Boxes of a subtree the box walk collected on the side before splicing them into the result.
     mutable LayoutResult fragment;
-    // One scratch range per nesting depth of the box walk: a parent whose children were added or
-    // removed rebuilds its range of the result here and splices it back once, so the tail of the
-    // result is moved once per parent, not once per added or removed child.
-    mutable std::vector<std::unique_ptr<LayoutResult>> range_scratch;
-    mutable std::size_t range_depth = 0;
+    // The range a parent holding a structural change rebuilds before splicing it over the result.
+    mutable LayoutResult fragment_range;
     // What the last walk built its result from, and the token it stamped on that result.
     std::uint64_t collected_epoch = 0;
     std::uint64_t collected_generation = 0;

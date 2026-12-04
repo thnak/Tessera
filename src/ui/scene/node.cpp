@@ -207,7 +207,10 @@ Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
 }
 
 std::unique_ptr<Node> Node::remove_child(const Node& child) {
-    for (auto it = children_.begin(); it != children_.end(); ++it) {
+    // From the back: a list detaches its items last to first, and a front-to-back search made that
+    // quadratic in the list length.
+    for (auto it = children_.end(); it != children_.begin();) {
+        --it;
         if (it->get() != &child) {
             continue;
         }
@@ -217,7 +220,10 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         children_.erase(it);
         removed->parent_ = nullptr;
         mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
-        refresh_subtree_dirty();
+        // The summary only shrinks when the child carried bits this node does not hold itself.
+        if (has_any(removed->subtree_dirty_, ~dirty_)) {
+            refresh_subtree_dirty();
+        }
         return removed;
     }
     return nullptr;

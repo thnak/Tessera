@@ -150,148 +150,129 @@ void erase_boxes(LayoutResult& result, std::size_t from, std::size_t to) {
                                result.subtree_boxes.begin() + static_cast<std::ptrdiff_t>(to));
 }
 
-// The scratch range of this nesting depth of the box walk (see `RetainedTreeState::range_scratch`).
-class RangeScratch {
-public:
-    explicit RangeScratch(const RetainedTreeState& state) : state_(state) {
-        if (state_.range_scratch.size() <= state_.range_depth) {
-            state_.range_scratch.push_back(std::make_unique<LayoutResult>());
+// Rebuilds the boxes of `retained`'s subtree into `out` (ADR-087 slice 0 finding). A parent whose
+// children were added or removed cannot patch its range in place without moving the whole tail of
+// the result once per gap, and a list that drops a thousand rows would move it a thousand times,
+// once per row that shrinks as well. So a subtree that holds a structural change (`shape_below`) is
+// rebuilt here, appending to `out` while nothing in `result` moves: the old boxes stay where they
+// were, each surviving child is read at its old position, and the caller splices `out` over the old
+// range once.
+//
+// `index` is the node's old position in `result`; `final_base` is where `out[0]` will land, so the
+// indices pushed to `result.changed` are final. A child with no structural change below it is
+// updated in place (its box count cannot change) and copied. Returns false when the walk cannot
+// vouch for the order of the old boxes, which makes the caller fall back to a full walk.
+bool rebuild_into(const RetainedNode& retained, float parent_x, float parent_y,
+                  const RetainedTreeState& state, LayoutResult& result, std::size_t index,
+                  LayoutResult& out, std::size_t final_base) {
+    YGNodeRef node = retained.node;
+    const bool own = !retained.box_valid || YGNodeGetHasNewLayout(node);
+    const bool below = YGNodeGetDescendantTouched(node);
+    refresh_box(retained);
+    const float x = parent_x + retained.box_left;
+    const float y = parent_y + retained.box_top;
+    if (index >= result.boxes.size() || result.boxes[index].id != retained.id) {
+        return false;
+    }
+    const bool moved = result.boxes[index].bounds.x != x || result.boxes[index].bounds.y != y;
+    if (retained.grid) {
+        // A grid's items come from the grid engine over its whole subtree: patching them means
+        // re-running it, so only an untouched grid is kept, and only as it was.
+        if (own || below || moved) {
+            return false;
         }
-        range_ = state_.range_scratch[state_.range_depth].get();
-        ++state_.range_depth;
-        range_->boxes.clear();
-        range_->subtree_boxes.clear();
+        const auto first = static_cast<std::ptrdiff_t>(index);
+        const auto last = first + static_cast<std::ptrdiff_t>(retained.box_count);
+        out.boxes.insert(out.boxes.end(), result.boxes.begin() + first,
+                         result.boxes.begin() + last);
+        out.subtree_boxes.insert(out.subtree_boxes.end(), result.subtree_boxes.begin() + first,
+                                 result.subtree_boxes.begin() + last);
+        return true;
     }
-    ~RangeScratch() {
-        --state_.range_depth;
+    const std::size_t self_at = out.boxes.size();
+    const LayoutBox fresh = make_box(retained, x, y, state);
+    if (!same_box(result.boxes[index], fresh)) {
+        result.changed.push_back(static_cast<std::uint32_t>(final_base + self_at));
     }
-    RangeScratch(const RangeScratch&) = delete;
-    RangeScratch& operator=(const RangeScratch&) = delete;
+    out.boxes.push_back(fresh);
+    out.subtree_boxes.push_back(1);
 
-    LayoutResult& get() const noexcept {
-        return *range_;
-    }
-
-private:
-    const RetainedTreeState& state_;
-    LayoutResult* range_ = nullptr;
-};
-
-// The children of `retained`, whose box is at `index`, against the boxes the last walk left. The
-// surviving children keep their order (a reorder bumps the structure epoch and never gets here), so
-// one cursor walks both. While every child is where it was, boxes are patched in place. At the
-// first child that was added, or the first gap left by a removed one, the rest of this node's range
-// is rebuilt in a scratch range (each surviving child updated where it is, then copied; each new
-// child collected and appended; removed children simply not copied) and spliced over the old range
-// once. Erasing or inserting at every gap would move the whole tail of the result each time, and a
-// filter that removes a thousand rows would move it a thousand times.
-bool update_children(const RetainedNode& retained, float x, float y, const RetainedTreeState& state,
-                     LayoutResult& result, std::size_t index) {
-    const std::size_t range_begin = index + 1;
-    std::ptrdiff_t shift = 0; // boxes a surviving child's own update added or removed so far
-    std::size_t pos = range_begin; // the next old box not yet accounted for
-    std::optional<RangeScratch> scratch;
-    // Where the scratch range lands in the result: the first position that is not final yet.
-    std::size_t splice_at = 0;
-    const auto activate = [&] {
-        if (!scratch.has_value()) {
-            scratch.emplace(state);
-            splice_at = pos;
-        }
-    };
-    const auto final_index = [&](std::size_t out_offset) { return splice_at + out_offset; };
-
+    std::size_t read = index + 1; // the first old box not yet accounted for
     for (const RetainedNode* child : retained.children) {
+        const std::size_t at = out.boxes.size();
         if (child->first_box == RetainedNode::kNoBox) {
-            activate();
-            LayoutResult& out = scratch->get();
             LayoutResult& fragment = state.fragment;
             fragment.boxes.clear();
             fragment.subtree_boxes.clear();
             collect_retained_boxes(*child, x, y, state, fragment, 0);
-            const std::size_t count = fragment.boxes.size();
-            const std::size_t at = final_index(out.boxes.size());
             out.boxes.insert(out.boxes.end(), fragment.boxes.begin(), fragment.boxes.end());
             out.subtree_boxes.insert(out.subtree_boxes.end(), fragment.subtree_boxes.begin(),
                                      fragment.subtree_boxes.end());
-            for (std::size_t k = 0; k < count; ++k) {
-                result.changed.push_back(static_cast<std::uint32_t>(at + k));
+            for (std::size_t k = 0; k < fragment.boxes.size(); ++k) {
+                result.changed.push_back(static_cast<std::uint32_t>(final_base + at + k));
             }
-            child->first_box = static_cast<std::uint32_t>(at - index);
+            child->first_box = static_cast<std::uint32_t>(at - self_at);
             continue;
         }
-        const std::size_t current = static_cast<std::size_t>(
-            static_cast<std::ptrdiff_t>(index + child->first_box) + shift);
-        if (current < pos) {
+        const std::size_t current = index + child->first_box;
+        if (current < read || current >= result.boxes.size() ||
+            result.boxes[current].id != child->id) {
             return false; // the order the boxes were built in is not this order
         }
-        if (current > pos) {
-            activate(); // boxes between `pos` and `current` belong to children that are gone
-            pos = current;
-        }
-        if (pos >= result.boxes.size() || result.boxes[pos].id != child->id) {
-            return false;
-        }
-        const std::uint32_t before = child->box_count;
-        const std::size_t changed_mark = result.changed.size();
-        if (!update_retained_boxes(*child, x, y, state, result, pos)) {
-            return false;
-        }
-        if (scratch.has_value()) {
-            LayoutResult& out = scratch->get();
-            const std::size_t at = final_index(out.boxes.size());
-            // The child updated its boxes where they were; they land at `at`.
-            for (std::size_t c = changed_mark; c < result.changed.size(); ++c) {
-                result.changed[c] = static_cast<std::uint32_t>(at + (result.changed[c] - pos));
+        const std::size_t old_count = child->box_count;
+        if (child->shape_below) {
+            if (!rebuild_into(*child, x, y, state, result, current, out, final_base)) {
+                return false;
             }
-            const auto first = static_cast<std::ptrdiff_t>(pos);
-            const auto last = first + static_cast<std::ptrdiff_t>(child->box_count);
+        } else {
+            const std::size_t changed_mark = result.changed.size();
+            if (!update_retained_boxes(*child, x, y, state, result, current)) {
+                return false;
+            }
+            if (child->box_count != old_count) {
+                return false; // a subtree with no structural change kept its count
+            }
+            for (std::size_t c = changed_mark; c < result.changed.size(); ++c) {
+                result.changed[c] =
+                    static_cast<std::uint32_t>(final_base + at + (result.changed[c] - current));
+            }
+            const auto first = static_cast<std::ptrdiff_t>(current);
+            const auto last = first + static_cast<std::ptrdiff_t>(old_count);
             out.boxes.insert(out.boxes.end(), result.boxes.begin() + first,
                              result.boxes.begin() + last);
             out.subtree_boxes.insert(out.subtree_boxes.end(), result.subtree_boxes.begin() + first,
                                      result.subtree_boxes.begin() + last);
-            child->first_box = static_cast<std::uint32_t>(at - index);
-        } else {
-            child->first_box = static_cast<std::uint32_t>(pos - index);
         }
-        shift += static_cast<std::ptrdiff_t>(child->box_count) - static_cast<std::ptrdiff_t>(before);
+        child->first_box = static_cast<std::uint32_t>(at - self_at);
+        read = current + old_count;
+    }
+    retained.box_count = static_cast<std::uint32_t>(out.boxes.size() - self_at);
+    out.subtree_boxes[self_at] = retained.box_count;
+    retained.shape_changed = false;
+    retained.shape_below = false;
+    YGNodeClearDescendantTouched(node);
+    return true;
+}
+
+// The children of `retained` when none was added or removed below it: each sits where it was.
+bool update_children(const RetainedNode& retained, float x, float y, const RetainedTreeState& state,
+                     LayoutResult& result, std::size_t index) {
+    std::size_t pos = index + 1;
+    for (const RetainedNode* child : retained.children) {
+        if (child->first_box == RetainedNode::kNoBox || index + child->first_box != pos ||
+            pos >= result.boxes.size() || result.boxes[pos].id != child->id) {
+            return false;
+        }
+        const std::uint32_t before = child->box_count;
+        if (!update_retained_boxes(*child, x, y, state, result, pos)) {
+            return false;
+        }
+        if (child->box_count != before) {
+            return false;
+        }
         pos += child->box_count;
     }
-
-    const std::size_t old_end = static_cast<std::size_t>(
-        static_cast<std::ptrdiff_t>(index + retained.box_count) + shift);
-    if (!scratch.has_value()) {
-        // Every child sat where it was; boxes left after the last one belong to children that were
-        // removed from the end.
-        if (pos < old_end) {
-            erase_boxes(result, pos, old_end);
-        }
-        retained.box_count = static_cast<std::uint32_t>(pos - index);
-        result.subtree_boxes[index] = retained.box_count;
-        return true;
-    }
-
-    // Splice: the scratch range replaces [splice_at, old_end) of the result.
-    LayoutResult& out = scratch->get();
-    const std::size_t old_count = old_end - splice_at;
-    const std::size_t new_count = out.boxes.size();
-    if (new_count > old_count) {
-        const auto grow = static_cast<std::ptrdiff_t>(new_count - old_count);
-        result.boxes.insert(result.boxes.begin() + static_cast<std::ptrdiff_t>(old_end),
-                            static_cast<std::size_t>(grow), LayoutBox{});
-        result.subtree_boxes.insert(
-            result.subtree_boxes.begin() + static_cast<std::ptrdiff_t>(old_end),
-            static_cast<std::size_t>(grow), std::uint32_t{1});
-    } else if (new_count < old_count) {
-        erase_boxes(result, splice_at + new_count, old_end);
-    }
-    std::copy(out.boxes.begin(), out.boxes.end(),
-              result.boxes.begin() + static_cast<std::ptrdiff_t>(splice_at));
-    std::copy(out.subtree_boxes.begin(), out.subtree_boxes.end(),
-              result.subtree_boxes.begin() + static_cast<std::ptrdiff_t>(splice_at));
-    retained.box_count = static_cast<std::uint32_t>(splice_at + new_count - index);
-    result.subtree_boxes[index] = retained.box_count;
-    return true;
+    return pos == index + retained.box_count;
 }
 
 } // namespace
@@ -299,6 +280,33 @@ bool update_children(const RetainedNode& retained, float x, float y, const Retai
 bool update_retained_boxes(const RetainedNode& retained, float parent_x, float parent_y,
                            const RetainedTreeState& state, LayoutResult& result,
                            std::size_t index) {
+    if (retained.shape_below && !retained.grid) {
+        // Something below gained or lost a child: rebuild this range on the side and splice once.
+        const std::size_t old_count = retained.box_count;
+        LayoutResult& out = state.fragment_range;
+        out.boxes.clear();
+        out.subtree_boxes.clear();
+        if (!rebuild_into(retained, parent_x, parent_y, state, result, index, out, index)) {
+            return false;
+        }
+        const std::size_t new_count = out.boxes.size();
+        if (new_count > old_count) {
+            const auto grow = new_count - old_count;
+            result.boxes.insert(result.boxes.begin() +
+                                    static_cast<std::ptrdiff_t>(index + old_count),
+                                grow, LayoutBox{});
+            result.subtree_boxes.insert(result.subtree_boxes.begin() +
+                                            static_cast<std::ptrdiff_t>(index + old_count),
+                                        grow, std::uint32_t{1});
+        } else if (new_count < old_count) {
+            erase_boxes(result, index + new_count, index + old_count);
+        }
+        std::copy(out.boxes.begin(), out.boxes.end(),
+                  result.boxes.begin() + static_cast<std::ptrdiff_t>(index));
+        std::copy(out.subtree_boxes.begin(), out.subtree_boxes.end(),
+                  result.subtree_boxes.begin() + static_cast<std::ptrdiff_t>(index));
+        return true;
+    }
     YGNodeRef node = retained.node;
     const bool own = !retained.box_valid || YGNodeGetHasNewLayout(node);
     const bool below = YGNodeGetDescendantTouched(node);
