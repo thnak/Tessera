@@ -1,7 +1,8 @@
 # ADR-087: Dormant subtrees and automatically windowed lists
 
-- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Nothing
-  here is implemented; the owner decides after the numbers are in.
+- Status: **Proposed**, gated on measurement (see [Measurement gate](#measurement-gate)). Slices 0, 1 and 6
+  are implemented (see Implementation notes); windowing (slice 4) is specified by Amendment 1 and not
+  built; the owner decides after the numbers are in.
 - Date: 2026-12-02
 - Amends: [ADR-080](ADR-080-conditional-instance-keeps-state.md) (a kept-alive branch also keeps its
   retained caches, so showing it again is not a rebuild), [ADR-018](ADR-018-dirty-rendering-and-frame-pacing.md)
@@ -193,7 +194,7 @@ Accept only when all of these hold; repeat on Linux GCC before the ADR is accept
 | 1 | `content-visibility`, `contain-intrinsic-size`, the dormant bit; style, layout, paint and hit-test skip; wake from scroll offset | 0 | high |
 | 2 | Accessibility and focus for dormant subtrees; animation pause and resume | 1 | high |
 | 3 | Stamps on detached branches; reattach as one journal record | 1, [ADR-089](ADR-089-structure-journal.md) slice 1 | high |
-| 4 | Compiler eligibility analysis, `windowing` lowering to `VirtualList`, diagnostics | 1 | high |
+| 4 | Replaced by [Amendment 1](#amendment-1-2026-12-04-windowing-against-an-ancestor-scroller), slices 4a to 4f | 1 | high |
 | 5 | Logical-index selectors (`:nth-child`) over a windowed list; uniform-size inference | 4 | medium |
 | 6 | Build a conditional component instance on its first show (React's mount timing); later: author options | none | medium |
 
@@ -308,3 +309,171 @@ line): eager 217.3 MiB, lazy 200.9, and with `mount="idle"` 217.3 again once its
 A trap found on the way: a page component's host node is a flex item of the scroller, and with the default
 `flex-shrink: 1` the scroller re-measured the whole page to resolve the shrink (the steady switch went from
 75 to 83 ms). The page hosts are styled `flex-shrink: 0` in `cards.css`, which restored the old time.
+
+## Amendment 1 (2026-12-04): windowing against an ancestor scroller
+
+Status: **Proposed**, owner chose this direction (slice 4 below is replaced by 4a to 4f).
+
+### Why the original eligibility does not reach the case it was written for
+
+Section 2 above windows a `.map` that is a direct child of a scroll container, by lowering the pair to a
+`VirtualList`, which owns its scroll offset. The code this ADR was written for is not shaped like that.
+In `samples/guibench` the orders rows sit in a `.card.table` View and the messages in a `.feed` View,
+and both are inside the page's one `Scroll`. A React author writes a list inside whatever box the design
+needs, and the scroller is somewhere above it, often in another component. Lowering such a list to a
+`VirtualList` would add a second scroller and change the layout, so section 2 would leave it ineligible
+and the measured cost (the per-row work of ADR-087 slice 1's remaining column) would stay. This amendment
+windows the list **against the viewport of its nearest scrolling ancestor**, and leaves the node tree as
+the author wrote it.
+
+### Decision
+
+A `.map` over a keyed list becomes a **windowed list**: the item table realizes a contiguous index range
+`[lo, hi)` of the logical list, and the rest of the list is two **spacer** nodes that keep the parent's
+geometry.
+
+```text
+parent (flex column, gap g)
+  spacer_before   height = sum(h[i] for i < lo) + (lo - 1) * g       absent when lo == 0
+  item[lo] ... item[hi - 1]                                          realized rows, keyed
+  spacer_after    height = sum(h[i] for i >= hi) + (n - hi - 1) * g  absent when hi == n
+```
+
+The parent's own gap separates a spacer from the first or last realized row, so the offset of row `lo` is
+`sum(h[i] + g for i < lo)`, exactly where the unwindowed list would put it. A spacer is a generated View with an
+inline `height`, no paint, `aria-hidden`, and it takes no part in hit testing or focus.
+
+**Range.** The range is a pure function of the committed layout, decided after layout in the post-layout
+`UpdateTicket::sync` hook (the one virtual lists already use, `host_settle.cpp`, bounded at four rounds per
+frame):
+
+```text
+origin  = the list parent's content-space top (from the committed box of the first realized row or
+          spacer_before, plus the scroller's scroll offset)
+window  = [scroll - overscan, scroll + viewport + overscan]   (overscan: ui.virtualListOverscanPx)
+lo, hi  = ItemGeometry::visible_range(window - origin)
+```
+
+`virtualization::ItemGeometry` (the Fenwick prefix-sum index of virtualization-v1 section 4) is reused as
+is: `item_offset`, `total_extent`, `visible_range` and `refine_measure`. A row's size comes from its
+committed box once it is realized and replaces the estimate (`refine_measure`), so only the suffix after
+it shifts. A change of range realizes the entering rows and releases the leaving ones through the same
+keyed reconcile `apply_list` already runs, restricted to `[lo, hi)`, so reuse by key, the journal records
+and every cache that follows them (ADR-089) behave as for any list edit. The hook returns true, and the
+host re-lays out in the same frame.
+
+**Sizes.** There is no per-item guess. Before the first layout the list realizes its first `kInitialRows`
+(a constant, 16) so that something is measured; the estimate for every unmeasured row is then the
+**measured height of the first realized row**, a deterministic function of the data and the layout.
+`contain-intrinsic-size` on the row's class, when the stylesheet has one, replaces that estimate (it is
+what the author already writes for `content-visibility`). A row measured before the scroll anchor that
+differs from its estimate shifts the scroll offset by the same delta (`virtualization::reanchor_scroll`,
+virtualization-v1 section 6), written to the scroller through the same scroll API a `VirtualList` uses.
+
+**Where it applies.** Windowing is decided at **run time** from the committed layout, and falls back to
+realizing every row, never to an error, when any of these does not hold, each counted in
+`perf::Counter::windowing_fallback`:
+
+1. the list's parent is not a flex column with the default `flex-wrap` and `justify-content` (a row,
+   wrapping or grid layout has no prefix-sum geometry; a grid is a `VirtualGrid`);
+2. no scrolling ancestor is found (the list is not inside a scroller, or is in a dialog that sizes to
+   its content);
+3. the list has at most `ui.windowedListThreshold` items (default 64, a tunable), so a short list is the
+   list the author wrote;
+4. the scroller's viewport has no extent yet.
+
+**Compile-time eligibility** (the compiler decides what a row is allowed to be, because that is where run
+time cannot recover). A `.map` is windowed when it has a `key` and none of the following holds; if one
+holds it is not windowed and generation reports `TESSERA_WINDOWING_INELIGIBLE: <reason>` as a note, not
+an error:
+
+- the row template contains a component instance whose component declares state, a reducer, an
+  animated value, an effect, a ref or a form role (its state would be lost when the row leaves the
+  window; the keyed item-state store of virtualization-v1 section 3 holds payloads the component maps
+  itself, it does not hold generated component state, so a row that needs it is a `VirtualList` item);
+- the stylesheet of the module uses a structural or sibling selector that can match the row
+  (`:nth-child`, `:first-child`, `:last-child`, `:only-child`, `:empty`, `+`, `~`, `:has`) and the row's
+  class cannot be shown statically not to match it, because those evaluate over the realized siblings
+  (slice 5 evaluates them over the logical list; until then this is a rule, not a limitation to find
+  out at run time);
+- the list is not the only dynamic child that can change the parent's main-axis content between it and
+  a scroller in the same component (a sibling conditional above it is fine: the origin is read from layout,
+  not computed).
+
+**Author control.** `windowing="off"` on the parent element keeps every row (and is what like-for-like
+comparison with other frameworks uses, see Consequences). `windowing="on"` on the parent element accepts
+the state loss of the first rule above (a row's component state resets when it leaves the window, as it
+does in react-window) and skips the threshold. The default is `auto`: windowed above the threshold when
+eligible. The attribute applies to every `.map` child of that element and lowers to a flag on the loop
+node (additive in the IR, like `mount`).
+
+### Semantics a windowed list keeps
+
+- **Order and identity** are the logical list's. Rows are keyed, a reorder or filter changes which keys fall
+  in `[lo, hi)`, and a key that stays in the window keeps its node.
+- **Accessibility.** The parent reports the full set size and each realized row's position to the
+  accessibility tree (`collection_semantics`, the same record a `VirtualList` uses), so a screen reader
+  hears "row 1203 of 3000", not "row 4 of 31".
+- **Focus.** The focused row is pinned: it stays realized while it has focus, whatever the range says.
+  Moving focus by keyboard to a row outside the window realizes it first (`ensure_realized(index)`), and
+  `scroll_to_key` of a row outside the window works through the geometry like a `VirtualList`'s. Slice 4e.
+- **Dormancy composes.** Rows of a windowed list may still carry `content-visibility`: the rows inside the
+  window are subject to level 1, the rows outside do not exist.
+
+### What this does not decide
+
+- Windowing a **grid** or a wrapping layout (a `VirtualGrid`), and windowing against a **horizontal**
+  scroller: the geometry is the same with the other axis, left to a follow-up once the vertical case is measured.
+- A list **inside a list row** (nested windows): the inner list sees the outer row's scroller. The first slice
+  windows the outermost eligible list only.
+- Recycling rows' nodes through a pool (`NodeRecycler`): rows are built and released by the keyed reconcile.
+  A pool is an optimization to take after measuring the build cost of a row entering the window.
+- The O(N) key hash of a data change (`apply_list` hashes the key list before it reconciles). It is cheap
+  against building nodes, and is the next cost once nodes no longer dominate.
+
+### Risks, stated
+
+- **Layout feedback.** The range depends on layout and layout depends on the range. The loop is bounded
+  (four rounds) and a spent budget asks for another frame, so a scroll can show spacer for one frame when
+  rows enter faster than they can be measured. Overscan of one viewport is the margin; the gate below
+  measures a fast fling, not a slow scroll.
+- **Estimates are wrong for variable rows.** A wrong estimate is corrected on realization with anchoring, which
+  is a visible shift only if the anchor row itself changed size. A list whose rows differ widely (a feed with
+  images) will show a scrollbar thumb that moves as rows are measured; `contain-intrinsic-size` on the row
+  class is the author's remedy and the note names it.
+- **Selectors that depend on the realized siblings.** Covered by the compile-time rule; the diagnostic is
+  the only protection until slice 5.
+
+### Measurement gate for this amendment
+
+In addition to the gate above, on Linux GCC and on lavapipe:
+
+1. **Probes.** `guibench --rows 3000 --bench 15` with windowing on: the filter, sort, search, key-search and both
+   page-switch probes at or below 8 ms of UI CPU, and the same probes at 30,000 rows within 1.5 times the
+   3,000-row figure (the cost is O(window), checked, not assumed).
+2. **Equivalence.** Pixel equality, windowing on against `windowing="off"`, at scroll offsets 0, one
+   viewport, mid, the bottom, and after a resize, for the orders table and the messages feed.
+3. **No jump.** A scripted fling and a scripted scroll to the bottom and back leave the same anchor row at the
+   same viewport offset (a unit test over `reanchor_scroll` and a guibench capture).
+4. **Counters.** A frame that scrolls within the realized window realizes and releases nothing; the number of
+   realized rows stays within the window plus overscan plus the pinned row at 300, 3,000 and 30,000 rows.
+5. **Fallback.** Each fallback reason of the list above is exercised by a test and counted.
+6. **Accessibility and focus.** The snapshot of a windowed list reports the full set size and the right
+   position for each realized row; a focused row survives a scroll away; keyboard focus to an unrealized row
+   realizes it.
+7. **Diagnostics.** Each compile-time rule produces its `TESSERA_WINDOWING_INELIGIBLE` note, and an ineligible
+   list renders as it does today.
+
+### Slices (replace slice 4 of the table above)
+
+| # | Slice | Depends on | Risk |
+|---|---|---|---|
+| 4a | `WindowedRange`: a pure type over `ItemGeometry` that turns (scroll, viewport, origin, overscan) into `[lo, hi)` and the two spacer sizes; unit tests, no scene | none | low |
+| 4b | The scene side: read the nearest scrolling ancestor's viewport and offset and the list parent's content-space origin from committed layout, and write the scroller's offset for anchoring; the fallback checks and their counters | 4a | medium |
+| 4c | Codegen: the windowed `apply_list` (reconcile over `[lo, hi)`, spacers, position accounting in `apply_children`) and the `sync` hook; a hand-built IR fixture, runtime tests | 4a, 4b | high |
+| 4d | Compiler: the `windowing` flag on the loop node, eligibility analysis, `TESSERA_WINDOWING_INELIGIBLE`; IR, lowering, validation, spec | 4c | medium |
+| 4e | Accessibility set size and position, focus pin, `ensure_realized`, `scroll_to_key` | 4c | high |
+| 4f | guibench with windowing on; the gate above, recorded in the baseline note | 4d | medium |
+
+The original slice 4 (lowering to a `VirtualList`) is not built: an author who wants a list that owns
+its scroller writes `VirtualList`, which already exists.
