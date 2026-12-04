@@ -2556,6 +2556,15 @@ tessera_allow_allocator_override(layout_observer_tests)
 
 add_test(NAME layout_observer COMMAND layout_observer_tests)
 
+add_executable(layout_read_model_index_tests
+    layout_read_model_index_tests.cpp)
+
+target_link_libraries(layout_read_model_index_tests PRIVATE tessera_layout)
+
+target_compile_features(layout_read_model_index_tests PRIVATE cxx_std_23)
+
+add_test(NAME layout_read_model_index COMMAND layout_read_model_index_tests)
+
 add_executable(layout_observer_settle_tests
     layout_observer_settle_tests.cpp)
 

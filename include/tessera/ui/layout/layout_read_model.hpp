@@ -29,9 +29,11 @@ struct LayoutInfo {
 // separate on purpose: publishing is the only mutation, and it happens at one defined point after
 // `apply_layout`.
 //
-// Storage is one sorted id table that keeps its capacity between publishes, so a steady tree
-// publishes without allocating. UI thread only: `publish` and `find` assert the owner thread in
-// debug builds, like `UpdateScheduler`.
+// Storage is the boxes in tree order plus an id index sorted by id; both keep their capacity
+// between publishes, so a steady tree publishes without allocating. A publish whose tree differs
+// from the previous one by one contiguous run of nodes (a few inserted or removed) patches the
+// index in O(n) instead of sorting it again. UI thread only: `publish` and `find` assert the owner
+// thread in debug builds, like `UpdateScheduler`.
 class LayoutReadModel {
 public:
     // Replaces the committed layout and bumps the generation. `dpi_scale` is the window's device
@@ -57,8 +59,22 @@ private:
         rhi::Rect border_box;
         rhi::Rect content_box;
     };
+    // One id and where its entry sits in `entries_`.
+    struct IndexItem {
+        std::uint64_t id = 0;
+        std::uint32_t position = 0;
+    };
 
-    std::vector<Entry> entries_; // sorted by id
+    void rebuild_index();
+    // Brings `index_` up to date when `entries_` (already rewritten) differs from the previous
+    // tree order only inside one run: `prefix` leading and `suffix` trailing positions are the same
+    // ids, `old_run` ids left the middle and `new_run` entered it. Returns false when the run is
+    // too large to patch, and the caller rebuilds.
+    bool patch_index(std::size_t prefix, std::size_t old_run, std::size_t new_run);
+
+    std::vector<Entry> entries_;   // tree order, as published
+    std::vector<IndexItem> index_; // sorted by id
+    std::vector<IndexItem> scratch_;
     float dpi_scale_ = 1.0f;
     std::uint64_t generation_ = 0;
     std::thread::id owner_ = std::this_thread::get_id();

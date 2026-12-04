@@ -326,3 +326,10 @@ A real three-node insert and remove in the 3,000-row guibench scene (`--bench-on
 slices: slice 2 (style patch) addresses the smallest group, so the order becomes slice 6 (layout
 read model), slice 3 (layout apply from the journal), an incremental accessibility build, then
 slice 2. The measurement gate's 8 ms target needs those, not the style work alone.
+
+## Slice 6 (landed)
+
+`LayoutReadModel` keeps boxes in tree order with a patched id index (see
+[perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md)): `struct3` 31.7 to about
+24.7 ms and `menu` 20.6 to 13.4 ms of UI-thread CPU. Slice 6's other item, allocation per rebuilt
+element, is not done.

@@ -233,3 +233,20 @@ and it sits in applying and publishing layout boxes and in the accessibility and
 the style tree or the structure epoch. A journal-driven style patch (ADR-089 slice 2) would act on
 about 5%. The work that moves this probe is ADR-089 slices 3 and 6 (layout input roots from the
 journal, the layout read model in tree order) and an incremental accessibility build.
+
+## After ADR-089 slice 6 (layout read model index)
+
+`LayoutReadModel` used to sort its id table on every publish unless the ids happened to be in tree
+order; guibench's are not (the list items take ids from the generated code), so the sort ran on each
+layout pass. It now keeps the boxes in tree order and an id index that a publish patches when the tree
+changed by one contiguous run (up to 256 ids), and rebuilds only past that. Same box, same commands,
+UI-thread CPU median (3 runs for struct3):
+
+| Probe | Before (ms) | After (ms) |
+|---|---|---|
+| struct3 | 31.7 | 24.4 to 24.9 |
+| menu | 20.6 | 13.4 |
+| filter | 246.8 | 213.3 (within the run to run noise of a probe that replaces 40,000 nodes; it takes the rebuild path) |
+
+`ctest`: 1,020 of 1,020 pass. `layout_read_model_index_tests` replays random insert, remove, move and
+shuffle edits against a reference; a one-line mutation of the shift made it fail.
