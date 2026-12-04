@@ -116,7 +116,7 @@ std::size_t SceneStyleTree::add_slot(const Node& node, StyleNode* parent, std::s
     memo_.emplace_back();
     memoised_.push_back(0);
     if (index_built_) {
-        index_[&node] = slot;
+        index_.set(&node, slot);
     }
     fill_view(stored, node, parent);
     return slot;
@@ -168,10 +168,7 @@ void SceneStyleTree::retire_subtree(std::size_t slot) {
         live_[current] = 0;
         ++dead_slots_;
         if (index_built_) {
-            const auto found = index_.find(slot_nodes_[current]);
-            if (found != index_.end() && found->second == current) {
-                index_.erase(found);
-            }
+            index_.erase_if(slot_nodes_[current], current);
         }
         slot_nodes_[current] = nullptr;
         drop_style(current);
@@ -265,13 +262,12 @@ std::size_t SceneStyleTree::find_slot(const Node* node) const {
         index_.reserve(slot_nodes_.size());
         for (std::size_t slot = 0; slot < slot_nodes_.size(); ++slot) {
             if (live_[slot] != 0) {
-                index_.emplace(slot_nodes_[slot], slot);
+                index_.set(slot_nodes_[slot], slot);
             }
         }
         index_built_ = true;
     }
-    const auto found = index_.find(node);
-    return found == index_.end() ? kNoSlot : found->second;
+    return index_.get(node);
 }
 
 void SceneStyleTree::restyle_subtree(const Node& node) {

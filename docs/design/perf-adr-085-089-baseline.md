@@ -325,3 +325,39 @@ UI-thread CPU median, same box and commands:
 structural change now costs about 4 ms above it. `aria_modal_tests` checks the count through set,
 replace, clear and destruction, and that the build still marks the nodes before a modal dialog inert.
 `ctest`: 1,022 of 1,022 pass.
+
+## After the paint investigation, the read model, the slot index and the accessibility order
+
+A profile of `struct3` against `idle` (same iterations, symbol by symbol, subtracting idle's samples)
+isolates what a three-node change costs above the idle floor (about 4 ms). Share of that excess:
+paint about 38%, `LayoutReadModel::publish` and `patch_index` about 30%, string-keyed style lookups about
+16%, accessibility about 8%, Yoga `layoutAbsoluteDescendants` about 8%.
+
+Findings and changes, each measured A/B on the same box (binaries built from the same tree, alternating
+runs, UI-thread CPU median, 3,000 rows):
+
+| Step | struct3 before (ms) | after (ms) |
+|---|---|---|
+| `LayoutReadModel`: one pass per publish into a spare buffer, the content box derived on read instead of stored, index patched in place with selects instead of branches (`publish` 0.85 ms to 0.37 ms for 48,000 boxes in isolation) | 9.0 | 8.7 |
+| `SceneStyleTree` node-to-slot table: open addressing (`SlotIndex`) instead of `std::unordered_map` | 8.7 | 8.2 |
+| Accessibility build tests the clip before it resolves the style of a node (a scrolled-out row never needs its style) | 8.2 | 7.2 |
+
+`struct3` is **7.1 to 7.3 ms**, under the 8 ms gate. Other probes on the same build: menu 7.1, compare 9.9,
+segment 9.8, idle 4.8; filter 240, sort 169, search 335, page-messages 353 (the probes that replace tens
+of thousands of nodes, which need ADR-087). The new column `settled_cpu_median_ms` in the bench line is
+the same iteration including its two settle frames (struct3 17.0, idle 14.2), so a change that only
+moves work into the settle frames cannot hide.
+
+Paint: the window driver's `AppHost::paint_scene` never passed the per-node paint cache, the draw-list
+cache or the `background-image` parse memo, so it re-emits every visible node (about 570 of 3,900 visited
+per pass, `paint_nodes` and `paint_culled_nodes` in the counters) on every presented frame; the damage
+region after a three-node insert covers everything below it. Two changes landed anyway:
+`FramePipeline::invalidate_paint_cache_under` drops only the records of the restyled subtrees (and the
+retained lists of their ancestors) after a restyle that patched the style tree, where the whole cache went
+before (`frame_paint_cache_tests` now asserts the root and an unrelated sibling keep their records and the
+inherited colour is still repainted), and `paint_scene` borrows the pipeline's `background-image` memo
+(`parse_background_layers` 3.7% to 2.5% of the profile). Neither moves guibench, because the window
+path does not read the paint cache; wiring that path to it is the larger paint item.
+
+`ctest`: 1,120 tests, none failing (window tests skipped). New: `slot_index_tests` (40,000 random
+operations against a reference map, backward-shift deletion, a stale slot not erasing a reused address).

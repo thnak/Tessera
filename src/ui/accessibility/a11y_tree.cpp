@@ -256,14 +256,16 @@ private:
             ++stats_.skipped_aria_hidden;
             return;
         }
-        const style::ComputedStyle style = styles_.compute(node);
-        if (style_hidden(style)) {
-            ++stats_.skipped_style_hidden;
-            return;
-        }
+        // Outside the clip the node is dropped whatever its style says, so the geometry test comes
+        // first: it spares a scrolled-out row (a list holds thousands) the style lookup and copy.
         const Rect bounds = node.world_bounds();
         if (clip && !intersects(bounds, *clip)) {
             ++stats_.skipped_clipped;
+            return;
+        }
+        const style::ComputedStyle style = styles_.compute(node);
+        if (style_hidden(style)) {
+            ++stats_.skipped_style_hidden;
             return;
         }
         if (out_.nodes.size() >= limit_) {

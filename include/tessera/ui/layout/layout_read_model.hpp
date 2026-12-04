@@ -57,7 +57,7 @@ private:
     struct Entry {
         std::uint64_t id = 0;
         rhi::Rect border_box;
-        rhi::Rect content_box;
+        LayoutInsets insets; // the content box is the border box inset by these
     };
     // One id and where its entry sits in `entries_`.
     struct IndexItem {
@@ -66,13 +66,15 @@ private:
     };
 
     void rebuild_index();
-    // Brings `index_` up to date when `entries_` (already rewritten) differs from the previous
-    // tree order only inside one run: `prefix` leading and `suffix` trailing positions are the same
-    // ids, `old_run` ids left the middle and `new_run` entered it. Returns false when the run is
-    // too large to patch, and the caller rebuilds.
-    bool patch_index(std::size_t prefix, std::size_t old_run, std::size_t new_run);
+    // Brings `index_` up to date when `entries_` (already replaced) differs from the previous
+    // tree order only inside one run: `prefix` leading and the trailing positions are the same ids,
+    // `old_run` ids left the middle and `new_run` entered it, out of `old_count` before. Returns
+    // false when the run is too large to patch, and the caller rebuilds.
+    bool patch_index(std::size_t prefix, std::size_t old_run, std::size_t new_run,
+                     std::size_t old_count);
 
     std::vector<Entry> entries_;   // tree order, as published
+    std::vector<Entry> next_;      // the entries being built; swapped with `entries_`
     std::vector<IndexItem> index_; // sorted by id
     std::vector<IndexItem> scratch_;
     float dpi_scale_ = 1.0f;

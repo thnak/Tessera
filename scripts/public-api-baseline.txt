@@ -3859,6 +3859,7 @@ function include/tessera/ui/style/safe_area_style.hpp tessera::ui::style::read_s
 
 header include/tessera/ui/style/scene_style.hpp
 class include/tessera/ui/style/scene_style.hpp tessera::ui::style::SceneStyleTree
+class include/tessera/ui/style/scene_style.hpp tessera::ui::style::SlotIndex
 
 header include/tessera/ui/style/scroll_style_sync.hpp
 class include/tessera/ui/style/scroll_style_sync.hpp tessera::ui::style::CompiledStyleSheet

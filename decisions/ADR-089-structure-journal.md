@@ -354,3 +354,13 @@ modal dialog, not the tree build. A process-wide count of `aria-modal` attribute
 it while no dialog exists (`scene_aria_modal_count`). `struct3` goes from 13.5 to 8.8 ms and `menu` from
 13.6 to 8.7 ms of UI-thread CPU; see [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md).
 No journal was needed for this one. When a dialog is open the search still walks the scene.
+
+### Paint, read model and slot index (measured follow-up)
+
+The remaining excess of a three-node change was found by differencing a `struct3` profile against
+idle, not by reading the top of one profile: it was the read model's per-publish copy of every box, the
+style tree's pointer-keyed hash table, and the accessibility build resolving the style of every
+scrolled-out row. All three are constant-factor fixes, not journal work (the journal drives none of them);
+`struct3` is 7.2 ms against the 8 ms gate. Details and the A/B table are in
+[perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md). The window driver does not use
+the per-node paint cache, so paint by dirty region is a separate item from this ADR.
