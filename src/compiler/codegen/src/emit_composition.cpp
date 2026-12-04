@@ -258,6 +258,10 @@ void mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
                 child.node->loop) {
                 continue;
             }
+            // `mount="eager"`: the author asks for the branch to be built with its owner.
+            if (child.node->mount == "eager") {
+                continue;
+            }
             const ir::Component* target = find_component(module, child.node->component);
             ComponentInstance* instance = nullptr;
             for (ComponentInstance& candidate : instances) {
@@ -272,6 +276,7 @@ void mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
                 continue;
             }
             child.lazy = true;
+            child.idle = child.node->mount == "idle";
             instance->lazy = true;
         }
     }

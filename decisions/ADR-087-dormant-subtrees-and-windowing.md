@@ -266,11 +266,17 @@ The order of work is React first, then Tessera's own options:
    section 2.1); a bare element branch has node-pointer updates in the owner's passes (text, metadata,
    events) that would each need a guard, so it stays eager. A page that is a component of its own, which
    is also the idiomatic split, gets the saving.
-2. **Author options, when a use case needs them** (not built): `mount="eager"` on the instance to build
-   it at start-up (the first switch must be instant), `mount="idle"` to build it after the first frame
-   when the scene is quiet (instant first switch without start-up cost, but it pays the memory and needs the
-   build to be sliced across frames), and `<Activity mode="hidden">` as React 19.2's name for the
-   keep-alive state this engine already has. Pre-init does not reduce memory; lazy does.
+2. **Author options** (built, same day): `mount="eager"` on the conditional instance builds it with its
+   owner (the first switch is instant, the memory is paid at start-up), `mount="idle"` builds it from the
+   owner's `UpdateTicket::idle` hook when the scene is quiet (instant first switch and no start-up cost, the
+   memory is paid a moment later), and `<Activity mode={m}>` is React 19.2's name for the keep-alive state
+   this engine already has: its element children are conditional branches on `m === "visible"`.
+   `mount="lazy"` is the default spelled out. Pre-init does not reduce memory; lazy does. Idle runs one
+   branch per turn from the window loop's settled branch (`UpdateScheduler::run_idle`), then returns to
+   the top of the loop so input is handled between units; a branch is not sliced, so one very large branch
+   is one hitch while the scene is otherwise quiet. An option on an instance that is not eligible for lazy
+   building (slot children, behaviors, a form role, size observation, a context it reads) is ignored: the
+   instance is built eagerly, which satisfies all three.
 
 Measured on guibench at 3,000 rows (one page of the three each time; 3 runs, same box, old and new binaries
 alternated; `OverviewPage` and `MessagesPage` are components, both pages render pixel-identically, md5 of
@@ -291,6 +297,13 @@ and strings, not the 2.9 KB of an attached one that also holds style, layout and
 That is smaller than the 46 MB of aligned allocations heaptrack attributed to nodes, because most of those
 belong to the attached Overview. And the cost moves, it does not disappear: the first visit pays the build
 (+35 ms here), which is what option `idle` would hide at the price of the memory.
+
+Memory is better read from the live heap than from the resident set: the allocator keeps about 38 MiB of
+freed memory resident, and a branch built later reuses it, so the resident set did not move when the idle
+build ran. Live heap in the real window loop (`mallinfo2`, the `heap_in_use_mib` field of the bench
+line): eager 217.3 MiB, lazy 200.9, and with `mount="idle"` 217.3 again once its one idle turn had run
+(the branch then holds 27,002 nodes), with the resident set at 260 MiB in the lazy and the idle runs and
+278 MiB in the eager one.
 
 A trap found on the way: a page component's host node is a flex item of the scroller, and with the default
 `flex-shrink: 1` the scroller re-measured the whole page to resolve the shrink (the steady switch went from

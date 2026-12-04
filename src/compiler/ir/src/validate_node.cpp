@@ -161,6 +161,15 @@ void NodeWalker::check_shape(const Node& node) {
                            node.source);
         }
     }
+    if (!node.mount.empty()) {
+        if (node.mount != "eager" && node.mount != "idle") {
+            context.report("TESSERA_IR_MALFORMED",
+                           "`mount` is `eager` or `idle`, not `" + node.mount + "`", node.source);
+        } else if (!component || !node.condition) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "`mount` applies to a Component node with a `condition`", node.source);
+        }
+    }
     if (!component && !node.component.empty()) {
         context.report("TESSERA_IR_MALFORMED", "only a Component node has `component`",
                        node.source);

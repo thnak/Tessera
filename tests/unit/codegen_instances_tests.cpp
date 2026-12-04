@@ -178,6 +178,47 @@ void test_generated_shape() {
           "the callee maps the list-typed prop");
 }
 
+ir::Node* find_conditional_instance(ir::Node& node) {
+    if (node.kind == ir::NodeKind::Component && node.condition && !node.loop) {
+        return &node;
+    }
+    for (ir::Node& child : node.children) {
+        if (ir::Node* found = find_conditional_instance(child)) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// ADR-087 slice 6: when a conditional instance is built. Default is the first show; `eager` builds
+// it with its owner; `idle` adds the owner's idle hook on top of the first-show build.
+void test_mount_modes() {
+    const auto shape = [](std::string_view mount) {
+        ir::IrModule module = instances_fixture::make_instances_module();
+        for (ir::Component& component : module.components) {
+            if (ir::Node* node = find_conditional_instance(component.root)) {
+                node->mount = std::string(mount);
+            }
+        }
+        const auto result = generate(module);
+        return result.has_value() ? file_text(*result, "Page.g.hpp") : std::string();
+    };
+    const std::string lazy = shape("");
+    check(contains(lazy, "void build_branch_5();") && contains(lazy, "branch_5_built_"),
+          "the default builds the conditional instance on its first show");
+    check(!contains(lazy, "idle_build") && !contains(lazy, "update_ticket_.idle"),
+          "the default has no idle hook");
+    const std::string eager = shape("eager");
+    check(!eager.empty() && !contains(eager, "build_branch_5") &&
+              contains(eager, "this->child_5_.build(*node_5);"),
+          "mount=eager builds the instance in build(), as before");
+    const std::string idle = shape("idle");
+    check(contains(idle, "void build_branch_5();") && contains(idle, "bool idle_build();") &&
+              contains(idle, "update_ticket_.idle = [](void* context) {") &&
+              contains(idle, "if (!branch_5_built_) {"),
+          "mount=idle also builds the branch from the owner's idle hook");
+}
+
 void test_goldens(bool update) {
     const auto result = generate(instances_fixture::make_instances_module());
     check(result.has_value(), "the instance golden sample generates");
@@ -344,6 +385,7 @@ int main(int argc, char** argv) {
     }
     test_fixture_is_valid();
     test_generated_shape();
+    test_mount_modes();
     test_goldens(false);
     test_determinism();
     test_lifted_and_deferred_forms();

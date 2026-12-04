@@ -119,6 +119,11 @@ WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
             // snapshot work here either, while an accessibility-only change (a focus/resize mark)
             // cannot be stranded behind a frame that never happens.
             tick_accessibility();
+            // Deferred branch builds (`mount="idle"`): one unit per turn, then back to the top of
+            // the loop so input that arrived meanwhile is handled before the next unit.
+            if (scheduler != nullptr && scheduler->run_idle()) {
+                continue;
+            }
             ++stats.idle_waits;
             trim_idle_offscreen(hal::steady_now_seconds());
             trim_idle_heap(hal::steady_now_seconds());

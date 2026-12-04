@@ -285,6 +285,7 @@ namespace demo {
       this->branch_5_built_ = true;
       if (this->mounted_) { this->child_5_.mount(); }
       if (this->scheduler_ != nullptr) { this->child_5_.attach_scheduler(*this->scheduler_); }
+      if (this->mounted_) { this->child_5_.update(); }
     }
     template <class Self>
     inline void PageBase<Self>::apply_props() {

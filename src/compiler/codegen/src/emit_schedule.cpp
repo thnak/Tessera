@@ -143,6 +143,13 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
         --writer.indent;
         writer.line("};");
     }
+    if (plan.has_idle_branches()) {
+        writer.line("update_ticket_.idle = [](void* context) {");
+        ++writer.indent;
+        writer.line("return static_cast<" + component.name + "*>(context)->idle_build();");
+        --writer.indent;
+        writer.line("};");
+    }
     writer.line("scheduler.attach(update_ticket_);");
     for (const ComponentInstance& instance : instances) {
         if (instance.in_template()) {
@@ -190,6 +197,27 @@ bool emit_schedule_definitions(CppWriter& writer, const ir::IrModule& module,
     writer.line("update_ticket_.schedule();");
     writer.close("");
     writer.line("");
+
+    if (plan.has_idle_branches()) {
+        // `mount="idle"`: one waiting branch per call, so the host's quiet scene never spends more
+        // than one branch's build in a turn.
+        writer.open("bool " + component.name + "::idle_build()");
+        for (const DynamicGroup& group : plan.groups) {
+            for (const DynamicChild& child : group.children) {
+                if (!child.lazy || !child.idle || group.in_template()) {
+                    continue;
+                }
+                const std::string built = branch_member(child.ordinal, "built_");
+                writer.open("if (!" + built + ")");
+                writer.line("build_branch_" + std::to_string(child.ordinal) + "();");
+                writer.line("return true;");
+                writer.close("");
+            }
+        }
+        writer.line("return false;");
+        writer.close("");
+        writer.line("");
+    }
 
     if (!component.animated_values.empty()) {
         writer.open("bool " + component.name + "::tick_animations(double dt)");

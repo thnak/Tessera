@@ -118,6 +118,53 @@ void test_component_inside_conditional_and_loop() {
     }
 }
 
+// ADR-087 slice 6: `mount` on a conditional component reference, and `<Activity mode>`
+// (React 19.2).
+void test_mount_and_activity() {
+    const auto fixture =
+        parse_file("ui/App.tsx",
+                   "function Row(props: P) { return <Text>{props.label}</Text>; }\n"
+                   "function App(props: P) {\n"
+                   "  const [flag, setFlag] = useState(true);\n"
+                   "  return <View>\n"
+                   "    {flag && <Row label=\"a\" mount=\"eager\" />}\n"
+                   "    {flag && <Row label=\"b\" mount=\"idle\" />}\n"
+                   "    {flag && <Row label=\"c\" mount=\"lazy\" />}\n"
+                   "    {flag && <Row label=\"d\" />}\n"
+                   "    <Activity mode={props.mode}><Row label=\"e\" /><Text>f</Text></Activity>\n"
+                   "  </View>;\n"
+                   "}\n");
+    const auto source = fixture->module_source();
+    const auto result = lowering::lower_module(source, "m");
+    check(result.has_value(), "mount and Activity lower");
+    if (!result) {
+        return;
+    }
+    const ir::Component* app = find_component(*result, "App");
+    if (app == nullptr || app->root.children.size() != 6) {
+        check(false, "App has six children");
+        return;
+    }
+    const auto& kids = app->root.children;
+    check_eq(kids[0].mount, "eager", "mount=eager is kept");
+    check_eq(kids[1].mount, "idle", "mount=idle is kept");
+    check_eq(kids[2].mount, "", "mount=lazy is the default and is stored as empty");
+    check_eq(kids[3].mount, "", "no mount is the default");
+    const std::string visible =
+        "{\"kind\":\"binary\",\"op\":\"==\",\"left\":{\"kind\":\"ref\",\"id\":\"prop::mode\"},"
+        "\"right\":{\"kind\":\"literal\",\"value\":\"visible\"}}";
+    check_eq(expr_text(kids[4].condition.get()), visible,
+             "an Activity child shows while mode is \"visible\"");
+    check_eq(expr_text(kids[5].condition.get()), visible,
+             "every Activity child gets the condition");
+
+    const auto bad = parse_file_raw(
+        "ui/Bad.tsx", "function Row(props: P) { return <Text>x</Text>; }\n"
+                      "function App() { return <View><Row mount=\"soon\" /></View>; }\n");
+    const auto bad_source = bad->module_source();
+    check(!lowering::lower_module(bad_source, "m").has_value(), "an unknown mount is rejected");
+}
+
 void test_recursive_and_mutually_recursive_components() {
     const auto fixture =
         parse_file("ui/Tree.tsx", "function Node(props: P) {\n"
@@ -338,6 +385,7 @@ int main() {
     test_children_forwarding();
     test_children_slot_lowering();
     test_component_inside_conditional_and_loop();
+    test_mount_and_activity();
     test_recursive_and_mutually_recursive_components();
     test_component_props_events_ref_and_automation_id();
     test_component_as_error_boundary_fallback();

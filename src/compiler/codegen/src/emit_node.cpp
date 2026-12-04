@@ -192,6 +192,10 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
                                                  ".mount(); }");
                     branch_writer.line("if (this->scheduler_ != nullptr) { " + instance_name +
                                        ".attach_scheduler(*this->scheduler_); }");
+                    // A component that reads a service renders for real only after mount (its
+                    // observables resolve there), which the host's `update()` after `mount()` does
+                    // for a built tree, so a branch mounted late does it itself.
+                    branch_writer.line("if (this->mounted_) { " + instance_name + ".update(); }");
                     state.lazy_bodies.emplace_back(child_ordinal, std::move(lazy_writer.text));
                 }
             } else {

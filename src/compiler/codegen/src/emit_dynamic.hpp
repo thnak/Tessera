@@ -34,6 +34,8 @@ struct DynamicChild {
     bool slot = false;
     // A conditional component instance built by `build_branch_<ordinal>()` on the first show.
     bool lazy = false;
+    // `mount="idle"`: the branch is also built by the owner's idle hook once the scene is quiet.
+    bool idle = false;
 };
 
 // A parent node whose child set is dynamic. `children` lists every child in IR order so the
@@ -172,6 +174,7 @@ struct DynamicPlan {
     // True when the conditional branch `child_ordinal` is built on its first show.
     [[nodiscard]] bool lazy_branch(unsigned child_ordinal) const;
     [[nodiscard]] bool has_lazy_branches() const;
+    [[nodiscard]] bool has_idle_branches() const;
 };
 
 // Marks the conditional component instances that are safe to build on their first show (React

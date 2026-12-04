@@ -55,7 +55,11 @@ struct Node {
     SourceSpan source;
     std::string element;   // CustomElement
     std::string component; // Component
-    ExprPtr key;           // a literal, or an expression on a node with `loop`
+    // Component with a `condition`: when its branch is built (ADR-087 slice 6). Empty is the
+    // default, on its first show; "eager" builds it with its owner, "idle" builds it when the scene
+    // is quiet.
+    std::string mount;
+    ExprPtr key; // a literal, or an expression on a node with `loop`
     std::map<std::string, ExprPtr> props;
     std::map<std::string, ExprPtr> style;
     std::map<std::string, std::string> events; // event name -> bind:: or handler:: id

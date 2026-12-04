@@ -312,7 +312,52 @@ bool sync_layout_runs_sync_hooks() {
     return ok;
 }
 
+// run_idle() (ADR-087 slice 6, `mount="idle"`): one unit of deferred work per call, from the first
+// ticket that has some, in attach order; true while a unit ran, false once nothing is left.
+bool run_idle_does_one_unit_per_call() {
+    struct Worker {
+        UpdateTicket ticket;
+        int remaining = 0;
+        int done = 0;
+    };
+    const auto make = [](Worker& worker) {
+        worker.ticket.context = &worker;
+        worker.ticket.idle = [](void* context) {
+            auto* self = static_cast<Worker*>(context);
+            if (self->remaining == 0) {
+                return false;
+            }
+            --self->remaining;
+            ++self->done;
+            return true;
+        };
+    };
+    UpdateScheduler scheduler;
+    UpdateTicket plain;
+    Worker first;
+    Worker second;
+    first.remaining = 2;
+    second.remaining = 1;
+    make(first);
+    make(second);
+    scheduler.attach(plain);
+    scheduler.attach(first.ticket);
+    scheduler.attach(second.ticket);
+
+    bool ok = expect(scheduler.run_idle() && first.done == 1 && second.done == 0,
+                     "the first ticket with work runs, one unit");
+    ok = expect(scheduler.run_idle() && first.done == 2 && second.done == 0,
+                "the same ticket continues until it has nothing left") &&
+         ok;
+    ok = expect(scheduler.run_idle() && second.done == 1, "then the next ticket's unit runs") && ok;
+    ok = expect(!scheduler.run_idle(), "false once no ticket has deferred work") && ok;
+    return ok;
+}
+
 int main() {
+    if (!run_idle_does_one_unit_per_call()) {
+        return 11;
+    }
     if (!sync_layout_runs_sync_hooks()) {
         return 10;
     }

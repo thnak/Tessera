@@ -133,6 +133,19 @@ bool UpdateScheduler::sync_layout() {
     return changed;
 }
 
+bool UpdateScheduler::run_idle() {
+    assert(on_owner_thread() && "UpdateScheduler::run_idle must run on the UI thread");
+    // Index loop: the unit may attach tickets (a branch built late attaches its instance), which
+    // can grow the vector, so nothing is held across the call and the loop ends right after it.
+    for (std::size_t i = 0; i < tickets_.size(); ++i) {
+        UpdateTicket* ticket = tickets_[i];
+        if (ticket != nullptr && ticket->idle != nullptr && ticket->idle(ticket->context)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 UpdateFlushStats UpdateScheduler::flush() {
     assert(on_owner_thread() && "UpdateScheduler::flush must run on the UI thread");
     UpdateFlushStats stats;

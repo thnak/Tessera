@@ -144,6 +144,9 @@ struct ChildItem {
     Kind kind = Kind::Text;
     const jsx::JsxNode* node = nullptr; // Text node, expression container or element
     const jsx::Expr* expr = nullptr;    // Expression, Conditional and Loop kinds
+    // The enclosing `<Activity>` of an Element item: the item becomes a conditional branch whose
+    // condition is `mode === "visible"`.
+    const jsx::JsxNode* activity = nullptr;
 };
 
 [[nodiscard]] bool is_run_item(const ChildItem& item);

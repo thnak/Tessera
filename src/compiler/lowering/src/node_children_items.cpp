@@ -134,12 +134,71 @@ bool flatten_children(NodeState& state, const jsx::JsxNode& parent, std::vector<
                 }
                 break;
             }
+            // React 19.2 `<Activity mode>`: its element children are conditional branches on
+            // `mode === "visible"`. A hidden branch is kept, which is the keep-alive branch this
+            // engine already has (ADR-080).
+            if (child->tag == "Activity") {
+                std::vector<ChildItem> inner;
+                if (!flatten_children(state, *child, inner, true)) {
+                    return false;
+                }
+                for (ChildItem& entry : inner) {
+                    if (entry.kind != ChildItem::Kind::Element || entry.activity != nullptr) {
+                        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                                  "`<Activity>` takes element children, not text, a nested "
+                                  "`<Activity>`, a conditional or a list",
+                                  entry.node != nullptr ? entry.node->span : child->span);
+                        return false;
+                    }
+                    entry.activity = child.get();
+                    items.push_back(entry);
+                }
+                break;
+            }
             items.push_back(ChildItem{ChildItem::Kind::Element, child.get(), nullptr});
             break;
         }
     }
     return true;
 }
+
+namespace {
+
+// `<Activity mode={m}>`: the child shows while `m === "visible"`. No `mode` is React's default,
+// visible, so the child is not conditional.
+bool guard_with_activity(NodeState& state, const jsx::JsxNode& activity, ir::Node& child) {
+    for (const jsx::JsxAttribute& attribute : activity.attributes) {
+        if (attribute.name != "mode") {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "`<Activity>` takes `mode` only, not `" + attribute.name + "`",
+                      attribute.span);
+            return false;
+        }
+        ir::ExprPtr mode;
+        if (attribute.kind == jsx::JsxAttrKind::String) {
+            mode = ir::make_literal(attribute.string_value);
+        } else if (attribute.kind == jsx::JsxAttrKind::Expression && attribute.expr) {
+            mode = lower_node_expression(state, *attribute.expr);
+            if (!mode) {
+                return false;
+            }
+        } else {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED", "`<Activity mode>` needs a value",
+                      attribute.span);
+            return false;
+        }
+        if (child.condition) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                      "an `<Activity>` child cannot carry another condition", attribute.span);
+            return false;
+        }
+        child.condition =
+            ir::make_binary("==", std::move(mode), ir::make_literal(std::string("visible")));
+    }
+    return true;
+}
+
+} // namespace
 
 jsx::Span run_span(const std::vector<const ChildItem*>& run) {
     if (run.empty()) {
@@ -231,6 +290,9 @@ bool append_node_item(NodeState& state, const ChildItem& item, ir::Node& parent)
     if (item.kind == ChildItem::Kind::Element) {
         std::optional<ir::Node> child = make_node(state, *item.node);
         if (!child) {
+            return false;
+        }
+        if (item.activity != nullptr && !guard_with_activity(state, *item.activity, *child)) {
             return false;
         }
         parent.children.push_back(std::move(*child));

@@ -138,6 +138,17 @@ bool check_prop_value(NodeState& state, const jsx::Expr& value, jsx::Span span) 
     return true;
 }
 
+// `mount` on a component reference (ADR-087 slice 6): `lazy` is the default and is stored as empty.
+bool set_mount(NodeState& state, const std::string& text, jsx::Span span, ir::Node& node) {
+    if (text != "lazy" && text != "eager" && text != "idle") {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED",
+                  "`mount` is `lazy`, `eager` or `idle`, not `" + text + "`", span);
+        return false;
+    }
+    node.mount = text == "lazy" ? std::string() : text;
+    return true;
+}
+
 bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& value,
                       jsx::Span span, ir::Node& node, std::string_view implied_param = {}) {
     if (name == "children") {
@@ -160,6 +171,13 @@ bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& 
     }
     if (name == "ref") {
         return lower_ref(state, value, span, node);
+    }
+    if (name == "mount") {
+        if (value.kind != jsx::ExprKind::String) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED", "`mount` must be a string literal", span);
+            return false;
+        }
+        return set_mount(state, value.text, span, node);
     }
     if (name == "automationId") {
         if (value.kind != jsx::ExprKind::String) {
@@ -232,6 +250,14 @@ bool apply_literal(NodeState& state, std::string_view name, ir::ExprPtr value, j
     if (name == "ref") {
         fail_node(state, "TESSERA_IR_UNSUPPORTED", "`ref` needs a `useRef` name", span);
         return false;
+    }
+    if (name == "mount") {
+        if (value->kind != ir::ExprKind::Literal ||
+            !std::holds_alternative<std::string>(value->literal)) {
+            fail_node(state, "TESSERA_IR_UNSUPPORTED", "`mount` must be a string literal", span);
+            return false;
+        }
+        return set_mount(state, std::get<std::string>(value->literal), span, node);
     }
     if (name == "automationId") {
         if (value->kind != ir::ExprKind::Literal ||

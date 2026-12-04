@@ -274,6 +274,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `automationId` | string/null | no | Explicit uint64 override; must equal `uiId` |
 | `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `CustomElement`, `Component`, `Slot` |
 | `component` | string | for `Component` | Id of the referenced component (section 3.4) |
+| `mount` | string | no | Only on a `Component` that carries `condition` ([ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) slice 6): absent builds the branch on its first show, `eager` builds it with its owner, `idle` builds it when the scene is quiet. Additive, `irVersion` stays `1` |
 | `element` | string | for `CustomElement` | Static element id from `ui/elements.json` |
 | `source` | SourceSpan | yes | Span of the node's JSX element (section 8) |
 | `key` | string/int/null/Expr | no | Stable list identity; an Expression (section 4) on a node that carries `loop`, a literal otherwise |

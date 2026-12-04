@@ -60,6 +60,17 @@ bool DynamicPlan::lazy_branch(unsigned child_ordinal) const {
     return false;
 }
 
+bool DynamicPlan::has_idle_branches() const {
+    for (const DynamicGroup& owning : groups) {
+        for (const DynamicChild& child : owning.children) {
+            if (child.lazy && child.idle) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
 bool DynamicPlan::has_lazy_branches() const {
     for (const DynamicGroup& owning : groups) {
         for (const DynamicChild& child : owning.children) {

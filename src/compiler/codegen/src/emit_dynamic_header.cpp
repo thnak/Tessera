@@ -230,6 +230,11 @@ void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan) {
                     ordinal_text(owner->ordinal) + "& tessera_out, const " + owner->element_cpp +
                     "& " + owner->item + ", std::size_t tessera_index);");
     }
+    if (plan.has_idle_branches()) {
+        writer.line("// UpdateTicket::idle hook (mount=\"idle\"): builds one waiting branch, true "
+                    "if it did.");
+        writer.line("bool idle_build();");
+    }
     if (plan_has_virtual_lists(plan)) {
         writer.line(
             "// UpdateTicket::sync hook: realizes every virtual window from the laid-out scroll");

@@ -26,6 +26,9 @@ struct UpdateTicket {
     // offset and viewport the last layout produced. Returns true when a window changed, so the
     // host lays the new rows out in the same frame. Optional; null costs nothing.
     using SyncFn = bool (*)(void* context);
+    // Deferred work for a quiet scene (ADR-087 slice 6, `mount="idle"`): does ONE unit of it and
+    // returns true when it did, so the host calls again. Optional; null costs nothing.
+    using IdleFn = bool (*)(void* context);
 
     UpdateFn update = nullptr;
     void* context = nullptr;
@@ -33,6 +36,7 @@ struct UpdateTicket {
     TickFn tick = nullptr;
     MotionFn motion = nullptr;
     SyncFn sync = nullptr;
+    IdleFn idle = nullptr;
 
     // Marks the owner dirty. A no-op while detached, so headless tests that call `update()`
     // by hand keep working. UI-thread only (asserted in debug builds).
@@ -111,6 +115,12 @@ public:
     // applied (and again after a relayout it asked for); true means some window changed and the
     // tree needs another restyle/layout pass.
     bool sync_layout();
+
+    // Runs one unit of deferred work from the first attached ticket that has some (its `idle`
+    // hook), in attach order. The host calls it only from a settled scene, one unit per turn, so a
+    // large build never blocks more than its own unit. True when a unit ran: another may be
+    // waiting, so the host polls its input and calls again.
+    bool run_idle();
 
     // Runs each queued ticket's `update()` in attach order, repeating while updates re-dirty
     // tickets, up to the pass budget.

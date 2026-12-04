@@ -315,6 +315,9 @@ JsonValue to_json(const Node& node) {
     if (!node.component.empty()) {
         json.set("component", JsonValue::string(node.component));
     }
+    if (!node.mount.empty()) {
+        json.set("mount", JsonValue::string(node.mount));
+    }
     if (node.key) {
         json.set("key", value_to_json(node.key.get()));
     }
