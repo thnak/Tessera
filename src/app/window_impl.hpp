@@ -68,14 +68,11 @@ inline constexpr double kRecoveryDrainBudgetSeconds = 0.05;
 } // namespace detail
 
 struct WindowHost::Impl {
-    // `group` is the shared device this window presents through (issue #228). It is borrowed and
-    // must outlive the host. A single-window caller never names it: the `WindowHost` constructor
-    // that takes only `WindowOptions` builds a private one-window group and hands it here, which is
-    // exactly the pre-refactor behaviour.
-    //
+    // `group` is the shared device this window presents through (issue #228), borrowed, and must
+    // outlive the host. A single-window caller never names it: the `WindowHost` constructor taking
+    // only `WindowOptions` builds a private one-window group and hands it here.
     // `owner` is the public host this Impl belongs to, borrowed for the group's window list (issue
-    // #180): the group holds `WindowHost*` rather than `Impl*`, because the list is what a caller
-    // walks and `Impl` is private to this directory.
+    // #180): the group holds `WindowHost*`, not `Impl*`, which is private to this directory.
     Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,
          ui::UpdateScheduler* update_scheduler, WindowDevice& group, WindowHost& owner);
     ~Impl();
@@ -110,27 +107,24 @@ struct WindowHost::Impl {
         }
     }
     FrameResult render_and_present(bool full_repaint);
-    // Copies the swapchain's frame-pacing counters into stats(). A host counter query, never a
-    // wait, so it is cheap enough to sample around each frame attempt.
+    // Copies the swapchain's frame-pacing counters into stats(); a query, never a wait.
     void sample_frame_sync();
     // Wires the offscreen reporter to the app's logger and metrics (or the window's own logger).
     void init_offscreen_diagnostics();
     // Samples the pool after a frame was recorded: stats, metrics, the one-per-run warning.
     void observe_offscreen();
-    // From the settled-scene branch: frees the pool's idle targets once nothing has used them for
-    // `WindowOptions::offscreen_idle_seconds` and every in-flight frame has completed.
-    // Single-window groups only, because another window's frames may still read the shared pool.
+    // From the settled-scene branch: frees the pool's idle targets once unused for
+    // `WindowOptions::offscreen_idle_seconds` and no frame is in flight. Single-window groups only:
+    // another window's frames may still read the shared pool.
     void trim_idle_offscreen(double now_seconds);
-    // From the same settled branch: hands freed heap pages back to the OS when the policy says the
-    // cached share is large, stable and worth it (runtime/heap_trim.hpp).
+    // Same branch: returns freed heap pages to the OS when the policy says it pays (heap_trim.hpp).
     void trim_idle_heap(double now_seconds);
     runtime::HeapTrimPolicy heap_trim_policy;
     void apply_metrics(const hal::WindowMetrics& metrics);
     WindowFrameStats run(std::uint32_t max_frames);
     // One frame from inside the OS's modal resize loop (hal::Window::set_live_frame_callback):
-    // drains the queued Resize, lays out at the new size and presents. A bounded subset of the run
-    // loop's body - no idle, no pacing, no recovery - because the loop that owns those is parked
-    // inside the OS call that invoked this.
+    // drains the queued Resize, lays out and presents. No idle, pacing or recovery: the loop that
+    // owns those is parked inside the OS call that invoked this.
     void live_resize_frame();
     void live_resize_frame_body();
     bool live_retry_ = false;        // a dropped live frame (busy, throttled) retries next tick

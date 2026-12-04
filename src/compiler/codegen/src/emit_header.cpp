@@ -38,8 +38,8 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-// An IR array initial only has a C++ form as a braced list for a `std::vector<T>` (list-typed)
-// field; guarding here keeps a malformed IR from emitting initializer text that cannot compile.
+// An IR array initial only has a C++ form as a braced list for a list-typed `std::vector<T>` field;
+// guarding here keeps a malformed IR from emitting initializer text that cannot compile.
 bool is_list_cpp_type(std::string_view cpp) {
     return cpp.rfind("std::vector<", 0) == 0;
 }
@@ -99,8 +99,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("#include \"tessera/ui/text/text_input_runtime.hpp\"");
     }
     writer.line("#include \"tessera/ui/scene/node.hpp\"");
-    // ADR-066 item 3: `filter` and `slice` on a list, and the total string methods. Emitted only
-    // when the component uses one, so every other component keeps its exact previous bytes.
+    // ADR-066 item 3 (list `filter`/`slice`, string methods): only when used, so other goldens keep
+    // bytes.
     if (uses_list_ops(component)) {
         writer.line("#include \"tessera/ui/scene/list_ops.hpp\"");
     }
@@ -109,10 +109,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("#include \"tessera/ui/scene/list_diagnostics.hpp\"");
         writer.line("#include \"tessera/ui/scene/list_reconcile.hpp\"");
     }
-    // Generated code constructs `PaintData` by value for text, vector, image and interpolated
-    // payloads, and `node.hpp` no longer includes it (it forward-declares the type so its own
-    // include cost stays down). Emitting the include here keeps every generated header
-    // self-sufficient instead of relying on a transitive include.
+    // Generated code constructs `PaintData` by value, and `node.hpp` only forward-declares it: emit
+    // the include so every generated header is self-sufficient.
     writer.line("#include \"tessera/ui/scene/paint_data.hpp\"");
     if (!slot_ctx.empty()) {
         writer.line("#include <functional>");
@@ -131,9 +129,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     for (const std::string& include : includes) {
         writer.line("#include \"" + include + ".hpp\"");
     }
-    // ADR-051 slice 4: a component that names a declared record includes the module's aggregate
-    // struct header. A module without records emits no such file, so no existing golden gains a
-    // line.
+    // ADR-051 slice 4: a component naming a declared record includes the module's aggregate struct
+    // header; a module without records emits no such file.
     const bool slot_record =
         std::ranges::any_of(slot_ctx, [](const SlotContext& context) { return context.record; });
     if (uses_record_types(component, module) || slot_record) {

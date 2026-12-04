@@ -304,4 +304,11 @@ void collect_retained_boxes(const RetainedNode& retained, float parent_x, float 
                                          float parent_y, const RetainedTreeState& state,
                                          LayoutResult& result, std::size_t index);
 
+// The measure callbacks of a text node and of a grid container. Their context is the `RetainedNode`
+// itself, so what a callback reads lives exactly as long as the Yoga node that points at it.
+YGSize retained_measure_text(YGNodeConstRef node, float width, YGMeasureMode width_mode,
+                             float height, YGMeasureMode height_mode);
+YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode,
+                             float height, YGMeasureMode height_mode);
+
 } // namespace tessera::ui::layout::detail

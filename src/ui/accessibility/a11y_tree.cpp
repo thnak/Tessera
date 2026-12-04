@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "a11y_aria.hpp"
 #include "a11y_geometry.hpp"
 #include "a11y_role_traits.hpp"
 #include "a11y_table_build.hpp"
@@ -20,76 +21,20 @@
 namespace tessera::ui::a11y {
 namespace {
 
+using detail::aria_count;
+using detail::aria_hidden;
+using detail::aria_modal;
+using detail::aria_value;
 using detail::intersect;
 using detail::intersects;
 using detail::is_scrollable;
+using detail::last_modal;
+using detail::live_for;
 using detail::scrollport_rect;
 using rendering::rhi::Rect;
 
 // Deep trees are bounded rather than recursed without limit; exceeding it reports truncation.
 constexpr std::size_t kMaxDepth = 128;
-
-// First aria-* value for `name`, trimmed; empty when the node does not carry it.
-std::string_view aria_value(const Node& node, std::string_view name) {
-    for (const Node::AriaAttribute& attribute : node.aria_attributes()) {
-        if (attribute.name == name) {
-            return detail::trim(attribute.value);
-        }
-    }
-    return {};
-}
-
-// A positive integer `aria-*` value; 0 when absent or not a number (ARIA allows -1 for "unknown"
-// set sizes, which this snapshot has no field for).
-std::size_t aria_count(const Node& node, std::string_view name) {
-    const std::string_view text = aria_value(node, name);
-    std::size_t value = 0;
-    const auto [end, error] = std::from_chars(text.data(), text.data() + text.size(), value);
-    return error == std::errc() && end == text.data() + text.size() ? value : 0;
-}
-
-bool aria_hidden(const Node& node) {
-    return detail::is_true(aria_value(node, "aria-hidden"));
-}
-
-// Explicit `aria-live` (off|polite|assertive; anything else is ignored) over the role's implicit
-// live behaviour.
-Live live_for(const Node& node, Role role) {
-    const std::string_view value = aria_value(node, "aria-live");
-    if (value == "polite") {
-        return Live::Polite;
-    }
-    if (value == "assertive") {
-        return Live::Assertive;
-    }
-    if (value == "off") {
-        return Live::Off;
-    }
-    if (role == Role::Alert) {
-        return Live::Assertive;
-    }
-    return role == Role::Status ? Live::Polite : Live::Off;
-}
-
-bool aria_modal(const Node& node) {
-    return detail::is_true(aria_value(node, "aria-modal"));
-}
-
-// The last visible `aria-modal` node in tree order (a nested dialog wins over its ancestor), or
-// nullptr. A hidden ancestor hides the dialog with it, so the walk stops at invisible nodes.
-const Node* last_modal(const Node& node, std::uint64_t& visits) {
-    ++visits;
-    if (!node.rendered() || aria_hidden(node)) {
-        return nullptr;
-    }
-    const Node* found = aria_modal(node) ? &node : nullptr;
-    for (const auto& child : node.live_children()) {
-        if (const Node* inner = last_modal(*child, visits)) {
-            found = inner;
-        }
-    }
-    return found;
-}
 
 bool is_ancestor(const Node& ancestor, const Node& node) {
     for (const Node* current = node.parent(); current != nullptr; current = current->parent()) {

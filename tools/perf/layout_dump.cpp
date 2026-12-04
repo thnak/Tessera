@@ -35,6 +35,11 @@
 #include <variant>
 #include <vector>
 
+// Reaches the retained cache's internals from a diagnostic tool; clang flags redefining keywords.
+#if defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wkeyword-macro"
+#endif
 #define private public
 #define protected public
 #include "layout_retained.hpp"
@@ -53,6 +58,9 @@
 #include "tessera/ui/style/sync_memo.hpp"
 #undef private
 #undef protected
+#if defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 
 #if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic ignored "-Winvalid-offsetof"

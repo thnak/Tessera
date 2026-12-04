@@ -42,29 +42,6 @@ using detail::ParentFill;
 using detail::root_auto_margin_offset;
 using detail::with_element_font_size;
 
-// The measure callbacks. Their context is the `RetainedNode` itself, so what a callback reads lives
-// exactly as long as the Yoga node that points at it: no per-frame context object, and nothing that
-// can dangle when the `LayoutInput` tree dies with the call.
-YGSize measure_text(YGNodeConstRef node, float width, YGMeasureMode width_mode, float height,
-                    YGMeasureMode height_mode) {
-    auto* retained = static_cast<RetainedNode*>(YGNodeGetContext(node));
-    if (retained == nullptr || retained->owner == nullptr || retained->owner->cache == nullptr) {
-        return YGSize{0.0f, 0.0f};
-    }
-    return measure_text_box(retained->text, retained->text_style, *retained->owner->cache, width,
-                            width_mode, height, height_mode);
-}
-
-YGSize measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode, float height,
-                    YGMeasureMode height_mode) {
-    auto* retained = static_cast<RetainedNode*>(YGNodeGetContext(node));
-    if (retained == nullptr || retained->owner == nullptr || retained->grid_input == nullptr) {
-        return YGSize{0.0f, 0.0f};
-    }
-    return measure_grid_box(*retained->grid_input, retained->owner->viewport,
-                            *retained->owner->cache, width, width_mode, height, height_mode);
-}
-
 // Drops `retained`'s subtree from the id map. The Yoga nodes are already gone, so this only
 // releases the `RetainedNode`s; the children are erased before the parent because the parent owns
 // the vector the walk is reading.
@@ -197,8 +174,8 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
         retained.children.clear();
         retained.source.clear(); // its entries were just destroyed
         YGNodeSetContext(retained.node, &retained);
-        YGNodeSetMeasureFunc(retained.node,
-                             next == RetainedMeasure::Grid ? measure_grid : measure_text);
+        YGNodeSetMeasureFunc(retained.node, next == RetainedMeasure::Grid ? retained_measure_grid
+                                                                          : retained_measure_text);
     }
     retained.measure = next;
 }

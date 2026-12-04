@@ -621,30 +621,6 @@ std::size_t AppHost::layout_gate_hits() const {
     return impl_->layout_gate_hits;
 }
 
-const char* AppHost::layout_gate_reason() const {
-    switch (impl_->layout_gate) {
-    case Impl::LayoutGate::None:
-        return "None";
-    case Impl::LayoutGate::NoPreviousLayout:
-        return "NoPreviousLayout";
-    case Impl::LayoutGate::LayoutDirt:
-        return "LayoutDirt";
-    case Impl::LayoutGate::ShapeChanged:
-        return "ShapeChanged";
-    case Impl::LayoutGate::ViewportChanged:
-        return "ViewportChanged";
-    case Impl::LayoutGate::SafeAreaChanged:
-        return "SafeAreaChanged";
-    case Impl::LayoutGate::StyleMoved:
-        return "StyleMoved";
-    case Impl::LayoutGate::NotSubtreeLocal:
-        return "NotSubtreeLocal";
-    case Impl::LayoutGate::TreeRebuilt:
-        return "TreeRebuilt";
-    }
-    return "?";
-}
-
 ui::animation::AnimationRuntime& AppHost::animations() {
     return impl_->animations;
 }

@@ -431,4 +431,28 @@ bool AppHost::Impl::verify_layout(std::string& why) {
     return true;
 }
 
+const char* AppHost::layout_gate_reason() const {
+    switch (impl_->layout_gate) {
+    case Impl::LayoutGate::None:
+        return "None";
+    case Impl::LayoutGate::NoPreviousLayout:
+        return "NoPreviousLayout";
+    case Impl::LayoutGate::LayoutDirt:
+        return "LayoutDirt";
+    case Impl::LayoutGate::ShapeChanged:
+        return "ShapeChanged";
+    case Impl::LayoutGate::ViewportChanged:
+        return "ViewportChanged";
+    case Impl::LayoutGate::SafeAreaChanged:
+        return "SafeAreaChanged";
+    case Impl::LayoutGate::StyleMoved:
+        return "StyleMoved";
+    case Impl::LayoutGate::NotSubtreeLocal:
+        return "NotSubtreeLocal";
+    case Impl::LayoutGate::TreeRebuilt:
+        return "TreeRebuilt";
+    }
+    return "?";
+}
+
 } // namespace tessera::app

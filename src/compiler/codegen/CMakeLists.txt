@@ -11,6 +11,7 @@ add_library(tessera_codegen STATIC
     src/scaffold.cpp
     src/emit_component.cpp
     src/emit_composition.cpp
+    src/emit_composition_graph.cpp
     src/emit_conditional.cpp
     src/emit_controlled.cpp
     src/emit_dirty.cpp
@@ -63,6 +64,7 @@ add_library(tessera_codegen STATIC
     src/emit_node_attributes.cpp
     src/emit_node_behavior.cpp
     src/emit_node_support.cpp
+    src/emit_prop_values.cpp
     src/emit_props.cpp
     src/emit_provider_push.cpp
     src/emit_virtual.cpp

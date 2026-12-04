@@ -30,13 +30,11 @@ namespace {
 // One input file with its cross-file component references resolved.
 struct FileEntry {
     const ModuleSource* source = nullptr;
-    std::vector<ComponentRef> component_refs; // local declarations and imported components
-    std::vector<std::size_t> import_targets;  // indices of files this file value-imports from
-    std::vector<std::string> declared_names;  // component names declared here
-    // Issue #463: the CSS modules this file imports as a class map (`import styles from ...`).
-    std::vector<CssModuleBinding> css_modules;
-    // Names still to resolve (issue #70): named imports and type re-exports of the project. Module
-    // paths are resolved here; `build_type_names` follows the names.
+    std::vector<ComponentRef> component_refs;  // local declarations and imported components
+    std::vector<std::size_t> import_targets;   // indices of files this file value-imports from
+    std::vector<std::string> declared_names;   // component names declared here
+    std::vector<CssModuleBinding> css_modules; // issue #463: `import styles from ...` class maps
+    // Names still to resolve (issue #70): named imports and type re-exports, paths resolved here.
     std::vector<internal::ProjectModuleRef> named_imports;
     std::vector<internal::ProjectModuleRef> re_exports;
 };

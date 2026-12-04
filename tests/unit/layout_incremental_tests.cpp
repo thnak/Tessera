@@ -96,18 +96,6 @@ std::unique_ptr<Node> build_nodes(const Model& m) {
     return node;
 }
 
-Model* find(Model& m, std::uint64_t id) {
-    if (m.id == id) {
-        return &m;
-    }
-    for (Model& kid : m.kids) {
-        if (Model* hit = find(kid, id)) {
-            return hit;
-        }
-    }
-    return nullptr;
-}
-
 Node* find(Node& n, std::uint64_t id) {
     if (n.id() == id) {
         return &n;

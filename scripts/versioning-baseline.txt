@@ -68,6 +68,7 @@ field	ir	ir-v1::3. Node::itemTemplate	Node/null	no	-
 field	ir	ir-v1::3. Node::key	string/int/null/Expr	no	-
 field	ir	ir-v1::3. Node::kind	string	yes	-
 field	ir	ir-v1::3. Node::loop	Loop/null	no	-
+field	ir	ir-v1::3. Node::mount	string	no	-
 field	ir	ir-v1::3. Node::props	object	no	-
 field	ir	ir-v1::3. Node::provider	string	no	-
 field	ir	ir-v1::3. Node::providerValue	Expr/null	no	-

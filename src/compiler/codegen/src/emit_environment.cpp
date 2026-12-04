@@ -2,6 +2,7 @@
 
 #include "emit_environment.hpp"
 
+#include <algorithm>
 #include <charconv>
 #include <optional>
 #include <string>
@@ -312,8 +313,16 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
         writer.close("");
         writer.line("");
     }
-    writer.open("void " + component.name +
-                "::attach_environment(tessera::ui::responsive::EnvironmentSet& values)");
+    // A component with no push consumer leaves the set untouched: say so, or -Wunused-parameter
+    // fails the generated file under -Werror.
+    const bool has_consumer = std::any_of(
+        component.environment.begin(), component.environment.end(), [](const ir::Environment& env) {
+            return !(env.provider == "media_query" || env.provider == "id" ||
+                     env.provider.rfind("context:", 0) == 0);
+        });
+    const std::string values_param = std::string(has_consumer ? "" : "[[maybe_unused]] ") +
+                                     "tessera::ui::responsive::EnvironmentSet& values";
+    writer.open("void " + component.name + "::attach_environment(" + values_param + ")");
     for (const ir::Environment& env : component.environment) {
         if (env.provider == "media_query" || env.provider == "id" ||
             env.provider.rfind("context:", 0) == 0) {
@@ -324,8 +333,7 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
     }
     writer.close("");
     writer.line("");
-    writer.open("void " + component.name +
-                "::detach_environment(tessera::ui::responsive::EnvironmentSet& values)");
+    writer.open("void " + component.name + "::detach_environment(" + values_param + ")");
     for (const ir::Environment& env : component.environment) {
         if (env.provider == "media_query" || env.provider == "id" ||
             env.provider.rfind("context:", 0) == 0) {

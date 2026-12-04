@@ -4,6 +4,9 @@
 
 #include "tessera/ui/paint/background_layer_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "tessera/ui/style/background_layers.hpp"
+
+#include <optional>
 
 namespace tessera::ui::paint::detail {
 
@@ -23,6 +26,15 @@ namespace tessera::ui::paint::detail {
 void paint_gradient(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                     float opacity, PaintSink& sink, PaintStats& stats,
                     BackgroundLayerCache* cache = nullptr);
+
+// The layer list `node` paints, or null when it has none: its code-set payload gradient wins, else
+// the stylesheet's `background-image`. A list is 1.6 KiB, so it is never copied on the way out: a
+// cache hit returns the cache's own entry, and only a payload gradient or an uncached parse is
+// built, into `storage` (empty on entry, owned by the caller). The pointer is valid until the next
+// call that uses `cache` or `storage`.
+const style::BackgroundLayerList*
+resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
+               BackgroundLayerCache* cache, std::optional<style::BackgroundLayerList>& storage);
 
 // `mask-image` (issue #617): true when the style paints a mask at all (a layer list with at least
 // one gradient; `none` and anything outside the `background-image` grammar do not).

@@ -8,6 +8,7 @@
 
 #include "codegen_internal.hpp"
 #include "emit_behaviors.hpp"
+#include "emit_composition_graph.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_layout_observe.hpp"
@@ -147,72 +148,6 @@ bool collect_instances(const ir::IrModule& module, const ir::Component& owner, c
                                                  template_ordinal, ordinal, instances, error)) {
         return false;
     }
-    return true;
-}
-
-void collect_include_names(const ir::IrModule& module, const ir::Node& node,
-                           std::vector<std::string>& names) {
-    if (node.kind == ir::NodeKind::Component) {
-        const ir::Component* target = find_component(module, node.component);
-        if (target != nullptr && target->name != "") {
-            names.push_back(target->name);
-        }
-    }
-    for (const ir::Node& child : node.children) {
-        collect_include_names(module, child, names);
-    }
-    if (node.fallback) {
-        collect_include_names(module, *node.fallback, names);
-    }
-    if (node.item_template) {
-        collect_include_names(module, *node.item_template, names);
-    }
-}
-
-void collect_edge_targets(const ir::Node& node, std::vector<std::string>& edges) {
-    if (node.kind == ir::NodeKind::Component) {
-        edges.push_back(node.component);
-    }
-    for (const ir::Node& child : node.children) {
-        collect_edge_targets(child, edges);
-    }
-    if (node.fallback) {
-        collect_edge_targets(*node.fallback, edges);
-    }
-    if (node.item_template) {
-        collect_edge_targets(*node.item_template, edges);
-    }
-}
-
-bool visit_reference(const ir::IrModule& module, std::size_t index, std::vector<int>& color,
-                     std::string& error) {
-    constexpr int kOnStack = 1;
-    constexpr int kDone = 2;
-    int& state = color[index];
-    if (state == kOnStack) {
-        return fail(error, "component reference cycle: `" + module.components[index].id +
-                               "` reaches itself; the IR validator rejects it (TESSERA_IR_CYCLE)");
-    }
-    if (state == kDone) {
-        return true;
-    }
-    state = kOnStack;
-    std::vector<std::string> edges;
-    collect_edge_targets(module.components[index].root, edges);
-    for (const std::string& edge : edges) {
-        const auto found =
-            std::find_if(module.components.begin(), module.components.end(),
-                         [&](const ir::Component& component) { return component.id == edge; });
-        if (found == module.components.end()) {
-            return fail(error, "a component instance names unknown component `" + edge + "`");
-        }
-        const std::size_t next =
-            static_cast<std::size_t>(std::distance(module.components.begin(), found));
-        if (!visit_reference(module, next, color, error)) {
-            return false;
-        }
-    }
-    state = kDone;
     return true;
 }
 

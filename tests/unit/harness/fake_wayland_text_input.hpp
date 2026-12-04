@@ -240,7 +240,7 @@ private:
         o.observed_.commits = o.commits_seen_;
     }
 
-    wl_display* display_ = nullptr;
+    [[maybe_unused]] wl_display* display_ = nullptr; // kept for the lifetime of the fake
     wl_resource* surface_ = nullptr;
     wl_resource* resource_ = nullptr;
     std::mutex commands_mutex_;
