@@ -2,6 +2,7 @@
 
 #include "bench.hpp"
 
+#include "tessera/runtime/heap_trim.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/perf_counters.hpp"
 
@@ -135,8 +136,12 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         // memory cost, and the slope across --rows values is what windowing has to bend.
         const std::size_t nodes = count_nodes(root);
         const std::size_t kib = resident_kib();
+        // The live heap, which unlike the resident set does not hide in the allocator's free
+        // memory.
+        const auto heap = tessera::runtime::heap_sample();
         std::cout << "bench-memory rows=" << service.rows() << " nodes=" << nodes
-                  << " resident_mib=" << static_cast<double>(kib) / 1024.0
+                  << " resident_mib=" << static_cast<double>(kib) / 1024.0 << " heap_in_use_mib="
+                  << (heap ? static_cast<double>(heap->in_use) / (1024.0 * 1024.0) : 0.0)
                   << " bytes_per_node=" << (nodes > 0 ? kib * 1024 / nodes : 0) << std::endl;
     }
     for (const Scenario& scenario : scenarios) {
