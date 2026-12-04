@@ -3545,6 +3545,13 @@ function include/tessera/ui/scene/structure_epoch.hpp tessera::ui::scene_identit
 function include/tessera/ui/scene/structure_epoch.hpp tessera::ui::scene_structure_epoch
 function include/tessera/ui/scene/structure_epoch.hpp tessera::ui::scene_visibility_epoch
 
+header include/tessera/ui/scene/structure_journal.hpp
+class include/tessera/ui/scene/structure_journal.hpp tessera::ui::StructureJournal
+struct include/tessera/ui/scene/structure_journal.hpp tessera::ui::StructureChange
+enum include/tessera/ui/scene/structure_journal.hpp tessera::ui::StructureOp
+function include/tessera/ui/scene/structure_journal.hpp tessera::ui::record_structure_change
+function include/tessera/ui/scene/structure_journal.hpp tessera::ui::scene_structure_journal
+
 header include/tessera/ui/scene/text_wrap.hpp
 function include/tessera/ui/scene/text_wrap.hpp tessera::ui::paint_wraps
 

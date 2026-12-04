@@ -9,6 +9,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
+#include "tessera/ui/scene/structure_journal.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -20,14 +21,16 @@ namespace tessera::ui {
 
 namespace {
 
-std::atomic<std::uint64_t> g_structure_epoch{0};
 // Moves on everything the structure epoch does, and also when a node's id changes or a subtree is
 // destroyed without a `remove_child`. Kept apart because the structure epoch gates layout and style
 // tree reuse, which a throwaway node being destroyed must not disturb.
 std::atomic<std::uint64_t> g_identity_epoch{0};
 
-void note_structure_change() noexcept {
-    g_structure_epoch.fetch_add(1, std::memory_order_relaxed);
+// The journal's head is the structure epoch, so recording the change is what bumps it.
+void note_structure_change(const Node& parent, const Node& child, std::size_t index,
+                           StructureOp op) noexcept {
+    record_structure_change(
+        StructureChange{parent.id(), child.id(), static_cast<std::uint32_t>(index), op});
     g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
 }
 
@@ -35,10 +38,6 @@ void note_structure_change() noexcept {
 
 std::uint64_t scene_identity_epoch() noexcept {
     return g_identity_epoch.load(std::memory_order_relaxed);
-}
-
-std::uint64_t scene_structure_epoch() noexcept {
-    return g_structure_epoch.load(std::memory_order_relaxed);
 }
 
 namespace {
@@ -170,7 +169,7 @@ void Node::set_id(NodeId id) {
 }
 
 Node& Node::add_child(std::unique_ptr<Node> child) {
-    note_structure_change();
+    note_structure_change(*this, *child, children_.size(), StructureOp::Insert);
     child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     child->parent_ = this;
     children_.push_back(std::move(child));
@@ -180,10 +179,10 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
 }
 
 Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
-    note_structure_change();
+    const std::size_t at = std::min(index, children_.size());
+    note_structure_change(*this, *child, at, StructureOp::Insert);
     child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     child->parent_ = this;
-    const std::size_t at = std::min(index, children_.size());
     const auto inserted =
         children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(at), std::move(child));
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
@@ -196,7 +195,8 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         if (it->get() != &child) {
             continue;
         }
-        note_structure_change();
+        note_structure_change(*this, child, static_cast<std::size_t>(it - children_.begin()),
+                              StructureOp::Remove);
         std::unique_ptr<Node> removed = std::move(*it);
         children_.erase(it);
         removed->parent_ = nullptr;

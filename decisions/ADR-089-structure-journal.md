@@ -283,3 +283,17 @@ the cost of every whole walk, which is what a page switch and a fallback rebuild
 - **`:has`.** Is a whole rebuild acceptable for sheets that use it, or must it be incremental?
 - **Windows against Linux.** The numbers above are MSVC on Windows; #735 recorded Linux GCC. Which
   is the reference for the gate?
+
+## Implementation notes
+
+- **Slice 0** landed with [perf-adr-085-089-baseline.md](../docs/design/perf-adr-085-089-baseline.md):
+  the `structural-toggle` row of `frame_alloc_probe` and the Linux baseline. The `--bench` probes
+  already existed in `samples/guibench`.
+- **Slice 1** landed: `include/tessera/ui/scene/structure_journal.hpp`, `src/ui/scene/structure_journal.cpp`.
+  `scene_structure_epoch()` is now `head()`. Two differences from the sketch above, both because the
+  journal is process-wide and a ring cannot hand out one contiguous span safely:
+  - `read_since(cursor, out)` copies the records into a caller-owned vector and returns `false` for a
+    cursor outside the window (the overflow case); a steady consumer reuses one vector.
+  - Writers take a short mutex and `head()` is a lock-free read, instead of the epoch's two relaxed
+    `fetch_add`s. The `structural-toggle` row is unchanged (allocations 14 / 86.3 / 188, about
+    1.8 ms per frame before and after).
