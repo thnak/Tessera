@@ -319,6 +319,7 @@ namespace behavior_forward {
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;
         }
+        std::size_t tessera_id_cursor = 0;
         for (const std::string& label : state_labels_) {
           std::string tessera_key = format_value(label);
           std::size_t tessera_match = tessera_old_count;
@@ -338,11 +339,12 @@ namespace behavior_forward {
             parent.insert_child(insert_at + tessera_next, std::move(tessera_old_nodes[tessera_match]));
           }
           else {
-            std::size_t tessera_id_slot = 0;
+            std::size_t tessera_id_slot = tessera_id_cursor;
             while (tessera_id_used[tessera_id_slot]) {
                 ++tessera_id_slot;
             }
             tessera_id_used[tessera_id_slot] = true;
+            tessera_id_cursor = tessera_id_slot + 1;
             std::unique_ptr<tessera::ui::Node> tessera_built = build_item_2(label, tessera_next, tessera_id_slot, tessera_next_items[tessera_next]);
             tessera_next_items[tessera_next].root = tessera_built.get();
             tessera_next_hashes[tessera_next] = 0;

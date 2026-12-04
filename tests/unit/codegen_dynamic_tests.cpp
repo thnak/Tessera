@@ -185,6 +185,9 @@ void test_generated_shape() {
     check(source.find("tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;") !=
               std::string::npos,
           "a new item takes an id slot no live item holds");
+    check(source.find("std::size_t tessera_id_slot = tessera_id_cursor;") != std::string::npos &&
+              source.find("tessera_id_cursor = tessera_id_slot + 1;") != std::string::npos,
+          "the free-slot search resumes where the last one stopped (it was quadratic from zero)");
     check(source.find("apply_item_5(tessera_slot, item, tessera_slot);") != std::string::npos,
           "the content pass runs per item");
     check(source.find("if (!list_5_set_[tessera_slot] || tessera_hash != "
