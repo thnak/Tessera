@@ -248,6 +248,31 @@ build for an app that loads them at run time (the open question "whole-program a
 hypothetical), and the library components (`Button`, `Switch`) and the user-agent sheet are not in the
 numbers. Not run on `samples/notes` (its package roots need the build's `--package` options).
 
+## Slice 2: what blocks the baked table (2026-12-04)
+
+Before writing code the slice was checked against the host, and it does not fit as written. Findings:
+
+1. **The combined sheet does not exist at build time.** `AppHost::Impl::rebuild_cascade` (`src/app/host.cpp`)
+   builds the cascade at run time, once per cascade generation, from the constructor sheet, the user-agent
+   sheet, the sheets registered with `register_embedded_stylesheets` and the active theme asset, evaluated
+   against the current `MediaContext`. Rule indices (what a baked matched list would hold) and the `@layer`
+   and source order change with every generation, and a theme asset or a user sheet can arrive after the build.
+2. **Inheritance makes the whole style depend on an unknown parent.** A component root sits under an ancestor the
+   generator cannot see, so only the cascade winners (the declared part) can be baked. The merge with the
+   inherited values is exactly what `MatchedStyleMemo` already caches by (parent style, matched list).
+3. **Nothing is left to save.** Given 1 and 2 the baked part replaces the selector match and the cascade-table
+   build, which slice 0 measured at under 1% of the UI thread (the memo hits on every node).
+
+So a baked table would need either a closed world (the generator reproducing the host's sheet composition,
+including the theme and the app's `main.cpp`, which `samples/guibench` shows it cannot) or a run-time check that
+the sheets still equal the ones baked (a fingerprint that any run-time sheet breaks) for a gain below 1%.
+Slice 2 is **not built**; the coverage report of slice 1 stays as the tool that tells an author what is static.
+
+If the owner still wants it, the variant that does fit the host is a **run-time, template-keyed matched list**:
+match once per template element per cascade generation and reuse it for every instance (3,000 rows, one match),
+with a verify mode that compares it with a full match and counts mismatches. Its ceiling is the same under-1%,
+so it is listed here and not started.
+
 ## Open questions for the owner
 
 - **Eligibility.** Is whole-program analysis acceptable (the generator needs every TSX file and every
