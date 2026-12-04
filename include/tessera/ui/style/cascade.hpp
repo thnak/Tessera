@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/ui/style/parser.hpp"
+#include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 #include "tessera/ui/style/style_environment.hpp"
@@ -119,6 +120,10 @@ public:
     // The effective value: the entry this style holds itself, else the registry default it was
     // computed against. A pointer stays valid while any holder of the style lives.
     [[nodiscard]] StyleValue find(std::string_view property) const;
+    // The same read by a registered property's id (ADR-085): no name normalisation and, for a style
+    // computed against the registry's defaults, the default is one array read instead of a hash of
+    // the name. Same answer as `find(property_name(id))`.
+    [[nodiscard]] StyleValue find(PropertyId property) const;
     [[nodiscard]] bool contains(std::string_view property) const;
 
     // The entries this style holds *itself*, sorted by property name (byte order): a delta over the

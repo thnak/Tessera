@@ -130,19 +130,21 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
     };
     items_.reserve(container_.children.size());
     for (const LayoutInput& child : container_.children) {
-        if (is_keyword(child.style.find("display"), "none")) {
+        if (is_keyword(child.style.find(style::PropertyId::Display), "none")) {
             continue;
         }
         Item item;
         item.input = &child;
-        if (const auto value = child.style.find("grid-column"); value != nullptr) {
+        if (const auto value = child.style.find(style::PropertyId::GridColumn); value != nullptr) {
             item.column = style::parse_grid_line(*value);
         }
-        if (const auto value = child.style.find("grid-row"); value != nullptr) {
+        if (const auto value = child.style.find(style::PropertyId::GridRow); value != nullptr) {
             item.row = style::parse_grid_line(*value);
         }
-        item.justify_self = parse_align_value(child.style.find("justify-self"), justify_items_);
-        item.align_self = parse_align_value(child.style.find("align-self"), align_items_);
+        item.justify_self =
+            parse_align_value(child.style.find(style::PropertyId::JustifySelf), justify_items_);
+        item.align_self =
+            parse_align_value(child.style.find(style::PropertyId::AlignSelf), align_items_);
         item.width_auto = !has_definite_size(child, "width");
         item.height_auto = !has_definite_size(child, "height");
         item.margin_left = margin(child.style, "margin-left");
@@ -155,18 +157,19 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
 
 void GridEngine::parse_tracks() {
     const style::ComputedStyle& style = container_.style;
-    if (const auto value = style.find("grid-template-columns"); value != nullptr) {
+    if (const auto value = style.find(style::PropertyId::GridTemplateColumns); value != nullptr) {
         columns_.explicit_tracks = style::parse_grid_template(*value).tracks;
     }
-    if (const auto value = style.find("grid-template-rows"); value != nullptr) {
+    if (const auto value = style.find(style::PropertyId::GridTemplateRows); value != nullptr) {
         rows_.explicit_tracks = style::parse_grid_template(*value).tracks;
     }
-    rtl_ = is_keyword(style.find("direction"), "rtl");
-    column_flow_ = is_keyword(style.find("grid-auto-flow"), "column");
-    justify_items_ = parse_align_value(style.find("justify-items"), GridAlign::Stretch);
-    align_items_ = parse_align_value(style.find("align-items"), GridAlign::Stretch);
-    justify_content_ = parse_content_align(style.find("justify-content"));
-    align_content_ = parse_content_align(style.find("align-content"));
+    rtl_ = is_keyword(style.find(style::PropertyId::Direction), "rtl");
+    column_flow_ = is_keyword(style.find(style::PropertyId::GridAutoFlow), "column");
+    justify_items_ =
+        parse_align_value(style.find(style::PropertyId::JustifyItems), GridAlign::Stretch);
+    align_items_ = parse_align_value(style.find(style::PropertyId::AlignItems), GridAlign::Stretch);
+    justify_content_ = parse_content_align(style.find(style::PropertyId::JustifyContent));
+    align_content_ = parse_content_align(style.find(style::PropertyId::AlignContent));
     // An implicit track is `auto`, so a grid that can place an item outside its explicit template
     // always needs the item's content size.
     columns_.needs_content = tracks_need_content(columns_.explicit_tracks);

@@ -1,0 +1,217 @@
+// SPDX-License-Identifier: MIT
+
+#include "tessera/ui/style/computed_value.hpp"
+
+#include <algorithm>
+#include <cctype>
+#include <charconv>
+#include <cmath>
+#include <cstring>
+#include <system_error>
+
+namespace tessera::ui::style {
+namespace {
+
+std::uint32_t float_bits(float value) noexcept {
+    std::uint32_t bits = 0;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+std::string lower(std::string_view text) {
+    std::string out(text);
+    std::transform(out.begin(), out.end(), out.begin(),
+                   [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+    return out;
+}
+
+bool is_identifier(std::string_view text) {
+    if (text.empty()) {
+        return false;
+    }
+    const auto start = static_cast<unsigned char>(text.front());
+    if (std::isalpha(start) == 0 && text.front() != '-') {
+        return false;
+    }
+    if (text.size() >= 2 && text[0] == '-' && text[1] == '-') {
+        return false; // a custom property reference is a symbol, not a keyword
+    }
+    return std::all_of(text.begin(), text.end(), [](unsigned char c) {
+        return std::isalnum(c) != 0 || c == '-' || c == '_';
+    });
+}
+
+bool is_color_property(PropertyId property) {
+    const std::string_view name = property_name(property);
+    return name == "color" || (name.size() > 6 && name.substr(name.size() - 6) == "-color");
+}
+
+// A number as CSS writes it: optional sign, digits, optional fraction. No exponent, so a unit
+// suffix such as `em` is never read as one.
+bool split_number(std::string_view text, float& value, std::string_view& suffix) {
+    std::size_t end = 0;
+    if (end < text.size() && (text[end] == '+' || text[end] == '-')) {
+        ++end;
+    }
+    const std::size_t digits_start = end;
+    while (end < text.size() && std::isdigit(static_cast<unsigned char>(text[end])) != 0) {
+        ++end;
+    }
+    if (end < text.size() && text[end] == '.') {
+        ++end;
+        while (end < text.size() && std::isdigit(static_cast<unsigned char>(text[end])) != 0) {
+            ++end;
+        }
+    }
+    if (end == digits_start || (end == digits_start + 1 && text[digits_start] == '.')) {
+        return false;
+    }
+    std::string_view number = text.substr(0, end);
+    if (number.front() == '+') {
+        number.remove_prefix(1);
+    }
+    const auto result = std::from_chars(number.data(), number.data() + number.size(), value);
+    if (result.ec != std::errc{} || result.ptr != number.data() + number.size() ||
+        !std::isfinite(value)) {
+        return false;
+    }
+    suffix = text.substr(end);
+    return true;
+}
+
+std::string format_float(float value) {
+    char buffer[32];
+    const auto result = std::to_chars(buffer, buffer + sizeof(buffer), value);
+    return std::string(buffer, result.ptr);
+}
+
+} // namespace
+
+float ComputedValue::as_float() const noexcept {
+    float value = 0.0f;
+    std::memcpy(&value, &payload, sizeof(value));
+    return value;
+}
+
+std::uint32_t KeywordTable::intern(std::string_view keyword) {
+    std::string key = lower(keyword);
+    const auto found = index_.find(key);
+    if (found != index_.end()) {
+        return found->second;
+    }
+    const auto index = static_cast<std::uint32_t>(keywords_.size());
+    keywords_.push_back(key);
+    index_.emplace(std::move(key), index);
+    return index;
+}
+
+std::string_view KeywordTable::text(std::uint32_t index) const {
+    return index < keywords_.size() ? std::string_view(keywords_[index]) : std::string_view{};
+}
+
+std::uint32_t ColorTable::intern(const ColorRgba& color) {
+    const std::string key(reinterpret_cast<const char*>(&color), sizeof(ColorRgba));
+    const auto found = index_.find(key);
+    if (found != index_.end()) {
+        return found->second;
+    }
+    const auto index = static_cast<std::uint32_t>(colors_.size());
+    colors_.push_back(color);
+    index_.emplace(key, index);
+    return index;
+}
+
+const ColorRgba& ColorTable::at(std::uint32_t index) const {
+    static const ColorRgba kEmpty{};
+    return index < colors_.size() ? colors_[index] : kEmpty;
+}
+
+std::optional<ComputedValue> parse_typed_value(PropertyId property, std::string_view text,
+                                               TypedTables& tables) {
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.front())) != 0) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && std::isspace(static_cast<unsigned char>(text.back())) != 0) {
+        text.remove_suffix(1);
+    }
+    if (property == PropertyId::Count || text.empty()) {
+        return std::nullopt;
+    }
+    ComputedValue value;
+    value.id = property;
+
+    float number = 0.0f;
+    std::string_view suffix;
+    if (split_number(text, number, suffix)) {
+        const std::string unit = lower(suffix);
+        value.payload = float_bits(number);
+        if (unit.empty()) {
+            value.tag = ValueTag::Number;
+        } else if (unit == "px") {
+            value.tag = ValueTag::Length;
+            value.unit = Unit::Px;
+        } else if (unit == "%") {
+            value.tag = ValueTag::Percent;
+        } else if (unit == "s") {
+            value.tag = ValueTag::Time;
+            value.unit = Unit::Seconds;
+        } else if (unit == "ms") {
+            value.tag = ValueTag::Time;
+            value.unit = Unit::Millis;
+        } else if (unit == "deg") {
+            value.tag = ValueTag::Angle;
+            value.unit = Unit::Deg;
+        } else {
+            return std::nullopt; // a relative unit is a hole
+        }
+        return value;
+    }
+    if (is_color_property(property)) {
+        const std::string lowered = lower(text);
+        if (lowered != "currentcolor" && lowered != "inherit" && lowered != "initial" &&
+            lowered != "unset") {
+            const ColorParseResult color = parse_color(text);
+            if (color.ok) {
+                value.tag = ValueTag::Color;
+                value.payload = tables.colors.intern(color.color);
+                return value;
+            }
+            return std::nullopt;
+        }
+    }
+    if (is_identifier(text)) {
+        value.tag = ValueTag::Keyword;
+        value.payload = tables.keywords.intern(text);
+        return value;
+    }
+    return std::nullopt;
+}
+
+std::string value_to_text(const ComputedValue& value, const TypedTables& tables) {
+    switch (value.tag) {
+    case ValueTag::None:
+        return {};
+    case ValueTag::Keyword:
+        return std::string(tables.keywords.text(value.payload));
+    case ValueTag::Number:
+        return format_float(value.as_float());
+    case ValueTag::Integer:
+        return std::to_string(static_cast<std::int32_t>(value.payload));
+    case ValueTag::Length:
+        return format_float(value.as_float()) + "px";
+    case ValueTag::Percent:
+        return format_float(value.as_float()) + "%";
+    case ValueTag::Time:
+        return format_float(value.as_float()) + (value.unit == Unit::Millis ? "ms" : "s");
+    case ValueTag::Angle:
+        return format_float(value.as_float()) + "deg";
+    case ValueTag::Color:
+        return format_color(tables.colors.at(value.payload));
+    case ValueTag::Symbol:
+    case ValueTag::Ref:
+        return {};
+    }
+    return {};
+}
+
+} // namespace tessera::ui::style

@@ -3632,6 +3632,16 @@ class include/tessera/ui/style/component_parts.hpp tessera::ui::style::Component
 struct include/tessera/ui/style/component_parts.hpp tessera::ui::style::ComponentParts
 function include/tessera/ui/style/component_parts.hpp tessera::ui::style::check_part_selectors
 
+header include/tessera/ui/style/computed_value.hpp
+class include/tessera/ui/style/computed_value.hpp tessera::ui::style::ColorTable
+class include/tessera/ui/style/computed_value.hpp tessera::ui::style::KeywordTable
+struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::ComputedValue
+struct include/tessera/ui/style/computed_value.hpp tessera::ui::style::TypedTables
+enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::Unit
+enum include/tessera/ui/style/computed_value.hpp tessera::ui::style::ValueTag
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::parse_typed_value
+function include/tessera/ui/style/computed_value.hpp tessera::ui::style::value_to_text
+
 header include/tessera/ui/style/container_query.hpp
 class include/tessera/ui/style/container_query.hpp tessera::ui::style::ContainerSizeSource
 struct include/tessera/ui/style/container_query.hpp tessera::ui::style::ContainerCondition

@@ -76,10 +76,11 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     invalidate_fit(retained); // text style, padding and `display` all feed the text-fit fact
     retained.parent_fill = parent_fill;
     retained.grid = is_grid_container(input.style);
-    retained.display_none = is_keyword(input.style.find("display"), "none");
+    retained.display_none = is_keyword(input.style.find(style::PropertyId::Display), "none");
     retained.child_fill = parent_fill_of(retained.node, input.style);
-    retained.rtl = is_keyword(input.style.find("direction"), "rtl");
-    retained.sizes_to_content = is_keyword(input.style.find("field-sizing"), "content");
+    retained.rtl = is_keyword(input.style.find(style::PropertyId::Direction), "rtl");
+    retained.sizes_to_content =
+        is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
     retained.order = order_value(input.style);
     retained.text_style = text::text_style_from(input.style);
     retained.pad_left = paint_padding_px(input.style, "padding-left");

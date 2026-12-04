@@ -131,7 +131,7 @@ void add_box(std::vector<Segment>& out, const style::ComputedStyle& style, const
 }
 
 bool is_part(const style::ComputedStyle& style, std::string_view display) {
-    const auto value = style.find("display");
+    const auto value = style.find(style::PropertyId::Display);
     return value != nullptr && *value == display;
 }
 
@@ -203,7 +203,7 @@ bool is_collapsed_table(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).border_collapse) {
         return false;
     }
-    const auto collapse = style.find("border-collapse");
+    const auto collapse = style.find(style::PropertyId::BorderCollapse);
     return collapse != nullptr && *collapse == "collapse" &&
            (is_part(style, "table") || is_part(style, "inline-table"));
 }
@@ -212,7 +212,7 @@ bool collapses_borders(const style::ComputedStyle& style) {
     if (!parsed_paint_style(style).border_collapse) {
         return false;
     }
-    const auto collapse = style.find("border-collapse");
+    const auto collapse = style.find(style::PropertyId::BorderCollapse);
     return is_collapsed_table(style) ||
            (collapse != nullptr && *collapse == "collapse" &&
             (is_part(style, "table-cell") || is_part(style, "table-row") ||

@@ -140,13 +140,13 @@ namespace {
 
 TextStyle parse_text_style(const style::ComputedStyle& computed) {
     TextStyle result;
-    if (const auto size = computed.find("font-size")) {
+    if (const auto size = computed.find(style::PropertyId::FontSize)) {
         const float parsed = parse_length(*size, 16.0f);
         if (parsed > 0.0f) {
             result.font_size = parsed;
         }
     }
-    if (const auto line_height = computed.find("line-height")) {
+    if (const auto line_height = computed.find(style::PropertyId::LineHeight)) {
         const std::string value = lower(trim(*line_height));
         if (value != "normal") {
             if (!value.empty() && value.back() == '%') {
@@ -161,10 +161,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             }
         }
     }
-    if (const auto spacing = computed.find("letter-spacing")) {
+    if (const auto spacing = computed.find(style::PropertyId::LetterSpacing)) {
         result.letter_spacing = parse_length(*spacing, result.font_size);
     }
-    if (const auto spacing = computed.find("word-spacing")) {
+    if (const auto spacing = computed.find(style::PropertyId::WordSpacing)) {
         // CSS `normal`, an unsupported keyword and a negative length all mean "no extra advance".
         // The computed font size is the base for the font-relative forms, like `letter-spacing`.
         const float parsed = parse_length(*spacing, result.font_size);
@@ -172,13 +172,13 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             result.word_spacing = parsed;
         }
     }
-    if (const auto weight = computed.find("font-weight")) {
+    if (const auto weight = computed.find(style::PropertyId::FontWeight)) {
         float number = 0.0f;
         if (parse_number(*weight, number)) {
             result.font_weight = static_cast<int>(number);
         }
     }
-    if (const auto font_style = computed.find("font-style")) {
+    if (const auto font_style = computed.find(style::PropertyId::FontStyle)) {
         result.italic = lower(trim(*font_style)) == "italic";
     }
     {
@@ -192,23 +192,23 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
             value_of("font-variant-position"), value_of("font-variant-alternates"),
             value_of("font-feature-settings"), result.letter_spacing != 0.0f}));
     }
-    if (const auto white_space = computed.find("white-space")) {
+    if (const auto white_space = computed.find(style::PropertyId::WhiteSpace)) {
         result.white_space = parse_white_space(*white_space);
     }
-    if (const auto transform = computed.find("text-transform")) {
+    if (const auto transform = computed.find(style::PropertyId::TextTransform)) {
         result.text_transform = parse_text_transform(*transform);
     }
-    if (const auto overflow = computed.find("text-overflow")) {
+    if (const auto overflow = computed.find(style::PropertyId::TextOverflow)) {
         result.text_overflow = parse_text_overflow(*overflow);
     }
-    if (const auto line = computed.find("text-decoration-line")) {
+    if (const auto line = computed.find(style::PropertyId::TextDecorationLine)) {
         result.decoration_lines = style::parse_text_decoration_line(*line).value_or(0);
     }
-    if (const auto thickness = computed.find("text-decoration-thickness")) {
+    if (const auto thickness = computed.find(style::PropertyId::TextDecorationThickness)) {
         result.decoration_thickness =
             style::text_decoration_thickness(*thickness, result.font_size);
     }
-    if (const auto align = computed.find("vertical-align")) {
+    if (const auto align = computed.find(style::PropertyId::VerticalAlign)) {
         result.baseline_shift = style::vertical_align_shift(*align, result.font_size);
     }
     return result;

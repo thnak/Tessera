@@ -86,13 +86,13 @@ void apply_block_child_style(YGNodeRef node, const style::ComputedStyle& style) 
     }
     apply_block_auto_margin_fill(node, false);
     YGNodeStyleSetFlexShrink(node, 0.0f);
-    if (is_keyword(style.find("align-self"), kInlineAlignSelf)) {
+    if (is_keyword(style.find(style::PropertyId::AlignSelf), kInlineAlignSelf)) {
         YGNodeStyleSetAlignSelf(node, YGAlignFlexStart);
     }
 }
 
 ParentFill parent_fill_of(YGNodeRef parent, const style::ComputedStyle& style) {
-    if (is_keyword(style.find("display"), "block")) {
+    if (is_keyword(style.find(style::PropertyId::Display), "block")) {
         return ParentFill::Block;
     }
     const YGFlexDirection direction = YGNodeStyleGetFlexDirection(parent);

@@ -1910,6 +1910,15 @@ target_compile_features(property_id_tests PRIVATE cxx_std_23)
 
 add_test(NAME property_id COMMAND property_id_tests)
 
+add_executable(computed_value_tests
+    computed_value_tests.cpp)
+
+target_link_libraries(computed_value_tests PRIVATE tessera_style)
+
+target_compile_features(computed_value_tests PRIVATE cxx_std_23)
+
+add_test(NAME computed_value COMMAND computed_value_tests)
+
 # `light-dark()` and `color-mix()` (issues #620, #621): the two colour functions that take other
 # colours as arguments, plus the computed-value-time substitution that resolves them inside a larger
 # value and the `color-scheme` property they read.

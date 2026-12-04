@@ -235,7 +235,7 @@ style::BackgroundLayerList resolve_layers(const Node& node, const style::Compute
         list.count = 1;
         return list;
     }
-    const auto image = style.find("background-image");
+    const auto image = style.find(style::PropertyId::BackgroundImage);
     if (image == nullptr) {
         return list;
     }
@@ -450,7 +450,7 @@ void paint_gradient(const Node& node, const style::ComputedStyle& style, const r
 }
 
 bool has_mask_image(const style::ComputedStyle& style) {
-    const auto image = style.find("mask-image");
+    const auto image = style.find(style::PropertyId::MaskImage);
     if (image == nullptr) {
         return false;
     }
@@ -464,7 +464,7 @@ bool has_mask_image(const style::ComputedStyle& style) {
 
 void paint_mask_image(const style::ComputedStyle& style, const rhi::Rect& rect, PaintSink& sink,
                       PaintStats& stats) {
-    const auto image = style.find("mask-image");
+    const auto image = style.find(style::PropertyId::MaskImage);
     if (image == nullptr || rect.width <= 0.0f || rect.height <= 0.0f) {
         return;
     }

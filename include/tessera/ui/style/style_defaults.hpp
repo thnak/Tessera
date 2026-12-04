@@ -57,6 +57,14 @@ public:
 
     static constexpr std::uint16_t kNoId = 0xFFFFU;
 
+    // True when this table holds exactly the canonical property list, so an id here is the
+    // `PropertyId` of the same property (ADR-085) and a reader that has a `PropertyId` can index it
+    // without hashing the name. Tables built from a registry always are; a table a test builds from
+    // its own definitions usually is not.
+    [[nodiscard]] bool canonical() const noexcept {
+        return canonical_;
+    }
+
     // A memo for the layout digest's base (the digest of the defaults' own layout values, computed
     // in layout_digest.cpp): every style over this table folds it in, so it is worth one load
     // rather than 85 lookups per style. Zero means "not computed yet"; the table is immutable, so
@@ -82,6 +90,7 @@ private:
     // which is stable once the constructor returns.
     std::vector<std::pair<std::string_view, std::uint16_t>> index_;
     mutable std::atomic<std::uint64_t> layout_base_{0};
+    bool canonical_ = false;
 };
 
 } // namespace tessera::ui::style

@@ -4,6 +4,7 @@
 // `property_list.def`, `StyleDefaults` ids are `PropertyId` values, initial values and inheritance
 // match the table, and the name to id lookup works at compile time.
 
+#include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
@@ -11,6 +12,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -69,9 +71,40 @@ bool registry_matches_table() {
     return true;
 }
 
+// `find(PropertyId)` answers exactly what `find(name)` does: for a style over the registry's
+// defaults (the id-indexed fast path), for a style that holds its own entry, and for a style over a
+// table that is not the canonical one (the fallback that must not trust the ids).
+bool find_by_id_matches_find_by_name() {
+    const PropertyRegistry registry;
+    ComputedStyle style = registry.initial_style();
+    style.set("width", "12px");
+    for (std::size_t i = 0; i < kPropertyCount; ++i) {
+        const PropertyId id = static_cast<PropertyId>(i);
+        const auto by_id = style.find(id);
+        const auto by_name = style.find(property_name(id));
+        if (!expect((!by_id && !by_name) || (by_id && by_name && *by_id == *by_name),
+                    "find by id equals find by name")) {
+            std::cerr << "  at " << property_name(id) << "\n";
+            return false;
+        }
+    }
+    ComputedStyle foreign;
+    foreign.attach_defaults(std::make_shared<const StyleDefaults>(std::vector<StyleDefault>{
+        {"zzz", "1", false}, {"display", "flex", false}, {"width", "7px", false}}));
+    const std::string_view display = *foreign.find(PropertyId::Display);
+    return expect(!foreign.defaults()->canonical(), "a hand-made table is not canonical") &&
+           expect(display == "flex", "a foreign table is read by name, not by id") &&
+           expect(*foreign.find(PropertyId::Width) == "7px", "the foreign default for width") &&
+           expect(foreign.find(PropertyId::Height) == nullptr, "no default, no value") &&
+           expect(registry.defaults()->canonical(), "the registry's table is canonical");
+}
+
 } // namespace
 
 int main() {
+    if (!find_by_id_matches_find_by_name()) {
+        return 1;
+    }
     if (!registry_matches_table()) {
         return 1;
     }

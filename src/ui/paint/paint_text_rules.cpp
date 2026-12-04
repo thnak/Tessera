@@ -39,7 +39,7 @@ TextRuleStyle resolve_text_rules(const style::ComputedStyle& computed,
     if (rules.lines == 0) {
         return rules;
     }
-    const auto declared = computed.find("text-decoration-color");
+    const auto declared = computed.find(style::PropertyId::TextDecorationColor);
     if (declared == nullptr || is_current_color(*declared)) {
         return rules;
     }

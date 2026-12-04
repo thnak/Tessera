@@ -157,7 +157,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
             run.background.a *= opacity;
         }
         // The em-relative shift is taken against the paragraph's size, not the span's own.
-        if (const auto shift_value = span_style.find("vertical-align")) {
+        if (const auto shift_value = span_style.find(style::PropertyId::VerticalAlign)) {
             run.shift = style::vertical_align_shift(*shift_value, base_style.font_size);
         }
     }

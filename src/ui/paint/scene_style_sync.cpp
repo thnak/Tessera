@@ -41,7 +41,7 @@ int z_index_value(const style::ComputedStyle& style) {
     if (!detail::parsed_paint_style(style).has_z_index) {
         return 0;
     }
-    const auto value = style.find("z-index");
+    const auto value = style.find(style::PropertyId::ZIndex);
     if (value == nullptr) {
         return 0;
     }
@@ -108,8 +108,8 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     // No `transform` is the identity; the lookups and the parse only run for a node that has one.
     rendering::rhi::Mat3 next = rendering::rhi::Mat3::identity();
     if (detail::parsed_paint_style(style).has_transform) {
-        const auto transform = style.find("transform");
-        const auto origin = style.find("transform-origin");
+        const auto transform = style.find(style::PropertyId::Transform);
+        const auto origin = style.find(style::PropertyId::TransformOrigin);
         const rendering::rhi::Rect& bounds = node.bounds();
         next = style::compute_transform(transform != nullptr ? *transform : "none",
                                         origin != nullptr ? *origin : "50% 50%", bounds.width,

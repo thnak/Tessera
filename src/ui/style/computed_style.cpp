@@ -257,6 +257,23 @@ StyleValue ComputedStyle::find(std::string_view property) const {
     return find_normalized(normalize_property(property));
 }
 
+StyleValue ComputedStyle::find(PropertyId property) const {
+    const std::string_view name = property_name(property);
+    if (name.empty()) {
+        return nullptr;
+    }
+    const auto found = lower_bound(name);
+    if (found != entries().end() && found->first == name) {
+        return &found->second;
+    }
+    const StyleDefaults* defaults = properties_ != nullptr ? properties_->defaults.get() : nullptr;
+    if (defaults == nullptr) {
+        return nullptr;
+    }
+    return defaults->canonical() ? defaults->initial_of(static_cast<std::uint16_t>(property))
+                                 : defaults->find(name);
+}
+
 bool ComputedStyle::contains(std::string_view property) const {
     // The delta only: `initial`/`unset` leave a property to its default, and a caller asking
     // whether this style *holds* the entry must not see the default as one.

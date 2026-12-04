@@ -45,8 +45,8 @@ float table_border_px(const style::ComputedStyle& style, int side, const LayoutV
 }
 
 bool is_table_container(const style::ComputedStyle& style) {
-    return is_keyword(style.find("display"), "table") ||
-           is_keyword(style.find("display"), "inline-table");
+    return is_keyword(style.find(style::PropertyId::Display), "table") ||
+           is_keyword(style.find(style::PropertyId::Display), "inline-table");
 }
 
 float table_declared_content_height(const style::ComputedStyle& style,
@@ -83,9 +83,9 @@ TableEngine::TableEngine(const LayoutInput& container, const LayoutViewport& vie
 
 void TableEngine::read_style() {
     const style::ComputedStyle& style = container_.style;
-    collapse_ = is_keyword(style.find("border-collapse"), "collapse");
-    fixed_layout_ = is_keyword(style.find("table-layout"), "fixed");
-    rtl_ = is_keyword(style.find("direction"), "rtl");
+    collapse_ = is_keyword(style.find(style::PropertyId::BorderCollapse), "collapse");
+    fixed_layout_ = is_keyword(style.find(style::PropertyId::TableLayout), "fixed");
+    rtl_ = is_keyword(style.find(style::PropertyId::Direction), "rtl");
     constexpr const char* paddings[] = {"padding-left", "padding-top", "padding-right",
                                         "padding-bottom"};
     for (int side = 0; side < 4; ++side) {
@@ -94,7 +94,7 @@ void TableEngine::read_style() {
     }
     if (!collapse_) {
         // `border-spacing`: one length for both axes, or horizontal then vertical.
-        if (const auto value = style.find("border-spacing"); value != nullptr) {
+        if (const auto value = style.find(style::PropertyId::BorderSpacing); value != nullptr) {
             const std::string text = trim(*value);
             const std::size_t split = text.find_first_of(" \t");
             const Length first = parse_length(text.substr(0, split), viewport_);
@@ -115,7 +115,7 @@ void TableEngine::read_style() {
 }
 
 TableEngine::Kind TableEngine::classify(const LayoutInput& input) {
-    const auto display = input.style.find("display");
+    const auto display = input.style.find(style::PropertyId::Display);
     if (display == nullptr) {
         return Kind::Other;
     }
@@ -148,7 +148,7 @@ int TableEngine::add_row(const LayoutInput* input, int group, int bucket) {
     row.group = group;
     row.bucket = bucket;
     if (input != nullptr) {
-        if (const auto value = input->style.find("height"); value != nullptr) {
+        if (const auto value = input->style.find(style::PropertyId::Height); value != nullptr) {
             const Length length = parse_length(*value, viewport_);
             row.specified_height = length.kind == Length::Kind::Points ? length.value : 0.0f;
         }
@@ -163,7 +163,7 @@ void TableEngine::add_cell(const LayoutInput& input, int row) {
     cell.row = row;
     cell.column_span = std::clamp<int>(input.col_span, 1, kMaxSpan);
     cell.row_span = std::min<int>(input.row_span, kMaxSpan); // 0 spans to the end of the group
-    if (const auto value = input.style.find("width"); value != nullptr) {
+    if (const auto value = input.style.find(style::PropertyId::Width); value != nullptr) {
         const Length length = parse_length(*value, viewport_);
         if (length.kind == Length::Kind::Points) {
             cell.fixed_width = std::max(0.0f, length.value);
@@ -216,7 +216,7 @@ void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
     hidden_.push_back({&input, true, static_cast<int>(column_specs_.size())});
     const auto spec_of = [this](const LayoutInput& source) {
         ColumnSpec spec;
-        if (const auto value = source.style.find("width"); value != nullptr) {
+        if (const auto value = source.style.find(style::PropertyId::Width); value != nullptr) {
             const Length length = parse_length(*value, viewport_);
             if (length.kind == Length::Kind::Points) {
                 spec.fixed = std::max(0.0f, length.value);
@@ -285,7 +285,8 @@ void TableEngine::build_model() {
             break;
         case Kind::Caption:
             captions_.push_back(
-                {&child, is_keyword(child.style.find("caption-side"), "bottom"), 0.0f});
+                {&child, is_keyword(child.style.find(style::PropertyId::CaptionSide), "bottom"),
+                 0.0f});
             break;
         case Kind::ColumnGroup:
         case Kind::Column:

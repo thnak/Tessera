@@ -237,3 +237,21 @@ accepted.
   equals the `PropertyId` for every property, and that initial values and inheritance match. Shorthands
   stay in the registry. Comments that sat above entries of the old table now sit above whichever entry
   followed them in the sorted list.
+- **Slice 2, first step (done).** `computed_value.hpp`: the eight-byte `ComputedValue` (`PropertyId`,
+  `ValueTag`, `Unit`, payload), a shared `KeywordTable`, a `ColorTable` of float RGBA entries
+  (deduplicated by exact bits), `parse_typed_value` for the scalar forms (keyword, number, px length,
+  percentage, time, angle, colour) and `value_to_text`. Anything that needs a hole (`var()`, `calc()`,
+  a relative unit) or an aggregate returns nullopt. 129 of the 132 non-empty initial values in the
+  canonical list type as scalars and survive the text round trip (`computed_value_tests`). A colour
+  prints as its 8-bit CSS spelling; the table keeps the exact floats.
+- **`ComputedStyle::find(PropertyId)`.** Same answer as `find(name)` without the name normalisation
+  and, over a canonical `StyleDefaults` (`canonical()`), with the default read by index instead of by
+  hashing the name. The 76 literal `find("...")` call sites in paint, layout, text, accessibility and
+  scene now use it. Measured: struct3 7.19 to 7.10 ms (A/B, three alternating runs), about 1%.
+- **Finding that changes the plan.** `ComputedStyle::derived` already memoizes what paint and text
+  parse (one slot per shared style), so the steady frame does not re-parse; what is left of the
+  string-keyed lookups is the `find` calls on properties nobody memoizes. The 16% share in the struct3
+  excess came mostly from those, and it is now smaller. Storing typed values in the delta (the rest of
+  slice 2, then slices 3 and 4) is therefore a memory and correctness gain (no `Raw`, one parse at
+  `prepare`, typed designer output) more than a frame-time one; re-measure the lookup share before
+  committing to the storage change.

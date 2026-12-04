@@ -98,7 +98,8 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
         return node;
     }
     // `field-sizing: content` makes an editable field a measured leaf even when it is empty.
-    const bool sizes_to_content = is_keyword(input.style.find("field-sizing"), "content");
+    const bool sizes_to_content =
+        is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
     if ((!input.text.empty() || sizes_to_content) && input.children.empty()) {
         text::TextStyle measured = text::text_style_from(input.style);
         measured.size_runs = input.text_runs;
@@ -123,7 +124,7 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
 }
 
 YGDirection root_direction(const LayoutInput& root) {
-    const auto direction = root.style.find("direction");
+    const auto direction = root.style.find(style::PropertyId::Direction);
     return is_keyword(direction, "rtl") ? YGDirectionRTL : YGDirectionLTR;
 }
 
@@ -134,7 +135,7 @@ void collect_grid_items(YGNodeRef node, const LayoutInput& input, float x, float
     };
     const float left = inset(YGEdgeLeft);
     const float top = inset(YGEdgeTop);
-    if (is_keyword(input.style.find("display"), "none")) {
+    if (is_keyword(input.style.find(style::PropertyId::Display), "none")) {
         for (const LayoutInput& child : input.children) {
             emit_zero_boxes(child, x + left, y + top, result);
         }

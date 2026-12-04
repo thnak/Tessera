@@ -13,6 +13,7 @@ add_library(tessera_style STATIC
     filter_value.cpp
     cascade.cpp
     computed_style.cpp
+    computed_value.cpp
     style_interner.cpp
     matched_style_memo.cpp
     inherited_property.cpp

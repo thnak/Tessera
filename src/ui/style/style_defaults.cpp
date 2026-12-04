@@ -3,6 +3,7 @@
 // The registry's initial values, shared by every computed style it computes (issue #735, slices E
 // and F). See the header for why the table exists; this file is the lookup.
 
+#include "tessera/ui/style/property_id.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/style_defaults.hpp"
 
@@ -75,6 +76,11 @@ StyleDefaults::StyleDefaults(std::vector<StyleDefault> definitions) {
             slot = (slot + 1) & (capacity - 1);
         }
         index_[slot] = {name, static_cast<std::uint16_t>(i)};
+    }
+    canonical_ = slots_.size() == kPropertyCount;
+    for (std::size_t i = 0; canonical_ && i < slots_.size(); ++i) {
+        canonical_ = slots_[i].name == property_name(static_cast<PropertyId>(i)) &&
+                     slots_[i].initial == kPropertyTable[i].initial;
     }
 }
 

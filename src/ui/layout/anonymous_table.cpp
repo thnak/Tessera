@@ -20,7 +20,7 @@ bool display_is_table_part(style::StyleValue display) {
 }
 
 bool is_table_part(const LayoutInput& input) {
-    return display_is_table_part(input.style.find("display"));
+    return display_is_table_part(input.style.find(style::PropertyId::Display));
 }
 
 // Only a block container wraps. A flex or grid container blockifies its items instead, and a table
@@ -37,7 +37,7 @@ bool display_wraps_table_parts(style::StyleValue display) {
 }
 
 bool wraps_table_parts(const LayoutInput& parent) {
-    return display_wraps_table_parts(parent.style.find("display"));
+    return display_wraps_table_parts(parent.style.find(style::PropertyId::Display));
 }
 
 // `has_stray_table_part` walks the whole tree on every layout, so the test order matters: a leaf
@@ -68,7 +68,7 @@ std::uint64_t anonymous_table_id(std::uint64_t first_child_id) {
 }
 
 TableRole table_role(const LayoutInput& input) {
-    const auto display = input.style.find("display");
+    const auto display = input.style.find(style::PropertyId::Display);
     return TableRole{display_wraps_table_parts(display), display_is_table_part(display)};
 }
 

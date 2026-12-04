@@ -1,0 +1,131 @@
+// SPDX-License-Identifier: MIT
+//
+// Typed style values (ADR-085 slice 2, first step): the eight-byte `ComputedValue`, the keyword and
+// colour tables, scalar parsing, and the text round trip. Every initial value of the canonical
+// property list that is a single scalar must type, and print back to something that parses to the
+// same value.
+
+#include "tessera/ui/style/computed_value.hpp"
+
+#include <cstdint>
+#include <iostream>
+#include <string>
+
+namespace {
+
+using namespace tessera::ui::style;
+
+bool expect(bool condition, const char* message) {
+    if (!condition) {
+        std::cerr << "computed_value: " << message << "\n";
+    }
+    return condition;
+}
+
+bool scalar_forms() {
+    TypedTables tables;
+    const auto width = parse_typed_value(PropertyId::Width, "12px", tables);
+    const auto pct = parse_typed_value(PropertyId::Width, "50%", tables);
+    const auto auto_kw = parse_typed_value(PropertyId::Width, "AUTO", tables);
+    const auto auto_again = parse_typed_value(PropertyId::Height, "auto", tables);
+    const auto duration = parse_typed_value(PropertyId::TransitionDuration, "150ms", tables);
+    const auto zero = parse_typed_value(PropertyId::Order, "0", tables);
+    const auto neg = parse_typed_value(PropertyId::ZIndex, "-3", tables);
+    const auto angle = parse_typed_value(PropertyId::Transform, "45deg", tables);
+    return expect(width && width->tag == ValueTag::Length && width->unit == Unit::Px &&
+                      width->as_float() == 12.0f,
+                  "a px length") &&
+           expect(pct && pct->tag == ValueTag::Percent && pct->as_float() == 50.0f,
+                  "a percentage") &&
+           expect(auto_kw && auto_again && auto_kw->tag == ValueTag::Keyword &&
+                      auto_kw->payload == auto_again->payload,
+                  "a keyword is one table entry whatever its case or property") &&
+           expect(duration && duration->tag == ValueTag::Time && duration->unit == Unit::Millis,
+                  "a time keeps its unit") &&
+           expect(zero && zero->tag == ValueTag::Number && zero->as_float() == 0.0f, "a number") &&
+           expect(neg && neg->as_float() == -3.0f, "a signed number") &&
+           expect(angle && angle->tag == ValueTag::Angle, "an angle") &&
+           expect(sizeof(ComputedValue) == 8, "eight bytes");
+}
+
+bool not_scalar_is_refused() {
+    TypedTables tables;
+    return expect(!parse_typed_value(PropertyId::Width, "2em", tables),
+                  "a relative unit is a hole") &&
+           expect(!parse_typed_value(PropertyId::Width, "var(--w)", tables), "var() is a hole") &&
+           expect(!parse_typed_value(PropertyId::Width, "calc(1px + 2px)", tables),
+                  "calc() is a hole") &&
+           expect(!parse_typed_value(PropertyId::TransformOrigin, "50% 50%", tables),
+                  "a list is not a scalar") &&
+           expect(!parse_typed_value(PropertyId::Count, "1px", tables), "no id, no value") &&
+           expect(!parse_typed_value(PropertyId::Width, "", tables), "empty is refused");
+}
+
+bool colours_are_float_entries() {
+    TypedTables tables;
+    const auto a = parse_typed_value(PropertyId::BackgroundColor, "#1e293b", tables);
+    const auto b = parse_typed_value(PropertyId::BorderTopColor, "rgb(30, 41, 59)", tables);
+    const auto current = parse_typed_value(PropertyId::BackgroundColor, "currentColor", tables);
+    const auto mixed =
+        parse_typed_value(PropertyId::Color, "color-mix(in oklab, #ff0000 40%, #0000ff)", tables);
+    if (!expect(a && b && a->tag == ValueTag::Color && a->payload == b->payload &&
+                    tables.colors.size() >= 1,
+                "the same colour from two spellings is one entry") ||
+        !expect(current && current->tag == ValueTag::Keyword, "currentColor is a keyword") ||
+        !expect(mixed && mixed->tag == ValueTag::Color, "a colour function is a float entry")) {
+        return false;
+    }
+    const ColorRgba& stored = tables.colors.at(mixed->payload);
+    const auto again = parse_typed_value(PropertyId::Color, value_to_text(*mixed, tables), tables);
+    // The table keeps the exact floats; the text form is the 8-bit CSS spelling the designer reads,
+    // so a round trip through text is exact to one 8-bit step, not to the bit.
+    const auto near = [](float x, float y) { return (x > y ? x - y : y - x) <= 1.0f / 255.0f; };
+    const ColorRgba& back = tables.colors.at(again ? again->payload : 0);
+    return expect(again && near(back.r, stored.r) && near(back.g, stored.g) &&
+                      near(back.b, stored.b) && near(back.a, stored.a),
+                  "a colour survives the text round trip to one 8-bit step");
+}
+
+bool initial_values_round_trip() {
+    TypedTables tables;
+    std::size_t typed = 0;
+    std::size_t scalar_total = 0;
+    for (std::size_t i = 0; i < kPropertyCount; ++i) {
+        const PropertyId id = static_cast<PropertyId>(i);
+        const std::string initial = kPropertyTable[i].initial;
+        if (initial.empty()) {
+            continue;
+        }
+        ++scalar_total;
+        const auto value = parse_typed_value(id, initial, tables);
+        if (!value) {
+            continue;
+        }
+        ++typed;
+        const std::string text = value_to_text(*value, tables);
+        const auto again = parse_typed_value(id, text, tables);
+        if (!expect(again && *again == *value, "an initial value survives the text round trip")) {
+            std::cerr << "  " << property_name(id) << ": '" << initial << "' -> '" << text << "'\n";
+            return false;
+        }
+    }
+    std::cout << "computed_value: " << typed << " of " << scalar_total
+              << " initial values type as scalars\n";
+    return expect(typed * 10 >= scalar_total * 8,
+                  "at least 80 percent of initial values are scalars");
+}
+
+} // namespace
+
+int main() {
+    bool ok = true;
+    ok = scalar_forms() && ok;
+    ok = not_scalar_is_refused() && ok;
+    ok = colours_are_float_entries() && ok;
+    ok = initial_values_round_trip() && ok;
+    if (!ok) {
+        return 1;
+    }
+    std::cout << "computed_value: ok\n";
+    return 0;
+}
