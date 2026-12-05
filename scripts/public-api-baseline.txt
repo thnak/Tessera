@@ -3503,6 +3503,7 @@ class include/tessera/ui/scene/node_placement.hpp tessera::ui::NodePlacement
 
 header include/tessera/ui/scene/node_scroll.hpp
 class include/tessera/ui/scene/node_scroll.hpp tessera::ui::NodeScroll
+function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_offset_epoch
 
 header include/tessera/ui/scene/node_scroll_api.hpp
 class include/tessera/ui/scene/node_scroll_api.hpp tessera::ui::Node
