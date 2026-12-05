@@ -266,3 +266,19 @@ shorthand border-inline-style layout-direction
 shorthand border-inline-color layout-direction
 shorthand border-inline-start layout-direction
 shorthand border-inline-end layout-direction
+
+# CSS UI 4 / Images 3 / Will Change (issue #1311): `outline`, `caret-color` and the parsed-only rest.
+longhand outline-width interaction
+longhand outline-style interaction
+longhand outline-color interaction
+longhand outline-offset interaction
+shorthand outline interaction
+longhand caret-color interaction
+longhand accent-color interaction
+longhand scrollbar-width interaction
+longhand scrollbar-color interaction
+longhand will-change interaction
+longhand resize interaction
+longhand appearance interaction
+longhand object-fit interaction
+longhand object-position interaction

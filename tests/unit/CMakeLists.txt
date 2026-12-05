@@ -4348,3 +4348,13 @@ add_executable(view_transition_tests
 target_link_libraries(view_transition_tests PRIVATE tessera_animation tessera_runtime)
 
 add_test(NAME view_transition COMMAND view_transition_tests)
+
+add_executable(outline_paint_tests
+    outline_paint_tests.cpp)
+target_link_libraries(outline_paint_tests PRIVATE tessera_paint tessera_style tessera_scene)
+add_test(NAME outline_paint COMMAND outline_paint_tests)
+
+add_executable(ui_misc_style_tests
+    ui_misc_style_tests.cpp)
+target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
+add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)

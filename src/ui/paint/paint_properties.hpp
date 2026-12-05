@@ -53,7 +53,8 @@ struct ParsedPaintStyle {
     bool has_background_image = false; // `background-image` declared (any value)
     bool has_mask_image = false;       // `mask-image` parses to at least one non-`none` layer
     bool border_collapse =
-        false; // `border-collapse: collapse`, the precondition of every table check
+        false;                // `border-collapse: collapse`, the precondition of every table check
+    bool has_outline = false; // `outline-style` declared (any value but the initial `none`)
 };
 const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style);
 

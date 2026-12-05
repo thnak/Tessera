@@ -5,6 +5,7 @@
 // every setter is a no-op when the value it stores is unchanged.
 
 #include "paint_filter.hpp"
+#include "paint_outline.hpp"
 #include "paint_properties.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text_shadow.hpp"
@@ -137,11 +138,15 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     // layer holds the node's own shadows, so the chain blurs them as well: the halo is added to the
     // content's reach on each side, not maxed with it.
     const detail::ShadowOutsets filter_halo = detail::filter_outsets(style, glass);
-    const Node::PaintOutsets outsets{std::max(reach.left, text_reach.left) + filter_halo.left,
-                                     std::max(reach.top, text_reach.top) + filter_halo.top,
-                                     std::max(reach.right, text_reach.right) + filter_halo.right,
-                                     std::max(reach.bottom, text_reach.bottom) + filter_halo.bottom,
-                                     reach.blurred || text_reach.blurred || filter_halo.blurred};
+    // The outline reaches evenly on every side and lies over the content, so it maxes with the
+    // shadows like the text shadow does.
+    const float ring = detail::outline_reach(style);
+    const Node::PaintOutsets outsets{
+        std::max({reach.left, text_reach.left, ring}) + filter_halo.left,
+        std::max({reach.top, text_reach.top, ring}) + filter_halo.top,
+        std::max({reach.right, text_reach.right, ring}) + filter_halo.right,
+        std::max({reach.bottom, text_reach.bottom, ring}) + filter_halo.bottom,
+        reach.blurred || text_reach.blurred || filter_halo.blurred};
     const Node::PaintOutsets& current = node.paint_outsets();
     if (outsets.left != current.left || outsets.top != current.top ||
         outsets.right != current.right || outsets.bottom != current.bottom ||

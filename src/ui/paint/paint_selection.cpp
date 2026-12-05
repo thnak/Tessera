@@ -29,4 +29,19 @@ rhi::Color selection_fill(bool selecting, const Node& node, const style::Compute
     return fill;
 }
 
+rhi::Color caret_fill(const style::ComputedStyle& style, const rhi::Color& text_color,
+                      float opacity) {
+    if (!style.contains("caret-color")) {
+        return text_color;
+    }
+    const std::optional<rhi::Color> declared =
+        color_value(style, "caret-color", current_color(style));
+    if (!declared.has_value()) {
+        return text_color;
+    }
+    rhi::Color fill = *declared;
+    fill.a *= opacity;
+    return fill;
+}
+
 } // namespace tessera::ui::paint::detail

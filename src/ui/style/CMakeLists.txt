@@ -88,6 +88,9 @@ add_library(tessera_style STATIC
     scene_style.cpp
     scene_style_capture.cpp
     scroll_snap_values.cpp
+    outline_values.cpp
+    property_outline.cpp
+    ui_misc_values.cpp
     scroll_style_sync.cpp
     supports.cpp
     selector.cpp

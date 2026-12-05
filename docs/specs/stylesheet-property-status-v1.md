@@ -159,6 +159,14 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `-webkit-mask-clip` | applied | Registry alias of `mask-clip` (one computed value), folded at the expand step so the two spellings cannot fight in the cascade (#617); behaves exactly as `mask-clip` above |
 | `-webkit-mask-composite` | applied | Registry alias of `mask-composite` (one computed value), folded at the expand step so the two spellings cannot fight in the cascade (#617); behaves exactly as `mask-composite` above |
 | `window-backdrop` | applied | `window_backdrop_request.cpp` reads the **root node's inline** declaration and hands it to the HAL. A stylesheet rule is not read: the window material is chosen before the host exists (glass-v1 section 6). `property_effects` |
+| `outline-width` | applied | `thin`/`medium`/`thick` or a non-negative px length (em/rem are rejected, as painted lengths resolve no relative units); `outline_values.cpp` grammar, shared with `@supports` and the `outline` shorthand (`property_outline.cpp`, which resets the omitted components); `paint_outline.cpp` paints it as a ring that lies over the node's children, after them in paint order, snapped to whole device pixels like a border; `scene_style_sync.cpp` folds width plus offset into the paint outsets so damage and culling cover it; `outline_paint`, `ui_misc_style` |
+| `outline-style` | applied | `none`, `auto` or a border line style except `hidden`; every drawing style paints one solid line (no dash primitive yet), and `auto` is a Tessera-defined solid ring in the text colour, not an OS focus ring; `paint_outline.cpp`; `outline_paint`, `ui_misc_style` |
+| `outline-color` | applied | `currentColor` (initial) or a colour; `paint_outline.cpp`; `outline_paint` |
+| `outline-offset` | applied | a px length, negative allowed: the gap between the border box and the ring (it follows a uniform `border-radius` plus gap plus line); not reset by the `outline` shorthand; `paint_outline.cpp`; `outline_paint` |
+| `caret-color` | applied | `auto` (the text colour, inherited) or a colour; `paint_selection.cpp` `caret_fill` colours the editing caret, `transparent` hides it; `outline_paint` |
+| `accent-color` | parsed only | `auto` or a colour, inherited; Tessera's widgets take their accent from the theme tokens, not from this property, so nothing reads it yet; becomes applied when a widget part resolves its accent through the cascade; `ui_misc_style` |
+| `object-fit` | parsed only | `fill`, `contain`, `cover`, `none` or `scale-down`; the paint pass hands the sink the content box and the sink alone knows the decoded image size, so fitting needs an `ImageDraw` fit mode and a sink change; `ui_misc_style` |
+| `object-position` | parsed only | one to four position keywords or lengths; pairs with `object-fit` and waits for the same `ImageDraw` fit mode; `ui_misc_style` |
 
 ## 4. Typography
 
@@ -198,6 +206,11 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `user-select` | applied | `interaction_style.cpp` → `Node::set_user_select`, read by `text_selection_allowed`; `interaction_style` |
 | `visibility` | applied | `interaction_style.cpp` → `Node::set_style_hidden`; `Node::rendered()` then gates `paint_pass.cpp`, `hit_test`/`hit_test_deep`, `a11y_tree.cpp` and the focus walks. The layout box is kept, so unlike `display: none` the parent does not reflow. `property_effects` |
 | `cursor` | applied | `cursor_value.cpp` is the shared keyword grammar; `interaction_style.cpp` → `Node::set_cursor` (inherited); the app maps the hovered node's kind with `app/window_cursor.cpp` `to_hal_cursor` and requests `hal::Window::set_cursor`, resolved by `src/platform/windows/window_cursor_win.*` (`WM_SETCURSOR`, stock cursors) and `src/platform/linux/window_cursor_x11.*` (`XCreateFontCursor`/`XDefineCursor`), reported as `WindowMetrics::cursor`. `url()` lists are `UnsupportedValue` and fall back to `auto`. Contract in [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5; `window_cursor`, `window_cursor_fake`, `window_win32`, `window_x11` |
+| `scrollbar-width` | parsed only | `auto`, `thin` or `none`; the overlay scrollbar is a fixed 8 px gutter reservation (`scrollbar-gutter`) and is not drawn by the paint pass, so there is no thumb to size; `ui_misc_style` |
+| `scrollbar-color` | parsed only | `auto` or two colours (thumb, track), inherited; nothing paints a scrollbar thumb yet; `ui_misc_style` |
+| `will-change` | parsed only | `auto` or a comma-separated property list; layer promotion is decided by the engine's own policy (`layer_promotion.cpp`), which a hint must not override, so the hint is accepted and ignored; `ui_misc_style` |
+| `resize` | parsed only | `none`, `both`, `horizontal`, `vertical`, `block` or `inline`; no node has a user resize handle; `ui_misc_style` |
+| `appearance` | parsed only | `auto`, `none` or a CSS compat keyword; Tessera widgets are drawn by the engine, so every value looks the same (no OS-native control to switch off); `ui_misc_style` |
 
 ## 6. Scrolling
 
@@ -453,6 +466,19 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `transition-behavior` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `outline-width` | interpolated | `length` | CSS `<length>`: same-unit values interpolate linearly; the paint outsets follow the value each frame | `animation_tests` |
+| `outline-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `outline-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; `currentcolor` or `var()` flips | `animation_tests` |
+| `outline-offset` | interpolated | `length` | CSS `<length>`: same-unit values interpolate linearly | `animation_tests` |
+| `caret-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB; `auto` flips | `animation_tests` |
+| `accent-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB; `auto` flips; nothing reads the property yet (parsed only) | `animation_tests` |
+| `scrollbar-width` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scrollbar-color` | no | - | CSS interpolates the colour pair; the two-colour value fails the colour parse and flips | - |
+| `will-change` | no | - | Not animatable in CSS either | - |
+| `resize` | no | - | Not animatable in CSS either | - |
+| `appearance` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `object-fit` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `object-position` | no | - | CSS interpolates the position pair; the multi-token value fails the numeric parse and flips | - |
 
 ## 10. What the cross-check does not cover
 
@@ -461,3 +487,8 @@ The test proves that the *set* of registered properties and this table agree, an
 what the tests themselves are for, and the ones added for issue #213 (`order`, `visibility`,
 `text-overflow`, `container-type`/`container-name`, `font-style`) go through the real path rather
 than asserting that a computed value exists.
+
+Not registered at all, by decision (issue #1311): `float` and `clear` (Yoga has no float layout, so
+accepting them would promise a wrap the engine cannot do) and the multi-column family (`columns`,
+`column-count`, `column-width`, `column-rule`, `column-span`, which need a fragmentation engine).
+`@supports (float: left)` is therefore false, which is the truthful answer.
