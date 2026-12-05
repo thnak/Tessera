@@ -5,6 +5,7 @@
 #include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/dirty.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <string>
@@ -20,18 +21,33 @@ using AnimationListenerId = std::uint64_t;
 
 enum class AnimationKind : std::uint8_t { Animation, Transition };
 
+// The life-cycle events of docs/specs/jsx-intrinsics-v1/common-and-events.md section 5. `Run` is
+// only produced by a transition (the web has no animationrun).
+enum class AnimationPhase : std::uint8_t { Run, Start, Iteration, End, Cancel };
+
+// At most this many events wait for the next dispatch; the newest beyond it are dropped and counted
+// (`AnimationRuntime::dropped_events`), never lost silently. The queue is reserved once.
+inline constexpr std::size_t kMaxPendingAnimationEvents = 256;
+
 // animationend / transitionend analogue. `name` is the @keyframes name for an animation and the
 // transitioned property for a transition; `elapsed` is the active time in seconds (delay excluded).
+// `at` is the runtime time the event happened, which orders the events of one tick.
 struct AnimationEvent {
     AnimationId id = 0;
     std::uint64_t target = 0;
     AnimationKind kind = AnimationKind::Animation;
+    AnimationPhase phase = AnimationPhase::End;
+    double at = 0.0;
     std::string name;
     std::string property;
     double elapsed = 0.0;
 };
 
 using AnimationEventListener = std::function<void(const AnimationEvent&)>;
+
+// The scene delivery hook of `AnimationRuntime::dispatch_events`: called for every event after the
+// listeners, in queue order. A plain function pointer, so delivery allocates nothing.
+using AnimationSceneHook = void (*)(void* context, const AnimationEvent& event);
 
 struct AnimationInput {
     std::uint64_t target = 0;
@@ -59,6 +75,12 @@ struct AnimationEntry {
     // Set on an entry in the fill list once the tick that first sampled it has reported it, so a
     // held value is not announced as a change on every later tick (issue #200).
     bool fill_reported = false;
+    // Event progress (docs/specs/jsx-intrinsics-v1/common-and-events.md section 5): when the entry
+    // began on the runtime clock, whether `Start` was reported, and the iteration boundaries
+    // already reported.
+    double start_time = 0.0;
+    bool started = false;
+    std::uint32_t iterations_reported = 0;
 };
 
 struct AnimationSample {
@@ -87,6 +109,8 @@ struct AnimationNameState {
 
 class AnimationRuntime {
 public:
+    AnimationRuntime();
+
     AnimationId start(AnimationInput input);
 
     [[nodiscard]] AnimationTickResult tick(double dt);
@@ -104,12 +128,20 @@ public:
     std::size_t stop_target_property(std::uint64_t target, std::string_view property);
     void clear();
 
-    // Listeners learn about natural completions only (never stop/clear/supersession). tick()
-    // queues events; dispatch_events() delivers them outside the tick mutation, so a listener may
-    // freely start, stop or restart animations or add/remove listeners. Returns events delivered.
+    // Listeners learn the life of every animation and transition: run, start, iteration, end, and
+    // cancel (a stop, a restart or a supersession of an unfinished entry; `clear()` is silent, it
+    // is a reset). tick() and the stop/start calls queue events; dispatch_events() delivers them
+    // outside the tick mutation, so a listener may freely start, stop or restart animations or
+    // add/remove listeners. Returns events delivered. The overload also hands each event to
+    // `hook` after the listeners (the frame pipeline's bubbling scene delivery).
     AnimationListenerId add_event_listener(AnimationEventListener listener);
     bool remove_event_listener(AnimationListenerId id);
     std::size_t dispatch_events();
+    std::size_t dispatch_events(AnimationSceneHook hook, void* context);
+    // Events dropped because the queue was full, since construction.
+    [[nodiscard]] std::uint64_t dropped_events() const {
+        return dropped_events_;
+    }
     [[nodiscard]] std::size_t pending_events() const {
         return pending_events_.size();
     }
@@ -157,11 +189,19 @@ private:
     std::vector<AnimationEntry> entries_;
     std::vector<AnimationEntry> fills_;
     std::vector<AnimationEvent> pending_events_;
+    std::vector<AnimationEvent> dispatching_; // swapped with pending_events_; both stay reserved
     std::vector<std::pair<AnimationListenerId, AnimationEventListener>> listeners_;
     AnimationId next_id_ = 1;
     AnimationListenerId next_listener_id_ = 1;
+    double now_ = 0.0;
+    bool in_dispatch_ = false;
+    std::uint64_t dropped_events_ = 0;
     bool reduced_motion_ = false;
     bool suspend_non_essential_ = false;
+    void push_event(const AnimationEntry& entry, AnimationPhase phase, double elapsed, double at);
+    void report_progress(AnimationEntry& entry);
+    void report_cancel(const AnimationEntry& entry);
+    void reset_progress(AnimationEntry& entry);
     [[nodiscard]] bool frozen(const AnimationEntry& entry) const {
         return entry.paused || (suspend_non_essential_ && entry.non_essential);
     }

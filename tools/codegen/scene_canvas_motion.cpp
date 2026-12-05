@@ -106,13 +106,26 @@ CanvasMotionTick CanvasSceneSession::animate(double now_seconds) {
     if (!started() || motion_ == nullptr) {
         return {};
     }
-    return motion_->advance(session_->mutable_root(), session_->sheet(), now_seconds);
+    CanvasMotionTick tick =
+        motion_->advance(session_->mutable_root(), session_->sheet(), now_seconds);
+    // The tick's `onAnimation*` / `onTransition*` events were delivered through the scene; their
+    // handlers run now, after the pipeline is done, and a state change rebuilds the tree (#1318).
+    if (session_->run_animation_handlers()) {
+        fresh_ = true;
+        tick.running = tick.running || motion_->running();
+    }
+    return tick;
 }
 
 void CanvasSceneSession::set_reduced_motion(bool enabled) {
     reduced_motion_ = enabled;
     if (motion_ != nullptr) {
         motion_->set_reduced_motion(enabled);
+    }
+    // The same flag is the preview's `MediaContext` field (#1316): `useReducedMotion()` and
+    // `@media (prefers-reduced-motion)` follow it, and a changed value owes a frame.
+    if (session_ != nullptr && session_->set_reduced_motion(enabled)) {
+        fresh_ = true;
     }
 }
 

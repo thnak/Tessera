@@ -16,7 +16,9 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tessera::compiler::codegen::cli {
 namespace {
@@ -33,6 +35,31 @@ const std::vector<ir::Action> kNoActions{};
 constexpr ui::EventType* click_type() {
     static ui::EventType type = ui::EventType::Click;
     return &type;
+}
+
+// The scene event an `onAnimation*` / `onTransition*` IR event is delivered as (the frame
+// pipeline's bubbling delivery, #1318), or null for any other event name.
+const ui::EventType* animation_type(std::string_view event) {
+    static const std::pair<std::string_view, ui::EventType> kTypes[] = {
+        {"onAnimationStart", ui::EventType::AnimationStart},
+        {"onAnimationIteration", ui::EventType::AnimationIteration},
+        {"onAnimationEnd", ui::EventType::AnimationEnd},
+        {"onAnimationCancel", ui::EventType::AnimationCancel},
+        {"onTransitionRun", ui::EventType::TransitionRun},
+        {"onTransitionStart", ui::EventType::TransitionStart},
+        {"onTransitionEnd", ui::EventType::TransitionEnd},
+        {"onTransitionCancel", ui::EventType::TransitionCancel},
+    };
+    for (const auto& [name, type] : kTypes) {
+        if (name == event) {
+            return &type;
+        }
+    }
+    return nullptr;
+}
+
+bool is_animation_payload(const std::string& type) {
+    return type == "AnimationEvent" || type == "TransitionEvent";
 }
 
 } // namespace
@@ -147,7 +174,9 @@ void PreviewSession::bind_handler(std::uint64_t automation_id, const std::string
     (void)resolve_body(module_, owner, handler_id, slot->params, slot->actions);
     if (slot->actions == nullptr) {
         slot->reason = "no handler or native binding with that id in `" + owner.name + "`";
-    } else if (slot->params != nullptr && !slot->params->empty()) {
+    } else if (slot->params != nullptr && !slot->params->empty() &&
+               !(animation_type(event) != nullptr &&
+                 is_animation_payload(slot->params->front().type))) {
         // A payload-taking handler needs a record value (`ClickEvent`, `KeyEvent`) bound to its
         // parameter, which the evaluator cannot construct: the preview dispatches the event but
         // cannot run this body. Reported, never silently treated as "nothing happened".
@@ -160,16 +189,24 @@ void PreviewSession::bind_handler(std::uint64_t automation_id, const std::string
     HandlerSlot* const raw = slot.get();
     slots_.push_back(std::move(slot));
 
-    if (event != "onClick") {
+    const ui::EventType* const animation = animation_type(event);
+    if (event != "onClick" && animation == nullptr) {
         return; // an IR event with no scene counterpart in this slice
     }
     if (ui::Node* node = node_by_automation_id(automation_id)) {
-        (void)node->bind_event(*click_type(), &PreviewSession::on_scene_event, raw);
+        (void)node->bind_event(animation != nullptr ? *animation : *click_type(),
+                               &PreviewSession::on_scene_event, raw);
     }
 }
 
 void PreviewSession::on_scene_event(void* context, const ui::Event& event) {
     auto* const slot = static_cast<HandlerSlot*>(context);
+    if (slot != nullptr && ui::is_animation_event(event.type)) {
+        // Delivered by the motion driver's frame pipeline, not by a dispatch: queue it for
+        // `run_animation_handlers()`, which runs the body once the pipeline's tick has finished.
+        slot->animation_events.emplace_back(std::string(event.text_bytes()), event.timestamp_s);
+        return;
+    }
     if (slot == nullptr || event.type != ui::EventType::Click) {
         return;
     }
@@ -178,6 +215,56 @@ void PreviewSession::on_scene_event(void* context, const ui::Event& event) {
     // through. Marking the slot is enough: the router visits ancestors in order, and `dispatch()`
     // runs every marked slot in binding order afterwards.
     slot->reached = true;
+}
+
+bool PreviewSession::run_animation_handlers() {
+    bool any = false;
+    for (const auto& slot : slots_) {
+        if (slot->animation_events.empty()) {
+            continue;
+        }
+        // Taken before running: a body that rebuilds must not see its own queue change under it.
+        const auto events = std::move(slot->animation_events);
+        slot->animation_events.clear();
+        for (const auto& [name, elapsed] : events) {
+            if (!slot->can_run || slot->actions == nullptr) {
+                unrun_.push_back(slot->handler_id);
+                continue;
+            }
+            eval::Scope& frame_scope = *frames_[slot->frame].scope;
+            eval::Scope with_params = frame_scope;
+            if (slot->params != nullptr && !slot->params->empty()) {
+                const std::string& type = slot->params->front().type;
+                eval::Record record;
+                record.type = type;
+                record.fields.push_back(
+                    {type == "AnimationEvent" ? "animationName" : "propertyName",
+                     eval::Value::of_string(name)});
+                record.fields.push_back({"elapsedTime", eval::Value::of_float(elapsed)});
+                with_params[slot->params->front().name] = eval::Value::of_record(std::move(record));
+            }
+            if (!run_actions(slot->frame, *slot->actions, &with_params)) {
+                unrun_.push_back(slot->handler_id);
+                continue;
+            }
+            ran_.push_back(slot->handler_id);
+            for (auto& [key, value] : frame_scope) {
+                const auto found = with_params.find(key);
+                if (found != with_params.end()) {
+                    value = std::move(found->second);
+                }
+            }
+            dirty_ = true;
+            any = true;
+        }
+    }
+    if (!any || !dirty_) {
+        return false;
+    }
+    // The scope changed, so the tree is stale: rebuilding is the preview's `apply_state`.
+    rebuild();
+    dirty_ = false;
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::cli

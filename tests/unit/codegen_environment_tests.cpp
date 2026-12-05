@@ -230,6 +230,51 @@ void test_media_query_surface() {
           "a media query registers no string consumer");
 }
 
+// `useReducedMotion()` (#1316): a bool field that starts not-reduced, an equality-gated bool
+// setter, and a string-set consumer whose thunk recovers the bool from the pushed word.
+ir::IrModule make_reduced_motion_module() {
+    ir::IrModule module;
+    module.name = "motion";
+    ir::Component component;
+    component.id = "comp::Motion";
+    component.component_id = "74";
+    component.name = "Motion";
+    component.source = span(0, 1);
+    ir::Environment env;
+    env.id = "env::reduced";
+    env.name = "reduced";
+    env.provider = "reduced_motion";
+    env.type = "bool";
+    env.source = span(10, 20);
+    component.environment.push_back(std::move(env));
+    component.root = node_of(ir::NodeKind::View, "node::1", "801", 30);
+    ir::Node label = node_of(ir::NodeKind::Text, "node::2", "802", 40);
+    label.text = ir::make_ref("env::reduced");
+    component.root.children.push_back(std::move(label));
+    module.components.push_back(std::move(component));
+    return module;
+}
+
+void test_reduced_motion_surface() {
+    const auto result = codegen::generate(make_reduced_motion_module());
+    check(result.has_value(), "the reduced-motion fixture generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string header = file_text(*result, "Motion.g.hpp");
+    check(!header.empty(), "the reduced-motion base header is generated");
+    check(contains(header, "bool env_reduced_ = false;"),
+          "motion is not reduced on the first frame, like MediaContext's default");
+    check(contains(header, "void set_environment_reduced(bool value);"),
+          "the host pushes the flag through a bool setter");
+    check(contains(header, "if (env_reduced_ == value)"), "the setter is equality-gated");
+    check(contains(header, "set_environment_reduced(value == \"true\")"),
+          "the thunk recovers the bool from the pushed word");
+    check(contains(header, "EnvironmentConsumer{\"reduced_motion\""),
+          "the consumer names the provider it reads");
+    check(!contains(header, "MediaQueryMatcher"), "the flag needs no query matcher");
+}
+
 } // namespace
 
 int main() {
@@ -237,6 +282,7 @@ int main() {
     test_generated_surface();
     test_no_surface_without_a_hook();
     test_media_query_surface();
+    test_reduced_motion_surface();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

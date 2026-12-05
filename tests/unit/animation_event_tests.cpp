@@ -46,10 +46,14 @@ int main() {
     {
         AnimationRuntime runtime;
         std::vector<AnimationEvent> seen;
-        runtime.add_event_listener([&](const AnimationEvent& e) { seen.push_back(e); });
+        runtime.add_event_listener([&](const AnimationEvent& e) {
+            if (e.phase == AnimationPhase::End) {
+                seen.push_back(e);
+            }
+        });
         const AnimationId id = start(runtime, 5, "spin", 1.0);
         (void)runtime.tick(0.5);
-        if (!expect(runtime.pending_events() == 0 && runtime.dispatch_events() == 0, "early") ||
+        if (!expect(runtime.dispatch_events() == 1, "early: only the start is reported") ||
             !expect(seen.empty(), "no event before finish")) {
             return 1;
         }
@@ -71,7 +75,11 @@ int main() {
     {
         AnimationRuntime runtime;
         int count = 0;
-        runtime.add_event_listener([&](const AnimationEvent&) { ++count; });
+        runtime.add_event_listener([&](const AnimationEvent& e) {
+            if (e.phase == AnimationPhase::End) {
+                ++count;
+            }
+        });
         (void)start(runtime, 1, "a", 1.0);
         (void)start(runtime, 1, "b", 1.0, "opacity");
         (void)runtime.tick(0.5);
@@ -81,7 +89,7 @@ int main() {
         runtime.clear();
         (void)runtime.tick(2.0);
         runtime.dispatch_events();
-        if (!expect(count == 0, "stopped/cleared animations never fire")) {
+        if (!expect(count == 0, "stopped/cleared animations never end")) {
             return 4;
         }
     }
@@ -89,7 +97,11 @@ int main() {
     {
         AnimationRuntime runtime;
         std::vector<AnimationEvent> seen;
-        runtime.add_event_listener([&](const AnimationEvent& e) { seen.push_back(e); });
+        runtime.add_event_listener([&](const AnimationEvent& e) {
+            if (e.phase == AnimationPhase::End) {
+                seen.push_back(e);
+            }
+        });
         TransitionSpec spec;
         spec.property = "opacity";
         spec.duration = 1.0f;
@@ -99,7 +111,7 @@ int main() {
         const AnimationId second = start_transition(runtime, 3, spec, "opacity", 0.5, 0.0);
         (void)runtime.tick(1.0);
         runtime.dispatch_events();
-        if (!expect(seen.size() == 1, "superseded transition silent") ||
+        if (!expect(seen.size() == 1, "a superseded transition never ends") ||
             !expect(seen[0].id == second && seen[0].kind == AnimationKind::Transition &&
                         seen[0].name == "opacity" && seen[0].property == "opacity" &&
                         seen[0].target == 3,
@@ -112,7 +124,11 @@ int main() {
         AnimationRuntime runtime;
         runtime.set_reduced_motion(true);
         std::vector<AnimationEvent> seen;
-        runtime.add_event_listener([&](const AnimationEvent& e) { seen.push_back(e); });
+        runtime.add_event_listener([&](const AnimationEvent& e) {
+            if (e.phase == AnimationPhase::End) {
+                seen.push_back(e);
+            }
+        });
         (void)start(runtime, 9, "slide", 2.0);
         (void)runtime.tick(0.0);
         runtime.dispatch_events();
@@ -128,14 +144,20 @@ int main() {
         AnimationListenerId second_id = 0;
         const AnimationListenerId first_id =
             runtime.add_event_listener([&](const AnimationEvent& e) {
+                if (e.phase != AnimationPhase::End) {
+                    return;
+                }
                 order.push_back("first:" + e.name);
                 if (e.name == "one") {
                     (void)start(runtime, 1, "two", 1.0);
                     (void)runtime.remove_event_listener(second_id);
                 }
             });
-        second_id = runtime.add_event_listener(
-            [&](const AnimationEvent& e) { order.push_back("second:" + e.name); });
+        second_id = runtime.add_event_listener([&](const AnimationEvent& e) {
+            if (e.phase == AnimationPhase::End) {
+                order.push_back("second:" + e.name);
+            }
+        });
         (void)start(runtime, 1, "one", 1.0);
         (void)runtime.tick(1.0);
         runtime.dispatch_events();

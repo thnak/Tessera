@@ -101,8 +101,9 @@ bool dispatch_event_to(Node& target, Event& event) {
             break;
         }
         // Click bubbles through generated bindings too: `onClick` on a Button must fire when the
-        // pressed node is its label. Other event types keep Target-only bindings.
-        if (event.type == EventType::Click) {
+        // pressed node is its label. So do the animation and transition events, which bubble like
+        // the web's. Other event types keep Target-only bindings.
+        if (event.type == EventType::Click || is_animation_event(event.type)) {
             run_bindings_in_node_space(*path[i - 1], event);
             if (event.stopped) {
                 break;

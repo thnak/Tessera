@@ -2431,10 +2431,13 @@ function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation
 header include/tessera/ui/animation/easing.hpp
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::Easing
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::EasingParseResult
+struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::LinearStop
 enum include/tessera/ui/animation/easing.hpp tessera::ui::animation::EasingKind
 enum include/tessera/ui/animation/easing.hpp tessera::ui::animation::StepPosition
 function include/tessera/ui/animation/easing.hpp tessera::ui::animation::ease
+function include/tessera/ui/animation/easing.hpp tessera::ui::animation::ease_linear_stops
 function include/tessera/ui/animation/easing.hpp tessera::ui::animation::parse_easing
+function include/tessera/ui/animation/easing.hpp tessera::ui::animation::parse_linear_stops
 
 header include/tessera/ui/animation/keyframes.hpp
 struct include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::KeyframeTiming
@@ -2464,10 +2467,13 @@ struct include/tessera/ui/animation/runtime.hpp tessera::ui::animation::Animatio
 struct include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationSample
 struct include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationTickResult
 enum include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationKind
+enum include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationPhase
 alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationCallback
 alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationEventListener
 alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationId
 alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationListenerId
+alias include/tessera/ui/animation/runtime.hpp tessera::ui::animation::AnimationSceneHook
+constant include/tessera/ui/animation/runtime.hpp tessera::ui::animation::kMaxPendingAnimationEvents
 
 header include/tessera/ui/animation/spring.hpp
 class include/tessera/ui/animation/spring.hpp tessera::ui::animation::Spring
@@ -3374,6 +3380,7 @@ header include/tessera/ui/scene/event.hpp
 struct include/tessera/ui/scene/event.hpp tessera::ui::Event
 
 header include/tessera/ui/scene/event_payloads.hpp
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::AnimationEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ClickEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::CompositionEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::ErrorInfo
@@ -3385,7 +3392,9 @@ struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::SizeChangeEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextChangeBinding
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextChangeEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSelection
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TransitionEventInfo
 alias include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSubmitEvent
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::animation_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_change
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::click_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::composition_event
@@ -3401,11 +3410,13 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_change_ev
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_change_trampoline
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_selection_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_submit_event
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::transition_event_info
 
 header include/tessera/ui/scene/event_type.hpp
 enum include/tessera/ui/scene/event_type.hpp tessera::ui::ClickSource
 enum include/tessera/ui/scene/event_type.hpp tessera::ui::EventPhase
 enum include/tessera/ui/scene/event_type.hpp tessera::ui::EventType
+function include/tessera/ui/scene/event_type.hpp tessera::ui::is_animation_event
 
 header include/tessera/ui/scene/focus.hpp
 class include/tessera/ui/scene/focus.hpp tessera::ui::FocusManager

@@ -146,6 +146,9 @@ public:
     // Routes one event through `ui::InputRouter`; false when nothing received it. Handler bodies
     // run in capture/target/bubble order; the tree is rebuilt afterwards if state changed.
     bool dispatch(const PreviewInput& input);
+    // Runs the handlers of the animation/transition events the motion pipeline delivered since the
+    // last call (#1318), payload record bound; rebuilds when state changed. True when it rebuilt.
+    bool run_animation_handlers();
 
     // The gesture a scripted `click <automationId>` step is: find the node by automation id under
     // the live tree, then press and release at its centre, so hit testing and click synthesis
@@ -231,6 +234,8 @@ public:
         return settle_.totals();
     }
 
+    // `prefers-reduced-motion` (#1316): re-resolves `@media`, pushes the hook, rebuilds.
+    bool set_reduced_motion(bool reduced);
     // The `useBreakpoint()` consumers (issue #692), pushed from `set_viewport` as `AppHost` does.
     [[nodiscard]] ui::responsive::EnvironmentSet& environment_values() noexcept {
         return environment_;
@@ -339,11 +344,8 @@ private:
     // `unique_ptr` so the `void*` context handed to `Node::bind_event` keeps a stable address.
     struct HandlerSlot;
     struct CallContext;
-    // One installed `onSizeChange` observation (ADR-041 item 3, issue #694). The preview is an IR
-    // evaluator, so it cannot run the developer's C++ thunk; it runs the same IR body the generated
-    // base would, with a `SizeChangeEvent` record bound to the handler's parameter. The slot is
-    // kept in a `unique_ptr` for the same reason `HandlerSlot` is: `LayoutObservation` holds the
-    // context pointer for its whole life.
+    // One `onSizeChange` observation (ADR-041 #694): the IR body runs with a `SizeChangeEvent`
+    // record bound. A `unique_ptr`: `LayoutObservation` keeps the context pointer.
     struct SizeSlot;
     struct TextField;
     void attach_text_fields(const SceneBuildResult& built);
@@ -411,12 +413,10 @@ private:
     // The ADR-041 settle loop (issue #693): the read model, the container-query tracker and the
     // app observations, shared with `AppHost` so the preview and the runtime cannot disagree.
     ui::layout::LayoutSettle settle_;
-    // The `useBreakpoint()` consumers (issue #692), and the class last pushed so a resize inside
-    // one class walks nothing.
+    // The `useBreakpoint()` consumers (#692) and the class last pushed.
     ui::responsive::EnvironmentSet environment_;
     ui::responsive::SizeClass pushed_size_class_ = ui::responsive::SizeClass::Compact;
-    // Pushes the current size class to every `useBreakpoint()` consumer (a no-op when it did not
-    // move).
+    // Pushes the size class to every `useBreakpoint()` consumer (a no-op when unchanged).
     void push_size_class();
     // The media context `sheet_` was resolved against (issue #436), so a viewport change can ask
     // whether a `@media` answer moves before resolving anything.

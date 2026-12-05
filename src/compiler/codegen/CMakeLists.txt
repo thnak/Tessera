@@ -257,6 +257,8 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_lookup.cpp
+    # `useReducedMotion()` in the preview (#1316): the viewer's motion flag, split out for size.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_motion.cpp
     # The state cells as values (`state()`, `capture()`), split out of `scene_session.cpp` for size.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_state.cpp
     # The scene-event bindings (issue #168, P4): which IR handler a node's event runs. Split out of
@@ -1639,6 +1641,8 @@ if (TESSERA_BUILD_TESTS)
     #                         motion settles at once, state survives the animation's frames
     #   scene_canvas_theme    the project's theme asset applied in the preview (issue #1182): a staged
     #                         token resolves, an edit restyles in place, a bad asset keeps the last one
+    #   scene_canvas_animation_events  `onAnimationStart/End` in the preview (#1318): the motion
+    #                         driver's events bubble to a handler that runs with the payload record
     #   scene_canvas_size_change  `onSizeChange` in the preview (issue #694): the callback fires on
     #                         the first layout and after a viewport change, with the real box in its
     #                         `SizeChangeEvent` payload
@@ -1646,7 +1650,7 @@ if (TESSERA_BUILD_TESTS)
             scene_canvas_style scene_canvas_patch scene_canvas_patch_session scene_canvas_override
             scene_canvas_override_commit scene_canvas_platform scene_canvas_size_change
             scene_canvas_text scene_canvas_text_caret scene_canvas_motion scene_canvas_store
-            scene_canvas_theme scene_canvas_hotkey)
+            scene_canvas_theme scene_canvas_hotkey scene_canvas_animation_events)
         add_executable(${_canvas_test}_tests
             ${PROJECT_SOURCE_DIR}/tests/unit/${_canvas_test}_tests.cpp
             ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
@@ -1721,6 +1725,40 @@ if (TESSERA_BUILD_TESTS)
         tessera_frame
         tessera_runtime)
     add_test(NAME scene_viewport COMMAND scene_viewport_tests)
+
+    # `useReducedMotion()` in the preview (issue #1316): the canvas's hook, its own `@media` answer
+    # and a real `AppHost`'s context all follow one flag, and the CSS evaluator agrees with them.
+    add_executable(reduced_motion_parity_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/reduced_motion_parity_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${_tessera_preview_text_sources}
+        ${_tessera_canvas_session_sources}
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(reduced_motion_parity_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(reduced_motion_parity_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
+                ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(reduced_motion_parity_tests PRIVATE
+        tessera_behavior
+        tessera_app
+        tessera_automation_scene
+        tessera_css_module
+        tessera_gpu
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_paint
+        tessera_rhi
+        tessera_rhi_null
+        tessera_scene
+        tessera_style
+        tessera_frame
+        tessera_runtime)
+    add_test(NAME reduced_motion_parity COMMAND reduced_motion_parity_tests)
 
     # The canvas viewport limits (issue #690): the one clamp that keeps a typed size, a device
     # profile's DPR or a raw `viewport.set` from asking the canvas for a backing store the device
@@ -2348,6 +2386,37 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
 
     add_test(NAME codegen_size_change COMMAND codegen_size_change_tests)
+
+    # Animation and transition event props (issue #1318): hand-built IR, the Fader golden, and a
+    # runtime test over the real frame pipeline. `codegen_animation_events_tests --write` owns
+    # Fader.g.hpp.
+    add_executable(codegen_animation_events_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_animation_events_tests.cpp)
+
+    target_link_libraries(codegen_animation_events_tests PRIVATE
+        tessera_codegen)
+
+    target_compile_definitions(codegen_animation_events_tests PRIVATE
+        TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
+
+    add_test(NAME codegen_animation_events COMMAND codegen_animation_events_tests)
+
+    if (EXISTS ${_tessera_codegen_golden_dir}/Fader.g.hpp)
+        add_executable(codegen_animation_events_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_animation_events_runtime_tests.cpp)
+
+        target_include_directories(codegen_animation_events_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/fader)
+        target_link_libraries(codegen_animation_events_runtime_tests PRIVATE
+            tessera_scene
+            tessera_frame
+            tessera_runtime)
+        target_compile_features(codegen_animation_events_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME codegen_animation_events_runtime
+            COMMAND codegen_animation_events_runtime_tests)
+    endif ()
 
     # `environment` hook codegen (docs/specs/jsx-subset-v1.md section 7.1, issue #692): a component
     # that reads `useBreakpoint()` gets the field, the equality-gated host setter and the accessor;

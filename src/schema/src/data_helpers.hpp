@@ -6,7 +6,9 @@
 
 #include "tessera/schema/intrinsics.hpp"
 
+#include <array>
 #include <cstddef>
+#include <iterator>
 #include <span>
 #include <string_view>
 
@@ -19,6 +21,33 @@ template<typename Row, std::size_t N> constexpr std::span<const Row> rows(const 
 template<std::size_t N>
 constexpr std::span<const std::string_view> tags(const std::string_view (&list)[N]) {
     return std::span<const std::string_view>(list, N);
+}
+
+// The eight animation and transition events every element with a scene node accepts
+// (common-and-events.md section 5). They bubble, unlike `onSizeChange`.
+inline constexpr EventRow kAnimationEventRows[] = {
+    {"onAnimationStart", "AnimationEvent",
+     "bubbles; from the animation runtime at a tick boundary"},
+    {"onAnimationIteration", "AnimationEvent", "bubbles; not fired for the last iteration"},
+    {"onAnimationEnd", "AnimationEvent", "bubbles; also fired for a reduced-motion clamp"},
+    {"onAnimationCancel", "AnimationEvent", "bubbles; style removal or supersession"},
+    {"onTransitionRun", "TransitionEvent", "bubbles; when the transition is created"},
+    {"onTransitionStart", "TransitionEvent", "bubbles; when its delay has elapsed"},
+    {"onTransitionEnd", "TransitionEvent", "bubbles; also fired for a reduced-motion clamp"},
+    {"onTransitionCancel", "TransitionEvent", "bubbles; supersession or reversal"},
+};
+
+// `own` followed by the animation event rows, as one static table.
+template<std::size_t N> constexpr auto with_animation_events(const EventRow (&own)[N]) {
+    constexpr std::size_t kExtra = std::size(kAnimationEventRows);
+    std::array<EventRow, N + kExtra> out{};
+    for (std::size_t i = 0; i < N; ++i) {
+        out[i] = own[i];
+    }
+    for (std::size_t i = 0; i < kExtra; ++i) {
+        out[N + i] = kAnimationEventRows[i];
+    }
+    return out;
 }
 
 } // namespace tessera::schema::internal::data

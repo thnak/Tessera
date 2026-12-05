@@ -60,6 +60,24 @@ void test_breakpoint_lowers() {
     check(!env.writable, "useBreakpoint is read-only");
 }
 
+void test_reduced_motion_lowers() {
+    const Fixture fixture("function A() {\n"
+                          "  const reduced = useReducedMotion();\n"
+                          "  return <View/>;\n"
+                          "}\n");
+    const auto result = lower(fixture);
+    check(result.has_value(), "useReducedMotion lowers: " + describe(result));
+    if (!result || result->environment.size() != 1) {
+        check(false, "one environment entry for useReducedMotion");
+        return;
+    }
+    const ir::Environment& env = result->environment.front();
+    check(env.id == "env::reduced", "the id is env::<name>");
+    check(env.provider == "reduced_motion", "the provider comes from the manifest");
+    check(env.type == "bool", "the type comes from the manifest (#1316)");
+    check(!env.writable, "useReducedMotion is read-only");
+}
+
 void test_theme_state_is_writable() {
     const Fixture fixture("function A() {\n"
                           "  const [theme, setTheme] = useThemeState();\n"
@@ -129,6 +147,7 @@ void test_a_bare_statement_is_a_form_error() {
 
 int main() {
     test_breakpoint_lowers();
+    test_reduced_motion_lowers();
     test_theme_state_is_writable();
     test_theme_setter_call_is_rejected_with_its_reason();
     test_a_bare_statement_is_a_form_error();

@@ -51,6 +51,10 @@ void mark_subtree(ui::Node& node, ui::Dirty dirty);
 window_media_context(float width, float height, float dpi_scale,
                      const hal::AppearancePreference& appearance) noexcept;
 
+// The appearance the first cascade resolves with: `config.appearance` plus an explicit
+// `config.reduced_motion` (#1316), so `@media` and `useReducedMotion()` agree from frame one.
+[[nodiscard]] hal::AppearancePreference startup_appearance(const HostConfig& config) noexcept;
+
 struct AppHost::Impl {
     Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime::RuntimeLoop& loop,
          HostConfig config);
@@ -276,6 +280,10 @@ struct AppHost::Impl {
     ui::responsive::SizeClass pushed_size_class = ui::responsive::SizeClass::Compact;
     // Pushes the current size class to every `useBreakpoint()` consumer (host_environment.cpp).
     void push_size_class();
+    // `useReducedMotion()` (#1316): the flag the consumers last saw, so an unchanged value walks
+    // nothing. `set_reduced_motion_flag` is the one writer of the media context's field.
+    bool pushed_reduced_motion = false;
+    void set_reduced_motion_flag(bool reduced);
     ui::frame::FrameRender last_render;
     // Adaptive quality (docs/design/performance.md section 6): the deterministic controller is fed
     // one measured frame time per presented frame by observe_frame_time_ms(); the diagnostics

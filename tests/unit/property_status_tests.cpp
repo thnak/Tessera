@@ -9,15 +9,21 @@
 //   3. Every `applied` row names a test in its evidence column, so a consumer cannot be claimed
 //      without evidence.
 //
+//   4. Every longhand has one row in the animatable table (issue #1317): `interpolated`, `discrete`
+//      or `no`. An `interpolated` row names an existing animation unit test and a Kind, and that
+//      Kind really interpolates in `sample_keyframes`; a `discrete` row flips at 50%.
+//
 // A property added to the registry without a recorded status therefore fails the test run, which is
 // the enforcement behind "every registered property has a real effect". The doc is read from
 // TESSERA_DOCS_DIR, so the check runs against the real file rather than a copy.
 
+#include "tessera/ui/animation/keyframes.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 
 #include <cstddef>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <set>
 #include <string>
 #include <string_view>
@@ -182,12 +188,172 @@ bool applied_rows_name_a_test() {
     return expect(applied_rows > 0, "the doc has applied rows") && ok;
 }
 
+// One row of the animatable table: | property | animatable | kind | rule | test |.
+struct AnimatableRow {
+    std::string property;
+    std::string animatable;
+    std::string kind;
+    std::string test;
+};
+
+std::string trim_ws(const std::string& text) {
+    const std::size_t begin = text.find_first_not_of(' ');
+    if (begin == std::string::npos) {
+        return {};
+    }
+    return text.substr(begin, text.find_last_not_of(' ') - begin + 1);
+}
+
+// The text between the first pair of backticks, or empty.
+std::string backticked(const std::string& cell) {
+    const std::size_t open = cell.find('`');
+    const std::size_t close = open == std::string::npos ? open : cell.find('`', open + 1);
+    return close == std::string::npos ? std::string() : cell.substr(open + 1, close - open - 1);
+}
+
+std::vector<AnimatableRow> read_animatable_rows() {
+    std::vector<AnimatableRow> rows;
+    std::ifstream input(kStatusDoc);
+    std::string line;
+    while (std::getline(input, line)) {
+        if (line.size() < 4 || line.front() != '|') {
+            continue;
+        }
+        const std::vector<std::string> cells = split_cells(line);
+        if (cells.size() < 5) {
+            continue;
+        }
+        const std::string word = trim_ws(cells[1]);
+        const std::string property = backticked(cells[0]);
+        if (property.empty() || (word != "interpolated" && word != "discrete" && word != "no")) {
+            continue;
+        }
+        rows.push_back(AnimatableRow{property, word, backticked(cells[2]), backticked(cells[4])});
+    }
+    return rows;
+}
+
+// The animation suites an `interpolated` row may cite (issue #1317).
+bool is_animation_test_name(const std::string& name) {
+    return name.ends_with("_interpolation_tests") || name == "animation_tests" ||
+           name == "animation_style_tests" || name == "transition_runtime_tests" ||
+           name == "keyframes_tests";
+}
+
+// The value sampled half way through a two-step keyframe block of `property`; `early`/`late`
+// pick the progress (0.25/0.75 for the flip check).
+std::string sample_value(const std::string& property, const std::string& from,
+                         const std::string& to, double progress) {
+    tessera::ui::style::KeyframeBlock block;
+    block.name = "status";
+    block.steps.push_back(tessera::ui::style::KeyframeStep{
+        0.0, {tessera::ui::style::Declaration{property, from, false, 0}}});
+    block.steps.push_back(tessera::ui::style::KeyframeStep{
+        100.0, {tessera::ui::style::Declaration{property, to, false, 0}}});
+    tessera::ui::animation::KeyframeTiming timing;
+    timing.duration = 1.0;
+    timing.fill = tessera::ui::animation::FillMode::Forwards;
+    timing.easing = tessera::ui::animation::Easing{};
+    for (const auto& declaration :
+         tessera::ui::animation::sample_keyframes(block, timing, progress)) {
+        if (declaration.property == property) {
+            return declaration.value;
+        }
+    }
+    return {};
+}
+
+// A representative from/to pair per Kind. The special Kinds are keyed on the property their
+// interpolator handles, so the pair is sampled under that property name.
+struct KindSample {
+    const char* property; // empty: use the row's own property
+    const char* from;
+    const char* to;
+};
+
+const std::map<std::string, KindSample>& kind_samples() {
+    static const std::map<std::string, KindSample> samples = {
+        {"length", {"", "10px", "20px"}},
+        {"number", {"", "0", "1"}},
+        {"color", {"", "red", "blue"}},
+        {"shadow", {"box-shadow", "0px 0px 0px 0px black", "10px 10px 10px 0px black"}},
+        {"transform", {"transform", "translateX(0px)", "translateX(10px)"}},
+        {"clip-path", {"clip-path", "inset(0px)", "inset(10px)"}},
+        {"gradient",
+         {"background-image", "linear-gradient(red, blue)", "linear-gradient(blue, red)"}},
+    };
+    return samples;
+}
+
+bool animatable_table_covers_the_registry() {
+    const PropertyRegistry registry;
+    const std::vector<AnimatableRow> rows = read_animatable_rows();
+    if (!expect(!rows.empty(), "the doc has animatable rows")) {
+        return false;
+    }
+
+    bool ok = true;
+    std::set<std::string> documented;
+    for (const AnimatableRow& row : rows) {
+        if (!expect(documented.insert(row.property).second,
+                    "no duplicate animatable row for " + row.property)) {
+            ok = false;
+        }
+    }
+    for (const std::string_view name : registry.longhand_names()) {
+        if (!expect(documented.count(std::string(name)) == 1,
+                    "registered property has an animatable row: " + std::string(name))) {
+            ok = false;
+        }
+    }
+
+    for (const AnimatableRow& row : rows) {
+        if (row.animatable == "discrete") {
+            // Keywords are not numbers or colours, so only the flip remains.
+            if (!expect(sample_value(row.property, "start", "end", 0.25) == "start" &&
+                            sample_value(row.property, "start", "end", 0.75) == "end",
+                        "a discrete property flips at 50%: " + row.property)) {
+                ok = false;
+            }
+            continue;
+        }
+        if (row.animatable != "interpolated") {
+            continue;
+        }
+        if (!expect(is_animation_test_name(row.test),
+                    "an interpolated row names an animation test: " + row.property)) {
+            ok = false;
+            continue;
+        }
+        std::ifstream test_source(std::string(TESSERA_TESTS_DIR) + "/" + row.test + ".cpp");
+        if (!expect(static_cast<bool>(test_source),
+                    "the named test exists: " + row.test + " for " + row.property)) {
+            ok = false;
+        }
+        const auto sample = kind_samples().find(row.kind);
+        if (!expect(sample != kind_samples().end(),
+                    "an interpolated row has a known kind: " + row.property)) {
+            ok = false;
+            continue;
+        }
+        const std::string property =
+            sample->second.property[0] == '\0' ? row.property : sample->second.property;
+        const std::string mid = sample_value(property, sample->second.from, sample->second.to, 0.5);
+        if (!expect(!mid.empty() && mid != sample->second.from && mid != sample->second.to,
+                    "kind " + row.kind + " interpolates (" + row.property + "): '" + mid + "'")) {
+            ok = false;
+        }
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
     bool ok = true;
     ok = status_table_covers_the_registry() && ok;
     ok = applied_rows_name_a_test() && ok;
+    ok = animatable_table_covers_the_registry() && ok;
     if (!ok) {
         return 1;
     }

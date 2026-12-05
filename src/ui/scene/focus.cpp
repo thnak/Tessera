@@ -195,6 +195,12 @@ void FocusManager::refresh_state() {
         } else {
             focused_ = nullptr;
             focused_id_ = 0;
+            for (const NodeId id : within_ids_) {
+                if (Node* stale = find_node(id)) {
+                    stale->set_pseudo_state(style::PseudoState::FocusWithin, false);
+                }
+            }
+            within_ids_.clear();
         }
     }
     if (saved_focus_ != nullptr) {
@@ -211,6 +217,20 @@ void FocusManager::refresh_state() {
         } else {
             release_modal_trap();
         }
+    }
+}
+
+void FocusManager::move_focus_within(Node* previous, Node* current) {
+    for (Node* node = previous; node != nullptr; node = node->parent()) {
+        if (current != nullptr && inside(*node, *current)) {
+            break; // this node and everything above it still contain the focus
+        }
+        node->set_pseudo_state(style::PseudoState::FocusWithin, false);
+    }
+    within_ids_.clear();
+    for (Node* node = current; node != nullptr; node = node->parent()) {
+        node->set_pseudo_state(style::PseudoState::FocusWithin, true);
+        within_ids_.push_back(node->id());
     }
 }
 
@@ -257,6 +277,7 @@ bool FocusManager::request_focus(Node* node) {
     }
     if (focused_ == node) {
         node->set_pseudo_state(style::PseudoState::Focus, true);
+        move_focus_within(node, node);
         // A programmatic request has no input modality, so the keyboard ring is cleared unless the
         // caller re-enables it. This also covers a pointer press on the already-focused node.
         node->set_pseudo_state(style::PseudoState::FocusVisible, false);
@@ -272,6 +293,7 @@ bool FocusManager::request_focus(Node* node) {
     }
     focused_ = node;
     focused_id_ = node->id();
+    move_focus_within(previous, node);
     if (previous != nullptr) {
         dispatch_focus_event(*previous, EventType::Blur);
         // A Blur handler may have moved focus again; do not overwrite that decision.
@@ -307,6 +329,7 @@ void FocusManager::clear_focus() {
     Node* previous = focused_;
     focused_ = nullptr;
     focused_id_ = 0;
+    move_focus_within(previous, nullptr);
     previous->set_pseudo_state(style::PseudoState::Focus, false);
     previous->set_pseudo_state(style::PseudoState::FocusVisible, false);
     dispatch_focus_event(*previous, EventType::Blur);

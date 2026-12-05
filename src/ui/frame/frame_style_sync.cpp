@@ -106,7 +106,7 @@ paint::SceneStyleSyncResult FramePipeline::sync_style_scoped(Node& root,
             *animations_, root, &interaction_style_thunk, &styles, keyframes);
         note_whole_walk();
     }
-    if (!style_bridge_snapshot_.ids.empty()) {
+    if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {
         loop_->request_frame();
     }
     return result;
@@ -157,7 +157,7 @@ paint::SceneStyleSyncResult FramePipeline::sync_style(Node& root, paint::StylePr
                                  style_keyframes_ != nullptr ? *style_keyframes_ : kNoKeyframes);
     ui::perf::bump(ui::perf::Counter::WholeWalkSync);
     note_whole_walk();
-    if (!style_bridge_snapshot_.ids.empty()) {
+    if (!style_bridge_snapshot_.ids.empty() || animations_->pending_events() > 0) {
         // The transition or animation starts now, after this tick already decided whether the loop
         // may idle: ask for the next frame so the first sample is rendered.
         loop_->request_frame();

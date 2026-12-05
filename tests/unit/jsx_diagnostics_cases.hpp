@@ -401,6 +401,14 @@ inline const std::vector<Case> kCases = {
             "  return <View/>;\n"
             "}\n",
             31, 15, 2),
+    // ADR-090 (issue #1315): a per-frame hook is reported by the rules, a browser timing call by
+    // the parser. The hook span is the `useFrame` identifier (offset 27, length 8).
+    fixture("TESSERA_REACT_TIMING_API", "react-timing-api", Entry::kRules,
+            "function A() {\n"
+            "  const t = useFrame();\n"
+            "  return <View/>;\n"
+            "}\n",
+            27, 8, 2),
     fixture("TESSERA_REACT_UNKNOWN_HOOK", "react-unknown-hook", Entry::kRules,
             "function A() {\n"
             "  const t = useNothing();\n"
@@ -413,6 +421,8 @@ inline const std::vector<Case> kCases = {
             "  return <View/>;\n"
             "}\n",
             27, 7, 2),
+    fixture("TESSERA_REACT_WEB_ANIMATIONS_API", "react-web-animations-api", Entry::kExpression,
+            "el.animate(f)", 0, 13),
     // Shim packages (ADR-058 class B, issues #549 and #550): the coverage tables of
     // docs/specs/router-shim-v1.md and store-i18n-shims-v1.md. The pass runs with the expansion.
     fixture("TESSERA_SHIM_FORM", "shim-form", Entry::kExpansion,

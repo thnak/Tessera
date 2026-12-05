@@ -295,6 +295,11 @@ target_link_libraries(rules_hooks_tests PRIVATE tessera_react_rules)
 
 add_test(NAME rules_hooks COMMAND rules_hooks_tests)
 
+add_executable(rules_timing_api_tests
+    rules_timing_api_tests.cpp)
+target_link_libraries(rules_timing_api_tests PRIVATE tessera_react_rules)
+add_test(NAME rules_timing_api COMMAND rules_timing_api_tests)
+
 # ADR-066 item 4: the `useReducer` form, which is defined by a module-scope helper and the type
 # aliases beside it rather than by the component body alone.
 add_executable(rules_reducer_tests
@@ -443,6 +448,14 @@ add_executable(focus_style_tests
 target_link_libraries(focus_style_tests PRIVATE tessera_style)
 
 add_test(NAME focus_style COMMAND focus_style_tests)
+
+# :focus-within (issue #1306): selector, matcher, @supports and the FocusManager ancestor chain.
+add_executable(focus_within_tests
+    focus_within_tests.cpp)
+
+target_link_libraries(focus_within_tests PRIVATE tessera_style)
+
+add_test(NAME focus_within COMMAND focus_within_tests)
 
 add_executable(scene_style_metadata_tests
     scene_style_metadata_tests.cpp)
@@ -1827,10 +1840,11 @@ add_test(NAME property_effects COMMAND property_effects_tests)
 add_executable(property_status_tests
     property_status_tests.cpp)
 
-target_link_libraries(property_status_tests PRIVATE tessera_style)
+target_link_libraries(property_status_tests PRIVATE tessera_style tessera_animation)
 
 target_compile_definitions(property_status_tests PRIVATE
-    TESSERA_DOCS_DIR="${PROJECT_SOURCE_DIR}/docs")
+    TESSERA_DOCS_DIR="${PROJECT_SOURCE_DIR}/docs"
+    TESSERA_TESTS_DIR="${PROJECT_SOURCE_DIR}/tests/unit")
 
 add_test(NAME property_status COMMAND property_status_tests)
 
@@ -2154,6 +2168,13 @@ add_executable(easing_tests
 target_link_libraries(easing_tests PRIVATE tessera_animation)
 
 add_test(NAME easing COMMAND easing_tests)
+
+add_executable(easing_linear_tests
+    easing_linear_tests.cpp)
+
+target_link_libraries(easing_linear_tests PRIVATE tessera_animation)
+
+add_test(NAME easing_linear COMMAND easing_linear_tests)
 
 add_executable(spring_tests
     spring_tests.cpp)
@@ -2905,6 +2926,13 @@ add_executable(lowering_nodes_tests
 target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
+
+add_executable(lowering_animation_events_tests
+    lowering_animation_events_tests.cpp)
+
+target_link_libraries(lowering_animation_events_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_animation_events COMMAND lowering_animation_events_tests)
 
 add_executable(lowering_nodes_reject_tests
     lowering_nodes_reject_tests.cpp)
@@ -3821,6 +3849,20 @@ add_executable(animation_event_tests
 target_link_libraries(animation_event_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_event COMMAND animation_event_tests)
+
+add_executable(animation_lifecycle_tests
+    animation_lifecycle_tests.cpp)
+
+target_link_libraries(animation_lifecycle_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_lifecycle COMMAND animation_lifecycle_tests)
+
+add_executable(animation_scene_events_tests
+    animation_scene_events_tests.cpp)
+
+target_link_libraries(animation_scene_events_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME animation_scene_events COMMAND animation_scene_events_tests)
 
 add_executable(frame_pipeline_spring_tests
     frame_pipeline_spring_tests.cpp)

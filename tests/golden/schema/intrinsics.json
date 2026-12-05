@@ -2292,6 +2292,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "generic",
@@ -2396,6 +2436,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "text",
@@ -2523,6 +2603,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "button",
@@ -2632,6 +2752,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "textbox",
@@ -2830,6 +2990,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "textbox",
@@ -2973,6 +3173,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "img",
@@ -3037,6 +3277,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "img",
@@ -3154,6 +3434,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "scroll view",
@@ -3238,6 +3558,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "list",
@@ -3325,6 +3685,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "impliedRole": "list",
@@ -3504,6 +3904,46 @@
           "name": "onSizeChange",
           "note": "layout observation; no bubbling, not a pointer event",
           "payload": "SizeChangeEvent"
+        },
+        {
+          "name": "onAnimationStart",
+          "note": "bubbles; from the animation runtime at a tick boundary",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationIteration",
+          "note": "bubbles; not fired for the last iteration",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onAnimationCancel",
+          "note": "bubbles; style removal or supersession",
+          "payload": "AnimationEvent"
+        },
+        {
+          "name": "onTransitionRun",
+          "note": "bubbles; when the transition is created",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionStart",
+          "note": "bubbles; when its delay has elapsed",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionEnd",
+          "note": "bubbles; also fired for a reduced-motion clamp",
+          "payload": "TransitionEvent"
+        },
+        {
+          "name": "onTransitionCancel",
+          "note": "bubbles; supersession or reversal",
+          "payload": "TransitionEvent"
         }
       ],
       "irKind": "CustomElement",
@@ -4501,6 +4941,34 @@
       ],
       "name": "SizeChangeEvent",
       "note": "Border-box and content-box size in logical px; delivered by layout observation."
+    },
+    {
+      "fields": [
+        {
+          "name": "animationName",
+          "type": "string"
+        },
+        {
+          "name": "elapsedTime",
+          "type": "float"
+        }
+      ],
+      "name": "AnimationEvent",
+      "note": "Seconds in elapsedTime; delivered from the animation runtime at a tick boundary."
+    },
+    {
+      "fields": [
+        {
+          "name": "propertyName",
+          "type": "string"
+        },
+        {
+          "name": "elapsedTime",
+          "type": "float"
+        }
+      ],
+      "name": "TransitionEvent",
+      "note": "Seconds in elapsedTime; delivered from the animation runtime at a tick boundary."
     },
     {
       "fields": [

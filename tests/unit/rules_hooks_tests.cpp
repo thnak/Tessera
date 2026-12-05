@@ -168,6 +168,27 @@ void test_unknown_hooks_are_rejected() {
 
 // ADR-066 item 1: `useId` and `useLayoutEffect` are core hooks now, so they are neither unknown nor
 // unsupported, and they fill the symbol table like any other hook.
+// `useReducedMotion()` (#1316) is a manifest `environment` hook like `useBreakpoint()`: no
+// arguments, one binding, a `bool` value with the `reduced_motion` provider.
+void test_use_reduced_motion_is_an_environment_hook() {
+    const auto ok = analyze(component("  const reduced = useReducedMotion();\n", "<View/>"));
+    check_eq(describe_all(*ok), "", "`useReducedMotion` is accepted");
+    const auto& analysis = only_component(*ok);
+    check(analysis.ok, "the component with `useReducedMotion` is ok");
+    check_eq(symbol_text(analysis), "reduced:Environment ", "the value is an environment symbol");
+    check(analysis.environment.size() == 1, "one environment value is recorded");
+    if (!analysis.environment.empty()) {
+        check_eq(analysis.environment[0].provider, "reduced_motion",
+                 "the provider is the motion flag");
+        check_eq(analysis.environment[0].type, "bool", "the value is a bool");
+        check(!analysis.environment[0].writable, "the hook is read-only");
+    }
+    const auto argument = analyze(component("  const reduced = useReducedMotion(true);\n"));
+    check(!describe_all(*argument).empty(), "an argument is a form error");
+    const auto bare = analyze(component("  useReducedMotion();\n"));
+    check(!describe_all(*bare).empty(), "a bare call is a form error: the value would be unread");
+}
+
 void test_react_core_hooks_are_accepted() {
     const auto id = analyze(component("  const id = useId();\n", "<View id={id}/>"));
     check_eq(describe_all(*id), "", "`useId` is accepted");
@@ -294,6 +315,7 @@ int main() {
     test_use_before_declaration_is_rejected();
     test_unknown_hooks_are_rejected();
     test_react_core_hooks_are_accepted();
+    test_use_reduced_motion_is_an_environment_hook();
     test_malformed_hook_forms_are_rejected();
     test_an_error_flags_only_its_component();
     test_parser_invalid_items_are_skipped();
