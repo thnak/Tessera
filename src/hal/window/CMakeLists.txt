@@ -153,7 +153,8 @@ elseif (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
     # compiled whenever either backend is present (a Wayland-only box would otherwise have no
     # appearance source at all, and `window_wayland.cpp` would not link).
     target_sources(tessera_hal_window PRIVATE
-        ${PROJECT_SOURCE_DIR}/src/platform/linux/appearance_portal.cpp)
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/appearance_portal.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/appearance_portal_gtk.cpp)
     if (TESSERA_X11_FOUND)
         target_compile_definitions(tessera_hal_window PRIVATE TESSERA_HAS_X11=1)
         target_sources(tessera_hal_window PRIVATE

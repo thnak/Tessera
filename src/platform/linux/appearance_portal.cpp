@@ -54,11 +54,13 @@ constexpr std::string_view kMatchRule =
 
 // Bounded work per pump: a wedged or hostile peer can never make the worker spin or allocate
 // without bound.
-constexpr int kReadTimeoutMs = 50;
+// How long the worker parks when nothing is happening. `stop` ends the wait at once (an interrupted
+// read, or the condition variable), so this bounds nothing but the cost of an idle process: at 50
+// ms the worker woke 20 times a second for the whole life of the app.
+constexpr int kIdleWaitMs = 1000;
 constexpr std::size_t kReadChunkBytes = 4096;
 constexpr std::size_t kMaxMessagesPerPump = 32;
 constexpr std::size_t kMaxFrameBytes = 256 * 1024;
-constexpr std::size_t kMaxGtkSettingsBytes = 64 * 1024;
 
 std::uint32_t read_u32(const std::uint8_t* bytes, bool big_endian) {
     if (big_endian) {
@@ -121,35 +123,6 @@ const char* appearance_source_name(AppearanceSource source) noexcept {
     return "unknown";
 }
 
-std::string gtk_settings_path() {
-    // GTK reads $XDG_CONFIG_HOME/gtk-3.0/settings.ini, falling back to ~/.config. This is the one
-    // environment read in the feature; start() does it, never the frame path.
-    auto read_env = [](const char* name) -> std::string {
-#if defined(_MSC_VER)
-        char* buffer = nullptr;
-        std::size_t size = 0;
-        if (_dupenv_s(&buffer, &size, name) != 0 || buffer == nullptr) {
-            return {};
-        }
-        std::string value(buffer);
-        std::free(buffer);
-        return value;
-#else
-        const char* const value = std::getenv(name);
-        return value == nullptr ? std::string{} : std::string{value};
-#endif
-    };
-    std::string base = read_env("XDG_CONFIG_HOME");
-    if (base.empty()) {
-        const std::string home = read_env("HOME");
-        if (home.empty()) {
-            return {};
-        }
-        base = home + "/.config";
-    }
-    return base + "/gtk-3.0/settings.ini";
-}
-
 std::unique_ptr<dbus::Transport> UnixPortalTransportProvider::create() {
     return dbus::create_unix_socket_transport();
 }
@@ -183,7 +156,14 @@ void AppearancePortal::start() {
 }
 
 void AppearancePortal::stop() {
-    stop_requested_.store(true, std::memory_order_release);
+    {
+        std::lock_guard<std::mutex> lock(wait_mutex_);
+        stop_requested_.store(true, std::memory_order_release);
+        if (interruptible_ != nullptr) {
+            interruptible_->interrupt();
+        }
+    }
+    wait_cv_.notify_all();
     if (thread_.joinable()) {
         thread_.join();
     }
@@ -204,12 +184,20 @@ void AppearancePortal::publish(AppearancePreference appearance, AppearanceSource
 void AppearancePortal::run() {
     bool reported = false;
     if (connect_and_subscribe()) {
+        {
+            std::lock_guard<std::mutex> lock(wait_mutex_);
+            interruptible_ = transport_.get();
+        }
         connected_.store(true, std::memory_order_release);
     } else if (!attempt_gtk_settings()) {
         report_once(reported, "no session bus, portal or GTK settings; keeping the defaults");
     }
     while (!stop_requested_.load(std::memory_order_acquire)) {
-        (void)pump(kReadTimeoutMs);
+        (void)pump(kIdleWaitMs);
+    }
+    {
+        std::lock_guard<std::mutex> lock(wait_mutex_);
+        interruptible_ = nullptr;
     }
     if (transport_ != nullptr) {
         transport_->close();
@@ -257,36 +245,13 @@ bool AppearancePortal::connect_and_subscribe() {
     return true;
 }
 
-bool AppearancePortal::attempt_gtk_settings() {
-    const std::string path = gtk_settings_path();
-    if (path.empty()) {
-        return false;
-    }
-    std::error_code error;
-    const auto size = std::filesystem::file_size(path, error);
-    if (error || size == 0 || size > kMaxGtkSettingsBytes) {
-        return false;
-    }
-    std::ifstream file(path, std::ios::binary);
-    if (!file) {
-        return false;
-    }
-    std::string text(size, '\0');
-    if (!file.read(text.data(), static_cast<std::streamsize>(size))) {
-        return false;
-    }
-    const GtkSettingsAnswer answer = parse_gtk_settings(text);
-    if (!answer.saw_animations && !answer.saw_dark_theme) {
-        return false;
-    }
-    publish(answer.appearance, AppearanceSource::GtkSettings);
-    return true;
-}
-
 std::size_t AppearancePortal::pump(int timeout_ms) {
     if (transport_ == nullptr || !transport_->connected()) {
-        // Nothing to wait on (no bus, or the peer hung up): sleep so the worker never spins.
-        std::this_thread::sleep_for(std::chrono::milliseconds(timeout_ms));
+        // Nothing to wait on (no bus, or the peer hung up): park so the worker never spins; `stop`
+        // wakes the wait.
+        std::unique_lock<std::mutex> lock(wait_mutex_);
+        wait_cv_.wait_for(lock, std::chrono::milliseconds(timeout_ms),
+                          [this] { return stop_requested_.load(std::memory_order_acquire); });
         return 0;
     }
     // Authentication first: every byte up to BEGIN goes through the SASL state machine, and its own

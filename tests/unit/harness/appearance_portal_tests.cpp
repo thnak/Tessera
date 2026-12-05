@@ -144,9 +144,14 @@ int main() {
         const std::clock_t before = std::clock();
         portal.start();
         std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        const auto stop_began = std::chrono::steady_clock::now();
         portal.stop();
+        const auto stop_took = std::chrono::steady_clock::now() - stop_began;
         const double cpu_ms = 1000.0 * static_cast<double>(std::clock() - before) / CLOCKS_PER_SEC;
         expect(cpu_ms < 100.0, "a worker with no bus must idle, not spin a core");
+        // The worker parks for a second at a time; stop must end that wait, not sit it out.
+        expect(stop_took < std::chrono::milliseconds(500),
+               "stop wakes a parked worker instead of waiting out its idle wait");
     }
 
     // --- 2. The GTK settings path resolves under a temp XDG_CONFIG_HOME -------------------------

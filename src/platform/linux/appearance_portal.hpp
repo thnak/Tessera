@@ -26,9 +26,11 @@
 #include "tessera/hal/appearance.hpp"
 
 #include <atomic>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <mutex>
 #include <span>
 #include <string>
 #include <string_view>
@@ -144,6 +146,13 @@ private:
     std::atomic<bool> connected_{false};
     std::atomic<AppearanceSource> source_{AppearanceSource::None};
     std::atomic<bool> stop_requested_{false};
+    // `stop` ends the worker's wait now instead of the worker waking every 50 ms to look at the
+    // flag: it wakes the condition wait of a worker with no connection, and interrupts the read of
+    // a connected one. `interruptible_` is only set while `transport_` is alive and is cleared
+    // before the worker destroys it, so an interrupt never meets a destroyed transport.
+    std::mutex wait_mutex_;
+    std::condition_variable wait_cv_;
+    dbus::Transport* interruptible_ = nullptr;
     std::thread thread_;
 };
 

@@ -383,7 +383,8 @@ if (TESSERA_X11_FOUND OR TESSERA_WAYLAND_FOUND)
         appearance_portal_tests.cpp
         # The platform half is one TU; it is compiled in here instead of linking the whole HAL so
         # the test needs no X11, no window and no display.
-        ${PROJECT_SOURCE_DIR}/src/platform/linux/appearance_portal.cpp)
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/appearance_portal.cpp
+        ${PROJECT_SOURCE_DIR}/src/platform/linux/appearance_portal_gtk.cpp)
 
     target_include_directories(appearance_portal_tests PRIVATE
         ${PROJECT_SOURCE_DIR}/src/platform/linux)

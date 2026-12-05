@@ -88,3 +88,53 @@ runner flags as disturbed on some attempts. **Every step is marked invalid by th
   so startup dominates them: a 12 s window reads 146 wakeups/s and 15 CPU ms/s, and a per-thread count of the
   running app finds nothing above 2 wakeups/s. (Before the AT-SPI worker parked on its socket the same
   count found about 255 wakeups/s from that thread.)
+
+## Against gpui (`gpui-kit`, `gpui-kit-tuned`)
+
+The same runner, box and settings as above, run on the suite's gpui app (`gpui-kit` 0.11, which wraps
+Zed's gpui; `tuned` embeds the stable views as cached views). Its orders table also holds real,
+non-virtualized rows. Built with the suite's pinned nightly (`nightly-2026-04-16`), unpacked into a private
+prefix; the app needs `RUST_FONTCONFIG_DLOPEN=1` where the fontconfig headers are missing and a private
+`libxkbcommon-x11.so` symlink on the linker path, as `libgbm` above. One iteration each, every
+measurement marked invalid by the same wake-lateness check, a software renderer for both. Each cell is
+**Tessera / gpui-kit / gpui-kit-tuned**; response time is total p50 in ms.
+
+| Step | 30 rows | 300 | 1000 | 3000 |
+| --- | --- | --- | --- | --- |
+| hover-nav | 19.6 / 35.1 / 21.4 | 20.6 / 70.0 / 20.1 | 20.6 / 114 / 26.1 | 26.0 / 311 / 39.9 |
+| hover-row | 20.1 / 34.5 / 33.4 | 20.6 / 70.2 / 67.9 | 21.3 / 116 / 112 | 26.3 / 643 / 313 |
+| click-compare | 27.1 / 33.8 / 33.7 | 33.0 / 50.1 / 68.8 | 38.1 / 210 / 159 | 60.5 / 593 / 311 |
+| click-menu | 27.1 / 35.8 / 30.6 | 31.1 / 70.8 / 69.7 | 34.0 / 120 / 135 | 54.2 / 322 / 318 |
+| click-filter | 35.0 / 33.4 / 28.9 | 45.0 / 48.8 / 67.8 | 74.0 / 116 / 154 | 137 / 467 / 294 |
+| click-sort | 35.0 / 34.6 / 32.4 | 45.8 / 70.3 / 67.7 | 67.8 / 116 / 117 | 116 / 339 / 324 |
+| key-search | 26.5 / 20.1 / 21.6 | 37.1 / 58.9 / 55.4 | 75.1 / 108 / 118 | 141 / 301 / 219 |
+| key-type | 20.1 / 24.1 / 20.1 | 26.0 / 54.1 / 54.7 | 36.1 / 96.2 / 145 | 90.4 / 116 / 120 |
+| page-messages | 35.5 / 33.0 / 26.9 | 42.1 / 73.7 / 81.2 | 67.2 / 121 / 224 | 102 / 309 / 308 |
+| page-overview | 30.2 / 29.7 / 28.9 | 42.8 / 81.4 / 80.1 | 59.2 / 114 / 219 | 101 / 310 / 310 |
+
+| | 30 rows | 300 | 1000 | 3000 |
+| --- | --- | --- | --- | --- |
+| live switch, fps | 117 / 37.0 / 39.8 | 114 / 24.8 / 46.0 | 111 / 8.9 / 42.4 | 98.8 / 3.1 / 27.7 |
+| resize, configure to commit p95 ms | 13.1 / 34.8 / 29.4 | 17.7 / 73.7 / 76.0 | 29.4 / 231 / 265 | 70.2 / 651 / 680 |
+| scroll (finger), fps | - / - / - | 65.9 / 21.3 / 22.0 | 46.6 / 7.4 / 7.0 | 27.2 / 3.0 / 2.6 |
+| fling, fps | - / - / - | 62.4 / 28.2 / 29.4 | 43.0 / 8.8 / 11.3 | 28.0 / 2.9 / 2.8 |
+| threads | 62.0 / 152 / 152 | 62.0 / 153 / 153 | 62.0 / 153 / 153 | 62.0 / 153 / 153 |
+
+What stands out, with the caveats above:
+
+- At 30 rows the three are close on the table-touching steps; Tessera is ahead on hover and the live switch.
+- gpui-kit's cost grows with the row count on nearly every step, including hover and the live timer
+  (hover 311 to 643 ms and 3 fps live at 3,000 rows), where Tessera's stay at 26 ms and 99 fps. `tuned` removes
+  most of that for hover-nav and the live switch (40 ms, 28 fps at 3,000 rows) and not for the steps that
+  change the table, which cost the same in all three.
+- Filter, sort, search and page switches scale with the rows in every framework; Tessera is 1.5 to 3 times
+  faster than gpui-kit at 1,000 to 3,000 rows. Resize at 3,000 rows is 70 ms against 650 ms.
+- Threads: the runner's `threads_max` is 62 for Tessera and 153 for gpui-kit. By name, Tessera has 28
+  llvmpipe workers, 33 app/driver threads and one more; gpui-kit has two llvmpipe pools of 28 (56), 28
+  `Worker` threads, 59 of its own and a few for D-Bus and async I/O. All but a handful sleep: an idle
+  gpui-kit process wakes about 7 times a second against about 32 for Tessera (see the remaining
+  wakeups below). Most of the gap is lavapipe's per-device thread pool, which a GPU would not have.
+
+The remaining idle wakeups of Tessera are the window thread parking in 50 ms slices (`hal::wait_for_events_until`,
+kept so a stop from another thread is noticed within 50 ms) and the AT-SPI worker's 250 ms park. The appearance-portal
+worker used to add another 20 a second and now parks until `stop` interrupts it.
