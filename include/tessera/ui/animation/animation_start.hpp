@@ -9,6 +9,10 @@
 #include <string_view>
 #include <vector>
 
+namespace tessera::ui::style {
+class ComputedStyle;
+}
+
 namespace tessera::ui::animation {
 
 const style::KeyframeBlock* find_keyframes(const std::vector<style::KeyframeBlock>& keyframes,
@@ -16,11 +20,13 @@ const style::KeyframeBlock* find_keyframes(const std::vector<style::KeyframeBloc
 
 AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
                             const AnimationSpec& spec, const style::KeyframeBlock& keyframes,
-                            AnimationCallback on_complete = {});
+                            AnimationCallback on_complete = {},
+                            const style::ComputedStyle* underlying = nullptr);
 
 std::vector<AnimationId> start_animations(AnimationRuntime& runtime, std::uint64_t target,
                                           const std::vector<AnimationSpec>& specs,
                                           const std::vector<style::KeyframeBlock>& keyframes,
-                                          AnimationCallback on_complete = {});
+                                          AnimationCallback on_complete = {},
+                                          const style::ComputedStyle* underlying = nullptr);
 
 } // namespace tessera::ui::animation

@@ -18,6 +18,7 @@ add_library(tessera_animation STATIC
     transition.cpp
     animation_shorthand.cpp
     animation_start.cpp
+    composition.cpp
     animation_style.cpp
     style_bridge.cpp
     transition_runtime.cpp)

@@ -57,6 +57,8 @@ struct AnimationInput {
     std::string property;
     bool paused = false;
     AnimationKind kind = AnimationKind::Animation;
+    // The underlying values an add/accumulate composition falls back to (animation-composition).
+    std::vector<style::Declaration> base = {};
 };
 
 struct AnimationEntry {
@@ -69,6 +71,7 @@ struct AnimationEntry {
     std::string property;
     bool paused = false;
     AnimationKind kind = AnimationKind::Animation;
+    std::vector<style::Declaration> base = {};
     // Computed once at start(): every animated property is paint-only and non-essential
     // (property_dirty.hpp). Only such entries freeze under suspend_non_essential().
     bool non_essential = false;

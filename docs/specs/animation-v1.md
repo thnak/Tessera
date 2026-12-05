@@ -256,7 +256,9 @@ Reduced motion/accessibility:
   `view-transitions-v1.md`.
 - Exact per-platform overscroll profiles/curve tuning.
 - Pull-to-refresh and custom overscroll effects (library).
-- Additive composition. Animation of layout properties is specified for bounded cases in
+- `animation-composition` ships for numbers, lengths, colours and `transform`; see
+  [animation-runtime.md section 17](../design/animation-runtime.md#17-composition-and-transition-behavior-issue-1313)
+  for what is left (`@starting-style`, discrete `display`, `interpolate-size`). Animation of layout properties is specified for bounded cases in
   [`element-transitions-v1.md`](element-transitions-v1.md) section 3.7.
 - Wide-gamut color interpolation.
 - Haptics/audio feedback coupled to overscroll (platform).

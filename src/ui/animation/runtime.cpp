@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "composition_apply.hpp"
 #include "tessera/ui/animation/property_dirty.hpp"
 #include "tessera/ui/animation/runtime.hpp"
 
@@ -74,6 +75,7 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
     entry.property = std::move(input.property);
     entry.paused = input.paused;
     entry.kind = input.kind;
+    entry.base = std::move(input.base);
     entry.non_essential = is_non_essential_animation(entry.keyframes);
     entry.start_time = now_;
     if (entry.kind == AnimationKind::Transition) {
@@ -172,11 +174,13 @@ AnimationTickResult AnimationRuntime::tick(double dt) {
     result.samples.reserve(entries_.size() + fills_.size());
     for (const AnimationEntry& entry : entries_) {
         AnimationSample sample = sample_entry(entry, entry.elapsed);
+        compose_sample(result.samples, entry, sample);
         result.dirty = result.dirty | dirty_for_declarations(sample.declarations);
         result.samples.push_back(std::move(sample));
     }
     for (AnimationEntry& fill : fills_) {
         AnimationSample sample = sample_entry(fill, fill.elapsed);
+        compose_sample(result.samples, fill, sample);
         sample.held = fill.fill_reported;
         if (!sample.held) {
             result.dirty = result.dirty | dirty_for_declarations(sample.declarations);

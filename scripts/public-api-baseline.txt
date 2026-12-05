@@ -2416,6 +2416,7 @@ function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::anima
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_longhands
 
 header include/tessera/ui/animation/animation_start.hpp
+class include/tessera/ui/animation/animation_start.hpp tessera::ui::style::ComputedStyle
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::find_keyframes
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::start_animation
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::start_animations
@@ -2428,6 +2429,10 @@ function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation
 function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation::parse_style_transitions
 function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation::start_style_animations
 function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation::sync_style_animations
+
+header include/tessera/ui/animation/composition.hpp
+function include/tessera/ui/animation/composition.hpp tessera::ui::animation::apply_animation_compositions
+function include/tessera/ui/animation/composition.hpp tessera::ui::animation::compose_values
 
 header include/tessera/ui/animation/easing.hpp
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::Easing
@@ -2442,6 +2447,7 @@ function include/tessera/ui/animation/easing.hpp tessera::ui::animation::parse_l
 
 header include/tessera/ui/animation/keyframes.hpp
 struct include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::KeyframeTiming
+enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::Composition
 enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::Direction
 enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::FillMode
 function include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::sample_keyframes
@@ -2499,6 +2505,7 @@ function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::
 header include/tessera/ui/animation/transition.hpp
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionParseResult
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionSpec
+function include/tessera/ui/animation/transition.hpp tessera::ui::animation::apply_transition_behaviors
 function include/tessera/ui/animation/transition.hpp tessera::ui::animation::parse_transition_list
 function include/tessera/ui/animation/transition.hpp tessera::ui::animation::parse_transition_longhands
 
