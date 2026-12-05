@@ -50,6 +50,12 @@ bool matches(const CompoundSelector& selector, const StyleNode& node);
 bool matches(const ComplexSelector& selector, const StyleNode& node);
 bool matches(const SelectorList& selectors, const StyleNode& node);
 
+// Whether the pseudo-element `::<element>` of `node` is the subject of `selector`: the subject
+// compound must name that pseudo-element, and everything else in it (and the rest of the selector)
+// matches as for an ordinary selector. `element` is the bare name (`selection`).
+[[nodiscard]] bool matches_pseudo_element(const ComplexSelector& selector, std::string_view element,
+                                          const StyleNode& node);
+
 // `:has(<relative selector list>)` (issue #622): whether the node's descendants or its following
 // siblings (and their descendants) match the argument. Split into selector_has.cpp because it is
 // the one selector form that looks *down*, so its walk and its cost bound live together.
@@ -83,7 +89,10 @@ public:
     // style pass over a whole tree allocates nothing per node (security review finding P3). The
     // scratch buffers below are reused the same way; the index is immutable while matching, so a
     // single-threaded caller can share one `SelectorIndex` across a pass.
-    void match(const StyleNode& node, std::vector<SelectorMatch>& out) const;
+    // A non-empty `pseudo_element` matches the selectors whose subject is that pseudo-element of
+    // `node` instead of the ones that style `node` itself.
+    void match(const StyleNode& node, std::vector<SelectorMatch>& out,
+               std::string_view pseudo_element = {}) const;
 
     // Convenience overload for a one-off match; allocates the result vector.
     [[nodiscard]] std::vector<SelectorMatch> match(const StyleNode& node) const;

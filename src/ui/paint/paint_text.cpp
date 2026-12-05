@@ -7,6 +7,7 @@
 #include "lcd_text_sink.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_properties.hpp"
+#include "paint_selection.hpp"
 #include "paint_text.hpp"
 #include "paint_text_flex.hpp"
 #include "paint_text_rules.hpp"
@@ -45,8 +46,8 @@ float marker_advance(std::string_view text, const text::TextStyle& style, const 
 // below 0.5 hides only the caret, because paint has no timers.
 void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                            const text::TextStyle& text_style, const rhi::Color& color,
-                           float opacity, bool wrap, PaintTextAlign align, PaintSink& sink,
-                           PaintStats& stats, const PaintContext& context) {
+                           const rhi::Color& selection_color, bool wrap, PaintTextAlign align,
+                           PaintSink& sink, PaintStats& stats, const PaintContext& context) {
     const std::string& text = data.text;
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
@@ -98,8 +99,6 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     if (selection_begin > selection_end) {
         std::swap(selection_begin, selection_end);
     }
-    rhi::Color selection_color = color;
-    selection_color.a = 0.35f * opacity; // fixed documented alpha; text color supplies RGB
     if (selection_end > selection_begin && selection_color.a > 0.0f) {
         for (const LineGeometry& geometry : lines) {
             const text::TextLine& line = geometry.line;
@@ -364,8 +363,10 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
     if (data->decoration) {
-        paint_text_decoration(*data, {content_x, content_y, content_width, content_height},
-                              text_style, color, opacity, wrap, text_align, sink, stats, context);
+        paint_text_decoration(
+            *data, {content_x, content_y, content_width, content_height}, text_style, color,
+            selection_fill(data->decoration->has_selection(), node, style, context, color, opacity),
+            wrap, text_align, sink, stats, context);
         return;
     }
     if (!wrap) {

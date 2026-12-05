@@ -352,7 +352,8 @@ bool matches_host_side(const CompoundSelector& selector, const StyleNode& host,
     return true;
 }
 
-bool matches_compound(const CompoundSelector& selector, const StyleNode& node) {
+bool matches_compound(const CompoundSelector& selector, const StyleNode& node,
+                      std::string_view element = {}) {
     const std::size_t part_index = part_pseudo_index(selector);
     if (part_index != selector.pseudos.size()) {
         // Crossing the component boundary once: the node must be a part with every requested name,
@@ -389,6 +390,11 @@ bool matches_compound(const CompoundSelector& selector, const StyleNode& node) {
         }
     }
     for (const PseudoClass& pseudo : selector.pseudos) {
+        // The pseudo-element a pseudo-element match asks for describes a box of the node, not a
+        // condition on it, so it is skipped; any other pseudo-element still never matches.
+        if (pseudo.pseudo_element && !element.empty() && pseudo.name == element) {
+            continue;
+        }
         if (!match_pseudo(pseudo, node)) {
             return false;
         }
@@ -396,8 +402,10 @@ bool matches_compound(const CompoundSelector& selector, const StyleNode& node) {
     return true;
 }
 
-bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNode& node) {
-    if (!matches_compound(selector.compounds[index], node)) {
+bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNode& node,
+              std::string_view element = {}) {
+    if (!matches_compound(selector.compounds[index], node,
+                          index + 1 == selector.compounds.size() ? element : std::string_view{})) {
         return false;
     }
     if (index == 0) {
@@ -450,6 +458,19 @@ bool matches(const ComplexSelector& selector, const StyleNode& node) {
         return false;
     }
     return match_at(selector, selector.compounds.size() - 1, node);
+}
+
+bool matches_pseudo_element(const ComplexSelector& selector, std::string_view element,
+                            const StyleNode& node) {
+    if (element.empty() || selector.compounds.empty() ||
+        selector.combinators.size() + 1 != selector.compounds.size()) {
+        return false;
+    }
+    const CompoundSelector& subject = selector.compounds.back();
+    const bool names_element =
+        std::any_of(subject.pseudos.begin(), subject.pseudos.end(),
+                    [&](const PseudoClass& p) { return p.pseudo_element && p.name == element; });
+    return names_element && match_at(selector, selector.compounds.size() - 1, node, element);
 }
 
 bool matches(const SelectorList& selectors, const StyleNode& node) {

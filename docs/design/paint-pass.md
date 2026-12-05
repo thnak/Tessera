@@ -505,7 +505,7 @@ geometry matches the emitted lines. Tests: `paint_text_decoration` (offset mappi
 start/middle/end, multi-line and newline mapping, collapsed selection, z-order, width/colour/
 opacity, clip and damage replay, blink, empty text), the `paint_text_gpu` decoration readback, and
 the CPU text scene/golden (selection + caret). Deferrals: blinking timers, selection handles,
-bidi/RTL carets, `::selection` style, sub-pixel caret positioning.
+bidi/RTL carets, `::selection` text color (the fill is `paint_selection.cpp`), sub-pixel carets.
 
 ### 10.2.1 IME preedit (task-72)
 
