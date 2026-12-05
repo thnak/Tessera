@@ -4,6 +4,7 @@ add_library(tessera_animation STATIC
     animated_scalar.cpp
     clip_path_interpolation.cpp
     easing.cpp
+    easing_linear.cpp
     keyframes.cpp
     gradient_interpolation.cpp
     property_dirty.cpp
