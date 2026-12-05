@@ -14,8 +14,8 @@
 #include "tessera/ui/style/property_value_validation.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
-#include "ui_misc_values.hpp"
 #include "text_flow_values.hpp"
+#include "ui_misc_values.hpp"
 
 #include <algorithm>
 #include <cctype>
