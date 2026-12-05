@@ -10,6 +10,7 @@
 #include "tessera/app/host.hpp"
 #include "tessera/runtime/clock.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
+#include "tessera/ui/responsive/environment_set.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/theme_asset.hpp"
@@ -223,6 +224,41 @@ void registration_and_switch() {
     host.end_frame();
 }
 
+// #1236: `useThemeState`'s `setTheme` is a request to the host, not a component write. The host
+// installs the request handler on `environment_values()`, validates the id against the installed
+// asset through `set_theme`, and pushes the accepted value back to the theme consumers. An unknown
+// id is refused and pushes nothing.
+void generated_set_theme_request_reaches_the_host() {
+    Fixture fixture;
+    tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
+                               fixture.config);
+    host.register_embedded_theme(theme_blob());
+
+    struct Recorder {
+        static void set(void* context, std::string_view value) {
+            static_cast<Recorder*>(context)->values.emplace_back(value);
+        }
+        std::vector<std::string> values;
+    } recorder;
+    tessera::ui::responsive::EnvironmentSet& values = host.environment_values();
+    values.attach(tessera::ui::responsive::EnvironmentConsumer{"theme", &Recorder::set, &recorder});
+
+    check(host.active_theme() == "light", "the fixture starts on its start theme");
+    check(values.request("theme", "dark"), "a request has a host to reach");
+    check(host.active_theme() == "dark", "the accepted id becomes the active theme");
+    check(recorder.values.size() == 1 && recorder.values.back() == "dark",
+          "the accepted theme is pushed to the consumers exactly once");
+
+    check(values.request("theme", "midnight"), "the request itself is delivered");
+    check(host.active_theme() == "dark", "an unknown id is rejected and changes nothing");
+    check(recorder.values.size() == 1, "a rejected id pushes nothing");
+
+    // Requesting the already-active theme is a no-op push (set_theme short-circuits), so a toggle
+    // that lands on the current value costs no re-render.
+    check(values.request("theme", "dark"), "a same-value request still reaches the host");
+    check(recorder.values.size() == 1, "an unchanged value pushes nothing");
+}
+
 void corrupt_blob_leaves_the_theme() {
     Fixture fixture;
     tessera::app::AppHost host(fixture.root, compile_stylesheet(kBaseCss), fixture.loop,
@@ -332,6 +368,7 @@ void reserved_pair_falls_back() {
 
 int main() {
     registration_and_switch();
+    generated_set_theme_request_reaches_the_host();
     corrupt_blob_leaves_the_theme();
     live_reload_of_the_asset_text();
     reserved_pair_falls_back();

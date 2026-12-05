@@ -247,6 +247,28 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         return false;
     }
     const std::string_view target = action.target;
+    // #1236: `setTheme(value)` on a writable environment hook sets nothing here. An environment
+    // value is host-owned, so the handler asks the host through the attached `EnvironmentSet`,
+    // which validates the value and pushes it back through the generated setter. No host attached
+    // (a bare harness) makes it a no-op, like an unset service, never a dropped write to the
+    // component's own copy.
+    if (action.kind == ir::ActionKind::Set && target.rfind(kEnvPrefix, 0) == 0) {
+        const ir::Environment* env = nullptr;
+        for (const ir::Environment& candidate : component.environment) {
+            if (candidate.id == action.target) {
+                env = &candidate;
+            }
+        }
+        if (env == nullptr) {
+            error = "an environment set names `" + action.target + "`, which is not declared";
+            return false;
+        }
+        body += "if (environment_ != nullptr) {\n";
+        body +=
+            "environment_->request(" + escape_string(env->provider) + ", " + value.text + ");\n";
+        body += "}\n";
+        return true;
+    }
     if (action.kind == ir::ActionKind::Set && target.rfind(kStatePrefix, 0) == 0) {
         // ADR-067 item 4: a transition-marked setter starts the transition under the resource's
         // current epoch *before* it assigns, so `isPending` is true from the moment the change is

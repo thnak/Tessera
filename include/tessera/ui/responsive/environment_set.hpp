@@ -69,6 +69,31 @@ public:
                          consumers_.end());
     }
 
+    // The host's answer to a **writable** environment hook (`useThemeState`'s `setTheme`,
+    // jsx-subset-v1.md section 7.1). A generated component that reads a writable value lowers
+    // `setX(v)` to a request on its attached set, because a component never writes the value the
+    // host owns: the host validates `v` and, if it accepts, pushes the new value back through
+    // `push`. The request carries the provider (`theme`) and the requested value; the host installs
+    // it (`AppHost::environment_values().set_request(...)`). A null request means no host is
+    // attached, and a request is a no-op rather than a dropped call, mirroring an unset service.
+    using RequestFn = void (*)(void* context, std::string_view provider, std::string_view value);
+    void set_request(RequestFn request, void* context) {
+        request_ = request;
+        request_context_ = context;
+    }
+
+    // Asks the host to make `value` the active value of `provider`. Returns false when no host
+    // installed a request handler (an unattached window) or the host rejected the value (an unknown
+    // theme id). Never re-enters `push` synchronously in a way a caller could observe as an
+    // imbalance: the host decides whether a push follows.
+    bool request(std::string_view provider, std::string_view value) const {
+        if (request_ == nullptr) {
+            return false;
+        }
+        request_(request_context_, provider, value);
+        return true;
+    }
+
     // Pushes `value` to every consumer of `provider`, in attach (mount) order. A consumer whose
     // generated setter is equality-gated turns an unchanged value into a no-op, so a resize that
     // stays inside one class costs one string comparison per consumer and no re-render.
@@ -95,6 +120,8 @@ public:
 
 private:
     std::vector<EnvironmentConsumer> consumers_; // attach order
+    RequestFn request_ = nullptr;
+    void* request_context_ = nullptr;
 };
 
 } // namespace tessera::ui::responsive

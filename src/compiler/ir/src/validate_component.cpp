@@ -331,6 +331,9 @@ ComponentScope make_scope(const Component& component) {
     for (const auto& env : component.environment) {
         scope.ids.insert(env.id);
         scope.declared_types.emplace(env.id, env.type);
+        if (env.writable) {
+            scope.writable_environment.insert(env.id);
+        }
     }
     for (const auto& ref : component.refs) {
         scope.ids.insert(ref.id);

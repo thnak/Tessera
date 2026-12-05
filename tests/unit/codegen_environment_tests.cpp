@@ -159,6 +159,63 @@ void test_generated_surface() {
           "the consumer names the provider it reads");
 }
 
+// #1236: a component that calls a writable hook's setter (`useThemeState`'s `setTheme`) forwards
+// to the host. The base stores the attached set, a handler calls `request("theme", value)`, and
+// detach clears the pointer -- so before attach (a bare harness) the call is a guarded no-op, never
+// a write to the component's own copy.
+ir::IrModule make_writable_module() {
+    ir::IrModule module;
+    module.name = "theme";
+    ir::Component component;
+    component.id = "comp::ThemeSwitch";
+    component.component_id = "73";
+    component.name = "ThemeSwitch";
+    component.source = span(0, 1);
+    ir::Environment env;
+    env.id = "env::theme";
+    env.name = "theme";
+    env.provider = "theme";
+    env.type = "string";
+    env.writable = true;
+    env.source = span(10, 20);
+    component.environment.push_back(std::move(env));
+    ir::Node root = node_of(ir::NodeKind::View, "node::1", "701", 30);
+    root.events["onClick"] = "handler::1";
+    ir::Handler handler;
+    handler.id = "handler::1";
+    handler.source = span(40, 10);
+    ir::Action action;
+    action.kind = ir::ActionKind::Set;
+    action.target = "env::theme";
+    action.value = ir::make_literal(std::string("instrument-dark"));
+    handler.actions.push_back(std::move(action));
+    component.handlers.push_back(std::move(handler));
+    component.root = std::move(root);
+    module.components.push_back(std::move(component));
+    return module;
+}
+
+void test_writable_environment_forwards_to_the_host() {
+    const auto result = codegen::generate(make_writable_module());
+    check(result.has_value(), "the writable fixture generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string header = file_text(*result, "ThemeSwitch.g.hpp");
+    check(!header.empty(), "the writable base header is generated");
+    check(contains(header, "tessera::ui::responsive::EnvironmentSet* environment_ = nullptr;"),
+          "the base stores the attached set");
+    check(contains(header, "environment_ = &values;"), "attach stores the set");
+    check(contains(header, "environment_ = nullptr;"), "detach clears the set");
+    check(contains(header, "environment_->request(\"theme\", "),
+          "the handler forwards the value to the host as a request");
+    // The handler must not assign the requested literal into the field: the value only changes when
+    // the host pushes it back through `set_environment_theme`. The one field write is the default
+    // initializer (`= "default";`), which this rules out by naming the handler's own literal.
+    check(!contains(header, "env_theme_ = \"instrument-dark\""),
+          "the handler never writes the component's own copy of a writable value");
+}
+
 void test_no_surface_without_a_hook() {
     const auto result = codegen::generate(make_plain_module());
     check(result.has_value(), "the plain fixture generates: " + first_error(result));
@@ -280,6 +337,7 @@ void test_reduced_motion_surface() {
 int main() {
     test_fixture_is_valid();
     test_generated_surface();
+    test_writable_environment_forwards_to_the_host();
     test_no_surface_without_a_hook();
     test_media_query_surface();
     test_reduced_motion_surface();

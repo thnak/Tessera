@@ -59,6 +59,7 @@ literal_text(const ir::LiteralValue& literal); // The generated member name for 
 // `anim::` and `env::`. Declared here because both the expression and the action emitter ask.
 inline constexpr std::string_view kStatePrefix = "state::";
 inline constexpr std::string_view kAnimPrefix = "anim::";
+inline constexpr std::string_view kEnvPrefix = "env::";
 
 // A `callProp` action as C++ statements appended to `body` (issue #286); false with `error` set.
 [[nodiscard]] bool emit_call_prop(const ir::Action& action, const ir::Component& component,

@@ -96,25 +96,44 @@ void test_theme_state_is_writable() {
     check(result->environment.front().provider == "theme", "the provider is theme");
 }
 
-// #1222: the setter of `useThemeState` has no action form yet. A call used to be dropped without a
-// word inside an `if` branch and rejected with the generic body rule elsewhere; both now name the
-// setter and the reason.
-void test_theme_setter_call_is_rejected_with_its_reason() {
-    const char* const bodies[] = {
-        "setTheme(\"instrument-dark\")",
-        "setTheme(dark ? \"instrument-light\" : \"instrument-dark\")",
+// #1236: `setTheme(v)` is a `set` on `env::<name>` when the hook is writable. Any pure string
+// expression is a valid value -- a literal and a ternary alike -- and the call is accepted inside
+// an `if` branch, where it used to be dropped silently.
+void test_theme_setter_call_lowers_to_env_set() {
+    struct Case {
+        const char* body;
+        const char* label;
     };
-    for (const char* body : bodies) {
+    const Case cases[] = {
+        {"setTheme(\"instrument-dark\")", "a literal argument"},
+        {"setTheme(dark ? \"instrument-light\" : \"instrument-dark\")", "a ternary argument"},
+    };
+    for (const Case& item : cases) {
         const Fixture fixture(std::string("function A() {\n"
                                           "  const [theme, setTheme] = useThemeState();\n"
                                           "  const dark = theme === \"instrument-dark\";\n"
                                           "  const flip = () => ") +
-                              body + ";\n  return <View onClick={flip}/>;\n}\n");
+                              item.body + ";\n  return <View onClick={flip}/>;\n}\n");
         const auto result = lower(fixture);
-        check(!result.has_value(), std::string("a theme setter call is rejected: ") + body);
-        const std::string text = describe(result);
-        check(text.find("setter of an environment hook") != std::string::npos,
-              "the message names the setter: " + text);
+        check(result.has_value(),
+              std::string("a theme setter call lowers (") + item.label + "): " + describe(result));
+        if (!result || result->handlers.empty()) {
+            check(false, "the setter call produced a handler");
+            continue;
+        }
+        const ir::Handler& handler = result->handlers.front();
+        check(handler.actions.size() == 1, "one action from the one setter call");
+        if (handler.actions.size() != 1) {
+            continue;
+        }
+        const ir::Action& action = handler.actions.front();
+        check(action.kind == ir::ActionKind::Set, "the action is a set");
+        check(action.target == "env::theme", "the target is the writable environment value");
+        const bool value_is_conditional =
+            action.value && action.value->kind == (std::string(item.label) == "a ternary argument"
+                                                       ? ir::ExprKind::Conditional
+                                                       : ir::ExprKind::Literal);
+        check(value_is_conditional, "the argument is the written expression");
     }
     const Fixture branch("function A() {\n"
                          "  const [theme, setTheme] = useThemeState();\n"
@@ -126,8 +145,10 @@ void test_theme_setter_call_is_rejected_with_its_reason() {
                          "    }\n"
                          "  };\n"
                          "  return <View onClick={flip}/>;\n}\n");
-    check(!lower(branch).has_value(),
-          "a theme setter call in an if branch is not dropped silently");
+    const auto lowered = lower(branch);
+    check(lowered.has_value(),
+          "a theme setter call in an if branch lowers instead of being dropped: " +
+              describe(lowered));
 }
 
 void test_a_bare_statement_is_a_form_error() {
@@ -149,7 +170,7 @@ int main() {
     test_breakpoint_lowers();
     test_reduced_motion_lowers();
     test_theme_state_is_writable();
-    test_theme_setter_call_is_rejected_with_its_reason();
+    test_theme_setter_call_lowers_to_env_set();
     test_a_bare_statement_is_a_form_error();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

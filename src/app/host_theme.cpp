@@ -85,6 +85,9 @@ bool AppHost::set_theme(std::string_view id) {
         return true;
     }
     state.active_theme_id = std::string(id);
+    // Keep `useThemeState()` in step with the cascade: its consumers read the same active id. The
+    // push is what a `setTheme` request (#1236) lands on after the host accepts the value.
+    (void)state.environment.push("theme", state.active_theme_id);
     state.apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
     return true;
 }
