@@ -4318,6 +4318,11 @@ target_link_libraries(lowering_windowing_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_windowing COMMAND lowering_windowing_tests)
 
+add_executable(outline_paint_tests
+    outline_paint_tests.cpp)
+target_link_libraries(outline_paint_tests PRIVATE tessera_paint tessera_style tessera_scene)
+add_test(NAME outline_paint COMMAND outline_paint_tests)
+
 add_executable(ui_misc_style_tests
     ui_misc_style_tests.cpp)
 target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)

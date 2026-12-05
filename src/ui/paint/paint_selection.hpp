@@ -17,4 +17,10 @@ namespace tessera::ui::paint::detail {
                                         const PaintContext& context, const rhi::Color& text_color,
                                         float opacity);
 
+// The caret colour: `caret-color` when it names a colour (`currentColor` is the style's `color`),
+// else `auto`, which is `text_color`. `opacity` multiplies a declared colour only: `text_color` has
+// it applied already. A declared `transparent` hides the caret (alpha 0, which the caller skips).
+[[nodiscard]] rhi::Color caret_fill(const style::ComputedStyle& style, const rhi::Color& text_color,
+                                    float opacity);
+
 } // namespace tessera::ui::paint::detail
