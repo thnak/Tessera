@@ -252,7 +252,7 @@ rejected tag has none, and the two lists agree.
 |---|---|---|---|
 | `select`, `option`, `optgroup`, `datalist` | planned | #1132 | The popup waits for the overlay element of ADR-081. Until then `RadioGroup` with `Radio`s |
 | `text`, `defs`, `use` | planned | #1159 | `Path` with `d` and `viewBox`; they stay `TESSERA_JSX_SUBSET_SVG` inside an `<svg>` |
-| `picture`, `source` | planned | #1299, #1159 | `picture` is rewritten to its `img` (section 5.1); one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources wait on the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG` |
+| `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1); one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources wait on the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG` |
 | `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
 | `menu`, `popover` | planned | #1210 | The overlay service and library components |
