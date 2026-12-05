@@ -379,6 +379,10 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     // the number of distinct `background-image` values in the tree, and turning it off would put
     // the per-frame re-parse back on the hot path.
     context.background_layers = &background_layers_;
+    // Responsive images: the same media snapshot and parse cache every paint of this pipeline uses,
+    // so a `<source media>` re-selects with the cascade (#1299).
+    context.image_media = &image_media_;
+    context.media = media_context_;
     if (config_.paint_cache) {
         context.paint_cache = &paint_cache_;
         context.subtree_cache = &subtree_cache_;
@@ -411,6 +415,10 @@ FramePaint FramePipeline::paint_frame(const Node& root, paint::StyleProvider& st
     context.glass = config_.glass;
     context.node_hook = node_hook_;
     context.background_layers = &background_layers_;
+    // Responsive images: the same media snapshot and parse cache every paint of this pipeline uses,
+    // so a `<source media>` re-selects with the cascade (#1299).
+    context.image_media = &image_media_;
+    context.media = media_context_;
     if (config_.paint_cache) {
         context.paint_cache = &paint_cache_;
         context.subtree_cache = &subtree_cache_;

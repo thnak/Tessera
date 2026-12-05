@@ -78,7 +78,7 @@ int main() {
         return 8;
     }
     tessera::ui::paint::ResponseSources sources;
-    sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, true};
+    sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, "", true};
     sources.count = 1;
     responsive.image.sources = sources;
     if (!expect(!responsive.empty(), "a srcSet-only image is not empty") ||

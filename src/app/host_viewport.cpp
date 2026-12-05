@@ -225,4 +225,10 @@ bool AppHost::Impl::media_answer_can_change(const style::MediaContext& before,
     return false;
 }
 
+// The media snapshot the cascade resolved against and a responsive image's `<source media>` queries
+// are evaluated against (#1299): one owner, so the two cannot disagree.
+const ui::style::MediaContext& AppHost::media_context() const {
+    return impl_->media_context;
+}
+
 } // namespace tessera::app

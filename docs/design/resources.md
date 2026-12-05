@@ -96,6 +96,15 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   bytes come from the generated `<module>_images.hpp` bundle built from `assets.images`
   (`tools/codegen/regenerate_images.cpp`), which probes each file's header against the limits of
   section 2.1 before embedding it.
+- **Responsive sources:** an `Image` may carry several candidates (#1299). The paint pass selects
+  the smallest density that covers the content box at the device scale (`select_image_source`), and
+  a failed load or decode falls back through the rest of the chain, so one broken file does not
+  leave an empty box. A candidate's `<source media>` query is parsed once per distinct text
+  (`ImageMediaQueryCache`, keyed by the authored text) and evaluated against the host's one
+  `MediaContext`, the same snapshot the cascade resolved against, so a breakpoint, a theme switch
+  and a DPR change re-select. The paint cache keys a record on the selected candidate and a
+  fingerprint of that snapshot, so a record made for the wide source cannot replay at a narrow
+  window.
 
 ## 3. GPU uploads
 

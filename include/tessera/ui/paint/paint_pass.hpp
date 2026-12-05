@@ -4,6 +4,7 @@
 
 #include "tessera/rendering/gpu/glass_blur.hpp"
 #include "tessera/ui/paint/background_layer_cache.hpp"
+#include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
@@ -163,6 +164,14 @@ struct PaintContext {
     // re-parsed for every painted node on every frame otherwise. Null parses per call, which is the
     // uncached path and produces identical output.
     BackgroundLayerCache* background_layers = nullptr;
+    // Memoises `<source media>` parses for responsive images (#1299 decision 4). Keyed by the
+    // authored query text, so one list shared by many rows parses once. Null parses per candidate,
+    // which is the uncached path and produces identical output.
+    ImageMediaQueryCache* image_media = nullptr;
+    // The media snapshot a responsive image's `<source media>` queries are evaluated against. The
+    // host routes `@media` and this field through one writer, so a breakpoint, a theme switch and a
+    // DPR change re-select together; the default is the stylesheet default (1280x720, light).
+    style::MediaContext media;
     const PaintTextMetricsSource* text_metrics_source = nullptr;
     // Style provider used to resolve the run style of inline-span child nodes (issue #229). Null
     // falls back to the parent's style for every run; `paint_scene` fills it with its own provider,

@@ -553,9 +553,7 @@ bool AppHost::reduced_motion() const {
 // appearance changes force a cascade re-resolve - is worth stating in one place, and host.cpp is at
 // its size budget.
 
-const ui::style::MediaContext& AppHost::media_context() const {
-    return impl_->media_context;
-}
+// `AppHost::media_context` lives in host_viewport.cpp, beside the one writer of the snapshot.
 
 std::uint64_t AppHost::cascade_generation() const {
     return impl_->cascade_generation;
@@ -589,6 +587,13 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     if (context.background_layers == nullptr) {
         context.background_layers = impl_->pipeline->background_layer_cache();
     }
+    // Responsive images (#1299): the host's one media snapshot, the same one the cascade resolved
+    // against, so a `@media` breakpoint and a `<source media>` re-select together. The host owns
+    // the snapshot, so it is authoritative here; a test that wants another context calls
+    // `paint::paint_scene` directly.
+    context.image_media = impl_->pipeline->image_media_cache();
+    context.media = impl_->media_context;
+    impl_->pipeline->set_media_context(impl_->media_context);
     return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
 }
 

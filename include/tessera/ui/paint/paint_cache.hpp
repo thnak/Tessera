@@ -27,8 +27,8 @@ namespace tessera::ui::paint {
 // never has to be merged with descendant state, and a dirty descendant cannot leak a stale parent
 // record into the frame. Coordinates are stored verbatim: the key pins the sink-space mapping
 // (painted matrix, painting frame, resolved box, inherited clip stack), so a moved, transformed or
-// re-clipped node MISSES and re-records instead of being replayed at adjusted coordinates. That is
-// the deliberate trade - the acceptance is byte-identical sink output, not a hit rate.
+// re-clipped node MISSES and re-records rather than replaying at adjusted coordinates. That is the
+// trade: the acceptance is byte-identical sink output, not a hit rate.
 //
 // An entry is replayed only when every one of these matches:
 //   1. the node id (stable scene identity),
@@ -38,21 +38,20 @@ namespace tessera::ui::paint {
 //      supports transforms),
 //   4. the active clip stack entering the node (a deterministic FNV-1a fingerprint of every pushed
 //      clip's rect and radii plus the depth),
-//   5. the context (text metrics source id, device scale),
+//   5. the context (text metrics source id, device scale, and for a responsive image the selected
+//      candidate and the media snapshot it was chosen under),
 //   6. the exact PaintData payload, compared by value rather than by address,
 //   7. the effective opacity inherited from the ancestors, because a record's colours already have
 //      the product folded in (an ancestor fade must re-record the whole subtree, see
 //      docs/design/paint-pass.md section 14.1),
 //   8. the node's own dirty flags are Clean, i.e. nothing marked it since the paint that recorded
 //      it. The dirty flags are the style-generation signal: a style, cascade or theme change marks
-//      the node and invalidates its record without the cache having to resolve the style first.
-//      A caller that swaps a style generation without marking affected nodes must call
-//      invalidate().
+//      the node and invalidates its record without the cache resolving the style first. A caller
+//      that swaps a style generation without marking affected nodes must call invalidate().
 //
 // Deliberate bypasses (counted as stats.bypasses; never a silent stale replay):
 //   - PaintContext::view != nullptr: a PaintView can override colors, opacity and transforms per
-//     frame in a way the pass cannot fingerprint without applying it, and text metrics can depend
-//     on that override, so a paint with a view installed takes the uncached path end to end.
+//     frame in a way the pass cannot fingerprint without applying it, so such a paint is uncached.
 //   - The sink's supports_transform() is part of the key, so switching sinks misses.
 //   - Box shadows need no bypass in this codebase: the blur layer count/radii derive from the
 //     computed style only (no sink device scale or backing size), which the dirty flag covers.
@@ -263,8 +262,8 @@ struct PaintRecord {
     float effective_opacity = 1.0f;
 };
 
-// Everything that can change what one node emits, excluding the computed style (represented by the
-// node's dirty flags) and the PaintData payload (compared by value).
+// Everything that can change what one node emits, excluding the computed style (the node's dirty
+// flags) and the PaintData payload (compared by value).
 struct PaintCacheSignature {
     NodeId node = 0;
 
@@ -301,25 +300,26 @@ struct PaintCacheSignature {
     std::uint32_t metrics_source_id = 0;
     std::uint32_t device_scale_bits = 0;
     bool reduce_effects = false;
-    // Glass (issue #244): high-contrast mode suppresses `backdrop-filter` entirely, and the two
-    // limits change the emitted sigma / half-resolution decision, so all three are part of the key
-    // - exactly like reduce_effects, because they change the commands a record holds.
+    // Responsive image selection (#1299): hashes of the selected candidate (0 = no list) and the
+    // media snapshot it was chosen under, so a breakpoint, theme or DPR change misses.
+    std::uint64_t image_selection = 0;
+    std::uint64_t media_fingerprint = 0;
+    // Glass (issue #244): high-contrast mode suppresses `backdrop-filter` and the two limits change
+    // the emitted sigma / half-resolution decision, so all three key as `reduce_effects` does.
     bool high_contrast = false;
-    // PaintContext::lcd_text: a recorded text op carries `TextDraw::lcd`, which that permission
-    // decided, so a record made under the other value must not replay.
+    // PaintContext::lcd_text: a recorded text op carries `TextDraw::lcd`, so the other misses.
     bool lcd_text = false;
-    // PaintContext::isolate_group_opacity on a sink that supports layers: a record made with a
-    // layer op (and a different opacity fold) must not replay when the other holds.
+    // PaintContext::isolate_group_opacity on a layer sink: the layer op and opacity fold differ, so
+    // either value must miss the other's record.
     bool isolate_groups = false;
-    // The node paints inside an isolated layer: its text stays grayscale, so a record made with LCD
-    // eligibility must not replay there (an ancestor's own opacity does not change this node's
-    // inherited product once it is isolated, so the opacity bits alone cannot tell).
+    // The node paints inside an isolated layer: its text stays grayscale and the opacity bits alone
+    // cannot tell, so a record made with LCD eligibility must not replay there.
     bool in_layer = false;
     float glass_max_blur_radius = 0.0f;
     std::uint64_t glass_max_backdrop_area = 0;
-    // The counter of a list item's ordered marker (its position among the parent's list items,
-    // moved by the list's `start`/`reversed` and the item's `value`); `list_item` is false for any
-    // other node. It depends on siblings and the parent, not on the node, so it is part of the key.
+    // A list item's ordered-marker counter (its place among the parent's items, moved by the
+    // list's `start`/`reversed` and the item's `value`); `list_item` is false for every other node.
+    // It depends on siblings, not the node, so it keys.
     std::int32_t list_ordinal = 0;
     bool list_item = false;
 };

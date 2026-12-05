@@ -44,9 +44,9 @@ void check_src(const ImageSourceCandidate* chosen, std::string_view expected,
 }
 
 void test_density() {
-    const ImageSourceCandidate one_x{"a.png", 0.0f, 0, true};
-    const ImageSourceCandidate two_x{"a@2x.png", 2.0f, 0, true};
-    const ImageSourceCandidate w{"a-w.png", 0.0f, 800, true};
+    const ImageSourceCandidate one_x{"a.png", 0.0f, 0, "", true};
+    const ImageSourceCandidate two_x{"a@2x.png", 2.0f, 0, "", true};
+    const ImageSourceCandidate w{"a-w.png", 0.0f, 800, "", true};
     check(image_source_density(one_x, 400.0f) == 1.0f, "no descriptor is 1x");
     check(image_source_density(two_x, 400.0f) == 2.0f, "2x is density 2");
     check(image_source_density(w, 400.0f) == 2.0f, "w=800 on a 400px box is density 2");
@@ -54,9 +54,9 @@ void test_density() {
 
 void test_x_selection() {
     const ImageSourceCandidate candidates[] = {
-        {"one.png", 1.0f, 0, true},
-        {"two.png", 2.0f, 0, true},
-        {"three.png", 3.0f, 0, true},
+        {"one.png", 1.0f, 0, "", true},
+        {"two.png", 2.0f, 0, "", true},
+        {"three.png", 3.0f, 0, "", true},
     };
     check_src(select_image_source(candidates, 3, 400.0f, 1.0f), "one.png", "DPR 1 picks 1x");
     check_src(select_image_source(candidates, 3, 400.0f, 2.0f), "two.png", "DPR 2 picks 2x");
@@ -69,7 +69,7 @@ void test_x_selection() {
 void test_default_is_1x() {
     // A single source with no descriptor behaves as 1x and is chosen at any DPR (nothing larger to
     // cover with), so the plain-source path is unchanged.
-    const ImageSourceCandidate plain[] = {{"only.png", 0.0f, 0, true}};
+    const ImageSourceCandidate plain[] = {{"only.png", 0.0f, 0, "", true}};
     check_src(select_image_source(plain, 1, 400.0f, 3.0f), "only.png",
               "a lone 1x source is chosen even at DPR 3");
 }
@@ -77,9 +77,9 @@ void test_default_is_1x() {
 void test_w_selection() {
     // A 400 CSS px box: w=400 is density 1, w=800 density 2, w=1200 density 3.
     const ImageSourceCandidate candidates[] = {
-        {"small.png", 0.0f, 400, true},
-        {"mid.png", 0.0f, 800, true},
-        {"large.png", 0.0f, 1200, true},
+        {"small.png", 0.0f, 400, "", true},
+        {"mid.png", 0.0f, 800, "", true},
+        {"large.png", 0.0f, 1200, "", true},
     };
     check_src(select_image_source(candidates, 3, 400.0f, 1.0f), "small.png", "DPR 1 picks w=400");
     check_src(select_image_source(candidates, 3, 400.0f, 2.0f), "mid.png", "DPR 2 picks w=800");
@@ -89,8 +89,8 @@ void test_w_selection() {
 
 void test_media_skip() {
     const ImageSourceCandidate candidates[] = {
-        {"wide.png", 2.0f, 0, false}, // media does not match
-        {"narrow.png", 1.0f, 0, true},
+        {"wide.png", 2.0f, 0, "(min-width: 800px)", false}, // media does not match
+        {"narrow.png", 1.0f, 0, "", true},
     };
     check_src(select_image_source(candidates, 2, 400.0f, 2.0f), "narrow.png",
               "a non-matching media candidate is skipped even when its density fits");
@@ -98,15 +98,15 @@ void test_media_skip() {
 
 void test_no_covering_uses_largest() {
     const ImageSourceCandidate candidates[] = {
-        {"one.png", 1.0f, 0, true},
-        {"two.png", 2.0f, 0, true},
+        {"one.png", 1.0f, 0, "", true},
+        {"two.png", 2.0f, 0, "", true},
     };
     check_src(select_image_source(candidates, 2, 400.0f, 4.0f), "two.png",
               "with nothing covering DPR 4, the largest density is used");
 }
 
 void test_nothing_matches() {
-    const ImageSourceCandidate candidates[] = {{"a.png", 1.0f, 0, false}};
+    const ImageSourceCandidate candidates[] = {{"a.png", 1.0f, 0, "(min-width: 800px)", false}};
     check(select_image_source(candidates, 1, 400.0f, 1.0f) == nullptr,
           "no matching candidate selects nothing");
     check(select_image_source(nullptr, 0, 400.0f, 1.0f) == nullptr,
@@ -115,10 +115,10 @@ void test_nothing_matches() {
 
 void test_fallback_chain() {
     const ImageSourceCandidate candidates[] = {
-        {"one.png", 1.0f, 0, true},
-        {"two.png", 2.0f, 0, true},  // first pick at DPR 2
-        {"off.png", 2.0f, 0, false}, // media does not match: skipped
-        {"three.png", 3.0f, 0, true},
+        {"one.png", 1.0f, 0, "", true},
+        {"two.png", 2.0f, 0, "", true},                    // first pick at DPR 2
+        {"off.png", 2.0f, 0, "(min-width: 800px)", false}, // media does not match: skipped
+        {"three.png", 3.0f, 0, "", true},
     };
     const ImageSourceCandidate* chosen = select_image_source(candidates, 4, 400.0f, 2.0f);
     check_src(chosen, "two.png", "DPR 2 picks 2x");
@@ -131,8 +131,8 @@ void test_fallback_chain() {
 
 void test_fallback_from_start() {
     const ImageSourceCandidate candidates[] = {
-        {"off.png", 1.0f, 0, false},
-        {"on.png", 1.0f, 0, true},
+        {"off.png", 1.0f, 0, "(min-width: 800px)", false},
+        {"on.png", 1.0f, 0, "", true},
     };
     check(next_image_source_after(candidates, 2, tessera::ui::paint::kImageSourceStart) == 1,
           "starting the chain skips the non-matching leading candidate");
@@ -140,11 +140,33 @@ void test_fallback_from_start() {
 
 void test_fallback_skips_empty() {
     const ImageSourceCandidate candidates[] = {
-        {"", 1.0f, 0, true},
-        {"real.png", 1.0f, 0, true},
+        {"", 1.0f, 0, "", true},
+        {"real.png", 1.0f, 0, "", true},
     };
     check(next_image_source_after(candidates, 2, 0) == 1,
           "an empty src is skipped by the fallback");
+}
+
+void test_unresolved_media_does_not_match() {
+    // A candidate that carries a query but was never resolved (media set, media_matches false)
+    // must not be drawn: drawing a wide-source query at a narrow window would be worse than the
+    // fallback. Only `resolve_image_source_media` turns a query into an answer.
+    const ImageSourceCandidate candidates[] = {
+        {"wide.png", 2.0f, 0, "(min-width: 800px)", false}, // authored, never resolved
+        {"narrow.png", 1.0f, 0, "", true},                  // unconditional fallback
+    };
+    check_src(select_image_source(candidates, 2, 400.0f, 2.0f), "narrow.png",
+              "an unresolved media query is not selected");
+    check(next_image_source_after(candidates, 2, 0) == 1,
+          "an unresolved media query is not a fallback");
+}
+
+void test_empty_media_always_matches() {
+    // A candidate with no query matches whatever its stale `media_matches` says; the flag only
+    // governs a candidate whose query was evaluated.
+    const ImageSourceCandidate candidates[] = {{"a.png", 1.0f, 0, "", false}};
+    check_src(select_image_source(candidates, 1, 400.0f, 1.0f), "a.png",
+              "a candidate with no media matches even with a stale false flag");
 }
 
 } // namespace
@@ -160,6 +182,8 @@ int main() {
     test_fallback_chain();
     test_fallback_from_start();
     test_fallback_skips_empty();
+    test_unresolved_media_does_not_match();
+    test_empty_media_always_matches();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";
         return 1;

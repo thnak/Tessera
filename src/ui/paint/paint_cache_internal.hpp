@@ -2,13 +2,16 @@
 
 #pragma once
 
+#include "image_source_resolve.hpp"
 #include "paint_list_marker.hpp"
+#include "paint_payloads.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/paint/paint_text_metrics.hpp"
 #include "tessera/ui/paint/subtree_paint_cache.hpp"
 #include "tessera/ui/scene/node.hpp"
 
+#include <bit>
 #include <cstdint>
 #include <cstring>
 
@@ -50,6 +53,15 @@ struct PassState {
     SubtreePaintCache* subtree = nullptr;
     bool subtree_replay = false; // PaintContext::retain_draw_list
     mutable bool in_subtree = false;
+    // Responsive image resolution (#1299): the cache a `<source media>` query is parsed through,
+    // the media snapshot it is evaluated against, and the scratch the answers are written into.
+    // The media fingerprint is part of every image record's key: a record made under one snapshot
+    // must not replay under another, because its `draw.asset` is the candidate that snapshot
+    // selected. `mutable` because the scratch is filled per node during a const walk; it is never
+    // read across nodes.
+    ImageMediaQueryCache* image_media = nullptr;
+    const style::MediaContext* media = nullptr;
+    mutable ImageSourceScratch image_scratch;
 };
 
 inline std::uint32_t float_bits(float value) {
@@ -78,6 +90,8 @@ inline PassState make_pass_state(const PaintContext& context) {
     pass.glass_max_blur_radius = context.glass.max_blur_radius;
     pass.glass_max_backdrop_area = context.glass.max_backdrop_area;
     pass.cull = context.cull.has_value() ? &*context.cull : nullptr;
+    pass.image_media = context.image_media;
+    pass.media = &context.media;
     pass.subtree_replay = context.retain_draw_list;
     pass.subtree =
         pass.cacheable && context.subtree_cache != nullptr && context.subtree_cache->enabled()
@@ -126,6 +140,22 @@ make_paint_cache_signature(const Node& node, const rhi::Mat3& painted_world,
     signature.in_layer = in_layer;
     signature.glass_max_blur_radius = pass.glass_max_blur_radius;
     signature.glass_max_backdrop_area = pass.glass_max_backdrop_area;
+    // Responsive image (#1299): when the node carries a candidate list, the key records which
+    // candidate the current media snapshot selects. The kernel is a per-node cache, so it has no
+    // persistent resolved list; it resolves into the pass scratch here and `paint_node_body`
+    // resolves again into the same scratch just before emitting. Both see one answer because both
+    // read the same payload and the same snapshot.
+    if (pass.media != nullptr) {
+        const std::optional<paint::ImageSourceCandidate*> candidates =
+            resolve_image_sources(node, pass.image_media, *pass.media, pass.image_scratch);
+        if (candidates.has_value()) {
+            const paint::ImageSourceCandidate* selected =
+                select_image_source(*candidates, pass.image_scratch.count, rect.width,
+                                    std::bit_cast<float>(pass.device_scale_bits));
+            signature.image_selection = image_source_selection_hash(selected, /*responsive=*/true);
+            signature.media_fingerprint = image_media_fingerprint(*pass.media);
+        }
+    }
     const ListNumber number = list_item_number(node);
     signature.list_ordinal = number.value;
     signature.list_item = number.item;
@@ -212,6 +242,26 @@ inline ClipScope pushed_clip_scope(const ClipScope& parent, const RoundedClip& c
     child.hash = extend_paint_clip_hash(parent.hash, clip);
     child.depth = parent.depth + 1;
     return child;
+}
+
+// Resolves this node's responsive candidates against the pass's media snapshot into the pass
+// scratch, returning the view `paint_node_payloads` emits. Null for a node with no list. Lives here
+// with the key construction, which resolves the same list into the same scratch for the signature,
+// so the emitted draw and the key read one answer.
+inline std::optional<ResolvedImageSources> resolve_for_paint(const Node& node,
+                                                             const PassState& pass) {
+    if (pass.media == nullptr) {
+        return std::nullopt;
+    }
+    const std::optional<paint::ImageSourceCandidate*> resolved =
+        resolve_image_sources(node, pass.image_media, *pass.media, pass.image_scratch);
+    if (!resolved.has_value()) {
+        return std::nullopt;
+    }
+    ResolvedImageSources view;
+    view.candidates = *resolved;
+    view.count = pass.image_scratch.count;
+    return view;
 }
 
 } // namespace tessera::ui::paint::detail
