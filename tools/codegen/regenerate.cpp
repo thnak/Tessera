@@ -244,11 +244,16 @@ Outcome run_impl(const Options& options) {
             return outcome;
         }
         // Shim and hook expansion diagnostics come first, as in diagnose.cpp: a rejected `t("key")`
-        // stays in place and the rules would only call it impure.
+        // stays in place and the rules would only call it impure. A warning (a `<picture>` source
+        // dropped as undecodable, #1299 decision 2) is reported and the run continues; only an
+        // error stops it.
         if (source->expansion_sink != nullptr && !source->expansion_sink->diagnostics().empty()) {
+            const bool error = source->expansion_sink->has_errors();
             report_diagnostic(outcome, source->path, source->expansion_sink->diagnostics().front());
-            outcome.exit_code = 1;
-            return outcome;
+            if (error) {
+                outcome.exit_code = 1;
+                return outcome;
+            }
         }
         if (source->analyzed.has_errors()) {
             if (!source->analyzed.diagnostics.empty()) {
