@@ -10,6 +10,12 @@
 // one pre-order walk that binary-searches each node's id, so the cost is O(n log k) and the only
 // storage is the k-entry buffer the caller retains between frames.
 //
+// A steady scene is answered from an id index kept per root and identity epoch (see
+// `frame_lookup_buffer.hpp`): the first lookup at an epoch walks for its k ids, the second builds
+// the index, and the rest search it, so a hover whose animated nodes change every frame stops
+// walking the tree. The index is a sorted vector (16 bytes per node with an id), not the per-node
+// map this replaced.
+//
 // Header-only and beside `redraw_cull.hpp` for the same reason: it is one small type with no state
 // of its own, and `frame_pipeline.cpp` is at its line limit.
 
@@ -68,14 +74,29 @@ public:
                 return;
             }
         }
+        // An id of 0 is "no id": the index leaves those nodes out, so such a request walks.
+        const bool indexable = entries_->front().first != 0;
+        NodeLookupBuffer::Index& index = buffer_->index;
+        if (indexable && index.valid && index.root == &root && index.epoch == epoch) {
+            resolve_from_index();
+            ++buffer_->indexed;
+            remember(root, epoch);
+            return;
+        }
+        if (indexable && buffer_->walked && buffer_->walked_root == &root &&
+            buffer_->walked_epoch == epoch) {
+            build_index(root, epoch);
+            resolve_from_index();
+            ++buffer_->walks;
+            remember(root, epoch);
+            return;
+        }
+        buffer_->walked = true;
+        buffer_->walked_root = &root;
+        buffer_->walked_epoch = epoch;
         resolve_in(root);
         ++buffer_->walks;
-        NodeLookupBuffer::Snapshot& slot = buffer_->snapshots[buffer_->next_snapshot];
-        buffer_->next_snapshot = (buffer_->next_snapshot + 1) % NodeLookupBuffer::kSnapshots;
-        slot.resolved = *entries_;
-        slot.root = &root;
-        slot.epoch = epoch;
-        slot.valid = true;
+        remember(root, epoch);
     }
 
     [[nodiscard]] Node* find(NodeId id) const {
@@ -100,6 +121,55 @@ private:
 
     static bool by_id(const std::pair<NodeId, Node*>& lhs, const std::pair<NodeId, Node*>& rhs) {
         return lhs.first < rhs.first;
+    }
+
+    void remember(Node& root, std::uint64_t epoch) {
+        NodeLookupBuffer::Snapshot& slot = buffer_->snapshots[buffer_->next_snapshot];
+        buffer_->next_snapshot = (buffer_->next_snapshot + 1) % NodeLookupBuffer::kSnapshots;
+        slot.resolved = *entries_;
+        slot.root = &root;
+        slot.epoch = epoch;
+        slot.valid = true;
+    }
+
+    // One pre-order walk collects every node with an id; a stable sort keeps pre-order inside an
+    // id, so keeping the last of a run is the same duplicate the targeted walk would settle on.
+    void build_index(Node& root, std::uint64_t epoch) {
+        NodeLookupBuffer::Index& index = buffer_->index;
+        index.sorted.clear();
+        collect(root, index.sorted);
+        std::stable_sort(index.sorted.begin(), index.sorted.end(), by_id);
+        std::size_t kept = 0;
+        for (std::size_t i = 0; i < index.sorted.size(); ++i) {
+            if (i + 1 == index.sorted.size() ||
+                index.sorted[i + 1].first != index.sorted[i].first) {
+                index.sorted[kept++] = index.sorted[i];
+            }
+        }
+        index.sorted.resize(kept);
+        index.root = &root;
+        index.epoch = epoch;
+        index.valid = true;
+    }
+
+    static void collect(Node& node, std::vector<NodeLookupBuffer::Entry>& into) {
+        if (node.id() != 0) {
+            into.emplace_back(node.id(), &node);
+        }
+        for (const auto& child : node.children()) {
+            collect(*child, into);
+        }
+    }
+
+    void resolve_from_index() {
+        const std::vector<NodeLookupBuffer::Entry>& sorted = buffer_->index.sorted;
+        for (NodeLookupBuffer::Entry& entry : *entries_) {
+            const auto found =
+                std::lower_bound(sorted.begin(), sorted.end(), entry.first,
+                                 [](const auto& item, NodeId key) { return item.first < key; });
+            entry.second =
+                found != sorted.end() && found->first == entry.first ? found->second : nullptr;
+        }
     }
 
     void resolve_in(Node& node) {

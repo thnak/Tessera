@@ -140,6 +140,77 @@ bool parked_node_keeps_its_height() {
                   "equal rows share the shaped style or at least agree");
 }
 
+std::vector<bool> parked_rows(const Page& page) {
+    std::vector<bool> state;
+    for (const Node* row : page.rows) {
+        state.push_back(row->parked());
+    }
+    return state;
+}
+
+// A restyle of one node, nothing moved: the scoped pass reaches the state the full walk would, and
+// reports the same change.
+bool scoped_pass_matches_the_full_walk_for_a_restyled_node() {
+    Page scoped_page(10);
+    Page full_page(10);
+    Dormancy scoped;
+    Dormancy full;
+    const auto sheet = sheet_with_property();
+    scoped.bind(sheet);
+    full.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    (void)scoped.update(scoped_page.root, styles, viewport);
+    (void)full.update(full_page.root, styles, viewport);
+    styles.hidden_id = 101; // a row inside the window becomes hidden
+    const Node* changed[] = {scoped_page.rows[1]};
+    const Dormancy::Result by_scope =
+        scoped.update_scoped(scoped_page.root, styles, viewport, {}, changed);
+    const Dormancy::Result by_walk = full.update(full_page.root, styles, viewport);
+    return expect(parked_rows(scoped_page) == parked_rows(full_page),
+                  "the same rows are parked as after a full walk") &&
+           expect(scoped_page.rows[1]->parked(), "the restyled row parked") &&
+           expect(by_scope.parked == by_walk.parked && by_scope.woken == by_walk.woken,
+                  "and the pass reports the same change");
+}
+
+// A restyled subtree is walked below its root, with the origin its ancestors give.
+bool scoped_pass_walks_a_restyled_subtree() {
+    Page scoped_page(10);
+    Page full_page(10);
+    Dormancy scoped;
+    Dormancy full;
+    const auto sheet = sheet_with_property();
+    scoped.bind(sheet);
+    full.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    (void)scoped.update(scoped_page.root, styles, viewport);
+    (void)full.update(full_page.root, styles, viewport);
+    styles.mode_for_rows = "visible"; // every parked row wakes
+    const Node* roots[] = {&scoped_page.root};
+    const Dormancy::Result by_scope =
+        scoped.update_scoped(scoped_page.root, styles, viewport, roots, {});
+    const Dormancy::Result by_walk = full.update(full_page.root, styles, viewport);
+    return expect(parked_rows(scoped_page) == parked_rows(full_page), "the same rows are awake") &&
+           expect(by_scope.woken == by_walk.woken && by_scope.woken == 6, "six parked rows woke");
+}
+
+// A node below a parked one is not reachable by the full walk, so the scoped pass leaves it alone.
+bool scoped_pass_skips_a_node_under_a_parked_ancestor() {
+    Page page(10);
+    Dormancy dormancy;
+    const auto sheet = sheet_with_property();
+    dormancy.bind(sheet);
+    FakeStyles styles;
+    const rhi::Rect viewport{0.0f, 0.0f, 100.0f, 100.0f};
+    (void)dormancy.update(page.root, styles, viewport);
+    const Node* below[] = {page.rows[9]->children().front().get()};
+    const Dormancy::Result result = dormancy.update_scoped(page.root, styles, viewport, {}, below);
+    return expect(page.rows[9]->parked() && !result.changed(),
+                  "a node under a parked row changes nothing");
+}
+
 } // namespace
 
 int main() {
@@ -148,6 +219,9 @@ int main() {
     ok = hidden_always_parks_and_visible_wakes() && ok;
     ok = stylesheet_without_property_is_free() && ok;
     ok = parked_node_keeps_its_height() && ok;
+    ok = scoped_pass_matches_the_full_walk_for_a_restyled_node() && ok;
+    ok = scoped_pass_walks_a_restyled_subtree() && ok;
+    ok = scoped_pass_skips_a_node_under_a_parked_ancestor() && ok;
     if (!ok) {
         return 1;
     }

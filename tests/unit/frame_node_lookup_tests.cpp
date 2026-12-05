@@ -135,6 +135,71 @@ bool test_a_destroyed_scene_never_serves_its_nodes() {
                   "a new scene resolves its own node after the old one was destroyed");
 }
 
+// A hover: the nodes in transition change every frame, so no two lookups ask for the same ids. The
+// first walks, the second (same scene, new ids) builds the index, and every later one is a search.
+bool test_changing_id_sets_stop_walking_once_the_scene_is_steady() {
+    Scene scene;
+    NodeLookupBuffer buffer;
+    (void)look(buffer, scene.root, {2}, 2);
+    (void)look(buffer, scene.root, {3}, 3);
+    const std::uint64_t walks = buffer.walks;
+    bool ok = expect(walks == 2, "one targeted walk, then one walk that builds the index");
+    ok = expect(look(buffer, scene.root, {4, 3}, 4) == scene.a1, "a new id set resolves") && ok;
+    ok = expect(look(buffer, scene.root, {1, 2, 99}, 2) == scene.a, "and another") && ok;
+    ok = expect(look(buffer, scene.root, {1, 2, 99}, 99) == nullptr, "an absent id stays null") &&
+         ok;
+    ok = expect(buffer.walks == walks && buffer.indexed >= 2,
+                "no further walk, the index answered") &&
+         ok;
+    return ok;
+}
+
+bool test_the_index_keeps_the_last_duplicate_in_pre_order() {
+    Scene scene;
+    Node& dup = scene.b->add_child(std::make_unique<Node>(4)); // the same id as a1, later in order
+    NodeLookupBuffer buffer;
+    (void)look(buffer, scene.root, {2}, 2);
+    (void)look(buffer, scene.root, {3}, 3); // builds the index
+    bool ok =
+        expect(look(buffer, scene.root, {4, 1}, 4) == &dup, "the index keeps the last duplicate");
+    return expect(buffer.indexed >= 1, "answered from the index") && ok;
+}
+
+bool test_the_index_is_dropped_when_the_scene_changes() {
+    Scene scene;
+    NodeLookupBuffer buffer;
+    (void)look(buffer, scene.root, {2}, 2);
+    (void)look(buffer, scene.root, {3}, 3); // builds the index
+    bool ok = expect(look(buffer, scene.root, {4, 1}, 4) == scene.a1, "indexed before");
+    scene.a1->set_id(40);
+    ok = expect(look(buffer, scene.root, {4, 1}, 4) == nullptr,
+                "a reassigned id is not served stale") &&
+         ok;
+    Node& added = scene.b->add_child(std::make_unique<Node>(7));
+    ok = expect(look(buffer, scene.root, {7, 1}, 7) == &added, "an added child is found") && ok;
+    ok = expect(look(buffer, scene.root, {40, 1}, 40) == scene.a1, "the new id resolves") && ok;
+    return ok;
+}
+
+bool test_an_index_never_serves_another_root() {
+    Scene one;
+    Scene two;
+    NodeLookupBuffer buffer;
+    (void)look(buffer, one.root, {2}, 2);
+    (void)look(buffer, one.root, {3}, 3); // indexes the first scene
+    return expect(look(buffer, two.root, {4, 1}, 4) == two.a1,
+                  "a second scene resolves its own node");
+}
+
+bool test_an_id_of_zero_walks_and_still_resolves() {
+    Scene scene;
+    Node& anonymous = scene.b->add_child(std::make_unique<Node>(0));
+    NodeLookupBuffer buffer;
+    (void)look(buffer, scene.root, {2}, 2);
+    (void)look(buffer, scene.root, {3}, 3); // builds an index with no id-0 nodes
+    return expect(look(buffer, scene.root, {0, 1}, 0) == &anonymous, "id 0 resolves by walking");
+}
+
 } // namespace
 
 int main() {
@@ -146,6 +211,11 @@ int main() {
     ok = test_an_id_reassigned_is_not_served_stale() && ok;
     ok = test_the_last_duplicate_in_pre_order_wins() && ok;
     ok = test_a_destroyed_scene_never_serves_its_nodes() && ok;
+    ok = test_changing_id_sets_stop_walking_once_the_scene_is_steady() && ok;
+    ok = test_the_index_keeps_the_last_duplicate_in_pre_order() && ok;
+    ok = test_the_index_is_dropped_when_the_scene_changes() && ok;
+    ok = test_an_index_never_serves_another_root() && ok;
+    ok = test_an_id_of_zero_walks_and_still_resolves() && ok;
     if (!ok) {
         std::cerr << "frame_node_lookup: failed\n";
         return 1;

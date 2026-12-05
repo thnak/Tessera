@@ -12,13 +12,22 @@
 //
 // 1. **A group is exactly one cache line.** `alignas(64)` alone is not enough: MSVC's C4324 warns
 //    whenever an alignment specifier forces padding, and this project builds with warnings as
-//    errors. `CacheLine<T>` is `alignas(64)` *and* padded to exactly 64 bytes, so the alignment is
-//    satisfied by the size rather than by a hole, and the warning never fires.
-// 2. **The line size is a fixed 64, not `std::hardware_destructive_interference_size`.** The
+//    errors. `CacheLine<T>` is aligned to *and* padded to exactly one sharing line, so the
+//    alignment is satisfied by the size rather than by a hole, and the warning never fires.
+// 2. **The sizes are fixed constants, not `std::hardware_destructive_interference_size`.** The
 //    standard's value is not usable in a `static_assert` on every supported toolchain (GCC warns
-//    that it is not an ABI constant), and 64 is the line size on every target this project builds
-//    for. Over-aligning on a machine with 128-byte lines costs a little padding and is never
-//    wrong; under-aligning would silently reintroduce the sharing.
+//    that it is not an ABI constant). Two constants stand in for it:
+//
+//    - `kCacheLine` (64) is the layout unit: what a hot struct is sized and aligned to so it never
+//      straddles a line (`Node`, `Vertex2D`, `InputEvent`).
+//    - `kSharingLine` is the separation unit: the distance between two things that different
+//      threads write. It is 64 everywhere but Apple Silicon, where the line the cores keep
+//      coherent is 128 bytes (`hw.cachelinesize`), so two 64-byte groups that sit side by side
+//      still share one line and still false-share. Padding to 64 there is *under*-aligning.
+//      Measured on the x86-64 box (Xeon E5-2680 v4): two writers 64 bytes apart cost the same as
+//      128 apart (605 ms for 2 x 10^8 increments each; 8 bytes apart costs 3,150 ms), so x86 does
+//      not pay the extra padding. `TESSERA_SHARING_LINE_BYTES` overrides the value, which is how
+//      the 128 layout is compiled and checked on a lane that is not Apple.
 //
 // Usage: declare one plain struct per writer, and wrap it.
 //
@@ -29,7 +38,7 @@
 //   detail::CacheLine<UiCounters> ui_;
 //
 // The wrapper derives from `T`, so `ui_.posted` reads and writes the counter directly, and
-// `sizeof(detail::CacheLine<UiCounters>) == 64` is a compile-time guarantee.
+// `sizeof(detail::CacheLine<UiCounters>) == detail::kSharingLine` is a compile-time guarantee.
 
 #pragma once
 
@@ -37,24 +46,35 @@
 
 namespace tessera::detail {
 
-// The cache-line size this project separates on. See rule 2 above.
+// The cache-line size hot structs are laid out on. See rule 2 above.
 inline constexpr std::size_t kCacheLine = 64;
 
-// `T` padded to exactly one cache line and aligned to it. `T` must fit in one line; a group that
+// The distance that keeps two threads' writes from sharing a line. See rule 2 above.
+#if defined(TESSERA_SHARING_LINE_BYTES)
+inline constexpr std::size_t kSharingLine = TESSERA_SHARING_LINE_BYTES;
+#elif defined(__APPLE__) && defined(__aarch64__)
+inline constexpr std::size_t kSharingLine = 128;
+#else
+inline constexpr std::size_t kSharingLine = 64;
+#endif
+static_assert(kSharingLine >= kCacheLine && kSharingLine % kCacheLine == 0,
+              "the sharing line is a whole number of layout lines");
+
+// `T` padded to exactly one sharing line and aligned to it. `T` must fit in one line; a group that
 // outgrows it is a compile error rather than a silent straddle.
-template<class T> struct alignas(kCacheLine) CacheLine : T {
-    static_assert(sizeof(T) <= kCacheLine, "a cache-line group must fit in one cache line");
-    static_assert(alignof(T) <= kCacheLine, "a cache-line group must not over-align");
+template<class T> struct alignas(kSharingLine) CacheLine : T {
+    static_assert(sizeof(T) <= kSharingLine, "a cache-line group must fit in one sharing line");
+    static_assert(alignof(T) <= kSharingLine, "a cache-line group must not over-align");
 
     // Never read or written: it exists so the size is exactly one line, which is what keeps the
     // alignment from forcing a hole (and MSVC's C4324 quiet).
-    std::byte padding_[kCacheLine - sizeof(T)]{};
+    std::byte padding_[kSharingLine - sizeof(T)]{};
 };
 
 // The size and alignment are the whole point of the type, so they are asserted where the type is
 // defined rather than at each use.
 template<class T> [[nodiscard]] constexpr bool cache_line_is_exact() {
-    return sizeof(CacheLine<T>) == kCacheLine && alignof(CacheLine<T>) == kCacheLine;
+    return sizeof(CacheLine<T>) == kSharingLine && alignof(CacheLine<T>) == kSharingLine;
 }
 
 } // namespace tessera::detail

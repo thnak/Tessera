@@ -112,6 +112,11 @@ struct AppHost::Impl {
     // Publishes the layout the pass just applied and runs the settle loop (ADR-041, issue #693).
     // Called right after `run_layout_pass` in every path that lays out.
     void settle_layout();
+    // Publishes the committed layout unless the read model already holds it: a publish copies every
+    // box of the scene, and a frame whose restyle the gate proved layout-neutral (a hover) ran no
+    // layout, so its boxes are the ones already published. The generation then stays put, which is
+    // what "equal generations mean equal layout" promises.
+    void publish_layout();
     // The frame's layout: restyle and layout when `geometry_work`, then the virtual-list sync
     // rounds that realize rows from the committed layout (issue #1218).
     void layout_frame(HostFrame& frame, bool geometry_work);
@@ -257,6 +262,12 @@ struct AppHost::Impl {
     ui::layout::LayoutInput layout_input;
     LayoutInputReuse input_reuse;
     ui::layout::LayoutApplyResult last_applied;
+    // The layout run count and device scale the read model was last published for.
+    std::size_t published_layout_runs = static_cast<std::size_t>(-1);
+    float published_dpi_scale = 0.0f;
+    // Whether the last restyle-and-layout pass kept every box (the gate hit on an incremental
+    // tree), which lets the dormancy pass visit only the restyled nodes.
+    bool last_pass_layout_stable = false;
     // What the last apply wrote into, so the next one can write only the boxes that changed: the
     // scene root, the scene structure epoch and the result lineage (`LayoutResult::token`).
     const ui::Node* applied_root = nullptr;
