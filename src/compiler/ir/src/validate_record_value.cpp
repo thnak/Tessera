@@ -55,9 +55,16 @@ bool value_matches(const ValidationContext& context, const Expr& value, std::str
         if (value.kind != ExprKind::Array) {
             return false;
         }
+        // A `list<T>` value is an array of element values: a nested record where `T` is a declared
+        // record (the `Image sources` list, #1299), otherwise a literal of the element type.
+        const bool record_element = is_record_name(context, *element);
         for (const ExprPtr& item : value.operands) {
-            // "an array of literals of the element type": a nested record element is not a literal,
-            // so a `list<SomeRecord>` member is declarable but has no value form in this slice.
+            if (record_element) {
+                if (!item || item->kind != ExprKind::Record || item->type != *element) {
+                    return false;
+                }
+                continue;
+            }
             if (!item || item->kind != ExprKind::Literal ||
                 !scalar_literal_matches(*item, *element)) {
                 return false;

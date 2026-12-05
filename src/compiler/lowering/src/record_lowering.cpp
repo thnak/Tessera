@@ -150,15 +150,20 @@ ir::ExprPtr lower_field_value(RecordLoweringState& state, const jsx::Expr& expr,
     if (expr.kind != jsx::ExprKind::Array) {
         return lower_literal_field(state, expr, member, owner);
     }
-    // Section 4.3 names the array form "of the member element type", so an array where the member
-    // is not a list is not one of the permitted forms at all.
-    if (!list_element_of(member.type).has_value()) {
+    // Section 4.3 names the array form "of the member element type". A `list<SomeRecord>` member
+    // takes an array of record literals (#1299's `Image sources`); every other list takes an array
+    // of literals of its element type.
+    const std::optional<std::string_view> element_type = list_element_of(member.type);
+    if (!element_type.has_value()) {
         fail_record(state, kUnsupported,
                     "field `" + member.name + "` of record `" + std::string(owner) + "` is `" +
                         member.type + "`, so an array is not one of its permitted forms",
                     expr.span);
         return nullptr;
     }
+    const std::optional<std::string_view> element_record = record_name_of(records, *element_type);
+    const ir::RecordType* record_element =
+        element_record ? find_record(records, *element_record) : nullptr;
     std::vector<ir::ExprPtr> elements;
     elements.reserve(expr.operands.size());
     for (const jsx::ExprPtr& element : expr.operands) {
@@ -169,10 +174,27 @@ ir::ExprPtr lower_field_value(RecordLoweringState& state, const jsx::Expr& expr,
                         expr.span);
             return nullptr;
         }
+        if (record_element != nullptr) {
+            // A `list<Record>` field: each element is an object literal of that record.
+            if (element->kind != jsx::ExprKind::Object) {
+                fail_record(state, kRecordValue,
+                            "field `" + member.name + "` of record `" + std::string(owner) +
+                                "` is `" + member.type + "`, so each element is an object literal",
+                            element->span);
+                return nullptr;
+            }
+            ir::ExprPtr lowered = lower_record_value(state, *element, *record_element, records);
+            if (!lowered) {
+                return nullptr;
+            }
+            elements.push_back(std::move(lowered));
+            continue;
+        }
         if (element->kind == jsx::ExprKind::Object) {
             fail_record(state, kUnsupported,
                         "field `" + member.name + "` of record `" + std::string(owner) +
-                            "` holds a list of records; only a list of literals is supported",
+                            "` holds a list of records but its element type `" +
+                            std::string(*element_type) + "` is not a declared record",
                         element->span);
             return nullptr;
         }
