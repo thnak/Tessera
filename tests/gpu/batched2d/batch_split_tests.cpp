@@ -196,9 +196,53 @@ int check_reset() {
 
 } // namespace
 
+// A batch records only the state that changed since the one before it: a texture switch re-binds
+// the texture and nothing else, a scissor change sets the scissor and nothing else.
+int check_state_skips() {
+    {
+        Frame frame;
+        Batched2DRenderer& r = frame.renderer();
+        const tessera::rendering::rhi::Rect uv{0, 0, 1, 1};
+        const auto white = rgba8(255, 255, 255);
+        r.push_rect({0, 0, 8, 8}, white);
+        r.push_texture({8, 0, 8, 8}, frame.other(), uv, white);
+        r.push_rect({16, 0, 8, 8}, white);
+        r.push_texture({24, 0, 8, 8}, frame.other(), uv, white);
+        r.push_rect({32, 0, 8, 8}, white);
+        frame.finish();
+        // Five batches, four after the first: the scissor and the clip state repeat, the texture
+        // does not.
+        if (!expect(r.batch_split_stats().state_skipped == 8,
+                    "a texture switch re-records only the texture")) {
+            return 1;
+        }
+    }
+    {
+        Frame frame;
+        Batched2DRenderer& r = frame.renderer();
+        const auto red = rgba8(255, 0, 0);
+        r.push_rect({0, 0, 8, 8}, red);
+        r.set_scissor({0, 0, 128, 128});
+        r.push_rect({16, 0, 8, 8}, red);
+        r.set_scissor({0, 0, 64, 64});
+        r.push_rect({32, 0, 8, 8}, red);
+        frame.finish();
+        if (!expect(r.draw_calls() == 3, "two scissor changes make three batches") ||
+            !expect(r.batch_split_stats().state_skipped == 4,
+                    "a scissor change re-records only the scissor")) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 int main() {
-    const int results[] = {check_single_texture(), check_texture_switches(),
-                           check_same_texture_run(), check_scissor_and_clip(), check_reset()};
+    const int results[] = {check_single_texture(),
+                           check_texture_switches(),
+                           check_same_texture_run(),
+                           check_scissor_and_clip(),
+                           check_reset(),
+                           check_state_skips()};
     for (const int result : results) {
         if (result != 0) {
             return result;

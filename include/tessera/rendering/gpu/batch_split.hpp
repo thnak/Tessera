@@ -32,6 +32,9 @@ struct BatchSplitStats {
     std::uint32_t scissor = 0;
     std::uint32_t clip = 0;
     std::uint32_t flush = 0;
+    // Scissor, push-constant and texture-bind commands a flush did not record because the batch
+    // before it had set the same state. Not a split reason, so `total()` does not count it.
+    std::uint32_t state_skipped = 0;
 
     [[nodiscard]] std::uint32_t total() const noexcept {
         return texture + pipeline + scissor + clip + flush;
