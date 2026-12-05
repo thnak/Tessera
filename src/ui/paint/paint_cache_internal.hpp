@@ -150,13 +150,17 @@ make_paint_cache_signature(const Node& node, const rhi::Mat3& painted_world,
             node, pass.image_media, *pass.media, rect.width, pass.image_scratch);
         if (candidates.has_value()) {
             const paint::ImageSourceCandidate* selected = select_image_source(
-                *candidates, pass.image_scratch.count, pass.image_scratch.layout_px,
+                *candidates, pass.image_scratch.count, pass.image_scratch.group_layout_px,
                 std::bit_cast<float>(pass.device_scale_bits));
             signature.image_selection = image_source_selection_hash(selected, /*responsive=*/true);
             // `sizes` changes the width a `w` candidate is measured against, and a change to it
             // can leave the selected candidate the same while the draw is still right; fold the
-            // resolved width so a record made under another `sizes` (or viewport) misses.
-            signature.image_layout_bits = float_bits(pass.image_scratch.layout_px);
+            // winning group's resolved width so a record made under another `sizes` (or viewport)
+            // misses. The winning group's width is what its candidates competed on, so folding it
+            // (not the whole array) keeps the key stable when an unrelated group's `sizes` changes.
+            const float layout_px =
+                selected != nullptr ? pass.image_scratch.group_layout_px[selected->group] : 0.0f;
+            signature.image_layout_bits = float_bits(layout_px);
             signature.media_fingerprint = image_media_fingerprint(*pass.media);
         }
     }
@@ -265,7 +269,8 @@ resolve_for_paint(const Node& node, const PassState& pass, float display_px) {
     ResolvedImageSources view;
     view.candidates = *resolved;
     view.count = pass.image_scratch.count;
-    view.layout_px = pass.image_scratch.layout_px;
+    view.group_layout_px = pass.image_scratch.group_layout_px;
+    view.group_count = pass.image_scratch.group_count;
     return view;
 }
 

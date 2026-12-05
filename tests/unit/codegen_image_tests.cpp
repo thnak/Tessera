@@ -170,11 +170,11 @@ void test_srcset_density() {
     const std::string source = concatenated(*result);
     check(contains(source, "paint_node_2_sources.candidates[0] = "
                            "tessera::ui::paint::ImageSourceCandidate{.src = \"assets/a.png\", "
-                           ".x = 1.0f, .w = 0, .media = \"\", .media_matches = true};"),
+                           ".x = 1.0f, .w = 0, .media = \"\", .media_matches = true, .group = 0};"),
           "the first candidate is 1x");
     check(contains(source, "paint_node_2_sources.candidates[1] = "
                            "tessera::ui::paint::ImageSourceCandidate{.src = \"assets/b.png\", "
-                           ".x = 2.0f, .w = 0, .media = \"\", .media_matches = true};"),
+                           ".x = 2.0f, .w = 0, .media = \"\", .media_matches = true, .group = 0};"),
           "the second candidate is 2x");
     check(contains(source, "paint_node_2.image.sources = paint_node_2_sources;"),
           "the sources payload is attached");
@@ -187,7 +187,7 @@ void test_srcset_width() {
     if (result) {
         check(contains(concatenated(*result),
                        "ImageSourceCandidate{.src = \"assets/b.png\", .x = 0.0f, .w = 800, "
-                       ".media = \"\", .media_matches = true};"),
+                       ".media = \"\", .media_matches = true, .group = 0};"),
               "a w candidate carries its width");
     }
 }
@@ -199,7 +199,7 @@ void test_srcset_no_descriptor_is_1x() {
     if (result) {
         check(contains(concatenated(*result),
                        "ImageSourceCandidate{.src = \"assets/a.png\", .x = 0.0f, .w = 0, "
-                       ".media = \"\", .media_matches = true};"),
+                       ".media = \"\", .media_matches = true, .group = 0};"),
               "an entry with no descriptor keeps the 1x default");
     }
 }
@@ -213,7 +213,7 @@ void test_sizes_emitted_with_w_candidates() {
     check(result.has_value(), "a sized w srcSet generates: " + first_error(result));
     if (result) {
         check(contains(concatenated(*result),
-                       "paint_node_2_sources.sizes = \"(min-width: 800px) 50vw, 100vw\";"),
+                       "paint_node_2_sources.group_sizes[0] = \"(min-width: 800px) 50vw, 100vw\";"),
               "the sizes text is emitted on the sources list");
     }
 }

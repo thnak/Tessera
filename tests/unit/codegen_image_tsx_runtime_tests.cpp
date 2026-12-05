@@ -98,7 +98,8 @@ void test_generated_img_selects_by_sizes() {
     }
     const paint::ResponseSources& sources = *payload.image.sources;
     check(sources.count == 2, "both srcSet candidates are emitted");
-    check(sources.sizes == "(min-width: 800px) 50vw, 100vw", "the sizes text reaches the payload");
+    check(sources.group_sizes[0] == "(min-width: 800px) 50vw, 100vw",
+          "the sizes text reaches the payload");
 
     // A 400 px box. At a 1200 px viewport the first sizes entry matches: 50vw = 600 px, so the
     // 400w file is density 400/600 = 0.67 and the 800w file is 1.33 -- at DPR 2 the 800w file wins.

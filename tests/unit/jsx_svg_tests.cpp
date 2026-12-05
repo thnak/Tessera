@@ -6,10 +6,14 @@
 // form it stands for", and each rejection carries its stable code.
 
 #include "jsx_test_util.hpp"
+#include "lowering_module_test_util.hpp"
+#include "tessera/compiler/ir/ir_json.hpp"
+#include "tessera/compiler/ir/node_kind_traits.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace {
 
@@ -175,6 +179,95 @@ void test_rejections() {
             "a spread is rejected");
 }
 
+// The lowering half of `<picture>` (html-aliases.md section 5.1): today the rewrite keeps the
+// `<img>`, so a picture with sources lowers to the same single-source `Image` as the bare `<img>`.
+// This pins that contract while #1299's `<picture>`/`<source>` lowering (priority groups) is under
+// way; when it lands, this test flips to expecting a grouped `sources` payload.
+std::string ir_text_no_source(const tessera::compiler::ir::Node& node);
+
+// Lowers a module through the whole front end (parse, shim pass -- where the picture rewrite runs,
+// analysis, lowering) and returns the root node's IR text with the `source` span removed, so two
+// forms that produce the same tree compare equal regardless of where they were written.
+std::string lower_root_text(const std::string& source) {
+    auto parsed = parse_module(source);
+    if (!parsed.ok()) {
+        return "<parse-error>";
+    }
+    const SourceMap map(source);
+    DiagnosticSink sink(map, Limits{});
+    expand_shims(*parsed.root, sink);
+    const tessera::compiler::rules::AnalyzedModule analyzed =
+        tessera::compiler::rules::analyze_module(*parsed.root, map);
+    if (analyzed.has_errors()) {
+        return "<analysis-error>";
+    }
+    const tessera::compiler::lowering::ModuleSource module_source{"ui/Pic.tsx", parsed.root.get(),
+                                                                  &analyzed, &map};
+    const auto lowered = tessera::compiler::lowering::lower_module(module_source, "demo");
+    if (!lowered) {
+        return "<lower-error:" + std::string(lowered.error().front().code) + ">";
+    }
+    std::string text;
+    for (const tessera::compiler::ir::Component& component : lowered->components) {
+        text += "comp " + component.name + "\n" + ir_text_no_source(component.root);
+    }
+    return text;
+}
+
+// One node's IR text (children and props) without any `source` span, recursively.
+std::string ir_text_no_source(const tessera::compiler::ir::Node& node) {
+    std::string out = "kind=" + std::string(tessera::compiler::ir::node_kind_name(node.kind));
+    for (const auto& [name, expr] : node.props) {
+        // A literal prop's value is the assertion's subject (`src`, `alt`); a dynamic one only
+        // needs to differ, so its reference id or a marker is enough.
+        std::string value = "null";
+        if (expr) {
+            if (expr->kind == tessera::compiler::ir::ExprKind::Literal) {
+                if (const auto* text = std::get_if<std::string>(&expr->literal)) {
+                    value = "\"" + *text + "\"";
+                } else if (const auto* number = std::get_if<std::int64_t>(&expr->literal)) {
+                    value = std::to_string(*number);
+                } else if (const auto* real = std::get_if<double>(&expr->literal)) {
+                    value = std::to_string(*real);
+                } else if (const auto* flag = std::get_if<bool>(&expr->literal)) {
+                    value = *flag ? "true" : "false";
+                }
+            } else {
+                value = "expr:" + expr->id;
+            }
+        }
+        out += " " + name + "=" + value;
+    }
+    for (const auto& child : node.children) {
+        out += "\n  " + ir_text_no_source(child);
+    }
+    if (node.fallback) {
+        out += "\n fallback " + ir_text_no_source(*node.fallback);
+    }
+    return out;
+}
+
+void test_picture_lowers_to_its_img() {
+    const std::string imports = "import { View, Image } from \"tessera\";\n";
+    const std::string picture =
+        imports + "export function Pic() {\n"
+                  "  return <View><picture>"
+                  "<source media=\"(min-width: 800px)\" srcSet=\"wide.png 1x, wide@2x.png 2x\" />"
+                  "<img src=\"narrow.png\" alt=\"x\" /></picture></View>;\n"
+                  "}\n";
+    const std::string bare = imports +
+                             "export function Pic() {\n"
+                             "  return <View><img src=\"narrow.png\" alt=\"x\" /></View>;\n"
+                             "}\n";
+    const std::string pictured = lower_root_text(picture);
+    const std::string plain = lower_root_text(bare);
+    check(pictured == plain,
+          "a <picture> with sources lowers exactly as its <img> fallback (sources dropped today)");
+    if (pictured != plain) {
+        std::cerr << "PICTURED:\n" << pictured << "\nPLAIN:\n" << plain << "\n";
+    }
+}
+
 void test_picture() {
     const Rewritten out = rewrite("<picture><source srcSet=\"a.webp\" type=\"image/webp\" /><img "
                                   "src=\"a.png\" alt=\"x\" /></picture>");
@@ -195,6 +288,7 @@ int main() {
     test_groups();
     test_multi_paint();
     test_rejections();
+    test_picture_lowers_to_its_img();
     test_picture();
     return finish("jsx svg tests");
 }

@@ -108,6 +108,16 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   (`vw` against the snapshot, `px` literal), else the content box, so the same 400 px file is 2x in
   a 200 px box and 1x in a 400 px one; the paint cache folds that width too, so a `sizes` or
   viewport change re-selects instead of replaying.
+- **Priority groups (`<picture>`):** candidates carry a `group` index, and the selector picks the
+  density winner of the **first group that has a match** rather than racing every candidate. This
+  is HTML's rule: the first `<source>` whose `media` matches wins outright, and the `<img>` fallback
+  is the last group. A flat race would take the fallback's `2x` over a matching source's `1x`. Each
+  group resolves its own `sizes` (`ResponseSources::group_sizes`), because a `<source sizes>` need
+  not equal the `<img sizes>`. A plain `srcSet` or a single `src` is one group (every candidate
+  `group == 0`), so its selection is unchanged. The fallback chain (decision 5) still walks the
+  flat list in order, so a failed source falls through to the next matching candidate and, when the
+  group is exhausted, to the `<img>` fallback — the deliberate divergence from a browser, which
+  never retries a `<picture>`.
 
 ## 3. GPU uploads
 

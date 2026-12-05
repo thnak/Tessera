@@ -89,7 +89,9 @@ add_test(NAME jsx_type_forms COMMAND jsx_type_forms_tests)
 add_executable(jsx_svg_tests
     jsx_svg_tests.cpp)
 
-target_link_libraries(jsx_svg_tests PRIVATE tessera_jsx_frontend)
+# Also lowering: the `<picture>` shape is pinned end-to-end (rewrite -> lowering), so a change to
+# what a picture lowers to is caught here, not only at the rewrite.
+target_link_libraries(jsx_svg_tests PRIVATE tessera_jsx_frontend tessera_lowering)
 
 add_test(NAME jsx_svg COMMAND jsx_svg_tests)
 

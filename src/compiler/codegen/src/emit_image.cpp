@@ -292,16 +292,18 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
             slot += "tessera::ui::paint::ImageSourceCandidate{.src = " + escape_string(entry.asset);
             slot += entry.uses_density ? ", .x = " + float_text(entry.x) : ", .x = 0.0f";
             slot += entry.w != 0 ? ", .w = " + std::to_string(entry.w) : ", .w = 0";
-            slot += ", .media = \"\", .media_matches = true};";
+            slot += ", .media = \"\", .media_matches = true, .group = 0};";
             writer.line(slot);
         }
         writer.line("    " + paint + "_sources.count = " + std::to_string(candidates.size()) + ";");
         // `sizes` gives the layout width a `w` descriptor is measured against (#1299); it has no
         // meaning for an `x` list, so it is emitted only with `w` candidates and rejected on an `x`
         // list above. The authored text is copied verbatim: the runtime resolves `vw`/`px` and the
-        // media conditions against the same snapshot a `<source media>` uses.
+        // media conditions against the same snapshot a `<source media>` uses. A plain `srcSet` is
+        // one priority group (`group = 0` above), so its `sizes` is `group_sizes[0]`.
         if (uses_width && sizes_text) {
-            writer.line("    " + paint + "_sources.sizes = " + escape_string(*sizes_text) + ";");
+            writer.line("    " + paint + "_sources.group_sizes[0] = " + escape_string(*sizes_text) +
+                        ";");
         }
         writer.line("    " + paint + ".image.sources = " + paint + "_sources;");
         writer.line("}");

@@ -36,13 +36,15 @@ using tessera::ui::style::ComputedStyle;
 // `media_matches`, and no codegen test could see it because it only string-matches. Every member
 // is named, as the emitter must too (GCC's `-Wmissing-field-initializers`, on under `-Werror`).
 constexpr tessera::ui::paint::ImageSourceCandidate kEmittedDensity{
-    .src = "a.png", .x = 2.0f, .w = 0, .media = "", .media_matches = true};
+    .src = "a.png", .x = 2.0f, .w = 0, .media = "", .media_matches = true, .group = 0};
 constexpr tessera::ui::paint::ImageSourceCandidate kEmittedWidth{
-    .src = "a.png", .x = 0.0f, .w = 800, .media = "", .media_matches = true};
+    .src = "a.png", .x = 0.0f, .w = 800, .media = "", .media_matches = true, .group = 0};
 constexpr tessera::ui::paint::ImageSourceCandidate kEmittedPlain{
-    .src = "a.png", .x = 0.0f, .w = 0, .media = "", .media_matches = true};
+    .src = "a.png", .x = 0.0f, .w = 0, .media = "", .media_matches = true, .group = 0};
 static_assert(kEmittedDensity.x == 2.0f && kEmittedDensity.w == 0);
 static_assert(kEmittedWidth.w == 800 && kEmittedWidth.x == 0.0f);
+// A plain `srcSet` is one priority group; grouping must not perturb the single-list path.
+static_assert(kEmittedPlain.group == 0);
 // An authored `srcSet` entry has no `media`, so it must be live under any snapshot.
 static_assert(tessera::ui::paint::image_source_matches(kEmittedPlain),
               "an emitted srcSet candidate must match: it carries no media query");
@@ -244,7 +246,7 @@ bool sizes_sets_the_w_measure() {
     sources.candidates[1] =
         tessera::ui::paint::ImageSourceCandidate{"b-800.png", 0.0f, 800, "", true};
     sources.count = 2;
-    sources.sizes = "400px";
+    sources.group_sizes[0] = "400px";
     data.image.sources = sources;
     node.set_paint_data(std::move(data));
 
@@ -259,7 +261,7 @@ bool sizes_sets_the_w_measure() {
 
     // The same node with no `sizes`: the 200 px box is the measure, so 400w is density 2.
     PaintData unsized_data = *node.paint_data();
-    unsized_data.image.sources->sizes = "";
+    unsized_data.image.sources->group_sizes[0] = "";
     node.set_paint_data(std::move(unsized_data));
     RecordingSink unsized;
     paint_scene(node, styles, unsized, context);
@@ -291,7 +293,7 @@ bool sizes_change_invalidates_the_record() {
     sources.candidates[1] =
         tessera::ui::paint::ImageSourceCandidate{"b-800.png", 0.0f, 800, "", true};
     sources.count = 2;
-    sources.sizes = "200px";
+    sources.group_sizes[0] = "200px";
     data.image.sources = sources;
     node.set_paint_data(std::move(data));
     node.clear_dirty(tessera::ui::Dirty::All);
@@ -312,7 +314,7 @@ bool sizes_change_invalidates_the_record() {
 
     // Change only `sizes`; the box, DPR and viewport are unchanged.
     PaintData changed_data = *node.paint_data();
-    changed_data.image.sources->sizes = "400px";
+    changed_data.image.sources->group_sizes[0] = "400px";
     node.set_paint_data(std::move(changed_data));
     node.clear_dirty(tessera::ui::Dirty::All);
     RecordingSink after;
@@ -333,6 +335,78 @@ bool sizes_change_invalidates_the_record() {
     return ok;
 }
 
+bool picture_groups_select_first_match() {
+    // A `<picture>`: a matching `<source>` (group 0) with a 3x file, and the `<img>` fallback
+    // (group 1) with a 1x file. The matching source wins at any DPR -- a flat density race would
+    // have taken the fallback at DPR 1. This pins that the paint path builds the per-group widths
+    // and passes them to the grouped selector.
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 200.0f, 200.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"wide-3x.png", 3.0f, 0, "", true, 0};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"fallback-1x.png", 1.0f, 0, "", true, 1};
+    sources.count = 2;
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+
+    StubStyles styles;
+    styles.set(1, ComputedStyle{});
+    tessera::ui::paint::PaintContext context;
+    context.device_scale = 1.0f;
+    context.media.viewport_width = 1200.0;
+    RecordingSink sink;
+    paint_scene(node, styles, sink, context);
+    bool ok = expect(sink.draws.size() == 1, "the picture emits one image draw");
+    if (sink.draws.size() == 1) {
+        ok = expect(sink.draws.front().asset == "wide-3x.png",
+                    "the matching source group wins over the denser-matching fallback") &&
+             ok;
+        ok = expect(sink.draws.front().sources.size() == 2,
+                    "the draw still carries the whole fallback chain") &&
+             ok;
+    }
+    return ok;
+}
+
+bool picture_group_sizes_are_per_group() {
+    // Group 0 declares `sizes="200px"` and holds 400w (density 2); group 1 declares
+    // `sizes="400px"` and holds 400w (density 1). At DPR 2, group 0's 400w covers (2 >= 2) and the
+    // group matches, so it wins -- proving the width came from the group's own `sizes`, not the
+    // list's would-be single one.
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 400.0f, 200.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"src-400.png", 0.0f, 400, "", true, 0};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"img-400.png", 0.0f, 400, "", true, 1};
+    sources.count = 2;
+    sources.group_sizes[0] = "200px";
+    sources.group_sizes[1] = "400px";
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+
+    StubStyles styles;
+    styles.set(1, ComputedStyle{});
+    tessera::ui::paint::PaintContext context;
+    context.device_scale = 2.0f;
+    context.media.viewport_width = 1200.0;
+    RecordingSink sink;
+    paint_scene(node, styles, sink, context);
+    bool ok = expect(sink.draws.size() == 1, "the sized picture emits one image draw");
+    if (sink.draws.size() == 1) {
+        ok = expect(sink.draws.front().asset == "src-400.png",
+                    "group 0's sizes=200px makes its 400w cover DPR 2, so it wins") &&
+             ok;
+    }
+    return ok;
+}
 } // namespace
 
 int main() {
@@ -354,6 +428,14 @@ int main() {
     }
     if (!sizes_change_invalidates_the_record()) {
         std::cerr << "paint_image_sources: FAILED (sizes cache)\n";
+        return 1;
+    }
+    if (!picture_groups_select_first_match()) {
+        std::cerr << "paint_image_sources: FAILED (picture groups)\n";
+        return 1;
+    }
+    if (!picture_group_sizes_are_per_group()) {
+        std::cerr << "paint_image_sources: FAILED (picture sizes)\n";
         return 1;
     }
     std::cout << "paint_image_sources: ok\n";
