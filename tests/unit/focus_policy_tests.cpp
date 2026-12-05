@@ -295,7 +295,8 @@ int main() {
     Node& other_focus = add(other_root, std::move(other_focus_ptr));
     const auto second_root_tab = router.dispatch(other_root, tab);
     if (!expect(second_root_tab.focus_moved, "tab on the second root moves focus") ||
-        !expect(other_focus.pseudo_state() == (PseudoState::Focus | PseudoState::FocusVisible),
+        !expect((other_focus.pseudo_state() & (PseudoState::Focus | PseudoState::FocusVisible)) ==
+                    (PseudoState::Focus | PseudoState::FocusVisible),
                 "second root focus gets :focus-visible")) {
         return 19;
     }

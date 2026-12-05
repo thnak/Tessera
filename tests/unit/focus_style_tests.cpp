@@ -92,7 +92,7 @@ int main() {
     }
 
     if (!expect(manager.request_focus(&first), "focus first") ||
-        !expect(first.pseudo_state() == PseudoState::Focus, "focus sets pseudo-state") ||
+        !expect(has_state(first.pseudo_state(), PseudoState::Focus), "focus sets pseudo-state") ||
         !expect(has_state(tree.view(first)->state, PseudoState::Focus), "view exposes :focus") ||
         !expect(has_flag(first.dirty(), Dirty::Style), "focus marks Style dirty") ||
         !expect(value_of(tree.compute(sheet, first), "color") == "red",

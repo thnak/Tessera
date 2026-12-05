@@ -57,8 +57,8 @@ program, not about the data. The runtime answers it again for every instance, ev
 
 ### Where the pseudo-states and the environment come in
 
-The interaction states are a small closed set: `PseudoState` has seven bits (hover, active, focus,
-focus-visible, disabled, checked, required). The environment changes rarely (a theme switch, a
+The interaction states are a small closed set: `PseudoState` has eight bits (hover, active, focus,
+focus-visible, disabled, checked, required, focus-within). The environment changes rarely (a theme switch, a
 breakpoint, a resize across a container threshold). Neither is per-frame input.
 
 ## Decision
