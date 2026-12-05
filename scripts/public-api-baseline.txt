@@ -3785,14 +3785,23 @@ constant include/tessera/ui/style/gradient.hpp tessera::ui::style::kMaxGradientS
 constant include/tessera/ui/style/gradient.hpp tessera::ui::style::kMaxRepeatingStops
 
 header include/tessera/ui/style/grid_values.hpp
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridArea
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAreas
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAutoFlow
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridLine
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTemplate
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrack
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrackSize
 enum include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridLengthUnit
 enum include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrackKind
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::grid_value_message
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_grid_value_property
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_alignment
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_auto_flow
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_value
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_areas
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_auto_flow
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_auto_tracks
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_length
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_line
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_template

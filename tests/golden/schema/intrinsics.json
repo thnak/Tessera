@@ -4533,8 +4533,23 @@
       "note": "`<start> / <end>` line value"
     },
     {
+      "kind": "list",
+      "name": "grid-auto-columns",
+      "note": "track sizes; a bare number is not a track"
+    },
+    {
       "kind": "keyword",
       "name": "grid-auto-flow"
+    },
+    {
+      "kind": "list",
+      "name": "grid-auto-rows",
+      "note": "track sizes; a bare number is not a track"
+    },
+    {
+      "kind": "keyword",
+      "name": "grid-template-areas",
+      "note": "one quoted string per row"
     },
     {
       "kind": "keyword",

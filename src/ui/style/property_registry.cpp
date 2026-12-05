@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "grid_areas.hpp"
 #include "property_background.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
@@ -168,6 +169,8 @@ PropertyRegistry::PropertyRegistry() {
                                          "mask-mode", "mask-origin", "mask-clip", "mask-composite"},
                                         ShorthandKind::Pair};
     shorthands_["gap"] = ShorthandInfo{{"row-gap", "column-gap"}, ShorthandKind::Pair};
+    // Expanded by `expand_grid_area_shorthand` (the value is `/`-separated, not a pair).
+    shorthands_["grid-area"] = ShorthandInfo{{"grid-row", "grid-column"}, ShorthandKind::Pair};
     shorthands_["overflow"] = ShorthandInfo{{"overflow-x", "overflow-y"}, ShorthandKind::Pair};
     shorthands_["place-items"] =
         ShorthandInfo{{"align-items", "justify-items"}, ShorthandKind::Pair};
@@ -291,6 +294,9 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     }
     if (property == "list-style") {
         return expand_list_style_shorthand(declaration);
+    }
+    if (property == "grid-area") {
+        return expand_grid_area_shorthand(declaration);
     }
     if (property == "mask") {
         return expand_mask_shorthand(declaration);

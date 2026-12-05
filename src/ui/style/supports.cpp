@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "grid_areas.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_text_decoration.hpp"
@@ -158,17 +159,12 @@ bool value_supported(std::string_view property, std::string_view value) {
     // CSS Grid (issue #249, docs/specs/grid-v1.md): `@supports` is exactly as strict as the
     // declaration validator, so a stylesheet can gate its grid fallback on the same grammar the
     // engine accepts.
-    if (property == "grid-template-columns" || property == "grid-template-rows") {
-        return parse_grid_template(normalized).valid;
+    if (is_grid_value_property(property)) {
+        return is_supported_grid_value(property, normalized);
     }
-    if (property == "grid-column" || property == "grid-row") {
-        return parse_grid_line(normalized).valid;
-    }
-    if (property == "grid-auto-flow") {
-        return is_supported_grid_auto_flow(normalized);
-    }
-    if (property == "justify-items" || property == "justify-self") {
-        return is_supported_grid_alignment(normalized);
+    if (property == "grid-area") {
+        return !expand_grid_area_shorthand(Declaration{"grid-area", normalized, false, 0})
+                    .declarations.empty();
     }
     if (property == "writing-mode") {
         return keyword_in(normalized, {"horizontal-tb", "vertical-rl", "vertical-lr"});

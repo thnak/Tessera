@@ -74,7 +74,11 @@ longhand grid-template-columns grid
 longhand grid-template-rows grid
 longhand grid-column grid
 longhand grid-row grid
+longhand grid-auto-columns grid
 longhand grid-auto-flow grid
+longhand grid-auto-rows grid
+longhand grid-template-areas grid
+shorthand grid-area grid
 longhand justify-self grid
 longhand align-self grid
 shorthand place-self grid

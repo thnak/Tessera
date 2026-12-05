@@ -176,7 +176,10 @@ constexpr StyleProperty kStyleProperties[] = {
     {"grid-template-rows", StyleKind::List, "track list; a bare number is not a track"},
     {"grid-column", StyleKind::Keyword, "`<start> / <end>` line value"},
     {"grid-row", StyleKind::Keyword, "`<start> / <end>` line value"},
+    {"grid-auto-columns", StyleKind::List, "track sizes; a bare number is not a track"},
     {"grid-auto-flow", StyleKind::Keyword, ""},
+    {"grid-auto-rows", StyleKind::List, "track sizes; a bare number is not a track"},
+    {"grid-template-areas", StyleKind::Keyword, "one quoted string per row"},
     {"justify-self", StyleKind::Keyword, ""},
 
     // Scroll: the four runtime/style inputs of the scroll controller.
@@ -244,7 +247,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 160, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 163, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

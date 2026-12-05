@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 //
-// Item placement for the CSS Grid subset (docs/specs/grid-v1.md section 3). Sparse packing only:
-// `grid-auto-flow` picks the cursor direction and `dense` is not supported.
+// Item placement for the CSS Grid subset (docs/specs/grid-v1.md section 3). `grid-auto-flow` picks
+// the cursor direction; `dense` restarts the cursor at the first cell for every auto-placed item so
+// it backfills holes, and sparse packing never moves the cursor backwards.
 
 #include "grid_engine.hpp"
 
@@ -22,11 +23,13 @@ public:
         if (row < 1 || column < 1 || row_span < 1 || column_span < 1) {
             return false;
         }
-        if (row + row_span - 1 > rows_ || column + column_span - 1 > columns_) {
-            return true;
-        }
-        for (int r = row; r < row + row_span; ++r) {
-            for (int c = column; c < column + column_span; ++c) {
+        // Cells past the marked extent are free, but a span that starts inside it can still overlap
+        // a marked cell, so only the part beyond the extent is skipped. (Dense packing revisits
+        // earlier cells, which makes this matter.)
+        const int last_row = std::min(row + row_span - 1, rows_);
+        const int last_column = std::min(column + column_span - 1, columns_);
+        for (int r = row; r <= last_row; ++r) {
+            for (int c = column; c <= last_column; ++c) {
                 if (cells_[static_cast<std::size_t>(r - 1) * static_cast<std::size_t>(columns_) +
                            static_cast<std::size_t>(c - 1)] != 0) {
                     return false;
@@ -73,11 +76,9 @@ private:
     int columns_ = 0;
 };
 
-// Resolves a 1-based grid line to the 1-based track the line starts. A negative line counts back
-// from the last line of the explicit grid (`-1` is the line after the last explicit track); 0 is
-// `auto`. A negative line that resolves before the first track is clamped to it, so a hostile value
-// cannot ask for a track index that does not exist.
-int resolve_line(int line, int explicit_count) {
+} // namespace
+
+int resolve_grid_line(int line, int explicit_count) {
     if (line > 0) {
         return line;
     }
@@ -87,18 +88,17 @@ int resolve_line(int line, int explicit_count) {
     return 0;
 }
 
-} // namespace
-
 void GridEngine::place_items() {
-    const int explicit_columns = static_cast<int>(columns_.explicit_tracks.size());
-    const int explicit_rows = static_cast<int>(rows_.explicit_tracks.size());
+    resolve_named_lines();
+    const int explicit_columns = columns_.explicit_count;
+    const int explicit_rows = rows_.explicit_count;
 
     for (Item& item : items_) {
         item.column_span = std::max(1, item.column.span);
         item.row_span = std::max(1, item.row.span);
 
-        const int column_start = resolve_line(item.column.start, explicit_columns);
-        const int column_end = resolve_line(item.column.end, explicit_columns);
+        const int column_start = resolve_grid_line(item.column.start, explicit_columns);
+        const int column_end = resolve_grid_line(item.column.end, explicit_columns);
         if (column_start > 0) {
             item.column_start = column_start;
             item.column_auto = false;
@@ -110,8 +110,8 @@ void GridEngine::place_items() {
             item.column_auto = false;
         }
 
-        const int row_start = resolve_line(item.row.start, explicit_rows);
-        const int row_end = resolve_line(item.row.end, explicit_rows);
+        const int row_start = resolve_grid_line(item.row.start, explicit_rows);
+        const int row_end = resolve_grid_line(item.row.end, explicit_rows);
         if (row_start > 0) {
             item.row_start = row_start;
             item.row_auto = false;
@@ -176,12 +176,18 @@ void GridEngine::place_items() {
         }
     }
 
-    // 5. Auto-placement cursor. Sparse packing: the cursor never moves backwards.
+    // 5. Auto-placement cursor. Sparse packing: the cursor never moves backwards. Dense packing
+    // (CSS Grid 1, 8.5 step 4) restarts it at the first cell before every item, so an item takes
+    // the first hole it fits in, which can move it ahead of items before it in document order.
     int cursor_row = 1;
     int cursor_column = 1;
     for (Item& item : items_) {
         if (item.column_auto == false && item.row_auto == false) {
             continue; // already placed (both axes definite, or pre-placed above)
+        }
+        if (dense_) {
+            cursor_row = 1;
+            cursor_column = 1;
         }
         if (column_flow_ && !item.row_auto) {
             // Definite row, auto column (CSS Grid 1, 8.5 step 4): the cursor takes the item's row;
