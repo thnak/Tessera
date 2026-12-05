@@ -75,7 +75,9 @@ bool colours_are_float_entries() {
         !expect(mixed && mixed->tag == ValueTag::Color, "a colour function is a float entry")) {
         return false;
     }
-    const ColorRgba& stored = tables.colors.at(mixed->payload);
+    // Copy the stored colour: the round-trip parse below appends to `tables.colors` and can
+    // reallocate it, which would leave a reference dangling (ASan heap-use-after-free).
+    const ColorRgba stored = tables.colors.at(mixed->payload);
     const auto again = parse_typed_value(PropertyId::Color, value_to_text(*mixed, tables), tables);
     // The table keeps the exact floats; the text form is the 8-bit CSS spelling the designer reads,
     // so a round trip through text is exact to one 8-bit step, not to the bit.
