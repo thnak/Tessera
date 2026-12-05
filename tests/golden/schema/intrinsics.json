@@ -4385,7 +4385,7 @@
       "note": "wrap, nowrap, balance, pretty or stable"
     },
     {
-      "kind": "number",
+      "kind": "keyword",
       "name": "line-clamp",
       "note": "none or a positive integer"
     },

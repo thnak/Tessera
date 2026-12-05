@@ -131,7 +131,7 @@ constexpr StyleProperty kStyleProperties[] = {
     {"text-overflow", StyleKind::Keyword, ""},
     {"text-indent", StyleKind::Length, "one length; a percentage is not supported"},
     {"text-wrap", StyleKind::Keyword, "wrap, nowrap, balance, pretty or stable"},
-    {"line-clamp", StyleKind::Number, "none or a positive integer"},
+    {"line-clamp", StyleKind::Keyword, "none or a positive integer"},
     {"overflow-wrap", StyleKind::Keyword, "initial is break-word, not CSS normal"},
     {"word-break", StyleKind::Keyword, ""},
     {"hyphens", StyleKind::Keyword, "parsed only"},
