@@ -7,6 +7,7 @@
 #include "tessera/ui/style/keyframes.hpp"
 #include "tessera/ui/style/media_query.hpp"
 #include "tessera/ui/style/parser.hpp"
+#include "tessera/ui/style/property_registration.hpp"
 #include "tessera/ui/style/property_registry.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/style_environment.hpp"
@@ -82,6 +83,9 @@ struct PreparedStyleSheet {
     // Layer names by first use; an empty name is an anonymous layer.
     std::vector<std::string> layers;
     std::vector<PreparedItem> items;
+    // Valid `@property` registrations in source order (issue #1307). Parse-level only: they are not
+    // in the blob and no computed value consults them yet (stylesheet-v1 section 10).
+    std::vector<PropertyRegistration> property_registrations;
     // Media-independent diagnostics (unsupported properties, invalid at-rules).
     std::vector<StyleDiagnostic> diagnostics;
 

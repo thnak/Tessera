@@ -197,8 +197,8 @@ property that is *documented* as applied and is not, which is what the cross-che
 
 | Property | Status | Consumer / evidence |
 |---|---|---|
-| `container-type` | applied | `scene_style.cpp` `AncestorContainers::push` decides which ancestors are query containers; `property_effects` |
-| `container-name` | applied | `scene_style.cpp` matches a named `@container` prelude; `property_effects` |
+| `container-type` | applied | `scene_style.cpp` `AncestorContainers::push` decides which ancestors are query containers; the `container` shorthand (`<name> [/ <type>]`, `property_container.cpp`) expands to this and `container-name`, an omitted type resetting to `normal`; `property_effects`, `container_shorthand` |
+| `container-name` | applied | `scene_style.cpp` matches a named `@container` prelude; also written by the `container` shorthand; `property_effects`, `container_shorthand` |
 | `content-visibility` | applied | `dormancy.cpp` parks the children of a `hidden` node, and of an `auto` node outside its scrollport (ADR-087) |
 | `contain-intrinsic-size` | applied | `dormancy.cpp` `shape_style` gives a parked node that was never measured its last length as a border-box `height` |
 | `writing-mode` | parsed only | V1 is horizontal-only: Yoga has no writing-mode input, the text seam lays out left-to-right lines, and [`text.md`](../design/text.md) section 12 records vertical layout as out of scope. The property is inherited and `@supports`-visible so a stylesheet written for both modes parses. Becomes **applied** when vertical writing mode lands. |

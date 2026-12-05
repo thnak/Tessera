@@ -36,6 +36,8 @@ add_library(tessera_style STATIC
     list_style.cpp
     property_list_style.cpp
     property_text_decoration.cpp
+    property_container.cpp
+    property_registration.cpp
     font_variant.cpp
     font_variant_alternates.cpp
     property_font_variant.cpp

@@ -2,6 +2,7 @@
 
 #include "grid_areas.hpp"
 #include "property_background.hpp"
+#include "property_container.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
@@ -303,6 +304,9 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     }
     if (property == "font-variant") {
         return expand_font_variant_shorthand(declaration);
+    }
+    if (property == "container") {
+        return expand_container_shorthand(declaration);
     }
     if (property == "background" || property == "text-decoration") {
         return property == "background" ? expand_background_shorthand(declaration)

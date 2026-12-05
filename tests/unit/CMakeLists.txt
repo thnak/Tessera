@@ -4153,6 +4153,11 @@ add_test(NAME paint_border_snap COMMAND paint_border_snap_tests)
 
 # CSS `text-decoration` and `vertical-align` (docs/design/text-decoration.md): value grammar,
 # registry/shorthand/@supports, the computed-value mapping, and the painted rules and baseline shift.
+add_executable(container_shorthand_tests
+    container_shorthand_tests.cpp)
+target_link_libraries(container_shorthand_tests PRIVATE tessera_style)
+add_test(NAME container_shorthand COMMAND container_shorthand_tests)
+
 add_executable(text_decoration_tests
     text_decoration_tests.cpp)
 target_link_libraries(text_decoration_tests PRIVATE tessera_paint tessera_text tessera_style)
