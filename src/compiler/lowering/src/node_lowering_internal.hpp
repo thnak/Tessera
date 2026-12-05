@@ -191,6 +191,12 @@ struct ChildItem {
 // properties become "<n>px" (decision 10). The property names are checked against the schema.
 [[nodiscard]] bool lower_style(NodeState& state, const jsx::Expr& object, ir::Node& node);
 
+// ADR-092 (#1299): an `Image` `sources` array of object literals fills `Node::image_sources`
+// directly (a record-value array has no plain expression form). Defined in
+// node_image_sources.cpp; the shape is checked here and again by `validate_image_sources`.
+[[nodiscard]] bool try_apply_sources(NodeState& state, const jsx::Expr& value, jsx::Span span,
+                                     ir::Node& node);
+
 // Issue #463: folds a `className` expression whose `styles.<class>` references resolve to their
 // scoped names (`styles.title`, a template of them, or `+` concatenation). `NotApplicable` when the
 // expression reads no CSS module at all, so the ordinary expression lowering handles it; `Resolved`

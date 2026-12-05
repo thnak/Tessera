@@ -11,7 +11,7 @@ lowering and the cases that section does not state.
 
 | Element | Props (11.1) | IR | Children | Events | Ref | `className`/`style` |
 |---|---|---|---|---|---|---|
-| `Image` | `src` (L, required), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes` | none | none | `Image` | yes |
+| `Image` | `src` (L, required), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L), `sources` (E) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes`, `sources` | none | none | `Image` | yes |
 | `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `stroke` (L, default `"none"`), `strokeWidth` (L, default `1`), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.stroke`, `props.strokeWidth`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.label` | none | none | `Path` | yes |
 | `Spacer` | `size` (length), `grow` (L, default `0`); one of the two | `props.size`, `props.grow` | none | none | none | no |
 
@@ -40,7 +40,9 @@ lowering and the cases that section does not state.
   `<source>` becomes one group in source order and the `<img>` fallback is the last group. The
   runtime selects the density winner of the first group whose `media` matches, so a matching
   `<source>` beats the fallback at any density; each group also carries its own `sizes`. A plain
-  `srcSet` or `src` is one group, so its selection is unchanged.
+  `srcSet` or `src` is one group, so its selection is unchanged. The rewrite writes this shape as
+  `sources={[...]}` (ADR-092): an array of `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`
+  that is not a general expression and lowers to `Node::image_sources`, not a node prop.
 - `Path` lowers to the six `props.*` values above; codegen then synthesizes one SVG document per
   node from those literals, embeds it as an asset named by the node's stable identity, and emits a
   `PaintKind::Vector` payload naming it ([`compiler.md`](../../design/compiler.md) section 11). The

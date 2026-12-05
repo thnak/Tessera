@@ -77,6 +77,9 @@ bool apply_prop_value(NodeState& state, const schema::PropRow& prop, const jsx::
     if (prop.name == "tabIndex") {
         return apply_tab_index(state, value, span, node);
     }
+    if (prop.name == "sources") {
+        return try_apply_sources(state, value, span, node);
+    }
     switch (prop.value) {
     case schema::ValueKind::Literal:
         if (!is_literal(value)) {
