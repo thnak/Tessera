@@ -1827,10 +1827,11 @@ add_test(NAME property_effects COMMAND property_effects_tests)
 add_executable(property_status_tests
     property_status_tests.cpp)
 
-target_link_libraries(property_status_tests PRIVATE tessera_style)
+target_link_libraries(property_status_tests PRIVATE tessera_style tessera_animation)
 
 target_compile_definitions(property_status_tests PRIVATE
-    TESSERA_DOCS_DIR="${PROJECT_SOURCE_DIR}/docs")
+    TESSERA_DOCS_DIR="${PROJECT_SOURCE_DIR}/docs"
+    TESSERA_TESTS_DIR="${PROJECT_SOURCE_DIR}/tests/unit")
 
 add_test(NAME property_status COMMAND property_status_tests)
 
