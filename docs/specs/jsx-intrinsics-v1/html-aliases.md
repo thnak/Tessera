@@ -139,7 +139,8 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `width`, `height` | becomes `style.width` / `style.height`: a number or numeric string is dp, a string with a unit keeps it. Together with the same key in `style` it is `TESSERA_JSX_PROP_CONFLICT` |
 | `srcSet` | kept; a responsive candidate list (`url 1x, url2 2x` or `url Nw,...`), lowered to `Image`'s `sources` (#1299) |
 | `sizes` | kept; the layout width for a `w` `srcSet`, lowered to `Image`'s `sources.sizes` (#1299). With an `x` list it is `TESSERA_CODEGEN_UNSUPPORTED` |
-| `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (a `<picture>`/`<source>` lowering is the rest of #1299) |
+| `sources` | written by the `<picture>` rewrite (section 5.1), not authored: a structured priority-group list (ADR-092, #1299) |
+| `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (build-time `type` filtering and `onLoad`/`onError` are the rest of #1299) |
 
 ### 3.5 `a` and `label`
 
@@ -252,7 +253,7 @@ rejected tag has none, and the two lists agree.
 |---|---|---|---|
 | `select`, `option`, `optgroup`, `datalist` | planned | #1132 | The popup waits for the overlay element of ADR-081. Until then `RadioGroup` with `Radio`s |
 | `text`, `defs`, `use` | planned | #1159 | `Path` with `d` and `viewBox`; they stay `TESSERA_JSX_SUBSET_SVG` inside an `<svg>` |
-| `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1); one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources wait on the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG` |
+| `picture`, `source` | planned | #1159 | `picture` is rewritten to its `img` (section 5.1): one media-less `<source srcSet>` folds onto the `img`'s `srcSet`, other sources become the structured `sources` prop (#1299); a `source` outside a `picture` is `TESSERA_JSX_SUBSET_HTML_TAG` |
 | `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
 | `menu`, `popover` | planned | #1210 | The overlay service and library components |
@@ -271,7 +272,7 @@ A front-end pass runs before the rules, so the IR never sees an `svg` (it is a s
 - Paint: `fill`, `stroke`, `strokeWidth`, `strokeLinecap`, `strokeLinejoin`, `fillRule` are read from the `svg`, each `g` and each shape, the nearest winning, and must be literals (`currentColor` is kept). With no `fill` anywhere the fill is `#000000`, as in SVG. A `Path` has one paint, so consecutive shapes of one paint share a `Path` and a change of paint starts the next layer: an `svg` of several paints becomes a `View` holding one `Path` per paint run in source order (each `position: absolute` over the whole view, sharing the `viewBox`). That `View` has no intrinsic size, so it needs `width`/`height`, a `style` or a `className`; otherwise `TESSERA_JSX_SUBSET_SVG` (#1159).
 - `viewBox` is required and literal. `width`/`height` (plain numbers) become `style={{ width, height }}`; with an explicit `style` they are an error. `className`, `style`, `id`, `key` and `aria-*` go to the `Path` (or to the `View` of several paints); `xmlns`, `version`, `focusable` are dropped.
 - Not supported, each `TESSERA_JSX_SUBSET_SVG` naming the feature: `transform`, opacity, dash arrays, `clipPath`/`mask`/`filter`, paint servers (`url(#g)`), `defs`, `use`, `text`, nested `svg`, dynamic children and spreads.
-- `<picture>` holds `<source>` elements and one `<img>`. One media-less `<source srcSet sizes>` over an `<img src>` fallback is the flat `srcSet` form the `Image` already carries: the source's `srcSet` and `sizes` are copied onto the `<img>` (an explicit `srcSet`/`sizes` on the `<img>` wins), and no warning is reported. Every other shape — a source `media` condition or `type`, or several sources, which need one priority group each — keeps the `<img>` and reports `TESSERA_JSX_PICTURE_SOURCE`, until the structured `Image sources={[...]}` prop lands ([#1299](https://github.com/thnak/Tessera/issues/1299)); the runtime's grouped selection (`image_source.hpp`) is ready for it. (`transform`, opacity, gradients, `defs`/`use` and `text` in an `svg` are tracked in the follow-up of #1159.)
+- `<picture>` holds `<source>` elements and one `<img>`, and is rewritten to that `<img>`. One media-less `<source srcSet sizes>` over an `<img src>` fallback is the flat `srcSet` form the `Image` already carries: the source's `srcSet` and `sizes` are copied onto the `<img>` (an explicit `srcSet`/`sizes` on the `<img>` wins), and no warning is reported. Every other shape — a source `media` condition or `type`, or several sources, which need one priority group each — becomes the structured `Image sources={[...]}` prop (ADR-092, [#1299](https://github.com/thnak/Tessera/issues/1299)): one group per `<source>` in source order `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, then the `<img>` fallback as the last group; the runtime's grouped selection (`image_source.hpp`) picks the first group whose `media` matches. A `<source>` whose `srcSet` is dynamic or malformed keeps the `<img>` and reports `TESSERA_JSX_PICTURE_SOURCE`. (`transform`, opacity, gradients, `defs`/`use` and `text` in an `svg` are tracked in the follow-up of #1159.)
 
 `video`, `audio`, `track` and `canvas` stay planned (#1158).
 

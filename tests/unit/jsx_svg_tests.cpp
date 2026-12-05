@@ -217,6 +217,13 @@ std::string lower_root_text(const std::string& source) {
 // One node's IR text (children and props) without any `source` span, recursively.
 std::string ir_text_no_source(const tessera::compiler::ir::Node& node) {
     std::string out = "kind=" + std::string(tessera::compiler::ir::node_kind_name(node.kind));
+    for (const tessera::compiler::ir::ImageSourceGroup& group : node.image_sources) {
+        out += " sources{media=" + group.media + " sizes=" + group.sizes + " candidates=[";
+        for (const tessera::compiler::ir::ImageSourceFile& file : group.candidates) {
+            out += file.src + ";";
+        }
+        out += "]}";
+    }
     for (const auto& [name, expr] : node.props) {
         // A literal prop's value is the assertion's subject (`src`, `alt`); a dynamic one only
         // needs to differ, so its reference id or a marker is enough.
@@ -261,12 +268,12 @@ void test_picture_lowers_to_its_img() {
                              "}\n";
     const std::string pictured = lower_root_text(picture);
     const std::string plain = lower_root_text(bare);
-    check(
-        pictured == plain,
-        "a <picture> with a `media` source lowers exactly as its <img> fallback (not lowered yet)");
-    if (pictured != plain) {
-        std::cerr << "PICTURED:\n" << pictured << "\nPLAIN:\n" << plain << "\n";
-    }
+    check(pictured != plain,
+          "a <picture> with a `media` source lowers to a structured list, not the bare <img>");
+    check(pictured.find("ImageSourceGroup") != std::string::npos ||
+              pictured.find("media=(min-width") != std::string::npos ||
+              pictured.find("sources") != std::string::npos,
+          "the media source reaches the IR as a source group");
 }
 
 // The one `<picture>` form the flat `Image` encoding can carry: a single media-less `<source>` with
@@ -288,7 +295,7 @@ void test_picture_folds_a_plain_srcset_source() {
     check(lower_root_text(picture) == lower_root_text(folded),
           "a single media-less <source srcSet> folds onto the <img>'s srcSet");
 
-    // Two sources are two priority groups: not lowered yet, so the <img> is used unchanged.
+    // Two sources are two priority groups: they become a structured list, not the bare <img>.
     const std::string two_sources = imports +
                                     "export function Pic() {\n"
                                     "  return <View><picture>"
@@ -298,16 +305,20 @@ void test_picture_folds_a_plain_srcset_source() {
     const std::string bare = imports + "export function Pic() {\n"
                                        "  return <View><img src=\"c.png\" alt=\"x\" /></View>;\n"
                                        "}\n";
-    check(lower_root_text(two_sources) == lower_root_text(bare),
-          "two <source>s stay on the <img> until priority groups are lowered");
+    check(lower_root_text(two_sources) != lower_root_text(bare),
+          "two <source>s lower to a structured source list, not the bare <img>");
 }
 
 void test_picture() {
+    // A source with a `type` (and no media) still needs the structured list: the flat `srcSet` form
+    // cannot carry the format, so it becomes an `img` with a `sources` group.
     const Rewritten out = rewrite("<picture><source srcSet=\"a.webp\" type=\"image/webp\" /><img "
                                   "src=\"a.png\" alt=\"x\" /></picture>");
-    check_eq(out.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
-             "a picture keeps its img");
-    check_eq(out.codes, "TESSERA_JSX_PICTURE_SOURCE;", "dropping a source is a warning");
+    check_eq(out.dumped,
+             dump_module(wrap("<img src=\"a.png\" alt=\"x\" sources={[{ type: \"image/webp\", "
+                              "candidates: [{ src: \"a.webp\" }] }]} />")),
+             "a typed source becomes a structured sources group");
+    check_eq(out.codes, "", "a typed source lowers without a warning");
     check_eq(rewrite("<picture><img src=\"a.png\" alt=\"x\" /></picture>").codes, "",
              "a picture with no source drops nothing");
     // A single media-less `<source srcSet>` folds onto the `<img>` with no warning.

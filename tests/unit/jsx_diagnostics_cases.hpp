@@ -180,10 +180,10 @@ inline const std::vector<Case> kCases = {
             "<A>&bogus;</A>", 3, 7),
     fixture("TESSERA_JSX_PICTURE_SOURCE", "picture-source", Entry::kExpansion,
             "function A() {\n"
-            "  return <picture><source media=\"(min-width: 600px)\" srcSet=\"a\" />"
+            "  return <picture><source srcSet={set} />"
             "<img src=\"a\" alt=\"\" /></picture>;\n"
             "}\n",
-            24, 89, 2),
+            33, 23, 2),
     fixture("TESSERA_JSX_SUBSET_ARRAY_METHOD", "subset-array-method", Entry::kExpression,
             "rows.reduce(x)", 0, 14),
     fixture("TESSERA_JSX_SUBSET_ASYNC", "subset-async", Entry::kExpression, "await x", 0, 5),

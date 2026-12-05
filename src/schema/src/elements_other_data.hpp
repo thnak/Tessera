@@ -84,6 +84,17 @@ inline constexpr PropRow kImageProps[] = {
      {},
      "the width a `w` descriptor is measured against, as HTML `img sizes` "
      "(`(min-width: 800px) 50vw, 100vw`); only meaningful with a `w` `srcSet` (#1299)"},
+    {"sources",
+     "ImageSourceGroup[]",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.sources",
+     {},
+     {},
+     "a structured `<picture>` source list (ADR-092, #1299): an array of groups "
+     "`{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, each a priority step; the first "
+     "matching group wins. Written by the `<picture>` rewrite; lowers to `image_sources`"},
 };
 
 inline constexpr PropRow kPathProps[] = {
