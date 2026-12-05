@@ -197,6 +197,30 @@ ExprPtr candidates_expr(std::string_view src_set, Span span) {
     return candidates;
 }
 
+// Whether a `srcSet` entry names a URL (a `scheme:` before the first `/`) rather than a project
+// asset path. `candidate_expr` rejects both a URL and a malformed entry with null; this lets the
+// caller warn with the reason that applies, so a `https://` source points at #1300 instead of
+// reading as a typo.
+bool srcset_names_url(std::string_view src_set) {
+    std::size_t begin = 0;
+    while (begin <= src_set.size()) {
+        const std::size_t comma = src_set.find(',', begin);
+        const std::size_t end = comma == std::string_view::npos ? src_set.size() : comma;
+        std::string_view entry = src_set.substr(begin, end - begin);
+        begin = end + 1;
+        while (!entry.empty() && (entry.front() == ' ' || entry.front() == '\t')) {
+            entry.remove_prefix(1);
+        }
+        const std::string_view url = entry.substr(0, entry.find_first_of(" \t"));
+        const std::size_t colon = url.find(':');
+        const std::size_t slash = url.find('/');
+        if (colon != std::string_view::npos && (slash == std::string_view::npos || colon < slash)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // One `<source>` as a group `{ media?, sizes?, type?, candidates: [...] }` object, or null when its
 // `srcSet` is missing or malformed.
 ExprPtr group_expr(const JsxNode& source, Span span) {
@@ -339,9 +363,20 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
     for (const JsxNode* source : kept) {
         ExprPtr group = group_expr(*source, source->span);
         if (!group) {
-            sink.report(kPictureCode, Severity::Warning,
-                        "`<source>` has a dynamic or malformed `srcSet`; the `<img>` is used",
-                        source->span, "write the `srcSet` as a comma list of `url x` or `url w`");
+            // A `srcSet` that names a URL is well-formed, just not something this build embeds
+            // (network images are #1300); say so instead of calling it malformed.
+            const std::string* src_set = string_of(*source, "srcSet");
+            if (src_set != nullptr && srcset_names_url(*src_set)) {
+                sink.report(kPictureCode, Severity::Warning,
+                            "`<source>` names a URL; network image sources are issue #1300, so the "
+                            "`<img>` is used",
+                            source->span, "use a project-relative asset path");
+            } else {
+                sink.report(kPictureCode, Severity::Warning,
+                            "`<source>` has a dynamic or malformed `srcSet`; the `<img>` is used",
+                            source->span,
+                            "write the `srcSet` as a comma list of `url x` or `url w`");
+            }
             JsxNode keep = std::move(*image);
             picture = std::move(keep);
             return;
