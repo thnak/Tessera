@@ -208,3 +208,24 @@ three runs against two on the previous `main`: instructions 2.48 G to 1.96 G (-2
 inside the run-to-run noise (1.3 to 2.0 M before, 1.2 to 1.8 M after), so this slice is an
 instruction and LLC-traffic win, not yet a proven miss win. The remaining per-frame walks over every
 row (layout application, damage tracking, style) are the next candidates.
+
+## 9. Recorded commands are memory traffic too
+
+`Batched2DRenderer::flush` used to record a scissor, a push-constant block and a texture bind for
+every batch, although a batch exists because *one* of them differed from the batch before. A driver
+that records commands into its own memory (lavapipe allocates each one and frees it when the
+command pool resets) pays for all three. The profile of the 3,000-row hover frame after section 8
+put the command list's acquire and reset at about a fifth of the UI thread's LLC misses.
+
+`detail::BatchStateCache` ([`batch_state_cache.hpp`](../../src/rendering/gpu/batch_state_cache.hpp))
+remembers what the previous batch of the flush set and answers "changed" per state; the flush
+records only those, and `BatchSplitStats::state_skipped` counts what it did not record. The first
+batch, and the first after a pipeline switch (another layout, so the pushed block and the bound sets
+no longer apply), record everything. The damage-region replay is unchanged. The flush moved to
+`batched2d_flush.cpp`.
+
+Measured on the Linux box (guibench `app`, 3,000 rows, hover, guibench threads, 200 frames, three
+runs against three on `main`; one `main` run was a 45% outlier and is left out): instructions
+1.66 G to 1.49 G (-10%), cycles 2.79 G to 2.59 G (-7%), LLC loads 15.0 M to 12.4 M (-17%), LLC
+misses 5.6 M to 4.9 M (-12%). Run-to-run spread is about the size of the cycle gain, so read the
+instruction and load counts first.

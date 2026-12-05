@@ -2,6 +2,7 @@
 
 add_library(tessera_gpu STATIC
     batched2d_renderer.cpp
+    batched2d_flush.cpp
     batched2d_clip.cpp
     batched2d_shadow.cpp
     # The exact-nearest textured quad (issue #682): integer texel math in the shader, no sampler.
