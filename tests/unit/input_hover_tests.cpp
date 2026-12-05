@@ -76,6 +76,15 @@ const char* type_name(EventType type) {
         return "scroll";
     case EventType::VolumeKey:
         return "volume";
+    case EventType::AnimationStart:
+    case EventType::AnimationIteration:
+    case EventType::AnimationEnd:
+    case EventType::AnimationCancel:
+    case EventType::TransitionRun:
+    case EventType::TransitionStart:
+    case EventType::TransitionEnd:
+    case EventType::TransitionCancel:
+        return "animation";
     }
     return "unknown";
 }

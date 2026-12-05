@@ -302,4 +302,6 @@ Evidence: `animation_lifecycle` (runtime phases, order, cancel cases, the 256 bo
 motion), `animation_scene_events` (bubbling delivery, payload seconds, a handler starting the next
 step without re-entering, the drop counter), `codegen_animation_events` and
 `codegen_animation_events_runtime` (generated handlers fed by the real frame pipeline),
+`scene_canvas_animation_events` (the Studio preview: the motion driver's events bubble to an
+ancestor's handler, which runs with the payload record; a rebuild does not restart the animation),
 `lowering_animation_events` and `schema_golden` (props, payload records, typings).

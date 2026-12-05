@@ -15,6 +15,7 @@
 
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tessera::compiler::codegen::cli {
@@ -43,6 +44,9 @@ struct PreviewSession::HandlerSlot {
     // Set by the scene callback: this dispatch reached the handler. Consumed (and cleared) by
     // `dispatch()`, which runs the body after the router has finished walking the tree.
     bool reached = false;
+    // Animation and transition events delivered since `run_animation_handlers()` last ran: the
+    // name (`animationName` / `propertyName`) and `elapsedTime` seconds of each, in order.
+    std::vector<std::pair<std::string, double>> animation_events;
     std::string reason; // why not, when `can_run` is false
 };
 

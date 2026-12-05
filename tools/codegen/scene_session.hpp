@@ -146,6 +146,9 @@ public:
     // Routes one event through `ui::InputRouter`; false when nothing received it. Handler bodies
     // run in capture/target/bubble order; the tree is rebuilt afterwards if state changed.
     bool dispatch(const PreviewInput& input);
+    // Runs the handlers of the animation/transition events the motion pipeline delivered since the
+    // last call (#1318), payload record bound; rebuilds when state changed. True when it rebuilt.
+    bool run_animation_handlers();
 
     // The gesture a scripted `click <automationId>` step is: find the node by automation id under
     // the live tree, then press and release at its centre, so hit testing and click synthesis
@@ -341,11 +344,8 @@ private:
     // `unique_ptr` so the `void*` context handed to `Node::bind_event` keeps a stable address.
     struct HandlerSlot;
     struct CallContext;
-    // One installed `onSizeChange` observation (ADR-041 item 3, issue #694). The preview is an IR
-    // evaluator, so it cannot run the developer's C++ thunk; it runs the same IR body the generated
-    // base would, with a `SizeChangeEvent` record bound to the handler's parameter. The slot is
-    // kept in a `unique_ptr` for the same reason `HandlerSlot` is: `LayoutObservation` holds the
-    // context pointer for its whole life.
+    // One `onSizeChange` observation (ADR-041 #694): the IR body runs with a `SizeChangeEvent`
+    // record bound. A `unique_ptr`: `LayoutObservation` keeps the context pointer.
     struct SizeSlot;
     struct TextField;
     void attach_text_fields(const SceneBuildResult& built);

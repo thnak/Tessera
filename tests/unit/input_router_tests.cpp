@@ -68,11 +68,9 @@ const char* type_name(EventType type) {
         return "text-change";
     case EventType::Click:
         return "click";
-    case EventType::Scroll:
-    case EventType::VolumeKey: // never produced by this suite; shares the label
+    default: // Scroll, VolumeKey and the animation events: never produced by this suite
         return "scroll";
     }
-    return "unknown";
 }
 
 const char* phase_name(EventPhase phase) {
