@@ -111,11 +111,101 @@ ExprPtr candidate_expr(std::string_view entry, Span span) {
     return object;
 }
 
+// The MIME types this build can decode, mirroring `rendering::image::ImageFormat`
+// (`include/tessera/rendering/image/image_loader.hpp`, the normative source): PNG, JPEG and WebP.
+// Decision 2 of #1299 drops a `<source type>` outside this set at build time instead of shipping a
+// candidate the runtime can only fail to decode. The analyzer links no renderer, so the list is
+// mirrored here exactly as the codegen mirrors the asset-name rule.
+constexpr std::string_view kDecodableTypes[] = {"image/png", "image/jpeg", "image/webp"};
+
+// A `type` attribute reduced to its media type: parameters after `;` dropped, ASCII-lowercased,
+// outer blanks trimmed (HTML type attributes may carry `; codecs=...`).
+std::string media_type_of(std::string_view text) {
+    const std::size_t semicolon = text.find(';');
+    if (semicolon != std::string_view::npos) {
+        text = text.substr(0, semicolon);
+    }
+    while (!text.empty() && (text.front() == ' ' || text.front() == '\t')) {
+        text.remove_prefix(1);
+    }
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t')) {
+        text.remove_suffix(1);
+    }
+    std::string type(text);
+    for (char& c : type) {
+        if (c >= 'A' && c <= 'Z') {
+            c = static_cast<char>(c - 'A' + 'a');
+        }
+    }
+    return type;
+}
+
+bool is_decodable_type(std::string_view type) {
+    for (const std::string_view candidate : kDecodableTypes) {
+        if (candidate == type) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether this build keeps the `<source>`: a source with no `type` always, a source whose `type`
+// names a decodable format, and nothing else. A source with a type the build cannot decode is
+// dropped with a warning rather than shipped (decision 2 of #1299).
+bool keeps_source(const JsxNode& source, DiagnosticSink& sink) {
+    const std::string* type = string_of(source, "type");
+    if (type == nullptr) {
+        return true;
+    }
+    if (is_decodable_type(media_type_of(*type))) {
+        return true;
+    }
+    sink.report(kPictureCode, Severity::Warning,
+                "`<source type=\"" + *type +
+                    "\">` is not a format this build decodes; the source "
+                    "is left out",
+                source.span, "use image/png, image/jpeg or image/webp");
+    return false;
+}
+
+// One `srcSet` string as a `[{ src, x?, w? }, ...]` array, or null when an entry is malformed (the
+// caller warns and keeps the `<img>`). An empty list is null too: a group with no candidate paints
+// nothing.
+ExprPtr candidates_expr(std::string_view src_set, Span span) {
+    auto candidates = std::make_unique<Expr>();
+    candidates->kind = ExprKind::Array;
+    candidates->span = span;
+    candidates->height = 2;
+    std::size_t begin = 0;
+    while (begin <= src_set.size()) {
+        const std::size_t comma = src_set.find(',', begin);
+        const std::size_t end = comma == std::string_view::npos ? src_set.size() : comma;
+        const std::string_view entry = src_set.substr(begin, end - begin);
+        begin = end + 1;
+        if (entry.find_first_not_of(" \t") == std::string_view::npos) {
+            continue;
+        }
+        ExprPtr candidate = candidate_expr(entry, span);
+        if (!candidate) {
+            return nullptr;
+        }
+        candidates->operands.push_back(std::move(candidate));
+    }
+    if (candidates->operands.empty()) {
+        return nullptr;
+    }
+    return candidates;
+}
+
 // One `<source>` as a group `{ media?, sizes?, type?, candidates: [...] }` object, or null when its
 // `srcSet` is missing or malformed.
 ExprPtr group_expr(const JsxNode& source, Span span) {
     const std::string* src_set = string_of(source, "srcSet");
     if (src_set == nullptr || src_set->empty()) {
+        return nullptr;
+    }
+    ExprPtr candidates = candidates_expr(*src_set, span);
+    if (!candidates) {
         return nullptr;
     }
     auto object = std::make_unique<Expr>();
@@ -128,33 +218,14 @@ ExprPtr group_expr(const JsxNode& source, Span span) {
                 ObjectProperty{std::string(key), false, span, string_expr(*text, span)});
         }
     }
-    auto candidates = std::make_unique<Expr>();
-    candidates->kind = ExprKind::Array;
-    candidates->span = span;
-    candidates->height = 2;
-    std::size_t begin = 0;
-    const std::string_view list = *src_set;
-    while (begin <= list.size()) {
-        const std::size_t comma = list.find(',', begin);
-        const std::size_t end = comma == std::string_view::npos ? list.size() : comma;
-        const std::string_view entry = list.substr(begin, end - begin);
-        begin = end + 1;
-        if (entry.find_first_not_of(" \t") == std::string_view::npos) {
-            continue;
-        }
-        ExprPtr candidate = candidate_expr(entry, span);
-        if (!candidate) {
-            return nullptr;
-        }
-        candidates->operands.push_back(std::move(candidate));
-    }
     object->properties.push_back(ObjectProperty{"candidates", false, span, std::move(candidates)});
     return object;
 }
 
-// The `<img>` fallback as the last group. Its `src` is the unconditional candidate; an explicit
-// `srcSet` adds its candidates. The group carries the `<img>`'s own `sizes` when it has one. A
-// missing `src` is fine: an empty group selects nothing and the chain skips it.
+// The `<img>` fallback as the last group. Its `src` is the unconditional candidate and an explicit
+// `srcSet` adds its candidates, so a window that matches no `<source>` still paints the `<img>`. A
+// malformed `srcSet` yields null (the caller warns and keeps the `<img>`); the `src` alone is a
+// valid group even with a bad `srcSet`.
 ExprPtr fallback_group_expr(const JsxNode& image, Span span) {
     auto candidates = std::make_unique<Expr>();
     candidates->kind = ExprKind::Array;
@@ -167,6 +238,16 @@ ExprPtr fallback_group_expr(const JsxNode& image, Span span) {
         entry->height = 2;
         entry->properties.push_back(ObjectProperty{"src", false, span, string_expr(*src, span)});
         candidates->operands.push_back(std::move(entry));
+    }
+    if (const std::string* src_set = string_of(image, "srcSet");
+        src_set != nullptr && !src_set->empty()) {
+        ExprPtr extra = candidates_expr(*src_set, span);
+        if (!extra) {
+            return nullptr;
+        }
+        for (ExprPtr& entry : extra->operands) {
+            candidates->operands.push_back(std::move(entry));
+        }
     }
     auto object = std::make_unique<Expr>();
     object->kind = ExprKind::Object;
@@ -213,30 +294,40 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
                    "add `<img src alt />` inside the picture");
         return;
     }
+    // Decision 2 of #1299: a source whose `type` this build cannot decode is dropped here, with a
+    // warning, before it can become a group the runtime would only fail to decode. The drop is a
+    // filter, not an error: a `<picture>` whose remaining sources still cover the window lowers as
+    // usual.
+    std::vector<const JsxNode*> kept;
+    for (const JsxNode* source : sources) {
+        if (keeps_source(*source, sink)) {
+            kept.push_back(source);
+        }
+    }
     // A single media-less source is exactly the flat `srcSet` shape: copy its `srcSet`/`sizes` onto
     // the `<img>`, which the existing `Image` lowering and codegen already accept.
-    if (sources.size() == 1 && string_of(*sources.front(), "media") == nullptr &&
-        string_of(*sources.front(), "type") == nullptr) {
-        const std::string* src_set = string_of(*sources.front(), "srcSet");
+    if (kept.size() == 1 && string_of(*kept.front(), "media") == nullptr &&
+        string_of(*kept.front(), "type") == nullptr) {
+        const std::string* src_set = string_of(*kept.front(), "srcSet");
         if (src_set != nullptr && !src_set->empty()) {
             if (!has_attribute(*image, "srcSet")) {
                 image->attributes.push_back(
-                    string_attribute("srcSet", *src_set, sources.front()->span));
+                    string_attribute("srcSet", *src_set, kept.front()->span));
             }
-            if (const std::string* sizes = string_of(*sources.front(), "sizes");
+            if (const std::string* sizes = string_of(*kept.front(), "sizes");
                 sizes != nullptr && !has_attribute(*image, "sizes")) {
-                image->attributes.push_back(
-                    string_attribute("sizes", *sizes, sources.front()->span));
+                image->attributes.push_back(string_attribute("sizes", *sizes, kept.front()->span));
             }
             JsxNode keep = std::move(*image);
             picture = std::move(keep);
             return;
         }
     }
-    // Otherwise build the structured `sources` array (ADR-092): one group per `<source>`, then the
-    // `<img>` as the last group (its `src`/`srcSet` are the fallback). Any source this cannot turn
-    // into a group (a dynamic attribute, a malformed `srcSet`) keeps the `<img>` with a warning.
-    if (sources.empty()) {
+    // Otherwise build the structured `sources` array (ADR-092): one group per kept `<source>`, then
+    // the `<img>` as the last group (its `src`/`srcSet` are the fallback). Any source this cannot
+    // turn into a group (a dynamic attribute, a malformed `srcSet`) keeps the `<img>` with a
+    // warning.
+    if (kept.empty()) {
         JsxNode keep = std::move(*image);
         picture = std::move(keep);
         return;
@@ -245,7 +336,7 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
     array->kind = ExprKind::Array;
     array->span = picture.span;
     array->height = 3;
-    for (const JsxNode* source : sources) {
+    for (const JsxNode* source : kept) {
         ExprPtr group = group_expr(*source, source->span);
         if (!group) {
             sink.report(kPictureCode, Severity::Warning,
@@ -259,7 +350,9 @@ void convert_picture(JsxNode& picture, DiagnosticSink& sink) {
     }
     // The `<img>` fallback is the last group, so a window that matches no `<source>` still paints
     // its `src` (`select_image_source` tries the first group with a match, then this one).
-    array->operands.push_back(fallback_group_expr(*image, image->span));
+    if (ExprPtr fallback = fallback_group_expr(*image, image->span); fallback) {
+        array->operands.push_back(std::move(fallback));
+    }
     JsxAttribute sources_attr;
     sources_attr.name = "sources";
     sources_attr.name_span = picture.span;
