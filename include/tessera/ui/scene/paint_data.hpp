@@ -311,6 +311,13 @@ struct PaintData {
             return vector.asset.empty() || vector.asset.size() > kMaxAssetBytes;
         }
         if (kind == PaintKind::Image) {
+            // A responsive image (#1299) may carry only a candidate list and no `asset`: the paint
+            // pass selects from `sources`, so an image with any candidate is not empty. Without
+            // this a `srcSet`-only node reports empty and a consumer that keys on `empty()` treats
+            // a painted node as having no content.
+            if (image.sources.has_value() && !image.sources->empty()) {
+                return false;
+            }
             return image.asset.empty() || image.asset.size() > kMaxAssetBytes;
         }
         return text.empty() && spans.empty();
