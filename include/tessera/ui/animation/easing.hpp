@@ -39,7 +39,7 @@ struct Easing {
     StepPosition step_position = StepPosition::JumpEnd;
     // LinearStops only: at least two points with non-decreasing inputs, shared so copies stay
     // cheap.
-    std::shared_ptr<const std::vector<LinearStop>> stops;
+    std::shared_ptr<const std::vector<LinearStop>> stops = nullptr;
 };
 
 struct EasingParseResult {
