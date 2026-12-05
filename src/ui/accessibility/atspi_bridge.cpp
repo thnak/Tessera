@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <chrono>
 #include <string>
+#include <tuple>
 #include <utility>
 
 namespace tessera::ui::a11y {
@@ -150,7 +151,7 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
     const A11yIndex index = parse_object_path(call.header.path);
     if (index == kInvalidIndex || static_cast<std::size_t>(index) >= snapshot_.nodes.size()) {
         start_error(call.header, kUnknownObject, "no such accessible");
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
         return;
     }
     const std::string_view iface = call.header.interface;
@@ -176,7 +177,7 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
     }
     if (!handled) {
         start_error(call.header, kUnknownMethod, "unsupported method");
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
     }
 }
 
@@ -240,7 +241,7 @@ MessageWriter& AtspiBridge::start_reply(const MessageHeader& call, std::string_v
     header.reply_serial = call.serial;
     header.destination = call.sender;
     header.signature = std::string(signature);
-    (void)writer_.begin_message(header);
+    std::ignore = writer_.begin_message(header);
     return writer_;
 }
 
@@ -254,7 +255,7 @@ void AtspiBridge::start_error(const MessageHeader& call, std::string_view name,
     header.destination = call.sender;
     header.error_name = std::string(name);
     header.signature = "s";
-    (void)writer_.begin_message(header);
+    std::ignore = writer_.begin_message(header);
     writer_.write_string(text);
 }
 
