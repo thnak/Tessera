@@ -34,6 +34,7 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     // below would do anyway, so a declined gate costs nothing extra.
     const bool layout_unchanged = this->layout_unchanged(incremental);
     const bool scoped_after_layout = !layout_unchanged && scoped_sync_allowed(incremental);
+    last_pass_layout_stable = layout_unchanged && incremental && tree != nullptr;
     if (layout_unchanged) {
         ++layout_gate_hits;
     } else {
@@ -89,10 +90,20 @@ void AppHost::Impl::restyle_and_layout(ui::frame::FrameTick& tick,
     settle.register_containers(root, *tree, sheet, !incremental);
 }
 
+void AppHost::Impl::publish_layout() {
+    const std::size_t runs = layout_scheduler.layout_runs();
+    if (runs == published_layout_runs && config.dpi_scale == published_dpi_scale) {
+        return;
+    }
+    settle.publish(layout_scheduler.current(), config.dpi_scale);
+    published_layout_runs = runs;
+    published_dpi_scale = config.dpi_scale;
+}
+
 void AppHost::Impl::settle_layout() {
     // Publish the committed layout, then run the bounded settle loop. A stylesheet without
     // `@container` and a scene without observations return from `run` after one boolean test.
-    settle.publish(layout_scheduler.current(), config.dpi_scale);
+    publish_layout();
     const ui::layout::LayoutSettleResult result = settle.run();
     if (result.deferred) {
         // Correctness wins over idling: a stale size must not stay on screen, so the loop is woken
@@ -126,12 +137,27 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
     const std::uint64_t scroll_epoch = ui::scroll_offset_epoch();
     const bool window_dirt = geometry_work || ui::has_any(root.subtree_dirty(), kWindowDirt) ||
                              scroll_epoch != dormancy_scroll_epoch;
-    const auto window_changed = [this, window_dirt, scroll_epoch] {
-        bool changed = scheduler != nullptr && scheduler->sync_layout();
+    // A hover restyles a few nodes and moves nothing: when the first pass kept every box, no
+    // scrollport scrolled and no node was added or laid out, only the restyled nodes can change
+    // their dormancy, so the walk visits those instead of every node (ADR-087). A later round, or a
+    // virtual list that realized rows, has moved boxes and walks everything.
+    bool first_round = true;
+    const bool restyle_only =
+        geometry_work && last_pass_layout_stable && scroll_epoch == dormancy_scroll_epoch &&
+        !ui::has_any(root.subtree_dirty(), ui::Dirty::Layout | ui::Dirty::Children);
+    const auto window_changed = [this, window_dirt, scroll_epoch, restyle_only, &first_round] {
+        const bool scheduler_changed = scheduler != nullptr && scheduler->sync_layout();
+        bool changed = scheduler_changed;
         if (dormancy.enabled() && window_dirt) {
-            changed = dormancy.update(root, *provider, root.bounds()).changed() || changed;
+            const bool scoped = restyle_only && first_round && !scheduler_changed;
+            const ui::frame::Dormancy::Result result =
+                scoped ? dormancy.update_scoped(root, *provider, root.bounds(),
+                                                tree->restyled_roots(), tree->restyled_nodes())
+                       : dormancy.update(root, *provider, root.bounds());
+            changed = result.changed() || changed;
             dormancy_scroll_epoch = scroll_epoch;
         }
+        first_round = false;
         return changed;
     };
     constexpr int kVirtualSyncRounds = 4;
@@ -151,7 +177,7 @@ void AppHost::Impl::settle_relayout(void* context) {
     ui::paint::SceneStyleSyncResult sync;
     bool style_rebuilt = false;
     self->restyle_and_layout(tick, sync, style_rebuilt);
-    self->settle.publish(self->layout_scheduler.current(), self->config.dpi_scale);
+    self->publish_layout();
 }
 
 void AppHost::Impl::settle_wake(void* context) {

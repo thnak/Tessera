@@ -11,6 +11,7 @@
 #include <cstdlib>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::ui::frame {
 
@@ -99,7 +100,7 @@ struct Dormancy::Walk {
 
     // `origin` is where `node`'s parent's content space starts on screen; `clip` is the nearest
     // scrollport already expanded by its margin.
-    void visit(Node& node, float origin_x, float origin_y, const Rect& clip) {
+    void visit(Node& node, float origin_x, float origin_y, const Rect& clip, bool recurse = true) {
         const Mode mode = mode_of(styles.resolve(node));
         const rhi::Rect& bounds = node.bounds();
         const Rect box{origin_x + bounds.x, origin_y + bounds.y, bounds.width, bounds.height};
@@ -118,7 +119,7 @@ struct Dormancy::Walk {
         if (auto found = self.entries_.find(&node); found != self.entries_.end()) {
             found->second.seen = self.pass_;
         }
-        if (woke) {
+        if (woke || !recurse) {
             return; // the woken children have no layout yet; the next round visits them
         }
         const float content_x = box.x - node.scroll_x();
@@ -151,6 +152,75 @@ Dormancy::Result Dormancy::update(Node& root, paint::StyleProvider& styles,
     if (pass_ % kExpiry == 0) {
         std::erase_if(entries_,
                       [this](const auto& item) { return pass_ - item.second.seen > kExpiry; });
+    }
+    return walk.result;
+}
+
+namespace {
+
+// The origin and clip `visit` would arrive at `node` with, found by walking down the ancestors it
+// would pass. False when `node` is not under `root` or sits below a parked node.
+bool context_of(const Node& node, const Node& root, const Rect& port, float& origin_x,
+                float& origin_y, Rect& clip) {
+    std::vector<const Node*> chain;
+    for (const Node* ancestor = node.parent(); ancestor != nullptr; ancestor = ancestor->parent()) {
+        chain.push_back(ancestor);
+        if (ancestor == &root) {
+            break;
+        }
+    }
+    if (chain.empty() || chain.back() != &root) {
+        return false;
+    }
+    origin_x = -root.bounds().x;
+    origin_y = -root.bounds().y;
+    clip = port;
+    for (auto at = chain.rbegin(); at != chain.rend(); ++at) {
+        const Node& ancestor = **at;
+        if (ancestor.parked()) {
+            return false;
+        }
+        const rhi::Rect& bounds = ancestor.bounds();
+        const Rect box{origin_x + bounds.x, origin_y + bounds.y, bounds.width, bounds.height};
+        if (ancestor.scrollable_x() || ancestor.scrollable_y()) {
+            clip = intersection(clip, Rect{box.x - box.width, box.y - box.height, box.width * 3.0f,
+                                           box.height * 3.0f});
+        }
+        origin_x = box.x - ancestor.scroll_x();
+        origin_y = box.y - ancestor.scroll_y();
+    }
+    return true;
+}
+
+} // namespace
+
+Dormancy::Result Dormancy::update_scoped(Node& root, paint::StyleProvider& styles,
+                                         const rhi::Rect& viewport,
+                                         std::span<const Node* const> subtrees,
+                                         std::span<const Node* const> nodes) {
+    if (!enabled_) {
+        return {};
+    }
+    Walk walk{*this, styles, {}};
+    const Rect port{viewport.x - viewport.width, viewport.y - viewport.height,
+                    viewport.width * 3.0f, viewport.height * 3.0f};
+    const auto visit_from = [&](const Node* found, bool recurse) {
+        float origin_x = 0.0f;
+        float origin_y = 0.0f;
+        Rect clip;
+        if (found == &root) {
+            walk.visit(root, -root.bounds().x, -root.bounds().y, port, recurse);
+        } else if (context_of(*found, root, port, origin_x, origin_y, clip)) {
+            // The restyled sets are const views of nodes this scene owns and the walk is the one
+            // place that parks them; the nodes themselves are not const objects.
+            walk.visit(*const_cast<Node*>(found), origin_x, origin_y, clip, recurse);
+        }
+    };
+    for (const Node* subtree : subtrees) {
+        visit_from(subtree, true);
+    }
+    for (const Node* node : nodes) {
+        visit_from(node, false);
     }
     return walk.result;
 }

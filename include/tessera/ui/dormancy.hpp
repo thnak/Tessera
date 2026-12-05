@@ -8,6 +8,7 @@
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstdint>
+#include <span>
 #include <unordered_map>
 
 namespace tessera::ui::frame {
@@ -44,6 +45,17 @@ public:
     // Applies `content-visibility` to the live tree below `root` against its current layout.
     // `viewport` is the window's rect, the scrollport of a node with no scrolling ancestor.
     Result update(Node& root, paint::StyleProvider& styles, const rhi::Rect& viewport);
+
+    // The same decision for a frame in which no box moved and no scrollport scrolled, and only the
+    // style of some nodes changed: `subtrees` were restyled whole, `nodes` one by one. Nothing
+    // else can have crossed a scrollport or changed its mode, so only these are visited, each with
+    // the origin and clip its ancestors give (a node under a parked ancestor is skipped, as the
+    // full walk would not reach it). A hover restyles a handful of nodes; the full walk visited
+    // every node of the scene. The pass counter does not move, so the expiry of `entries_` (counted
+    // in full passes) is unaffected. The caller must have run a full `update` since the scene last
+    // changed shape or scrolled; the host's dirt flags and scroll epoch give it that.
+    Result update_scoped(Node& root, paint::StyleProvider& styles, const rhi::Rect& viewport,
+                         std::span<const Node* const> subtrees, std::span<const Node* const> nodes);
 
     // Before a restyle: parks the `content-visibility` nodes that were never laid out (a node a
     // list just built), so their children are not styled, laid out and then parked. The node is
