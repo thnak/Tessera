@@ -6,6 +6,7 @@
 
 #include "host_impl.hpp"
 #include "tessera/ui/perf_counters.hpp"
+#include "tessera/ui/scene/node_scroll.hpp"
 
 namespace tessera::app {
 
@@ -117,15 +118,19 @@ void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
     // `content-visibility` (ADR-087) joins the same loop: parking or waking a subtree is decided
     // against the committed layout and changes what the next round styles and lays out.
     dormancy.bind(sheet);
-    // A scroll marks Paint on the scroller and a layout or restyle marks its own domain, so a frame
-    // with none of them has nothing that could move a box into or out of a scrollport.
-    constexpr ui::Dirty kWindowDirt =
-        ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint | ui::Dirty::Children;
-    const bool window_dirt = geometry_work || ui::has_any(root.subtree_dirty(), kWindowDirt);
-    const auto window_changed = [this, window_dirt] {
+    // A layout or restyle marks its own domain and a scroll moves the epoch, so a frame with none
+    // of them has nothing that could move a box into or out of a scrollport. Paint alone is not
+    // enough: a spinner or a text change repaints without moving anything, and the walk visits
+    // every node.
+    constexpr ui::Dirty kWindowDirt = ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Children;
+    const std::uint64_t scroll_epoch = ui::scroll_offset_epoch();
+    const bool window_dirt = geometry_work || ui::has_any(root.subtree_dirty(), kWindowDirt) ||
+                             scroll_epoch != dormancy_scroll_epoch;
+    const auto window_changed = [this, window_dirt, scroll_epoch] {
         bool changed = scheduler != nullptr && scheduler->sync_layout();
         if (dormancy.enabled() && window_dirt) {
             changed = dormancy.update(root, *provider, root.bounds()).changed() || changed;
+            dormancy_scroll_epoch = scroll_epoch;
         }
         return changed;
     };

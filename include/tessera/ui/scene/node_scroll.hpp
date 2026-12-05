@@ -22,6 +22,12 @@
 // them from state this type would have to carry.
 namespace tessera::ui {
 
+// Counts every accepted scroll-offset change of any node, process-wide. A consumer that only cares
+// whether some scroller moved since its last look (the dormancy walk decides parking from scroll
+// positions) compares it against the value it saw, instead of treating every Paint mark as a
+// possible scroll. A change in another window only costs the other consumer one extra pass.
+[[nodiscard]] std::uint64_t scroll_offset_epoch() noexcept;
+
 class NodeScroll {
 public:
     void set_content_size(float width, float height);

@@ -219,6 +219,9 @@ struct AppHost::Impl {
     ui::layout::LayoutScheduler layout_scheduler{engine};
     // `content-visibility` (ADR-087): parks and wakes subtrees against the committed layout.
     ui::frame::Dormancy dormancy;
+    // The scroll epoch the last dormancy walk saw: a frame with no style, layout or child change
+    // and no scroll since then cannot move a box into or out of a scrollport.
+    std::uint64_t dormancy_scroll_epoch = 0;
     ui::DirtyPass dirty;
     ui::layout::DamageTracker tracker;
     std::unique_ptr<rendering::DamageAccumulator> damage;

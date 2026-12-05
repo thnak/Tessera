@@ -10,10 +10,13 @@
 #include "tessera/ui/scene/node_scroll.hpp"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 
 namespace tessera::ui {
 namespace {
+
+std::atomic<std::uint64_t> g_scroll_offset_epoch{0};
 
 // One scrollport inset: negative, NaN, and infinite values sanitize to 0 and the inset never takes
 // more than the box extent left for it.
@@ -25,6 +28,10 @@ float clamp_inset(float value, float extent) {
 }
 
 } // namespace
+
+std::uint64_t scroll_offset_epoch() noexcept {
+    return g_scroll_offset_epoch.load(std::memory_order_relaxed);
+}
 
 void NodeScroll::set_content_size(float width, float height) {
     content_width_ = std::max(0.0f, std::isfinite(width) ? width : 0.0f);
@@ -142,6 +149,7 @@ bool NodeScrollApi::set_scroll_offset(float x, float y) {
         return false;
     }
     // Scrolling moves content, never layout: repaint and re-render only.
+    g_scroll_offset_epoch.fetch_add(1, std::memory_order_relaxed);
     self.mark_dirty(Dirty::Paint | Dirty::Render);
     return true;
 }
