@@ -361,6 +361,11 @@ when a listener left animations running.
 - Dispatch swaps the queue out and snapshots the listeners, so a listener may start, stop or
   restart animations and add/remove listeners; a listener removed earlier in the same dispatch
   is skipped. New animations are ticked next frame.
+- Today only the end event is produced. The declared TSX surface (start, iteration, cancel, run
+  events, cancel on supersession and style removal, bubbling delivery, the bounded queue) is
+  specified in [`common-and-events.md`](../specs/jsx-intrinsics-v1/common-and-events.md) section 5
+  (issue #1318); the runtime half follows that contract, so the "never produce an event" rule above
+  becomes "produce a cancel event" for stop-by-style-removal and supersession.
 
 ## 13. Overlay and dirty domains
 

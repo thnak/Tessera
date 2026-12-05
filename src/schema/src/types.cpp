@@ -66,6 +66,16 @@ constexpr TypeField kSizeChangeFields[] = {
     {"contentHeight", "float"},
 };
 
+constexpr TypeField kAnimationFields[] = {
+    {"animationName", "string"},
+    {"elapsedTime", "float"},
+};
+
+constexpr TypeField kTransitionFields[] = {
+    {"propertyName", "string"},
+    {"elapsedTime", "float"},
+};
+
 constexpr TypeField kErrorFields[] = {
     {"code", "string"},
     {"message", "string"},
@@ -79,7 +89,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 12> kTypeRecords{{
+constexpr std::array<TypeRecord, 14> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
@@ -98,6 +108,10 @@ constexpr std::array<TypeRecord, 12> kTypeRecords{{
     {"ScrollEvent", fields(kScrollFields), "", "All sizes in dp."},
     {"SizeChangeEvent", fields(kSizeChangeFields), "",
      "Border-box and content-box size in logical px; delivered by layout observation."},
+    {"AnimationEvent", fields(kAnimationFields), "",
+     "Seconds in elapsedTime; delivered from the animation runtime at a tick boundary."},
+    {"TransitionEvent", fields(kTransitionFields), "",
+     "Seconds in elapsedTime; delivered from the animation runtime at a tick boundary."},
     {"ErrorInfo", fields(kErrorFields), "", "The safe subset of the runtime Error record."},
 }};
 

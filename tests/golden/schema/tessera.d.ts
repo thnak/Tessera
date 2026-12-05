@@ -134,6 +134,16 @@ export interface SizeChangeEvent {
   contentHeight: number;
 }
 
+export interface AnimationEvent {
+  animationName: string;
+  elapsedTime: number;
+}
+
+export interface TransitionEvent {
+  propertyName: string;
+  elapsedTime: number;
+}
+
 export interface ErrorInfo {
   code: string;
   message: string;
@@ -194,6 +204,14 @@ export interface ViewProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface TextProps extends CommonProps {
@@ -215,6 +233,14 @@ export interface TextProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface ButtonProps extends CommonProps {
@@ -233,6 +259,14 @@ export interface ButtonProps extends CommonProps {
   onFocus?: (e: FocusEvent) => void;
   onBlur?: (e: FocusEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface TextInputProps extends CommonProps {
@@ -259,6 +293,14 @@ export interface TextInputProps extends CommonProps {
   onCompositionUpdate?: (e: CompositionEvent) => void;
   onCompositionEnd?: (e: CompositionEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface TextAreaProps extends CommonProps {
@@ -286,6 +328,14 @@ export interface TextAreaProps extends CommonProps {
   onCompositionUpdate?: (e: CompositionEvent) => void;
   onCompositionEnd?: (e: CompositionEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface ImageProps extends CommonProps {
@@ -295,6 +345,14 @@ export interface ImageProps extends CommonProps {
   fit?: "contain" | "cover" | "fill" | "none";
   decodeSize?: "display" | "original";
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface PathProps extends CommonProps {
@@ -309,6 +367,14 @@ export interface PathProps extends CommonProps {
   fillRule?: "nonzero" | "evenodd";
   label?: string;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface ScrollProps extends CommonProps {
@@ -322,6 +388,14 @@ export interface ScrollProps extends CommonProps {
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface SpacerProps extends CommonProps {
@@ -339,6 +413,14 @@ export interface VirtualListProps extends CommonProps {
   onEndReached?: (e: unknown) => void;
   onScroll?: (e: ScrollEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface VirtualGridProps extends CommonProps {
@@ -353,6 +435,14 @@ export interface VirtualGridProps extends CommonProps {
   onEndReached?: (e: unknown) => void;
   onScroll?: (e: ScrollEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface ErrorBoundaryProps extends CommonProps {
@@ -377,6 +467,14 @@ export interface CustomElementProps extends CommonProps {
   onText?: (e: unknown) => void;
   onGamepad?: (e: unknown) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
+  onAnimationStart?: (e: AnimationEvent) => void;
+  onAnimationIteration?: (e: AnimationEvent) => void;
+  onAnimationEnd?: (e: AnimationEvent) => void;
+  onAnimationCancel?: (e: AnimationEvent) => void;
+  onTransitionRun?: (e: TransitionEvent) => void;
+  onTransitionStart?: (e: TransitionEvent) => void;
+  onTransitionEnd?: (e: TransitionEvent) => void;
+  onTransitionCancel?: (e: TransitionEvent) => void;
 }
 
 export interface divProps extends ViewProps {

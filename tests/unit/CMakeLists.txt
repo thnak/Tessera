@@ -2906,6 +2906,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_animation_events_tests
+    lowering_animation_events_tests.cpp)
+
+target_link_libraries(lowering_animation_events_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_animation_events COMMAND lowering_animation_events_tests)
+
 add_executable(lowering_nodes_reject_tests
     lowering_nodes_reject_tests.cpp)
 
