@@ -204,6 +204,39 @@ void test_srcset_no_descriptor_is_1x() {
     }
 }
 
+void test_sizes_emitted_with_w_candidates() {
+    // `sizes` names the width a `w` descriptor is measured against (#1299 decision 4); it is
+    // emitted verbatim so the runtime resolves its `vw`/`px` and media conditions.
+    const ir::IrModule module = make_srcset_module("assets/a.png 400w, assets/b.png 800w",
+                                                   "(min-width: 800px) 50vw, 100vw");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "a sized w srcSet generates: " + first_error(result));
+    if (result) {
+        check(contains(concatenated(*result),
+                       "paint_node_2_sources.sizes = \"(min-width: 800px) 50vw, 100vw\";"),
+              "the sizes text is emitted on the sources list");
+    }
+}
+
+void test_sizes_with_x_list_rejected() {
+    // `sizes` has no meaning on an `x` list, where the descriptor is the density directly: a
+    // `sizes` there is a build error, not a silently ignored prop.
+    const ir::IrModule module = make_srcset_module("assets/a.png 1x, assets/b.png 2x", "100vw");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "a sizes on an x srcSet is rejected");
+    check(contains(first_error(result), "`sizes` applies to `w` descriptors only"),
+          "the error names the rule");
+}
+
+void test_sizes_without_srcset_rejected() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["sizes"] = text("100vw");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "a sizes without a srcSet is rejected");
+    check(contains(first_error(result), "`sizes` describes a `w` descriptor list"),
+          "the error names the rule");
+}
+
 void test_srcset_mixed_kinds_rejected() {
     const ir::IrModule module = make_srcset_module("assets/a.png 1x, assets/b.png 800w");
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
@@ -244,6 +277,9 @@ int main() {
     test_srcset_density();
     test_srcset_width();
     test_srcset_no_descriptor_is_1x();
+    test_sizes_emitted_with_w_candidates();
+    test_sizes_with_x_list_rejected();
+    test_sizes_without_srcset_rejected();
     test_srcset_mixed_kinds_rejected();
     test_srcset_bad_descriptor_rejected();
     test_srcset_with_fallback_src();

@@ -11,7 +11,7 @@ lowering and the cases that section does not state.
 
 | Element | Props (11.1) | IR | Children | Events | Ref | `className`/`style` |
 |---|---|---|---|---|---|---|
-| `Image` | `src` (L, required), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize` | none | none | `Image` | yes |
+| `Image` | `src` (L, required), `alt` (E, required), `fit` (L, default `"contain"`), `decodeSize` (L, default `"display"`), `srcSet` (L), `sizes` (L) | `props.src`, `props.alt`, `props.fit`, `props.decodeSize`, `props.srcSet`, `props.sizes` | none | none | `Image` | yes |
 | `Path` | `d` (L, required), `viewBox` (L, required), `fill`, `stroke` (L, default `"none"`), `strokeWidth` (L, default `1`), `strokeLinecap` (L, default `"butt"`), `strokeLinejoin` (L, default `"miter"`), `fillRule` (L, default `"nonzero"`), `label` (E) | `props.d`, `props.viewBox`, `props.fill`, `props.stroke`, `props.strokeWidth`, `props.strokeLinecap`, `props.strokeLinejoin`, `props.fillRule`, `props.label` | none | none | `Path` | yes |
 | `Spacer` | `size` (length), `grow` (L, default `0`); one of the two | `props.size`, `props.grow` | none | none | none | no |
 
@@ -30,7 +30,12 @@ lowering and the cases that section does not state.
   (`<source media>`); the paint pass parses it once per distinct text and evaluates it against the
   host's one `MediaContext`, the snapshot the cascade resolved against, so a `@media` breakpoint, a
   theme switch and a DPR change re-select the source together (#1299). A query that does not parse
-  matches nothing and the unconditional candidate paints.
+  matches nothing and the unconditional candidate paints. A `w`-descriptor `srcSet` may carry
+  `sizes` (HTML `img sizes`, e.g. `"(min-width: 800px) 50vw, 100vw"`): the first entry whose media
+  condition matches the viewport names the layout width a candidate's `w` is measured against
+  (`vw` against the snapshot's viewport, `px` literal), so a 400 px file in a 200 px box is 2x. An
+  absent, unmatched or unsupported `sizes` value falls back to the content-box width; a `sizes` on
+  an `x` list or without a `srcSet` is `TESSERA_CODEGEN_UNSUPPORTED`.
 - `Path` lowers to the six `props.*` values above; codegen then synthesizes one SVG document per
   node from those literals, embeds it as an asset named by the node's stable identity, and emits a
   `PaintKind::Vector` payload naming it ([`compiler.md`](../../design/compiler.md) section 11). The

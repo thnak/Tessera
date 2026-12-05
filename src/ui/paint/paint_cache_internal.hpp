@@ -146,13 +146,17 @@ make_paint_cache_signature(const Node& node, const rhi::Mat3& painted_world,
     // resolves again into the same scratch just before emitting. Both see one answer because both
     // read the same payload and the same snapshot.
     if (pass.media != nullptr) {
-        const std::optional<paint::ImageSourceCandidate*> candidates =
-            resolve_image_sources(node, pass.image_media, *pass.media, pass.image_scratch);
+        const std::optional<paint::ImageSourceCandidate*> candidates = resolve_image_sources(
+            node, pass.image_media, *pass.media, rect.width, pass.image_scratch);
         if (candidates.has_value()) {
-            const paint::ImageSourceCandidate* selected =
-                select_image_source(*candidates, pass.image_scratch.count, rect.width,
-                                    std::bit_cast<float>(pass.device_scale_bits));
+            const paint::ImageSourceCandidate* selected = select_image_source(
+                *candidates, pass.image_scratch.count, pass.image_scratch.layout_px,
+                std::bit_cast<float>(pass.device_scale_bits));
             signature.image_selection = image_source_selection_hash(selected, /*responsive=*/true);
+            // `sizes` changes the width a `w` candidate is measured against, and a change to it
+            // can leave the selected candidate the same while the draw is still right; fold the
+            // resolved width so a record made under another `sizes` (or viewport) misses.
+            signature.image_layout_bits = float_bits(pass.image_scratch.layout_px);
             signature.media_fingerprint = image_media_fingerprint(*pass.media);
         }
     }
@@ -248,19 +252,20 @@ inline ClipScope pushed_clip_scope(const ClipScope& parent, const RoundedClip& c
 // scratch, returning the view `paint_node_payloads` emits. Null for a node with no list. Lives here
 // with the key construction, which resolves the same list into the same scratch for the signature,
 // so the emitted draw and the key read one answer.
-inline std::optional<ResolvedImageSources> resolve_for_paint(const Node& node,
-                                                             const PassState& pass) {
+inline std::optional<ResolvedImageSources>
+resolve_for_paint(const Node& node, const PassState& pass, float display_px) {
     if (pass.media == nullptr) {
         return std::nullopt;
     }
     const std::optional<paint::ImageSourceCandidate*> resolved =
-        resolve_image_sources(node, pass.image_media, *pass.media, pass.image_scratch);
+        resolve_image_sources(node, pass.image_media, *pass.media, display_px, pass.image_scratch);
     if (!resolved.has_value()) {
         return std::nullopt;
     }
     ResolvedImageSources view;
     view.candidates = *resolved;
     view.count = pass.image_scratch.count;
+    view.layout_px = pass.image_scratch.layout_px;
     return view;
 }
 

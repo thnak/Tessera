@@ -74,6 +74,16 @@ inline constexpr PropRow kImageProps[] = {
      {},
      "responsive candidates as `url 1x, url2 2x` or `url 400w, url2 800w` (#1299); the runtime "
      "picks the smallest that covers the display box at its device scale"},
+    {"sizes",
+     "string",
+     ValueKind::Literal,
+     false,
+     "",
+     "props.sizes",
+     {},
+     {},
+     "the width a `w` descriptor is measured against, as HTML `img sizes` "
+     "(`(min-width: 800px) 50vw, 100vw`); only meaningful with a `w` `srcSet` (#1299)"},
 };
 
 inline constexpr PropRow kPathProps[] = {

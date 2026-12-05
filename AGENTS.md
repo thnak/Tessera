@@ -649,8 +649,10 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `MediaContext`, and the paint cache keys on the selected candidate and a media fingerprint so a
       breakpoint, theme or DPR change re-selects — `include/tessera/ui/paint/image_source.hpp`,
       `include/tessera/ui/paint/image_media.hpp`, `src/ui/paint/{paint_image,image_media,image_source_resolve}.{cpp,hpp}`,
-      `tests/unit/{image_source_tests,image_media_tests,paint_image_sources_tests}.cpp`.
-      Remaining: `sizes`, `<picture>` lowering and build-time `type` filtering.
+      `tests/unit/{image_source_tests,image_media_tests,paint_image_sources_tests}.cpp`. A `w`
+      `srcSet` may carry `sizes`, resolved per viewport condition to the width its `w` is measured
+      against (`image_sizes_width`), with the paint cache folding that width too.
+      Remaining: `<picture>` lowering and build-time `type` filtering.
 - [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
 - [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
       `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),

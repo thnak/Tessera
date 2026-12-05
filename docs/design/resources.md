@@ -104,7 +104,10 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   `MediaContext`, the same snapshot the cascade resolved against, so a breakpoint, a theme switch
   and a DPR change re-select. The paint cache keys a record on the selected candidate and a
   fingerprint of that snapshot, so a record made for the wide source cannot replay at a narrow
-  window.
+  window. A `w` descriptor's width is the `sizes` entry whose media condition matches the viewport
+  (`vw` against the snapshot, `px` literal), else the content box, so the same 400 px file is 2x in
+  a 200 px box and 1x in a 400 px one; the paint cache folds that width too, so a `sizes` or
+  viewport change re-selects instead of replaying.
 
 ## 3. GPU uploads
 

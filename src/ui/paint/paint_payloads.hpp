@@ -14,6 +14,9 @@ namespace tessera::ui::paint::detail {
 struct ResolvedImageSources {
     const paint::ImageSourceCandidate* candidates = nullptr;
     std::size_t count = 0;
+    // The width a `w` descriptor is measured against: `sizes` resolved against the snapshot, else
+    // the content-box width (which `paint_image_content` passes because only it knows the box).
+    float layout_px = 0.0f;
 
     [[nodiscard]] bool has_value() const noexcept {
         return candidates != nullptr && count > 0;

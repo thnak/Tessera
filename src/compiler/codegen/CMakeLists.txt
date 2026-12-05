@@ -2653,6 +2653,35 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(codegen_image_tests PRIVATE tessera_codegen)
     add_test(NAME codegen_image COMMAND codegen_image_tests)
 
+    # `<img srcSet sizes>` from TSX, end to end (#1299): the lowercase tag goes through the real
+    # front end (alias rewrite -> Image -> sources), `codegen_image_tsx_emit` writes `Gallery.g.hpp`
+    # at build time, and the runtime test compiles that generated header and paints the scene. This
+    # makes the emitted candidate initializer a compiler-checked artifact: a codegen emitter that
+    # drifts from `ImageSourceCandidate` (the `media` field, #1339) fails the build here, not a
+    # string match.
+    add_executable(codegen_image_tsx_emit
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_emit.cpp)
+    target_link_libraries(codegen_image_tsx_emit PRIVATE
+        tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules tessera_ir)
+    set(_tessera_image_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_image_tsx)
+    add_custom_command(
+        OUTPUT ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp
+        COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_image_tsx_dir}
+        COMMAND codegen_image_tsx_emit ${_tessera_image_tsx_dir}
+        DEPENDS codegen_image_tsx_emit
+        VERBATIM)
+    add_executable(codegen_image_tsx_runtime_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tsx_runtime_tests.cpp
+        ${_tessera_image_tsx_dir}/ImageTsxGallery.g.hpp)
+    target_include_directories(codegen_image_tsx_runtime_tests PRIVATE
+        ${_tessera_image_tsx_dir}
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures)
+    target_link_libraries(codegen_image_tsx_runtime_tests PRIVATE
+        tessera_scene tessera_paint tessera_appfw_core)
+    target_compile_features(codegen_image_tsx_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME codegen_image_tsx_runtime
+        COMMAND codegen_image_tsx_runtime_tests)
+
     # The project image bundle end to end: `assets.images` -> `<module>_images.hpp`, and the
     # `Image` node's payload names the same asset (#1299 slice 1). Runs the built CLI, like
     # `codegen_cli_tests`, so it skips where a subprocess is unavailable.

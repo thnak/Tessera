@@ -10,12 +10,14 @@
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 
+#include <cmath>
 #include <iostream>
 #include <string_view>
 
 namespace {
 
 using tessera::ui::paint::image_media_fingerprint;
+using tessera::ui::paint::image_sizes_width;
 using tessera::ui::paint::ImageMediaQueryCache;
 using tessera::ui::paint::ImageSourceCandidate;
 using tessera::ui::paint::resolve_image_source_media;
@@ -181,6 +183,67 @@ void test_empty_media_matches_without_cache() {
     check(!invalid, "and reports nothing invalid");
 }
 
+void test_sizes_width_resolves_vw_and_px() {
+    MediaContext context;
+    context.viewport_width = 1000.0;
+    // A bare `vw` length: 50vw of a 1000 px viewport is 500 px.
+    check(std::abs(image_sizes_width("50vw", context, 300.0f) - 500.0f) < 0.5f,
+          "a bare 50vw on a 1000 px viewport is 500 px");
+    // A bare `px` length is literal.
+    check(std::abs(image_sizes_width("320px", context, 300.0f) - 320.0f) < 0.5f,
+          "a bare 320px is 320 px regardless of the viewport");
+    // With no `sizes`, the display box is the width (the HTML default).
+    check(std::abs(image_sizes_width("", context, 300.0f) - 300.0f) < 0.5f,
+          "an empty sizes falls back to the display box");
+    // A unit this does not resolve falls through to the display box rather than to a wrong width.
+    check(std::abs(image_sizes_width("20em", context, 300.0f) - 300.0f) < 0.5f,
+          "an unsupported unit falls back to the display box");
+}
+
+void test_sizes_picks_the_first_matching_condition() {
+    MediaContext wide;
+    wide.viewport_width = 1200.0;
+    MediaContext narrow;
+    narrow.viewport_width = 600.0;
+    constexpr std::string_view kSizes = "(min-width: 800px) 50vw, 100vw";
+    // Wide: the condition matches, so 50vw of 1200 is 600 px. Narrow: the condition does not, so
+    // the bare 100vw is 600 px -- different operands, and the test pins that the first matching
+    // entry wins, not the first entry.
+    check(std::abs(image_sizes_width(kSizes, wide, 400.0f) - 600.0f) < 0.5f,
+          "wide: the (min-width: 800px) entry gives 50vw");
+    check(std::abs(image_sizes_width(kSizes, narrow, 400.0f) - 600.0f) < 0.5f,
+          "narrow: the unconditional 100vw entry applies");
+
+    // A distinct pair where only the first entry is distinguishable proves the ordering: at a
+    // 1000 px viewport the first entry gives 300 px and the bare fallback would give 1000.
+    MediaContext thousand;
+    thousand.viewport_width = 1000.0;
+    check(std::abs(image_sizes_width("(min-width: 800px) 300px, 100vw", thousand, 400.0f) -
+                   300.0f) < 0.5f,
+          "the first matching entry wins even when a later entry is also valid");
+}
+
+void test_sizes_changes_w_selection() {
+    // A 400w/800w list in a 200 px box: without `sizes` a 200 CSS px box at DPR 2 wants 400 device
+    // px, so 400w (density 2) covers it and 800w is not preferred. With `sizes="400px"` the
+    // 800w file is density 2 in a 400 px layout width and the 400w file is density 1, so DPR 2
+    // picks 800w. The width from `sizes` is what `image_source_density` divides by.
+    ImageSourceCandidate candidates[] = {
+        {"a-400.png", 0.0f, 400, "", true},
+        {"b-800.png", 0.0f, 800, "", true},
+    };
+    MediaContext context;
+    context.viewport_width = 200.0;
+    const float without = image_sizes_width("", context, 200.0f);
+    const float with = image_sizes_width("400px", context, 200.0f);
+    check(std::abs(without - 200.0f) < 0.5f, "no sizes measures against the 200 px box");
+    check(std::abs(with - 400.0f) < 0.5f, "sizes 400px measures against 400 px");
+    check_src(select_image_source(candidates, 2, without, 2.0f), "a-400.png",
+              "a 200 px box at DPR 2 is covered by the 400w file");
+    check_src(select_image_source(candidates, 2, with, 2.0f), "b-800.png",
+              "a 400 px sizes width at DPR 2 picks the 800w file");
+}
+
 } // namespace
 
 int main() {
@@ -191,6 +254,9 @@ int main() {
     test_cache_hits_by_query_text();
     test_fingerprint_tracks_selection_inputs();
     test_empty_media_matches_without_cache();
+    test_sizes_width_resolves_vw_and_px();
+    test_sizes_picks_the_first_matching_condition();
+    test_sizes_changes_w_selection();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";
         return 1;

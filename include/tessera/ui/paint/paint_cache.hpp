@@ -300,10 +300,11 @@ struct PaintCacheSignature {
     std::uint32_t metrics_source_id = 0;
     std::uint32_t device_scale_bits = 0;
     bool reduce_effects = false;
-    // Responsive image selection (#1299): hashes of the selected candidate (0 = no list) and the
-    // media snapshot it was chosen under, so a breakpoint, theme or DPR change misses.
+    // Responsive image (#1299): the selected candidate (0 = no list), the snapshot it was chosen
+    // under, and the layout width a `w` descriptor used, so any of those changing misses.
     std::uint64_t image_selection = 0;
     std::uint64_t media_fingerprint = 0;
+    std::uint32_t image_layout_bits = 0;
     // Glass (issue #244): high-contrast mode suppresses `backdrop-filter` and the two limits change
     // the emitted sigma / half-resolution decision, so all three key as `reduce_effects` does.
     bool high_contrast = false;
@@ -317,9 +318,8 @@ struct PaintCacheSignature {
     bool in_layer = false;
     float glass_max_blur_radius = 0.0f;
     std::uint64_t glass_max_backdrop_area = 0;
-    // A list item's ordered-marker counter (its place among the parent's items, moved by the
-    // list's `start`/`reversed` and the item's `value`); `list_item` is false for every other node.
-    // It depends on siblings, not the node, so it keys.
+    // A list item's ordered-marker counter (its place among the parent's items, moved by `start`,
+    // `reversed` and the item's `value`); `list_item` is false for every other node.
     std::int32_t list_ordinal = 0;
     bool list_item = false;
 };

@@ -11,7 +11,7 @@ void paint_node_payloads(const Node& node, const style::ComputedStyle& style,
                          const ResolvedImageSources& images, PaintSink& sink, PaintStats& stats) {
     paint_vector_content(node, style, border_box, opacity, sink, stats);
     paint_image_content(node, style, border_box, opacity, context.device_scale, images.candidates,
-                        images.count, sink, stats);
+                        images.count, images.layout_px, sink, stats);
     if (context.node_hook != nullptr && border_box.width > 0.0f && border_box.height > 0.0f) {
         context.node_hook->paint_node_content(node, border_box, opacity, sink);
     }
