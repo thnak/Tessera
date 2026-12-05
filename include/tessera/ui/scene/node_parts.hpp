@@ -102,7 +102,7 @@ template<> struct NodeParts::SlotIndex<NodeMetadata> {
     static constexpr unsigned value = 3;
 };
 
-static_assert(sizeof(NodeParts) == NodeParts::kSlotBytes, "the first slot is the identity line");
+static_assert(sizeof(NodeParts) <= NodeParts::kSlotBytes, "the first slot is the identity line");
 static_assert(sizeof(NodePlacement) <= NodeParts::kSlotBytes &&
                   sizeof(NodeScroll) <= NodeParts::kSlotBytes &&
                   sizeof(NodeMetadata) <= NodeParts::kSlotBytes,

@@ -46,11 +46,11 @@
 //   payload.
 // The bases carry no data and no virtual member. The storage is the node's first cache line
 // (the tree links, the box, the one-byte hot half of each role) plus `parts_`, a block of 64-byte
-// slots for everything else (`node_parts.hpp`; `kNodeSizeBudget` and the allocation-count test encode
-// the measured decision, docs/design/performance.md, memory budgets); the bases reach it through
-// `node()` and are befriended below. `NodeScroll` and `NodeMetadata` own the two state-heavy
-// halves. The setters stay on the node's own spelling because those calls carry frame policy (which
-// dirty domain a change raises) that belongs to the tree and not to a value type.
+// slots for everything else (`node_parts.hpp`; `kNodeSizeBudget` and the allocation-count test
+// encode the measured decision, docs/design/performance.md, memory budgets); the bases reach it
+// through `node()` and are befriended below. `NodeScroll` and `NodeMetadata` own the two
+// state-heavy halves. The setters stay on the node's own spelling because those calls carry frame
+// policy (which dirty domain a change raises) that belongs to the tree and not to a value type.
 namespace tessera::ui {
 
 // `Event` is only ever named through a reference here (`on_event`, `run_event_bindings`,

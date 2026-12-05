@@ -10,6 +10,7 @@
 #include "tessera/ui/style/pseudo_state.hpp"
 
 #include <algorithm>
+#include <cstddef>
 #include <cstdint>
 #include <string_view>
 
@@ -90,7 +91,13 @@ struct NodeIdentity {
     std::uint8_t slots = 0;
 };
 
+// A slot never exceeds one line. On a 64-bit target it fills it exactly; a 32-bit target (wasm) has
+// smaller pointers and views, so the slot is smaller, which is harmless because the block places
+// every slot at a multiple of 64 bytes regardless of its size.
+static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
+#if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(NodeIdentity) == 64, "the identity slot is exactly one cache line");
+#endif
 
 struct NodeDecor {
     std::uint64_t automation_id = 0;
@@ -100,6 +107,9 @@ struct NodeDecor {
     std::int16_t tab_index = 0; // sequential focus order key (HTML's range is +-32767)
 };
 
+static_assert(sizeof(NodeDecor) <= 64, "the decor slot fits one cache line");
+#if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(NodeDecor) == 64, "the decor slot is exactly one cache line");
+#endif
 
 } // namespace tessera::ui

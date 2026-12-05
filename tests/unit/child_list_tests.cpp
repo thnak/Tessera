@@ -129,7 +129,10 @@ bool destroys_every_child_once() {
 } // namespace
 
 int main() {
-    static_assert(sizeof(ChildList) == 16, "the child list is a pointer and two 32-bit words");
+    static_assert(sizeof(ChildList) == sizeof(void*) + 2 * sizeof(std::uint32_t) ||
+                      sizeof(void*) == 8,
+                  "the child list is a pointer and two 32-bit words");
+    static_assert(sizeof(void*) != 8 || sizeof(ChildList) == 16, "16 bytes on a 64-bit target");
     if (!grows_and_keeps_order()) {
         return 1;
     }
