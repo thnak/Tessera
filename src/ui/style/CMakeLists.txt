@@ -81,6 +81,7 @@ add_library(tessera_style STATIC
     layout_digest.cpp
     scene_style.cpp
     scene_style_capture.cpp
+    scroll_snap_values.cpp
     scroll_style_sync.cpp
     supports.cpp
     selector.cpp

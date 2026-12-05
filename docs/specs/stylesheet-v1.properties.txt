@@ -49,6 +49,19 @@ longhand scroll-behavior scrolling
 longhand overscroll-behavior scrolling
 longhand overscroll-effect scrolling
 longhand scrollbar-gutter scrolling
+longhand scroll-margin-top scrolling
+longhand scroll-margin-right scrolling
+longhand scroll-margin-bottom scrolling
+longhand scroll-margin-left scrolling
+longhand scroll-padding-top scrolling
+longhand scroll-padding-right scrolling
+longhand scroll-padding-bottom scrolling
+longhand scroll-padding-left scrolling
+longhand scroll-snap-type scrolling
+longhand scroll-snap-align scrolling
+longhand scroll-snap-stop scrolling
+shorthand scroll-margin scrolling
+shorthand scroll-padding scrolling
 
 # Flex: direction, wrap, grow/shrink/basis, justify/align, gap, order.
 longhand flex-direction flex
@@ -184,6 +197,9 @@ shorthand list-style typography
 # Transforms: the 2D matrix and its origin.
 longhand transform transforms
 longhand transform-origin transforms
+longhand translate transforms
+longhand rotate transforms
+longhand scale transforms
 
 # Transitions: the four longhands, plus the shorthand src/ui/animation/transition.cpp parses.
 longhand transition-property transitions

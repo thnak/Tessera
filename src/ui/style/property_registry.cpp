@@ -5,6 +5,7 @@
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
 #include "property_text_decoration.hpp"
+#include "scroll_snap_values.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
@@ -167,6 +168,12 @@ PropertyRegistry::PropertyRegistry() {
     shorthands_["mask"] = ShorthandInfo{{"mask-image", "mask-position", "mask-size", "mask-repeat",
                                          "mask-mode", "mask-origin", "mask-clip", "mask-composite"},
                                         ShorthandKind::Pair};
+    shorthands_["scroll-margin"] = ShorthandInfo{
+        {"scroll-margin-top", "scroll-margin-right", "scroll-margin-bottom", "scroll-margin-left"},
+        ShorthandKind::Box4};
+    shorthands_["scroll-padding"] = ShorthandInfo{{"scroll-padding-top", "scroll-padding-right",
+                                                   "scroll-padding-bottom", "scroll-padding-left"},
+                                                  ShorthandKind::Box4};
     shorthands_["gap"] = ShorthandInfo{{"row-gap", "column-gap"}, ShorthandKind::Pair};
     shorthands_["overflow"] = ShorthandInfo{{"overflow-x", "overflow-y"}, ShorthandKind::Pair};
     shorthands_["place-items"] =
@@ -322,6 +329,15 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
 
     switch (found->second.kind) {
     case ShorthandKind::Box4:
+        // The scroll inset shorthands carry a length grammar of their own (a longhand value
+        // is not re-validated after expansion), so an invalid one drops the whole declaration.
+        if (is_scroll_inset_property(property) &&
+            !scroll_snap_value_valid(property, declaration.value)) {
+            result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
+                                                         declaration.offset, property,
+                                                         scroll_snap_message(property)});
+            return result;
+        }
         return expand_box(declaration, found->second, property);
     case ShorthandKind::Pair:
         return expand_pair(declaration, found->second, property);

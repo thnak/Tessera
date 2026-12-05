@@ -184,6 +184,17 @@ constexpr StyleProperty kStyleProperties[] = {
     {"overscroll-behavior", StyleKind::Keyword, ""},
     {"overscroll-effect", StyleKind::Keyword, ""},
     {"scrollbar-gutter", StyleKind::Keyword, ""},
+    {"scroll-margin-top", StyleKind::Length, ""},
+    {"scroll-margin-right", StyleKind::Length, ""},
+    {"scroll-margin-bottom", StyleKind::Length, ""},
+    {"scroll-margin-left", StyleKind::Length, ""},
+    {"scroll-padding-top", StyleKind::Length, ""},
+    {"scroll-padding-right", StyleKind::Length, ""},
+    {"scroll-padding-bottom", StyleKind::Length, ""},
+    {"scroll-padding-left", StyleKind::Length, ""},
+    {"scroll-snap-type", StyleKind::Keyword, ""},
+    {"scroll-snap-align", StyleKind::Keyword, ""},
+    {"scroll-snap-stop", StyleKind::Keyword, ""},
 
     // Responsive: the container query inputs.
     {"container-type", StyleKind::Keyword, ""},
@@ -194,6 +205,9 @@ constexpr StyleProperty kStyleProperties[] = {
     // Transforms: the function list and its origin (an origin is one or two lengths).
     {"transform", StyleKind::List, "function list; a bare number is not a transform"},
     {"transform-origin", StyleKind::Length, ""},
+    {"translate", StyleKind::List, "one or two lengths; a bare number is not a length here"},
+    {"rotate", StyleKind::Keyword, "an angle; a bare number must not become `2px`"},
+    {"scale", StyleKind::Number, "a unitless factor (one or two values as a string)"},
 
     // Animations and transitions: eight and four longhands plus the two names whose grammar lives
     // in src/ui/animation/ (the registry only accepts them so the cascade stores them).
@@ -244,7 +258,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 160, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 174, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

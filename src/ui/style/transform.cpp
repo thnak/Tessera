@@ -304,6 +304,101 @@ bool resolve_origin(std::string_view origin, float width, float height, float& o
            parse_origin_component(second, height, false, oy);
 }
 
+// Whitespace-separated tokens of an individual transform property value (at most four are kept;
+// a longer list is only ever rejected, so the true count is what matters).
+SmallList<std::string, 4> split_words(std::string_view text) {
+    SmallList<std::string, 4> words;
+    std::size_t start = std::string_view::npos;
+    for (std::size_t i = 0; i <= text.size(); ++i) {
+        const bool space =
+            i == text.size() || std::isspace(static_cast<unsigned char>(text[i])) != 0;
+        if (!space && start == std::string_view::npos) {
+            start = i;
+        } else if (space && start != std::string_view::npos) {
+            words.push_back(lower(text.substr(start, i - start)));
+            start = std::string_view::npos;
+        }
+    }
+    return words;
+}
+
+bool is_none_or_empty(std::string_view text) {
+    const std::string value = lower(trim(text));
+    return value.empty() || value == "none";
+}
+
+// `<number> | <percentage>`: scale factors take either (`50%` is 0.5).
+bool parse_scale_factor(std::string_view text, float& factor) {
+    const std::string_view token = trim(text);
+    if (ends_with(token, "%")) {
+        if (!parse_float(token.substr(0, token.size() - 1), factor)) {
+            return false;
+        }
+        factor /= 100.0f;
+        return true;
+    }
+    return parse_float(token, factor);
+}
+
+// `translate: none | <length-percentage> [<length-percentage>]`. The three-value (z) form is 3D.
+bool parse_translate_property(std::string_view value, float width, float height, Mat3& out) {
+    out = Mat3::identity();
+    if (is_none_or_empty(value)) {
+        return true;
+    }
+    const auto words = split_words(value);
+    float x = 0.0f;
+    float y = 0.0f;
+    if (words.size() > 2 || !parse_length(words[0], width, x) ||
+        (words.size() == 2 && !parse_length(words[1], height, y))) {
+        return false;
+    }
+    out = Mat3::translation(x, y);
+    return true;
+}
+
+// `rotate: none | <angle> | z <angle>` (the axis forms `x`, `y` and a vector are 3D).
+bool parse_rotate_property(std::string_view value, Mat3& out) {
+    out = Mat3::identity();
+    if (is_none_or_empty(value)) {
+        return true;
+    }
+    const auto words = split_words(value);
+    float radians = 0.0f;
+    bool ok = false;
+    if (words.size() == 1) {
+        ok = parse_angle(words[0], radians);
+    } else if (words.size() == 2 && words[0] == "z") {
+        ok = parse_angle(words[1], radians);
+    } else if (words.size() == 2 && words[1] == "z") {
+        ok = parse_angle(words[0], radians);
+    }
+    if (ok) {
+        out = Mat3::rotation(radians);
+    }
+    return ok;
+}
+
+// `scale: none | <number-percentage>{1,2}` (a third value is the 3D z factor).
+bool parse_scale_property(std::string_view value, Mat3& out) {
+    out = Mat3::identity();
+    if (is_none_or_empty(value)) {
+        return true;
+    }
+    const auto words = split_words(value);
+    float x = 1.0f;
+    float y = 1.0f;
+    if (words.size() > 2 || !parse_scale_factor(words[0], x)) {
+        return false;
+    }
+    y = x;
+    if (words.size() == 2 && !parse_scale_factor(words[1], y)) {
+        return false;
+    }
+    out = Mat3::scale(x, y);
+    return true;
+}
+
 } // namespace
 
 std::optional<Mat3> compute_transform(std::string_view transform, std::string_view origin,
@@ -351,6 +446,49 @@ std::optional<Mat3> compute_transform(std::string_view transform, std::string_vi
         oy = height * 0.5f;
     }
     return Mat3::translation(ox, oy) * total * Mat3::translation(-ox, -oy);
+}
+
+std::optional<Mat3> compute_transform(std::string_view transform, std::string_view origin,
+                                      const IndividualTransforms& individual, float width,
+                                      float height) {
+    // CSS Transforms 2 section 13: translate, then rotate, then scale, then the `transform` list,
+    // all inside the one origin. An invalid individual value counts as absent (the declaration
+    // validator already refuses it, so this only guards a stray value from another source).
+    Mat3 translate = Mat3::identity();
+    Mat3 rotate = Mat3::identity();
+    Mat3 scale = Mat3::identity();
+    if (!parse_translate_property(individual.translate, width, height, translate)) {
+        translate = Mat3::identity();
+    }
+    if (!parse_rotate_property(individual.rotate, rotate)) {
+        rotate = Mat3::identity();
+    }
+    if (!parse_scale_property(individual.scale, scale)) {
+        scale = Mat3::identity();
+    }
+    const Mat3 properties = translate * rotate * scale;
+    // The list is unchanged when invalid: the individual properties still apply, as in CSS where
+    // each property is its own declaration.
+    const std::optional<Mat3> list = compute_transform(transform, origin, width, height);
+    float ox = width * 0.5f;
+    float oy = height * 0.5f;
+    if (!resolve_origin(origin, width, height, ox, oy)) {
+        ox = width * 0.5f;
+        oy = height * 0.5f;
+    }
+    const Mat3 about = Mat3::translation(ox, oy) * properties * Mat3::translation(-ox, -oy);
+    return list ? about * *list : about;
+}
+
+bool valid_individual_transform(std::string_view property, std::string_view value) {
+    Mat3 ignored;
+    if (property == "translate") {
+        return parse_translate_property(value, 0.0f, 0.0f, ignored);
+    }
+    if (property == "rotate") {
+        return parse_rotate_property(value, ignored);
+    }
+    return property == "scale" && parse_scale_property(value, ignored);
 }
 
 } // namespace tessera::ui::style

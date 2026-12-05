@@ -3192,6 +3192,13 @@ target_link_libraries(transform_tests PRIVATE tessera_style)
 
 add_test(NAME transform COMMAND transform_tests)
 
+add_executable(individual_transform_scroll_snap_tests
+    individual_transform_scroll_snap_tests.cpp)
+
+target_link_libraries(individual_transform_scroll_snap_tests PRIVATE tessera_style)
+
+add_test(NAME individual_transform_scroll_snap COMMAND individual_transform_scroll_snap_tests)
+
 add_executable(paint_shadow_tests
     paint_shadow_tests.cpp)
 

@@ -3,6 +3,7 @@
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_text_decoration.hpp"
+#include "scroll_snap_values.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
@@ -15,6 +16,7 @@
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/supports.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
+#include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -84,6 +86,14 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
     if (property == "scrollbar-gutter") {
         return keyword_in(normalized, {"auto", "stable"});
+    }
+    // Individual transforms and the scroll-snap family (issue #1308): the declaration grammar
+    // again.
+    if (property == "translate" || property == "rotate" || property == "scale") {
+        return valid_individual_transform(property, normalized);
+    }
+    if (is_scroll_snap_property(property)) {
+        return scroll_snap_value_valid(property, normalized);
     }
     if (property == "box-sizing") {
         return keyword_in(normalized, {"content-box", "border-box"});

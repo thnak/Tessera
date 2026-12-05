@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "scroll_snap_values.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/background_layers.hpp"
@@ -12,6 +13,7 @@
 #include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/property_value_validation.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
+#include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -299,6 +301,25 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
                                       std::string(property),
                                       "3D transform functions are not supported in V1"});
+    }
+    if (is_scroll_snap_property(property)) {
+        if (detail::has_substitution_function(value) || scroll_snap_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), scroll_snap_message(property)});
+        return false;
+    }
+    if (property == "translate" || property == "rotate" || property == "scale") {
+        if (detail::has_substitution_function(value) ||
+            valid_individual_transform(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{
+            StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+            "translate takes none or one or two lengths, rotate none or an angle (optionally "
+            "after z), scale none or one or two numbers; the 3D forms are not supported in V1"});
+        return false;
     }
     if (!is_scroll_style_property(property)) {
         if (!is_grid_style_property(property)) {

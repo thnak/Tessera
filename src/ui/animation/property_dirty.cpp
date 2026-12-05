@@ -46,7 +46,8 @@ bool is_layout_property(std::string_view property) {
 }
 
 bool is_essential_animation_property(std::string_view property) {
-    return is_layout_property(property) || property == "transform" || property == "opacity";
+    return is_layout_property(property) || property == "transform" || property == "translate" ||
+           property == "rotate" || property == "scale" || property == "opacity";
 }
 
 bool is_non_essential_animation(const style::KeyframeBlock& block) {
