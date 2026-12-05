@@ -179,6 +179,7 @@ longhand list-style-type typography
 longhand list-style-position typography
 shorthand font-variant typography
 shorthand text-decoration typography
+shorthand container responsive
 shorthand list-style typography
 
 # Transforms: the 2D matrix and its origin.

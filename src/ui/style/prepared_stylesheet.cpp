@@ -303,6 +303,15 @@ void Preparer::at_rule(const AtRule& source, std::uint32_t layer, int depth) {
         }
         return;
     }
+    if (name == "property") {
+        PropertyRegistrationResult parsed = parse_property_registration(source);
+        if (!parsed.ok) {
+            diagnose(source, name, parsed.error.c_str());
+            return;
+        }
+        out_.property_registrations.push_back(std::move(parsed.registration));
+        return;
+    }
     if (name == "keyframes") {
         KeyframesParseResult keyframes = parse_keyframes(source);
         if (!keyframes.ok) {
