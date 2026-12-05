@@ -157,7 +157,7 @@ struct OverscrollState {
 };
 
 struct OverscrollProfile {
-    OverscrollEffect effect = OverscrollEffect::Platform;
+    OverscrollEffect effect = OverscrollEffect::Stretch;   // touch and pen; wheel and trackpad: None
     float max_stretch_ratio = 0.12f;   // of viewport, per axis
     float max_stretch_px = 64.0f;      // hard cap
     float stiffness = 220.0f;
@@ -173,13 +173,13 @@ Modes:
 - `Stretch`: content layer stretches/translates past the edge; sticky headers, scrollbars, and
   overlays are not stretched.
 - `Bounce`: content layer translates past the edge (no scale).
-- `Platform`: HAL profile. Proposed defaults: iOS/macOS = `Stretch`, Android = `Stretch`
+- `Platform`: an explicit opt-in HAL profile, never the default (the default is one Tessera profile on every platform, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7, #1325). Proposed values: iOS/macOS = `Stretch`, Android = `Stretch`
   (glow on Android 11 (API level 30) and earlier; stretch on Android 12 (API level 31) and later), Windows/Linux = `None` for wheel/mouse, `Stretch` for touch if
   the platform's HAL profile supports it. Apps may override per `Scroll`.
 
 The mode is selected by the `overscroll-effect` CSS property
 ([`stylesheet-v1.md`](stylesheet-v1.md) section 11): `none | glow | stretch | bounce | platform`,
-not inherited, with the initial request `platform` (the values are exactly the `OverscrollEffect`
+not inherited, with the initial request `stretch` for touch and pen and `none` for wheel and trackpad (the spec decided 2026-12-05; the registry still reads `platform` until the #1325 implementation slice) (the values are exactly the `OverscrollEffect`
 enumerators above, and there is no `auto` keyword). The scene stores the request and the scroll
 controller derives whether the edge may animate (`contain`/`none` `overscroll-behavior` and
 `overscroll-effect: none` suppress it); painting the stretch/bounce/glow state is the remaining
