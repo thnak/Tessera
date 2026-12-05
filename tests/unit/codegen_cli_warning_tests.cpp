@@ -24,13 +24,18 @@ namespace fs = std::filesystem;
 
 int run_cli(const fs::path& cli, const std::string& arguments, const fs::path& log) {
 #ifdef _WIN32
-    const std::string command =
-        "\"" + cli.string() + "\" " + arguments + " > \"" + log.string() + "\" 2>&1";
-    return std::system(command.c_str());
+    // cmd strips a leading quote from the whole /c command, so invoke through `call`; the exit
+    // status of a called program is the program's own.
+    const std::string prefix = "call ";
 #else
+    const std::string prefix;
+#endif
     const std::string command =
-        "\"" + cli.string() + "\" " + arguments + " > \"" + log.string() + "\" 2>&1";
+        prefix + "\"" + cli.string() + "\" " + arguments + " > \"" + log.string() + "\" 2>&1";
     const int status = std::system(command.c_str());
+#ifdef _WIN32
+    return status;
+#else
     return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
 #endif
 }
