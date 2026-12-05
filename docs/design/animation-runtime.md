@@ -353,19 +353,24 @@ when a listener left animations running.
 
 - `name` is the `@keyframes` name for `AnimationKind::Animation` and the property for
   `AnimationKind::Transition` (set by `start_transition*`); `elapsed` is the active time
-  (`duration * iterations`, delay excluded, the reduced-motion clamped value when clamped).
-- Events fire once, in finished-entry order. `stop*`, `clear` and supersession (same
-  target/property transition, same name animation) never produce an event, because the entry
-  never finishes; an event already queued by a finished entry still dispatches.
-- Reduced motion clamps timing at start, so a clamped animation still fires.
-- Dispatch swaps the queue out and snapshots the listeners, so a listener may start, stop or
-  restart animations and add/remove listeners; a listener removed earlier in the same dispatch
-  is skipped. New animations are ticked next frame.
-- Today only the end event is produced. The declared TSX surface (start, iteration, cancel, run
-  events, cancel on supersession and style removal, bubbling delivery, the bounded queue) is
-  specified in [`common-and-events.md`](../specs/jsx-intrinsics-v1/common-and-events.md) section 5
-  (issue #1318); the runtime half follows that contract, so the "never produce an event" rule above
-  becomes "produce a cancel event" for stop-by-style-removal and supersession.
+  (`duration * iterations`, delay excluded, the reduced-motion clamped value when clamped) for an
+  end event, the active time reached for a cancel, the iteration boundary for an iteration.
+- `AnimationEvent::phase` is one of `Run` (transitions only, at `start`), `Start` (delay elapsed),
+  `Iteration`, `End`, `Cancel`. A paused or frozen entry reports nothing until it advances.
+- Events are queued, at most `kMaxPendingAnimationEvents` (256) at a time, in a reserved buffer;
+  the newest beyond it are dropped and counted (`dropped_events()`). The events of one `tick` are
+  sorted by the time they happened, ties by entry id. `stop*`, `restart*` and supersession (same
+  target/property transition, same name animation) of an unfinished entry queue a `Cancel`;
+  `clear()` is a reset and queues nothing; a finished fill removed later is silent. An event
+  already queued by a finished entry still dispatches.
+- Reduced motion clamps timing at start (zero delay, one iteration), so a clamped animation still
+  fires `Start` and `End`, and no `Iteration`.
+- Dispatch swaps the queue with a second reserved buffer and snapshots the listeners, so a listener
+  may start, stop or restart animations and add/remove listeners; a listener removed earlier in the
+  same dispatch is skipped; a nested `dispatch_events()` is a no-op. `FramePipeline::tick` then
+  hands each event to the scene (bubbling) through the hook overload. New animations are ticked next
+  frame. The TSX surface is
+  [`common-and-events.md`](../specs/jsx-intrinsics-v1/common-and-events.md) section 5 (#1318).
 
 ## 13. Overlay and dirty domains
 
@@ -397,7 +402,9 @@ The tick result already contains the union of dirty domains from the post-callba
 | `animation_loop` | frame requests for active/finishing work, sleep for paused/fill/idle |
 | `animation_callback` | callbacks see fills, clear/stop wins, same-name/property supersedes |
 | `animation_tick_reentrancy` | post-callback samples and dirty domains |
-| `animation_event` | queued/dispatched end events, no stop/supersede events, reduced motion, reentrant listeners |
+| `animation_event` | queued/dispatched end events, stop/supersede never end, reduced motion, reentrant listeners |
+| `animation_lifecycle` | run/start/iteration/end/cancel phases, elapsed values, ordering inside one tick, the 256 bound |
+| `animation_scene_events` | bubbling scene delivery from `FramePipeline`, payload seconds, drop counter |
 | `animation_reduced_motion` | opacity clamp, instant non-opacity, spring snap |
 | `animation_pipeline` | parse -> lookup -> start -> tick -> overlay |
 | `animation_style` | longhands, shorthand fallback, paused starts, invalid input |

@@ -75,6 +75,14 @@ AnimationId AnimationRuntime::start(AnimationInput input) {
     entry.paused = input.paused;
     entry.kind = input.kind;
     entry.non_essential = is_non_essential_animation(entry.keyframes);
+    entry.start_time = now_;
+    if (entry.kind == AnimationKind::Transition) {
+        // The web's transitionrun: the transition exists, whatever its delay.
+        const double total =
+            entry.timing.duration > 0.0 ? entry.timing.duration * entry.timing.iterations : 0.0;
+        push_event(entry, AnimationPhase::Run,
+                   entry.timing.delay < 0.0 ? std::min(-entry.timing.delay, total) : 0.0, now_);
+    }
     fills_.erase(std::remove_if(fills_.begin(), fills_.end(),
                                 [&](const AnimationEntry& fill) {
                                     if (fill.target != entry.target) {
@@ -101,6 +109,8 @@ AnimationTickResult AnimationRuntime::tick(double dt) {
         return result;
     }
 
+    now_ += dt;
+    const std::size_t first_new_event = pending_events_.size();
     std::vector<AnimationEntry> finished;
     for (AnimationEntry& entry : entries_) {
         if (frozen(entry)) {
@@ -108,6 +118,7 @@ AnimationTickResult AnimationRuntime::tick(double dt) {
         }
 
         entry.elapsed += dt;
+        report_progress(entry);
         if (!is_finished(entry)) {
             continue;
         }
@@ -137,15 +148,9 @@ AnimationTickResult AnimationRuntime::tick(double dt) {
     for (AnimationEntry& entry : finished) {
         const AnimationId id = entry.id;
         AnimationCallback callback = entry.on_complete;
-        AnimationEvent event;
-        event.id = id;
-        event.target = entry.target;
-        event.kind = entry.kind;
-        event.name =
-            entry.kind == AnimationKind::Transition ? entry.property : entry.keyframes.name;
-        event.property = entry.property;
-        event.elapsed = entry.timing.duration * entry.timing.iterations;
-        pending_events_.push_back(std::move(event));
+        const double active = entry.timing.duration * entry.timing.iterations;
+        push_event(entry, AnimationPhase::End, active,
+                   entry.start_time + std::max(entry.timing.delay, 0.0) + active);
         if (entry.timing.fill == FillMode::Forwards || entry.timing.fill == FillMode::Both) {
             fills_.push_back(std::move(entry));
         }
@@ -153,6 +158,13 @@ AnimationTickResult AnimationRuntime::tick(double dt) {
             callbacks.push_back(FinishedCallback{id, std::move(callback)});
         }
     }
+    // Events happened at different times inside this step (a short animation ended before a long
+    // one started its second iteration): deliver them in that order, ties by start order.
+    std::stable_sort(pending_events_.begin() + static_cast<std::ptrdiff_t>(first_new_event),
+                     pending_events_.end(),
+                     [](const AnimationEvent& lhs, const AnimationEvent& rhs) {
+                         return lhs.at != rhs.at ? lhs.at < rhs.at : lhs.id < rhs.id;
+                     });
     for (FinishedCallback& entry : callbacks) {
         entry.callback(entry.id);
     }
@@ -266,6 +278,11 @@ std::size_t AnimationRuntime::resume_target_name(std::uint64_t target, std::stri
 }
 
 std::size_t AnimationRuntime::stop_target(std::uint64_t target) {
+    for (const AnimationEntry& entry : entries_) {
+        if (entry.target == target) {
+            report_cancel(entry);
+        }
+    }
     const auto removed =
         std::remove_if(entries_.begin(), entries_.end(),
                        [&](const AnimationEntry& entry) { return entry.target == target; });
@@ -283,6 +300,11 @@ std::size_t AnimationRuntime::stop_target(std::uint64_t target) {
 std::size_t AnimationRuntime::stop_target_name(std::uint64_t target, std::string_view name) {
     if (name.empty()) {
         return 0;
+    }
+    for (const AnimationEntry& entry : entries_) {
+        if (entry.target == target && entry.keyframes.name == name) {
+            report_cancel(entry);
+        }
     }
     const auto removed =
         std::remove_if(entries_.begin(), entries_.end(), [&](const AnimationEntry& entry) {
@@ -307,8 +329,10 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, std::string_vie
     bool found = false;
     for (AnimationEntry& entry : entries_) {
         if (entry.target == target && entry.keyframes.name == name) {
+            report_cancel(entry);
             entry.elapsed = 0.0;
             entry.paused = false;
+            reset_progress(entry);
             found = true;
         }
     }
@@ -320,6 +344,7 @@ bool AnimationRuntime::restart_target_name(std::uint64_t target, std::string_vie
         }
         entry.elapsed = 0.0;
         entry.paused = false;
+        reset_progress(entry);
         revived.push_back(std::move(entry));
         return true;
     });
@@ -337,8 +362,10 @@ bool AnimationRuntime::restart(AnimationId id) {
     const auto active = std::find_if(entries_.begin(), entries_.end(),
                                      [&](const AnimationEntry& entry) { return entry.id == id; });
     if (active != entries_.end()) {
+        report_cancel(*active);
         active->elapsed = 0.0;
         active->paused = false;
+        reset_progress(*active);
         return true;
     }
 
@@ -349,6 +376,7 @@ bool AnimationRuntime::restart(AnimationId id) {
     }
     settled->elapsed = 0.0;
     settled->paused = false;
+    reset_progress(*settled);
     entries_.push_back(std::move(*settled));
     fills_.erase(settled);
     return true;
@@ -358,6 +386,7 @@ bool AnimationRuntime::stop(AnimationId id) {
     const auto found = std::find_if(entries_.begin(), entries_.end(),
                                     [&](const AnimationEntry& entry) { return entry.id == id; });
     if (found != entries_.end()) {
+        report_cancel(*found);
         entries_.erase(found);
         return true;
     }
@@ -374,6 +403,11 @@ std::size_t AnimationRuntime::stop_target_property(std::uint64_t target,
                                                    std::string_view property) {
     if (property.empty()) {
         return 0;
+    }
+    for (const AnimationEntry& entry : entries_) {
+        if (entry.target == target && entry.property == property) {
+            report_cancel(entry);
+        }
     }
     const auto removed =
         std::remove_if(entries_.begin(), entries_.end(), [&](const AnimationEntry& entry) {
@@ -394,45 +428,6 @@ std::size_t AnimationRuntime::stop_target_property(std::uint64_t target,
 void AnimationRuntime::clear() {
     entries_.clear();
     fills_.clear();
-}
-
-AnimationListenerId AnimationRuntime::add_event_listener(AnimationEventListener listener) {
-    if (!listener) {
-        return 0;
-    }
-    const AnimationListenerId id = next_listener_id_++;
-    listeners_.emplace_back(id, std::move(listener));
-    return id;
-}
-
-bool AnimationRuntime::remove_event_listener(AnimationListenerId id) {
-    const auto found = std::find_if(listeners_.begin(), listeners_.end(),
-                                    [&](const auto& entry) { return entry.first == id; });
-    if (found == listeners_.end()) {
-        return false;
-    }
-    listeners_.erase(found);
-    return true;
-}
-
-std::size_t AnimationRuntime::dispatch_events() {
-    if (pending_events_.empty()) {
-        return 0;
-    }
-    std::vector<AnimationEvent> events;
-    events.swap(pending_events_);
-    const auto snapshot = listeners_;
-    for (const AnimationEvent& event : events) {
-        for (const auto& [id, listener] : snapshot) {
-            // A listener removed by an earlier listener in this dispatch must not run.
-            const bool alive = std::any_of(listeners_.begin(), listeners_.end(),
-                                           [&](const auto& entry) { return entry.first == id; });
-            if (alive) {
-                listener(event);
-            }
-        }
-    }
-    return events.size();
 }
 
 AnimationNameState AnimationRuntime::target_name_state(std::uint64_t target,

@@ -12,7 +12,7 @@ subset; it is not browser behavior ([ADR-036](../../../decisions/ADR-036-own-jsx
 |---|---|
 | Lowercase tags | Accepted as aliases (implemented, issue #592; [ADR-039](../../../decisions/ADR-039-lowercase-html-tags-accepted.md), [`html-aliases.md`](html-aliases.md)) |
 | `onClick`, `onChange`, `onFocus`, `onBlur`, `onKeyDown`, `onKeyUp`, `onSubmit` (inputs) | Same names. `onChange` is `(e) => setX(e.target.value)` as in React, and also `onChange={setX}` (Q1) |
-| `onAnimationStart/Iteration/End/Cancel`, `onTransitionRun/Start/End/Cancel` | Same names, same bubbling, `elapsedTime` in seconds; no `target` in V1 (use `animationName`/`propertyName`). Spec only until the runtime half lands ([`common-and-events.md`](common-and-events.md) section 5) |
+| `onAnimationStart/Iteration/End/Cancel`, `onTransitionRun/Start/End/Cancel` | Same names, same bubbling, `elapsedTime` in seconds; no `target` in V1 (use `animationName`/`propertyName`). See [`common-and-events.md`](common-and-events.md) section 5 |
 | `className`, `style` (object, numbers are px for lengths), `key`, `ref` (from `useRef`), `disabled`, `readOnly`, `placeholder`, `value`, `defaultValue`, `maxLength`, `rows` | Same names and meaning |
 | Fragments, `&&`, `?:`, `.map` | Accepted in the forms of subset 10.4/10.5 |
 | `useMemo`, `useCallback` | Safe subset can be lowered as plain locals (section 4.2); no change now |

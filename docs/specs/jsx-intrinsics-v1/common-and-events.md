@@ -269,10 +269,13 @@ bubbling path before the next event is delivered.
 dirty collection and animation sampling (so a handler sees the final sample of the frame it ends),
 never from inside the tick's mutation: a handler that sets state, starts or cancels an animation
 cannot re-enter the tick, and events it causes are delivered at the next tick boundary. The queue is
-bounded (256 events per tick) and preallocated; payload names refer to the stylesheet's interned
-strings, so delivery allocates nothing on the frame path. On overflow the newest events are dropped
-and a diagnostics counter is incremented (never a silent loss); `end` and `cancel` are the events a
-handler most relies on, so size the stylesheet to stay below the bound.
+bounded (256 events waiting for a delivery) and its buffers are reserved once and swapped, not
+reallocated, so queueing and delivering an event allocates nothing beyond the name copy (a name of
+15 characters or fewer fits the small-string buffer; a longer `@keyframes` name costs one
+allocation per event, off the dispatch path). On overflow the newest events are dropped and counted:
+`AnimationRuntime::dropped_events()` and the `animation_events_dropped` perf counter (never a silent
+loss). `end` and `cancel` are the events a handler most relies on, so keep the number of
+simultaneous animations below the bound.
 
 **Reduced motion** ([`animation-runtime.md`](../../design/animation-runtime.md), reduced-motion
 clamp). A clamped animation or transition is a real, very short one, so it still fires
@@ -286,8 +289,17 @@ reference receives the whole record, because neither record has a primary member
 `disabled` does not suppress them. Inside a `VirtualList` item template they follow the template's
 rules for events (the generated handler runs for the realized row).
 
-Status: the schema rows, typings, lowering and the IR predeclared records are implemented
-(`lowering_animation_events`, `schema_golden`). The runtime half (start/iteration/cancel/run
-events, the bounded queue, bubbling dispatch into the scene) and the codegen adapter are not yet:
-codegen refuses the props with `TESSERA_CODEGEN_UNSUPPORTED` until they land, so a handler is never
-silently dropped.
+**Runtime decisions.** The bubbling delivery sets `Event::text` to the name and
+`Event::timestamp_s` to `elapsedTime` (the `Event` struct does not grow), through scene event types
+`AnimationStart` ... `TransitionCancel`, and generated bindings run on every node of the bubble
+path (not only the target, as for most events). `clear()` of the runtime is a reset and fires
+nothing; `stop*` and `restart*` of an unfinished entry fire cancel; pausing (or the
+adaptive-quality freeze) delays events and does not cancel. A transition has one iteration, so it
+never reports iteration. The events of one step are sorted by the time they happened, ties by entry
+id (start order). A node that no longer exists when its event is delivered is skipped.
+
+Evidence: `animation_lifecycle` (runtime phases, order, cancel cases, the 256 bound, reduced
+motion), `animation_scene_events` (bubbling delivery, payload seconds, a handler starting the next
+step without re-entering, the drop counter), `codegen_animation_events` and
+`codegen_animation_events_runtime` (generated handlers fed by the real frame pipeline),
+`lowering_animation_events` and `schema_golden` (props, payload records, typings).

@@ -3845,6 +3845,20 @@ target_link_libraries(animation_event_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_event COMMAND animation_event_tests)
 
+add_executable(animation_lifecycle_tests
+    animation_lifecycle_tests.cpp)
+
+target_link_libraries(animation_lifecycle_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_lifecycle COMMAND animation_lifecycle_tests)
+
+add_executable(animation_scene_events_tests
+    animation_scene_events_tests.cpp)
+
+target_link_libraries(animation_scene_events_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME animation_scene_events COMMAND animation_scene_events_tests)
+
 add_executable(frame_pipeline_spring_tests
     frame_pipeline_spring_tests.cpp)
 

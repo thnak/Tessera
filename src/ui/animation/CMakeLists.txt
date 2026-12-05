@@ -9,6 +9,7 @@ add_library(tessera_animation STATIC
     gradient_interpolation.cpp
     property_dirty.cpp
     runtime.cpp
+    runtime_events.cpp
     shadow_interpolation.cpp
     spring.cpp
     spring_runtime.cpp

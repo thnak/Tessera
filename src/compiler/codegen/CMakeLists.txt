@@ -2385,6 +2385,37 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME codegen_size_change COMMAND codegen_size_change_tests)
 
+    # Animation and transition event props (issue #1318): hand-built IR, the Fader golden, and a
+    # runtime test over the real frame pipeline. `codegen_animation_events_tests --write` owns
+    # Fader.g.hpp.
+    add_executable(codegen_animation_events_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_animation_events_tests.cpp)
+
+    target_link_libraries(codegen_animation_events_tests PRIVATE
+        tessera_codegen)
+
+    target_compile_definitions(codegen_animation_events_tests PRIVATE
+        TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
+
+    add_test(NAME codegen_animation_events COMMAND codegen_animation_events_tests)
+
+    if (EXISTS ${_tessera_codegen_golden_dir}/Fader.g.hpp)
+        add_executable(codegen_animation_events_runtime_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_animation_events_runtime_tests.cpp)
+
+        target_include_directories(codegen_animation_events_runtime_tests PRIVATE
+            ${_tessera_codegen_golden_dir}
+            ${PROJECT_SOURCE_DIR}/tests/unit/codegen_base/fixtures/fader)
+        target_link_libraries(codegen_animation_events_runtime_tests PRIVATE
+            tessera_scene
+            tessera_frame
+            tessera_runtime)
+        target_compile_features(codegen_animation_events_runtime_tests PRIVATE cxx_std_23)
+
+        add_test(NAME codegen_animation_events_runtime
+            COMMAND codegen_animation_events_runtime_tests)
+    endif ()
+
     # `environment` hook codegen (docs/specs/jsx-subset-v1.md section 7.1, issue #692): a component
     # that reads `useBreakpoint()` gets the field, the equality-gated host setter and the accessor;
     # a component that reads none gets no surface, so every existing golden stays byte-identical.
