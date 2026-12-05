@@ -207,6 +207,7 @@ longhand rotate transforms
 longhand scale transforms
 
 # Transitions: the four longhands, plus the shorthand src/ui/animation/transition.cpp parses.
+longhand transition-behavior transitions
 longhand transition-property transitions
 longhand transition-duration transitions
 longhand transition-timing-function transitions
@@ -216,6 +217,7 @@ external transition transitions
 # Animations: the eight longhands, plus the shorthand src/ui/animation/animation_shorthand.cpp
 # parses. The longhands carry no initial value, so `animation-name` is absent until declared and
 # parse_style_animations falls back to the shorthand exactly as it does today.
+longhand animation-composition animations
 longhand animation-name animations
 longhand animation-duration animations
 longhand animation-timing-function animations

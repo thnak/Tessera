@@ -132,6 +132,10 @@ bool parse_spec(std::string_view text, TransitionSpec& spec) {
         if (lower(token) == "none") {
             return false;
         }
+        if (const std::string word = lower(token); word == "allow-discrete" || word == "normal") {
+            spec.allow_discrete = word == "allow-discrete";
+            continue;
+        }
 
         float time = 0.0f;
         if (parse_time(token, time)) {
@@ -170,6 +174,24 @@ bool parse_spec(std::string_view text, TransitionSpec& spec) {
 }
 
 } // namespace
+
+bool apply_transition_behaviors(std::vector<TransitionSpec>& transitions, std::string_view text) {
+    std::vector<bool> allow;
+    for (const std::string& part : split_top_level(text)) {
+        const std::string word = lower(part);
+        if (word != "normal" && word != "allow-discrete") {
+            return false;
+        }
+        allow.push_back(word == "allow-discrete");
+    }
+    if (allow.empty()) {
+        return false;
+    }
+    for (std::size_t i = 0; i < transitions.size(); ++i) {
+        transitions[i].allow_discrete = allow[i % allow.size()];
+    }
+    return true;
+}
 
 TransitionParseResult parse_transition_list(std::string_view text) {
     TransitionParseResult result;

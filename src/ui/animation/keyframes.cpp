@@ -100,6 +100,12 @@ bool may_be_color(std::string_view value) {
 
 std::string interpolate_value(std::string_view property, std::string_view from, std::string_view to,
                               double t) {
+    if (property == "visibility" && t > 0.0 && t < 1.0 &&
+        (tessera::detail::trim(from) == "visible" || tessera::detail::trim(to) == "visible")) {
+        // CSS Transitions 2: a visibility interpolation stays visible for the whole run when
+        // either end is visible, so a fade-out is seen before the element hides.
+        return "visible";
+    }
     if (property == "box-shadow") {
         if (std::optional<std::string> shadow = interpolate_box_shadow(from, to, t)) {
             return std::move(*shadow);

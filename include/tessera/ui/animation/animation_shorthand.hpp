@@ -25,6 +25,7 @@ struct AnimationSpec {
     Direction direction = Direction::Normal;
     FillMode fill = FillMode::None;
     PlayState play_state = PlayState::Running;
+    Composition composition = Composition::Replace;
     Easing easing = Easing{EasingKind::CubicBezier, 0.25f, 0.1f, 0.25f, 1.0f};
 };
 

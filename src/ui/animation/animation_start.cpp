@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/animation/animation_start.hpp"
+#include "tessera/ui/style/cascade.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <utility>
 
@@ -23,7 +25,7 @@ const style::KeyframeBlock* find_keyframes(const std::vector<style::KeyframeBloc
 
 AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
                             const AnimationSpec& spec, const style::KeyframeBlock& keyframes,
-                            AnimationCallback on_complete) {
+                            AnimationCallback on_complete, const style::ComputedStyle* underlying) {
     if (spec.name.empty() || spec.name == "none" || keyframes.steps.empty() ||
         !std::isfinite(spec.duration) || spec.duration < 0.0f || !std::isfinite(spec.delay) ||
         std::isnan(spec.iterations) || spec.iterations <= 0.0) {
@@ -40,6 +42,7 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
     timing.direction = spec.direction;
     timing.fill = spec.fill;
     timing.easing = spec.easing;
+    timing.composition = spec.composition;
 
     AnimationInput input;
     input.target = target;
@@ -47,20 +50,40 @@ AnimationId start_animation(AnimationRuntime& runtime, std::uint64_t target,
     input.timing = timing;
     input.on_complete = std::move(on_complete);
     input.paused = spec.play_state == PlayState::Paused;
+    if (spec.composition != Composition::Replace && underlying != nullptr) {
+        // The underlying values at start: what an `add` or `accumulate` effect composes onto when
+        // no earlier animation of the same property is running. The computed style is the
+        // un-animated one, so this is the value CSS calls the underlying value.
+        for (const style::KeyframeStep& step : input.keyframes.steps) {
+            for (const style::Declaration& declaration : step.declarations) {
+                const auto found = underlying->find(declaration.property);
+                if (found != nullptr && std::none_of(input.base.begin(), input.base.end(),
+                                                     [&](const style::Declaration& held) {
+                                                         return held.property ==
+                                                                declaration.property;
+                                                     })) {
+                    input.base.push_back(
+                        style::Declaration{declaration.property, std::string(*found), false, 0});
+                }
+            }
+        }
+    }
     return runtime.start(std::move(input));
 }
 
 std::vector<AnimationId> start_animations(AnimationRuntime& runtime, std::uint64_t target,
                                           const std::vector<AnimationSpec>& specs,
                                           const std::vector<style::KeyframeBlock>& keyframes,
-                                          AnimationCallback on_complete) {
+                                          AnimationCallback on_complete,
+                                          const style::ComputedStyle* underlying) {
     std::vector<AnimationId> ids;
     for (const AnimationSpec& spec : specs) {
         const style::KeyframeBlock* block = find_keyframes(keyframes, spec.name);
         if (block == nullptr) {
             continue;
         }
-        const AnimationId id = start_animation(runtime, target, spec, *block, on_complete);
+        const AnimationId id =
+            start_animation(runtime, target, spec, *block, on_complete, underlying);
         if (id != 0) {
             ids.push_back(id);
         }

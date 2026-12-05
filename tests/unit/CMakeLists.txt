@@ -2230,6 +2230,20 @@ target_link_libraries(transition_longhand_tests PRIVATE tessera_animation)
 
 add_test(NAME transition_longhand COMMAND transition_longhand_tests)
 
+add_executable(transition_behavior_tests
+    transition_behavior_tests.cpp)
+
+target_link_libraries(transition_behavior_tests PRIVATE tessera_animation tessera_style)
+
+add_test(NAME transition_behavior COMMAND transition_behavior_tests)
+
+add_executable(animation_composition_tests
+    animation_composition_tests.cpp)
+
+target_link_libraries(animation_composition_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_composition COMMAND animation_composition_tests)
+
 add_executable(transition_pipeline_tests
     transition_pipeline_tests.cpp)
 

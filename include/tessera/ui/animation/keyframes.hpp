@@ -24,6 +24,13 @@ enum class FillMode : std::uint8_t {
     Both,
 };
 
+// `animation-composition`: how an animation's value combines with the underlying value.
+enum class Composition : std::uint8_t {
+    Replace,
+    Add,
+    Accumulate,
+};
+
 struct KeyframeTiming {
     double duration = 1.0;
     double delay = 0.0;
@@ -31,6 +38,7 @@ struct KeyframeTiming {
     Direction direction = Direction::Normal;
     FillMode fill = FillMode::None;
     Easing easing;
+    Composition composition = Composition::Replace;
 };
 
 std::vector<style::Declaration> sample_keyframes(const style::KeyframeBlock& keyframes,

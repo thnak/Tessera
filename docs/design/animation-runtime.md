@@ -412,7 +412,10 @@ The tick result already contains the union of dirty domains from the post-callba
 
 ## 15. Deferred
 
-- CSS `animation-composition` and additive animations.
+- `@starting-style` entry transitions, `display`/`visibility` exit transitions, `interpolate-size`,
+  `offset-path` and non-sRGB colour interpolation (section 17).
+- `animation-composition` across iterations and for lists other than `transform`, numbers, lengths
+  and colours (section 17).
 - Scroll-driven animations.
 - View transitions and shared elements.
 - Declarative `useAnimatedValue` code generation.
@@ -452,3 +455,48 @@ per-tick, and simulation state is never mutated by the renderer.
   value/color/transform blending, layout-not-sampled, skew hold, determinism),
   `frame_pipeline_overflow` (scripted two-tick paint at 0/0.5/1, tick-geometry hit testing, damage
   coverage, settled idle, disabled switch), `animation_pipeline` (color-only dirty domains).
+
+## 17. Composition and transition behavior (issue #1313)
+
+**`animation-composition`** (`replace`, `add`, `accumulate`, one word per `animation-name`, cycled).
+`parse_style_animations` applies the list on top of the longhand or shorthand parse, so `AnimationSpec`
+and `KeyframeTiming` carry a `Composition`. The runtime composes at sample time (`composition.cpp`):
+
+- The underlying value of a property is the latest value an earlier sample of the same target gave
+  it in the same tick, so animations stack in start order; with none, it is the computed value
+  captured when the entry started (`AnimationInput::base`, filled by `start_animation` from the
+  un-animated computed style). Capturing at start is the simplification: a computed value that
+  changes while an `add` animation runs is not re-read.
+- Numbers and lengths of one unit sum for both modes; a unit mismatch or a keyword falls back to
+  replace. Colours add on premultiplied components, clamped. `transform` differs: `add` appends the
+  effect's functions to the underlying list, `accumulate` sums matching `translate*`, `rotate*` and
+  `skew*` functions and combines `scale*` as a + b - 1 when both lists have the same functions in the
+  same order, and appends otherwise.
+- Not done: accumulating across iterations (`iteration-composite` is a keyframe-level web feature we
+  do not have), a per-keyframe `animation-composition`, and composition of filters and shadows.
+- Tests: `animation_composition`.
+
+**`transition-behavior`** (`normal`, `allow-discrete`; also a word of the `transition` shorthand, where
+the longhand wins). `TransitionSpec::allow_discrete` gates `start_style_transitions`: a change CSS
+calls discrete (a keyword to a non-colour keyword, or `auto`, `content` and the other intrinsic sizing
+keywords against a length) starts no transition under `normal`, so it applies at once, and under
+`allow-discrete` it flips at 50% like every other uninterpolable value. Values the interpolator does
+not handle yet but CSS interpolates (filter lists, multi-value shorthands) are deliberately not
+classified as discrete and keep their 50% flip (issue #1317). A `visibility` sample stays `visible`
+for the whole run when either end is visible. Tests: `transition_behavior`.
+
+**Not implemented, and why**
+
+- `@starting-style`: needs a prepared-sheet item kind (so a blob format bump and regenerated blob
+  goldens), a second cascade per node for the starting style, and a first-style baseline in
+  `StyleBridge` that today deliberately starts nothing. The block is parsed and ignored.
+- `display` and `visibility` transitions: `StyleBridge` skips nodes outside the rendered tree, so
+  a node that hides stops being tracked before an exit transition could run. Allow-discrete on those
+  two needs a retention rule in the scene (keep the node rendered until its transitions settle).
+- `interpolate-size` and `calc-size()`: needs the resolved intrinsic size from layout at transition
+  start. Until then `height: auto` to a length is discrete.
+- `offset-path`, `offset-distance`, `offset-rotate`: a motion-path model (path sampling and a
+  transform contribution) with no paint consumer yet.
+- Interpolation in `oklch`, `oklab`, `lab`, `lch` and `color-mix(in <space>)` between keyframes:
+  depends on the colour work of #1309; `interpolate_color` stays sRGB.
+- Animating custom properties (#1307) and `will-change` (parse-only decision, #967, #1014).
