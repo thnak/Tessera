@@ -158,6 +158,33 @@ void test_empty_optional_fields_are_omitted() {
              "a bare node has no props, style, events, children, condition or loop");
 }
 
+// ADR-092 (#1299): a node's structured `sources` list is written as groups of candidates, and the
+// field is absent when empty so a module without `<picture>` is byte-identical to before.
+void test_image_sources_field() {
+    ir::Node node;
+    node.id = "node::1";
+    node.ui_id = "1";
+    node.kind = ir::NodeKind::Image;
+    check(ir::to_text(ir::to_json(node)).find("\"sources\"") == std::string::npos,
+          "an empty sources list is omitted");
+    ir::ImageSourceGroup group;
+    group.media = "(min-width: 800px)";
+    group.sizes = "50vw";
+    group.candidates.push_back(ir::ImageSourceFile{"a.png", 1.0f, 0});
+    group.candidates.push_back(ir::ImageSourceFile{"a-800.png", 0.0f, 800});
+    node.image_sources.push_back(std::move(group));
+    const std::string text = ir::to_text(ir::to_json(node));
+    const auto has = [&](const std::string& needle) {
+        return text.find(needle) != std::string::npos;
+    };
+    check(has("\"sources\": ["), "the sources list is written");
+    check(has("\"media\": \"(min-width: 800px)\""), "the group media is written");
+    check(has("\"sizes\": \"50vw\""), "the group sizes is written");
+    check(!has("\"type\""), "an absent type is omitted");
+    check(has("\"x\": 1"), "a density candidate writes x");
+    check(has("\"w\": 800"), "a width candidate writes w");
+}
+
 void test_new_v1_fields() {
     ir::IrModule module = make_rich_module();
     const std::string text = ir::write_ir_json(module);
@@ -365,6 +392,7 @@ int main(int argc, char** argv) {
     test_value_position_is_bare_for_literals_only();
     test_malformed_ir_is_written_with_gaps();
     test_empty_optional_fields_are_omitted();
+    test_image_sources_field();
     test_new_v1_fields();
     test_custom_element_and_events();
     test_goldens();

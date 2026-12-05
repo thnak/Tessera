@@ -281,6 +281,51 @@ void test_virtual_collection() {
         kMissing);
 }
 
+// ADR-092 (#1299): a structured `sources` list is only on an `Image`, capped, and every file names
+// a `src` and at most one descriptor.
+void test_image_sources_shape() {
+    auto image = [](auto& m) {
+        label_node(m).kind = ir::NodeKind::Image;
+        label_node(m).text.reset();
+    };
+    expect(
+        "a well-formed sources list on an Image",
+        [&](auto& m) {
+            image(m);
+            ir::ImageSourceGroup group;
+            group.media = "(min-width: 800px)";
+            group.sizes = "50vw";
+            group.candidates.push_back(ir::ImageSourceFile{"a.png", 1.0f, 0});
+            group.candidates.push_back(ir::ImageSourceFile{"a@2x.png", 2.0f, 0});
+            label_node(m).image_sources.push_back(std::move(group));
+        },
+        "");
+    expect(
+        "a sources list on a View",
+        [&](auto& m) {
+            ir::ImageSourceGroup group;
+            group.candidates.push_back(ir::ImageSourceFile{"a.png", 1.0f, 0});
+            label_node(m).image_sources.push_back(std::move(group));
+        },
+        kMalformed);
+    expect(
+        "a source group with no candidates",
+        [&](auto& m) {
+            image(m);
+            label_node(m).image_sources.push_back(ir::ImageSourceGroup{});
+        },
+        kMalformed);
+    expect(
+        "a source candidate with both descriptors",
+        [&](auto& m) {
+            image(m);
+            ir::ImageSourceGroup group;
+            group.candidates.push_back(ir::ImageSourceFile{"a.png", 2.0f, 800});
+            label_node(m).image_sources.push_back(std::move(group));
+        },
+        kMalformed);
+}
+
 void test_slots() {
     // Section 3.4: the `children` prop declares the slot; `Row` in the fixture declares it.
     const auto row_root = [](ir::IrModule& m) -> ir::Node& { return m.components[1].root; };
@@ -395,6 +440,7 @@ int main() {
     test_node_shapes();
     test_error_boundary();
     test_loops();
+    test_image_sources_shape();
     test_slots();
     test_virtual_collection();
     test_spans_and_order();

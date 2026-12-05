@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/ir/source_span.hpp"
 
+#include <cstdint>
 #include <span>
 #include <string>
 #include <string_view>
@@ -42,6 +43,26 @@ std::span<const std::string_view> predeclared_record_names();
 
 // True when `name` is one of `predeclared_record_names()`.
 bool is_predeclared_record(std::string_view name);
+
+// One file of a structured image source (ADR-092, #1299): a project-relative asset and its
+// descriptor. At most one descriptor is set: `x` when non-zero (`2x`), `w` when non-zero (`800w`);
+// a file with neither is `1x`.
+struct ImageSourceFile {
+    std::string src;
+    float x = 0.0f;
+    std::uint32_t w = 0;
+};
+
+// One priority group of a structured image source (ADR-092, #1299). The groups are in source
+// order: the first whose `media` matches wins outright (HTML `<picture>`), the `<img>` fallback is
+// last. `media`/`sizes`/`type` are the authored strings (empty when absent); `type` is carried for
+// a later build-time capability filter and does not reach the runtime yet.
+struct ImageSourceGroup {
+    std::string media;
+    std::string sizes;
+    std::string type;
+    std::vector<ImageSourceFile> candidates;
+};
 
 // A callback prop that carries one scalar (#1069, component-model-v1.md section 3) has the IR type
 // `callback<int>`, `callback<float>` or `callback<bool>`. Returns the payload type, or an empty

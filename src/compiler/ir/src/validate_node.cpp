@@ -119,9 +119,9 @@ void NodeWalker::check_identity(const Node& node) {
 }
 
 void NodeWalker::check_shape(const Node& node) {
-    // Every per-kind question is answered by the traits table (section 4.3), so a kind added to the
-    // enum cannot leave a check behind: the table is keyed by the enum and a missing row is a
-    // compile error.
+    validate_image_sources(context, node);
+    // Every per-kind question is answered by the traits table (section 4.3), keyed by the enum, so
+    // a kind added to the enum cannot leave a check behind and a missing row is a compile error.
     const NodeKindTraits& traits = node_kind_traits(node.kind);
     const bool custom = traits.has_element;
     const bool component = traits.has_component;

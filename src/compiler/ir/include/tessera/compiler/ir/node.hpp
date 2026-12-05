@@ -4,6 +4,7 @@
 
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/source_span.hpp"
+#include "tessera/compiler/ir/types.hpp"
 
 #include <cstdint>
 #include <map>
@@ -79,9 +80,14 @@ struct Node {
     std::optional<Loop> loop;
     std::unique_ptr<Node> fallback; // ErrorBoundary, Suspense
     // VirtualList/VirtualGrid: the static item template. It carries the `loop` (item/index names
-    // and the data source) and the item `key`, but is realized lazily, not repeated eagerly
+    // and the item data source) and the item `key`, but is realized lazily, not repeated eagerly
     // (section 3.5).
     std::unique_ptr<Node> item_template;
+    // A structured responsive source list (ADR-092, #1299): an `Image` whose `<picture>` rewrite
+    // produced priority groups. Each group is the first-match priority (HTML `<source>` order, the
+    // `<img>` last); the whole list lowers to one `paint::ResponseSources`. Absent (empty) for a
+    // plain `src`/`srcSet` node, so a module without `<picture>` writes the bytes it wrote before.
+    std::vector<ImageSourceGroup> image_sources;
 };
 
 } // namespace tessera::compiler::ir
