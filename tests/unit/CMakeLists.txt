@@ -295,6 +295,11 @@ target_link_libraries(rules_hooks_tests PRIVATE tessera_react_rules)
 
 add_test(NAME rules_hooks COMMAND rules_hooks_tests)
 
+add_executable(rules_timing_api_tests
+    rules_timing_api_tests.cpp)
+target_link_libraries(rules_timing_api_tests PRIVATE tessera_react_rules)
+add_test(NAME rules_timing_api COMMAND rules_timing_api_tests)
+
 # ADR-066 item 4: the `useReducer` form, which is defined by a module-scope helper and the type
 # aliases beside it rather than by the component body alone.
 add_executable(rules_reducer_tests

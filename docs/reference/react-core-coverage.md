@@ -51,7 +51,7 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 | React 19 `use`, `useActionState`, `useFormStatus`, `useOptimistic` | rejected | no | | Forms have their own spec (`forms-and-validation-v1.md`) |
 | `useImperativeHandle`, `forwardRef` | rejected | no | | Function values; a component exposes a callback prop instead |
 | `useInsertionEffect`, `useDebugValue` | rejected | no | | No use in this model |
-| `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback`, timer-driven animation, `Element.animate()`, `useAnimationFrame`/`useFrame` | rejected (dedicated diagnostics: #1315) | no | | [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md): use CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028) for per-frame drawing; the web host keeps `requestAnimationFrame` internal |
+| `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback`, timer-driven animation, `Element.animate()`, `useAnimationFrame`/`useFrame` | rejected (`TESSERA_REACT_TIMING_API`, `TESSERA_REACT_WEB_ANIMATIONS_API`; `setTimeout` is not flagged) | no | | [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md): use CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028) for per-frame drawing; the web host keeps `requestAnimationFrame` internal |
 | `useAnimatedValue`, `useService`, `useObservable`, `useBreakpoint`, `useTheme`, `useReducedMotion` (#1316, [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md)) | Tessera-only | keep | | Not React; listed so the two sets are not confused |
 
 ## 2. Components and JSX
