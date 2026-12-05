@@ -119,6 +119,7 @@ measurement marked invalid by the same wake-lateness check, a software renderer 
 | scroll (finger), fps | - / - / - | 65.9 / 21.3 / 22.0 | 46.6 / 7.4 / 7.0 | 27.2 / 3.0 / 2.6 |
 | fling, fps | - / - / - | 62.4 / 28.2 / 29.4 | 43.0 / 8.8 / 11.3 | 28.0 / 2.9 / 2.8 |
 | threads | 62.0 / 152 / 152 | 62.0 / 153 / 153 | 62.0 / 153 / 153 | 62.0 / 153 / 153 |
+| peak RSS, MB | 181 / 217 / 219 | 194 / 233 / 232 | 224 / 283 / 282 | 307 / 427 / 427 |
 
 What stands out, with the caveats above:
 
@@ -134,6 +135,11 @@ What stands out, with the caveats above:
   `Worker` threads, 59 of its own and a few for D-Bus and async I/O. All but a handful sleep: an idle
   gpui-kit process wakes about 7 times a second against about 32 for Tessera (see the remaining
   wakeups below). Most of the gap is lavapipe's per-device thread pool, which a GPU would not have.
+
+- Memory: peak RSS over the steps of a run is 181 MB (Tessera) against 217 MB (gpui-kit) at 30 rows and 307 against
+  427 MB at 3,000, about 42 KB per row against 71 KB (slope between those two sizes). RSS includes the lavapipe
+  rasterizer that runs inside the process, so the absolute figures are higher than on a GPU, and the runner's GPU
+  memory reads 0 on a software Vulkan device. Repeat runs of Tessera differ by 1 to 3 MB.
 
 The remaining idle wakeups of Tessera are the window thread parking in 50 ms slices (`hal::wait_for_events_until`,
 kept so a stop from another thread is noticed within 50 ms) and the AT-SPI worker's 250 ms park. The appearance-portal
