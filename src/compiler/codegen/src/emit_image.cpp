@@ -205,16 +205,64 @@ bool parse_srcset(const ir::Node& node, std::string_view text, std::vector<SrcSe
 
 } // namespace
 
+// A structured `sources` list (ADR-092, #1299) lowers to one `ResponseSources`: each group's
+// candidates carry the group index, and the group's `sizes` becomes `group_sizes[group]`. The
+// runtime selects the first matching group (#1347), so no `src`/`srcSet` is read here.
+bool emit_structured_sources(CppWriter& writer, const ir::Node& node, const std::string& paint,
+                             std::string& error) {
+    std::size_t total = 0;
+    for (const ir::ImageSourceGroup& group : node.image_sources) {
+        total += group.candidates.size();
+    }
+    if (total > kMaxImageSources) {
+        return fail(error, "`Image` node `" + node.id + "` has " + std::to_string(total) +
+                               " structured source candidates; at most " +
+                               std::to_string(kMaxImageSources) + " are supported");
+    }
+    writer.line("{");
+    writer.line("    tessera::ui::paint::ResponseSources " + paint + "_sources;");
+    std::size_t slot = 0;
+    for (std::size_t group = 0; group < node.image_sources.size(); ++group) {
+        const ir::ImageSourceGroup& entry = node.image_sources[group];
+        for (const ir::ImageSourceFile& file : entry.candidates) {
+            std::string normalized;
+            if (!normalize_src(file.src, normalized, error)) {
+                return false;
+            }
+            std::string text = paint + "_sources.candidates[" + std::to_string(slot) + "] = ";
+            text += "tessera::ui::paint::ImageSourceCandidate{.src = " + escape_string(normalized);
+            text += file.x > 0.0f ? ", .x = " + float_text(file.x) : ", .x = 0.0f";
+            text += file.w != 0 ? ", .w = " + std::to_string(file.w) : ", .w = 0";
+            // The group's `media` is resolved at run time against the host's snapshot; an empty
+            // query always matches. `type` never reaches the runtime (a build-time filter, later).
+            text += ", .media = " + escape_string(entry.media) + ", .media_matches = true";
+            text += ", .group = " + std::to_string(group) + "};";
+            writer.line("    " + text);
+            ++slot;
+        }
+        if (!entry.sizes.empty()) {
+            writer.line("    " + paint + "_sources.group_sizes[" + std::to_string(group) +
+                        "] = " + escape_string(entry.sizes) + ";");
+        }
+    }
+    writer.line("    " + paint + "_sources.count = " + std::to_string(total) + ";");
+    writer.line("    " + paint + ".image.sources = " + paint + "_sources;");
+    writer.line("}");
+    return true;
+}
+
 bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view variable,
                       std::string& error) {
-    // The literal `src` (when present) is the last fallback; a `srcSet` alone is valid.
+    const bool structured = !node.image_sources.empty();
+    // The literal `src` (when present) is the last fallback; a `srcSet` alone is valid. A
+    // structured `sources` list supplies the whole payload instead.
     const std::optional<std::string_view> src = literal_text_of(prop_of(node, "src"));
     std::string asset;
     if (src) {
         if (!normalize_src(*src, asset, error)) {
             return false;
         }
-    } else if (!literal_text_of(prop_of(node, "srcSet"))) {
+    } else if (!structured && !literal_text_of(prop_of(node, "srcSet"))) {
         return fail(error, "`Image` node `" + node.id +
                                "` needs a literal `src` or `srcSet`; a dynamic source is deferred "
                                "(write the asset path as a string literal)");
@@ -277,7 +325,11 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
     const std::string paint = "paint_" + std::string(variable);
     writer.line("tessera::ui::PaintData " + paint + ";");
     writer.line(paint + ".kind = tessera::ui::PaintKind::Image;");
-    if (!candidates.empty()) {
+    if (structured) {
+        if (!emit_structured_sources(writer, node, paint, error)) {
+            return false;
+        }
+    } else if (!candidates.empty()) {
         writer.line("{");
         writer.line("    tessera::ui::paint::ResponseSources " + paint + "_sources;");
         for (std::size_t index = 0; index < candidates.size(); ++index) {

@@ -101,6 +101,37 @@ inline ir::Node srcset_image(std::string src_set, std::string sizes = {}) {
     return node;
 }
 
+// A structured `sources` list (ADR-092, #1299): one media `<source>` group over an `<img>`
+// fallback, which is the `<picture>` shape the flat `srcSet` form cannot express.
+inline ir::IrModule make_sources_module() {
+    ir::IrModule module;
+    module.name = "gallery";
+
+    ir::Component component;
+    component.id = "comp::Gallery";
+    component.component_id = "1";
+    component.name = "Gallery";
+    component.source = span(0, 200, 1, 1);
+
+    ir::Node root = leaf(ir::NodeKind::View, "node::1", "1");
+    ir::Node node = leaf(ir::NodeKind::Image, "node::2", "2");
+    node.props["alt"] = text("Hero");
+    ir::ImageSourceGroup wide;
+    wide.media = "(min-width: 800px)";
+    wide.sizes = "50vw";
+    wide.candidates.push_back(ir::ImageSourceFile{"assets/wide.png", 1.0f, 0});
+    wide.candidates.push_back(ir::ImageSourceFile{"assets/wide-2x.png", 2.0f, 0});
+    node.image_sources.push_back(std::move(wide));
+    ir::ImageSourceGroup fallback;
+    fallback.candidates.push_back(ir::ImageSourceFile{"assets/hero.png", 0.0f, 0});
+    node.image_sources.push_back(std::move(fallback));
+    root.children.push_back(std::move(node));
+    component.root = std::move(root);
+
+    module.components.push_back(std::move(component));
+    return module;
+}
+
 inline ir::IrModule make_srcset_module(std::string src_set, std::string sizes = {}) {
     ir::IrModule module;
     module.name = "gallery";
