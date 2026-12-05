@@ -7,9 +7,9 @@
 namespace tessera::ui::style {
 
 // Pseudo-state bits used by selector matching. The input layer owns the interaction states
-// (`Hover`, `Active`, `Focus`, `FocusVisible`, `FocusWithin`); component state owns the rest. Keeping the bits
-// in one small header lets the scene graph expose state without depending on the stylesheet
-// engine's parsing and cascade code.
+// (`Hover`, `Active`, `Focus`, `FocusVisible`, `FocusWithin`); component state owns the rest.
+// Keeping the bits in one small header lets the scene graph expose state without depending on the
+// stylesheet engine's parsing and cascade code.
 enum class PseudoState : std::uint8_t {
     None = 0,
     Hover = 1u << 0,

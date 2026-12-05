@@ -225,14 +225,16 @@ bool nested_focus() {
     FocusManager manager;
     manager.set_root(scene.root);
     manager.request_focus(scene.a1);
-    if (!expect(within(*scene.panel_a) && !has_state(scene.panel_a->pseudo_state(), PseudoState::Focus),
+    if (!expect(within(*scene.panel_a) &&
+                    !has_state(scene.panel_a->pseudo_state(), PseudoState::Focus),
                 "container within, not focused")) {
         return false;
     }
     scene.clear_dirty();
     manager.request_focus(scene.panel_a);
     return expect(!within(*scene.a1), "child cleared when focus moves up") &&
-           expect(within(*scene.panel_a) && has_state(scene.panel_a->pseudo_state(), PseudoState::Focus),
+           expect(within(*scene.panel_a) &&
+                      has_state(scene.panel_a->pseudo_state(), PseudoState::Focus),
                   "container is focused and within") &&
            expect(within(scene.root), "root still within") &&
            expect(!Scene::style_dirty(scene.root), "root not restyled");
