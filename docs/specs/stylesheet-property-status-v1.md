@@ -233,7 +233,190 @@ and the baseline/retention trade-offs.
 | `transition-delay` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
 | `transition` | applied | `parse_style_transitions` falls back to `parse_transition_list` when `transition-property` is absent; `transition_wiring` |
 
-## 9. What the cross-check does not cover
+## 9. Animatable
+
+Which properties a transition or a keyframe animation interpolates, read from the code and not from
+CSS. The sampler (`interpolate_value` in `src/ui/animation/keyframes.cpp`) is value-driven: it
+tries the property-specific interpolators (`box-shadow`, `text-shadow`, `transform`, `clip-path`,
+`background-image`), then a colour parse, then a number with an identical unit, and otherwise returns
+the nearer endpoint (a flip at 50% of the eased progress). Any registered property can therefore be
+sampled; this table says what the result is.
+
+| Value | Meaning |
+|---|---|
+| **interpolated** | A continuous value between the endpoints. The Kind column names the grammar the sampler handles, and the Test column names an existing unit test for it. |
+| **discrete** | CSS defines the property as discrete, and Tessera flips the value at 50%, as CSS does. |
+| **no** | Tessera does not interpolate it. Either CSS does not animate it (the `animation-*` and `transition-*` properties), or CSS interpolates it and Tessera flips it at 50% or re-baselines instead, which is a gap: each such row is a follow-up slice (issue #1317). |
+
+`property_status_tests` checks that every registered property has exactly one row, that each
+`interpolated` row names an existing unit test from the animation suites and a known Kind, and that
+the Kind really interpolates in `sample_keyframes` (a mid-point differs from both endpoints) while a
+`discrete` row's keyword flips at 50%.
+
+| Property | Animatable | Kind | Rule | Test |
+|---|---|---|---|---|
+| `display` | no | - | CSS animates it as discrete (`transition-behavior: allow-discrete`); here a change leaves or enters the rendered tree and `StyleBridge` re-baselines instead of animating | - |
+| `position` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `box-sizing` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `height` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `min-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `min-height` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `max-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `max-height` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `aspect-ratio` | no | - | CSS interpolates `<ratio>` (geometric); the `16 / 9` form is not a number-with-unit, so it flips at 50%. A single number would interpolate | - |
+| `top` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `right` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `bottom` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `left` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `margin-top` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `margin-right` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `margin-bottom` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `margin-left` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `padding-top` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `padding-right` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `padding-bottom` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `padding-left` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-top-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-right-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-bottom-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-left-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-top-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-right-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-bottom-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-left-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-top-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `border-right-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `border-bottom-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `border-left-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `border-top-left-radius` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`); the two-value elliptical form flips | `animation_tests` |
+| `border-top-right-radius` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`); the two-value elliptical form flips | `animation_tests` |
+| `border-bottom-right-radius` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`); the two-value elliptical form flips | `animation_tests` |
+| `border-bottom-left-radius` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`); the two-value elliptical form flips | `animation_tests` |
+| `flex-direction` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `flex-wrap` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `flex-grow` | interpolated | `number` | CSS `<number>`: linear | `animation_tests` |
+| `flex-shrink` | interpolated | `number` | CSS `<number>`: linear | `animation_tests` |
+| `flex-basis` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `align-items` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `align-self` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `align-content` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `justify-content` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `justify-items` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `justify-self` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `grid-template-columns` | no | - | CSS interpolates matching track lists; Tessera flips the whole list at 50% | - |
+| `grid-template-rows` | no | - | CSS interpolates matching track lists; Tessera flips the whole list at 50% | - |
+| `grid-column` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `grid-row` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `grid-auto-flow` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-collapse` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-spacing` | no | - | CSS interpolates the one or two lengths; a two-value `2px 3px` fails the numeric parse and flips | - |
+| `caption-side` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `table-layout` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `row-gap` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `column-gap` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `order` | no | - | CSS interpolates `<integer>` and rounds; same gap as `z-index` | - |
+| `field-sizing` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `overflow-x` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `overflow-y` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scrollbar-gutter` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `direction` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `margin-inline-start` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `margin-inline-end` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `padding-inline-start` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `padding-inline-end` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `inset-inline-start` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `inset-inline-end` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-inline-start-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-inline-start-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-inline-start-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `border-inline-end-width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `border-inline-end-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `border-inline-end-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `background-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `background-image` | interpolated | `gradient` | Tessera extension: two gradients of the same kind and stop count interpolate (`interpolate_gradient`); CSS treats `background-image` as discrete, `none` and `url()` flip | `gradient_interpolation_tests` |
+| `mask-image` | discrete | - | CSS discrete: gradients are not interpolated (only `background-image` is, see below); flips at 50% | - |
+| `mask-size` | no | - | CSS interpolates `<length-percentage>` pairs; multi-value and multi-layer lists flip | - |
+| `mask-position` | no | - | CSS interpolates position pairs; multi-value and multi-layer lists flip | - |
+| `mask-repeat` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `mask-mode` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `mask-origin` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `mask-clip` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `mask-composite` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `filter` | no | - | CSS interpolates matching `<filter-function-list>`; no filter parser is wired into the sampler, so the list flips at 50% | - |
+| `color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `color-scheme` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `opacity` | interpolated | `number` | CSS `<number>`: linear; the value is clamped by the consumer | `animation_tests` |
+| `box-shadow` | interpolated | `shadow` | CSS `<shadow-list>`: per-component, lists padded with transparent zero shadows, `inset` must match (`interpolate_box_shadow`) | `box_shadow_interpolation_tests` |
+| `text-shadow` | interpolated | `shadow` | CSS `<shadow-list>` (`interpolate_text_shadow`) | `text_shadow_interpolation_tests` |
+| `z-index` | no | - | CSS interpolates `<integer>` and rounds; the sampler emits a fractional string and does not round, so the result is not a valid integer | - |
+| `clip-path` | interpolated | `clip-path` | CSS basic shapes of the same kind (`interpolate_clip_path`); a different shape flips | `clip_path_interpolation_tests` |
+| `transform` | interpolated | `transform` | CSS transform lists: matching function lists interpolate per function, others through matrix decomposition (`interpolate_transform`) | `transform_interpolation_tests` |
+| `transform-origin` | no | - | CSS interpolates the position pair; `50% 50%` fails the numeric parse and flips | - |
+| `backdrop-filter` | no | - | CSS interpolates matching filter lists; flips at 50% (see `filter`) | - |
+| `-webkit-backdrop-filter` | no | - | Alias of `backdrop-filter`; flips at 50% | - |
+| `-webkit-mask-image` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `-webkit-mask-size` | no | - | Alias of `mask-size`; CSS interpolates `<length-percentage>` pairs; multi-value and multi-layer lists flip | - |
+| `-webkit-mask-position` | no | - | Alias of `mask-position`; CSS interpolates position pairs; multi-value and multi-layer lists flip | - |
+| `-webkit-mask-repeat` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `-webkit-mask-mode` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `-webkit-mask-origin` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `-webkit-mask-clip` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `-webkit-mask-composite` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `window-backdrop` | discrete | - | Tessera property, not in CSS: keyword flips at 50% | - |
+| `font-size` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `font-weight` | interpolated | `number` | CSS `<number>`: linear; keywords (`bold`) flip | `animation_tests` |
+| `font-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `line-height` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`); a unitless number interpolates as a number, `normal` flips | `animation_tests` |
+| `letter-spacing` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `word-spacing` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `font-feature-settings` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variant-ligatures` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variant-numeric` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variant-caps` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variant-east-asian` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variant-position` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-variant-alternates` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-align` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-transform` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `white-space` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-overflow` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-decoration-line` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-decoration-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-decoration-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
+| `text-decoration-thickness` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `vertical-align` | no | - | CSS interpolates the length form; the keywords flip, and the value is only consumed as a keyword | - |
+| `list-style-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `list-style-position` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `font-family` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `pointer-events` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `user-select` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `visibility` | no | - | CSS interpolates `visible` against `hidden` (visible for 0 < t < 1); here `visibility: hidden` leaves the rendered tree and `StyleBridge` re-baselines instead of animating | - |
+| `cursor` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scroll-behavior` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `overscroll-behavior` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `overscroll-effect` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `container-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `container-name` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `content-visibility` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `contain-intrinsic-size` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `writing-mode` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `animation-name` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-duration` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-timing-function` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-iteration-count` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-direction` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-fill-mode` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-play-state` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `transition-property` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `transition-duration` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `transition-timing-function` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `transition-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `transition` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+
+## 10. What the cross-check does not cover
 
 The test proves that the *set* of registered properties and this table agree, and that every
 `applied` row names a test. It cannot prove that the named test still observes the effect: that is
