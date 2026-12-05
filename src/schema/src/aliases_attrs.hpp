@@ -137,7 +137,7 @@ inline constexpr AliasAttr kImgAttrs[] = {
      {},
      "a number or numeric string is dp; with `style.height` it is TESSERA_JSX_PROP_CONFLICT"},
     {"srcSet", AliasAttrKind::Keep, "", "", {}, "a responsive candidate list (#1299)"},
-    {"sizes", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
+    {"sizes", AliasAttrKind::Keep, "", "", {}, "the layout width for `w` descriptors (#1299)"},
     {"loading", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
     {"decoding", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},
     {"crossOrigin", AliasAttrKind::Reject, "", "no V1 meaning", {}, ""},

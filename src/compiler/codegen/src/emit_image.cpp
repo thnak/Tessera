@@ -251,6 +251,29 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
         }
     }
 
+    // `sizes` (#1299) names the layout width a `w` descriptor is measured against; it has no
+    // meaning on an `x` list, where the descriptor is the density directly, so a `sizes` there is a
+    // build error rather than a silently ignored prop. It also needs a `srcSet` to apply to.
+    const std::optional<std::string_view> sizes_text = literal_text_of(prop_of(node, "sizes"));
+    bool uses_width = false;
+    bool uses_density = false;
+    for (const SrcSetEntry& entry : candidates) {
+        uses_width = uses_width || entry.w != 0;
+        uses_density = uses_density || entry.uses_density;
+    }
+    if (sizes_text && !trim(*sizes_text).empty()) {
+        if (candidates.empty()) {
+            return fail(error, "`Image` node `" + node.id +
+                                   "` has `sizes` without a `srcSet`; `sizes` describes a `w` "
+                                   "descriptor list");
+        }
+        if (!uses_width) {
+            return fail(error, "`Image` node `" + node.id +
+                                   "` has `sizes` with an `x` (density) `srcSet`; `sizes` applies "
+                                   "to `w` descriptors only");
+        }
+    }
+
     const std::string paint = "paint_" + std::string(variable);
     writer.line("tessera::ui::PaintData " + paint + ";");
     writer.line(paint + ".kind = tessera::ui::PaintKind::Image;");
@@ -273,6 +296,13 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
             writer.line(slot);
         }
         writer.line("    " + paint + "_sources.count = " + std::to_string(candidates.size()) + ";");
+        // `sizes` gives the layout width a `w` descriptor is measured against (#1299); it has no
+        // meaning for an `x` list, so it is emitted only with `w` candidates and rejected on an `x`
+        // list above. The authored text is copied verbatim: the runtime resolves `vw`/`px` and the
+        // media conditions against the same snapshot a `<source media>` uses.
+        if (uses_width && sizes_text) {
+            writer.line("    " + paint + "_sources.sizes = " + escape_string(*sizes_text) + ";");
+        }
         writer.line("    " + paint + ".image.sources = " + paint + "_sources;");
         writer.line("}");
         if (const std::optional<std::string_view> fallback_src =

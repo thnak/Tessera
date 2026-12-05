@@ -138,7 +138,8 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `src`, `alt` | unchanged; same rules as `Image` (project-relative literal path, `alt` required; a non-empty `alt` becomes `aria-label`, `alt=""` becomes `role="presentation"`) |
 | `width`, `height` | becomes `style.width` / `style.height`: a number or numeric string is dp, a string with a unit keeps it. Together with the same key in `style` it is `TESSERA_JSX_PROP_CONFLICT` |
 | `srcSet` | kept; a responsive candidate list (`url 1x, url2 2x` or `url Nw,...`), lowered to `Image`'s `sources` (#1299) |
-| `sizes`, `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (`sizes` and `<picture>` source selection are the rest of #1299) |
+| `sizes` | kept; the layout width for a `w` `srcSet`, lowered to `Image`'s `sources.sizes` (#1299). With an `x` list it is `TESSERA_CODEGEN_UNSUPPORTED` |
+| `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (a `<picture>`/`<source>` lowering is the rest of #1299) |
 
 ### 3.5 `a` and `label`
 

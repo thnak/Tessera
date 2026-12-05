@@ -3124,6 +3124,7 @@ class include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQue
 struct include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCacheConfig
 struct include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCacheStats
 function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::image_media_fingerprint
+function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::image_sizes_width
 function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::resolve_image_source_media
 function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::resolve_image_sources_media
 

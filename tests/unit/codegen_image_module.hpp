@@ -89,15 +89,19 @@ inline ir::IrModule make_image_module() {
     return module;
 }
 
-// One `Image` carrying `srcSet` (and an `alt`), the responsive form (#1299).
-inline ir::Node srcset_image(std::string src_set) {
+// One `Image` carrying `srcSet` (and an `alt`), the responsive form (#1299). An optional `sizes`
+// adds the layout width a `w` descriptor is measured against.
+inline ir::Node srcset_image(std::string src_set, std::string sizes = {}) {
     ir::Node node = leaf(ir::NodeKind::Image, "node::2", "2");
     node.props["srcSet"] = text(std::move(src_set));
     node.props["alt"] = text("Responsive");
+    if (!sizes.empty()) {
+        node.props["sizes"] = text(std::move(sizes));
+    }
     return node;
 }
 
-inline ir::IrModule make_srcset_module(std::string src_set) {
+inline ir::IrModule make_srcset_module(std::string src_set, std::string sizes = {}) {
     ir::IrModule module;
     module.name = "gallery";
 
@@ -108,7 +112,7 @@ inline ir::IrModule make_srcset_module(std::string src_set) {
     component.source = span(0, 200, 1, 1);
 
     ir::Node root = leaf(ir::NodeKind::View, "node::1", "1");
-    root.children.push_back(srcset_image(std::move(src_set)));
+    root.children.push_back(srcset_image(std::move(src_set), std::move(sizes)));
     component.root = std::move(root);
 
     module.components.push_back(std::move(component));

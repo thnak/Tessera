@@ -230,6 +230,109 @@ bool media_change_invalidates_the_record() {
     return ok;
 }
 
+bool sizes_sets_the_w_measure() {
+    // A 400w/800w list in a 200 px box: without `sizes` the box is the width, so DPR 2 picks the
+    // 400w file (density 2). With `sizes="400px"` the 800w file is density 2 and wins. This pins
+    // that `sizes` reaches the selector through the whole paint path, not only the helper.
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 200.0f, 200.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"a-400.png", 0.0f, 400, "", true};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"b-800.png", 0.0f, 800, "", true};
+    sources.count = 2;
+    sources.sizes = "400px";
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+
+    StubStyles styles;
+    styles.set(1, ComputedStyle{});
+
+    RecordingSink sized;
+    tessera::ui::paint::PaintContext context;
+    context.device_scale = 2.0f;
+    context.media.viewport_width = 1200.0;
+    paint_scene(node, styles, sized, context);
+
+    // The same node with no `sizes`: the 200 px box is the measure, so 400w is density 2.
+    PaintData unsized_data = *node.paint_data();
+    unsized_data.image.sources->sizes = "";
+    node.set_paint_data(std::move(unsized_data));
+    RecordingSink unsized;
+    paint_scene(node, styles, unsized, context);
+
+    bool ok = expect(sized.draws.size() == 1 && unsized.draws.size() == 1,
+                     "each paint emits one image draw");
+    if (sized.draws.size() == 1 && unsized.draws.size() == 1) {
+        ok = expect(sized.draws.front().asset == "b-800.png",
+                    "sizes=400px at DPR 2 picks the 800w file") &&
+             ok;
+        ok = expect(unsized.draws.front().asset == "a-400.png",
+                    "no sizes at DPR 2 picks the 400w file against the 200 px box") &&
+             ok;
+    }
+    return ok;
+}
+
+bool sizes_change_invalidates_the_record() {
+    // The selected asset can change when only `sizes` changes, so a record made under one `sizes`
+    // must not replay under another: the key folds the resolved layout width. Painting twice with
+    // the same `sizes` hits; changing `sizes` misses and re-selects.
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 200.0f, 200.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"a-400.png", 0.0f, 400, "", true};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"b-800.png", 0.0f, 800, "", true};
+    sources.count = 2;
+    sources.sizes = "200px";
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+    node.clear_dirty(tessera::ui::Dirty::All);
+
+    StubStyles styles;
+    styles.set(1, ComputedStyle{});
+
+    tessera::ui::paint::PaintCache cache;
+    tessera::ui::paint::PaintContext context;
+    context.device_scale = 2.0f;
+    context.paint_cache = &cache;
+    context.media.viewport_width = 1200.0;
+
+    RecordingSink first;
+    paint_scene(node, styles, first, context);
+    RecordingSink second;
+    paint_scene(node, styles, second, context);
+
+    // Change only `sizes`; the box, DPR and viewport are unchanged.
+    PaintData changed_data = *node.paint_data();
+    changed_data.image.sources->sizes = "400px";
+    node.set_paint_data(std::move(changed_data));
+    node.clear_dirty(tessera::ui::Dirty::All);
+    RecordingSink after;
+    paint_scene(node, styles, after, context);
+
+    const auto stats = cache.stats();
+    bool ok = expect(first.draws.size() == 1 && second.draws.size() == 1 && after.draws.size() == 1,
+                     "each paint emits one image draw");
+    ok = expect(stats.hits >= 1, "the second paint under the same sizes hit the record") && ok;
+    if (first.draws.size() == 1 && after.draws.size() == 1) {
+        ok = expect(first.draws.front().asset == "a-400.png",
+                    "sizes=200px at DPR 2 picks the 400w file") &&
+             ok;
+        ok = expect(after.draws.front().asset == "b-800.png",
+                    "after sizes becomes 400px the 800w file paints, not the replayed one") &&
+             ok;
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -243,6 +346,14 @@ int main() {
     }
     if (!media_change_invalidates_the_record()) {
         std::cerr << "paint_image_sources: FAILED (cache)\n";
+        return 1;
+    }
+    if (!sizes_sets_the_w_measure()) {
+        std::cerr << "paint_image_sources: FAILED (sizes)\n";
+        return 1;
+    }
+    if (!sizes_change_invalidates_the_record()) {
+        std::cerr << "paint_image_sources: FAILED (sizes cache)\n";
         return 1;
     }
     std::cout << "paint_image_sources: ok\n";

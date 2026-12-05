@@ -686,9 +686,9 @@
           "note": "a responsive candidate list (#1299)"
         },
         {
-          "kind": "reject",
+          "kind": "keep",
           "name": "sizes",
-          "suggestion": "no V1 meaning"
+          "note": "the layout width for `w` descriptors (#1299)"
         },
         {
           "kind": "reject",
@@ -3254,6 +3254,13 @@
           "lowersTo": "props.srcSet",
           "name": "srcSet",
           "note": "responsive candidates as `url 1x, url2 2x` or `url 400w, url2 800w` (#1299); the runtime picks the smallest that covers the display box at its device scale",
+          "type": "string",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.sizes",
+          "name": "sizes",
+          "note": "the width a `w` descriptor is measured against, as HTML `img sizes` (`(min-width: 800px) 50vw, 100vw`); only meaningful with a `w` `srcSet` (#1299)",
           "type": "string",
           "value": "literal"
         }
