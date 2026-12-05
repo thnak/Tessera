@@ -140,7 +140,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 | `srcSet` | kept; a responsive candidate list (`url 1x, url2 2x` or `url Nw,...`), lowered to `Image`'s `sources` (#1299) |
 | `sizes` | kept; the layout width for a `w` `srcSet`, lowered to `Image`'s `sources.sizes` (#1299). With an `x` list it is `TESSERA_CODEGEN_UNSUPPORTED` |
 | `sources` | written by the `<picture>` rewrite (section 5.1), not authored: a structured priority-group list (ADR-092, #1299) |
-| `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (build-time `type` filtering and `onLoad`/`onError` are the rest of #1299) |
+| `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (`onLoad`/`onError` are the rest of #1299) |
 
 ### 3.5 `a` and `label`
 
