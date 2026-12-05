@@ -15,9 +15,21 @@
 #include <span>
 
 namespace tessera::schema::internal {
+// Every element with a scene node also accepts the eight animation and transition events
+// (common-and-events.md section 5). `Spacer` and `ErrorBoundary` have no node of their own.
+inline constexpr auto kViewEventsAll = data::with_animation_events(data::kViewEvents);
+inline constexpr auto kButtonEventsAll = data::with_animation_events(data::kButtonEvents);
+inline constexpr auto kTextInputEventsAll = data::with_animation_events(data::kTextInputEvents);
+inline constexpr auto kImageEventsAll = data::with_animation_events(data::kImageEvents);
+inline constexpr auto kPathEventsAll = data::with_animation_events(data::kPathEvents);
+inline constexpr auto kScrollEventsAll = data::with_animation_events(data::kScrollEvents);
+inline constexpr auto kVirtualEventsAll = data::with_animation_events(data::kVirtualEvents);
+inline constexpr auto kCustomElementEventsAll =
+    data::with_animation_events(data::kCustomElementEvents);
+
 inline constexpr ElementRow kElements[] = {
     {"View", "View", ChildrenKind::TextAndNodes, "View", "generic", true, true, data::kViewProps,
-     data::kViewEvents, data::kViewConstraints,
+     kViewEventsAll, data::kViewConstraints,
      "container; children are laid out by the style engine"},
     {"Text",
      "Text",
@@ -27,22 +39,22 @@ inline constexpr ElementRow kElements[] = {
      true,
      true,
      data::kViewProps,
-     data::kViewEvents,
+     kViewEventsAll,
      {},
      "text runs, or inline spans (elements-basic.md section 2.1)"},
     {"Button", "Button", ChildrenKind::TextAndNodes, "Button", "button", true, true,
-     data::kButtonProps, data::kButtonEvents, data::kButtonConstraints,
+     data::kButtonProps, kButtonEventsAll, data::kButtonConstraints,
      "text-only children become props.label; with an element child each run is a synthetic Text"},
     {"TextInput", "TextInput", ChildrenKind::None, "TextInput", "textbox", true, true,
-     data::kTextInputProps, data::kTextInputEvents, data::kTextInputConstraints,
+     data::kTextInputProps, kTextInputEventsAll, data::kTextInputConstraints,
      "leaf; children are rejected"},
     {"TextArea", "TextArea", ChildrenKind::None, "TextArea", "textbox", true, true,
-     data::kTextInputProps, data::kTextInputEvents, data::kTextInputConstraints,
+     data::kTextInputProps, kTextInputEventsAll, data::kTextInputConstraints,
      "multi-line; rows and wrap exist, secure does not"},
     {"Image", "Image", ChildrenKind::None, "Image", "img", true, true, data::kImageProps,
-     data::kImageEvents, data::kImageConstraints, "alt=\"\" makes it decorative"},
+     kImageEventsAll, data::kImageConstraints, "alt=\"\" makes it decorative"},
     {"Path", "Path", ChildrenKind::None, "Path", "img", true, true, data::kPathProps,
-     data::kPathEvents, data::kPathConstraints,
+     kPathEventsAll, data::kPathConstraints,
      "role img only when label is present; otherwise decorative"},
     {"Scroll",
      "Scroll",
@@ -52,7 +64,7 @@ inline constexpr ElementRow kElements[] = {
      true,
      true,
      data::kScrollProps,
-     data::kScrollEvents,
+     kScrollEventsAll,
      {},
      "the only built-in scroll container"},
     {"Spacer",
@@ -67,10 +79,10 @@ inline constexpr ElementRow kElements[] = {
      data::kSpacerConstraints,
      "always decorative; no className or style"},
     {"VirtualList", "VirtualList", ChildrenKind::Template, "VirtualList", "list", true, true,
-     data::kVirtualListProps, data::kVirtualEvents, data::kVirtualListConstraints,
+     data::kVirtualListProps, kVirtualEventsAll, data::kVirtualListConstraints,
      "exactly one `.map` template child"},
     {"VirtualGrid", "VirtualGrid", ChildrenKind::Template, "VirtualGrid", "list", true, true,
-     data::kVirtualGridProps, data::kVirtualEvents, data::kVirtualGridConstraints,
+     data::kVirtualGridProps, kVirtualEventsAll, data::kVirtualGridConstraints,
      "exactly one `.map` template child"},
     {"ErrorBoundary", "ErrorBoundary", ChildrenKind::One, "", "", false, false,
      data::kErrorBoundaryProps, data::kErrorBoundaryEvents, data::kErrorBoundaryConstraints,
@@ -94,7 +106,7 @@ inline constexpr ElementRow kElements[] = {
      true,
      true,
      data::kCustomElementProps,
-     data::kCustomElementEvents,
+     kCustomElementEventsAll,
      {},
      "manifest ui/elements.json supplies props, events and semantics"},
 };

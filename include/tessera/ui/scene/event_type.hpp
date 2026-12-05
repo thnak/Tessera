@@ -65,8 +65,28 @@ enum class EventType : std::uint8_t {
     // action for it: `volume_direction` carries which key, and an unhandled event is simply
     // dropped. BackRequested is not a scene event: the host resolves it against overlays and
     // navigation before the scene sees input.
-    VolumeKey
+    VolumeKey,
+    // Life-cycle events of a stylesheet animation or transition (docs/specs/jsx-intrinsics-v1/
+    // common-and-events.md section 5). Produced by the frame pipeline from the animation runtime's
+    // queue at the tick boundary, never by a platform. They bubble (the target's bindings, then
+    // each ancestor's), are not cancelable and have no capture-phase handlers. The animation or
+    // property name is the borrowed `Event::text`, the elapsed time in seconds is
+    // `Event::timestamp_s`; `animation_event_info`/`transition_event_info` map them to the
+    // generated records.
+    AnimationStart,
+    AnimationIteration,
+    AnimationEnd,
+    AnimationCancel,
+    TransitionRun,
+    TransitionStart,
+    TransitionEnd,
+    TransitionCancel
 };
+
+// True for the eight animation and transition events, which bubble through generated bindings.
+constexpr bool is_animation_event(EventType type) {
+    return type >= EventType::AnimationStart && type <= EventType::TransitionCancel;
+}
 
 enum class ClickSource : std::uint8_t { Pointer, Keyboard, Accessibility };
 

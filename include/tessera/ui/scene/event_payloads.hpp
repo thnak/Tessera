@@ -25,6 +25,8 @@ namespace tessera::ui {
 //   CompositionEvent -> CompositionEvent
 //   ScrollEvent      -> ScrollEventInfo
 //   SizeChangeEvent  -> SizeChangeEvent (delivered by layout observation, not an Event)
+//   AnimationEvent   -> AnimationEventInfo   (EventType::Animation*, name in Event::text)
+//   TransitionEvent  -> TransitionEventInfo  (EventType::Transition*, name in Event::text)
 //   ErrorInfo        -> ErrorInfo
 //
 // Everything here is trivially copyable and allocation-free. String fields are borrowed views into
@@ -123,6 +125,19 @@ struct SizeChangeEvent {
     float height = 0.0f;
     float content_width = 0.0f;
     float content_height = 0.0f;
+};
+
+// Animation and transition payloads (jsx-intrinsics-v1 common-and-events.md section 5). `name` is
+// the `@keyframes` name or the kebab-case property, borrowed from the `Event` (valid during
+// dispatch only); `elapsed_time` is in seconds.
+struct AnimationEventInfo {
+    std::string_view name;
+    float elapsed_time = 0.0f;
+};
+
+struct TransitionEventInfo {
+    std::string_view name;
+    float elapsed_time = 0.0f;
 };
 
 struct ErrorInfo {
@@ -279,6 +294,14 @@ inline ScrollEventInfo scroll_event_info(const Event& event) {
                            event.scroll_content_width,  event.scroll_content_height};
 }
 
+inline AnimationEventInfo animation_event_info(const Event& event) {
+    return AnimationEventInfo{event.text_bytes(), static_cast<float>(event.timestamp_s)};
+}
+
+inline TransitionEventInfo transition_event_info(const Event& event) {
+    return TransitionEventInfo{event.text_bytes(), static_cast<float>(event.timestamp_s)};
+}
+
 inline ErrorInfo error_info(const Event&) {
     return ErrorInfo{};
 }
@@ -286,6 +309,8 @@ inline ErrorInfo error_info(const Event&) {
 static_assert(std::is_trivially_copyable_v<PointerEventInfo>);
 static_assert(std::is_trivially_copyable_v<ClickEvent>);
 static_assert(std::is_trivially_copyable_v<KeyEventInfo>);
+static_assert(std::is_trivially_copyable_v<AnimationEventInfo>);
+static_assert(std::is_trivially_copyable_v<TransitionEventInfo>);
 static_assert(std::is_trivially_copyable_v<FocusEventInfo>);
 static_assert(std::is_trivially_copyable_v<TextChangeEvent>);
 static_assert(std::is_trivially_copyable_v<TextSelection>);

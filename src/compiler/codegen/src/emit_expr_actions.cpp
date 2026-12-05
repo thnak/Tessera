@@ -45,6 +45,16 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
                 {param.name + ".value", "std::string(" + param.name + ".value)", "string"});
             continue;
         }
+        if ((param.type == "AnimationEvent" || param.type == "TransitionEvent") &&
+            !param.name.empty()) {
+            // `e.elapsedTime` in seconds; `e.animationName` / `e.propertyName` is the borrowed
+            // name, copied to a string for a state setter or a comparison.
+            locals.push_back({param.name + ".elapsedTime", param.name + ".elapsed_time", "float"});
+            locals.push_back(
+                {param.name + (param.type == "AnimationEvent" ? ".animationName" : ".propertyName"),
+                 "std::string(" + param.name + ".name)", "string"});
+            continue;
+        }
         if (param.type == "KeyEvent" && !param.name.empty()) {
             locals.push_back({param.name + ".key", param.name, "KeyName"});
             continue;

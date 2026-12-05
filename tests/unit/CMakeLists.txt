@@ -2927,6 +2927,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_animation_events_tests
+    lowering_animation_events_tests.cpp)
+
+target_link_libraries(lowering_animation_events_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_animation_events COMMAND lowering_animation_events_tests)
+
 add_executable(lowering_nodes_reject_tests
     lowering_nodes_reject_tests.cpp)
 
@@ -3842,6 +3849,20 @@ add_executable(animation_event_tests
 target_link_libraries(animation_event_tests PRIVATE tessera_animation)
 
 add_test(NAME animation_event COMMAND animation_event_tests)
+
+add_executable(animation_lifecycle_tests
+    animation_lifecycle_tests.cpp)
+
+target_link_libraries(animation_lifecycle_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_lifecycle COMMAND animation_lifecycle_tests)
+
+add_executable(animation_scene_events_tests
+    animation_scene_events_tests.cpp)
+
+target_link_libraries(animation_scene_events_tests PRIVATE tessera_frame tessera_runtime)
+
+add_test(NAME animation_scene_events COMMAND animation_scene_events_tests)
 
 add_executable(frame_pipeline_spring_tests
     frame_pipeline_spring_tests.cpp)

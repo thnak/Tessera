@@ -82,6 +82,8 @@ The field lists are the proposal of this spec; the normative event model is
 | `CompositionEvent` | `text: string`, `start: int`, `end: int` | `onCompositionStart/Update/End` |
 | `ScrollEvent` | `offsetX: float`, `offsetY: float`, `viewportWidth: float`, `viewportHeight: float`, `contentWidth: float`, `contentHeight: float` | `onScroll` |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
+| `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
+| `TransitionEvent` | `propertyName: string` (the CSS property, kebab-case), `elapsedTime: float` (seconds, section 5) | `onTransitionRun/Start/End/Cancel` |
 | `ErrorInfo` | `code: string`, `message: string` | `onError` of `ErrorBoundary` ([`error-model-v1.md`](../error-model-v1.md) `Error`, reduced to the two fields that are safe to show) |
 
 `value` and `target.value` of `TextChangeEvent` are always equal; `value` is the Tessera form and
@@ -116,23 +118,25 @@ redaction rules of [`text-editing-v1.md`](../text-editing-v1.md) section 10 appl
 6. Event delivery is on the UI thread at tick boundaries and never blocks
    ([`component-model-v1.md`](../component-model-v1.md) section 4).
 7. A `disabled` element does not deliver pointer, key, focus or change events; the handler stays in IR.
+   Animation and transition events are not input and are still delivered (section 5).
 
 ## 4. Events by element (summary)
 
 The full rows are in the element tables. `P` = the six pointer events, `K` = `onKeyDown`/`onKeyUp`,
-`F` = `onFocus`/`onBlur`, `S` = `onSizeChange` (every element with a layout box; delivered
+`F` = `onFocus`/`onBlur`, `A` = the eight animation and transition events (section 5; every
+element with a scene node, they bubble), `S` = `onSizeChange` (every element with a layout box; delivered
 by layout observation, not through event dispatch, so it neither bubbles nor captures).
 
 | Element | Events |
 |---|---|
-| `View`, `Text` | `onClick`, `P`, `K`, `F`, `S` (`K` and `F` need `tabIndex`, section 4) |
-| `Button` | `onClick`, `P`, `K`, `F`, `S` |
-| `TextInput`, `TextArea` | `onChange`, `onSubmit`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S` |
-| `Scroll` | `onScroll`, `P`, `S` |
-| `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S` |
-| `ErrorBoundary` | `onError` (no `S`: it has no layout box) |
-| `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S` |
-| `Image`, `Path` | `S` only |
+| `View`, `Text` | `onClick`, `P`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
+| `Button` | `onClick`, `P`, `K`, `F`, `S`, `A` |
+| `TextInput`, `TextArea` | `onChange`, `onSubmit`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
+| `Scroll` | `onScroll`, `P`, `S`, `A` |
+| `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S`, `A` |
+| `ErrorBoundary` | `onError` (no `S`, no `A`: it has no layout box and no scene node) |
+| `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S`, `A` |
+| `Image`, `Path` | `S`, `A` |
 | `Spacer` | none (no box of its own to observe; subset 11.1) |
 
 Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`, `onWheel` on non-custom
@@ -207,3 +211,97 @@ through the items that start with it.
 
 Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `focus_scope`
 (`tests/unit/focus_scope_tests.cpp`).
+
+## 5. Animation and transition events (issue #1318)
+
+`onAnimationStart`, `onAnimationIteration`, `onAnimationEnd`, `onAnimationCancel` (payload
+`AnimationEvent`) and `onTransitionRun`, `onTransitionStart`, `onTransitionEnd`,
+`onTransitionCancel` (payload `TransitionEvent`) report the life of a **stylesheet** animation
+(`animation-*`) or transition (`transition-*`) on the node that carries them. They are the
+declarative way to react ("remove this node after its exit animation", "move focus", "start the next
+step"); there is no imperative animation API. Animations driven by `useAnimatedValue` report through
+their own `onComplete` option ([`animation.md`](../../design/animation.md) section 6), never through
+these props. The runtime behind them is
+[`animation-runtime.md`](../../design/animation-runtime.md) "Completion events".
+
+**Payload.** `elapsedTime` is in **seconds** as a `float`, as on the web. `animationName` is the
+`@keyframes` name as written in the stylesheet; `propertyName` is the kebab-case longhand
+(`opacity`, `background-color`; a shorthand `transition: all` reports each longhand that ran). There
+is no `target`/`currentTarget` field in V1: a handler on an ancestor tells the events apart by
+`animationName`/`propertyName`. Neither record has methods.
+
+**When each event fires** (the web rules, with the instant stated in animation-runtime time):
+
+| Event | Fires | `elapsedTime` |
+|---|---|---|
+| `onTransitionRun` | when the transition is created, before its delay | `0`, or `-delay` when the delay is negative, capped at the duration |
+| `onAnimationStart`, `onTransitionStart` | when the delay has elapsed (a zero delay: the tick that started it) | as `onTransitionRun` |
+| `onAnimationIteration` | at the start of every iteration after the first; never for the last | `iteration index * duration` |
+| `onAnimationEnd`, `onTransitionEnd` | when the active time ends; not for an infinite animation; not for a cancel | the active duration (`duration * iterations`, delay excluded) |
+| `onAnimationCancel`, `onTransitionCancel` | an unfinished animation or transition is removed or replaced (below) | the active time reached when it was cancelled |
+
+A zero-duration animation fires start then end in one tick. `onTransitionRun` has no animation
+counterpart (the web has none either).
+
+**Cancel (decided here; the web fires cancel in the same cases).** Cancel fires for an entry that
+has not finished when (1) the `animation-name`/`transition-*` declaration is removed or changes the
+named animation (a style change that no longer lists it, `animation-name: none`, `display: none`),
+(2) a new transition starts on the same node and property (supersession, including a reversal), or
+(3) `animation-name` re-resolves to a different `@keyframes` with the same name (a restart). A
+finished animation that keeps its fill (`animation-fill-mode: forwards`) fires nothing when its
+declaration is later removed. **No event fires for a node that is removed from the tree**: there is
+nothing to deliver to, and a handler that must run on removal belongs to the exit-animation pattern
+(wait for `onAnimationEnd`, then remove). A cancelled entry never also fires end.
+
+**Bubbling.** All eight bubble from the node that owns the animation to the root, like the web;
+none is cancelable and there is no capture phase for generated handlers. Unlike `onSizeChange`
+(section 4) they are delivered through event dispatch, so an ancestor's handler sees the events of
+its descendants.
+
+**Ordering.** Events are queued by the runtime and delivered **after the tick that produced them**,
+in this order: by the animation time at which the event happened (an earlier start before a later
+end), ties by the order the entries were started (for `transition: a, b` the property order of the
+declaration), and for one entry run, start, iteration, then end or cancel. Several properties that
+finish in the same tick therefore report in declaration order. Each event completes its whole
+bubbling path before the next event is delivered.
+
+**Delivery contract.** On the UI thread, at the tick boundary of the frame pipeline, after style,
+dirty collection and animation sampling (so a handler sees the final sample of the frame it ends),
+never from inside the tick's mutation: a handler that sets state, starts or cancels an animation
+cannot re-enter the tick, and events it causes are delivered at the next tick boundary. The queue is
+bounded (256 events waiting for a delivery) and its buffers are reserved once and swapped, not
+reallocated, so queueing and delivering an event allocates nothing beyond the name copy (a name of
+15 characters or fewer fits the small-string buffer; a longer `@keyframes` name costs one
+allocation per event, off the dispatch path). On overflow the newest events are dropped and counted:
+`AnimationRuntime::dropped_events()` and the `animation_events_dropped` perf counter (never a silent
+loss). `end` and `cancel` are the events a handler most relies on, so keep the number of
+simultaneous animations below the bound.
+
+**Reduced motion** ([`animation-runtime.md`](../../design/animation-runtime.md), reduced-motion
+clamp). A clamped animation or transition is a real, very short one, so it still fires
+`start`/`run` and `end` exactly as the web does for a `prefers-reduced-motion` stylesheet that
+shortens the duration; `elapsedTime` is the clamped active time. Iteration events fire only for
+iterations that remain after the clamp. Nothing fires for an animation the clamp removes altogether
+(`animation-name: none` in the reduced-motion branch of the stylesheet).
+
+**Handler forms** are those of section 3 (setter arrow, setter reference, native handler); a setter
+reference receives the whole record, because neither record has a primary member (rule 4).
+`disabled` does not suppress them. Inside a `VirtualList` item template they follow the template's
+rules for events (the generated handler runs for the realized row).
+
+**Runtime decisions.** The bubbling delivery sets `Event::text` to the name and
+`Event::timestamp_s` to `elapsedTime` (the `Event` struct does not grow), through scene event types
+`AnimationStart` ... `TransitionCancel`, and generated bindings run on every node of the bubble
+path (not only the target, as for most events). `clear()` of the runtime is a reset and fires
+nothing; `stop*` and `restart*` of an unfinished entry fire cancel; pausing (or the
+adaptive-quality freeze) delays events and does not cancel. A transition has one iteration, so it
+never reports iteration. The events of one step are sorted by the time they happened, ties by entry
+id (start order). A node that no longer exists when its event is delivered is skipped.
+
+Evidence: `animation_lifecycle` (runtime phases, order, cancel cases, the 256 bound, reduced
+motion), `animation_scene_events` (bubbling delivery, payload seconds, a handler starting the next
+step without re-entering, the drop counter), `codegen_animation_events` and
+`codegen_animation_events_runtime` (generated handlers fed by the real frame pipeline),
+`scene_canvas_animation_events` (the Studio preview: the motion driver's events bubble to an
+ancestor's handler, which runs with the payload record; a rebuild does not restart the animation),
+`lowering_animation_events` and `schema_golden` (props, payload records, typings).

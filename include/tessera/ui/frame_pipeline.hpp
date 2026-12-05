@@ -352,8 +352,12 @@ public:
 private:
     FrameTick tick_impl(Node& root, double dt, double alpha, bool interpolate);
     void tick_springs(Node& root, double dt, animation::AnimationTickResult& into);
+    // Delivers the animation runtime's queued life-cycle events to its listeners and, bubbling, to
+    // the scene nodes they name (animation_events.cpp). Returns the events delivered.
+    std::size_t deliver_animation_events(Node& root);
 
     animation::AnimationRuntime* animations_ = nullptr;
+    std::uint64_t animation_drops_reported_ = 0; // dropped_events() already added to the counter
     runtime::RuntimeLoop* loop_ = nullptr;
     layout::DamageTracker* damage_tracker_ = nullptr;
     rendering::DamageAccumulator* damage_ = nullptr;

@@ -38,6 +38,8 @@ namespace tessera::ui::perf {
 //   StyleMemoHit          of those, nodes whose (parent style, matched rules) was already resolved,
 //   so
 //                         the cascade and merge were skipped; the rest are StyleMemoMiss
+//   AnimationEventsDropped  animation or transition events dropped by the full queue (256); a
+//                         handler's `onAnimationEnd` was lost, so this should stay 0
 //   WindowFallback*       a windowable list realized every row (ADR-087 amendment 1): its children
 //                         are not a column, there is no scroller, it is short, or the scroller has
 //                         no extent yet
@@ -65,6 +67,7 @@ enum class Counter : std::uint8_t {
     WindowFallbackNoScroller,
     WindowFallbackSmall,
     WindowFallbackNoViewport,
+    AnimationEventsDropped,
     Count,
 };
 
@@ -94,6 +97,7 @@ inline constexpr std::array<std::string_view, kCounterCount> kCounterNames = {
     "window_fallback_no_scroller",
     "window_fallback_small",
     "window_fallback_no_viewport",
+    "animation_events_dropped",
 };
 
 using CounterSnapshot = std::array<std::uint64_t, kCounterCount>;

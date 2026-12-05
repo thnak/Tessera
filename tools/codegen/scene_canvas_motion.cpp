@@ -106,7 +106,15 @@ CanvasMotionTick CanvasSceneSession::animate(double now_seconds) {
     if (!started() || motion_ == nullptr) {
         return {};
     }
-    return motion_->advance(session_->mutable_root(), session_->sheet(), now_seconds);
+    CanvasMotionTick tick =
+        motion_->advance(session_->mutable_root(), session_->sheet(), now_seconds);
+    // The tick's `onAnimation*` / `onTransition*` events were delivered through the scene; their
+    // handlers run now, after the pipeline is done, and a state change rebuilds the tree (#1318).
+    if (session_->run_animation_handlers()) {
+        fresh_ = true;
+        tick.running = tick.running || motion_->running();
+    }
+    return tick;
 }
 
 void CanvasSceneSession::set_reduced_motion(bool enabled) {

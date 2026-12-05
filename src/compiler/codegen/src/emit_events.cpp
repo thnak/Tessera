@@ -27,6 +27,8 @@ constexpr PayloadRecord kPayloads[] = {
     {"ScrollEvent", "ScrollEventInfo", "scroll_event_info"},
     // Delivered by layout observation, not a scene Event: the converter is never applied.
     {"SizeChangeEvent", "SizeChangeEvent", ""},
+    {"AnimationEvent", "AnimationEventInfo", "animation_event_info"},
+    {"TransitionEvent", "TransitionEventInfo", "transition_event_info"},
     {"ErrorInfo", "ErrorInfo", "error_info"},
 };
 
@@ -53,6 +55,15 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onBlur", "Blur"},
     {"onChange", "EditText"},
     {"onSubmit", "EditText"},
+    // The animation runtime's life-cycle events, delivered bubbling by the frame pipeline.
+    {"onAnimationStart", "AnimationStart"},
+    {"onAnimationIteration", "AnimationIteration"},
+    {"onAnimationEnd", "AnimationEnd"},
+    {"onAnimationCancel", "AnimationCancel"},
+    {"onTransitionRun", "TransitionRun"},
+    {"onTransitionStart", "TransitionStart"},
+    {"onTransitionEnd", "TransitionEnd"},
+    {"onTransitionCancel", "TransitionCancel"},
 };
 
 bool fail(std::string& error, std::string message) {
