@@ -1,6 +1,6 @@
 # View transitions v1 (window-wide UI transitions)
 
-Status: proposed. Proposed scope: built-in effects and CSS keyframe effects are in "V1" (the first
+Status: specified, not implemented ([ADR-035](../../decisions/ADR-035-view-transitions.md) is Accepted; implementation is tracked by #1314: no capture, compositor or DSL lowering exists yet). Scope: built-in effects and CSS keyframe effects are in "V1" (the first
 release scope, see the [glossary](../reference/glossary.md); its Big Step range is an open
 decision); shader effects are "V1.1" (the first release after V1; no date is set).
 Decision record: [ADR-035](../../decisions/ADR-035-view-transitions.md).

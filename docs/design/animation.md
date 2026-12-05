@@ -185,6 +185,7 @@ Record:
 - Scroll-driven animations.
 - Shared-element transitions (window-root view transitions: see [`view-transitions-v1.md`](../specs/view-transitions-v1.md)).
 - Whether springs are a CSS extension or a component-only API.
+- Imperative frame and animation APIs (`requestAnimationFrame`, `Element.animate()`, per-frame hooks) are decided: rejected, see [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md). Remaining CSS gaps: #1313; scroll-driven: #1308.
 - Wide-gamut color interpolation (V1 uses sRGB only).
 - Exact per-platform overscroll profile tuning.
 - Haptics/audio feedback coupled to overscroll.

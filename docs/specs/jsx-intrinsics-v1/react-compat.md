@@ -140,7 +140,7 @@ Section 9.4, add at the end: "The payload records, and which member is primary, 
 | `{cond && "text"}` | Not supported | `&&` takes booleans; use `cond ? "text" : ""` |
 | `.map` with a single expression body and `key` | Supported | Block bodies, `.filter().map()`, `.slice()`, `.sort()` are not (subset 10.5) |
 | Large lists with `.map` | Works but use `VirtualList` | [`elements-other.md`](elements-other.md) section 3 |
-| `onDoubleClick`, `onContextMenu`, `onWheel`, `onDrag*`, `onTouch*`, `onInput`, `onKeyPress`, `onMouse*` | Not supported [Q21] | No event of that name is specified |
+| `onDoubleClick`, `onContextMenu`, `onWheel`, `onDrag*`, `onTouch*`, `onInput`, `onKeyPress`, `onMouse*` | Not supported [Q21] | No event of that name is specified yet; this is an open design item, not a rejection: `onDoubleClick`, `onLongPress`, `onWheel` #1328, `onContextMenu` #1327, drag and drop #1324 |
 | `tabIndex`, `autoFocus` | Supported on `View` and `Text` (issue #226) | `tabIndex` is `{0}` or `{-1}`; semantics required ([common-and-events.md](common-and-events.md) section 4); `autoFocus` on inputs stays `HTML_ATTR`. Evidence: `focusable_view` |
 | `id`, `aria-labelledby`, `aria-describedby`, `aria-controls` | Supported, and `id` takes an expression since ADR-066 item 1 | The id-reference attributes are what `useId` pairs with: `const id = useId(); <View id={id} aria-labelledby={id} />`. `id` was a literal-only selector target before, which made the pair unwritable |
 | `title`, `data-*`, `hidden`, `dangerouslySetInnerHTML` | Not supported | No V1 meaning |
