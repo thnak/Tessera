@@ -87,6 +87,55 @@ void test_w_selection() {
               "a wider box shifts the density (600px box: w=1200 is 2x)");
 }
 
+void test_group_priority() {
+    // `<picture>`: the first `<source>` whose media matches wins outright, and density only
+    // decides among that group's own files. A flat density race would pick the fallback's 2x over
+    // the matching source's 1x; grouping must not.
+    const ImageSourceCandidate grouped[] = {
+        {"wide.png", 1.0f, 0, "", true, 0},     // group 0: the matching <source>
+        {"fallback.png", 2.0f, 0, "", true, 1}, // group 1: the <img> fallback
+    };
+    check_src(select_image_source(grouped, 2, 400.0f, 2.0f), "wide.png",
+              "the first matching group wins even though the fallback has a denser file");
+
+    // When the first group does not match, the next group competes.
+    const ImageSourceCandidate skipped[] = {
+        {"wide.png", 1.0f, 0, "(min-width: 800px)", false, 0},
+        {"fallback.png", 2.0f, 0, "", true, 1},
+    };
+    check_src(select_image_source(skipped, 2, 400.0f, 2.0f), "fallback.png",
+              "an unmatched leading group is skipped and the fallback is used");
+
+    // Within a matching group the density rule still applies: the smallest covering file.
+    const ImageSourceCandidate within[] = {
+        {"g0-1x.png", 1.0f, 0, "", true, 0},
+        {"g0-2x.png", 2.0f, 0, "", true, 0},
+        {"g1-3x.png", 3.0f, 0, "", true, 1},
+    };
+    check_src(select_image_source(within, 3, 400.0f, 1.0f), "g0-1x.png",
+              "DPR 1 picks the first group's 1x, not the later group's 3x");
+    check_src(select_image_source(within, 3, 400.0f, 2.0f), "g0-2x.png",
+              "DPR 2 picks the first group's 2x, never crossing into group 1");
+}
+
+void test_group_per_width() {
+    // Each group measures `w` against its own resolved width: the `<source sizes>` and the
+    // `<img sizes>` differ, so the same 800w file is density 2 for one group and 1 for another.
+    const ImageSourceCandidate candidates[] = {
+        {"src-800.png", 0.0f, 800, "", true, 0}, // group 0 measures against 400px -> density 2
+        {"img-800.png", 0.0f, 800, "", true, 1}, // group 1 measures against 800px -> density 1
+    };
+    float widths[tessera::ui::paint::kMaxImageSourceGroups] = {};
+    widths[0] = 400.0f;
+    widths[1] = 800.0f;
+    check_src(select_image_source(candidates, 2, widths, 1.0f), "src-800.png",
+              "DPR 1: group 0's 800w is density 2 against 400px, so it covers");
+    // Make group 0 not cover at DPR 3 (density 2 < 3) and group 1 cover (density 1 < 3): the
+    // selector still stays in group 0 because it has a match, and takes its largest file.
+    check_src(select_image_source(candidates, 2, widths, 3.0f), "src-800.png",
+              "group 0 still wins at DPR 3 (its largest file), never the later group");
+}
+
 void test_media_skip() {
     const ImageSourceCandidate candidates[] = {
         {"wide.png", 2.0f, 0, "(min-width: 800px)", false}, // media does not match
@@ -176,6 +225,8 @@ int main() {
     test_x_selection();
     test_default_is_1x();
     test_w_selection();
+    test_group_priority();
+    test_group_per_width();
     test_media_skip();
     test_no_covering_uses_largest();
     test_nothing_matches();

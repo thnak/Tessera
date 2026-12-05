@@ -3172,11 +3172,14 @@ header include/tessera/ui/paint/image_source.hpp
 struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ImageSourceCandidate
 struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ResponseSources
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_density
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_group_sizes
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_matches
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_selection_hash
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::next_image_source_after
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_density_within
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_image_source
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kImageSourceStart
+constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSourceGroups
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSources
 
 header include/tessera/ui/paint/layer_promotion.hpp

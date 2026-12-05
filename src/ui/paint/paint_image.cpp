@@ -15,7 +15,7 @@ namespace tessera::ui::paint::detail {
 void paint_image_content(const Node& node, const style::ComputedStyle& style,
                          const rhi::Rect& border_box, float opacity, float device_scale,
                          const ImageSourceCandidate* resolved, std::size_t resolved_count,
-                         float layout_px, PaintSink& sink, PaintStats& stats) {
+                         const float* group_layout_px, PaintSink& sink, PaintStats& stats) {
     const auto& data = node.paint_data();
     if (!data.has_value() || data->kind != PaintKind::Image) {
         return;
@@ -45,11 +45,17 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     draw.decode_original = payload.decode_original;
     draw.tint = *tint;
     if (responsive) {
-        // `w` descriptors are measured against `sizes` when the resolver supplied it, else the
-        // content box (the HTML default). A zero `layout_px` means "no `sizes`": use the box.
-        const float width = layout_px > 0.0f ? layout_px : rect->width;
+        // Each group's `w` descriptors are measured against that group's `sizes` when the resolver
+        // supplied one, else the content box (the HTML default). A non-positive width means "no
+        // `sizes` for this group": use the box. `group_layout_px` is indexed by `candidate.group`,
+        // so a `<source sizes>` and an `<img sizes>` are each read by their own candidates.
+        float widths[kMaxImageSourceGroups];
+        for (std::size_t group = 0; group < kMaxImageSourceGroups; ++group) {
+            const float width = group_layout_px != nullptr ? group_layout_px[group] : 0.0f;
+            widths[group] = width > 0.0f ? width : rect->width;
+        }
         const ImageSourceCandidate* chosen =
-            select_image_source(resolved, resolved_count, width, device_scale);
+            select_image_source(resolved, resolved_count, widths, device_scale);
         draw.asset = chosen != nullptr ? chosen->src : std::string_view{};
         // The chain the sink walks on a failed load: only the candidates this snapshot matches, so
         // a source behind a false `media` is never a fallback.

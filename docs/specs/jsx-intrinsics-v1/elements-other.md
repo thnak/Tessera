@@ -36,6 +36,11 @@ lowering and the cases that section does not state.
   (`vw` against the snapshot's viewport, `px` literal), so a 400 px file in a 200 px box is 2x. An
   absent, unmatched or unsupported `sizes` value falls back to the content-box width; a `sizes` on
   an `x` list or without a `srcSet` is `TESSERA_CODEGEN_UNSUPPORTED`.
+- A `<picture>` (`html-aliases.md` section 5.1) lowers onto a **priority-grouped** list: each
+  `<source>` becomes one group in source order and the `<img>` fallback is the last group. The
+  runtime selects the density winner of the first group whose `media` matches, so a matching
+  `<source>` beats the fallback at any density; each group also carries its own `sizes`. A plain
+  `srcSet` or `src` is one group, so its selection is unchanged.
 - `Path` lowers to the six `props.*` values above; codegen then synthesizes one SVG document per
   node from those literals, embeds it as an asset named by the node's stable identity, and emits a
   `PaintKind::Vector` payload naming it ([`compiler.md`](../../design/compiler.md) section 11). The

@@ -5,6 +5,7 @@
 #include "tessera/ui/paint/paint_pass.hpp"
 
 #include <cstddef>
+#include <cstdint>
 
 namespace tessera::ui::paint::detail {
 
@@ -14,9 +15,11 @@ namespace tessera::ui::paint::detail {
 struct ResolvedImageSources {
     const paint::ImageSourceCandidate* candidates = nullptr;
     std::size_t count = 0;
-    // The width a `w` descriptor is measured against: `sizes` resolved against the snapshot, else
-    // the content-box width (which `paint_image_content` passes because only it knows the box).
-    float layout_px = 0.0f;
+    // The width each priority group's `w` descriptors are measured against: the group's `sizes`
+    // resolved against the snapshot, else the content-box width (which `paint_image_content`
+    // passes because only it knows the box). One entry per group; a plain `srcSet` uses `[0]`.
+    const float* group_layout_px = nullptr;
+    std::uint8_t group_count = 0;
 
     [[nodiscard]] bool has_value() const noexcept {
         return candidates != nullptr && count > 0;

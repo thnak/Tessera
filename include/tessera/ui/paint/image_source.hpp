@@ -55,12 +55,24 @@ struct ImageSourceCandidate {
     // window would be worse than drawing the fallback.
     std::string_view media;
     bool media_matches = false;
+    // The priority group this candidate belongs to (`<picture>`: one group per `<source>` in
+    // source order, then the `<img>` fallback as the last group). HTML picks the **first** group
+    // whose `media` matches and then chooses within it, so a matching wide `<source>` beats the
+    // `<img>` fallback at any density -- competing all candidates by density would wrongly pick
+    // the fallback's `2x` over a wide source's `1x`. A plain `srcSet` (or a single `src`) is one
+    // group and every candidate is 0, which is what makes the ungrouped path unchanged. Groups are
+    // contiguous: every candidate of group `g` sits before any candidate of group `g + 1`.
+    std::uint8_t group = 0;
 
     bool operator==(const ImageSourceCandidate& other) const noexcept {
         return src == other.src && x == other.x && w == other.w && media == other.media &&
-               media_matches == other.media_matches;
+               media_matches == other.media_matches && group == other.group;
     }
 };
+
+// The explicit upper bound of priority groups a `ResponseSources` may carry: `<picture>`'s
+// `<source>` elements plus the trailing `<img>`, bounded for the same reason as the candidate cap.
+inline constexpr std::size_t kMaxImageSourceGroups = 8;
 
 // The identity of a resolved candidate for the paint cache's key: which asset, and whether its
 // `media` matched. An image whose selection changed from one candidate to another must not replay a
@@ -97,12 +109,14 @@ struct ImageSourceCandidate {
 struct ResponseSources {
     ImageSourceCandidate candidates[kMaxImageSources]{};
     std::uint8_t count = 0;
-    // The authored `sizes` attribute (HTML `img sizes`), e.g. `"(min-width: 800px) 50vw, 100vw"`.
-    // Only meaningful for `w` descriptors: the layout width a candidate's `w` is compared against,
-    // so a 400px intrinsic image shown at 200 CSS px is density 2. Empty means "no `sizes`": the
-    // display box width is what `w` is measured against (the HTML default). It lives on the list,
-    // not the candidate, because `sizes` describes the box once, not each file.
-    std::string_view sizes;
+    // The authored `sizes` attribute of each priority group, indexed by `candidate.group`. In
+    // `<picture>` a `<source>` has its own `sizes` distinct from the `<img>` fallback's, so the
+    // width a `w` descriptor is measured against is per group, not per list. A plain `srcSet` has
+    // one group and reads `group_sizes[0]`. Only `w` descriptors use it: it is the layout width a
+    // candidate's `w` is compared against, so a 400px intrinsic image shown at 200 CSS px is
+    // density 2. Empty means "no `sizes`": the display box width is what `w` is measured against
+    // (the HTML default).
+    std::string_view group_sizes[kMaxImageSourceGroups];
 
     [[nodiscard]] bool empty() const noexcept {
         return count == 0;
@@ -115,11 +129,18 @@ struct ResponseSources {
     }
 
     bool operator==(const ResponseSources& other) const noexcept {
-        if (count != other.count || sizes != other.sizes) {
+        if (count != other.count) {
             return false;
         }
         for (std::size_t index = 0; index < count; ++index) {
             if (!(candidates[index] == other.candidates[index])) {
+                return false;
+            }
+        }
+        // Every slot is compared: an unused group is empty in both lists, so this is exactly the
+        // used groups plus a constant tail.
+        for (std::size_t group = 0; group < kMaxImageSourceGroups; ++group) {
+            if (group_sizes[group] != other.group_sizes[group]) {
                 return false;
             }
         }
@@ -147,17 +168,17 @@ struct ResponseSources {
     return candidate.x > 0.0f ? candidate.x : 1.0f;
 }
 
-// The candidate the runtime should draw: the smallest matching density that covers `device_scale`,
-// or the largest matching density when none covers it, or null when no candidate matches at all.
-// `layout_px` is the width a `w` descriptor is measured against (`sizes` or the display box).
+// The density winner within one contiguous run of candidates, `[begin, end)`: the smallest matching
+// density that covers `device_scale`, else the largest matching density, else null. This is the
+// selection rule unchanged; grouping only decides *which run* competes.
 [[nodiscard]] inline const ImageSourceCandidate*
-select_image_source(const ImageSourceCandidate* candidates, std::size_t count, float layout_px,
-                    float device_scale) noexcept {
+select_density_within(const ImageSourceCandidate* candidates, std::size_t begin, std::size_t end,
+                      float layout_px, float device_scale) noexcept {
     const ImageSourceCandidate* best_covering = nullptr;
     float best_covering_density = 0.0f;
     const ImageSourceCandidate* best_any = nullptr;
     float best_any_density = 0.0f;
-    for (std::size_t index = 0; index < count; ++index) {
+    for (std::size_t index = begin; index < end; ++index) {
         const ImageSourceCandidate& candidate = candidates[index];
         if (!image_source_matches(candidate)) {
             continue;
@@ -177,6 +198,58 @@ select_image_source(const ImageSourceCandidate* candidates, std::size_t count, f
         }
     }
     return best_covering != nullptr ? best_covering : best_any;
+}
+
+// The candidate the runtime should draw: the density winner of the **first priority group that has
+// a match**. HTML's `<picture>` picks the first `<source>` whose `media` matches and then chooses
+// the file within it; the `<img>` fallback is the last group, tried only when no `<source>`
+// matched. Competing every candidate by density instead would let the fallback's `2x` win over a
+// wide source's `1x`, which is the bug grouping exists to prevent.
+//
+// `group_layout_px[g]` is the width group `g`'s `w` descriptors are measured against: a `<source
+// sizes>` differs from the `<img sizes>`, so the width is resolved per group against the media
+// snapshot by the caller (`image_sizes_width`, in `image_media.hpp`, because this header has no CSS
+// dependency). A group with no `sizes` passes its display-box width here.
+[[nodiscard]] inline const ImageSourceCandidate*
+select_image_source(const ImageSourceCandidate* candidates, std::size_t count,
+                    const float* group_layout_px, float device_scale) noexcept {
+    std::size_t begin = 0;
+    while (begin < count) {
+        const std::uint8_t group = candidates[begin].group;
+        std::size_t end = begin + 1;
+        while (end < count && candidates[end].group == group) {
+            ++end;
+        }
+        const float layout_px = group_layout_px[group];
+        if (const ImageSourceCandidate* chosen =
+                select_density_within(candidates, begin, end, layout_px, device_scale);
+            chosen != nullptr) {
+            return chosen;
+        }
+        begin = end;
+    }
+    return nullptr;
+}
+
+// The ungrouped form (one `srcSet`, or a single `src`): every group measures against the same
+// `layout_px`, so a list whose candidates all carry `group == 0` selects exactly as the flat
+// density rule did before groups existed.
+[[nodiscard]] inline const ImageSourceCandidate*
+select_image_source(const ImageSourceCandidate* candidates, std::size_t count, float layout_px,
+                    float device_scale) noexcept {
+    float widths[kMaxImageSourceGroups];
+    for (float& width : widths) {
+        width = layout_px;
+    }
+    return select_image_source(candidates, count, widths, device_scale);
+}
+
+// The `sizes` text of the candidate's group (`ResponseSources::group_sizes`), or empty when the
+// list carries none for that group. Kept here so the resolver and the selector agree on which
+// authored `sizes` a candidate reads.
+[[nodiscard]] inline std::string_view image_source_group_sizes(const std::string_view* group_sizes,
+                                                               std::uint8_t group) noexcept {
+    return group < kMaxImageSourceGroups ? group_sizes[group] : std::string_view{};
 }
 
 // The index of the next candidate to try after the candidate at `failed` failed, skipping any
