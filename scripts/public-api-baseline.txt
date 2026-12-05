@@ -3176,7 +3176,6 @@ function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_sou
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_matches
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_selection_hash
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::next_image_source_after
-function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_density_within
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_image_source
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kImageSourceStart
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSourceGroups
