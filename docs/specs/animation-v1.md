@@ -5,15 +5,18 @@ Status: implementation started for Big Steps B2/C (defined in
 samples parsed `@keyframes` at fixed-step time with linear numeric/unit interpolation,
 iteration/direction, delay, and fill modes. `AnimationRuntime` tracks active entries, advances them
 with `tick(dt)`, reports samples/finished ids/dirty domains, and runs completion callbacks on the
-tick boundary. Easing supports linear, `ease*` presets, `cubic-bezier()`, and `steps()` with all
-jump positions; matching color keyframes interpolate in sRGB. `Spring` integrates
+tick boundary. Easing supports linear, `ease*` presets, `cubic-bezier()`, `steps()` with all
+jump positions, and CSS Easing 2 `linear(<stops>)` (numbers with zero, one or two percentage
+positions; the first stop defaults to 0%, the last to 100%, positions clamp to the largest earlier
+position, unpositioned stops are spaced evenly, outputs may overshoot 0..1, and input outside the
+stop range extrapolates along the end segments; fewer than two stops or any junk is invalid); matching color keyframes interpolate in sRGB. `Spring` integrates
 stiffness/damping/mass with semi-implicit Euler, preserves
 position/velocity on retarget, and snaps to target below epsilon thresholds. `SpringRuntime` turns
 active spring entries into property declarations, retargets them, and reports dirty/wake state.
 Animation samples overlay `ComputedStyle` per target; later samples win, multiple properties merge,
 and properties without an animated declaration are preserved. `transition` shorthand parsing splits
 comma lists outside functional parentheses and accepts property/duration/delay/easing in any order,
-`ms`/`s` units, `cubic-bezier()`, `steps()`, `none`, and empty lists. Exact-property transitions win
+`ms`/`s` units, `cubic-bezier()`, `steps()`, `linear()`, `none`, and empty lists. Exact-property transitions win
 over `all`; starting one builds 0→1 keyframes and runs through `AnimationRuntime` with the parsed
 delay/easing and forwards fill. Diffing two `ComputedStyle` snapshots starts transitions only for
 properties present in both and changed, preserving original units and color values. Longhand
@@ -157,7 +160,7 @@ struct OverscrollState {
 };
 
 struct OverscrollProfile {
-    OverscrollEffect effect = OverscrollEffect::Platform;
+    OverscrollEffect effect = OverscrollEffect::Stretch;   // touch and pen; wheel and trackpad: None
     float max_stretch_ratio = 0.12f;   // of viewport, per axis
     float max_stretch_px = 64.0f;      // hard cap
     float stiffness = 220.0f;
@@ -173,13 +176,13 @@ Modes:
 - `Stretch`: content layer stretches/translates past the edge; sticky headers, scrollbars, and
   overlays are not stretched.
 - `Bounce`: content layer translates past the edge (no scale).
-- `Platform`: HAL profile. Proposed defaults: iOS/macOS = `Stretch`, Android = `Stretch`
+- `Platform`: an explicit opt-in HAL profile, never the default (the default is one Tessera profile on every platform, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7, #1325). Proposed values: iOS/macOS = `Stretch`, Android = `Stretch`
   (glow on Android 11 (API level 30) and earlier; stretch on Android 12 (API level 31) and later), Windows/Linux = `None` for wheel/mouse, `Stretch` for touch if
   the platform's HAL profile supports it. Apps may override per `Scroll`.
 
 The mode is selected by the `overscroll-effect` CSS property
 ([`stylesheet-v1.md`](stylesheet-v1.md) section 11): `none | glow | stretch | bounce | platform`,
-not inherited, with the initial request `platform` (the values are exactly the `OverscrollEffect`
+not inherited, with the initial request `stretch` for touch and pen and `none` for wheel and trackpad (the spec decided 2026-12-05; the registry still reads `platform` until the #1325 implementation slice) (the values are exactly the `OverscrollEffect`
 enumerators above, and there is no `auto` keyword). The scene stores the request and the scroll
 controller derives whether the edge may animate (`contain`/`none` `overscroll-behavior` and
 `overscroll-effect: none` suppress it); painting the stretch/bounce/glow state is the remaining

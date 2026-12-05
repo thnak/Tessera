@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 namespace tessera::ui {
 
@@ -23,6 +24,12 @@ namespace tessera::ui {
 // `InputRouter` does this after a Tab/Shift+Tab traversal and leaves it clear for pointer focus).
 // `clear_focus`/`reset` clear both `Focus` and `FocusVisible`; moving focus clears both bits on the
 // previous node. Direct `focus_next`/`focus_previous` calls count as programmatic.
+//
+// `FocusWithin` (`:focus-within`) is set on the focused node and every ancestor. A focus move
+// touches only the nodes whose answer changed (the branch below the common ancestor), so moving
+// focus between siblings leaves the shared ancestors' dirty flags alone. `clear_focus` (a window
+// Blur, a modal reset) clears the whole chain, and a focused node that left the scene is detected
+// by the next focus operation, which clears the chain by id.
 //
 // Sequential tab order (`focus_next` / `focus_previous`):
 //   1. focusable descendants with a positive `tab_index`, ascending; equal values keep depth-first
@@ -117,6 +124,9 @@ private:
     [[nodiscard]] bool is_within_modal(const Node& node) const;
     [[nodiscard]] Node* find_node(NodeId id) const;
     void refresh_state();
+    // Moves `FocusWithin` from the chain of `previous` to the chain of `current` (either may be
+    // null), skipping the ancestors both share.
+    void move_focus_within(Node* previous, Node* current);
     void release_modal_trap();
     bool focus_first_in_modal();
     bool move_focus(Node& root, bool forward);
@@ -128,6 +138,8 @@ private:
     std::unordered_map<NodeId, NodeId> roving_active_;
     Node* focused_ = nullptr;
     NodeId focused_id_ = 0;
+    // Ids of the nodes carrying `FocusWithin`, so a removed focus target can still be unwound.
+    std::vector<NodeId> within_ids_;
     Node* root_ = nullptr;
     Node* modal_root_ = nullptr;
     NodeId modal_root_id_ = 0;

@@ -261,6 +261,9 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
     if (pseudo.name == "focus-visible") {
         return has_state(node.state, PseudoState::FocusVisible);
     }
+    if (pseudo.name == "focus-within") {
+        return has_state(node.state, PseudoState::FocusWithin);
+    }
     if (pseudo.name == "disabled") {
         return has_state(node.state, PseudoState::Disabled);
     }

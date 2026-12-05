@@ -144,7 +144,7 @@ Must handle:
   `[href^="https"]`, `[href$=".pdf"]`, `[title*="hello"]`
 - combinators: descendant (` `), child (`>`), adjacent sibling (`+`), general sibling (`~`)
 - pseudo-classes:
-  - state: `:hover`, `:active`, `:focus`, `:focus-visible`, `:disabled`, `:checked`,
+  - state: `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:checked`,
     `:enabled`, `:required`, `:optional`, `:visited` (no history in V1; always false)
   - structural: `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`,
     `:nth-last-child(An+B)`, `:first-of-type`, `:last-of-type`, `:empty`, `:root`
@@ -159,7 +159,7 @@ Must handle:
 - Matching is right-to-left for performance.
 - A selector list is a disjunction; each complex selector has its own specificity.
 - `:root` matches the scene root.
-- `:hover`/`:active`/`:focus` are driven by the input pseudo-state dispatcher (section 12, Input).
+- `:hover`/`:active`/`:focus` are driven by the input pseudo-state dispatcher (section 12, Input). `:focus-within` matches the focused node and every ancestor of it; the focus manager sets and clears the bit on exactly the nodes whose answer changed, so a focus move restyles only the branch below the common ancestor. `@supports selector(:focus-within)` is true.
 - Sibling combinators use the scene-graph child order (paint order).
 - No shadow DOM, no slots, no `:host` in V1. `::part(<ident>+)` is the only selector form that crosses a component boundary ([`component-parts-v1.md`](component-parts-v1.md), ADR-047 item 3).
 ## 7. Cascade
@@ -362,12 +362,12 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Grid | `display: grid`, `grid-template-columns/rows` (lengths, percentages, `fr`, `auto`, `min-content`/`max-content`, `minmax()`, `repeat(<integer>, ...)`), item `grid-column`/`grid-row` (line numbers and `span n`), `gap`, `justify-items`/`justify-self`, `align-items`/`align-self`, `justify-content`/`align-content`, `grid-auto-flow` (`row`, `column`); full value list in [`grid-v1.md`](grid-v1.md) | subgrid, masonry, dense auto-placement, named lines/areas, `grid-auto-columns`/`grid-auto-rows`, `fit-content()` |
 | Positioning | `static`, `relative`, `absolute`, `fixed`, `sticky` | anchor positioning |
 | Paint | `background-color`, `border-radius`, `border-color/width/style`, `box-shadow`, `text-shadow`, `opacity`, `color`, `background-image` as a list of `linear-gradient()`/`radial-gradient()`/`conic-gradient()` layers (each with a `repeating-` form) and the `background` shorthand, `backdrop-filter` (`blur`, `saturate`, `brightness`, `contrast`; [`glass-v1.md`](glass-v1.md)), `mask-image` as a list of gradients (alpha mask of an isolated layer; border box, unrounded; [`offscreen-layers.md`](../design/gpu/offscreen-layers.md) 5.2) with `mask-size`, `mask-position`, `mask-repeat`, `mask-mode`, `mask-origin`, `mask-clip`, `mask-composite` and the `mask` shorthand (each with a `-webkit-` alias, one computed value), `filter` as `none` or a list of `blur()`, `drop-shadow()` and the colour functions (isolated layer post-process, 5.2d) | `url()` images, `mask-border`, `calc()` in a `filter` argument, general `clip-path`, lens/refraction |
-| View transitions | `::view-transition-*(root)`, `circle()/inset()/ellipse()` `clip-path` on those pseudos only, `--vt-*` | other names, filters/masks; see [`view-transitions-v1.md`](view-transitions-v1.md) |
+| View transitions | `::view-transition-*(root)`, `circle()/inset()/ellipse()` `clip-path` on those pseudos only, `--vt-*` (specified; **not implemented yet**, #1314) | other names, filters/masks; see [`view-transitions-v1.md`](view-transitions-v1.md) |
 | Typography | `font-family/size/weight/style`, `line-height`, `letter-spacing`, `word-spacing` (additive per painted ASCII space U+0020 on both measure paths; [`text.md`](../design/text.md) section 6.4), `text-align`, `text-transform` (`none`, `uppercase`, `lowercase`, `capitalize`; ASCII 1:1 mapping in [`text.md`](../design/text.md) section 6.5), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `break-spaces`; mode semantics in [`text.md`](../design/text.md) section 6.1), `text-decoration` and its longhands, `vertical-align` (`baseline`, `sub`, `super`, length; [`text-decoration.md`](../design/text-decoration.md)), `text-overflow` (`clip`, `ellipsis`; one value only, paint-side truncation in [`text.md`](../design/text.md) section 6.3), `font-feature-settings`, the `font-variant-*` longhands (ligatures, numeric, caps, east-asian, position, alternates) and the `font-variant` shorthand (applied by the shaper; non-zero `letter-spacing` starts optional ligatures off; [`text.md`](../design/text.md) section 3) | `@font-feature-values` name resolution, per-span features, justification |
 | Transforms | `transform` functions `translate`, `scale`, `rotate`, `skew`, `matrix` (2D affine) and `transform-origin` | the individual `translate`/`rotate`/`scale` properties, 3D, perspective |
 | Transitions | property/duration/timing/delay, fixed-step sampling | spring physics |
 | Animations | `@keyframes`, iteration, direction, fill-mode | scroll-driven |
-| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible`, `:has()` | `:focus-within` |
+| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()` | - |
 | Responsive | viewport media queries, rem/vw/vh, `@container` size queries with `container-type`/`container-name` | container style/scroll-state queries, `container` shorthand, container query length units |
 | Colors | named/hex/rgb/hsl/currentColor/transparent, `light-dark()`, `color-mix()` | lab/lch/oklab/oklch/color() semantics |
 | Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles | `@property` typed values |
@@ -505,7 +505,7 @@ matches):**
   [`renderer.md`](../design/renderer.md).
 - **Text**: text longhands feed shaping/line breaking. See [`text.md`](../design/text.md).
 - **Input**: the input pseudo-state dispatcher updates `:hover`, `:active`, `:focus`,
-  `:focus-visible`, `:disabled`, `:checked`. See [`input.md`](../design/input.md).
+  `:focus-visible`, `:focus-within`, `:disabled`, `:checked`. See [`input.md`](../design/input.md).
 - **Animation**: the fixed-step loop samples transitions/keyframes and writes animated values
   into the computed style before layout/paint. See [`animation-v1.md`](animation-v1.md) and
   [`animation.md`](../design/animation.md).

@@ -142,7 +142,7 @@ by layout observation, not through event dispatch, so it neither bubbles nor cap
 Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`, `onWheel` on non-custom
 elements, `onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of
 [`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5, which name no handler props
-[Q21]. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
+[Q21]; they are open design items (drag and drop #1324, context menu #1327, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
 
 ### 3.1 Reading the node's own box in a pointer handler (issue #532)
 

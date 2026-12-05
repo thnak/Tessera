@@ -231,6 +231,8 @@ public:
         return settle_.totals();
     }
 
+    // `prefers-reduced-motion` (#1316): re-resolves `@media`, pushes the hook, rebuilds.
+    bool set_reduced_motion(bool reduced);
     // The `useBreakpoint()` consumers (issue #692), pushed from `set_viewport` as `AppHost` does.
     [[nodiscard]] ui::responsive::EnvironmentSet& environment_values() noexcept {
         return environment_;
@@ -411,12 +413,10 @@ private:
     // The ADR-041 settle loop (issue #693): the read model, the container-query tracker and the
     // app observations, shared with `AppHost` so the preview and the runtime cannot disagree.
     ui::layout::LayoutSettle settle_;
-    // The `useBreakpoint()` consumers (issue #692), and the class last pushed so a resize inside
-    // one class walks nothing.
+    // The `useBreakpoint()` consumers (#692) and the class last pushed.
     ui::responsive::EnvironmentSet environment_;
     ui::responsive::SizeClass pushed_size_class_ = ui::responsive::SizeClass::Compact;
-    // Pushes the current size class to every `useBreakpoint()` consumer (a no-op when it did not
-    // move).
+    // Pushes the size class to every `useBreakpoint()` consumer (a no-op when unchanged).
     void push_size_class();
     // The media context `sheet_` was resolved against (issue #436), so a viewport change can ask
     // whether a `@media` answer moves before resolving anything.

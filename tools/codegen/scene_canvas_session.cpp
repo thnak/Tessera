@@ -122,8 +122,9 @@ std::string CanvasSceneSession::start(const ProjectInput& project,
     // problems beside another sheet's pixels. They are PREPARED once and resolved against the
     // viewport (issue #436), and the prepared form goes into the session so a later viewport change
     // can re-resolve the same data instead of re-parsing CSS.
-    const ui::style::MediaContext media =
+    ui::style::MediaContext media =
         preview_media_context(source.width, source.height, dpi, source.posture);
+    media.prefers_reduced_motion = reduced_motion_; // survives a re-evaluation (#1316)
     PreviewSheets prepared_sheets = prepare_preview_sheets(evaluated->sheets);
     if (applied_theme_.sheet.has_value()) {
         prepared_sheets.prepared.set_theme(*applied_theme_.sheet);

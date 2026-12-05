@@ -147,7 +147,7 @@ This page is the map and reading order for the framework.
 - [`specs/text-editing-v1.md`](specs/text-editing-v1.md) — selection/caret/IME/undo/clipboard,
   TextInput/TextArea, secure fields
 - [`specs/scroll-and-gestures-v1.md`](specs/scroll-and-gestures-v1.md) — scroll physics, nested
-  scroll, gesture arena, sticky/anchoring
+  scroll, gesture arena, sticky/anchoring; [`specs/interaction-defaults-v1.md`](specs/interaction-defaults-v1.md) (Tessera-owned defaults, OS-consulted list)
 - [`specs/animation-v1.md`](specs/animation-v1.md) — transitions/springs, interaction feedback,
   scroll fling/snap, overscroll stretch/spring-back, reduced motion
 - [`specs/designer-protocol-v1.md`](specs/designer-protocol-v1.md) — host/viewer messages: source sync, picker, style overrides, text patches

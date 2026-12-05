@@ -257,6 +257,8 @@ set(_tessera_scene_preview_sources
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_messages.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_lookup.cpp
+    # `useReducedMotion()` in the preview (#1316): the viewer's motion flag, split out for size.
+    ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_motion.cpp
     # The state cells as values (`state()`, `capture()`), split out of `scene_session.cpp` for size.
     ${PROJECT_SOURCE_DIR}/tools/codegen/scene_session_state.cpp
     # The scene-event bindings (issue #168, P4): which IR handler a node's event runs. Split out of
@@ -1721,6 +1723,40 @@ if (TESSERA_BUILD_TESTS)
         tessera_frame
         tessera_runtime)
     add_test(NAME scene_viewport COMMAND scene_viewport_tests)
+
+    # `useReducedMotion()` in the preview (issue #1316): the canvas's hook, its own `@media` answer
+    # and a real `AppHost`'s context all follow one flag, and the CSS evaluator agrees with them.
+    add_executable(reduced_motion_parity_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/reduced_motion_parity_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/canvas_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/css_diagnostics_report.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/scene_frame.cpp
+        ${_tessera_preview_text_sources}
+        ${_tessera_canvas_session_sources}
+        ${_tessera_scene_preview_sources})
+    target_link_libraries(reduced_motion_parity_tests PRIVATE tessera_message_format tessera_harness)
+    target_include_directories(reduced_motion_parity_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen
+                ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(reduced_motion_parity_tests PRIVATE
+        tessera_behavior
+        tessera_app
+        tessera_automation_scene
+        tessera_css_module
+        tessera_gpu
+        tessera_ir_eval
+        tessera_text_edit
+        tessera_ir_ids
+        tessera_layout
+        tessera_lowering
+        tessera_paint
+        tessera_rhi
+        tessera_rhi_null
+        tessera_scene
+        tessera_style
+        tessera_frame
+        tessera_runtime)
+    add_test(NAME reduced_motion_parity COMMAND reduced_motion_parity_tests)
 
     # The canvas viewport limits (issue #690): the one clamp that keeps a typed size, a device
     # profile's DPR or a raw `viewport.set` from asking the canvas for a backing store the device

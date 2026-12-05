@@ -179,6 +179,10 @@ bool seed_component_scope(const ir::Component& component, eval::Scope& scope, st
         if (scope.find(env.id) != scope.end()) {
             continue;
         }
+        if (env.provider == "reduced_motion") {
+            scope[env.id] = eval::Value::of_bool(false); // #1316: not reduced until the viewer says
+            continue;
+        }
         scope[env.id] =
             eval::Value::of_string(env.provider == "breakpoint" ? "compact" : "default");
     }

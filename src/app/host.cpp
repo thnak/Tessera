@@ -123,6 +123,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
         appearance.reduced_motion = true;
     }
     reduced_motion = appearance.reduced_motion;
+    media_context.prefers_reduced_motion = reduced_motion;
     // The window root is the host's geometry: logical size plus the column flex container every
     // app content area starts from. Inline style is the outermost origin, so an app stylesheet
     // can style the root's background but never resize the window.
@@ -148,6 +149,7 @@ AppHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime
     // The size class the first frame starts at (issue #692): a component that reads
     // `useBreakpoint()` renders the class the window actually has, not the field's initial value.
     pushed_size_class = ui::responsive::size_class_for(media_context);
+    pushed_reduced_motion = media_context.prefers_reduced_motion;
     // A host that has never painted anything owes a full-target frame, whatever the tree's dirty
     // flags say. The damage plan is derived from dirty nodes (`FramePipeline::tick` clears the
     // accumulator, then `should_render` comes from the resulting scissors), so a host built around
@@ -328,9 +330,10 @@ AppHost::AppHost(ui::Node& root, const ui::style::PreparedStyleSheet& laid_out_s
     // Resolve the prepared data once with the startup appearance AND the startup window (issue
     // #436: a host that starts at 390x844 must resolve `@media (max-width: 600px)` on its first
     // cascade, not when it is first resized), then keep the prepared data for every rebuild.
-    ui::style::CompiledStyleSheet resolved(
-        laid_out_sheet, origin, {},
-        window_media_context(config.width, config.height, config.dpi_scale, config.appearance));
+    ui::style::CompiledStyleSheet resolved(laid_out_sheet, origin, {},
+                                           window_media_context(config.width, config.height,
+                                                                config.dpi_scale,
+                                                                startup_appearance(config)));
     impl_ = std::make_unique<Impl>(root, std::move(resolved), loop, config);
     impl_->base_prepared = laid_out_sheet;
     impl_->base_origin = origin;
@@ -539,14 +542,6 @@ void AppHost::set_update_scheduler(ui::UpdateScheduler* scheduler) {
     impl_->settle.set_scheduler(scheduler);
     if (scheduler != nullptr && impl_->reduced_motion) {
         scheduler->set_reduced_motion(true);
-    }
-}
-
-void AppHost::set_reduced_motion(bool reduced) {
-    impl_->reduced_motion = reduced;
-    impl_->animations.set_reduced_motion(reduced);
-    if (impl_->scheduler != nullptr) {
-        impl_->scheduler->set_reduced_motion(reduced);
     }
 }
 

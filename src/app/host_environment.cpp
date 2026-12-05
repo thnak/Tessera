@@ -28,4 +28,41 @@ void AppHost::Impl::push_size_class() {
     (void)environment.push("breakpoint", ui::responsive::size_class_name(next));
 }
 
+// The one place the host's reduced-motion flag reaches the media context (issue #1316). The OS
+// setting arrives through `HostConfig::reduced_motion`, `set_appearance` or
+// `set_reduced_motion`; all three end here, so `@media (prefers-reduced-motion: reduce)`, the
+// animation clamp and `useReducedMotion()` read one value and cannot disagree.
+void AppHost::Impl::set_reduced_motion_flag(bool reduced) {
+    appearance.reduced_motion = reduced; // a later resize rebuilds the context from `appearance`
+    if (media_context.prefers_reduced_motion != reduced) {
+        const ui::style::MediaContext previous = media_context;
+        media_context.prefers_reduced_motion = reduced;
+        // Only a sheet with a rule gated on the flag needs the cascade re-resolved.
+        if (base_prepared && media_answer_can_change(previous, media_context)) {
+            apply_style_generation(ui::Dirty::Style | ui::Dirty::Paint | ui::Dirty::Render);
+        }
+    }
+    if (reduced == pushed_reduced_motion) {
+        return;
+    }
+    pushed_reduced_motion = reduced;
+    (void)environment.push("reduced_motion", reduced ? "true" : "false");
+}
+
+hal::AppearancePreference startup_appearance(const HostConfig& config) noexcept {
+    hal::AppearancePreference startup = config.appearance;
+    startup.reduced_motion = startup.reduced_motion || config.reduced_motion;
+    return startup;
+}
+
+// Moved here from host.cpp, which is at its size budget.
+void AppHost::set_reduced_motion(bool reduced) {
+    impl_->reduced_motion = reduced;
+    impl_->set_reduced_motion_flag(reduced);
+    impl_->animations.set_reduced_motion(reduced);
+    if (impl_->scheduler != nullptr) {
+        impl_->scheduler->set_reduced_motion(reduced);
+    }
+}
+
 } // namespace tessera::app
