@@ -1,0 +1,39 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/paint/image_source.hpp"
+
+#include <cstdint>
+#include <span>
+#include <string_view>
+
+namespace tessera::ui::paint {
+
+namespace rhi = tessera::rendering::rhi;
+
+// One resolved raster-image draw emitted by the paint pass (D12, #1299). Fields mirror VectorDraw:
+// `rect` is the node's padded content box in absolute device pixels, `asset` is a borrowed
+// embedded-asset name, raster size/scale select the upload extent (0 = content box x sink device
+// scale), and `tint` already includes node and payload opacity.
+//
+// Split out of paint_sink.hpp (one primary type per header, and the header was at its size budget):
+// paint_sink.hpp re-includes this, so every existing `ImageDraw` include site is unchanged.
+struct ImageDraw {
+    rhi::Rect rect;
+    std::string_view asset;
+    std::uint32_t raster_width = 0;
+    std::uint32_t raster_height = 0;
+    float scale = 0.0f;
+    rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
+    bool decode_original =
+        false; // decode at source size (zoom/edit); default is display size x DPR
+    // Responsive candidates (#1299 decision 5). When non-empty, `asset` is the candidate the paint
+    // pass selected and the sink, if that one fails to load or decode, walks the remaining matching
+    // candidates in order (`next_image_source_after`) before giving up. Empty (the default) means
+    // `asset` is the whole list -- the pre-#1299 path. Borrowed: valid for the draw call only.
+    std::span<const ImageSourceCandidate> sources;
+};
+
+} // namespace tessera::ui::paint

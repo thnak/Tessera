@@ -5,6 +5,7 @@
 #include "tessera/rendering/gpu/layer_filter.hpp"
 #include "tessera/rendering/gpu/mask_composite.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/layer_retention.hpp"
 #include "tessera/ui/paint/texture_draw.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
@@ -16,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string_view>
 
 namespace tessera::ui::paint {
@@ -74,20 +76,8 @@ struct VectorDraw {
     rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
 };
 
-// One resolved raster-image draw emitted by the paint pass (D12). Fields mirror VectorDraw: `rect`
-// is the node's padded content box in absolute device pixels, `asset` is a borrowed embedded-asset
-// name, raster size/scale select the upload extent (0 = content box x sink device scale), and
-// `tint` already includes node and payload opacity.
-struct ImageDraw {
-    rhi::Rect rect;
-    std::string_view asset;
-    std::uint32_t raster_width = 0;
-    std::uint32_t raster_height = 0;
-    float scale = 0.0f;
-    rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
-    bool decode_original =
-        false; // decode at source size (zoom/edit); default is display size x DPR
-};
+// One resolved raster-image draw emitted by the paint pass (D12). Defined in image_draw.hpp; this
+// header re-exposes it so the existing include sites are unchanged.
 
 // One resolved linear-gradient fill. Stops are clamped/sorted by the paint pass and each color's
 // alpha already includes node opacity. `clip` is the node's border-rounded box; sinks that cannot

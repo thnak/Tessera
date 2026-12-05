@@ -49,7 +49,7 @@ constexpr std::size_t kOverlayPlacementBytes = 40;
 // sizes rather than on a `#if defined(_LIBCPP_VERSION)` constant keeps the check exact if a stdlib
 // changes again.
 #if INTPTR_MAX == INT64_MAX
-constexpr std::size_t kPaintDataBase64 = 232;
+constexpr std::size_t kPaintDataBase64 = 240;
 constexpr std::size_t kShippingStringBytes64 = 32;
 constexpr std::size_t kShippingVectorBytes64 = 24;
 constexpr std::ptrdiff_t kPaintDataStrings = 1;
@@ -74,7 +74,8 @@ static_assert(sizeof(ui::OverlayPlacement) == kOverlayPlacementBytes,
 #if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(ui::PaintData) == kPaintDataExpected,
               "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
-              "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration)");
+              "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration; "
+              "232 -> 240 boxes the responsive image sources (#1299))");
 #endif
 
 } // namespace

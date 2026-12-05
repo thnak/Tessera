@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
 
 #include <algorithm>
@@ -59,11 +60,19 @@ struct PaintImageStyle {
     float opacity = 1.0f;
     // `Image decodeSize="original"`: decode at source size instead of display size x DPR.
     bool decode_original = false;
+    // Responsive candidates (#1299 decision 4). Absent (the default) means the node has the single
+    // source in `asset`; present means the paint pass picks by the draw's device scale and display
+    // width (`select_image_source`) and the sink falls back through the list on a failed load.
+    // Boxed so a single-source image's payload keeps its size; a candidate is 24 bytes and the
+    // array is fixed at `kMaxImageSources`, so the box is heap-allocated only when a node lists
+    // sources.
+    BoxedOptional<paint::ResponseSources> sources;
 
     bool operator==(const PaintImageStyle& other) const {
         if (asset != other.asset || raster_width != other.raster_width ||
             raster_height != other.raster_height || scale != other.scale ||
-            opacity != other.opacity || decode_original != other.decode_original) {
+            opacity != other.opacity || decode_original != other.decode_original ||
+            !(sources == other.sources)) {
             return false;
         }
         if (tint.has_value() != other.tint.has_value()) {

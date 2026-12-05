@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <string_view>
 
 namespace tessera::rendering::gpu {
 class Batched2DRenderer;
@@ -187,6 +188,10 @@ public:
     }
 
 private:
+    // One decode -> texture -> draw attempt for `asset` (#1299 fallback chain). Returns true when
+    // the draw was issued; false when the asset is missing/corrupt/too big, which lets draw_image
+    // advance to the next matching candidate.
+    [[nodiscard]] bool draw_image_attempt(const ImageDraw& draw, std::string_view asset);
     rendering::gpu::Batched2DRenderer* renderer_ = nullptr;
     text::TextRenderer* text_renderer_ = nullptr;
     text::TextShaper* shaper_ = nullptr;

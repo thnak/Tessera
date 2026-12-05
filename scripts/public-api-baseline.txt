@@ -3108,6 +3108,19 @@ function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::conic_fi
 function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::linear_fill
 function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::radial_fill
 
+header include/tessera/ui/paint/image_draw.hpp
+struct include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::ImageDraw
+alias include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::rhi
+
+header include/tessera/ui/paint/image_source.hpp
+struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ImageSourceCandidate
+struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ResponseSources
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_density
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::next_image_source_after
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_image_source
+constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kImageSourceStart
+constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSources
+
 header include/tessera/ui/paint/layer_promotion.hpp
 class include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotion
 struct include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotionConfig
@@ -3166,7 +3179,6 @@ struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::BoxShadowDraw
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::ConicBand
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::ConicGradientDraw
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::GradientDraw
-struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::ImageDraw
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::LayerDraw
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::RadialBand
 struct include/tessera/ui/paint/paint_sink.hpp tessera::ui::paint::RadialGradientDraw
@@ -3491,6 +3503,7 @@ class include/tessera/ui/scene/node_placement.hpp tessera::ui::NodePlacement
 
 header include/tessera/ui/scene/node_scroll.hpp
 class include/tessera/ui/scene/node_scroll.hpp tessera::ui::NodeScroll
+function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_offset_epoch
 
 header include/tessera/ui/scene/node_scroll_api.hpp
 class include/tessera/ui/scene/node_scroll_api.hpp tessera::ui::Node

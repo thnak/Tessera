@@ -298,6 +298,38 @@ bool vulkan_image_readback() {
     return ok;
 }
 
+bool responsive_fallback_readback() {
+    // A node whose selected candidate is missing but whose list carries a good one: the sink walks
+    // the chain (#1299 decision 5) and paints the good candidate, counting no missing-asset failure
+    // for the frame's draw. The whole scene is one such node, so the checker's red quadrant proves
+    // the fallback painted.
+    RenderHarness harness;
+    if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
+        return true; // no device: the main readback case skips the same way
+    }
+    Scene scene;
+    Node& node = scene.add_image(2, static_cast<float>(kNodeX), static_cast<float>(kNodeY),
+                                 static_cast<float>(kNodeSize), "images/missing.png");
+    PaintData data = *node.paint_data();
+    tessera::ui::paint::ResponseSources sources;
+    // The paint pass selects the first matching candidate (`missing.png`); `checker.png` is the
+    // fallback the sink must reach when the first fails to load.
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"images/missing.png", 1.0f, 0, true};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"images/checker.png", 1.0f, 0, true};
+    sources.count = 2;
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+
+    const std::vector<std::uint8_t> pixels =
+        harness.render(scene.root, scene.styles, TextureFormat::R8G8B8A8Unorm, *harness.sink);
+    const auto& stats = harness.sink->image_stats();
+    return expect(pixel_near(pixels, kNodeX + 16, kNodeY + 16, {255, 0, 0, 255}, 2),
+                  "the fallback candidate paints after the selected one is missing") &&
+           expect(stats.draws == 1, "a fallback success counts one draw");
+}
+
 void measure_nodes() {
     RenderHarness harness;
     if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
@@ -352,6 +384,10 @@ int main(int argc, char** argv) {
     }
     if (!vulkan_image_readback()) {
         std::cerr << "paint_image_gpu: FAILED\n";
+        return 1;
+    }
+    if (!responsive_fallback_readback()) {
+        std::cerr << "paint_image_gpu: FAILED (fallback)\n";
         return 1;
     }
     std::cout << "paint_image_gpu: ok\n";
