@@ -8,6 +8,7 @@
 #include "tessera/ui/style/restyle_log.hpp"
 #include "tessera/ui/style/slot_table.hpp"
 #include "tessera/ui/style/stable_vector.hpp"
+#include "tessera/ui/style/style_memo.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -40,13 +41,7 @@ public:
     // Writes the content-box width and height of `container`; returns false when it has none.
     using ContainerSizeFn = bool (*)(void* context, const Node& container, ContainerSize& out);
 
-    // One query container in an ancestor chain, nearest last. The memo keeps the chain per slot so
-    // a `@container` rule resolves without walking the ancestors again (issue #693).
-    struct ContainerRef {
-        const Node* node = nullptr;
-        bool block_axis = false;
-        std::string names; // whitespace-separated `container-name` list
-    };
+    using ContainerRef = style::ContainerRef;
 
     explicit SceneStyleTree(const Node& root);
 
@@ -198,21 +193,9 @@ private:
                                  const ComputedStyle& computed);
 
     bool memo_active_ = false;
-    // Computed styles (inline declarations included), one slot per `entries_` element: a dense
-    // array in traversal order instead of a node-keyed hash map (issue #735, slice G). `resolve`
-    // hands out references into it, so it never moves an element: it only appends (`reconcile`).
-    StableVector<ComputedStyle, 256> memo_;
-    // Whether `memo_[i]` holds a style for `entries_[i]`. A separate byte array, so the hit path
-    // reads one byte per node instead of the entry's view.
-    std::vector<std::uint8_t> memoised_;
-    // The query-container chain of each slot, nearest last, so a `@container` rule resolves without
-    // walking the ancestors again (issue #693). Sized lazily, on the first `resolve` of a sheet
-    // that actually has container queries: a sheet without them pays nothing, which is the common
-    // case.
-    std::vector<std::vector<ContainerRef>> containers_;
-    // The registry's initial style for a node outside the captured tree. Every such node resolves
-    // to the same value, so one slot serves them all; `begin_memo(false)` drops it with the rest.
-    std::optional<ComputedStyle> outside_style_;
+    // Computed styles (inline declarations included) and container chains, one slot per `entries_`
+    // element (issue #735, slice G).
+    StyleMemo memo_;
     // What this restyle round touched (see `clear_restyled`).
     RestyleLog restyle_log_;
     // Chunks of 128 rather than a deque's 512 bytes: the captured entry is ~200 bytes, so a deque

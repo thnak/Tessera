@@ -168,14 +168,9 @@ void SceneStyleTree::begin_memo(bool keep_entries) {
         // so clearing it is one fill instead of a walk over the styles. The styles themselves are
         // released too, so a dropped generation does not keep its shared entries alive; that is a
         // per-generation cost, not a per-frame one (a new generation rebuilds the tree anyway).
-        memoised_.assign(memoised_.size(), std::uint8_t{0});
-        for (std::size_t slot = 0; slot < memo_.size(); ++slot) {
-            memo_[slot] = ComputedStyle{};
-        }
         // The chains are dropped with the styles they belong to; a chain is only meaningful for the
         // style generation that produced it.
-        containers_.clear();
-        outside_style_.reset();
+        memo_.reset();
     }
 }
 
@@ -194,12 +189,7 @@ void SceneStyleTree::set_container_source(ContainerSizeFn size, void* context) {
     container_context_ = context;
     // The chain a memoised style was computed under is only valid for the source that produced it,
     // so a new source starts a new generation.
-    memoised_.assign(memoised_.size(), std::uint8_t{0});
-    for (std::size_t slot = 0; slot < memo_.size(); ++slot) {
-        memo_[slot] = ComputedStyle{};
-    }
-    containers_.clear();
-    outside_style_.reset();
+    memo_.reset();
 }
 
 void SceneStyleTree::append_container(std::vector<ContainerRef>& chain, const Node& node,
@@ -218,10 +208,7 @@ const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, co
     const std::size_t slot = slots_.of(node);
     if (slot == kNoSlot) {
         // Outside the captured tree: the registry's initial style, computed once per generation.
-        if (!outside_style_.has_value()) {
-            outside_style_.emplace(sheet.registry().initial_style());
-        }
-        return *outside_style_;
+        return memo_.outside(sheet);
     }
     return resolve_slot(sheet, slot);
 }
@@ -230,8 +217,8 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
                                                   std::size_t slot) {
     const Node& node = *slots_.node(slot);
     slots_.set_cursor(slot + 1); // the next node of a pre-order walk
-    if (memoised_[slot] != 0) {
-        return memo_[slot];
+    if (memo_.has(slot)) {
+        return memo_.at(slot);
     }
     // The scene stays the source of truth for interaction state, so the view is refreshed from the
     // node before it is matched (what `mutable_view` does; the index lookup is already done here).
@@ -247,11 +234,9 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     const bool use_containers = container_size_ != nullptr && sheet.has_container_queries();
     const std::vector<ContainerRef>* parent_chain = nullptr;
     if (use_containers) {
-        if (containers_.size() < memo_.size()) {
-            containers_.resize(memo_.size());
-        }
+        memo_.ensure_chains();
         if (has_parent) {
-            parent_chain = &containers_[parent_slot];
+            parent_chain = &memo_.chain(parent_slot);
         }
     }
     const std::vector<ContainerRef> empty;
@@ -263,20 +248,19 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     apply_inline_declarations(sheet, node, computed, parent);
     // The slot already exists (the array was sized at the end of `build`), so this assignment never
     // reallocates and the reference below stays valid for the generation.
-    memo_[slot] = std::move(computed);
-    memoised_[slot] = 1;
+    const ComputedStyle& stored = memo_.store(slot, std::move(computed));
     slots_.set_cursor(slot + 1); // resolving the parent above moved it
     if (use_containers) {
         // This node's chain is its parent's plus this node when this node is a query container, so
         // a child's `@container` lookup is a scan of a short vector instead of an ancestor walk.
-        std::vector<ContainerRef>& chain = containers_[slot];
+        std::vector<ContainerRef>& chain = memo_.chain(slot);
         chain.clear();
         if (parent_chain != nullptr) {
             chain = *parent_chain;
         }
-        append_container(chain, node, memo_[slot]);
+        append_container(chain, node, stored);
     }
-    return memo_[slot];
+    return stored;
 }
 
 bool SceneStyleTree::restyled_layout_changed(const CompiledStyleSheet& sheet) {

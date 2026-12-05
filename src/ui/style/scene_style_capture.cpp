@@ -108,8 +108,7 @@ std::size_t SceneStyleTree::add_slot(const Node& node, StyleNode* parent, std::s
     // The memo is a dense array parallel to `entries_` (issue #735, slice G), and `resolve` hands
     // out references into it, so it must never move an element: a `StableVector` appends without
     // doing so, which is also what lets `reconcile` add slots to a tree that has already resolved.
-    memo_.emplace_back();
-    memoised_.push_back(0);
+    memo_.add_slot();
     fill_view(stored, node, parent);
     return slot;
 }
@@ -145,8 +144,7 @@ std::size_t SceneStyleTree::append_subtree(const Node& node, StyleNode* parent,
 }
 
 void SceneStyleTree::drop_style(std::size_t slot) {
-    memo_[slot] = ComputedStyle{};
-    memoised_[slot] = 0;
+    memo_.drop(slot);
 }
 
 void SceneStyleTree::retire_subtree(std::size_t slot) {
@@ -158,9 +156,7 @@ void SceneStyleTree::retire_subtree(std::size_t slot) {
             continue;
         }
         drop_style(current);
-        if (current < containers_.size()) {
-            containers_[current].clear();
-        }
+        memo_.clear_chain(current);
         entries_[current].view.children.clear();
         for (const std::uint32_t child : slots_.children(current)) {
             // A child already adopted by another parent (moved out, then its old parent removed in
@@ -284,12 +280,10 @@ SceneStyleTree::Entry* SceneStyleTree::refresh_one(const Node& node, StyleNode* 
     // Remember the layout digest this node's style had before the restyle, so the caller can ask
     // whether the restyle moved a box (issue #735, slice A). A node with no memoised style has no
     // "before" to compare against, so it is recorded as changed.
-    const bool had_style = memoised_[slot] != 0;
-    restyle_log_.record_entry(node, had_style ? memo_[slot].cached_digest() : std::uint64_t{0});
+    restyle_log_.record_entry(node, memo_.digest(slot));
     // Drop the style itself, not just the flag: `memo_.erase` used to release the entry, and a
     // dropped generation should not keep its shared entries alive through a restyle.
-    memo_[slot] = ComputedStyle{};
-    memoised_[slot] = 0;
+    memo_.drop(slot);
     return &entry;
 }
 
