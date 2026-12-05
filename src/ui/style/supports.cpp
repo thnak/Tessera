@@ -88,8 +88,6 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "scrollbar-gutter") {
         return keyword_in(normalized, {"auto", "stable"});
     }
-    // Individual transforms and the scroll-snap family (issue #1308): the declaration grammar
-    // again.
     if (property == "translate" || property == "rotate" || property == "scale") {
         return valid_individual_transform(property, normalized);
     }
@@ -166,9 +164,7 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "direction") {
         return keyword_in(normalized, {"ltr", "rtl"});
     }
-    // CSS Grid (issue #249, docs/specs/grid-v1.md): `@supports` is exactly as strict as the
-    // declaration validator, so a stylesheet can gate its grid fallback on the same grammar the
-    // engine accepts.
+    // CSS Grid (docs/specs/grid-v1.md): exactly as strict as the declaration validator.
     if (is_grid_value_property(property)) {
         return is_supported_grid_value(property, normalized);
     }

@@ -326,6 +326,9 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `grid-column` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `grid-row` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `grid-auto-flow` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `grid-auto-columns` | no | - | CSS interpolates matching track lists; Tessera flips the whole list at 50% | - |
+| `grid-auto-rows` | no | - | CSS interpolates matching track lists; Tessera flips the whole list at 50% | - |
+| `grid-template-areas` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `border-collapse` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `border-spacing` | no | - | CSS interpolates the one or two lengths; a two-value `2px 3px` fails the numeric parse and flips | - |
 | `caption-side` | discrete | - | CSS discrete: keyword flips at 50% | - |
@@ -370,6 +373,20 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `clip-path` | interpolated | `clip-path` | CSS basic shapes of the same kind (`interpolate_clip_path`); a different shape flips | `clip_path_interpolation_tests` |
 | `transform` | interpolated | `transform` | CSS transform lists: matching function lists interpolate per function, others through matrix decomposition (`interpolate_transform`) | `transform_interpolation_tests` |
 | `transform-origin` | no | - | CSS interpolates the position pair; `50% 50%` fails the numeric parse and flips | - |
+| `translate` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
+| `rotate` | no | - | CSS interpolates the angle; Tessera does not sample this property specially and the result is not verified | - |
+| `scale` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
+| `scroll-margin-top` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-right` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-bottom` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-left` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-top` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-right` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-bottom` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-left` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-snap-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scroll-snap-align` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scroll-snap-stop` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `backdrop-filter` | no | - | CSS interpolates matching filter lists; flips at 50% (see `filter`) | - |
 | `-webkit-backdrop-filter` | no | - | Alias of `backdrop-filter`; flips at 50% | - |
 | `-webkit-mask-image` | discrete | - | CSS discrete: keyword flips at 50% | - |
