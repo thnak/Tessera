@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstdint>
 #include <list>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -48,12 +49,15 @@ public:
     FlatIndex()
         : slots_(kMinCapacity) {}
 
-    [[nodiscard]] EntryList::iterator find(const KeyView& key, std::size_t hash) const {
+    // Returns the matching entry or an empty optional. A value-initialized list iterator is never
+    // compared (the Debug STL aborts on it), so occupancy is an explicit flag.
+    [[nodiscard]] std::optional<EntryList::iterator> find(const KeyView& key,
+                                                          std::size_t hash) const {
         const std::size_t mask = slots_.size() - 1;
         for (std::size_t at = hash & mask;; at = (at + 1) & mask) {
             const Slot& slot = slots_[at];
             if (!slot.used()) {
-                return EntryList::iterator{};
+                return std::nullopt;
             }
             if (slot.hash == hash && same_key(*slot.entry, key)) {
                 return slot.entry;
@@ -65,7 +69,7 @@ public:
         if ((count_ + 1) * 2 > slots_.size()) {
             grow();
         }
-        place(Slot{hash, entry});
+        place(Slot{hash, true, entry});
         ++count_;
     }
 
@@ -100,9 +104,10 @@ private:
 
     struct Slot {
         std::size_t hash = 0;
+        bool occupied = false;
         EntryList::iterator entry{};
         [[nodiscard]] bool used() const {
-            return entry != EntryList::iterator{};
+            return occupied;
         }
     };
 
@@ -163,8 +168,8 @@ TextMetrics TextMeasureCache::measure(std::string_view text, const TextStyle& st
                                       const TextConstraints& constraints) {
     const KeyView key{text, &style, &constraints};
     const std::size_t hash = hash_text_request(text, style, constraints);
-    const EntryList::iterator entry = impl_->index.find(key, hash);
-    if (entry != EntryList::iterator{}) {
+    if (const auto found = impl_->index.find(key, hash)) {
+        const EntryList::iterator entry = *found;
         impl_->entries.splice(impl_->entries.begin(), impl_->entries, entry);
         ++impl_->stats.hits;
         return entry->metrics;
