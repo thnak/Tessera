@@ -22,8 +22,6 @@
 namespace tessera::compiler::codegen::internal {
 namespace {
 
-constexpr std::string_view kAssetMime = "image/svg+xml";
-
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
