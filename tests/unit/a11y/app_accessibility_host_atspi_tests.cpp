@@ -124,4 +124,51 @@ bool atspi_closed_peer_turns_accessibility_off() {
            expect(log.lines.size() == 1, "the failure is reported exactly once");
 }
 
+// With the lazy tree on (what the window driver sets), a dirty window builds nothing until a client
+// has called into the bridge; the first tick after that builds and publishes, and the dirty mark
+// that waited is not lost.
+bool atspi_lazy_tree_builds_only_after_a_client_asks() {
+    auto harness = std::make_shared<Harness>();
+    Log log;
+    FakeWindow window;
+    AccessibilityHost controller;
+    AccessibilityHostConfig config = atspi_config(harness, log);
+    config.lazy_tree = true;
+    if (!expect(controller.start(
+                    window, [](A11ySnapshot& out) { build_button_tree(out); }, {}, config),
+                "the lazy AT-SPI controller starts")) {
+        return false;
+    }
+    controller.mark_dirty();
+    (void)controller.tick();
+    (void)controller.tick();
+    const bool idle_before = controller.status().snapshots == 0;
+    // A client call latches the demand (the bridge is the same object the session serves).
+    AtspiBridge* bridge = controller.atspi_bridge_for_testing();
+    if (!expect(bridge != nullptr, "the controller owns the bridge")) {
+        return false;
+    }
+    bridge->publish(A11ySnapshot{}); // what the wait on the first call is released by
+    std::vector<std::uint8_t> reply;
+    {
+        tessera::dbus::MessageWriter writer;
+        tessera::dbus::MessageHeader header;
+        header.type = tessera::dbus::MessageType::MethodCall;
+        header.serial = 1;
+        header.path = std::string(tessera::ui::a11y::kRootObjectPath);
+        header.interface = std::string(tessera::ui::a11y::kAccessibleInterface);
+        header.member = "GetRole";
+        header.destination = ":1.42";
+        header.sender = ":1.7";
+        (void)writer.begin_message(header);
+        (void)writer.end_message();
+        const std::vector<std::uint8_t> request(writer.bytes().begin(), writer.bytes().end());
+        (void)bridge->dispatch(request, reply);
+    }
+    (void)controller.tick();
+    return expect(idle_before, "no tree was built before a client asked") &&
+           expect(controller.status().snapshots == 1, "the first tick after the demand builds") &&
+           expect(controller.status().publishes == 1, "and publishes");
+}
+
 } // namespace app_a11y_host_test

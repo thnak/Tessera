@@ -141,5 +141,6 @@ inline AccessibilityHostConfig unsupported_uia_config(Log& log) {
 [[nodiscard]] bool atspi_handshake_starts_on_the_worker();
 [[nodiscard]] bool atspi_auth_rejected_turns_accessibility_off();
 [[nodiscard]] bool atspi_closed_peer_turns_accessibility_off();
+[[nodiscard]] bool atspi_lazy_tree_builds_only_after_a_client_asks();
 
 } // namespace app_a11y_host_test

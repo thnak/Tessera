@@ -4,7 +4,9 @@
 #include "tessera/ui/accessibility/live_regions.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <string>
+#include <tuple>
 #include <utility>
 
 namespace tessera::ui::a11y {
@@ -13,6 +15,9 @@ namespace {
 constexpr std::string_view kUnknownObject = "org.freedesktop.DBus.Error.UnknownObject";
 constexpr std::string_view kUnknownMethod = "org.freedesktop.DBus.Error.UnknownMethod";
 constexpr std::string_view kEventInterface = "org.a11y.atspi.Event.Object";
+// How long the first client call waits for the tree the UI thread builds once it is demanded. The
+// UI loop ticks accessibility at least every 50 ms even when settled, plus the build itself.
+constexpr std::chrono::milliseconds kFirstPublishWait{500};
 
 std::string path_for(A11yIndex index) {
     // `kInvalidIndex` names no node: an announcement belongs to the application, not to a box
@@ -49,6 +54,28 @@ void AtspiBridge::publish(const A11ySnapshot& snapshot) {
     // already bounds the snapshot at kMaxNodes, and publishing happens on dirty changes, not
     // frames.
     snapshot_.nodes.assign(snapshot.nodes.begin(), snapshot.nodes.end());
+    {
+        std::lock_guard demand_lock(demand_mutex_);
+        published_.store(true, std::memory_order_release);
+    }
+    demand_cv_.notify_all();
+}
+
+void AtspiBridge::note_demand(const ParsedMessage& call) {
+    // Peer and Introspectable are how a bus or a tool probes a name, not a client reading the tree.
+    const std::string_view iface = call.header.interface;
+    if (iface == "org.freedesktop.DBus.Peer" || iface == "org.freedesktop.DBus.Introspectable") {
+        return;
+    }
+    if (parse_object_path(call.header.path) == kInvalidIndex) {
+        return;
+    }
+    if (demanded_.exchange(true, std::memory_order_acq_rel)) {
+        return;
+    }
+    std::unique_lock lock(demand_mutex_);
+    demand_cv_.wait_for(lock, kFirstPublishWait,
+                        [this] { return published_.load(std::memory_order_acquire); });
 }
 
 bool AtspiBridge::post_event(const A11yEvent& event) {
@@ -111,6 +138,10 @@ std::expected<void, WireError> AtspiBridge::dispatch(std::span<const std::uint8_
     if (parsed->header.type != MessageType::MethodCall) {
         return {};
     }
+    if (demand_driven_.load(std::memory_order_acquire) &&
+        !demanded_.load(std::memory_order_acquire)) {
+        note_demand(*parsed);
+    }
     std::lock_guard lock(mutex_);
     handle_call(*parsed, out);
     return {};
@@ -120,7 +151,7 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
     const A11yIndex index = parse_object_path(call.header.path);
     if (index == kInvalidIndex || static_cast<std::size_t>(index) >= snapshot_.nodes.size()) {
         start_error(call.header, kUnknownObject, "no such accessible");
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
         return;
     }
     const std::string_view iface = call.header.interface;
@@ -146,7 +177,7 @@ void AtspiBridge::handle_call(const ParsedMessage& call, std::vector<std::uint8_
     }
     if (!handled) {
         start_error(call.header, kUnknownMethod, "unsupported method");
-        (void)finish_reply(out);
+        std::ignore = finish_reply(out);
     }
 }
 
@@ -210,7 +241,7 @@ MessageWriter& AtspiBridge::start_reply(const MessageHeader& call, std::string_v
     header.reply_serial = call.serial;
     header.destination = call.sender;
     header.signature = std::string(signature);
-    (void)writer_.begin_message(header);
+    std::ignore = writer_.begin_message(header);
     return writer_;
 }
 
@@ -224,7 +255,7 @@ void AtspiBridge::start_error(const MessageHeader& call, std::string_view name,
     header.destination = call.sender;
     header.error_name = std::string(name);
     header.signature = "s";
-    (void)writer_.begin_message(header);
+    std::ignore = writer_.begin_message(header);
     writer_.write_string(text);
 }
 

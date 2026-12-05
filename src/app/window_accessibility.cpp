@@ -61,6 +61,7 @@ void WindowHost::Impl::start_accessibility() {
     }
     accessibility = std::make_unique<AccessibilityHost>();
     AccessibilityHostConfig config;
+    config.lazy_tree = true;
     // A shell that installed a pull-side provider wants that backend: its platform asks for one
     // node at a time and has no bridge to push a tree to. Every other platform leaves this null and
     // keeps the push bridge.
