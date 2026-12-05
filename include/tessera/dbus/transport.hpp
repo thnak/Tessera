@@ -55,6 +55,13 @@ public:
 
     virtual void close() = 0;
     [[nodiscard]] virtual bool connected() const = 0;
+
+    // Ends a `read_some` wait now (it reports WouldBlock) or makes the next one return at once.
+    // Callable from any thread while the transport is alive; the caller keeps it alive. A transport
+    // that never blocks (the loopback pair) has nothing to interrupt, so the default does nothing.
+    // This is what lets the bridge thread park on the socket for a long time instead of waking
+    // every few milliseconds to look for work that only another thread can create.
+    virtual void interrupt() noexcept {}
 };
 
 // Deterministic in-process transport. `create()` returns a connected pair; bytes written to one

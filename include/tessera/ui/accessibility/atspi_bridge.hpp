@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <functional>
 #include <mutex>
 #include <span>
 #include <string>
@@ -81,6 +82,10 @@ public:
     void publish(const A11ySnapshot& snapshot);
     // UI thread: queue a semantic event (bounded, coalescing).
     [[nodiscard]] bool post_event(const A11yEvent& event);
+    // Called on the posting thread after an event was queued, so the bridge thread can leave a long
+    // idle wait and send it. `AtspiSession` installs it; an empty function removes it. The callback
+    // must be cheap and must not call back into the bridge.
+    void set_event_wake(std::function<void()> wake);
 
     // Drains every queued live-region announcement into the event queue (accessibility-v1 section
     // 8). Call it on the UI thread after the tick that could have produced one, and before the
@@ -155,6 +160,8 @@ private:
     [[nodiscard]] bool queue_action(const ActionRequest& request);
     void write_event_signal(const A11yEvent& event, std::vector<std::uint8_t>& out);
 
+    std::mutex wake_mutex_;
+    std::function<void()> event_wake_;
     mutable std::mutex mutex_;
     A11ySnapshot snapshot_;
     BridgeConfig config_;

@@ -11,6 +11,8 @@ namespace tessera::ui::a11y {
 namespace {
 
 constexpr int kMinIdleWaitMs = 1;
+// An idle pump that took at least this long waited on the transport; a loopback returns at once.
+constexpr std::uint64_t kBlockingPumpMs = 2;
 
 } // namespace
 
@@ -54,6 +56,7 @@ std::expected<void, SessionError> AtspiSession::start() {
         completed_serial_ = 0;
         next_timeout_ms_ = -1;
     }
+    bridge_.set_event_wake([this] { wake_worker(); });
     try {
         thread_ = std::thread([this] { run_loop(); });
     } catch (const std::system_error&) {
@@ -68,11 +71,14 @@ std::expected<void, SessionError> AtspiSession::start() {
 }
 
 void AtspiSession::stop() {
+    // Cleared first: once it returns no posting thread is inside the callback, so the session can
+    // go.
+    bridge_.set_event_wake({});
     {
         std::lock_guard lock(worker_mutex_);
         stop_requested_ = true;
     }
-    worker_cv_.notify_all();
+    wake_worker();
     if (thread_.joinable()) {
         thread_.join();
     }
@@ -97,7 +103,7 @@ std::expected<PumpResult, SessionError> AtspiSession::pump_sync(int timeout_ms, 
         wake_pending_ = true;
         next_timeout_ms_ = timeout_ms;
     }
-    worker_cv_.notify_all();
+    wake_worker();
     if (!wait_for_pump(ticket, wait_ms)) {
         const SessionError recorded = error();
         return std::unexpected(recorded == SessionError::None ? SessionError::SyncTimeout
@@ -119,17 +125,36 @@ bool AtspiSession::wait_for_pump(std::uint64_t ticket, int wait_ms) {
     });
 }
 
+void AtspiSession::wake_worker() {
+    worker_cv_.notify_all();
+    std::lock_guard lock(transport_guard_);
+    if (transport_) {
+        transport_->interrupt();
+    }
+}
+
 void AtspiSession::run_loop() {
+    // True once an idle pump really waited in `read_some`: the transport blocks, so the next idle
+    // wait can be one long read that another thread interrupts, not a timed sleep plus a short
+    // read.
+    bool parks_in_read = false;
     for (;;) {
         std::uint64_t ticket = 0;
         int read_timeout = config_.read_timeout_ms;
         {
             std::unique_lock lock(worker_mutex_);
-            const auto idle =
-                std::chrono::milliseconds(std::max(config_.idle_wait_ms, kMinIdleWaitMs));
-            worker_cv_.wait_for(lock, idle, [this] { return stop_requested_ || wake_pending_; });
+            const bool park = parks_in_read && phase() == SessionPhase::Ready && !wake_pending_;
+            if (!park) {
+                const auto idle =
+                    std::chrono::milliseconds(std::max(config_.idle_wait_ms, kMinIdleWaitMs));
+                worker_cv_.wait_for(lock, idle,
+                                    [this] { return stop_requested_ || wake_pending_; });
+            }
             if (stop_requested_) {
                 break;
+            }
+            if (park && !wake_pending_) {
+                read_timeout = std::max(config_.idle_read_timeout_ms, config_.read_timeout_ms);
             }
             wake_pending_ = false;
             worker_busy_ = true;
@@ -139,7 +164,11 @@ void AtspiSession::run_loop() {
                 next_timeout_ms_ = -1;
             }
         }
+        const std::uint64_t pump_started_ms = steady_ms();
         const auto result = pump(read_timeout);
+        if (result && result->idle) {
+            parks_in_read = steady_ms() - pump_started_ms >= kBlockingPumpMs;
+        }
         {
             std::lock_guard lock(worker_mutex_);
             worker_busy_ = false;

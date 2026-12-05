@@ -154,6 +154,10 @@ struct SessionConfig {
     std::size_t max_reads_per_pump = 4;
     // Worker-thread idle wait between pumps when the peer is quiet (never a busy spin).
     int idle_wait_ms = 4;
+    // When the transport really blocks (a socket), the idle worker parks in `read_some` this long
+    // instead of cycling through `idle_wait_ms` sleeps and short reads (about 80 wakeups a second
+    // on a quiet app). Another thread ends the wait with `Transport::interrupt`.
+    int idle_read_timeout_ms = 250;
     // Skip `Registry.RegisterEvent` when the host registers events itself.
     bool register_events = true;
 };
@@ -259,6 +263,9 @@ private:
     [[nodiscard]] SessionError fail(SessionError error);
     void reset_state();
     void run_loop();
+    // Any thread: ends the worker's idle wait so it pumps now (a queued event, a sync request,
+    // stop).
+    void wake_worker();
     bool wait_for_pump(std::uint64_t ticket, int wait_ms);
     [[nodiscard]] bool handshaking() const;
     // Monotonic milliseconds for the handshake budget; the session never reads a wall clock.
@@ -270,6 +277,10 @@ private:
     SessionConfig config_;
 
     std::unique_ptr<Transport> transport_;
+    // Held while `transport_` is replaced or reset and while `wake_worker` interrupts it, so an
+    // interrupt from another thread never meets a destroyed transport. The worker reads it
+    // unlocked: it is the only thread that replaces it.
+    std::mutex transport_guard_;
     std::unique_ptr<AuthClient> auth_;
     MessageWriter writer_;
     std::vector<std::uint8_t> out_;

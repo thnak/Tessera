@@ -6,9 +6,11 @@
 
 #include <cerrno>
 #include <cstddef>
+#include <cstdint>
 #include <cstring>
 #include <poll.h>
 #include <span>
+#include <sys/eventfd.h>
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
@@ -21,8 +23,22 @@ namespace {
 // with the caller's bounded timeout, and every write loops until the byte span is out.
 class UnixSocketTransport final : public Transport {
 public:
+    UnixSocketTransport()
+        : wake_fd_(::eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC)) {}
+
     ~UnixSocketTransport() override {
         close();
+        if (wake_fd_ >= 0) {
+            ::close(wake_fd_);
+        }
+    }
+
+    // The eventfd outlives close() so an interrupt racing a close writes to a live descriptor.
+    void interrupt() noexcept override {
+        if (wake_fd_ >= 0) {
+            const std::uint64_t one = 1;
+            (void)!::write(wake_fd_, &one, sizeof one);
+        }
     }
 
     [[nodiscard]] std::expected<void, TransportError> connect(const BusAddress& address) override {
@@ -69,16 +85,23 @@ public:
         if (fd_ < 0) {
             return std::unexpected(TransportError::NotConnected);
         }
-        pollfd entry{fd_, POLLIN, 0};
+        pollfd entries[2] = {{fd_, POLLIN, 0}, {wake_fd_, POLLIN, 0}};
         int ready = 0;
         do {
-            ready = ::poll(&entry, 1, timeout_ms);
+            ready = ::poll(entries, wake_fd_ >= 0 ? 2 : 1, timeout_ms);
         } while (ready < 0 && errno == EINTR);
         if (ready < 0) {
             return std::unexpected(TransportError::IoError);
         }
         if (ready == 0) {
             return std::unexpected(TransportError::WouldBlock);
+        }
+        if (wake_fd_ >= 0 && (entries[1].revents & POLLIN) != 0) {
+            std::uint64_t drained = 0;
+            (void)!::read(wake_fd_, &drained, sizeof drained);
+            if ((entries[0].revents & (POLLIN | POLLHUP | POLLERR)) == 0) {
+                return std::unexpected(TransportError::WouldBlock);
+            }
         }
         const ssize_t count = ::recv(fd_, out.data(), out.size(), 0);
         if (count > 0) {
@@ -131,6 +154,7 @@ public:
 
 private:
     int fd_ = -1;
+    int wake_fd_ = -1;
 };
 
 } // namespace

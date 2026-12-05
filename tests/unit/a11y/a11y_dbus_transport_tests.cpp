@@ -7,9 +7,18 @@
 #include "tessera/dbus/transport.hpp"
 
 #include <array>
+#include <chrono>
+#include <cstddef>
+#include <cstring>
 #include <memory>
 #include <string>
 #include <vector>
+
+#if defined(__linux__)
+#include <sys/socket.h>
+#include <sys/un.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -159,6 +168,50 @@ bool platform_factory_contract() {
 
 } // namespace
 
+#if defined(__linux__)
+// `interrupt` is what lets the bridge thread park on the socket for a long time: a wait that has
+// been interrupted ends at once with WouldBlock instead of running out its timeout, and one
+// interrupt does not leave later reads returning early.
+bool unix_interrupt_ends_the_wait() {
+    const std::string name = "tessera-transport-interrupt-" + std::to_string(::getpid());
+    const int listener = ::socket(AF_UNIX, SOCK_STREAM | SOCK_CLOEXEC, 0);
+    if (!expect(listener >= 0, "listener socket")) {
+        return false;
+    }
+    sockaddr_un endpoint{};
+    endpoint.sun_family = AF_UNIX;
+    std::memcpy(endpoint.sun_path + 1, name.data(), name.size());
+    const auto length = static_cast<socklen_t>(offsetof(sockaddr_un, sun_path) + 1 + name.size());
+    const bool listening =
+        ::bind(listener, reinterpret_cast<const sockaddr*>(&endpoint), length) == 0 &&
+        ::listen(listener, 1) == 0;
+    bool ok = expect(listening, "listener binds");
+    if (ok) {
+        const auto transport = create_unix_socket_transport();
+        ok = expect(transport != nullptr, "unix transport exists") &&
+             expect(transport->connect(BusAddress{BusTransport::UnixAbstract, name}).has_value(),
+                    "unix transport connects");
+        if (ok) {
+            std::array<std::uint8_t, 16> buffer{};
+            const auto begin = std::chrono::steady_clock::now();
+            transport->interrupt();
+            const auto interrupted = transport->read_some(buffer, 10000);
+            const auto waited = std::chrono::steady_clock::now() - begin;
+            ok = expect(!interrupted.has_value() &&
+                            interrupted.error() == TransportError::WouldBlock,
+                        "an interrupted read reports WouldBlock") &&
+                 expect(waited < std::chrono::seconds(5), "an interrupted read returns at once");
+            // The interrupt was consumed: the next read waits for its own timeout.
+            const auto second = transport->read_some(buffer, 20);
+            ok = ok && expect(!second.has_value() && second.error() == TransportError::WouldBlock,
+                              "the next read times out normally");
+        }
+    }
+    ::close(listener);
+    return ok;
+}
+#endif
+
 int main() {
     if (!loopback_delivers_bytes()) {
         return 1;
@@ -181,6 +234,11 @@ int main() {
     if (!platform_factory_contract()) {
         return 7;
     }
+#if defined(__linux__)
+    if (!unix_interrupt_ends_the_wait()) {
+        return 8;
+    }
+#endif
     std::cout << "a11y_dbus_transport: ok\n";
     return 0;
 }

@@ -28,7 +28,11 @@ std::expected<PumpResult, SessionError> AtspiSession::pump(int timeout_ms) {
     const std::size_t read_budget =
         config_.max_reads_per_pump == 0 ? 1 : config_.max_reads_per_pump;
     for (std::size_t reads = 0; reads < read_budget; ++reads) {
-        const auto read = read_once(timeout_ms, result);
+        // The first read may park for the caller's long idle wait; once bytes arrived the rest of
+        // the budget only drains what is already queued, so it keeps the short per-read wait.
+        const int read_wait =
+            reads == 0 ? timeout_ms : std::min(timeout_ms, config_.read_timeout_ms);
+        const auto read = read_once(read_wait, result);
         if (!read) {
             return std::unexpected(read.error());
         }
@@ -138,9 +142,12 @@ void AtspiSession::append_output(std::span<const std::uint8_t> bytes) {
 }
 
 void AtspiSession::close_transport() {
-    if (transport_) {
-        transport_->close();
-        transport_.reset();
+    {
+        std::lock_guard lock(transport_guard_);
+        if (transport_) {
+            transport_->close();
+            transport_.reset();
+        }
     }
     auth_.reset();
 }

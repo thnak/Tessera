@@ -52,7 +52,19 @@ void AtspiBridge::publish(const A11ySnapshot& snapshot) {
 }
 
 bool AtspiBridge::post_event(const A11yEvent& event) {
-    return events_.push(event);
+    const bool queued = events_.push(event);
+    if (queued) {
+        std::lock_guard lock(wake_mutex_);
+        if (event_wake_) {
+            event_wake_();
+        }
+    }
+    return queued;
+}
+
+void AtspiBridge::set_event_wake(std::function<void()> wake) {
+    std::lock_guard lock(wake_mutex_);
+    event_wake_ = std::move(wake);
 }
 
 std::size_t AtspiBridge::post_announcements(accessibility::AnnouncementQueue& announcements) {

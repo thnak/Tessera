@@ -118,7 +118,10 @@ std::expected<void, SessionError> AtspiSession::open_transport(const BusAddress&
     if (!connected) {
         return std::unexpected(fail(SessionError::ConnectFailed));
     }
-    transport_ = std::move(transport);
+    {
+        std::lock_guard lock(transport_guard_);
+        transport_ = std::move(transport);
+    }
     return {};
 }
 
