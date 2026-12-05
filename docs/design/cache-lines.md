@@ -132,8 +132,8 @@ pointer chase as much as by lines. The layout is kept because it removes the mis
 is pinned, not because this benchmark's wall time proves it; a larger or colder tree is where it
 should pay, and is not measured here.
 
-**What is on the first line.** `sizeof(Node)` is 312 (320 until the element kind became a 2-byte `ElementKind` id) with no padding. Offsets 0..63:
-the vptr, `parent_`, `children_`, `bounds_`, the flag word, both dirty summaries, `scroll_bits_`,
+**What is on the first line.** `sizeof(Node)` is 304 (312 before the child list shrank, see section 10) with no padding. Offsets 0..63 as they were in
+section 6 when it was written: the vptr, `parent_`, `children_`, `bounds_`, the flag word, both dirty summaries, `scroll_bits_`,
 `user_select_`, `cursor_` and `focus_group_`: 8 + 8 + 24 + 16 + 2 + 1 + 1 + 1 + 1 + 1 + 1 = 64. The
 36-byte transform and the z-index do not fit, so two flag bits (`kHasTransform`, `kHasZIndex`) stand
 for them: the hit-test descent and the sibling walk read the bit and touch the value only when it is
@@ -151,7 +151,7 @@ which costs speed and never correctness. The default aligned `operator new` does
 
 **How it is pinned.** `NodeLayoutCheck` in `node.cpp` asserts, on the 64-bit lanes, that each hot
 field ends inside the first 64 bytes and that the first on-demand field starts exactly at 64. The
-exact `sizeof(Node)` assert in `node.hpp` is unchanged in kind (now 312). A new member on line 0 by mistake, or
+exact `sizeof(Node)` assert in `node.hpp` is unchanged in kind (now 304). A new member on line 0 by mistake, or
 a reorder that pushes a hot field across the boundary, is a build failure. `scene_hit_test_prune`
 pins the flag semantics (`has_z_index`, `has_transform` follow every write, including back to the
 default).
@@ -208,3 +208,35 @@ three runs against two on the previous `main`: instructions 2.48 G to 1.96 G (-2
 inside the run-to-run noise (1.3 to 2.0 M before, 1.2 to 1.8 M after), so this slice is an
 instruction and LLC-traffic win, not yet a proven miss win. The remaining per-frame walks over every
 row (layout application, damage tracking, style) are the next candidates.
+
+## 10. Toward a 64-byte node (2026-12-05)
+
+The owner's target: every object a frame touches is one cache line, and a node costs as few lines as
+it can. `Node` is the largest (304 bytes after step 1 below, 5 lines); the work goes in steps, each
+measured, because the walks (dirty, hit test, paint cull) only ever read the first line.
+
+**Step 1 (landed): the child list is 16 bytes.** `std::vector<std::unique_ptr<Node>>` is three words
+(24 bytes; 32 in MSVC Debug). `ChildList` (`child_list.hpp`) is a pointer and two 32-bit words, the same
+read-only range interface, mutated only by `Node`. The 8 bytes it gave up hold the serial, the tab index
+and the pseudo state, so the first line is still full and `extent_` still starts at offset 64. The size
+no longer depends on the standard library, so the `NodeLayoutCheck` offsets hold in every
+configuration (the width-dependent branch from issue #896 is gone).
+
+**Target (the next steps):**
+
+| Slot | Content | Bytes | Present |
+|---|---|---|---|
+| `Node` core | vptr 8, parent 8, child list 16, bounds 16, flags 8, `parts_` 8 | 64 | always |
+| S0 identity | subtree paint box 16, id 8, serial 4, element id 16, class 16, kind 2, pseudo 1, presence mask 1 | 64 | always |
+| S1 decor | role 16, outsets 16, glass sigma and filter reach 4, tab index 2, automation id 8, item key 8 | 54 | when used |
+| S2 placement | transform 36, z-index 4 | 40 | when used |
+| S3 scroll | ten floats | 40 | scroll containers |
+| S4 attachments | pointers to the aria, inline-style, binding, component and paint tables | 40 | when used |
+
+`parts_` points at one allocation of 64-byte slots in the order above, the presence mask in S0 says
+which exist, and adding a slot reallocates the block (rare, at build time). A plain node is then 128
+bytes, not 312. The aria (520 bytes), inline-style (520) and binding (200) tables become exact-fit
+arrays; `PaintData` (536) gets its own pass. Measured gates for each step: the 3,000-row hover
+instructions and LLC loads, the paint-cull walk, and `plain_node_allocations`. A small cost on the
+paint cull (the subtree box moves to S0, the node's second line) is accepted up front as the price of
+the smaller object, and is reported, not hidden.

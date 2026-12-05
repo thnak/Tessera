@@ -62,7 +62,7 @@ std::vector<std::string> make_items(std::size_t count) {
 
 // The realized list window is the container's child list; the absolute index of slot 0 is derived
 // from the first node's NodeId (`template id 4 + index * stride 12`).
-const std::vector<std::unique_ptr<ui::Node>>& list_window(const ui::Node& root) {
+const ui::ChildList& list_window(const ui::Node& root) {
     return root.children()[1]->children();
 }
 

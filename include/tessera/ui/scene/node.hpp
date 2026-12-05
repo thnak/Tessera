@@ -5,6 +5,7 @@
 #include "tessera/detail/cache_line.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/dirty.hpp"
+#include "tessera/ui/scene/child_list.hpp"
 #include "tessera/ui/scene/event_type.hpp"
 #include "tessera/ui/scene/node_geometry_api.hpp"
 #include "tessera/ui/scene/node_hints.hpp"
@@ -125,13 +126,13 @@ public:
     }
 
     // The owned children, parked ones included: what a mutation or a lookup by identity needs.
-    [[nodiscard]] const std::vector<std::unique_ptr<Node>>& children() const {
+    [[nodiscard]] const ChildList& children() const {
         return children_;
     }
     // The children a pass visits: none while this node is parked. Every whole-scene walk (style,
     // layout, paint, hit test, accessibility, focus, animation) iterates this, so a parked subtree
     // costs those passes nothing.
-    [[nodiscard]] const std::vector<std::unique_ptr<Node>>& live_children() const {
+    [[nodiscard]] const ChildList& live_children() const {
         return hints_.parked() ? no_children() : children_;
     }
     [[nodiscard]] bool parked() const {
@@ -193,7 +194,7 @@ private:
     friend class NodeMetadataApi;
     friend struct NodeLayoutCheck; // pins the first-line layout in node.cpp
 
-    [[nodiscard]] static const std::vector<std::unique_ptr<Node>>& no_children() noexcept;
+    [[nodiscard]] static const ChildList& no_children() noexcept;
     void refresh_subtree_dirty();
     // The side-table entry of a wide, unparked parent; rebuilt from the children when missing. Null
     // for any other node.
@@ -229,7 +230,7 @@ private:
     // line 0 (offsets 0..63): the vptr, then the tree links, the box, and the one-byte hot half of
     // each role. Placed by `offsetof` with no padding; `NodeLayoutCheck` in node.cpp pins it.
     Node* parent_ = nullptr;
-    std::vector<std::unique_ptr<Node>> children_;
+    ChildList children_;
     // `mutable` because `set_span_bounds` writes it through a const scene (issue #733 item 4).
     // Every other write goes through `set_bounds`, which is non-const, so the mutability is
     // confined to the one paint-derived path.
@@ -239,51 +240,41 @@ private:
     Dirty subtree_dirty_ = Dirty::Clean;
     NodeInputPolicy input_;        // visibility, hit eligibility, focus bits, user-select, cursor
     NodeScrollStyle scroll_style_; // scrollable axes and the scroll style enums
-
-    // line 1 and on (offsets 64..): read on demand, 256 bytes with no padding. The two 8-aligned
-    // members are last so the object ends exactly at its last byte.
-    NodePaintExtent extent_;     // outsets, glass sigma, the cached subtree paint box
-    NodePlacement placement_;    // transform and z-index; `hints_` says when they matter
+    // The last bytes of the line: the selector-matching state, the focus order key and the serial
+    // are small and read by whole-scene passes (style, focus), and the 16-byte child list left
+    // exactly this much room. They move to the node's parts block with the metadata
+    // (docs/design/cache-lines.md section 10).
+    std::uint32_t serial_ = 0;
     std::int16_t tab_index_ = 0; // sequential focus order key (HTML's range is +-32767)
     style::PseudoState pseudo_state_ = style::PseudoState::None; // selector-matching state
-    std::uint32_t serial_ = 0;
-    NodeScroll scroll_; // content size, scrollport insets, offset, animation target
+
+    // line 1 and on (offsets 64..): read on demand. The two 8-aligned members are last so the
+    // object ends exactly at its last byte.
+    NodePaintExtent extent_;  // outsets, glass sigma, the cached subtree paint box
+    NodePlacement placement_; // transform and z-index; `hints_` says when they matter
+    NodeScroll scroll_;       // content size, scrollport insets, offset, animation target
     NodeId id_ = 0;
     NodeMetadata metadata_;
 };
 
 // Memory budget of one scene node (docs/design/performance.md); raise it only with a recorded
 // decision. History: 336 -> 320 (#285 flags word), 320 -> 312 (C4 member reorder), 312 -> 328
-// (#735 slice C: the cached subtree paint box is one rhi::Rect with no padding left to reclaim).
-// 328 -> 320: the `NodeScroll`/`NodeMetadata` split (god-type audit slice 2) re-derived the member
-// order from `offsetof` instead of by eye, so the packed scroll byte fills the one-byte hole before
-// the scroll floats and the 8-byte scalar tail lands exactly on `NodeMetadata`'s alignment. That
-// removed all 8 bytes of padding, so the budget goes back down with no behavior change. The four
-// role bases are empty and add nothing.
-// 320 -> 312: the element kind is a 2-byte `ElementKind` id, not a 16-byte `string_view`, so the
-// metadata record is 8 bytes smaller (the budget stays 320: it is a ceiling, not the size).
-// **What is pinned, and why it is derived.** The claim is "no padding, and nothing grew". Both are
-// about the object, not about a number: `Node` is 312 bytes in the configuration that ships, and
-// one member is a `std::vector` whose size is a stdlib decision rather than ours - MSVC's Debug
-// `std::vector` carries an extra allocator pointer when `_ITERATOR_DEBUG_LEVEL != 0`, so it is 32
-// bytes instead of 24 and `Node` is 328 (issue #896, measured by bracketing `static_assert`s: the
-// difference is exactly `sizeof(children_)`).
+// (#735 slice C: the cached subtree paint box is one rhi::Rect with no padding left to reclaim),
+// 328 -> 320 (the `NodeScroll`/`NodeMetadata` split re-derived the member order from `offsetof`),
+// 320 -> 312 (the element kind is a 2-byte id), 312 -> 304: the child list is 16 bytes, not a
+// 24-byte `std::vector`, and the byte the vector gave up holds the serial, the tab index and the
+// pseudo state on the first line.
 //
-// Hard-coding 320 made `vs2026` Debug fail to compile the whole tree, which is the configuration a
-// developer runs the GPU and window tests in. Deriving the expectation from the vector keeps the
-// assert exact in every configuration: a real 8-byte regression still fails, because it moves the
-// total without moving the vector.
-// Kept for the callers that quote the shipping budget; the assert below does not use it directly
-// because it must also be true in a Debug configuration whose `std::vector` is wider.
-inline constexpr std::size_t kNodeSizeBudget = 320;
-inline constexpr std::size_t kNodeSizeWithoutChildren = 288;
-inline constexpr std::size_t kNodeSizeExpected =
-    kNodeSizeWithoutChildren + sizeof(std::vector<std::unique_ptr<Node>>);
+// The claim is "no padding, and nothing grew", and it no longer depends on the standard library:
+// the child list has the same width in every configuration (MSVC's Debug `std::vector` was 32
+// bytes, which is why this used to be derived from the vector's size; issue #896).
+inline constexpr std::size_t kNodeSizeBudget = 304;
+inline constexpr std::size_t kNodeSizeExpected = 304;
 
 #if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(Node) == kNodeSizeExpected,
               "a padded Node is a regression even inside the budget; if this fires, a member grew "
-              "or picked up padding - compare kNodeSizeWithoutChildren against the member list");
+              "or picked up padding - compare kNodeSizeExpected against the member list");
 #endif
 
 bool dispatch_event(Node& root, Event& event);

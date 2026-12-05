@@ -80,11 +80,11 @@ Window window_of(const virt::ItemGeometry& geometry, float scroll, float viewpor
 }
 
 // The realized window is the list container's child list, in window order.
-const std::vector<std::unique_ptr<ui::Node>>& list_window(const ui::Node& root) {
+const ui::ChildList& list_window(const ui::Node& root) {
     return root.children()[1]->children();
 }
 
-const std::vector<std::unique_ptr<ui::Node>>& grid_window(const ui::Node& root) {
+const ui::ChildList& grid_window(const ui::Node& root) {
     return root.children()[2]->children();
 }
 

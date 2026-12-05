@@ -3361,6 +3361,9 @@ function include/tessera/ui/scene/behavior_forward.hpp tessera::ui::refresh_beha
 header include/tessera/ui/scene/boxed_optional.hpp
 class include/tessera/ui/scene/boxed_optional.hpp tessera::ui::BoxedOptional
 
+header include/tessera/ui/scene/child_list.hpp
+class include/tessera/ui/scene/child_list.hpp tessera::ui::ChildList
+
 header include/tessera/ui/scene/click_synthesis.hpp
 class include/tessera/ui/scene/click_synthesis.hpp tessera::ui::ClickSynthesizer
 
@@ -3465,7 +3468,6 @@ function include/tessera/ui/scene/node.hpp tessera::ui::dispatch_event
 function include/tessera/ui/scene/node.hpp tessera::ui::dispatch_event_to
 constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeBudget
 constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeExpected
-constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeWithoutChildren
 
 header include/tessera/ui/scene/node_fwd.hpp
 class include/tessera/ui/scene/node_fwd.hpp tessera::ui::Node
