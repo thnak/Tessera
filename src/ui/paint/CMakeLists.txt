@@ -211,6 +211,12 @@ if (TESSERA_BUILD_TESTS)
         tessera_rhi_null)
     add_test(NAME paint_image COMMAND paint_image_tests)
 
+    # Responsive image source selection and fallback (#1299 decisions 4-5): a pure header, no GPU.
+    add_executable(image_source_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_source_tests.cpp)
+    target_link_libraries(image_source_tests PRIVATE tessera_paint)
+    add_test(NAME image_source COMMAND image_source_tests)
+
     # Per-node paint cache: byte-identical replay, clean-subtree zero re-record, invalidation matrix,
     # bounds/LRU/byte budgets and determinism. Registered here, not in the shared tests/unit registry,
     # for the same lane-isolation reason as the other paint tests above.

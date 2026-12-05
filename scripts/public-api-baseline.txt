@@ -3108,6 +3108,15 @@ function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::conic_fi
 function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::linear_fill
 function include/tessera/ui/paint/gradient_fill.hpp tessera::ui::paint::radial_fill
 
+header include/tessera/ui/paint/image_source.hpp
+struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ImageSourceCandidate
+struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ResponseSources
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_density
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::next_image_source_after
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_image_source
+constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kImageSourceStart
+constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kMaxImageSources
+
 header include/tessera/ui/paint/layer_promotion.hpp
 class include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotion
 struct include/tessera/ui/paint/layer_promotion.hpp tessera::ui::paint::LayerPromotionConfig
