@@ -341,6 +341,10 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
         });
     const std::string values_param = std::string(has_consumer ? "" : "[[maybe_unused]] ") +
                                      "tessera::ui::responsive::EnvironmentSet& values";
+    // #1236: the definitions share the declarations' writable test, so a writable base stores and
+    // clears the set pointer around mount.
+    const bool writable = std::any_of(component.environment.begin(), component.environment.end(),
+                                      [](const ir::Environment& env) { return env.writable; });
     writer.open("void " + component.name + "::attach_environment(" + values_param + ")");
     if (writable) {
         // The set outlives the component (it is the host's), and detach_environment clears this.
