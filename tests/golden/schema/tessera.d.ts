@@ -345,6 +345,7 @@ export interface ImageProps extends CommonProps {
   fit?: "contain" | "cover" | "fill" | "none";
   decodeSize?: "display" | "original";
   srcSet?: string;
+  sizes?: string;
   onSizeChange?: (e: SizeChangeEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;

@@ -44,6 +44,7 @@ bool same_signature_impl(const PaintCacheSignature& lhs, const PaintCacheSignatu
            lhs.device_scale_bits == rhs.device_scale_bits &&
            lhs.image_selection == rhs.image_selection &&
            lhs.media_fingerprint == rhs.media_fingerprint &&
+           lhs.image_layout_bits == rhs.image_layout_bits &&
            lhs.reduce_effects == rhs.reduce_effects && lhs.high_contrast == rhs.high_contrast &&
            lhs.lcd_text == rhs.lcd_text && lhs.isolate_groups == rhs.isolate_groups &&
            lhs.in_layer == rhs.in_layer && lhs.glass_max_blur_radius == rhs.glass_max_blur_radius &&

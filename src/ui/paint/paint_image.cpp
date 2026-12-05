@@ -15,7 +15,7 @@ namespace tessera::ui::paint::detail {
 void paint_image_content(const Node& node, const style::ComputedStyle& style,
                          const rhi::Rect& border_box, float opacity, float device_scale,
                          const ImageSourceCandidate* resolved, std::size_t resolved_count,
-                         PaintSink& sink, PaintStats& stats) {
+                         float layout_px, PaintSink& sink, PaintStats& stats) {
     const auto& data = node.paint_data();
     if (!data.has_value() || data->kind != PaintKind::Image) {
         return;
@@ -45,8 +45,11 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     draw.decode_original = payload.decode_original;
     draw.tint = *tint;
     if (responsive) {
+        // `w` descriptors are measured against `sizes` when the resolver supplied it, else the
+        // content box (the HTML default). A zero `layout_px` means "no `sizes`": use the box.
+        const float width = layout_px > 0.0f ? layout_px : rect->width;
         const ImageSourceCandidate* chosen =
-            select_image_source(resolved, resolved_count, rect->width, device_scale);
+            select_image_source(resolved, resolved_count, width, device_scale);
         draw.asset = chosen != nullptr ? chosen->src : std::string_view{};
         // The chain the sink walks on a failed load: only the candidates this snapshot matches, so
         // a source behind a false `media` is never a fallback.

@@ -5,12 +5,14 @@
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/style/media_query.hpp"
 
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <list>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <unordered_map>
 
 namespace tessera::ui::paint {
@@ -154,6 +156,88 @@ inline std::size_t resolve_image_sources_media(ImageSourceCandidate* candidates,
         }
     }
     return matching;
+}
+
+// The layout width, in CSS px, that a `w` descriptor is measured against (#1299 decision 4: "`w`
+// descriptors with `sizes`"). `sizes` is HTML's `img sizes` list, e.g.
+// `"(min-width: 800px) 50vw, 100vw"`: a comma-separated list of `<media-condition> <length>`
+// entries, the last often a bare length. The **first entry whose condition matches the viewport**
+// (an empty condition always matches) names the width; `vw` resolves against the snapshot's
+// `viewport_width`, `px` is literal. A `w` candidate's density is then `w / width`, so a 400px file
+// in a 200px box is 2x. When `sizes` is empty, or no entry matches, or the value uses a unit this
+// does not resolve
+// (`em`, `%`, `calc()`), the width falls back to `display_px` -- the paint box -- which is the HTML
+// default when `sizes` is absent, so an unsupported `sizes` degrades to today's behaviour rather
+// than to a wrong width.
+//
+// The conditions are evaluated by the same `parse_media_query_list` + `evaluate` pair a `<source
+// media>` uses, against the same `MediaContext`, so `sizes` and a source breakpoint agree.
+[[nodiscard]] inline float image_sizes_width(std::string_view sizes,
+                                             const style::MediaContext& context,
+                                             float display_px) noexcept {
+    const float fallback = display_px > 0.0f ? display_px : 1.0f;
+    std::size_t begin = 0;
+    while (begin <= sizes.size()) {
+        const std::size_t comma = sizes.find(',', begin);
+        const std::size_t end = comma == std::string_view::npos ? sizes.size() : comma;
+        std::string_view entry = sizes.substr(begin, end - begin);
+        begin = end + 1;
+        const auto is_space = [](char c) { return c == ' ' || c == '\t' || c == '\n'; };
+        while (!entry.empty() && is_space(entry.front())) {
+            entry.remove_prefix(1);
+        }
+        while (!entry.empty() && is_space(entry.back())) {
+            entry.remove_suffix(1);
+        }
+        if (entry.empty()) {
+            continue;
+        }
+        // The length is the last token; everything before it is the condition (possibly empty).
+        const std::size_t space = entry.find_last_of(" \t\n");
+        const std::string_view length =
+            space == std::string_view::npos ? entry : entry.substr(space + 1);
+        const std::string_view condition =
+            space == std::string_view::npos ? std::string_view{} : entry.substr(0, space);
+        // The condition gates the entry; an empty one (a bare length) always applies.
+        if (!condition.empty()) {
+            if (!style::evaluate(style::parse_media_query_list(condition).list, context)) {
+                continue;
+            }
+        }
+        const auto length_px = [&context](std::string_view text) -> float {
+            if (text.size() >= 2 && text.substr(text.size() - 2) == "vw") {
+                float value = 0.0f;
+                const std::string_view number = text.substr(0, text.size() - 2);
+                const auto parsed =
+                    std::from_chars(number.data(), number.data() + number.size(), value);
+                if (parsed.ec != std::errc{} || parsed.ptr != number.data() + number.size() ||
+                    !(value >= 0.0f)) {
+                    return -1.0f;
+                }
+                return static_cast<float>(static_cast<double>(value) * context.viewport_width /
+                                          100.0);
+            }
+            if (text.size() >= 2 && text.substr(text.size() - 2) == "px") {
+                float value = 0.0f;
+                const std::string_view number = text.substr(0, text.size() - 2);
+                const auto parsed =
+                    std::from_chars(number.data(), number.data() + number.size(), value);
+                if (parsed.ec != std::errc{} || parsed.ptr != number.data() + number.size() ||
+                    !(value > 0.0f)) {
+                    return -1.0f;
+                }
+                return value;
+            }
+            return -1.0f; // an unsupported unit: the caller falls back to the display box
+        };
+        const float width_px = length_px(length);
+        if (width_px > 0.0f) {
+            return width_px;
+        }
+        // The entry matched but its length is unusable; fall through to the next entry, then to the
+        // display box.
+    }
+    return fallback;
 }
 
 // A deterministic fingerprint of the `MediaContext` fields an image `<source media>` query can

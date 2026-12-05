@@ -97,6 +97,12 @@ struct ImageSourceCandidate {
 struct ResponseSources {
     ImageSourceCandidate candidates[kMaxImageSources]{};
     std::uint8_t count = 0;
+    // The authored `sizes` attribute (HTML `img sizes`), e.g. `"(min-width: 800px) 50vw, 100vw"`.
+    // Only meaningful for `w` descriptors: the layout width a candidate's `w` is compared against,
+    // so a 400px intrinsic image shown at 200 CSS px is density 2. Empty means "no `sizes`": the
+    // display box width is what `w` is measured against (the HTML default). It lives on the list,
+    // not the candidate, because `sizes` describes the box once, not each file.
+    std::string_view sizes;
 
     [[nodiscard]] bool empty() const noexcept {
         return count == 0;
@@ -109,7 +115,7 @@ struct ResponseSources {
     }
 
     bool operator==(const ResponseSources& other) const noexcept {
-        if (count != other.count) {
+        if (count != other.count || sizes != other.sizes) {
             return false;
         }
         for (std::size_t index = 0; index < count; ++index) {
@@ -143,8 +149,9 @@ struct ResponseSources {
 
 // The candidate the runtime should draw: the smallest matching density that covers `device_scale`,
 // or the largest matching density when none covers it, or null when no candidate matches at all.
+// `layout_px` is the width a `w` descriptor is measured against (`sizes` or the display box).
 [[nodiscard]] inline const ImageSourceCandidate*
-select_image_source(const ImageSourceCandidate* candidates, std::size_t count, float display_px,
+select_image_source(const ImageSourceCandidate* candidates, std::size_t count, float layout_px,
                     float device_scale) noexcept {
     const ImageSourceCandidate* best_covering = nullptr;
     float best_covering_density = 0.0f;
@@ -155,7 +162,7 @@ select_image_source(const ImageSourceCandidate* candidates, std::size_t count, f
         if (!image_source_matches(candidate)) {
             continue;
         }
-        const float density = image_source_density(candidate, display_px);
+        const float density = image_source_density(candidate, layout_px);
         if (density <= 0.0f) {
             continue;
         }
