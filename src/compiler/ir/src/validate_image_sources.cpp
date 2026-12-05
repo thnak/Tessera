@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 // ADR-092 (#1299): the structured responsive source list a node may carry. Only an `Image` has one;
-// the group and file counts are capped, every group has at least one file, and each file names a
-// `src` and at most one descriptor. The runtime's `ResponseSources` (include/tessera/ui/paint/
-// image_source.hpp) is the target; `tessera_ir` links no UI, so its caps are mirrored here exactly
-// as `emit_image.cpp` mirrors them.
+// the group count and the total candidate count are capped, every group has at least one file, and
+// each file names a `src` and at most one descriptor. The runtime's `ResponseSources`
+// (include/tessera/ui/paint/image_source.hpp) is the target; `tessera_ir` links no UI, so its caps
+// are mirrored here exactly as `emit_image.cpp` mirrors them.
 
 #include "validate_internal.hpp"
 
@@ -14,9 +14,13 @@
 namespace tessera::compiler::ir {
 namespace {
 
-// Mirrors `paint::kMaxImageSourceGroups` / `paint::kMaxImageSources`.
+// Mirrors `paint::kMaxImageSourceGroups` / `paint::kMaxImageSources`. The candidate cap is on the
+// **whole list**, not one group: the runtime holds one fixed 8-slot array for every group, and
+// `emit_image.cpp` sums the groups before it emits, so 8 groups of 8 would pass a per-group check
+// and then fail late in codegen. Checked here so the IR reports it at the right stage.
 constexpr std::size_t kMaxGroups = 8;
 constexpr std::size_t kMaxFilesPerGroup = 8;
+constexpr std::size_t kMaxFiles = 8;
 
 } // namespace
 
@@ -35,7 +39,9 @@ void validate_image_sources(ValidationContext& context, const Node& node) {
                            " are supported",
                        node.source);
     }
+    std::size_t total = 0;
     for (const ImageSourceGroup& group : node.image_sources) {
+        total += group.candidates.size();
         if (group.candidates.empty()) {
             context.report("TESSERA_IR_MALFORMED", "a source group has no candidates", node.source);
             continue;
@@ -58,6 +64,13 @@ void validate_image_sources(ValidationContext& context, const Node& node) {
                                node.source);
             }
         }
+    }
+    if (total > kMaxFiles) {
+        context.report("TESSERA_IR_UNSUPPORTED",
+                       "an Image has " + std::to_string(total) +
+                           " source candidates in all; at most " + std::to_string(kMaxFiles) +
+                           " are supported",
+                       node.source);
     }
 }
 

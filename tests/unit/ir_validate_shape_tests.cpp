@@ -324,6 +324,33 @@ void test_image_sources_shape() {
             label_node(m).image_sources.push_back(std::move(group));
         },
         kMalformed);
+    // The 8-candidate cap is on the whole list: the runtime holds one fixed array for every group,
+    // so two groups of five is over it even though no single group is.
+    expect(
+        "more than eight candidates across groups",
+        [&](auto& m) {
+            image(m);
+            for (int group_index = 0; group_index < 2; ++group_index) {
+                ir::ImageSourceGroup group;
+                for (int index = 0; index < 5; ++index) {
+                    group.candidates.push_back(
+                        ir::ImageSourceFile{"a" + std::to_string(index) + ".png", 1.0f, 0});
+                }
+                label_node(m).image_sources.push_back(std::move(group));
+            }
+        },
+        kUnsupported);
+    expect(
+        "exactly eight candidates across groups",
+        [&](auto& m) {
+            image(m);
+            for (int index = 0; index < 8; ++index) {
+                ir::ImageSourceGroup group;
+                group.candidates.push_back(ir::ImageSourceFile{"a.png", 1.0f, 0});
+                label_node(m).image_sources.push_back(std::move(group));
+            }
+        },
+        "");
 }
 
 void test_slots() {
