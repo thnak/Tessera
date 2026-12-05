@@ -51,6 +51,10 @@ void mark_subtree(ui::Node& node, ui::Dirty dirty);
 window_media_context(float width, float height, float dpi_scale,
                      const hal::AppearancePreference& appearance) noexcept;
 
+// The appearance the first cascade resolves with: `config.appearance` plus an explicit
+// `config.reduced_motion` (#1316), so `@media` and `useReducedMotion()` agree from frame one.
+[[nodiscard]] hal::AppearancePreference startup_appearance(const HostConfig& config) noexcept;
+
 struct AppHost::Impl {
     Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime::RuntimeLoop& loop,
          HostConfig config);

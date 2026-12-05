@@ -2431,10 +2431,13 @@ function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation
 header include/tessera/ui/animation/easing.hpp
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::Easing
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::EasingParseResult
+struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::LinearStop
 enum include/tessera/ui/animation/easing.hpp tessera::ui::animation::EasingKind
 enum include/tessera/ui/animation/easing.hpp tessera::ui::animation::StepPosition
 function include/tessera/ui/animation/easing.hpp tessera::ui::animation::ease
+function include/tessera/ui/animation/easing.hpp tessera::ui::animation::ease_linear_stops
 function include/tessera/ui/animation/easing.hpp tessera::ui::animation::parse_easing
+function include/tessera/ui/animation/easing.hpp tessera::ui::animation::parse_linear_stops
 
 header include/tessera/ui/animation/keyframes.hpp
 struct include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::KeyframeTiming

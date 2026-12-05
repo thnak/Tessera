@@ -49,4 +49,20 @@ void AppHost::Impl::set_reduced_motion_flag(bool reduced) {
     (void)environment.push("reduced_motion", reduced ? "true" : "false");
 }
 
+hal::AppearancePreference startup_appearance(const HostConfig& config) noexcept {
+    hal::AppearancePreference startup = config.appearance;
+    startup.reduced_motion = startup.reduced_motion || config.reduced_motion;
+    return startup;
+}
+
+// Moved here from host.cpp, which is at its size budget.
+void AppHost::set_reduced_motion(bool reduced) {
+    impl_->reduced_motion = reduced;
+    impl_->set_reduced_motion_flag(reduced);
+    impl_->animations.set_reduced_motion(reduced);
+    if (impl_->scheduler != nullptr) {
+        impl_->scheduler->set_reduced_motion(reduced);
+    }
+}
+
 } // namespace tessera::app
