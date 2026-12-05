@@ -270,10 +270,12 @@ void test_picture_lowers_to_its_img() {
     const std::string plain = lower_root_text(bare);
     check(pictured != plain,
           "a <picture> with a `media` source lowers to a structured list, not the bare <img>");
-    check(pictured.find("ImageSourceGroup") != std::string::npos ||
-              pictured.find("media=(min-width") != std::string::npos ||
-              pictured.find("sources") != std::string::npos,
+    check(pictured.find("media=(min-width 800px)") != std::string::npos ||
+              pictured.find("media=(min-width: 800px)") != std::string::npos,
           "the media source reaches the IR as a source group");
+    // The `<img>` fallback must be the last group, or a window matching no source paints nothing.
+    check(pictured.find("sources{media= sizes= candidates=[narrow.png;]}") != std::string::npos,
+          "the <img> fallback is the trailing source group");
 }
 
 // The one `<picture>` form the flat `Image` encoding can carry: a single media-less `<source>` with
@@ -307,6 +309,9 @@ void test_picture_folds_a_plain_srcset_source() {
                                        "}\n";
     check(lower_root_text(two_sources) != lower_root_text(bare),
           "two <source>s lower to a structured source list, not the bare <img>");
+    check(lower_root_text(two_sources).find("sources{media= sizes= candidates=[c.png;]}") !=
+              std::string::npos,
+          "two <source>s still keep the <img> as the trailing group");
 }
 
 void test_picture() {
@@ -316,8 +321,9 @@ void test_picture() {
                                   "src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(out.dumped,
              dump_module(wrap("<img src=\"a.png\" alt=\"x\" sources={[{ type: \"image/webp\", "
-                              "candidates: [{ src: \"a.webp\" }] }]} />")),
-             "a typed source becomes a structured sources group");
+                              "candidates: [{ src: \"a.webp\" }] }, { candidates: [{ src: "
+                              "\"a.png\" }] }]} />")),
+             "a typed source becomes a structured sources group, with the img as the last group");
     check_eq(out.codes, "", "a typed source lowers without a warning");
     check_eq(rewrite("<picture><img src=\"a.png\" alt=\"x\" /></picture>").codes, "",
              "a picture with no source drops nothing");
