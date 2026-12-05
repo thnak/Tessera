@@ -8,7 +8,7 @@
 #include <string>
 
 // `environment` hook values in the generated base (docs/specs/jsx-subset-v1.md section 7.1, issue
-// #692): `useBreakpoint()`, `useTheme()` and `useThemeState()`.
+// #692): `useBreakpoint()`, `useTheme()`, `useThemeState()` and `useReducedMotion()` (#1316).
 //
 // An environment value is engine-owned, not component-owned: the component reads it, never writes
 // it (except through a writable hook's setter, which forwards to the host). So the generated base
@@ -37,9 +37,10 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
 
 // The initial value the field starts at, before the host pushes the real one. `compact` for the
 // breakpoint (the narrow layout, the safe first frame), the built-in theme id for the theme, and
-// `false` for a media query (an unevaluated query does not match). ADR-066 item 5 (issue #802): a
-// `context:` provider starts at its `createContext` default, which the environment entry carries as
-// its argument; a record default emits as designated aggregate initialization.
+// `false` for a media query (an unevaluated query does not match) and for reduced motion. ADR-066
+// item 5 (issue #802): a `context:` provider starts at its `createContext` default, which the
+// environment entry carries as its argument; a record default emits as designated aggregate
+// initialization.
 [[nodiscard]] bool environment_initial_value(const ir::Environment& env,
                                              std::span<const ir::RecordType> records,
                                              std::string& out, std::string& error);

@@ -17,6 +17,7 @@
 
 namespace {
 
+using tessera::compiler::jsx::HookEntry;
 using tessera::compiler::jsx::HookLoweringKind;
 using tessera::compiler::jsx::HookManifest;
 using tessera::compiler::jsx::is_core_hook_name;
@@ -47,11 +48,19 @@ bool test_committed_manifest_parses() {
     if (!expect(manifest.has_value(), "the committed manifest parses: " + error.detail)) {
         return false;
     }
-    bool ok = expect(manifest->hooks.size() == 16, "the manifest declares sixteen hooks");
+    bool ok = expect(manifest->hooks.size() == 17, "the manifest declares seventeen hooks");
     ok = expect(manifest->find("useTheme") != nullptr, "useTheme is declared") && ok;
     ok = expect(manifest->find("useThemeState") != nullptr, "useThemeState is declared") && ok;
     ok = expect(manifest->find("useBreakpoint") != nullptr, "useBreakpoint is declared") && ok;
     ok = expect(manifest->find("useMediaQuery") != nullptr, "useMediaQuery is declared") && ok;
+    const HookEntry* reduced = manifest->find("useReducedMotion");
+    ok = expect(reduced != nullptr, "useReducedMotion is declared (#1316)") && ok;
+    if (reduced != nullptr) {
+        ok = expect(reduced->params.empty() && reduced->returns_ir == "bool" &&
+                        reduced->provider == "reduced_motion" && !reduced->writable,
+                    "useReducedMotion is a read-only bool environment hook with no arguments") &&
+             ok;
+    }
     ok = expect(manifest->find("useFocusTrap") != nullptr, "useFocusTrap is declared") && ok;
     ok = expect(manifest->find("useListFocus") != nullptr, "useListFocus is declared") && ok;
     ok = expect(manifest->find("useScrollLock") != nullptr, "useScrollLock is declared") && ok;

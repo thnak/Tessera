@@ -51,7 +51,7 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 | React 19 `use`, `useActionState`, `useFormStatus`, `useOptimistic` | rejected | no | | Forms have their own spec (`forms-and-validation-v1.md`) |
 | `useImperativeHandle`, `forwardRef` | rejected | no | | Function values; a component exposes a callback prop instead |
 | `useInsertionEffect`, `useDebugValue` | rejected | no | | No use in this model |
-| `useAnimatedValue`, `useService`, `useObservable`, `useBreakpoint`, `useTheme` | Tessera-only | keep | | Not React; listed so the two sets are not confused |
+| `useAnimatedValue`, `useService`, `useObservable`, `useBreakpoint`, `useTheme`, `useReducedMotion` (#1316) | Tessera-only | keep | | Not React; listed so the two sets are not confused |
 
 ## 2. Components and JSX
 
