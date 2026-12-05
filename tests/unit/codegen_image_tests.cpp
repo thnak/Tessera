@@ -169,12 +169,12 @@ void test_srcset_density() {
     }
     const std::string source = concatenated(*result);
     check(contains(source, "paint_node_2_sources.candidates[0] = "
-                           "tessera::ui::paint::ImageSourceCandidate{\"assets/a.png\", 1.0f, 0, "
-                           "true};"),
+                           "tessera::ui::paint::ImageSourceCandidate{.src = \"assets/a.png\", "
+                           ".x = 1.0f, .w = 0, .media = \"\", .media_matches = true};"),
           "the first candidate is 1x");
     check(contains(source, "paint_node_2_sources.candidates[1] = "
-                           "tessera::ui::paint::ImageSourceCandidate{\"assets/b.png\", 2.0f, 0, "
-                           "true};"),
+                           "tessera::ui::paint::ImageSourceCandidate{.src = \"assets/b.png\", "
+                           ".x = 2.0f, .w = 0, .media = \"\", .media_matches = true};"),
           "the second candidate is 2x");
     check(contains(source, "paint_node_2.image.sources = paint_node_2_sources;"),
           "the sources payload is attached");
@@ -186,7 +186,8 @@ void test_srcset_width() {
     check(result.has_value(), "a w srcSet generates: " + first_error(result));
     if (result) {
         check(contains(concatenated(*result),
-                       "ImageSourceCandidate{\"assets/b.png\", 0.0f, 800, true};"),
+                       "ImageSourceCandidate{.src = \"assets/b.png\", .x = 0.0f, .w = 800, "
+                       ".media = \"\", .media_matches = true};"),
               "a w candidate carries its width");
     }
 }
@@ -197,8 +198,9 @@ void test_srcset_no_descriptor_is_1x() {
     check(result.has_value(), "a descriptor-less srcSet generates: " + first_error(result));
     if (result) {
         check(contains(concatenated(*result),
-                       "ImageSourceCandidate{\"assets/a.png\", 0.0f, 0, true};"),
-              "an entry with no descriptor is emitted as the 1x default");
+                       "ImageSourceCandidate{.src = \"assets/a.png\", .x = 0.0f, .w = 0, "
+                       ".media = \"\", .media_matches = true};"),
+              "an entry with no descriptor keeps the 1x default");
     }
 }
 

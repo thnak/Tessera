@@ -260,9 +260,16 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
         for (std::size_t index = 0; index < candidates.size(); ++index) {
             const SrcSetEntry& entry = candidates[index];
             std::string slot = paint + "_sources.candidates[" + std::to_string(index) + "] = ";
-            slot += "tessera::ui::paint::ImageSourceCandidate{" + escape_string(entry.asset) + ", ";
-            slot += entry.uses_density ? float_text(entry.x) : "0.0f";
-            slot += entry.w != 0 ? ", " + std::to_string(entry.w) + ", true};" : ", 0, true};";
+            // Designated initialization (ADR-051 section 5), the convention record emission uses:
+            // the member names are compiler-checked against `ImageSourceCandidate`, so a field
+            // added to it cannot silently shift a positional initializer. Every member is named
+            // because GCC's `-Wmissing-field-initializers` (on under `-Werror`) rejects a partial
+            // designated initializer. A `srcSet` entry carries no `media` query (the
+            // `<source media>` form is the other half of #1299), and an empty query always matches.
+            slot += "tessera::ui::paint::ImageSourceCandidate{.src = " + escape_string(entry.asset);
+            slot += entry.uses_density ? ", .x = " + float_text(entry.x) : ", .x = 0.0f";
+            slot += entry.w != 0 ? ", .w = " + std::to_string(entry.w) : ", .w = 0";
+            slot += ", .media = \"\", .media_matches = true};";
             writer.line(slot);
         }
         writer.line("    " + paint + "_sources.count = " + std::to_string(candidates.size()) + ";");

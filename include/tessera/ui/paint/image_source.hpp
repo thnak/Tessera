@@ -39,19 +39,56 @@ namespace tessera::ui::paint {
 // error at build time, not a silent drop.
 inline constexpr std::size_t kMaxImageSources = 8;
 
-// One candidate source: an asset name or (later) a URL, its descriptor and its media match.
+// One candidate source: an asset name or (later) a URL, its descriptor and its media query.
 struct ImageSourceCandidate {
     std::string_view src; // asset name now; a URL when #1300 lands
     // Exactly one descriptor is used: `x` when non-zero (`1x`, `2x`, ...), else `w`; a candidate
     // with both zero is `1x`. The compiler validates that a source fixes at most one.
     float x = 0.0f;
     std::uint32_t w = 0;
-    // The `media` query's result, evaluated by the caller (the stylesheet engine). `true` draws
-    // this candidate; false skips it. A source with no `media` passes `true`.
-    bool media_matches = true;
+    // The candidate's `media` query (`<source media="(min-width: 800px)">`), evaluated by the paint
+    // pass with the stylesheet engine's `@media` evaluator so CSS and source selection agree on
+    // breakpoints (docs/specs/jsx-intrinsics-v1/html-aliases.md section 5.1). Empty means the
+    // candidate always matches. The flag is `resolve_image_source_media`'s answer and is not
+    // authored: a candidate that carries a query and was never resolved contributes nothing to the
+    // selection (`image_source_media_matches`), because drawing a wide-source query at a narrow
+    // window would be worse than drawing the fallback.
+    std::string_view media;
+    bool media_matches = false;
 
-    bool operator==(const ImageSourceCandidate&) const noexcept = default;
+    bool operator==(const ImageSourceCandidate& other) const noexcept {
+        return src == other.src && x == other.x && w == other.w && media == other.media &&
+               media_matches == other.media_matches;
+    }
 };
+
+// The identity of a resolved candidate for the paint cache's key: which asset, and whether its
+// `media` matched. An image whose selection changed from one candidate to another must not replay a
+// record made for the other, and the payload's own `operator==` cannot see the answer because
+// `media_matches` is a per-frame resolution, not payload state. A hash of 0 means "no responsive
+// list", so the key's default (0) is the single-asset case, which every pre-#1299 node is.
+[[nodiscard]] inline std::uint64_t image_source_selection_hash(const ImageSourceCandidate* selected,
+                                                               bool responsive) noexcept {
+    if (!responsive) {
+        return 0;
+    }
+    std::uint64_t seed = 1469598103934665603ull; // the FNV-1a offset basis
+    if (selected == nullptr) {
+        // A responsive node that resolved to nothing: distinct from "" and from any real candidate.
+        return seed * 1099511628211ull;
+    }
+    const auto fold = [](std::uint64_t state, std::string_view text) {
+        for (const char c : text) {
+            state ^= static_cast<unsigned char>(c);
+            state *= 1099511628211ull;
+        }
+        return state;
+    };
+    seed = fold(seed, selected->src);
+    seed ^= selected->media_matches ? 0x9e3779b97f4a7c15ull : 0x517cc1b727220a95ull;
+    seed *= 1099511628211ull;
+    return fold(seed, selected->media);
+}
 
 // The fixed, inline candidate list a responsive `Image` carries (#1299 decision 4: "all candidates
 // are kept"). A plain aggregate with no heap allocation, so a `PaintImageStyle` copy stays cheap
@@ -84,6 +121,15 @@ struct ResponseSources {
     }
 };
 
+// Whether the candidate's conditions hold: a non-empty `src`, and either no `media` query or a
+// resolved, matching one. A candidate that carries a query but was never resolved (`media` set,
+// `media_matches` false) does not match; `resolve_image_source_media` is the only thing that turns
+// a query into an answer, so a caller that forgets it paints the fallback rather than a wide source
+// at a narrow window.
+[[nodiscard]] constexpr bool image_source_matches(const ImageSourceCandidate& candidate) noexcept {
+    return !candidate.src.empty() && (candidate.media.empty() || candidate.media_matches);
+}
+
 // The candidate's effective density (source pixels per display pixel), or 0 when it cannot be
 // computed (empty `src`, or a `w` candidate with no usable width to compare against).
 [[nodiscard]] inline float image_source_density(const ImageSourceCandidate& candidate,
@@ -106,7 +152,7 @@ select_image_source(const ImageSourceCandidate* candidates, std::size_t count, f
     float best_any_density = 0.0f;
     for (std::size_t index = 0; index < count; ++index) {
         const ImageSourceCandidate& candidate = candidates[index];
-        if (!candidate.media_matches || candidate.src.empty()) {
+        if (!image_source_matches(candidate)) {
             continue;
         }
         const float density = image_source_density(candidate, display_px);
@@ -139,7 +185,7 @@ inline constexpr std::size_t kImageSourceStart = static_cast<std::size_t>(-1);
                                                          std::size_t failed) noexcept {
     const std::size_t begin = failed == kImageSourceStart ? 0 : failed + 1;
     for (std::size_t index = begin; index < count; ++index) {
-        if (candidates[index].media_matches && !candidates[index].src.empty()) {
+        if (image_source_matches(candidates[index])) {
             return index;
         }
     }

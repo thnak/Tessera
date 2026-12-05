@@ -3119,10 +3119,20 @@ header include/tessera/ui/paint/image_draw.hpp
 struct include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::ImageDraw
 alias include/tessera/ui/paint/image_draw.hpp tessera::ui::paint::rhi
 
+header include/tessera/ui/paint/image_media.hpp
+class include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCache
+struct include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCacheConfig
+struct include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCacheStats
+function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::image_media_fingerprint
+function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::resolve_image_source_media
+function include/tessera/ui/paint/image_media.hpp tessera::ui::paint::resolve_image_sources_media
+
 header include/tessera/ui/paint/image_source.hpp
 struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ImageSourceCandidate
 struct include/tessera/ui/paint/image_source.hpp tessera::ui::paint::ResponseSources
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_density
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_matches
+function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::image_source_selection_hash
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::next_image_source_after
 function include/tessera/ui/paint/image_source.hpp tessera::ui::paint::select_image_source
 constant include/tessera/ui/paint/image_source.hpp tessera::ui::paint::kImageSourceStart

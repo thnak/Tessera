@@ -14,13 +14,14 @@ namespace tessera::ui::paint::detail {
 
 void paint_image_content(const Node& node, const style::ComputedStyle& style,
                          const rhi::Rect& border_box, float opacity, float device_scale,
+                         const ImageSourceCandidate* resolved, std::size_t resolved_count,
                          PaintSink& sink, PaintStats& stats) {
     const auto& data = node.paint_data();
     if (!data.has_value() || data->kind != PaintKind::Image) {
         return;
     }
     const PaintImageStyle& payload = data->image;
-    const bool responsive = payload.sources.has_value() && !payload.sources->empty();
+    const bool responsive = resolved != nullptr && resolved_count > 0;
     // A single-source node needs a non-empty, bounded asset name; a responsive node validates each
     // candidate in the selector below (an empty `src` is skipped).
     if (!responsive &&
@@ -44,11 +45,12 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     draw.decode_original = payload.decode_original;
     draw.tint = *tint;
     if (responsive) {
-        const paint::ResponseSources& list = *payload.sources;
-        draw.sources = std::span<const ImageSourceCandidate>(list.data(), list.size());
         const ImageSourceCandidate* chosen =
-            select_image_source(list.data(), list.size(), rect->width, device_scale);
+            select_image_source(resolved, resolved_count, rect->width, device_scale);
         draw.asset = chosen != nullptr ? chosen->src : std::string_view{};
+        // The chain the sink walks on a failed load: only the candidates this snapshot matches, so
+        // a source behind a false `media` is never a fallback.
+        draw.sources = std::span<const ImageSourceCandidate>(resolved, resolved_count);
     } else {
         draw.asset = payload.asset;
     }

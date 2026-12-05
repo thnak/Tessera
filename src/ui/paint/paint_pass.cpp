@@ -393,7 +393,13 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                                       painted_frame.active, interpolated, painted_world));
         shadowed.flush();
     }
-    detail::paint_node_payloads(node, style, rect, effective_opacity, context, *own, stats);
+    // Responsive image sources (#1299): resolve the node's candidate list against the current media
+    // snapshot once, so the emitted draw and the cache key read the same answer.
+    detail::ResolvedImageSources images;
+    if (const auto resolved = detail::resolve_for_paint(node, pass); resolved.has_value()) {
+        images = *resolved;
+    }
+    detail::paint_node_payloads(node, style, rect, effective_opacity, context, images, *own, stats);
     if (rect.width > 0.0f && rect.height > 0.0f) {
         detail::paint_list_marker(node, style, rect, effective_opacity, context, *own, stats);
     }

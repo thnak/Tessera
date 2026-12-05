@@ -13,6 +13,7 @@ add_library(tessera_paint STATIC
     paint_layer_retention.cpp
     paint_pass.cpp
     paint_image.cpp
+    image_media.cpp
     paint_payloads.cpp
     paint_properties.cpp
     clip_path.cpp
@@ -216,6 +217,13 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/image_source_tests.cpp)
     target_link_libraries(image_source_tests PRIVATE tessera_paint)
     add_test(NAME image_source COMMAND image_source_tests)
+
+    # `<source media>` resolution and its parse cache (#1299 decision 4): select on a breakpoint,
+    # a colour-scheme switch, the parse-failure rule, and the cache's hit/miss accounting.
+    add_executable(image_media_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_media_tests.cpp)
+    target_link_libraries(image_media_tests PRIVATE tessera_paint)
+    add_test(NAME image_media COMMAND image_media_tests)
 
     # The paint pass feeds the selector the context device scale and hands the whole list to the
     # sink (#1299). Split from paint_image_tests, which is at its file-size budget.

@@ -6,6 +6,8 @@
 // selection arithmetic is pinned by `image_source_tests`; this pins that the paint pass feeds it
 // the right device scale and hands the full chain to the sink.
 
+#include "tessera/ui/paint/image_media.hpp"
+#include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
 
@@ -27,6 +29,23 @@ using tessera::ui::paint::paint_scene;
 using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::StyleProvider;
 using tessera::ui::style::ComputedStyle;
+
+// The exact initializer form `emit_image.cpp` writes for a `srcSet` candidate, compiled here.
+// Designated initialization (ADR-051 section 5) keeps the emitted text checked against the
+// struct's members: a positional initializer silently broke when #1299 inserted `media` before
+// `media_matches`, and no codegen test could see it because it only string-matches. Every member
+// is named, as the emitter must too (GCC's `-Wmissing-field-initializers`, on under `-Werror`).
+constexpr tessera::ui::paint::ImageSourceCandidate kEmittedDensity{
+    .src = "a.png", .x = 2.0f, .w = 0, .media = "", .media_matches = true};
+constexpr tessera::ui::paint::ImageSourceCandidate kEmittedWidth{
+    .src = "a.png", .x = 0.0f, .w = 800, .media = "", .media_matches = true};
+constexpr tessera::ui::paint::ImageSourceCandidate kEmittedPlain{
+    .src = "a.png", .x = 0.0f, .w = 0, .media = "", .media_matches = true};
+static_assert(kEmittedDensity.x == 2.0f && kEmittedDensity.w == 0);
+static_assert(kEmittedWidth.w == 800 && kEmittedWidth.x == 0.0f);
+// An authored `srcSet` entry has no `media`, so it must be live under any snapshot.
+static_assert(tessera::ui::paint::image_source_matches(kEmittedPlain),
+              "an emitted srcSet candidate must match: it carries no media query");
 
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -71,8 +90,8 @@ bool responsive_selection_by_device_scale() {
     PaintData data;
     data.kind = PaintKind::Image;
     tessera::ui::paint::ResponseSources sources;
-    sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@1x.png", 1.0f, 0, true};
-    sources.candidates[1] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, true};
+    sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@1x.png", 1.0f, 0, "", true};
+    sources.candidates[1] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, "", true};
     sources.count = 2;
     data.image.sources = sources;
     node.set_paint_data(std::move(data));
@@ -102,11 +121,128 @@ bool responsive_selection_by_device_scale() {
     return ok;
 }
 
+bool media_query_selects_by_breakpoint() {
+    // A candidate behind `(min-width: 800px)` and an unconditional fallback. With the paint
+    // context's media viewport wide the query matches and the wide asset is selected; with it
+    // narrow the query does not, and the fallback paints. This is #1299's "resize across a
+    // breakpoint re-selects" at the paint pass, not only in the selector.
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 100.0f, 100.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"wide.png", 1.0f, 0, "(min-width: 800px)", false};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"narrow.png", 1.0f, 0, "", true};
+    sources.count = 2;
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+
+    StubStyles styles;
+    styles.set(1, ComputedStyle{});
+
+    tessera::ui::paint::ImageMediaQueryCache cache;
+
+    RecordingSink wide;
+    tessera::ui::paint::PaintContext wide_context;
+    wide_context.device_scale = 1.0f;
+    wide_context.media.viewport_width = 1200.0;
+    wide_context.image_media = &cache;
+    paint_scene(node, styles, wide, wide_context);
+
+    RecordingSink narrow;
+    tessera::ui::paint::PaintContext narrow_context;
+    narrow_context.device_scale = 1.0f;
+    narrow_context.media.viewport_width = 600.0;
+    narrow_context.image_media = &cache;
+    paint_scene(node, styles, narrow, narrow_context);
+
+    bool ok = expect(wide.draws.size() == 1, "wide: one image draw") &&
+              expect(narrow.draws.size() == 1, "narrow: one image draw");
+    if (wide.draws.size() == 1 && narrow.draws.size() == 1) {
+        ok = expect(wide.draws.front().asset == "wide.png",
+                    "a wide window selects the media-gated source") &&
+             ok;
+        ok = expect(narrow.draws.front().asset == "narrow.png",
+                    "a narrow window falls back to the unconditional source") &&
+             ok;
+        ok = expect(wide.draws.front().sources.size() == 2 &&
+                        narrow.draws.front().sources.size() == 2,
+                    "both draws carry the whole list as the fallback chain") &&
+             ok;
+    }
+    return ok;
+}
+
+bool media_change_invalidates_the_record() {
+    // The paint cache keys a record by the media fingerprint and the selection. Painting the same
+    // tree twice under one context hits the record; changing only the media viewport must miss,
+    // because the record's draw holds the previously selected asset.
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 100.0f, 100.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] =
+        tessera::ui::paint::ImageSourceCandidate{"wide.png", 1.0f, 0, "(min-width: 800px)", false};
+    sources.candidates[1] =
+        tessera::ui::paint::ImageSourceCandidate{"narrow.png", 1.0f, 0, "", true};
+    sources.count = 2;
+    data.image.sources = sources;
+    node.set_paint_data(std::move(data));
+
+    StubStyles styles;
+    styles.set(1, ComputedStyle{});
+
+    // A cache record only replays for a clean node; a freshly built one is dirty.
+    node.clear_dirty(tessera::ui::Dirty::All);
+
+    tessera::ui::paint::PaintCache cache;
+    tessera::ui::paint::ImageMediaQueryCache media_cache;
+
+    tessera::ui::paint::PaintContext context;
+    context.device_scale = 1.0f;
+    context.paint_cache = &cache;
+    context.image_media = &media_cache;
+    context.media.viewport_width = 1200.0;
+
+    RecordingSink first;
+    paint_scene(node, styles, first, context);
+    RecordingSink second;
+    paint_scene(node, styles, second, context);
+
+    tessera::ui::paint::PaintContext changed = context;
+    changed.media.viewport_width = 600.0;
+    RecordingSink after;
+    paint_scene(node, styles, after, changed);
+
+    const auto stats = cache.stats();
+    bool ok = expect(first.draws.size() == 1 && second.draws.size() == 1 && after.draws.size() == 1,
+                     "each paint emits one image draw");
+    ok = expect(stats.hits >= 1, "the second paint under the same media hit the record") && ok;
+    if (after.draws.size() == 1) {
+        ok = expect(
+                 after.draws.front().asset == "narrow.png",
+                 "after the media change the fallback is selected, not the replayed wide source") &&
+             ok;
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
     if (!responsive_selection_by_device_scale()) {
         std::cerr << "paint_image_sources: FAILED\n";
+        return 1;
+    }
+    if (!media_query_selects_by_breakpoint()) {
+        std::cerr << "paint_image_sources: FAILED (media)\n";
+        return 1;
+    }
+    if (!media_change_invalidates_the_record()) {
+        std::cerr << "paint_image_sources: FAILED (cache)\n";
         return 1;
     }
     std::cout << "paint_image_sources: ok\n";

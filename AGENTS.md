@@ -643,6 +643,14 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `tools/codegen/{regenerate_images,project_assets}.cpp`, `src/app/window_image.cpp`,
       `tests/unit/{codegen_image_tests,project_images_tests}.cpp`,
       `tests/gpu/app_window_image_tests.cpp`.
+- [x] Responsive image sources (#1299 runtime + `srcSet`): `PaintImageStyle::sources` selects the
+      smallest density covering the box at the device scale and falls back through the chain on a
+      failed load; a `<source media>` query is parsed once per text and evaluated against the host's
+      `MediaContext`, and the paint cache keys on the selected candidate and a media fingerprint so a
+      breakpoint, theme or DPR change re-selects — `include/tessera/ui/paint/image_source.hpp`,
+      `include/tessera/ui/paint/image_media.hpp`, `src/ui/paint/{paint_image,image_media,image_source_resolve}.{cpp,hpp}`,
+      `tests/unit/{image_source_tests,image_media_tests,paint_image_sources_tests}.cpp`.
+      Remaining: `sizes`, `<picture>` lowering and build-time `type` filtering.
 - [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
 - [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
       `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),

@@ -10,6 +10,7 @@
 #include "tessera/ui/frame_interpolation.hpp"
 #include "tessera/ui/frame_lookup_buffer.hpp"
 #include "tessera/ui/layout/damage_pass.hpp"
+#include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/layer_promotion.hpp"
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -267,6 +268,21 @@ public:
     [[nodiscard]] paint::BackgroundLayerCache* background_layer_cache() const {
         return &background_layers_;
     }
+    // The media snapshot a responsive image's `<source media>` queries are evaluated against, and
+    // the parse cache for them (#1299). The host routes this through the same writer as `@media`,
+    // so a breakpoint, theme switch or DPR change re-selects a source with the cascade.
+    void set_media_context(style::MediaContext media) {
+        media_context_ = std::move(media);
+    }
+    [[nodiscard]] const style::MediaContext& media_context() const {
+        return media_context_;
+    }
+    [[nodiscard]] paint::ImageMediaQueryCacheStats image_media_stats() const {
+        return image_media_.stats();
+    }
+    [[nodiscard]] paint::ImageMediaQueryCache* image_media_cache() const {
+        return &image_media_;
+    }
 
     // Cumulative counters of the pipeline-owned cache. After a paint that re-recorded nothing,
     // `hits` equals the visible node count and the `recorded_draws` delta is zero. The returned
@@ -380,6 +396,10 @@ private:
     // steady frame to stop re-parsing, and painting is const. A paint-cache hit never reaches the
     // gradient path, so this only serves the misses -- which is exactly where the parse was paid.
     mutable paint::BackgroundLayerCache background_layers_;
+    // Media snapshot for responsive images and the parse cache for their `<source media>` queries
+    // (#1299); mutable for the same reason as the paint cache, and read on the paint path only.
+    style::MediaContext media_context_;
+    mutable paint::ImageMediaQueryCache image_media_;
     PaintSamples previous_samples_;
     PaintSamples current_samples_;
     // The blend of the two for this tick, built once and borrowed by every paint view of the tick

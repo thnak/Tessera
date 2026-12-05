@@ -315,9 +315,9 @@ bool responsive_fallback_readback() {
     // The paint pass selects the first matching candidate (`missing.png`); `checker.png` is the
     // fallback the sink must reach when the first fails to load.
     sources.candidates[0] =
-        tessera::ui::paint::ImageSourceCandidate{"images/missing.png", 1.0f, 0, true};
+        tessera::ui::paint::ImageSourceCandidate{"images/missing.png", 1.0f, 0, "", true};
     sources.candidates[1] =
-        tessera::ui::paint::ImageSourceCandidate{"images/checker.png", 1.0f, 0, true};
+        tessera::ui::paint::ImageSourceCandidate{"images/checker.png", 1.0f, 0, "", true};
     sources.count = 2;
     data.image.sources = sources;
     node.set_paint_data(std::move(data));
