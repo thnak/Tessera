@@ -10,7 +10,7 @@
   [ADR-058](ADR-058-react-vite-port-compatibility-tiers.md) (port tiers),
   [animation-v1.md](../docs/specs/animation-v1.md),
   [react-core-coverage.md](../docs/reference/react-core-coverage.md); issues #1315 (diagnostics),
-  #1314 (view transitions), #1313 (animation remainder), #604 (motion package).
+  #1314 (view transitions), #1313 (animation remainder), #1316 (`useReducedMotion`), #604 (motion package).
 - Terms: an **imperative timing API** is a call that lets app code choose when work runs or drive a
   value frame by frame (`requestAnimationFrame`, `Element.animate()`). A **declarative** animation is
   one the stylesheet or a typed value describes and the runtime samples on its fixed-step clock.
@@ -46,9 +46,11 @@ the web host, where one callback runs one `RuntimeLoop` step ([ADR-046](ADR-046-
 3. **Per-frame drawing** that CSS cannot express (a game view, a custom chart) is a custom native
    element ([ADR-028](ADR-028-custom-native-elements.md)): C++ the developer owns, driven by the same
    fixed-step loop, with the same idle and reduced-motion rules.
-4. **No `useReducedMotion` hook in V1.** Reduced motion stays `@media (prefers-reduced-motion)` plus the
-   runtime's clamp, so one rule serves CSS and `useAnimatedValue`. The motion package (#604) may add
-   a read-only hook over the same media value; it must not add a second source of truth.
+4. **`useReducedMotion()` is a V1 hook** (the owner added it on 2026-12-05, reversing the first draft of this
+   ADR). It is read-only, returns a `bool` and reads `MediaContext::prefers_reduced_motion`, the value
+   `@media (prefers-reduced-motion: reduce)` and the runtime's clamp already read, so there is one
+   source of truth. It is for a component that picks another layout or drops a decorative element; it
+   does not replace the clamp. Implementation: #1316.
 5. **The web host keeps `requestAnimationFrame` internal.** It is the browser's way to run the loop
    and is never exposed to app code.
 6. **Not decided here:** `animation-composition`, `transition-behavior`, `@starting-style`,
@@ -75,5 +77,4 @@ the web host, where one callback runs one `RuntimeLoop` step ([ADR-046](ADR-046-
 
 ## Follow-up
 
-#1315 diagnostics and `react-core-coverage.md` rows; #604 motion package (spring-like and reduced-motion
-helpers over the existing runtime).
+#1315 diagnostics and `react-core-coverage.md` rows; #1316 `useReducedMotion`; #604 motion package (spring-like helpers over the existing runtime).
