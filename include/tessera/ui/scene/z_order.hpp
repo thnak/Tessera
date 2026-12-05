@@ -16,8 +16,7 @@ namespace tessera::ui {
 // No child with a z-index (the common case) is a plain forward/backward walk, decided from each
 // child's `has_z_index()` flag so the z values themselves are never read. A sibling set that all
 // share one non-zero z-index takes the general path below, which orders it identically.
-template<typename Fn>
-bool for_each_by_z(const std::vector<std::unique_ptr<Node>>& children, bool descending, Fn&& fn) {
+template<typename Fn> bool for_each_by_z(const ChildList& children, bool descending, Fn&& fn) {
     bool uniform = true;
     for (const auto& child : children) {
         if (child->has_z_index()) {

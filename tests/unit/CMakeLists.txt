@@ -3205,6 +3205,24 @@ add_test(NAME paint_subtree_cull COMMAND paint_subtree_cull_tests)
 # refresh read instead of every child, checked against a brute-force walk through a random mutation
 # sequence, and the vertical index the paint pass binary-searches, checked against the same scene
 # walked in full. Pure CPU.
+# ChildList, the 16-byte owned-children list of a node: growth, insert, remove and destruction checked
+# against a plain vector. Pure CPU.
+# NodeParts, the block of 64-byte slots behind a node: every insertion order keeps every value, absent
+# slots read as defaults, slots sit on cache lines. Pure CPU.
+add_executable(node_parts_block_tests
+    node_parts_block_tests.cpp)
+
+target_link_libraries(node_parts_block_tests PRIVATE tessera_scene)
+
+add_test(NAME node_parts_block COMMAND node_parts_block_tests)
+
+add_executable(child_list_tests
+    child_list_tests.cpp)
+
+target_link_libraries(child_list_tests PRIVATE tessera_scene)
+
+add_test(NAME child_list COMMAND child_list_tests)
+
 add_executable(wide_children_tests
     wide_children_tests.cpp)
 

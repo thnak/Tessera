@@ -239,9 +239,10 @@ InterpScript run_two_tick_script(double alpha, bool interpolation = true) {
     // transform is the 40px offset, so it is hit there and not at the interpolated position.
     result.hit_current_tick = root.hit_test_deep(60.0f, 15.0f) == &box;
     result.hit_interpolated = root.hit_test_deep(35.0f, 15.0f) == &box;
-    result.scene_unmoved = same_rect(box.bounds(), Rect{10, 10, 20, 20}) &&
-                           std::equal(std::begin(authoritative.m), std::end(authoritative.m),
-                                      std::begin(box.transform().m));
+    const Mat3 placed = box.transform();
+    result.scene_unmoved =
+        same_rect(box.bounds(), Rect{10, 10, 20, 20}) &&
+        std::equal(std::begin(authoritative.m), std::end(authoritative.m), std::begin(placed.m));
     return result;
 }
 

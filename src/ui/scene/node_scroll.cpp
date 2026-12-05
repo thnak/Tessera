@@ -105,7 +105,7 @@ void NodeScrollApi::set_scrollable_x(bool scrollable) {
     // The paint clip and hit-testing clipping start or stop at this node, so it is visible even
     // when the re-clamped offset stays at 0.
     self.mark_dirty(Dirty::Paint | Dirty::Render);
-    set_scroll_offset(self.scroll_.scroll_x(), self.scroll_.scroll_y());
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
 }
 
 void NodeScrollApi::set_scrollable_y(bool scrollable) {
@@ -114,38 +114,44 @@ void NodeScrollApi::set_scrollable_y(bool scrollable) {
         return;
     }
     self.mark_dirty(Dirty::Paint | Dirty::Render);
-    set_scroll_offset(self.scroll_.scroll_x(), self.scroll_.scroll_y());
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
 }
 
 void NodeScrollApi::set_content_size(float width, float height) {
     Node& self = node();
     const float next_width = std::max(0.0f, std::isfinite(width) ? width : 0.0f);
     const float next_height = std::max(0.0f, std::isfinite(height) ? height : 0.0f);
-    if (self.scroll_.content_width() == next_width &&
-        self.scroll_.content_height() == next_height) {
+    if (self.peek<NodeScroll>().content_width() == next_width &&
+        self.peek<NodeScroll>().content_height() == next_height) {
         return;
     }
-    self.scroll_.set_content_size(width, height);
+    self.slot<NodeScroll>().set_content_size(width, height);
     // Clamping only; a content-size change is not itself a layout request.
-    set_scroll_offset(self.scroll_.scroll_x(), self.scroll_.scroll_y());
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
 }
 
 void NodeScrollApi::set_scrollport_insets(float left, float top, float right, float bottom) {
     Node& self = node();
-    if (!self.scroll_.set_scrollport_insets(left, top, right, bottom, self.bounds_.width,
-                                            self.bounds_.height)) {
+    if (!self.write_slot<NodeScroll>([&](NodeScroll& scroll) {
+            return scroll.set_scrollport_insets(left, top, right, bottom, self.bounds_.width,
+                                                self.bounds_.height);
+        })) {
         return;
     }
     // The paint clip and the hit-test viewport shrink or grow with the insets; the clamp range
     // changes with the viewport, so re-clamp the stored offset (Paint|Render either way).
     self.mark_dirty(Dirty::Paint | Dirty::Render);
-    set_scroll_offset(self.scroll_.scroll_x(), self.scroll_.scroll_y());
+    set_scroll_offset(self.peek<NodeScroll>().scroll_x(), self.peek<NodeScroll>().scroll_y());
 }
 
 bool NodeScrollApi::set_scroll_offset(float x, float y) {
     Node& self = node();
-    if (!self.scroll_.set_scroll_offset(x, y, self.bounds_.width, self.bounds_.height,
-                                        scrollable_x(), scrollable_y())) {
+    // On a node with no stored scroll slot the probe has no content size, so every request clamps
+    // to 0 and nothing is stored.
+    if (!self.write_slot<NodeScroll>([&](NodeScroll& scroll) {
+            return scroll.set_scroll_offset(x, y, self.bounds_.width, self.bounds_.height,
+                                            scrollable_x(), scrollable_y());
+        })) {
         return false;
     }
     // Scrolling moves content, never layout: repaint and re-render only.
@@ -170,20 +176,22 @@ void NodeScrollApi::set_overscroll_effect(OverscrollEffect effect) {
 
 void NodeScrollApi::set_scroll_animation_target(float x, float y) {
     Node& self = node();
-    self.scroll_.set_animation_target(x, y);
+    self.slot<NodeScroll>().set_animation_target(x, y);
     self.hints_.set_scroll_animation_active(true);
 }
 
 rhi::Mat3 NodeScrollApi::content_transform() const {
     const Node& self = node();
     return self.world_transform() *
-           rhi::Mat3::translation(-self.scroll_.scroll_x(), -self.scroll_.scroll_y());
+           rhi::Mat3::translation(-self.scroll_x_offset(), -self.scroll_y_offset());
 }
 
 void NodeScrollApi::clear_scroll_animation() {
     Node& self = node();
     self.hints_.set_scroll_animation_active(false);
-    self.scroll_.clear_animation();
+    if (NodeScroll* scroll = self.parts_->find<NodeScroll>()) {
+        scroll->clear_animation();
+    }
 }
 
 } // namespace tessera::ui

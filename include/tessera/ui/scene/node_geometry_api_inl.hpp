@@ -17,29 +17,32 @@ inline const Node& NodeGeometryApi::node() const noexcept {
 inline const rhi::Rect& NodeGeometryApi::bounds() const {
     return node().bounds_;
 }
-inline const rhi::Mat3& NodeGeometryApi::transform() const {
-    return node().placement_.transform();
+inline rhi::Mat3 NodeGeometryApi::transform() const {
+    const Node& self = node();
+    return self.hints_.has_transform() ? self.peek<NodePlacement>().transform()
+                                       : rhi::Mat3::identity();
 }
 inline bool NodeGeometryApi::has_transform() const {
     return node().hints_.has_transform();
 }
 inline int NodeGeometryApi::z_index() const {
-    return node().placement_.z_index();
+    const Node& self = node();
+    return self.hints_.has_z_index() ? self.peek<NodePlacement>().z_index() : 0;
 }
 inline bool NodeGeometryApi::has_z_index() const {
     return node().hints_.has_z_index();
 }
-inline const PaintOutsets& NodeGeometryApi::paint_outsets() const {
-    return node().extent_.outsets();
+inline PaintOutsets NodeGeometryApi::paint_outsets() const {
+    return node().peek<NodeDecor>().paint.outsets();
 }
 inline float NodeGeometryApi::glass_blur_sigma() const {
-    return node().extent_.glass_blur_sigma();
+    return node().peek<NodeDecor>().paint.glass_blur_sigma();
 }
 inline bool NodeGeometryApi::glass_subtree() const {
     return node().hints_.glass_subtree();
 }
 inline float NodeGeometryApi::filter_reach() const {
-    return node().extent_.filter_reach();
+    return node().peek<NodeDecor>().paint.filter_reach();
 }
 inline bool NodeGeometryApi::filter_subtree() const {
     return node().hints_.filter_subtree();

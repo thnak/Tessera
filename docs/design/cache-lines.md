@@ -132,8 +132,8 @@ pointer chase as much as by lines. The layout is kept because it removes the mis
 is pinned, not because this benchmark's wall time proves it; a larger or colder tree is where it
 should pay, and is not measured here.
 
-**What is on the first line.** `sizeof(Node)` is 312 (320 until the element kind became a 2-byte `ElementKind` id) with no padding. Offsets 0..63:
-the vptr, `parent_`, `children_`, `bounds_`, the flag word, both dirty summaries, `scroll_bits_`,
+**What is on the first line.** `sizeof(Node)` is 304 (312 before the child list shrank, see section 10) with no padding. Offsets 0..63 as they were in
+section 6 when it was written: the vptr, `parent_`, `children_`, `bounds_`, the flag word, both dirty summaries, `scroll_bits_`,
 `user_select_`, `cursor_` and `focus_group_`: 8 + 8 + 24 + 16 + 2 + 1 + 1 + 1 + 1 + 1 + 1 = 64. The
 36-byte transform and the z-index do not fit, so two flag bits (`kHasTransform`, `kHasZIndex`) stand
 for them: the hit-test descent and the sibling walk read the bit and touch the value only when it is
@@ -151,7 +151,7 @@ which costs speed and never correctness. The default aligned `operator new` does
 
 **How it is pinned.** `NodeLayoutCheck` in `node.cpp` asserts, on the 64-bit lanes, that each hot
 field ends inside the first 64 bytes and that the first on-demand field starts exactly at 64. The
-exact `sizeof(Node)` assert in `node.hpp` is unchanged in kind (now 312). A new member on line 0 by mistake, or
+exact `sizeof(Node)` assert in `node.hpp` is unchanged in kind (now 304). A new member on line 0 by mistake, or
 a reorder that pushes a hot field across the boundary, is a build failure. `scene_hit_test_prune`
 pins the flag semantics (`has_z_index`, `has_transform` follow every write, including back to the
 default).
@@ -229,3 +229,54 @@ runs against three on `main`; one `main` run was a 45% outlier and is left out):
 1.66 G to 1.49 G (-10%), cycles 2.79 G to 2.59 G (-7%), LLC loads 15.0 M to 12.4 M (-17%), LLC
 misses 5.6 M to 4.9 M (-12%). Run-to-run spread is about the size of the cycle gain, so read the
 instruction and load counts first.
+
+## 10. Toward a 64-byte node (2026-12-05)
+
+The owner's target: every object a frame touches is one cache line, and a node costs as few lines as
+it can. `Node` is the largest (304 bytes after step 1 below, 5 lines); the work goes in steps, each
+measured, because the walks (dirty, hit test, paint cull) only ever read the first line.
+
+**Step 1 (landed): the child list is 16 bytes.** `std::vector<std::unique_ptr<Node>>` is three words
+(24 bytes; 32 in MSVC Debug). `ChildList` (`child_list.hpp`) is a pointer and two 32-bit words, the same
+read-only range interface, mutated only by `Node`. The 8 bytes it gave up hold the serial, the tab index
+and the pseudo state, so the first line is still full and `extent_` still starts at offset 64. The size
+no longer depends on the standard library, so the `NodeLayoutCheck` offsets hold in every
+configuration (the width-dependent branch from issue #896 is gone).
+
+**Step 2 (landed): the parts block.** `sizeof(Node)` is **64**, one cache line, with `parts_` last. Everything
+else sits behind it in `NodeParts` (`node_parts.hpp`): one allocation of 64-byte slots, each one cache
+line, aligned to it.
+
+| Slot | Content | Bytes | Present |
+|---|---|---|---|
+| `Node` core | vptr 8, parent 8, child list 16, bounds 16, flags 8, `parts_` 8 | 64 | always |
+| 0 `NodeIdentity` | id 8, element id 16, class 16, subtree paint box 16, serial 4, kind 2, pseudo state 1, slot mask 1 | 64 | always |
+| 1 `NodeDecor` | automation id, item key, role, tab index, paint outsets, glass sigma, filter reach | 64 | after a non-default write |
+| 2 `NodePlacement` | transform 36, z-index 4 | 40 | after a non-default write |
+| 3 `NodeScroll` | ten floats | 40 | scroll containers |
+| 4 `NodeMetadata` | five table pointers (aria, inline style, bindings, component, paint data) | 40 | when attached |
+
+A plain node is the core plus the identity slot: **128 bytes in two allocations, not 304 in one** (a node
+with a transform or a role adds one 64-byte line). The slot mask lives in the identity slot, stored in
+slot order with no gaps; reading an absent slot answers from a shared default, and writing a default value
+to a node without the slot (an identity transform, a zero outset, `set_scroll_offset(0, 0)`) stores
+nothing: the setter runs on a scratch copy first (`Node::write_slot`). Storing a slot reallocates the
+block and moves the others, so no reference into the block survives a write to the same node; the
+accessors that used to return `const&` into a member (`transform()`, `paint_outsets()`) return by value.
+
+What the passes read: the dirty pass and the hit-test descent stay on the core line. The scroll offset is
+read from slot 3 only for a scroll container (a non-scrollable axis is pinned at 0 by the setter), and the
+transform from slot 2 only when `hints_` says one exists. The paint cull and the dirty-mark invalidation
+now read and write the cached subtree box in the identity slot, one line away from the core instead of
+adjacent to it, and selector matching reads the pseudo state there too.
+
+Measured (Linux, guibench `app`, 3,000 rows, hover, three runs each, against `main`): instructions +3.3%,
+cycles +1.9%, LLC loads -2.7%, LLC misses -4% (inside the noise). The small instruction cost is the extra
+indirection per read of a moved field, accepted up front. `memory_sizes_probe`: `sizeof_node` 64,
+`plain_node_allocations` 2, `plain_node_bytes` 128; the first `set_aria` is 648 bytes (the 520-byte table
+and the rebuilt block). `resident_bytes_per_node` in a Debug build went from 401 to 273.
+
+**Next:** exact-fit aria, inline-style and binding tables (520, 520 and 200 bytes today), then
+`PaintData` (and the other objects above one line), then a ratchet gate on per-type sizes. A node-slot slab
+(adjacent identity slots for siblings) is the follow-up that would recover the locality the inline layout
+had.

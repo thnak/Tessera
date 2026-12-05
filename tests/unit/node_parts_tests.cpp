@@ -78,12 +78,14 @@ void placement_tracks_identity() {
 }
 
 void paint_extent_sanitizes_and_caches() {
-    NodePaintExtent extent;
-    check(!extent.cache_valid(), "cache starts invalid");
-    extent.store_box(rhi::Rect{1.0f, 2.0f, 3.0f, 4.0f});
-    check(extent.cache_valid() && extent.cached_box().width == 3.0f, "cache stores the box");
-    extent.invalidate_cache();
-    check(!extent.cache_valid(), "invalidate clears the cache");
+    NodeSubtreeBox box;
+    check(!box.cache_valid(), "cache starts invalid");
+    box.store_box(rhi::Rect{1.0f, 2.0f, 3.0f, 4.0f});
+    check(box.cache_valid() && box.cached_box().width == 3.0f, "cache stores the box");
+    box.invalidate_cache();
+    check(!box.cache_valid(), "invalidate clears the cache");
+
+    NodePaintOutsets extent;
 
     const float nan = std::numeric_limits<float>::quiet_NaN();
     check(extent.set_glass_blur_sigma(5.0f), "sigma change");

@@ -36,23 +36,23 @@ void check(bool condition, std::string_view message) {
     }
 }
 
-// `NodeMetadata` reports what each rule invalidates. The interesting rows are the ones that must
-// NOT dirty: a kind, a role, an automation id and a verbatim inline-style rewrite paint nothing and
+// The stored types report what each rule invalidates: `NodeNames` for the id and class,
+// `NodeMetadata` for the part, component and tag. The interesting rows are the ones that must NOT
+// dirty: a kind, a role, an automation id and a verbatim inline-style rewrite paint nothing and
 // re-resolve nothing, and a steady scene must stay clean through them.
 void test_metadata_dirty_domains() {
+    ui::NodeNames names;
     ui::NodeMetadata metadata;
     using ui::Dirty;
 
-    check(metadata.set_element_kind("View") == Dirty::Clean,
-          "an element kind is not a selector input, so it marks nothing");
-    check(metadata.set_element_id("hero") == Dirty::Style, "an id re-resolves the cascade");
-    check(metadata.set_element_id("hero") == Dirty::Clean, "re-setting the same id is a no-op");
-    check(metadata.clear_element_id() == Dirty::Style, "clearing an id re-resolves the cascade");
-    check(metadata.clear_element_id() == Dirty::Clean, "clearing an absent id is a no-op");
+    check(names.set_element_id("hero") == Dirty::Style, "an id re-resolves the cascade");
+    check(names.set_element_id("hero") == Dirty::Clean, "re-setting the same id is a no-op");
+    check(names.clear_element_id() == Dirty::Style, "clearing an id re-resolves the cascade");
+    check(names.clear_element_id() == Dirty::Clean, "clearing an absent id is a no-op");
 
-    check(metadata.set_class_name("card") == Dirty::Style, "a class re-resolves the cascade");
-    check(metadata.set_class_name("card") == Dirty::Clean, "re-setting the same class is a no-op");
-    check(metadata.clear_class_name() == Dirty::Style, "clearing a class re-resolves the cascade");
+    check(names.set_class_name("card") == Dirty::Style, "a class re-resolves the cascade");
+    check(names.set_class_name("card") == Dirty::Clean, "re-setting the same class is a no-op");
+    check(names.clear_class_name() == Dirty::Style, "clearing a class re-resolves the cascade");
 
     check(metadata.set_part("label") == Dirty::Style, "a part name re-resolves ::part()");
     check(metadata.set_part("label") == Dirty::Clean, "re-setting the same part is a no-op");
@@ -69,10 +69,21 @@ void test_metadata_dirty_domains() {
     check(metadata.set_element_tag("button") == Dirty::Style, "an element tag is a selector input");
     check(metadata.set_element_tag("button") == Dirty::Clean, "re-setting the tag is a no-op");
 
-    check(metadata.set_automation_id(7) == Dirty::Clean, "an automation id paints nothing");
-    check(metadata.set_automation_id(7) == Dirty::Clean, "re-setting the automation id is a no-op");
-    check(metadata.set_role("button") == Dirty::Clean, "a role paints nothing on its own");
-    check(metadata.clear_role() == Dirty::Clean, "clearing a role paints nothing on its own");
+    // Kind, automation id and role live on the node's identity and decor slots; the node-level
+    // setters must keep them off every dirty domain.
+    ui::Node node(1);
+    node.clear_dirty(Dirty::All);
+    node.set_element_kind("View");
+    node.set_automation_id(7);
+    node.set_automation_id(7);
+    node.set_role("button");
+    node.clear_role();
+    check(node.dirty() == Dirty::Clean, "a kind, an automation id and a role mark nothing");
+    node.set_automation_id(9);
+    node.set_role("link");
+    check(node.automation_id() == 9 && node.role() == "link", "the decor values read back");
+    node.clear_role();
+    check(node.role().empty(), "a cleared role reads back empty");
 }
 
 // The inline-style write has to separate "accepted" from "changed": the cap and an empty name

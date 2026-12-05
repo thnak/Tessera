@@ -78,7 +78,7 @@ std::vector<std::string> make_items(std::size_t count) {
 }
 
 // The realized window is the container's child list, in window order.
-const std::vector<std::unique_ptr<ui::Node>>& window_of(const ui::Node& container) {
+const ui::ChildList& window_of(const ui::Node& container) {
     return container.children();
 }
 

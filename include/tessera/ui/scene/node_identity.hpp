@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/ui/dirty.hpp"
+#include "tessera/ui/scene/element_kind.hpp"
+#include "tessera/ui/scene/node_metadata.hpp"
+#include "tessera/ui/scene/node_paint_extent.hpp"
+#include "tessera/ui/scene/node_types.hpp"
+#include "tessera/ui/style/pseudo_state.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <string_view>
+
+// The two always-or-often-needed slots of a node's parts block (node_parts.hpp), each exactly one
+// 64-byte cache line.
+//
+//   `NodeIdentity` (slot 0, every node): the id, the borrowed element id and class, the cached
+//   subtree paint box, the serial, the element kind, the selector pseudo state and the mask of
+//   which later slots exist. These are what the style, paint-cull and lookup passes read at a
+//   node, so one line holds all of them.
+//   `NodeDecor` (only after a first write): the role, automation id, item key, tab index and the
+//   paint outsets. Most nodes set none of them, so a node that never does pays no line for them.
+//
+// The types own storage and the rules of their values. `Node` owns the frame policy - which dirty
+// domain a change raises - exactly as it did when these members were inline.
+namespace tessera::ui {
+
+// Element metadata is borrowed (docs/design/scene-graph.md section 5), so a cap only shortens the
+// view; it never copies or allocates.
+[[nodiscard]] inline std::string_view bounded_text(std::string_view text, std::size_t max_bytes) {
+    return text.substr(0, std::min(text.size(), max_bytes));
+}
+
+class NodeNames {
+public:
+    [[nodiscard]] std::string_view element_id() const {
+        return element_id_;
+    }
+    // `id` and `className` are selector inputs: setting or clearing them re-resolves the node.
+    Dirty set_element_id(std::string_view id) {
+        const std::string_view next = bounded_text(id, kMaxMetadataBytes);
+        if (next == element_id_) {
+            return Dirty::Clean;
+        }
+        element_id_ = next;
+        return Dirty::Style;
+    }
+    Dirty clear_element_id() {
+        if (element_id_.empty()) {
+            return Dirty::Clean;
+        }
+        element_id_ = {};
+        return Dirty::Style;
+    }
+
+    [[nodiscard]] std::string_view class_name() const {
+        return class_name_;
+    }
+    Dirty set_class_name(std::string_view class_name) {
+        const std::string_view next = bounded_text(class_name, kMaxMetadataBytes);
+        if (next == class_name_) {
+            return Dirty::Clean;
+        }
+        class_name_ = next;
+        return Dirty::Style;
+    }
+    Dirty clear_class_name() {
+        if (class_name_.empty()) {
+            return Dirty::Clean;
+        }
+        class_name_ = {};
+        return Dirty::Style;
+    }
+
+private:
+    std::string_view element_id_;
+    std::string_view class_name_;
+};
+
+struct NodeIdentity {
+    NodeId id = 0;
+    NodeNames names;
+    NodeSubtreeBox box;
+    std::uint32_t serial = 0;
+    ElementKind kind;
+    style::PseudoState pseudo_state = style::PseudoState::None;
+    // Bit i set: slot i after this one exists (`NodeParts::Slot`).
+    std::uint8_t slots = 0;
+};
+
+// A slot never exceeds one line. On a 64-bit target it fills it exactly; a 32-bit target (wasm) has
+// smaller pointers and views, so the slot is smaller, which is harmless because the block places
+// every slot at a multiple of 64 bytes regardless of its size.
+static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
+#if INTPTR_MAX == INT64_MAX
+static_assert(sizeof(NodeIdentity) == 64, "the identity slot is exactly one cache line");
+#endif
+
+struct NodeDecor {
+    std::uint64_t automation_id = 0;
+    std::uint64_t item_key = 0;
+    std::string_view role;
+    NodePaintOutsets paint;
+    std::int16_t tab_index = 0; // sequential focus order key (HTML's range is +-32767)
+};
+
+static_assert(sizeof(NodeDecor) <= 64, "the decor slot fits one cache line");
+#if INTPTR_MAX == INT64_MAX
+static_assert(sizeof(NodeDecor) == 64, "the decor slot is exactly one cache line");
+#endif
+
+} // namespace tessera::ui

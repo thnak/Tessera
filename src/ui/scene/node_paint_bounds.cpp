@@ -114,18 +114,20 @@ void NodeGeometryApi::invalidate_subtree_paint_bounds() const {
     // The walk is const (issue #733 item 4): the cache slot is `mutable`, so a const node can clear
     // its own and every ancestor's cached box without casting the parent chain.
     for (const Node* cursor = &self; cursor != nullptr; cursor = cursor->parent_) {
-        cursor->extent_.invalidate_cache();
+        cursor->ident().box.invalidate_cache();
     }
 }
 
 rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
     const Node& self = node();
-    if (self.extent_.cache_valid()) {
-        return self.extent_.cached_box(); // cached, including the infinite "unbounded" answer
+    const NodeSubtreeBox& cached = self.ident().box;
+    if (cached.cache_valid()) {
+        return cached.cached_box(); // cached, including the infinite "unbounded" answer
     }
 
-    const PaintOutsets& outsets = self.extent_.outsets();
-    const float sigma = self.extent_.glass_blur_sigma();
+    const NodePaintOutsets& paint = self.peek<NodeDecor>().paint;
+    const PaintOutsets& outsets = paint.outsets();
+    const float sigma = paint.glass_blur_sigma();
     const float left = paint_reach(outsets.left, sigma);
     const float top = paint_reach(outsets.top, sigma);
     const float right = paint_reach(outsets.right, sigma);
@@ -143,7 +145,7 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
     // A filtered node's layer holds its whole subtree, so the filter's halo surrounds the union of
     // the children too (an overflowing child blurs just like the box does). The node's own box
     // already carries the halo through its outsets, so only the children's union grows here.
-    const float halo = self.extent_.filter_reach();
+    const float halo = paint.filter_reach();
     // A zero-size node that paints nothing (a `display: contents` component host, the common case)
     // has no pixels of its own, so its box must not enter the union: it sits at its parent's
     // origin, and a row far down a scroll list would otherwise carry a box that stretches back to
@@ -196,9 +198,9 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
         // parent's scroll offset shifts the whole content. This is the same composition
         // world_transform() performs, one level down.
         const rhi::Mat3 to_parent =
-            rhi::Mat3::translation(child->bounds().x - self.scroll_.scroll_x(),
-                                   child->bounds().y - self.scroll_.scroll_y()) *
-            child->placement_.transform();
+            rhi::Mat3::translation(child->bounds().x - self.scroll_x_offset(),
+                                   child->bounds().y - self.scroll_y_offset()) *
+            child->transform();
         rhi::Rect mapped = mapped_aabb(to_parent, child_box);
         if (halo > 0.0f) {
             mapped = rhi::Rect{mapped.x - halo, mapped.y - halo, mapped.width + 2.0f * halo,
@@ -222,7 +224,7 @@ rhi::Rect NodeGeometryApi::subtree_paint_bounds() const {
         }
     }
 
-    self.extent_.store_box(box);
+    self.ident().box.store_box(box);
     return box;
 }
 
