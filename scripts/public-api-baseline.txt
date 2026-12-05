@@ -4335,9 +4335,11 @@ class include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextConstraints
 struct include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextMetrics
 struct include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextStyle
+enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::OverflowWrap
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextOverflow
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextTransform
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WhiteSpace
+enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WordBreak
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::apply_text_transform
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::text_style_from
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::white_space_breaks_after_spaces

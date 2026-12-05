@@ -91,6 +91,7 @@ add_library(tessera_style STATIC
     outline_values.cpp
     property_outline.cpp
     ui_misc_values.cpp
+    text_flow_values.cpp
     scroll_style_sync.cpp
     supports.cpp
     selector.cpp

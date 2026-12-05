@@ -19,6 +19,7 @@
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
 #include "ui_misc_values.hpp"
+#include "text_flow_values.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -111,15 +112,13 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "font-style") {
         return keyword_in(normalized, {"normal", "italic", "oblique"});
     }
-    if (property == "white-space") {
-        return keyword_in(normalized,
-                          {"normal", "nowrap", "pre", "pre-wrap", "pre-line", "break-spaces"});
+    // The text keyword grammars (white-space, text-transform, text-overflow and the line-breaking
+    // family) live in text_flow_values.cpp, shared with the declaration validator.
+    if (is_text_flow_property(property)) {
+        return text_flow_value_valid(property, normalized);
     }
     if (property == "text-align") {
         return keyword_in(normalized, {"start", "end", "left", "right", "center", "justify"});
-    }
-    if (property == "text-transform") {
-        return keyword_in(normalized, {"none", "capitalize", "uppercase", "lowercase"});
     }
     if (property == "text-decoration") {
         return !expand_text_decoration_shorthand(
@@ -154,11 +153,6 @@ bool value_supported(std::string_view property, std::string_view value) {
     }
     if (property == "vertical-align") {
         return is_supported_vertical_align(normalized);
-    }
-    if (property == "text-overflow") {
-        // One value only: the two-value `<overflow> <side>` form is not implemented (the registry
-        // rejects it too, docs/design/text.md section 6.3).
-        return keyword_in(normalized, {"clip", "ellipsis"});
     }
     if (property == "visibility") {
         return keyword_in(normalized, {"visible", "hidden", "collapse"});

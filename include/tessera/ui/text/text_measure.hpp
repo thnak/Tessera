@@ -84,6 +84,22 @@ enum class TextTransform : std::uint8_t {
     Capitalize,
 };
 
+// CSS `overflow-wrap` (`anywhere` and `break-word` are one mode in V1, which sizes no min-content):
+// Break splits a word wider than its line at the last code point that fits, Normal lets the word
+// overflow on a line of its own. Break is the default and the value 0, because Tessera has always
+// split an over-long word (docs/design/text-line-flow.md).
+enum class OverflowWrap : std::uint8_t {
+    Break,
+    Normal,
+};
+
+// CSS `word-break`: BreakAll makes every code point boundary a line break opportunity. `keep-all`
+// and `break-word` are not distinct modes (the latter is `overflow-wrap: anywhere`).
+enum class WordBreak : std::uint8_t {
+    Normal,
+    BreakAll,
+};
+
 struct TextStyle {
     float font_size = 16.0f;
     float line_height = 0.0f;
@@ -111,6 +127,24 @@ struct TextStyle {
     // read from a computed style: the list-item marker is the only source. It changes line breaks,
     // so it is part of every cache key and the layout signature.
     float first_line_indent = 0.0f;
+    // CSS `text-indent` in px (first line only; a negative value hangs it). Added to the
+    // list-marker box above, never read from `first_line_indent`, so the two sources cannot
+    // overwrite each other. Percentages are not supported and compute to 0.
+    float text_indent = 0.0f;
+    OverflowWrap overflow_wrap = OverflowWrap::Break;
+    WordBreak word_break = WordBreak::Normal;
+    // CSS `text-wrap: balance`: re-wraps a 2 to 6 line paragraph at the narrowest width that keeps
+    // its line count. `pretty` and `stable` behave as `wrap`; `nowrap` is folded into white_space.
+    bool text_wrap_balance = false;
+    // CSS `line-clamp`: keep the first N lines (0 = none); the last kept line is marked clamped.
+    std::uint16_t max_lines = 0;
+    // The five fields above that change line breaks, as one word for the cache keys.
+    [[nodiscard]] constexpr std::uint64_t flow_key() const {
+        return static_cast<std::uint64_t>(overflow_wrap) |
+               (static_cast<std::uint64_t>(word_break) << 1U) |
+               (static_cast<std::uint64_t>(text_wrap_balance) << 2U) |
+               (static_cast<std::uint64_t>(max_lines) << 3U);
+    }
     WhiteSpace white_space = WhiteSpace::Normal;
     TextTransform text_transform = TextTransform::None;
     // Paint-only: the measure cache key deliberately omits it, because it changes no glyph advance.

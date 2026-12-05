@@ -121,6 +121,47 @@ float parse_length(std::string_view value, float relative_to) {
     return parse_number(token, number) ? number : 0.0f;
 }
 
+// The line-breaking properties (docs/design/text-line-flow.md). Unknown keywords stay tolerant
+// like `white-space`; the declaration validator already rejected them.
+void parse_text_flow(const style::ComputedStyle& computed, float font_size, TextStyle& result) {
+    if (const auto wrap = computed.find(style::PropertyId::OverflowWrap)) {
+        result.overflow_wrap =
+            lower(trim(*wrap)) == "normal" ? OverflowWrap::Normal : OverflowWrap::Break;
+    }
+    if (const auto word_break = computed.find(style::PropertyId::WordBreak)) {
+        const std::string token = lower(trim(*word_break));
+        result.word_break = token == "break-all" ? WordBreak::BreakAll : WordBreak::Normal;
+        if (token == "break-word") {
+            result.overflow_wrap = OverflowWrap::Break;
+        }
+    }
+    if (const auto wrap = computed.find(style::PropertyId::TextWrap)) {
+        const std::string token = lower(trim(*wrap));
+        result.text_wrap_balance = token == "balance";
+        // `text-wrap: nowrap` is `white-space`'s wrap half: it keeps the collapsing of the mode it
+        // meets and drops the wrapping, so `pre-wrap` becomes `pre` and `normal` `nowrap`.
+        if (token == "nowrap") {
+            if (result.white_space == WhiteSpace::Normal) {
+                result.white_space = WhiteSpace::NoWrap;
+            } else if (white_space_wraps(result.white_space)) {
+                result.white_space = WhiteSpace::Pre;
+            }
+        }
+    }
+    if (const auto indent = computed.find(style::PropertyId::TextIndent)) {
+        const std::string token = lower(trim(*indent));
+        // A percentage is of the containing block's width, which a text style does not know.
+        result.text_indent =
+            token.find('%') == std::string::npos ? parse_length(token, font_size) : 0.0f;
+    }
+    if (const auto clamp = computed.find(style::PropertyId::LineClamp)) {
+        float lines = 0.0f;
+        if (parse_number(*clamp, lines) && lines >= 1.0f) {
+            result.max_lines = static_cast<std::uint16_t>(std::min(lines, 65535.0f));
+        }
+    }
+}
+
 } // namespace
 
 std::size_t word_separator_count(std::string_view run) noexcept {
@@ -195,6 +236,7 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
     if (const auto white_space = computed.find(style::PropertyId::WhiteSpace)) {
         result.white_space = parse_white_space(*white_space);
     }
+    parse_text_flow(computed, result.font_size, result);
     if (const auto transform = computed.find(style::PropertyId::TextTransform)) {
         result.text_transform = parse_text_transform(*transform);
     }
