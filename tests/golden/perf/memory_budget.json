@@ -31,10 +31,10 @@
   },
   "entries": {
     "sizeof_node": {
-      "budget": 304,
+      "budget": 64,
       "status": "enforce",
       "unit": "bytes",
-      "measures": "sizeof(ui::Node) (304 since the child list became a 16-byte ChildList instead of a 24-byte std::vector, and the freed byte holds the serial, tab index and pseudo state on the first line; 312 since the element kind became a 2-byte ElementKind id instead of a 16-byte string_view; 320 before): one plain View node, the number a 10k-node screen multiplies. kNodeSizeBudget is now 320 and the object has no padding left, so this row pins the exact size: a padded Node fails both the static_assert in node.hpp and this budget. Identical on both lanes (320), which is what makes a 0% band honest. Was 312 before the member reorder of security review finding C4 removed 8 bytes of internal padding, then 304; 304 -> 320 is issue #735 slice C, which caches each subtree's paint box in one rhi::Rect. That 16 bytes is a real growth, not reclaimed padding: MSVC's layout dump shows all 304 bytes of the old object occupied, so there was nothing to pack it into. It buys a 4.1x paint-dirty frame (0.375 -> 0.083 ms at 6,001 nodes), which is the trade the budget exists to make visible"
+      "measures": "sizeof(ui::Node): 64, exactly one cache line, since everything not read at every node moved behind `parts_`, the block of 64-byte slots (docs/design/cache-lines.md section 10); 304 before that, since the child list became a 16-byte ChildList instead of a 24-byte std::vector, and the freed byte holds the serial, tab index and pseudo state on the first line; 312 since the element kind became a 2-byte ElementKind id instead of a 16-byte string_view; 320 before): one plain View node, the number a 10k-node screen multiplies. kNodeSizeBudget is now 320 and the object has no padding left, so this row pins the exact size: a padded Node fails both the static_assert in node.hpp and this budget. Identical on both lanes (320), which is what makes a 0% band honest. Was 312 before the member reorder of security review finding C4 removed 8 bytes of internal padding, then 304; 304 -> 320 is issue #735 slice C, which caches each subtree's paint box in one rhi::Rect. That 16 bytes is a real growth, not reclaimed padding: MSVC's layout dump shows all 304 bytes of the old object occupied, so there was nothing to pack it into. It buys a 4.1x paint-dirty frame (0.375 -> 0.083 ms at 6,001 nodes), which is the trade the budget exists to make visible"
     },
     "sizeof_input_event": {
       "budget": 320,
@@ -109,16 +109,16 @@
       "measures": "bytes the first property insert into a ComputedStyle allocates (two allocations since the copy-on-write storage of issue #711: the shared block with its control block, digest, vector header and the shared defaults pointer, and the vector buffer holding the one pair). A copy of a style allocates nothing, which is what the layout input, the diff baseline and every reader pay now, so the per-node cost that matters fell by about 30x while this one-property floor rose from 64. It rose from 96 to 128 with issue #735 slices E and F: the shared block now also holds the pointer to the registry's immutable StyleDefaults table, which is what lets a style store a handful of entries instead of ~100, so the floor grew by one pointer while the per-node style fell by roughly 20x. It rose from 128 to 144 when the custom properties (`--x`) moved out of the delta into one block shared with every descendant: the shared block now also holds that block's pointer, a second shared_ptr, so the one-property floor grew by 16 bytes while a style under a theme of a hundred tokens stopped copying them (about 8 KB and a hundred string allocations per distinct style). This is the portable row; sizeof(ComputedStyle) itself is not pinned because it is a std::map handle whose size the standard library decides (16 on MSVC, 48 on libstdc++) and pinning it would record a libstdc++/MSVC difference as a memory budget. 144 on both lanes"
     },
     "plain_node_allocations": {
-      "budget": 1,
+      "budget": 2,
       "status": "enforce",
       "unit": "allocations",
-      "measures": "global operator new calls made by constructing one plain ui::Node: the node allocates itself and nothing else, so a lazily added default table fails here. Counted, not sampled. 1 on both lanes"
+      "measures": "global operator new calls made by constructing one plain ui::Node: the node and its identity slot (one cache line each, node_parts.hpp), so a lazily added default slot or table fails here. Counted, not sampled. 2 on both lanes (it was 1 when the node held everything inline)"
     },
     "aria_table_bytes": {
-      "budget": 520,
+      "budget": 648,
       "status": "enforce",
       "unit": "bytes",
-      "measures": "bytes the first set_aria allocates; exactly one allocation, so the count is deterministic. 520 on both lanes"
+      "measures": "bytes the first set_aria allocates: the 520-byte table plus the rebuilt parts block that now holds the attachments slot (128 bytes: identity and attachments lines); two allocations, so the count is deterministic. 648 on both lanes (520 when the node held everything inline)"
     },
     "inline_style_table_bytes": {
       "budget": 520,

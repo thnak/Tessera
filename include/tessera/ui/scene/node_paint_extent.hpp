@@ -11,17 +11,42 @@
 // How far a scene node's pixels reach beyond its border box, and the cached union of that reach
 // over its subtree (docs/architecture/god-type-audit-v1.md section 3.1; issue #735 slice C): the
 // box-shadow outsets, the glass blur sigma, the layer-filter reach and the subtree paint box the
-// paint cull and the hit-test prune read. 40 bytes, on demand - a pass reads the cached box of a
-// node, not the inputs.
+// paint cull and the hit-test prune read.
 //
-// The type owns the inputs, their sanitizing and the cache slot. It does not compute the box: that
-// needs the children, which only `ui::Node` can reach (`subtree_paint_bounds()` in
-// `node_geometry.cpp`). The cache is `mutable` because paint fills it lazily through a const scene
-// (issue #733 item 4). Width encodes its state: negative is "not computed", +infinity is "computed
-// and unbounded", else the box - so no separate validity flag is needed.
+// Two small types, because they are read at different rates and stored in different slots of the
+// node's parts block (node_parts.hpp): `NodeSubtreeBox` is the cached box every pass reads, so it
+// lives in the always-present identity slot; `NodePaintOutsets` holds the inputs, which most
+// nodes leave at zero, so it lives in the decor slot that exists only when one is set.
+//
+// Neither computes the box: that needs the children, which only `ui::Node` can reach
+// (`subtree_paint_bounds()` in `node_paint_bounds.cpp`). The cache is `mutable` because paint
+// fills it lazily through a const scene (issue #733 item 4). Width encodes its state: negative is
+// "not computed", +infinity is "computed and unbounded", else the box - so no separate validity
+// flag is needed.
 namespace tessera::ui {
 
-class NodePaintExtent {
+class NodeSubtreeBox {
+public:
+    [[nodiscard]] bool cache_valid() const noexcept {
+        return cache_.width >= 0.0f;
+    }
+    [[nodiscard]] rendering::rhi::Rect cached_box() const noexcept {
+        return cache_;
+    }
+    void store_box(const rendering::rhi::Rect& box) const noexcept {
+        cache_ = box;
+    }
+    void invalidate_cache() const noexcept {
+        cache_ = rendering::rhi::Rect{0.0f, 0.0f, -1.0f, 0.0f};
+    }
+
+private:
+    mutable rendering::rhi::Rect cache_{0.0f, 0.0f, -1.0f, 0.0f};
+};
+
+static_assert(sizeof(NodeSubtreeBox) == 16, "NodeSubtreeBox is one rhi::Rect");
+
+class NodePaintOutsets {
 public:
     // Negative and non-finite values count as 0. Returns true when a stored value changed.
     bool set_outsets(const PaintOutsets& value) noexcept {
@@ -42,11 +67,10 @@ public:
     // The backdrop blur sigma in CSS px, already clamped to the configured maximum by the style
     // sync; 0 means no backdrop-filter. Returns true when the stored value changed.
     //
-    // Both scalars below are 16-bit fixed point so the pair fills the four bytes the sigma used to
-    // take: the node is budgeted to the byte (`kNodeSizeExpected`) and a second float would grow
-    // it. Each rounds UP to its step, because a stored value that is too small would under-damage;
-    // one that is a fraction of a step too large only repaints a sliver more. A value past the
-    // range saturates, which is far beyond any configured blur limit or renderable texture.
+    // Both scalars below are 16-bit fixed point so the pair stays four bytes. Each rounds UP to its
+    // step, because a stored value that is too small would under-damage; one that is a fraction of
+    // a step too large only repaints a sliver more. A value past the range saturates, which is far
+    // beyond any configured blur limit or renderable texture.
     bool set_glass_blur_sigma(float sigma) noexcept {
         return assign(glass_sigma_q_, quantize(sigma, kSigmaStep));
     }
@@ -64,19 +88,6 @@ public:
     }
     [[nodiscard]] float filter_reach() const noexcept {
         return static_cast<float>(filter_reach_q_) * kReachStep;
-    }
-
-    [[nodiscard]] bool cache_valid() const noexcept {
-        return cache_.width >= 0.0f;
-    }
-    [[nodiscard]] const rendering::rhi::Rect& cached_box() const noexcept {
-        return cache_;
-    }
-    void store_box(const rendering::rhi::Rect& box) const noexcept {
-        cache_ = box;
-    }
-    void invalidate_cache() const noexcept {
-        cache_ = rendering::rhi::Rect{0.0f, 0.0f, -1.0f, 0.0f};
     }
 
 private:
@@ -98,13 +109,12 @@ private:
         return true;
     }
 
-    mutable rendering::rhi::Rect cache_{0.0f, 0.0f, -1.0f, 0.0f};
     PaintOutsets outsets_;
     std::uint16_t glass_sigma_q_ = 0;
     std::uint16_t filter_reach_q_ = 0;
 };
 
-static_assert(sizeof(NodePaintExtent) == 40,
-              "NodePaintExtent is a box, four outsets and two 16-bit scalars");
+static_assert(sizeof(NodePaintOutsets) == 24,
+              "NodePaintOutsets is four outsets, a flag and two 16-bit scalars");
 
 } // namespace tessera::ui

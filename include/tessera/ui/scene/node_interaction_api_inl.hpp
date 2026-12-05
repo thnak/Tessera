@@ -39,7 +39,7 @@ inline bool NodeInteractionApi::focusable() const {
     return node().input_.focusable();
 }
 inline int NodeInteractionApi::tab_index() const {
-    return node().tab_index_;
+    return node().peek<NodeDecor>().tab_index;
 }
 inline void NodeInteractionApi::set_auto_focus(bool auto_focus) {
     node().input_.set_auto_focus(auto_focus);
@@ -74,7 +74,7 @@ inline FocusGroup NodeInteractionApi::focus_group() const {
     return node().input_.focus_group();
 }
 inline style::PseudoState NodeInteractionApi::pseudo_state() const {
-    return node().pseudo_state_;
+    return node().ident().pseudo_state;
 }
 
 } // namespace tessera::ui

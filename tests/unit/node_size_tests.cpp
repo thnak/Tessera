@@ -173,10 +173,51 @@ int main() {
 
     std::unique_ptr<ui::Node> plain;
     const Cost plain_cost = measure([&] { plain = std::make_unique<ui::Node>(1); });
-    // The debug MSVC STL adds a container proxy allocation per vector; allow that slack.
-    if (!expect(plain_cost.allocations <= 2 && plain_cost.bytes <= sizeof(ui::Node) + 64,
-                "a plain node allocates itself and nothing else")) {
+    // The node and its identity slot, one cache line each (node_parts.hpp), and nothing else.
+    if (!expect(plain_cost.allocations == 2 &&
+                    plain_cost.bytes == sizeof(ui::Node) + ui::NodeParts::kSlotBytes,
+                "a plain node allocates itself and its identity slot, and nothing else")) {
         return 2;
+    }
+    // Reads answer from shared defaults and writes of a default store nothing.
+    const Cost defaults = measure([&] {
+        (void)plain->transform();
+        (void)plain->z_index();
+        (void)plain->paint_outsets();
+        (void)plain->scroll_x();
+        (void)plain->role();
+        (void)plain->aria_attributes();
+        (void)plain->paint_data();
+        plain->set_transform(tessera::rendering::rhi::Mat3::identity());
+        plain->set_z_index(0);
+        plain->set_paint_outsets(ui::PaintOutsets{});
+        plain->set_scroll_offset(0.0f, 0.0f);
+        plain->set_content_size(0.0f, 0.0f);
+        plain->set_tab_index(0);
+        plain->clear_aria();
+        plain->clear_inline_style();
+        plain->clear_event_bindings();
+        plain->clear_paint_data();
+        plain->clear_role();
+    });
+    if (!expect(defaults.allocations == 0, "reads and default writes allocate nothing")) {
+        return 6;
+    }
+    // Each first non-default write stores exactly one slot: one new block, no more.
+    const Cost transform = measure(
+        [&] { plain->set_transform(tessera::rendering::rhi::Mat3::translation(3.0f, 4.0f)); });
+    const Cost z_index = measure([&] { plain->set_z_index(2); });
+    const Cost decor = measure([&] { plain->set_role("button"); });
+    const Cost scroll = measure([&] { plain->set_content_size(10.0f, 20.0f); });
+    if (!expect(transform.allocations == 1 && z_index.allocations == 0 && decor.allocations == 1 &&
+                    scroll.allocations == 1,
+                "a first write stores one slot, and the next write to it stores none")) {
+        return 7;
+    }
+    if (!expect(plain->transform().m[2] == 3.0f && plain->z_index() == 2 &&
+                    plain->role() == "button" && plain->content_width() == 10.0f,
+                "the values survive the block being rebuilt around them")) {
+        return 8;
     }
 
     const Cost aria = measure([&] { plain->set_aria("aria-label", "x"); });
@@ -194,7 +235,8 @@ int main() {
         data.max_lines = 2;
         plain->set_paint_data(data);
     });
-    if (!expect(aria.allocations == 1, "the first aria pair allocates its table once") ||
+    if (!expect(aria.allocations == 2,
+                "the first aria pair stores the slot and allocates its table") ||
         !expect(aria_again.allocations == 0, "further aria pairs allocate nothing") ||
         !expect(style.allocations == 1, "the first inline style allocates its table once") ||
         !expect(binding.allocations == 1, "the first event binding allocates its table once") ||

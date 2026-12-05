@@ -47,8 +47,10 @@ void NodeGeometryApi::set_bounds(const rhi::Rect& bounds) {
     // Insets are stored relative to the box; a smaller box can make them exceed it, and the new
     // viewport can lower the maximum offset. Re-clamping the offset raises its own damage when it
     // moves.
-    self.scroll_.reclamp_insets(self.bounds_.width, self.bounds_.height);
-    self.set_scroll_offset(self.scroll_.scroll_x(), self.scroll_.scroll_y());
+    if (NodeScroll* scroll = self.parts_->find<NodeScroll>()) {
+        scroll->reclamp_insets(self.bounds_.width, self.bounds_.height);
+        self.set_scroll_offset(scroll->scroll_x(), scroll->scroll_y());
+    }
 }
 
 void NodeGeometryApi::set_span_bounds(const rhi::Rect& bounds) const {
@@ -66,16 +68,20 @@ void NodeGeometryApi::set_span_bounds(const rhi::Rect& bounds) const {
 
 void NodeGeometryApi::set_transform(const rhi::Mat3& transform) {
     Node& self = node();
-    if (!self.placement_.set_transform(transform)) {
+    const bool changed = self.write_slot<NodePlacement>(
+        [&](NodePlacement& placement) { return placement.set_transform(transform); });
+    if (!changed) {
         return;
     }
-    self.hints_.set_has_transform(!self.placement_.transform_is_identity());
+    self.hints_.set_has_transform(!self.peek<NodePlacement>().transform_is_identity());
     self.mark_dirty(Dirty::Paint | Dirty::Render);
 }
 
 void NodeGeometryApi::set_z_index(int z_index) {
     Node& self = node();
-    if (!self.placement_.set_z_index(z_index)) {
+    const bool changed = self.write_slot<NodePlacement>(
+        [&](NodePlacement& placement) { return placement.set_z_index(z_index); });
+    if (!changed) {
         return;
     }
     self.hints_.set_has_z_index(z_index != 0);
@@ -84,14 +90,16 @@ void NodeGeometryApi::set_z_index(int z_index) {
 
 void NodeGeometryApi::set_paint_outsets(const PaintOutsets& outsets) {
     Node& self = node();
-    if (self.extent_.set_outsets(outsets)) {
+    if (self.write_slot<NodeDecor>(
+            [&](NodeDecor& decor) { return decor.paint.set_outsets(outsets); })) {
         self.mark_dirty(Dirty::Paint | Dirty::Render);
     }
 }
 
 void NodeGeometryApi::set_glass_blur_sigma(float sigma) {
     Node& self = node();
-    if (self.extent_.set_glass_blur_sigma(sigma)) {
+    if (self.write_slot<NodeDecor>(
+            [&](NodeDecor& decor) { return decor.paint.set_glass_blur_sigma(sigma); })) {
         // Paint-visible: the emitted sigma changes and damage must cover the new dependency region.
         // Layout and hit testing are unaffected (glass is paint only, glass-v1 section 3.4).
         self.mark_dirty(Dirty::Paint | Dirty::Render);
@@ -100,7 +108,8 @@ void NodeGeometryApi::set_glass_blur_sigma(float sigma) {
 
 void NodeGeometryApi::set_filter_reach(float reach) {
     Node& self = node();
-    if (self.extent_.set_filter_reach(reach)) {
+    if (self.write_slot<NodeDecor>(
+            [&](NodeDecor& decor) { return decor.paint.set_filter_reach(reach); })) {
         // Paint-visible: the filter's halo moves the node's painted box (the subtree box cache is
         // cleared by the mark) and damage must cover the new dependency region.
         self.mark_dirty(Dirty::Paint | Dirty::Render);
@@ -133,8 +142,8 @@ rhi::Mat3 NodeGeometryApi::world_transform() const {
         if (parent == nullptr) {
             return rhi::Mat3::translation(dx, dy);
         }
-        dx -= parent->scroll_.scroll_x();
-        dy -= parent->scroll_.scroll_y();
+        dx -= parent->scroll_x_offset();
+        dy -= parent->scroll_y_offset();
         at = parent;
     }
     const rhi::Mat3 base = at->world_transform_composed();
@@ -149,14 +158,14 @@ rhi::Mat3 NodeGeometryApi::world_transform_composed() const {
     // bounds are parent-relative (layout writes them that way), so the box origin is part of the
     // local-to-parent transform; the placement's transform then acts around that box origin
     // (animation/rotation).
-    const rhi::Mat3 local =
-        rhi::Mat3::translation(self.bounds_.x, self.bounds_.y) * self.placement_.transform();
+    const rhi::Mat3 local = rhi::Mat3::translation(self.bounds_.x, self.bounds_.y) *
+                            self.peek<NodePlacement>().transform();
     if (self.parent_ != nullptr) {
         // Children of a scroll container live in content space: the parent's scroll shifts them
         // by -scroll without changing this node's own bounds or transform.
         return self.parent_->world_transform() *
-               rhi::Mat3::translation(-self.parent_->scroll_.scroll_x(),
-                                      -self.parent_->scroll_.scroll_y()) *
+               rhi::Mat3::translation(-self.parent_->scroll_x_offset(),
+                                      -self.parent_->scroll_y_offset()) *
                local;
     }
     return local;
@@ -236,10 +245,11 @@ Node* Node::hit_test_local(float local_x, float local_y) {
     // scrollport_insets, so a caller that set them to the border widths gets the padding box):
     // points outside cannot hit anything in the subtree.
     if (scrollable_x() || scrollable_y()) {
-        const float min_x = std::min(scroll_.scrollport_left(), bounds_.width);
-        const float min_y = std::min(scroll_.scrollport_top(), bounds_.height);
-        const float max_x = std::max(min_x, bounds_.width - scroll_.scrollport_right());
-        const float max_y = std::max(min_y, bounds_.height - scroll_.scrollport_bottom());
+        const NodeScroll& scroll = peek<NodeScroll>();
+        const float min_x = std::min(scroll.scrollport_left(), bounds_.width);
+        const float min_y = std::min(scroll.scrollport_top(), bounds_.height);
+        const float max_x = std::max(min_x, bounds_.width - scroll.scrollport_right());
+        const float max_y = std::max(min_y, bounds_.height - scroll.scrollport_bottom());
         if (local_x < min_x || local_y < min_y || local_x > max_x || local_y > max_y) {
             // Children are clipped at the scrollport, but the container itself is still hit within
             // its own box (its border/padding area paints there).
@@ -253,8 +263,8 @@ Node* Node::hit_test_local(float local_x, float local_y) {
 
     // Children live in content space: the parent's scroll shifts them by -scroll, so a point in
     // this node's box space is `scroll` further along in content space.
-    const float content_x = local_x + scroll_.scroll_x();
-    const float content_y = local_y + scroll_.scroll_y();
+    const float content_x = local_x + scroll_x_offset();
+    const float content_y = local_y + scroll_y_offset();
 
     // Topmost first: highest z-index, and later siblings over earlier ones at equal z-index.
     Node* hit = nullptr;
@@ -287,12 +297,13 @@ Node* Node::hit_test_in_parent_space(float parent_x, float parent_y) {
         // The common case, decided from the first line alone: no matrix is read.
         local_x = parent_x - bounds_.x;
         local_y = parent_y - bounds_.y;
-    } else if (placement_.is_translation_only()) {
-        local_x = parent_x - bounds_.x - placement_.transform().m[2];
-        local_y = parent_y - bounds_.y - placement_.transform().m[5];
+    } else if (peek<NodePlacement>().is_translation_only()) {
+        const rhi::Mat3& placed = peek<NodePlacement>().transform();
+        local_x = parent_x - bounds_.x - placed.m[2];
+        local_y = parent_y - bounds_.y - placed.m[5];
     } else {
         rhi::Mat3 inverse;
-        if (!(rhi::Mat3::translation(bounds_.x, bounds_.y) * placement_.transform())
+        if (!(rhi::Mat3::translation(bounds_.x, bounds_.y) * peek<NodePlacement>().transform())
                  .try_inverse(inverse)) {
             return nullptr; // singular: no area here, and none below
         }

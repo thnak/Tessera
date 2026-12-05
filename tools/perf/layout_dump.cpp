@@ -129,13 +129,13 @@ int main() {
     FIELD(ui::Node, subtree_dirty_);
     FIELD(ui::Node, input_);
     FIELD(ui::Node, scroll_style_);
-    FIELD(ui::Node, extent_);
-    FIELD(ui::Node, placement_);
-    FIELD(ui::Node, tab_index_);
-    FIELD(ui::Node, pseudo_state_);
-    FIELD(ui::Node, scroll_);
-    FIELD(ui::Node, id_);
-    FIELD(ui::Node, metadata_);
+    FIELD(ui::Node, parts_);
+    // The slots behind `parts_` (node_parts.hpp): one cache line each, stored on demand.
+    TYPE(ui::NodeIdentity);
+    TYPE(ui::NodeDecor);
+    TYPE(ui::NodePlacement);
+    TYPE(ui::NodeScroll);
+    TYPE(ui::NodeMetadata);
 
     std::puts("\n## style");
     TYPE(ui::style::ComputedStyle);

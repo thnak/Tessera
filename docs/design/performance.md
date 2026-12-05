@@ -92,7 +92,7 @@ Frame budgets say nothing about resident memory, which regresses late and on mob
 
 | Item | Cost | Enforced by |
 |---|---|---|
-| `ui::Node` (plain View) | 304 bytes since the 16-byte `ChildList` replaced the `std::vector` (docs/design/cache-lines.md section 10); 320 bytes before that (Release; larger in MSVC Debug, where the layout asserts are skipped), budget `kNodeSizeBudget` = 320 (336 after the `::part()` metadata pointer, issue #235; 320 with the flags word of #285; 312 after the member regrouping of the security review, finding C4; 328 with the cached paint box of #735; 320 again after the `NodeScroll`/`NodeMetadata` split of #817) | `static_assert` in `node.hpp`, `node_size` test, `sizeof_node` row |
+| `ui::Node` (plain View) | 64 bytes (one cache line) plus a 64-byte identity slot behind `parts_` since docs/design/cache-lines.md section 10 (304 after the 16-byte `ChildList`; 320 bytes before that (Release; larger in MSVC Debug, where the layout asserts are skipped), budget `kNodeSizeBudget` = 320 (336 after the `::part()` metadata pointer, issue #235; 320 with the flags word of #285; 312 after the member regrouping of the security review, finding C4; 328 with the cached paint box of #735; 320 again after the `NodeScroll`/`NodeMetadata` split of #817) | `static_assert` in `node.hpp`, `node_size` test, `sizeof_node` row |
 | ARIA table (first `aria-*`) | 520 bytes, once per node | lazy; `node_size` test counts allocations; `aria_table_bytes` row |
 | Inline-style table (first declaration) | 520 bytes, once per node | lazy; `node_size` test; `inline_style_table_bytes` row |
 | Event-binding table (first binding) | 200 bytes, once per node | lazy; `node_size` test; `event_binding_table_bytes` row |

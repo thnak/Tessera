@@ -97,8 +97,9 @@ void note_focus_trap_change(bool added) noexcept {
 #pragma GCC diagnostic ignored "-Winvalid-offsetof"
 #endif
 struct NodeLayoutCheck {
-    // The child list is 16 bytes in every configuration (it is not a `std::vector`), so the offsets
-    // below hold in MSVC Debug as well; the old width-dependent branch is gone.
+    // The node is one cache line: every member ends inside the first 64 bytes, and the pointer to
+    // the parts block is the last one. The child list is 16 bytes in every configuration, so the
+    // offsets hold in MSVC Debug as well.
 #define TESSERA_NODE_ON_FIRST_LINE(member)                                                         \
     static_assert(offsetof(Node, member) + sizeof(Node::member) <= detail::kCacheLine,             \
                   #member " must stay on Node's first cache line")
@@ -110,14 +111,10 @@ struct NodeLayoutCheck {
     TESSERA_NODE_ON_FIRST_LINE(subtree_dirty_);
     TESSERA_NODE_ON_FIRST_LINE(input_);
     TESSERA_NODE_ON_FIRST_LINE(scroll_style_);
-    TESSERA_NODE_ON_FIRST_LINE(serial_);
-    TESSERA_NODE_ON_FIRST_LINE(tab_index_);
-    TESSERA_NODE_ON_FIRST_LINE(pseudo_state_);
+    TESSERA_NODE_ON_FIRST_LINE(parts_);
 #undef TESSERA_NODE_ON_FIRST_LINE
-    static_assert(offsetof(Node, extent_) == detail::kCacheLine,
-                  "the first on-demand field starts exactly on the second line");
-    static_assert(offsetof(Node, extent_) < offsetof(Node, metadata_),
-                  "the on-demand members keep their order");
+    static_assert(offsetof(Node, parts_) + sizeof(Node::parts_) == detail::kCacheLine,
+                  "the block pointer ends the line, with no padding after it");
     static_assert(offsetof(Node, parent_) == sizeof(void*),
                   "`parent_` starts right after the vptr, with no padding before it");
     static_assert(offsetof(Node, children_) == offsetof(Node, parent_) + sizeof(void*),
@@ -143,8 +140,7 @@ std::uint32_t take_serial() noexcept {
 } // namespace
 
 Node::Node(NodeId id)
-    : serial_(take_serial()),
-      id_(id) {}
+    : parts_(NodeParts::create(id, take_serial())) {}
 
 Node::~Node() {
     if (input_.focus_trap()) {
@@ -158,6 +154,8 @@ Node::~Node() {
     if (children_.size() >= kWideChildren) {
         wide::wide_erase(this);
     }
+    NodeParts::destroy(parts_);
+    parts_ = nullptr;
 }
 
 void* Node::operator new(std::size_t size) {
@@ -171,7 +169,7 @@ void Node::operator delete(void* pointer, std::size_t size) noexcept {
 void Node::set_id(NodeId id) {
     // Id lookups are cached against the identity epoch, and this changes what an id names.
     g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
-    id_ = id;
+    ident().id = id;
 }
 
 Node& Node::add_child(std::unique_ptr<Node> child) {
@@ -282,7 +280,7 @@ void Node::mark_dirty(Dirty flags) {
     // child's clear), which does not invalidate anything.
     if ((flags & Dirty::Paint) != Dirty::Clean) {
         for (Node* node = this; node != nullptr; node = node->parent_) {
-            node->extent_.invalidate_cache();
+            node->ident().box.invalidate_cache();
         }
     }
     const Node* child = this;

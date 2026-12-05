@@ -38,7 +38,8 @@ public:
     void set_span_bounds(const rhi::Rect& bounds) const;
 
     void set_transform(const rhi::Mat3& transform);
-    [[nodiscard]] const rhi::Mat3& transform() const;
+    // By value: the placement lives in a slot that is stored on first use, which can move it.
+    [[nodiscard]] rhi::Mat3 transform() const;
     // False while the transform is the identity: a hot-line flag, so a pass that only needs to know
     // whether to apply it does not read the 36-byte matrix.
     [[nodiscard]] bool has_transform() const;
@@ -53,7 +54,7 @@ public:
 
     // How far this node paints beyond its border box (see `PaintOutsets`).
     void set_paint_outsets(const PaintOutsets& outsets);
-    [[nodiscard]] const PaintOutsets& paint_outsets() const;
+    [[nodiscard]] PaintOutsets paint_outsets() const;
     [[nodiscard]] rhi::Rect subtree_paint_bounds() const; // cached; see node_geometry.cpp
     void invalidate_subtree_paint_bounds() const;
 

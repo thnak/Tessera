@@ -55,46 +55,6 @@ std::string_view bounded_view(std::string_view text, std::size_t max_bytes) {
 
 } // namespace
 
-Dirty NodeMetadata::set_element_kind(ElementKind kind) {
-    element_kind_ = kind;
-    return Dirty::Clean;
-}
-
-Dirty NodeMetadata::set_element_id(std::string_view id) {
-    const std::string_view next = bounded_view(id, kMaxMetadataBytes);
-    if (next == element_id_) {
-        return Dirty::Clean;
-    }
-    element_id_ = next;
-    // `id` is a selector input: the stylesheet must re-resolve this node.
-    return Dirty::Style;
-}
-
-Dirty NodeMetadata::clear_element_id() {
-    if (element_id_.empty()) {
-        return Dirty::Clean;
-    }
-    element_id_ = {};
-    return Dirty::Style;
-}
-
-Dirty NodeMetadata::set_class_name(std::string_view class_name) {
-    const std::string_view next = bounded_view(class_name, kMaxMetadataBytes);
-    if (next == class_name_) {
-        return Dirty::Clean;
-    }
-    class_name_ = next;
-    return Dirty::Style;
-}
-
-Dirty NodeMetadata::clear_class_name() {
-    if (class_name_.empty()) {
-        return Dirty::Clean;
-    }
-    class_name_ = {};
-    return Dirty::Style;
-}
-
 Dirty NodeMetadata::set_part(std::string_view part) {
     const std::string_view next = bounded_view(part, kMaxMetadataBytes);
     if (next.empty()) {
@@ -157,28 +117,6 @@ Dirty NodeMetadata::clear_component_name() {
     }
     component_metadata_->component_name = {};
     return Dirty::Style;
-}
-
-Dirty NodeMetadata::set_automation_id(std::uint64_t automation_id) {
-    if (automation_id_ == automation_id) {
-        return Dirty::Clean;
-    }
-    automation_id_ = automation_id;
-    return Dirty::Clean;
-}
-
-Dirty NodeMetadata::set_role(std::string_view role) {
-    const std::string_view next = bounded_view(role, kMaxMetadataBytes);
-    if (next == role_) {
-        return Dirty::Clean;
-    }
-    role_ = next;
-    return Dirty::Clean;
-}
-
-Dirty NodeMetadata::clear_role() {
-    role_ = {};
-    return Dirty::Clean;
 }
 
 bool NodeMetadata::set_aria(std::string_view name, std::string_view value) {
@@ -329,6 +267,7 @@ Dirty NodeMetadata::clear_inline_style() {
 }
 
 NodeMetadata::NodeMetadata() = default;
+NodeMetadata::NodeMetadata(NodeMetadata&& other) noexcept = default;
 NodeMetadata::~NodeMetadata() {
     if (aria_ && aria_holds_modal(*aria_)) {
         note_aria_modal_change(false);
@@ -385,57 +324,71 @@ Dirty NodeMetadata::clear_paint_data() {
 // --- Node forwarders ------------------------------------------------------------------------
 //
 // The public surface stays on `Node` so no call site moved with the split; each setter only turns
-// the domain `NodeMetadata` reported into the node's dirty marks.
+// the domain the stored type reported into the node's dirty marks. Identity and decor values are
+// stored by `NodeIdentity` and `NodeDecor`; the attachments (`NodeMetadata`) are stored only once
+// something is attached, so a clear on a node without them is a no-op and a read answers from a
+// shared empty record.
 
 void NodeMetadataApi::set_element_kind(std::string_view kind) {
-    Node& self = node();
-    self.metadata_.set_element_kind(ElementKind::named(kind));
+    node().ident().kind = ElementKind::named(kind);
 }
 
 void NodeMetadataApi::set_element_kind(ElementKind kind) {
-    Node& self = node();
-    self.metadata_.set_element_kind(kind);
+    node().ident().kind = kind;
 }
 
 void NodeMetadataApi::set_element_id(std::string_view id) {
     Node& self = node();
-    self.mark_dirty(self.metadata_.set_element_id(id));
+    self.mark_dirty(self.ident().names.set_element_id(id));
 }
 
 void NodeMetadataApi::clear_element_id() {
     Node& self = node();
-    self.mark_dirty(self.metadata_.clear_element_id());
+    self.mark_dirty(self.ident().names.clear_element_id());
 }
 
 void NodeMetadataApi::set_class_name(std::string_view class_name) {
     Node& self = node();
-    self.mark_dirty(self.metadata_.set_class_name(class_name));
+    self.mark_dirty(self.ident().names.set_class_name(class_name));
 }
 
 void NodeMetadataApi::clear_class_name() {
     Node& self = node();
-    self.mark_dirty(self.metadata_.clear_class_name());
+    self.mark_dirty(self.ident().names.clear_class_name());
 }
 
 void NodeMetadataApi::set_part(std::string_view part) {
     Node& self = node();
-    self.mark_dirty(self.metadata_.set_part(part));
+    if (bounded_view(part, kMaxMetadataBytes).empty()) {
+        clear_part();
+        return;
+    }
+    self.mark_dirty(self.slot<NodeMetadata>().set_part(part));
 }
 
 void NodeMetadataApi::clear_part() {
     Node& self = node();
-    self.mark_dirty(self.metadata_.clear_part());
+    if (NodeMetadata* attached = self.parts_->find<NodeMetadata>()) {
+        self.mark_dirty(attached->clear_part());
+    }
 }
 
 void NodeMetadataApi::set_element_tag(std::string_view tag) {
     Node& self = node();
-    self.mark_dirty(self.metadata_.set_element_tag(tag));
+    if (self.peek<NodeMetadata>().element_tag() == bounded_view(tag, kMaxMetadataBytes)) {
+        return;
+    }
+    self.mark_dirty(self.slot<NodeMetadata>().set_element_tag(tag));
 }
 
 void NodeMetadataApi::set_component_name(std::string_view component) {
     Node& self = node();
+    if (bounded_view(component, kMaxMetadataBytes).empty()) {
+        clear_component_name();
+        return;
+    }
     // Types the host for matching, so every `::part()` rule of the subtree re-resolves.
-    const Dirty flags = self.metadata_.set_component_name(component);
+    const Dirty flags = self.slot<NodeMetadata>().set_component_name(component);
     if (flags != Dirty::Clean) {
         self.mark_subtree_dirty(flags);
     }
@@ -443,37 +396,48 @@ void NodeMetadataApi::set_component_name(std::string_view component) {
 
 void NodeMetadataApi::clear_component_name() {
     Node& self = node();
-    const Dirty flags = self.metadata_.clear_component_name();
+    NodeMetadata* attached = self.parts_->find<NodeMetadata>();
+    if (attached == nullptr) {
+        return;
+    }
+    const Dirty flags = attached->clear_component_name();
     if (flags != Dirty::Clean) {
         self.mark_subtree_dirty(flags);
     }
 }
 
 void NodeMetadataApi::set_automation_id(std::uint64_t automation_id) {
-    Node& self = node();
-    self.metadata_.set_automation_id(automation_id);
+    node().write_slot<NodeDecor>([&](NodeDecor& decor) {
+        const bool changed = decor.automation_id != automation_id;
+        decor.automation_id = automation_id;
+        return changed;
+    });
 }
 
 void NodeMetadataApi::set_role(std::string_view role) {
-    Node& self = node();
-    self.metadata_.set_role(role);
+    const std::string_view next = bounded_view(role, kMaxMetadataBytes);
+    node().write_slot<NodeDecor>([&](NodeDecor& decor) {
+        const bool changed = decor.role != next;
+        decor.role = next;
+        return changed;
+    });
 }
 
 void NodeMetadataApi::clear_role() {
-    Node& self = node();
-    self.metadata_.clear_role();
+    set_role({});
 }
 
 bool NodeMetadataApi::set_inline_style(std::string_view name, std::string_view value) {
     Node& self = node();
-    const StyleWrite write = self.metadata_.set_inline_style(name, value);
+    const StyleWrite write = self.slot<NodeMetadata>().set_inline_style(name, value);
     self.mark_dirty(write.dirty);
     return write.accepted;
 }
 
 bool NodeMetadataApi::remove_inline_style(std::string_view name) {
     Node& self = node();
-    if (!self.metadata_.remove_inline_style(name)) {
+    NodeMetadata* attached = self.parts_->find<NodeMetadata>();
+    if (attached == nullptr || !attached->remove_inline_style(name)) {
         return false;
     }
     self.mark_dirty(Dirty::Style);
@@ -482,17 +446,49 @@ bool NodeMetadataApi::remove_inline_style(std::string_view name) {
 
 void NodeMetadataApi::clear_inline_style() {
     Node& self = node();
-    self.mark_dirty(self.metadata_.clear_inline_style());
+    if (NodeMetadata* attached = self.parts_->find<NodeMetadata>()) {
+        self.mark_dirty(attached->clear_inline_style());
+    }
+}
+
+bool NodeMetadataApi::set_aria(std::string_view name, std::string_view value) {
+    return node().slot<NodeMetadata>().set_aria(name, value);
+}
+
+void NodeMetadataApi::clear_aria() {
+    if (NodeMetadata* attached = node().parts_->find<NodeMetadata>()) {
+        attached->clear_aria();
+    }
+}
+
+bool NodeMetadataApi::bind_event(EventType type, BoundEventHandler handler, void* context) {
+    return node().slot<NodeMetadata>().bind_event(type, handler, context);
+}
+
+bool NodeMetadataApi::unbind_event(EventType type) {
+    NodeMetadata* attached = node().parts_->find<NodeMetadata>();
+    return attached != nullptr && attached->unbind_event(type);
+}
+
+void NodeMetadataApi::clear_event_bindings() {
+    if (NodeMetadata* attached = node().parts_->find<NodeMetadata>()) {
+        attached->clear_event_bindings();
+    }
 }
 
 void NodeMetadataApi::set_paint_data(std::optional<PaintData> data) {
     Node& self = node();
-    self.mark_dirty(self.metadata_.set_paint_data(std::move(data)));
+    if (!data && self.parts_->find<NodeMetadata>() == nullptr) {
+        return;
+    }
+    self.mark_dirty(self.slot<NodeMetadata>().set_paint_data(std::move(data)));
 }
 
 void NodeMetadataApi::clear_paint_data() {
     Node& self = node();
-    self.mark_dirty(self.metadata_.clear_paint_data());
+    if (NodeMetadata* attached = self.parts_->find<NodeMetadata>()) {
+        self.mark_dirty(attached->clear_paint_data());
+    }
 }
 
 } // namespace tessera::ui

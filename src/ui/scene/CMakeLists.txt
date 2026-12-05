@@ -4,6 +4,7 @@ add_library(tessera_scene STATIC
     node.cpp
     wide_table.cpp
     child_list.cpp
+    node_parts.cpp
     node_wide.cpp
     node_paint_bounds.cpp
     structure_journal.cpp

@@ -68,20 +68,25 @@ bool NodeInteractionApi::text_selection_allowed() const {
 }
 
 void NodeInteractionApi::set_tab_index(int tab_index) {
-    node().tab_index_ = static_cast<std::int16_t>(std::clamp(tab_index, -32767, 32767));
+    const auto next = static_cast<std::int16_t>(std::clamp(tab_index, -32767, 32767));
+    node().write_slot<NodeDecor>([&](NodeDecor& decor) {
+        const bool changed = decor.tab_index != next;
+        decor.tab_index = next;
+        return changed;
+    });
 }
 
 void NodeInteractionApi::set_pseudo_state(style::PseudoState state) {
     Node& self = node();
-    if (self.pseudo_state_ == state) {
+    if (self.ident().pseudo_state == state) {
         return;
     }
-    self.pseudo_state_ = state;
+    self.ident().pseudo_state = state;
     self.mark_dirty(Dirty::Style);
 }
 
 void NodeInteractionApi::set_pseudo_state(style::PseudoState state, bool enabled) {
-    const style::PseudoState current = node().pseudo_state_;
+    const style::PseudoState current = node().ident().pseudo_state;
     const style::PseudoState next = enabled ? (current | state) : (current & ~state);
     set_pseudo_state(next);
 }

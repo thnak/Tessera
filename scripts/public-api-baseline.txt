@@ -3482,6 +3482,12 @@ header include/tessera/ui/scene/node_geometry_api_inl.hpp
 header include/tessera/ui/scene/node_hints.hpp
 class include/tessera/ui/scene/node_hints.hpp tessera::ui::NodeHints
 
+header include/tessera/ui/scene/node_identity.hpp
+class include/tessera/ui/scene/node_identity.hpp tessera::ui::NodeNames
+struct include/tessera/ui/scene/node_identity.hpp tessera::ui::NodeDecor
+struct include/tessera/ui/scene/node_identity.hpp tessera::ui::NodeIdentity
+function include/tessera/ui/scene/node_identity.hpp tessera::ui::bounded_text
+
 header include/tessera/ui/scene/node_ids.hpp
 constant include/tessera/ui/scene/node_ids.hpp tessera::ui::kNodeIdBaseStride
 
@@ -3520,7 +3526,11 @@ class include/tessera/ui/scene/node_metadata_api.hpp tessera::ui::NodeMetadataAp
 header include/tessera/ui/scene/node_metadata_api_inl.hpp
 
 header include/tessera/ui/scene/node_paint_extent.hpp
-class include/tessera/ui/scene/node_paint_extent.hpp tessera::ui::NodePaintExtent
+class include/tessera/ui/scene/node_paint_extent.hpp tessera::ui::NodePaintOutsets
+class include/tessera/ui/scene/node_paint_extent.hpp tessera::ui::NodeSubtreeBox
+
+header include/tessera/ui/scene/node_parts.hpp
+class include/tessera/ui/scene/node_parts.hpp tessera::ui::NodeParts
 
 header include/tessera/ui/scene/node_placement.hpp
 class include/tessera/ui/scene/node_placement.hpp tessera::ui::NodePlacement

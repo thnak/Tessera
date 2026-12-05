@@ -9,11 +9,13 @@
 #include "tessera/ui/scene/event_type.hpp"
 #include "tessera/ui/scene/node_geometry_api.hpp"
 #include "tessera/ui/scene/node_hints.hpp"
+#include "tessera/ui/scene/node_identity.hpp"
 #include "tessera/ui/scene/node_input_policy.hpp"
 #include "tessera/ui/scene/node_interaction_api.hpp"
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_metadata_api.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
+#include "tessera/ui/scene/node_parts.hpp"
 #include "tessera/ui/scene/node_placement.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/node_scroll_api.hpp"
@@ -42,9 +44,10 @@
 //   `NodeScrollApi`      scrollable axes, offset, scrollport insets, scroll style inputs;
 //   `NodeMetadataApi`    kind/id/class/part/role, aria, inline style, event bindings, paint
 //   payload.
-// The bases carry no data and no virtual member. The storage stays inline in the node - one lazily
-// allocated table per rare payload - because `kNodeSizeBudget` and the allocation-count test encode
-// a measured decision (docs/design/performance.md, memory budgets); the bases reach it through
+// The bases carry no data and no virtual member. The storage is the node's first cache line
+// (the tree links, the box, the one-byte hot half of each role) plus `parts_`, a block of 64-byte
+// slots for everything else (`node_parts.hpp`; `kNodeSizeBudget` and the allocation-count test encode
+// the measured decision, docs/design/performance.md, memory budgets); the bases reach it through
 // `node()` and are befriended below. `NodeScroll` and `NodeMetadata` own the two state-heavy
 // halves. The setters stay on the node's own spelling because those calls carry frame policy (which
 // dirty domain a change raises) that belongs to the tree and not to a value type.
@@ -107,7 +110,7 @@ public:
     static constexpr std::size_t kMaxEventBindings = tessera::ui::kMaxEventBindings;
 
     [[nodiscard]] NodeId id() const {
-        return id_;
+        return parts_->identity().id;
     }
     // Assigns the runtime id of a node that was not built with one (a pooled virtual item node,
     // which `NodeRecycler` constructs with id 0). The id participates in scene lookups (layout
@@ -119,7 +122,7 @@ public:
     // the serial is what a cache keys a slot on when it must tell "this node" from "a node that
     // took its address" or "its id". Wraps after 2^32 constructions, which skips 0.
     [[nodiscard]] std::uint32_t serial() const {
-        return serial_;
+        return parts_->identity().serial;
     }
     [[nodiscard]] Node* parent() const {
         return parent_;
@@ -218,58 +221,74 @@ private:
     [[nodiscard]] Node* hit_test_local(float local_x, float local_y);
     [[nodiscard]] Node* hit_test_in_parent_space(float parent_x, float parent_y);
 
-    // --- Members: small role types, laid out for the cache (god-type audit section 3.1) ---------
+    // --- Members: the hot line and one pointer (docs/design/cache-lines.md section 10) -----------
     //
-    // `sizeof(Node)` is 312, just under five 64-byte lines, and heap nodes start on a line
-    // (`operator new`); lines 1.. are untouched by the walks, so the missing 8 bytes cost nothing.
-    // Each role keeps its own data and rules in a small type (the `node_*.hpp` headers); `Node`
-    // owns the tree, the dirty summaries and the frame policy that decides which dirty domain a
-    // role's change raises. The types are placed by what a whole-scene pass reads at every node -
-    // the dirty pass, the hit-test descent, the paint cull walk - so a visit touches line 0 only:
+    // `sizeof(Node)` is 64: exactly one cache line, and heap nodes start on one (`operator new`).
+    // Everything the whole-scene passes read at every node - the dirty pass, the hit-test descent,
+    // the paint cull walk - is here, and everything else is behind `parts_`: one block of 64-byte
+    // slots (`node_parts.hpp`), the identity slot always, the decor, placement, scroll and
+    // attachment slots only after a first write. `NodeLayoutCheck` in node.cpp pins the offsets.
     //
-    // line 0 (offsets 0..63): the vptr, then the tree links, the box, and the one-byte hot half of
-    // each role. Placed by `offsetof` with no padding; `NodeLayoutCheck` in node.cpp pins it.
+    // vptr 8, then the tree links, the box, the one-byte hot half of each role, and the block.
     Node* parent_ = nullptr;
     ChildList children_;
     // `mutable` because `set_span_bounds` writes it through a const scene (issue #733 item 4).
     // Every other write goes through `set_bounds`, which is non-const, so the mutability is
     // confined to the one paint-derived path.
     mutable rhi::Rect bounds_;
-    NodeHints hints_; // presence/derived bits about the on-demand members below
+    NodeHints hints_; // presence/derived bits about the on-demand slots
     Dirty dirty_ = Dirty::Clean;
     Dirty subtree_dirty_ = Dirty::Clean;
     NodeInputPolicy input_;        // visibility, hit eligibility, focus bits, user-select, cursor
     NodeScrollStyle scroll_style_; // scrollable axes and the scroll style enums
-    // The last bytes of the line: the selector-matching state, the focus order key and the serial
-    // are small and read by whole-scene passes (style, focus), and the 16-byte child list left
-    // exactly this much room. They move to the node's parts block with the metadata
-    // (docs/design/cache-lines.md section 10).
-    std::uint32_t serial_ = 0;
-    std::int16_t tab_index_ = 0; // sequential focus order key (HTML's range is +-32767)
-    style::PseudoState pseudo_state_ = style::PseudoState::None; // selector-matching state
+    NodeParts* parts_ = nullptr;   // owned; never null between the constructor and the destructor
 
-    // line 1 and on (offsets 64..): read on demand. The two 8-aligned members are last so the
-    // object ends exactly at its last byte.
-    NodePaintExtent extent_;  // outsets, glass sigma, the cached subtree paint box
-    NodePlacement placement_; // transform and z-index; `hints_` says when they matter
-    NodeScroll scroll_;       // content size, scrollport insets, offset, animation target
-    NodeId id_ = 0;
-    NodeMetadata metadata_;
+    // The identity slot: always stored, so these never allocate. The cached subtree box is
+    // `mutable` inside `NodeSubtreeBox`, which is why this is const.
+    [[nodiscard]] NodeIdentity& ident() const noexcept {
+        return parts_->identity();
+    }
+    // The scroll offset of this node's content. A non-scrollable axis is pinned at 0 by the setter,
+    // so the offset slot is read only for a scroll container: a walk over plain nodes never leaves
+    // the first line for it.
+    [[nodiscard]] float scroll_x_offset() const noexcept {
+        return scroll_style_.scrollable_x() ? peek<NodeScroll>().scroll_x() : 0.0f;
+    }
+    [[nodiscard]] float scroll_y_offset() const noexcept {
+        return scroll_style_.scrollable_y() ? peek<NodeScroll>().scroll_y() : 0.0f;
+    }
+    // The slot's value, or a shared default when the node never stored one: a read never allocates.
+    template<class T> [[nodiscard]] const T& peek() const noexcept {
+        return parts_->peek<T>();
+    }
+    // The slot, stored on demand. Moves the block: no reference into it survives this call.
+    template<class T> [[nodiscard]] T& slot() {
+        return NodeParts::ensure<T>(parts_);
+    }
+    // Applies `fn(T&) -> bool` (true: a value changed) to the slot. A write that would leave the
+    // default value on a node without the slot is answered from a scratch copy and stores nothing,
+    // so setting a default (an empty outset, an identity transform) costs no cache line.
+    template<class T, class Fn> bool write_slot(Fn&& fn) {
+        if (T* stored = parts_->find<T>()) {
+            return fn(*stored);
+        }
+        T probe{};
+        if (!fn(probe)) {
+            return false;
+        }
+        return fn(slot<T>());
+    }
 };
 
 // Memory budget of one scene node (docs/design/performance.md); raise it only with a recorded
 // decision. History: 336 -> 320 (#285 flags word), 320 -> 312 (C4 member reorder), 312 -> 328
-// (#735 slice C: the cached subtree paint box is one rhi::Rect with no padding left to reclaim),
-// 328 -> 320 (the `NodeScroll`/`NodeMetadata` split re-derived the member order from `offsetof`),
-// 320 -> 312 (the element kind is a 2-byte id), 312 -> 304: the child list is 16 bytes, not a
-// 24-byte `std::vector`, and the byte the vector gave up holds the serial, the tab index and the
-// pseudo state on the first line.
-//
-// The claim is "no padding, and nothing grew", and it no longer depends on the standard library:
-// the child list has the same width in every configuration (MSVC's Debug `std::vector` was 32
-// bytes, which is why this used to be derived from the vector's size; issue #896).
-inline constexpr std::size_t kNodeSizeBudget = 304;
-inline constexpr std::size_t kNodeSizeExpected = 304;
+// (#735 slice C: the cached subtree paint box), 328 -> 320 (the `NodeScroll`/`NodeMetadata` split),
+// 320 -> 312 (the element kind is a 2-byte id), 312 -> 304 (the 16-byte `ChildList`), 304 -> 64:
+// everything that is not read at every node moved behind `parts_`, the block of 64-byte slots in
+// `node_parts.hpp`. The node is one cache line; a plain node also owns one identity slot (one more
+// line), so 128 bytes in two allocations instead of 304 in one.
+inline constexpr std::size_t kNodeSizeBudget = 64;
+inline constexpr std::size_t kNodeSizeExpected = 64;
 
 #if INTPTR_MAX == INT64_MAX
 static_assert(sizeof(Node) == kNodeSizeExpected,

@@ -222,21 +222,40 @@ and the pseudo state, so the first line is still full and `extent_` still starts
 no longer depends on the standard library, so the `NodeLayoutCheck` offsets hold in every
 configuration (the width-dependent branch from issue #896 is gone).
 
-**Target (the next steps):**
+**Step 2 (landed): the parts block.** `sizeof(Node)` is **64**, one cache line, with `parts_` last. Everything
+else sits behind it in `NodeParts` (`node_parts.hpp`): one allocation of 64-byte slots, each one cache
+line, aligned to it.
 
 | Slot | Content | Bytes | Present |
 |---|---|---|---|
 | `Node` core | vptr 8, parent 8, child list 16, bounds 16, flags 8, `parts_` 8 | 64 | always |
-| S0 identity | subtree paint box 16, id 8, serial 4, element id 16, class 16, kind 2, pseudo 1, presence mask 1 | 64 | always |
-| S1 decor | role 16, outsets 16, glass sigma and filter reach 4, tab index 2, automation id 8, item key 8 | 54 | when used |
-| S2 placement | transform 36, z-index 4 | 40 | when used |
-| S3 scroll | ten floats | 40 | scroll containers |
-| S4 attachments | pointers to the aria, inline-style, binding, component and paint tables | 40 | when used |
+| 0 `NodeIdentity` | id 8, element id 16, class 16, subtree paint box 16, serial 4, kind 2, pseudo state 1, slot mask 1 | 64 | always |
+| 1 `NodeDecor` | automation id, item key, role, tab index, paint outsets, glass sigma, filter reach | 64 | after a non-default write |
+| 2 `NodePlacement` | transform 36, z-index 4 | 40 | after a non-default write |
+| 3 `NodeScroll` | ten floats | 40 | scroll containers |
+| 4 `NodeMetadata` | five table pointers (aria, inline style, bindings, component, paint data) | 40 | when attached |
 
-`parts_` points at one allocation of 64-byte slots in the order above, the presence mask in S0 says
-which exist, and adding a slot reallocates the block (rare, at build time). A plain node is then 128
-bytes, not 312. The aria (520 bytes), inline-style (520) and binding (200) tables become exact-fit
-arrays; `PaintData` (536) gets its own pass. Measured gates for each step: the 3,000-row hover
-instructions and LLC loads, the paint-cull walk, and `plain_node_allocations`. A small cost on the
-paint cull (the subtree box moves to S0, the node's second line) is accepted up front as the price of
-the smaller object, and is reported, not hidden.
+A plain node is the core plus the identity slot: **128 bytes in two allocations, not 304 in one** (a node
+with a transform or a role adds one 64-byte line). The slot mask lives in the identity slot, stored in
+slot order with no gaps; reading an absent slot answers from a shared default, and writing a default value
+to a node without the slot (an identity transform, a zero outset, `set_scroll_offset(0, 0)`) stores
+nothing: the setter runs on a scratch copy first (`Node::write_slot`). Storing a slot reallocates the
+block and moves the others, so no reference into the block survives a write to the same node; the
+accessors that used to return `const&` into a member (`transform()`, `paint_outsets()`) return by value.
+
+What the passes read: the dirty pass and the hit-test descent stay on the core line. The scroll offset is
+read from slot 3 only for a scroll container (a non-scrollable axis is pinned at 0 by the setter), and the
+transform from slot 2 only when `hints_` says one exists. The paint cull and the dirty-mark invalidation
+now read and write the cached subtree box in the identity slot, one line away from the core instead of
+adjacent to it, and selector matching reads the pseudo state there too.
+
+Measured (Linux, guibench `app`, 3,000 rows, hover, three runs each, against `main`): instructions +3.3%,
+cycles +1.9%, LLC loads -2.7%, LLC misses -4% (inside the noise). The small instruction cost is the extra
+indirection per read of a moved field, accepted up front. `memory_sizes_probe`: `sizeof_node` 64,
+`plain_node_allocations` 2, `plain_node_bytes` 128; the first `set_aria` is 648 bytes (the 520-byte table
+and the rebuilt block). `resident_bytes_per_node` in a Debug build went from 401 to 273.
+
+**Next:** exact-fit aria, inline-style and binding tables (520, 520 and 200 bytes today), then
+`PaintData` (and the other objects above one line), then a ratchet gate on per-type sizes. A node-slot slab
+(adjacent identity slots for siblings) is the follow-up that would recover the locality the inline layout
+had.

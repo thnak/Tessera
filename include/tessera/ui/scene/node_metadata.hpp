@@ -15,7 +15,7 @@
 #include <string_view>
 
 // Element metadata of one scene node: what selector matching, codegen and the accessibility bridge
-// read (kind, id, class, part, component, tag, role, automation id, item key), the bounded aria
+// read (part, component, tag and the tables), the bounded aria
 // pair table, the inline style declarations, the generated event bindings, and the optional paint
 // payload. Extracted from `ui::Node` (docs/architecture/god-type-audit-v1.md section 3.1, slice 2)
 // so a change to one of those rules starts in its own header instead of the tree's most-included
@@ -94,6 +94,12 @@ struct StyleWrite {
     bool operator==(const StyleWrite&) const = default;
 };
 
+// The attachments slot of a node's parts block (node_parts.hpp, slot 4): the five lazily allocated
+// payloads - ARIA pairs, inline style, event bindings, the component record and the paint payload -
+// as five pointers, 40 bytes. Identity (kind, id, class) lives in `NodeIdentity` and the role,
+// automation id and item key in `NodeDecor`; a node that never sets an attachment never stores
+// this slot at all. Movable, because the block that holds it is reallocated when a later slot is
+// first stored.
 class NodeMetadata {
 public:
     // Out of line: the implicit versions instantiate
@@ -103,29 +109,8 @@ public:
     ~NodeMetadata();
     NodeMetadata(const NodeMetadata&) = delete;
     NodeMetadata& operator=(const NodeMetadata&) = delete;
-
-    [[nodiscard]] ElementKind element_kind() const {
-        return element_kind_;
-    }
-    // A node's kind is read by paint and by the text-selection gate but is not itself a selector
-    // input (`element_tag` is), so setting it invalidates nothing.
-    Dirty set_element_kind(ElementKind kind);
-    Dirty set_element_kind(std::string_view kind) {
-        return set_element_kind(ElementKind::named(kind));
-    }
-
-    [[nodiscard]] std::string_view element_id() const {
-        return element_id_;
-    }
-    // `id` and `className` are selector inputs: setting or clearing them re-resolves this node.
-    Dirty set_element_id(std::string_view id);
-    Dirty clear_element_id();
-
-    [[nodiscard]] std::string_view class_name() const {
-        return class_name_;
-    }
-    Dirty set_class_name(std::string_view class_name);
-    Dirty clear_class_name();
+    NodeMetadata(NodeMetadata&& other) noexcept;
+    NodeMetadata& operator=(NodeMetadata&&) = delete;
 
     // The `part` attribute (stylesheet-v1 section 6.3, ADR-047 item 3): the names that expose this
     // element to its component host's `::part(name)`.
@@ -146,30 +131,6 @@ public:
 
     [[nodiscard]] std::string_view element_tag() const;
     Dirty set_element_tag(std::string_view tag);
-
-    // The compiler's stable numeric identity; 0 means "not set".
-    [[nodiscard]] std::uint64_t automation_id() const {
-        return automation_id_;
-    }
-    Dirty set_automation_id(std::uint64_t automation_id);
-
-    // List/grid instance identity (automation-ids-v1 section 1): a realized virtual item keeps its
-    // template `automation_id` and carries the data-lifetime key here. Absent for plain nodes. The
-    // "has a key" bit stays on `Node`'s flag word (`kHasItemKey`) rather than in this type: an
-    // extra bool here would push the node from 304 to 320 bytes past `kNodeSizeBudget`, and key 0
-    // is a legal key, so an in-band sentinel is not an option.
-    [[nodiscard]] std::uint64_t item_key() const noexcept {
-        return item_key_;
-    }
-    void set_item_key(std::uint64_t item_key) noexcept {
-        item_key_ = item_key;
-    }
-
-    [[nodiscard]] std::string_view role() const {
-        return role_;
-    }
-    Dirty set_role(std::string_view role);
-    Dirty clear_role();
 
     // Stores or replaces one `aria-*` pair. False when the pair cap is reached or the name is
     // empty; the name is truncated to kMaxAriaNameBytes and the value to kMaxAriaValueBytes.
@@ -246,18 +207,14 @@ private:
         std::string_view element_tag;
     };
 
-    // Borrowed views: the caller keeps the storage alive (codegen passes literals). No allocations.
-    ElementKind element_kind_;
-    std::string_view element_id_;
-    std::string_view class_name_;
-    std::string_view role_;
-    std::uint64_t automation_id_ = 0;
-    std::uint64_t item_key_ = 0;
     std::unique_ptr<AriaTable> aria_;
     std::unique_ptr<InlineStyleTable> inline_style_;
     std::unique_ptr<BindingTable> event_bindings_;
     std::unique_ptr<ComponentMetadata> component_metadata_;
     std::unique_ptr<std::optional<PaintData>> paint_data_;
 };
+
+static_assert(sizeof(NodeMetadata) == 5 * sizeof(void*) || sizeof(void*) != 8,
+              "NodeMetadata is five pointers");
 
 } // namespace tessera::ui
