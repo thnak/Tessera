@@ -225,6 +225,41 @@ void test_nested_record_and_array_field() {
            "the list field is an array expression");
 }
 
+// A `list<Record>` field takes an array of record literals (#1299, so an `Image sources` list can
+// be built). The array holds one record expression per element, in source order.
+void test_list_of_records_field() {
+    Project project;
+    project.add(parse_file("ui/Carousel.tsx",
+                           "type Slide = { src: string; x: int };\n"
+                           "type Carousel = { slides: Slide[] };\n"
+                           "function CarouselView() {\n"
+                           "  const [carousel, setCarousel] = useState<Carousel>({ slides: "
+                           "[{ src: \"a.png\", x: 1 }, { src: \"b.png\", x: 2 }] });\n"
+                           "  return <View className=\"carousel\"/>;\n"
+                           "}\n"));
+    const auto lowered = project.lower("CarouselView");
+    expect(lowered.has_value(), "a list-of-records field lowers: " + first_code(lowered));
+    if (!lowered) {
+        return;
+    }
+    const ir::Component* view = find_component(*lowered, "CarouselView");
+    if (view == nullptr) {
+        return;
+    }
+    const ir::Expr* initial = state_initial(*view);
+    if (initial == nullptr || initial->fields.empty() || initial->fields[0].value == nullptr) {
+        expect(false, "the record has its slides field");
+        return;
+    }
+    const ir::Expr& slides = *initial->fields[0].value;
+    expect(slides.kind == ir::ExprKind::Array, "the field is an array expression");
+    expect(slides.operands.size() == 2, "both elements are present");
+    expect(slides.operands.size() == 2 && slides.operands[0] != nullptr &&
+               slides.operands[0]->kind == ir::ExprKind::Record &&
+               slides.operands[0]->type == "Slide",
+           "each element is a Slide record expression");
+}
+
 } // namespace
 
 // ADR-066 item 3: `{ ...state, field: value }` updates a record value. The result is a
@@ -275,6 +310,7 @@ int main() {
     test_missing_field_is_refused();
     test_out_of_order_fields_are_normalized();
     test_nested_record_and_array_field();
+    test_list_of_records_field();
     test_record_update();
     if (g_failures != 0) {
         std::cerr << "lowering_record_value: " << g_failures << " failure(s)\n";
