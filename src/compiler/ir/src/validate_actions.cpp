@@ -232,8 +232,7 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
                                    "` is not a writable environment value",
                                where);
             }
-            require_expr(context, scope, locals, action.value.get(), where,
-                         "an environment value");
+            require_expr(context, scope, locals, action.value.get(), where, "an environment value");
             continue;
         }
         const char* prefix = action.kind == ActionKind::Set ? "state::" : "anim::";

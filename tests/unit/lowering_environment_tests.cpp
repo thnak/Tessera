@@ -115,8 +115,8 @@ void test_theme_setter_call_lowers_to_env_set() {
                                           "  const flip = () => ") +
                               item.body + ";\n  return <View onClick={flip}/>;\n}\n");
         const auto result = lower(fixture);
-        check(result.has_value(), std::string("a theme setter call lowers (") + item.label + "): " +
-                                      describe(result));
+        check(result.has_value(),
+              std::string("a theme setter call lowers (") + item.label + "): " + describe(result));
         if (!result || result->handlers.empty()) {
             check(false, "the setter call produced a handler");
             continue;
@@ -130,10 +130,9 @@ void test_theme_setter_call_lowers_to_env_set() {
         check(action.kind == ir::ActionKind::Set, "the action is a set");
         check(action.target == "env::theme", "the target is the writable environment value");
         const bool value_is_conditional =
-            action.value && action.value->kind ==
-                                (std::string(item.label) == "a ternary argument"
-                                     ? ir::ExprKind::Conditional
-                                     : ir::ExprKind::Literal);
+            action.value && action.value->kind == (std::string(item.label) == "a ternary argument"
+                                                       ? ir::ExprKind::Conditional
+                                                       : ir::ExprKind::Literal);
         check(value_is_conditional, "the argument is the written expression");
     }
     const Fixture branch("function A() {\n"

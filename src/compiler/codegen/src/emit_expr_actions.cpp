@@ -264,8 +264,8 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
             return false;
         }
         body += "if (environment_ != nullptr) {\n";
-        body += "environment_->request(" + escape_string(env->provider) + ", " + value.text +
-                ");\n";
+        body +=
+            "environment_->request(" + escape_string(env->provider) + ", " + value.text + ");\n";
         body += "}\n";
         return true;
     }
