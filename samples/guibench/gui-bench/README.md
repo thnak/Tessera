@@ -38,23 +38,53 @@ cd gui-bench
 
 `--scenarios app` matters: the `list` scenario (virtual list) is not part of this sample and exits with status 2.
 
-## First run (2026-12-04, 30 rows, one iteration, this box)
+## Results (2026-12-05, 30 to 3,000 rows, one iteration, this box)
 
 Linux GCC on the 28-thread Xeon E5-2680 v4 (governor `schedutil`), Mesa lavapipe for the app and
-fakeland's Pixman renderer, 1280x800 at 144 Hz, `--repeats 10 --op-repeats 2 --iterations 1`. Every step of
-the `app` scenario ran (the scrolls are skipped at 30 rows: the rows are shorter than the scroll), and the
-runner's layout check against the spec passed. Response time, input to presented frame, p50:
+fakeland's Pixman renderer, 1280x800 at 144 Hz, the runner's default repeats, `--iterations 1`. Every step of
+the `app` scenario ran at every size (the two scrolls are skipped at 30 rows: the rows are shorter than the
+scroll), no step was over budget, and the runner's layout check against the spec passed. The rows are real,
+non-virtualized elements, as the spec asks (`windowing="off"`, see [IDIOMS.md](../IDIOMS.md)).
 
-| Step | ms | Step | ms |
-| --- | --- | --- | --- |
-| hover-nav | 20.6 | key-search | 24.2 |
-| hover-row | 20.6 | key-type | 20.7 |
-| click-compare | 27.7 | page-messages | 41.6 |
-| click-menu | 27.7 | page-overview | 31.1 |
-| click-filter | 34.6 | startup (content) | 383 |
-| click-sort | 38.1 | idle | 82 CPU ms/s, 976 wakeups/s |
+Response time, input to presented frame, p50 in ms:
 
-These are a first look, not results to quote: one iteration, one size, a software renderer, and a host that
-the runner flags as disturbed on some attempts. The sizes that matter (300 to 3,000 rows) are not run yet.
-Two things the numbers already point at: a hover takes 20 ms from input to commit-to-present although a
-refresh is 6.9 ms (the input-to-commit part alone is 16 ms), and an idle app wakes about 1,000 times a second.
+| Step | 30 rows | 300 | 1,000 | 3,000 |
+| --- | --- | --- | --- | --- |
+| hover-nav | 19.6 | 20.6 | 20.6 | 26.0 |
+| hover-row | 20.1 | 20.6 | 21.3 | 26.3 |
+| click-compare | 27.1 | 33.0 | 38.1 | 60.5 |
+| click-menu | 27.1 | 31.1 | 34.0 | 54.2 |
+| click-filter | 35.0 | 45.0 | 74.0 | 137 |
+| click-sort | 35.0 | 45.8 | 67.8 | 116 |
+| key-search | 26.5 | 37.1 | 75.1 | 141 |
+| key-type | 20.1 | 26.0 | 36.1 | 90.4 |
+| page-messages | 35.5 | 42.1 | 67.2 | 102 |
+| page-overview | 30.2 | 42.8 | 59.2 | 101 |
+| startup (content) | 389 | 482 | 567 | 935 |
+| elements (runner's count) | 558 | 3528 | 11228 | 33228 |
+
+Live switch (100 ms timer and spinner), resize and scroll:
+
+| | 30 rows | 300 | 1,000 | 3,000 |
+| --- | --- | --- | --- | --- |
+| live, fps | 117 | 114 | 111 | 98.8 |
+| resize, configure to commit p95 ms | 13.1 | 17.7 | 29.4 | 70.2 |
+| scroll (finger), fps | - | 65.9 | 46.6 | 27.2 |
+| fling, fps | - | 62.4 | 43.0 | 28.0 |
+
+Read these as a first look, not as results to quote: one iteration, a software renderer, and a host the
+runner flags as disturbed on some attempts. **Every step is marked invalid by the runner** because its
+`wake_lateness` check fails (a few of about 800 output wakes are later than 2 ms; the governor is
+`schedutil` on a shared box). What they show:
+
+- Work that does not touch the table stays near the 30-row figure; filter, sort, search and page switches
+  grow with the row count (about 40 us per row per operation, 117 to 141 ms at 3,000 rows). Windowing
+  (ADR-087, the default for a `.map`) is the designed answer and this scenario turns it off.
+- A hover takes about 20 ms from input to commit-to-present although a refresh is 6.9 ms. It is not the
+  pacer (`max_fps` 0 gives 1/144 s) and not FIFO presentation (`--no-vsync` gives the same 15.5 ms
+  input-to-commit); the UI thread spends about 1 ms and the rest is the llvmpipe rasterizer's 28
+  threads, so on a GPU it would differ. Not yet broken down by stage.
+- The idle figures (about 800 wakeups/s and 70 CPU ms/s) are totals since launch divided by the 3 s window,
+  so startup dominates them: a 12 s window reads 146 wakeups/s and 15 CPU ms/s, and a per-thread count of the
+  running app finds nothing above 2 wakeups/s. (Before the AT-SPI worker parked on its socket the same
+  count found about 255 wakeups/s from that thread.)
