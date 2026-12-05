@@ -17,11 +17,12 @@
 //   12. emit_focusability         focusable kinds and the focus flags
 //   13. emit_scroll_flags         the scroll axis flags
 //   14. emit_paint_payload        the text payload (inline spans, static, per-item, dynamic)
-//   15. emit_path_paint           the vector payload of a `Path`
-//   16. emit_dynamic_group_parent the parent pointer a dynamic child set attaches to
-//   17. the child loop            one recursive emit_node per child, in IR order
-//   18. emit_span_paint_data      the inline-span payload, once the children exist
-//   19. emit_virtual_item_template_skip  the item template build_item_<n>() owns
+//   15. emit_image_paint_group    the raster-image payload of an `Image`
+//   16. emit_path_paint           the vector payload of a `Path`
+//   17. emit_dynamic_group_parent the parent pointer a dynamic child set attaches to
+//   18. the child loop            one recursive emit_node per child, in IR order
+//   19. emit_span_paint_data      the inline-span payload, once the children exist
+//   20. emit_virtual_item_template_skip  the item template build_item_<n>() owns
 //
 // A conditional branch is a child with `condition`: it is built into its generated ownership slot
 // and attached by apply_state(). A list template (a child with `loop`) is not built here; its nodes
@@ -76,7 +77,8 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
     emit_ref_assignments(context);
     emit_focusability(context);
     emit_scroll_flags(context);
-    if (!emit_paint_payload(context) || !emit_path_paint(context)) {
+    if (!emit_paint_payload(context) || !emit_image_paint_group(context) ||
+        !emit_path_paint(context)) {
         return false;
     }
     emit_dynamic_group_parent(context);

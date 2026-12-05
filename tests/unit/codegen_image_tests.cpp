@@ -1,0 +1,179 @@
+// SPDX-License-Identifier: MIT
+
+// `Image` -> `PaintKind::Image` (V1-M2 slice 1; docs/specs/jsx-intrinsics-v1/elements-other.md
+// section 1, docs/design/resources.md section 2.2). Codegen names the literal `src` as the
+// embedded-asset path the sink looks up, maps `decodeSize="original"` to `decode_original`, and
+// maps `alt` to the accessible name (`alt=""` -> role=presentation). This test pins: the emitted
+// payload lines, the `alt` mapping and its precedence against an explicit `aria-label`, the
+// `decode_original` flag, and the loud rejection of a missing/non-literal `src`, a URL `src`, a
+// malformed path and a `fit` other than `contain`.
+
+#include "codegen_image_module.hpp"
+#include "tessera/compiler/codegen/codegen.hpp"
+
+#include <iostream>
+#include <map>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace {
+
+namespace ir = tessera::compiler::ir;
+namespace codegen = tessera::compiler::codegen;
+
+using tessera::test::codegen_image::make_image_module;
+
+int failures = 0;
+
+void check(bool condition, std::string_view message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << "\n";
+        ++failures;
+    }
+}
+
+bool contains(const std::string& text, std::string_view needle) {
+    return text.find(needle) != std::string::npos;
+}
+
+std::string concatenated(const std::vector<codegen::GeneratedFile>& files) {
+    std::string out;
+    for (const codegen::GeneratedFile& file : files) {
+        out += file.path + "\n" + file.text;
+    }
+    return out;
+}
+
+std::string first_error(const codegen::CodegenResult& result) {
+    if (result) {
+        return {};
+    }
+    return result.error().empty() ? std::string("<empty>") : result.error().front();
+}
+
+// The root's child with the given id (the fixture's Image nodes are direct children of the root).
+ir::Node& child(ir::IrModule& module, std::size_t index) {
+    return module.components[0].root.children.at(index);
+}
+
+void test_payload() {
+    const ir::IrModule module = make_image_module();
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "the image module generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string source = concatenated(*result);
+    check(contains(source, "paint_node_2.kind = tessera::ui::PaintKind::Image;"),
+          "the payload kind is Image");
+    check(contains(source, "paint_node_2.image.asset = \"assets/hero.png\";"),
+          "the asset is the literal src");
+    check(contains(source, "node_2->set_paint_data(std::move(paint_node_2));"),
+          "the payload is attached");
+    check(!contains(source, "paint_node_2.image.decode_original"),
+          "display (the default) does not set decode_original");
+}
+
+void test_alt_mapping() {
+    const ir::IrModule module = make_image_module();
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "the module generates");
+    if (!result) {
+        return;
+    }
+    const std::string source = concatenated(*result);
+    check(contains(source, "node_2->set_aria(\"aria-label\", \"Hero\");"),
+          "a non-empty alt becomes the accessible name");
+    check(contains(source, "node_3->set_role(\"presentation\");"),
+          "alt=\"\" marks the image decorative");
+    check(!contains(source, "node_3->set_aria(\"aria-label\", \"\")"),
+          "a decorative image gets no empty aria-label");
+    check(contains(source, "node_5->set_aria(\"aria-label\", \"Settings\");"),
+          "the explicit aria-label is emitted");
+    check(!contains(source, "node_5->set_aria(\"aria-label\", \"Icon\")"),
+          "alt does not overwrite an explicit aria-label");
+}
+
+void test_decode_original() {
+    const ir::IrModule module = make_image_module();
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "the module generates");
+    if (!result) {
+        return;
+    }
+    const std::string source = concatenated(*result);
+    check(contains(source, "paint_node_4.image.decode_original = true;"),
+          "decodeSize=original sets decode_original");
+}
+
+void test_rejects_missing_src() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props.erase("src");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "a missing src is rejected");
+    check(contains(first_error(result), "needs a literal `src`"), "the error names the src rule");
+}
+
+void test_rejects_dynamic_src() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["src"] = ir::make_ref("prop::path");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "a non-literal src is rejected");
+    check(contains(first_error(result), "needs a literal `src`"), "the error names the src rule");
+}
+
+void test_rejects_url_src() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["src"] = ir::make_literal(std::string("https://example.com/a.png"));
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "a URL src is rejected in this slice");
+    check(contains(first_error(result), "#1300"), "the error names the network follow-up");
+}
+
+void test_rejects_bad_path() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["src"] = ir::make_literal(std::string("../escape.png"));
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "a '..' escape is rejected");
+}
+
+void test_rejects_fit() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["fit"] = ir::make_literal(std::string("cover"));
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "fit=cover is rejected until the draw carries a source rect");
+    check(contains(first_error(result), "only `contain`"), "the error names the supported fit");
+}
+
+void test_backslash_and_leading_slash() {
+    ir::IrModule module = make_image_module();
+    child(module, 0).props["src"] = ir::make_literal(std::string("\\assets\\hero.png"));
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "a Windows path normalizes: " + first_error(result));
+    if (result) {
+        check(contains(concatenated(*result), "image.asset = \"assets/hero.png\";"),
+              "backslashes become '/'");
+    }
+}
+
+} // namespace
+
+int main() {
+    test_payload();
+    test_alt_mapping();
+    test_decode_original();
+    test_rejects_missing_src();
+    test_rejects_dynamic_src();
+    test_rejects_url_src();
+    test_rejects_bad_path();
+    test_rejects_fit();
+    test_backslash_and_leading_slash();
+    if (failures != 0) {
+        std::cerr << failures << " failure(s)\n";
+        return 1;
+    }
+    std::cout << "codegen image tests passed\n";
+    return 0;
+}

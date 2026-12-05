@@ -51,6 +51,7 @@ add_library(tessera_codegen STATIC
     src/emit_types_header.cpp
     src/emit_vector.cpp
     src/emit_vector_stroke.cpp
+    src/emit_image.cpp
     src/form_binding.cpp
     src/emit_header.cpp
     src/emit_item_props.cpp
@@ -2570,6 +2571,13 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
 
     add_test(NAME codegen_vector_payload COMMAND codegen_vector_payload_tests)
+
+    # `Image` -> `PaintKind::Image`: the literal `src` is the embedded-asset path, `decodeSize`
+    # maps to `decode_original`, `alt` maps to the accessible name (alt="" is decorative).
+    add_executable(codegen_image_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tests.cpp)
+    target_link_libraries(codegen_image_tests PRIVATE tessera_codegen)
+    add_test(NAME codegen_image COMMAND codegen_image_tests)
 
     # Issue #530: `currentColor` on a `Path` is a tint (white document, tint_current_color).
     add_executable(codegen_vector_tint_tests

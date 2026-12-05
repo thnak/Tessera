@@ -1,0 +1,92 @@
+// SPDX-License-Identifier: MIT
+//
+// `Image` payload IR fixture for the codegen tests: one component with an `Image` that writes a
+// literal `src` and a non-empty `alt`, one decorative image (`alt=""`), one with
+// `decodeSize="original"`, and one with an explicit `aria-label` that must win the name precedence.
+
+#pragma once
+
+#include "tessera/compiler/codegen/codegen.hpp"
+
+#include <cstdint>
+#include <string>
+#include <utility>
+
+namespace tessera::test::codegen_image {
+
+namespace ir = tessera::compiler::ir;
+
+inline ir::SourceSpan span(std::uint32_t offset, std::uint32_t length, std::uint32_t line,
+                           std::uint32_t column) {
+    return ir::SourceSpan{"ui/Gallery.tsx", offset, length, line, column, line, column + length};
+}
+
+inline ir::Node leaf(ir::NodeKind kind, std::string id, std::string ui_id) {
+    ir::Node node;
+    node.kind = kind;
+    node.id = std::move(id);
+    node.ui_id = std::move(ui_id);
+    node.source = span(10, 5, 1, 1);
+    return node;
+}
+
+inline ir::ExprPtr text(std::string value) {
+    return ir::make_literal(std::move(value));
+}
+
+// `src` and a non-empty `alt`: an image payload and an `aria-label` name.
+inline ir::Node named_image() {
+    ir::Node node = leaf(ir::NodeKind::Image, "node::2", "2");
+    node.props["src"] = text("assets/hero.png");
+    node.props["alt"] = text("Hero");
+    return node;
+}
+
+// `alt=""`: decorative, so a `role="presentation"` and no name.
+inline ir::Node decorative_image() {
+    ir::Node node = leaf(ir::NodeKind::Image, "node::3", "3");
+    node.props["src"] = text("assets/spacer.png");
+    node.props["alt"] = text("");
+    return node;
+}
+
+// `decodeSize="original"`: the payload sets `decode_original`.
+inline ir::Node original_image() {
+    ir::Node node = leaf(ir::NodeKind::Image, "node::4", "4");
+    node.props["src"] = text("assets/photo.jpg");
+    node.props["alt"] = text("Photo");
+    node.props["decodeSize"] = text("original");
+    return node;
+}
+
+// An explicit `aria-label` wins over `alt`, so `alt` must not be mapped a second time.
+inline ir::Node aria_labeled_image() {
+    ir::Node node = leaf(ir::NodeKind::Image, "node::5", "5");
+    node.props["src"] = text("assets/icon.png");
+    node.props["alt"] = text("Icon");
+    node.props["aria-label"] = text("Settings");
+    return node;
+}
+
+inline ir::IrModule make_image_module() {
+    ir::IrModule module;
+    module.name = "gallery";
+
+    ir::Component component;
+    component.id = "comp::Gallery";
+    component.component_id = "1";
+    component.name = "Gallery";
+    component.source = span(0, 200, 1, 1);
+
+    ir::Node root = leaf(ir::NodeKind::View, "node::1", "1");
+    root.children.push_back(named_image());
+    root.children.push_back(decorative_image());
+    root.children.push_back(original_image());
+    root.children.push_back(aria_labeled_image());
+    component.root = std::move(root);
+
+    module.components.push_back(std::move(component));
+    return module;
+}
+
+} // namespace tessera::test::codegen_image

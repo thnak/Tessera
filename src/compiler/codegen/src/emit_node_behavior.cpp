@@ -7,6 +7,7 @@
 // emit_node_attributes.cpp; the order both files run in is the call list in emit_node.cpp.
 
 #include "emit_controlled.hpp"
+#include "emit_image.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_vector.hpp"
@@ -212,6 +213,13 @@ bool emit_paint_payload(NodeEmitContext& context) {
         context.writer.line("this->text_node_" + suffix + "_ = " + context.variable + ".get();");
     }
     return true;
+}
+
+bool emit_image_paint_group(NodeEmitContext& context) {
+    if (context.node.kind != ir::NodeKind::Image) {
+        return true;
+    }
+    return emit_image_paint(context.writer, context.node, context.variable, context.error);
 }
 
 bool emit_path_paint(NodeEmitContext& context) {
