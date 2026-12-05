@@ -42,4 +42,12 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(breakpoint_host_tests PRIVATE tessera_app tessera_responsive
         tessera_runtime)
     add_test(NAME breakpoint_host COMMAND breakpoint_host_tests)
+
+    # The host half of `useReducedMotion()` (issue #1316): the OS flag reaches the media context the
+    # stylesheet's `@media (prefers-reduced-motion)` reads, and the consumers hear a change once.
+    add_executable(reduced_motion_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/reduced_motion_host_tests.cpp)
+    target_link_libraries(reduced_motion_host_tests PRIVATE tessera_app tessera_responsive
+        tessera_runtime)
+    add_test(NAME reduced_motion_host COMMAND reduced_motion_host_tests)
 endif ()

@@ -276,6 +276,10 @@ struct AppHost::Impl {
     ui::responsive::SizeClass pushed_size_class = ui::responsive::SizeClass::Compact;
     // Pushes the current size class to every `useBreakpoint()` consumer (host_environment.cpp).
     void push_size_class();
+    // `useReducedMotion()` (#1316): the flag the consumers last saw, so an unchanged value walks
+    // nothing. `set_reduced_motion_flag` is the one writer of the media context's field.
+    bool pushed_reduced_motion = false;
+    void set_reduced_motion_flag(bool reduced);
     ui::frame::FrameRender last_render;
     // Adaptive quality (docs/design/performance.md section 6): the deterministic controller is fed
     // one measured frame time per presented frame by observe_frame_time_ms(); the diagnostics

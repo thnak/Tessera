@@ -176,6 +176,14 @@ void PreviewSession::rebuild() {
     if (pending_) {
         pending_->sync();
     }
+    // `useReducedMotion()` (#1316) reads the same `MediaContext` field `@media
+    // (prefers-reduced-motion)` does. It is stored BEFORE the walk (which only seeds a missing
+    // value), so this tree shows the flag in force rather than the seed.
+    for (const ir::Environment& env : component_.environment) {
+        if (env.provider == "reduced_motion") {
+            scope_[env.id] = eval::Value::of_bool(media_.prefers_reduced_motion);
+        }
+    }
     SceneBuildResult built =
         build_scene(component_, *root_, scope_, &module_, &instance_scopes_,
                     pending_ ? &pending_->session() : nullptr, options_.messages);

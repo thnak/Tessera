@@ -114,6 +114,11 @@ void CanvasSceneSession::set_reduced_motion(bool enabled) {
     if (motion_ != nullptr) {
         motion_->set_reduced_motion(enabled);
     }
+    // The same flag is the preview's `MediaContext` field (#1316): `useReducedMotion()` and
+    // `@media (prefers-reduced-motion)` follow it, and a changed value owes a frame.
+    if (session_ != nullptr && session_->set_reduced_motion(enabled)) {
+        fresh_ = true;
+    }
 }
 
 bool CanvasSceneSession::animating() const noexcept {
