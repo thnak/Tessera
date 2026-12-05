@@ -57,8 +57,8 @@ public:
         if (const T* stored = find<T>()) {
             return *stored;
         }
-        static const T kDefault{};
-        return kDefault;
+        static const T kAbsentSlot{};
+        return kAbsentSlot;
     }
     // The stored slot; stores a default-constructed one first when it is absent. That may move the
     // block, so `parts` is updated and every earlier reference into it is dead.
