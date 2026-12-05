@@ -288,6 +288,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `itemTemplate` | Node/null | for `VirtualList`/`VirtualGrid` | The static item template of a virtual collection (section 3.5) |
 | `provider` | string | no | ADR-066 item 5 (issue #802): the module-scope context a `<Ctx.Provider>` provides. The node is a wrapper whose children are the provided subtree |
 | `providerValue` | Expr/null | only with `provider` | The provided value, a pure expression of its component's props and state. A record-typed context makes this a record value (section 4.3) |
+| `sources` | Group[] | no | [ADR-092](../../decisions/ADR-092-structured-image-sources.md) (#1299): a structured responsive source list on an `Image`, omitted when empty so a module without `<picture>` is byte-identical. Each group is `{ media?, sizes?, type?, candidates: [{ src, x?, w? }] }`, in priority order (first matching `media` wins, the `<img>` fallback last); it lowers to one `paint::ResponseSources` with per-group priority and `sizes`. A group and a group's candidates are capped at 8; a candidate names a non-empty `src` and at most one of `x`/`w` |
 
 Node kinds are closed in V1; the list above, with `Component` and `Slot` (section 3.4), is the complete list.
 A reference to a project or library component is a `Component` node; there is no dynamic

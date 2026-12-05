@@ -90,6 +90,9 @@ void validate_span(ValidationContext& context, const SourceSpan& span, const std
 // record-typed. Empty for the plain walk.
 void validate_node_tree(ValidationContext& context, ComponentScope& scope, const Node& root,
                         const std::map<std::string, std::string>& provider_types = {});
+// ADR-092 (#1299): the shape of a node's structured `image_sources` -- only an `Image` has one, the
+// group and candidate counts are capped, and each file names a `src` and at most one descriptor.
+void validate_image_sources(ValidationContext& context, const Node& node);
 void validate_component(ValidationContext& context, const Component& component);
 // ADR-067 item 1 (pending-ui-v1.md sections 3.4 and 4.2): the `resources` entries (service, method,
 // key) and the Suspense coverage of the suspending ones. Runs after the node tree so every

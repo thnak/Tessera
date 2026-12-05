@@ -380,6 +380,39 @@ JsonValue to_json(const Node& node) {
     if (node.item_template) {
         json.set("itemTemplate", to_json(*node.item_template));
     }
+    if (!node.image_sources.empty()) {
+        // ADR-092 (#1299): a structured responsive source list, omitted when empty so a module
+        // without `<picture>` writes the bytes it wrote before. Each group is one priority step;
+        // its candidates are the files that compete by density within it.
+        JsonValue groups = JsonValue::array();
+        for (const ImageSourceGroup& group : node.image_sources) {
+            JsonValue entry = JsonValue::object();
+            if (!group.media.empty()) {
+                entry.set("media", JsonValue::string(group.media));
+            }
+            if (!group.sizes.empty()) {
+                entry.set("sizes", JsonValue::string(group.sizes));
+            }
+            if (!group.type.empty()) {
+                entry.set("type", JsonValue::string(group.type));
+            }
+            JsonValue candidates = JsonValue::array();
+            for (const ImageSourceFile& file : group.candidates) {
+                JsonValue candidate = JsonValue::object();
+                candidate.set("src", JsonValue::string(file.src));
+                if (file.x > 0.0f) {
+                    candidate.set("x", JsonValue::number(file.x));
+                }
+                if (file.w != 0) {
+                    candidate.set("w", JsonValue::integer(file.w));
+                }
+                candidates.push(std::move(candidate));
+            }
+            entry.set("candidates", std::move(candidates));
+            groups.push(std::move(entry));
+        }
+        json.set("sources", std::move(groups));
+    }
     return json;
 }
 
