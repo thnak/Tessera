@@ -261,11 +261,45 @@ void test_picture_lowers_to_its_img() {
                              "}\n";
     const std::string pictured = lower_root_text(picture);
     const std::string plain = lower_root_text(bare);
-    check(pictured == plain,
-          "a <picture> with sources lowers exactly as its <img> fallback (sources dropped today)");
+    check(
+        pictured == plain,
+        "a <picture> with a `media` source lowers exactly as its <img> fallback (not lowered yet)");
     if (pictured != plain) {
         std::cerr << "PICTURED:\n" << pictured << "\nPLAIN:\n" << plain << "\n";
     }
+}
+
+// The one `<picture>` form the flat `Image` encoding can carry: a single media-less `<source>` with
+// a `srcSet` and a `sizes`, over an `<img src>` fallback, lowers to that `<img>` plus the source's
+// `srcSet`/`sizes` -- i.e. exactly what the author would have written on the `<img>` directly.
+void test_picture_folds_a_plain_srcset_source() {
+    const std::string imports = "import { View, Image } from \"tessera\";\n";
+    const std::string picture = imports +
+                                "export function Pic() {\n"
+                                "  return <View><picture>"
+                                "<source srcSet=\"a.png 1x, a@2x.png 2x\" sizes=\"100vw\" />"
+                                "<img src=\"a.png\" alt=\"x\" /></picture></View>;\n"
+                                "}\n";
+    const std::string folded = imports +
+                               "export function Pic() {\n"
+                               "  return <View><img src=\"a.png\" alt=\"x\" "
+                               "srcSet=\"a.png 1x, a@2x.png 2x\" sizes=\"100vw\" /></View>;\n"
+                               "}\n";
+    check(lower_root_text(picture) == lower_root_text(folded),
+          "a single media-less <source srcSet> folds onto the <img>'s srcSet");
+
+    // Two sources are two priority groups: not lowered yet, so the <img> is used unchanged.
+    const std::string two_sources = imports +
+                                    "export function Pic() {\n"
+                                    "  return <View><picture>"
+                                    "<source srcSet=\"a.png 1x\" /><source srcSet=\"b.png 2x\" />"
+                                    "<img src=\"c.png\" alt=\"x\" /></picture></View>;\n"
+                                    "}\n";
+    const std::string bare = imports + "export function Pic() {\n"
+                                       "  return <View><img src=\"c.png\" alt=\"x\" /></View>;\n"
+                                       "}\n";
+    check(lower_root_text(two_sources) == lower_root_text(bare),
+          "two <source>s stay on the <img> until priority groups are lowered");
 }
 
 void test_picture() {
@@ -276,6 +310,15 @@ void test_picture() {
     check_eq(out.codes, "TESSERA_JSX_PICTURE_SOURCE;", "dropping a source is a warning");
     check_eq(rewrite("<picture><img src=\"a.png\" alt=\"x\" /></picture>").codes, "",
              "a picture with no source drops nothing");
+    // A single media-less `<source srcSet>` folds onto the `<img>` with no warning.
+    const Rewritten folded =
+        rewrite("<picture><source srcSet=\"a.png 1x, a@2x.png 2x\" sizes=\"100vw\" />"
+                "<img src=\"a.png\" alt=\"x\" /></picture>");
+    check_eq(folded.dumped,
+             dump_module(wrap("<img src=\"a.png\" alt=\"x\" srcSet=\"a.png 1x, a@2x.png 2x\" "
+                              "sizes=\"100vw\" />")),
+             "a plain srcset source folds onto the img");
+    check_eq(folded.codes, "", "folding a plain source warns nothing");
     rejects("<picture><source srcSet=\"a.webp\" /></picture>", kSvg, "a picture needs an img");
     rejects("<picture><div /><img src=\"a\" alt=\"\" /></picture>", kSvg,
             "a picture holds only source and img");
@@ -289,6 +332,7 @@ int main() {
     test_multi_paint();
     test_rejections();
     test_picture_lowers_to_its_img();
+    test_picture_folds_a_plain_srcset_source();
     test_picture();
     return finish("jsx svg tests");
 }

@@ -3,6 +3,7 @@
 // See svg_rewrite.hpp. The shape geometry is svg_geometry.cpp.
 
 #include "svg_geometry.hpp"
+#include "svg_picture.hpp"
 #include "svg_rewrite.hpp"
 #include "svg_shapes.hpp"
 
@@ -21,7 +22,6 @@ namespace tessera::compiler::jsx::shim {
 namespace {
 
 constexpr std::string_view kCode = "TESSERA_JSX_SUBSET_SVG";
-constexpr std::string_view kPictureCode = "TESSERA_JSX_PICTURE_SOURCE";
 
 using Paint = std::map<std::string, std::string>;
 
@@ -97,7 +97,7 @@ public:
             return;
         }
         if (node.kind == JsxKind::Element && node.tag == "picture") {
-            convert_picture(node);
+            convert_picture(node, sink_);
         }
         for (JsxAttribute& attribute : node.attributes) {
             if (attribute.expr) {
@@ -137,39 +137,6 @@ private:
     bool fail(const std::string& message, Span span, const std::string& fix) {
         sink_.error(kCode, message, span, fix);
         return false;
-    }
-
-    // `<picture>` keeps its `img`: the fallback every picture carries. Source selection by media
-    // query or type has no Image form yet, so the sources are dropped with a warning.
-    void convert_picture(JsxNode& picture) {
-        JsxNode* image = nullptr;
-        bool dropped = false;
-        for (JsxPtr& child : picture.children) {
-            if (child->kind != JsxKind::Element) {
-                continue;
-            }
-            if (child->tag == "img" && image == nullptr) {
-                image = child.get();
-            } else if (child->tag == "source") {
-                dropped = true;
-            } else {
-                sink_.error(kCode, "`<picture>` holds only `<source>` and one `<img>`", child->span,
-                            "keep the `<img>` fallback and remove `<" + child->tag + ">`");
-                return;
-            }
-        }
-        if (image == nullptr) {
-            sink_.error(kCode, "`<picture>` needs an `<img>` fallback", picture.span,
-                        "add `<img src alt />` inside the picture");
-            return;
-        }
-        if (dropped) {
-            sink_.report(kPictureCode, Severity::Warning,
-                         "`<source>` selection is not implemented; the `<img>` is used",
-                         picture.span, "write the image you want as the `<img src>`");
-        }
-        JsxNode keep = std::move(*image);
-        picture = std::move(keep);
     }
 
     bool read_paint(const JsxNode& node, Paint& paint) {

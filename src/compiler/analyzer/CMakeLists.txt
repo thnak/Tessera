@@ -35,6 +35,7 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_unify.cpp
     src/shim_table.cpp
     src/svg_geometry.cpp
+    src/svg_picture.cpp
     src/svg_rewrite.cpp
     src/svg_shapes.cpp
     src/hook_expansion_call.cpp
