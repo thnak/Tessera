@@ -11,6 +11,7 @@ target_compile_features(tessera_css_tokenizer PUBLIC cxx_std_23)
 add_library(tessera_style STATIC
     backdrop_filter.cpp
     filter_value.cpp
+    math_function.cpp
     cascade.cpp
     computed_style.cpp
     computed_value.cpp
@@ -24,6 +25,7 @@ add_library(tessera_style STATIC
     font_pack.cpp
     color.cpp
     color_functions.cpp
+    color_spaces.cpp
     gradient.cpp
     background_layers.cpp
     mask_layers.cpp

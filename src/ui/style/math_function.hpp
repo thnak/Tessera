@@ -1,0 +1,36 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include <optional>
+#include <string_view>
+
+// A context-free evaluator for `calc()`, `min()`, `max()` and `clamp()` (CSS Values 4 section 10),
+// for arguments that have no layout context: a `filter` function takes numbers, px lengths,
+// percentages of 1 and angles, never a percentage of a box. Internal to the style library.
+//
+// Operands are typed. `+`, `-`, `min()`, `max()` and `clamp()` need operands of one type; `*` needs
+// a number on at least one side and `/` a number on the right (never zero). `em`, `rem`, `vw` and
+// the other units that need a context are rejected, so the caller drops the declaration.
+namespace tessera::ui::style::detail {
+
+enum class MathType {
+    Number,
+    Percent, // `value` is the percentage as written (50 for `50%`)
+    Length,  // `value` is px
+    Angle,   // `value` is degrees
+};
+
+struct MathValue {
+    double value = 0.0;
+    MathType type = MathType::Number;
+};
+
+// True when `text` (trimmed) starts with one of the four function names and an opening parenthesis.
+[[nodiscard]] bool is_math_function(std::string_view text);
+
+// Evaluates one whole math function; nullopt when it is malformed, mixes types, divides by zero,
+// uses a context-dependent unit, nests past the depth budget or leaves a finite range.
+[[nodiscard]] std::optional<MathValue> evaluate_math_function(std::string_view text);
+
+} // namespace tessera::ui::style::detail
