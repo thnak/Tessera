@@ -60,6 +60,13 @@ target_link_libraries(a11y_atspi_bridge_tests PRIVATE tessera_accessibility)
 
 add_test(NAME a11y_atspi_bridge COMMAND a11y_atspi_bridge_tests)
 
+add_executable(a11y_atspi_demand_tests
+    a11y_atspi_demand_tests.cpp)
+
+target_link_libraries(a11y_atspi_demand_tests PRIVATE tessera_accessibility)
+
+add_test(NAME a11y_atspi_demand COMMAND a11y_atspi_demand_tests)
+
 add_executable(a11y_atspi_bridge_events_tests
     a11y_atspi_bridge_events_tests.cpp)
 

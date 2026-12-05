@@ -92,6 +92,11 @@ struct AccessibilityHostConfig {
     // backend reports UnsupportedPlatform, which is the documented "accessibility off" path: a
     // window with nowhere to publish is not an error.
     ui::a11y::SnapshotProvider* provider = nullptr;
+    // AT-SPI only: build the tree when the first assistive-technology client calls into it, not on
+    // every dirty frame before that. Off keeps the eager behaviour (the tests and any embedder that
+    // reads the tree without a client); the window driver turns it on, because a desktop with no
+    // screen reader otherwise rebuilds the whole tree on every restyled frame for nobody.
+    bool lazy_tree = false;
 };
 
 // Structured state for tests and diagnostics. `error` is the diagnostic's reason text (the error

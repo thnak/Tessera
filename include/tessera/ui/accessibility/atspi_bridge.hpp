@@ -10,6 +10,7 @@
 
 #include <array>
 #include <atomic>
+#include <condition_variable>
 #include <cstddef>
 #include <cstdint>
 #include <expected>
@@ -87,6 +88,21 @@ public:
     // must be cheap and must not call back into the bridge.
     void set_event_wake(std::function<void()> wake);
 
+    // Demand-driven tree (a screen reader that is not running costs nothing). Off by default: the
+    // tree is then wanted from the start, as every caller before this existed. With it on,
+    // `demanded()` is false until the first method call from a client reaches one of this
+    // bridge's objects, and the UI thread builds and publishes no tree before that. The first such
+    // call waits on the bridge thread (never the UI thread) for the first publish, up to
+    // `kFirstPublishWait`, so the client sees the tree and not an empty application. The latch
+    // never resets: a client that has once asked is assumed to keep listening.
+    void set_demand_driven(bool on) noexcept {
+        demand_driven_.store(on, std::memory_order_release);
+    }
+    [[nodiscard]] bool demanded() const noexcept {
+        return !demand_driven_.load(std::memory_order_acquire) ||
+               demanded_.load(std::memory_order_acquire);
+    }
+
     // Drains every queued live-region announcement into the event queue (accessibility-v1 section
     // 8). Call it on the UI thread after the tick that could have produced one, and before the
     // bridge thread's next `emit_events`.
@@ -160,6 +176,15 @@ private:
     [[nodiscard]] bool queue_action(const ActionRequest& request);
     void write_event_signal(const A11yEvent& event, std::vector<std::uint8_t>& out);
 
+    // Latches `demanded_` on a call to one of this bridge's objects and waits for the first
+    // publish.
+    void note_demand(const ParsedMessage& call);
+
+    std::atomic<bool> demand_driven_{false};
+    std::atomic<bool> demanded_{false};
+    std::atomic<bool> published_{false};
+    std::mutex demand_mutex_;
+    std::condition_variable demand_cv_;
     std::mutex wake_mutex_;
     std::function<void()> event_wake_;
     mutable std::mutex mutex_;

@@ -294,6 +294,9 @@ int main() {
     if (!atspi_auth_rejected_turns_accessibility_off()) {
         return 8;
     }
+    if (!atspi_lazy_tree_builds_only_after_a_client_asks()) {
+        return 10;
+    }
     if (!atspi_closed_peer_turns_accessibility_off()) {
         return 9;
     }

@@ -32,6 +32,7 @@ bool AccessibilityHost::Impl::start_atspi() {
                                                         a11y::session_config_from_environment());
         };
     }
+    bridge->set_demand_driven(config.lazy_tree);
     session = config.create_atspi(*bridge);
     if (session == nullptr) {
         disable("atspi", "no AT-SPI transport on this build");
@@ -68,7 +69,9 @@ bool AccessibilityHost::Impl::tick_atspi() {
     }
 
     bool published = false;
-    if (dirty) {
+    // `dirty` stays set while nobody has asked: the first client call finds it and the tree is
+    // built on the next tick.
+    if (dirty && bridge->demanded()) {
         // Build on the UI thread; the bridge copies the bounded tree into its own retained buffer
         // under a short mutex and the worker serves it on the accessibility bus.
         try {
