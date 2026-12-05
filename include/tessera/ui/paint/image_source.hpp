@@ -126,7 +126,7 @@ struct ResponseSources {
 // `media_matches` false) does not match; `resolve_image_source_media` is the only thing that turns
 // a query into an answer, so a caller that forgets it paints the fallback rather than a wide source
 // at a narrow window.
-[[nodiscard]] inline bool image_source_matches(const ImageSourceCandidate& candidate) noexcept {
+[[nodiscard]] constexpr bool image_source_matches(const ImageSourceCandidate& candidate) noexcept {
     return !candidate.src.empty() && (candidate.media.empty() || candidate.media_matches);
 }
 

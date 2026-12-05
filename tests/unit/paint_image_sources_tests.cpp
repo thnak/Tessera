@@ -30,6 +30,23 @@ using tessera::ui::paint::PaintSink;
 using tessera::ui::paint::StyleProvider;
 using tessera::ui::style::ComputedStyle;
 
+// The exact initializer form `emit_image.cpp` writes for a `srcSet` candidate, compiled here.
+// Designated initialization (ADR-051 section 5) keeps the emitted text checked against the
+// struct's members: a positional initializer silently broke when #1299 inserted `media` before
+// `media_matches`, and no codegen test could see it because it only string-matches. Every member
+// is named, as the emitter must too (GCC's `-Wmissing-field-initializers`, on under `-Werror`).
+constexpr tessera::ui::paint::ImageSourceCandidate kEmittedDensity{
+    .src = "a.png", .x = 2.0f, .w = 0, .media = "", .media_matches = true};
+constexpr tessera::ui::paint::ImageSourceCandidate kEmittedWidth{
+    .src = "a.png", .x = 0.0f, .w = 800, .media = "", .media_matches = true};
+constexpr tessera::ui::paint::ImageSourceCandidate kEmittedPlain{
+    .src = "a.png", .x = 0.0f, .w = 0, .media = "", .media_matches = true};
+static_assert(kEmittedDensity.x == 2.0f && kEmittedDensity.w == 0);
+static_assert(kEmittedWidth.w == 800 && kEmittedWidth.x == 0.0f);
+// An authored `srcSet` entry has no `media`, so it must be live under any snapshot.
+static_assert(tessera::ui::paint::image_source_matches(kEmittedPlain),
+              "an emitted srcSet candidate must match: it carries no media query");
+
 [[nodiscard]] bool expect(bool condition, const char* message) {
     if (!condition) {
         std::cerr << "paint_image_sources: " << message << "\n";
