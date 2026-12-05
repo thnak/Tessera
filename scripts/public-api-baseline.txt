@@ -4015,6 +4015,9 @@ function include/tessera/ui/style/pseudo_state.hpp tessera::ui::style::operator_
 function include/tessera/ui/style/pseudo_state.hpp tessera::ui::style::operator_pipe
 function include/tessera/ui/style/pseudo_state.hpp tessera::ui::style::operator_tilde
 
+header include/tessera/ui/style/restyle_log.hpp
+class include/tessera/ui/style/restyle_log.hpp tessera::ui::style::RestyleLog
+
 header include/tessera/ui/style/safe_area_style.hpp
 struct include/tessera/ui/style/safe_area_style.hpp tessera::ui::style::SafeAreaSpec
 function include/tessera/ui/style/safe_area_style.hpp tessera::ui::style::apply_safe_area

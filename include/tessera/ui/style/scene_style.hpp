@@ -5,6 +5,7 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/restyle_log.hpp"
 #include "tessera/ui/style/slot_table.hpp"
 #include "tessera/ui/style/stable_vector.hpp"
 
@@ -111,9 +112,7 @@ public:
     // Forgets the restyled nodes recorded so far. Call it before a restyle round, so the answer
     // below describes that round only.
     void clear_restyled() {
-        restyled_.clear();
-        restyled_roots_.clear();
-        restyled_nodes_.clear();
+        restyle_log_.clear();
     }
 
     // True when the restyle since `clear_restyled` changed a layout-affecting property on any node
@@ -138,10 +137,10 @@ public:
     // Empty when the tree was rebuilt rather than patched: a rebuild recomputes every node, so
     // there is no "unchanged" set to skip.
     [[nodiscard]] const std::vector<const Node*>& restyled_nodes() const {
-        return restyled_nodes_;
+        return restyle_log_.nodes();
     }
     [[nodiscard]] const std::vector<const Node*>& restyled_roots() const {
-        return restyled_roots_;
+        return restyle_log_.roots();
     }
     [[nodiscard]] std::uint64_t built_for_structure_epoch() const {
         return structure_epoch_;
@@ -214,18 +213,8 @@ private:
     // The registry's initial style for a node outside the captured tree. Every such node resolves
     // to the same value, so one slot serves them all; `begin_memo(false)` drops it with the rest.
     std::optional<ComputedStyle> outside_style_;
-    // Nodes whose memoised style `restyle_subtree` dropped in this round, with the layout digest
-    // their style had before the drop. `restyled_layout_changed` compares each against the style
-    // the restyle produced.
-    struct RestyledEntry {
-        const Node* node = nullptr;
-        std::uint64_t digest = 0;
-    };
-    std::vector<RestyledEntry> restyled_;
-    // The topmost nodes `restyle_subtree` was called on this round (see `restyled_roots`).
-    std::vector<const Node*> restyled_roots_;
-    // The nodes `restyle_node` was called on this round: restyled alone, descendants untouched.
-    std::vector<const Node*> restyled_nodes_;
+    // What this restyle round touched (see `clear_restyled`).
+    RestyleLog restyle_log_;
     // Chunks of 128 rather than a deque's 512 bytes: the captured entry is ~200 bytes, so a deque
     // allocated once per two nodes.
     StableVector<Entry, 128> entries_;

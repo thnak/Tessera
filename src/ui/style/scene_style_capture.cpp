@@ -249,7 +249,7 @@ void SceneStyleTree::restyle_subtree(const Node& node) {
     }
     // The topmost restyled node: a node's style depends only on itself and its ancestors, so
     // everything below this one is recomputed and everything outside it kept its style.
-    restyled_roots_.push_back(&node);
+    restyle_log_.record_root(node);
     const std::size_t parent = node.parent() == nullptr ? kNoSlot : slots_.find(node.parent());
     refresh(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
 }
@@ -259,7 +259,7 @@ void SceneStyleTree::restyle_node(const Node& node) {
     if (slot == kNoSlot) {
         return;
     }
-    restyled_nodes_.push_back(&node);
+    restyle_log_.record_node(node);
     const std::size_t parent = node.parent() == nullptr ? kNoSlot : slots_.find(node.parent());
     refresh_one(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
 }
@@ -285,8 +285,7 @@ SceneStyleTree::Entry* SceneStyleTree::refresh_one(const Node& node, StyleNode* 
     // whether the restyle moved a box (issue #735, slice A). A node with no memoised style has no
     // "before" to compare against, so it is recorded as changed.
     const bool had_style = memoised_[slot] != 0;
-    restyled_.push_back(
-        RestyledEntry{&node, had_style ? memo_[slot].cached_digest() : std::uint64_t{0}});
+    restyle_log_.record_entry(node, had_style ? memo_[slot].cached_digest() : std::uint64_t{0});
     // Drop the style itself, not just the flag: `memo_.erase` used to release the entry, and a
     // dropped generation should not keep its shared entries alive through a restyle.
     memo_[slot] = ComputedStyle{};

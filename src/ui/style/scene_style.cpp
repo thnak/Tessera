@@ -283,9 +283,7 @@ bool SceneStyleTree::restyled_layout_changed(const CompiledStyleSheet& sheet) {
     // One answer per restyle round: the record is consumed here, so a frame that declines cannot
     // leave its entries behind for the next frame to re-detect (which would make every frame after
     // a real layout change decline too, and the gate would never accept again).
-    std::vector<RestyledEntry> restyled;
-    restyled.swap(restyled_);
-    for (const RestyledEntry& entry : restyled) {
+    for (const RestyleLog::Entry& entry : restyle_log_.take_entries()) {
         // No "before" digest: the node had no memoised style, so nothing proves the restyle kept
         // its layout inputs. Treat it as changed rather than guess.
         if (entry.digest == 0) {
