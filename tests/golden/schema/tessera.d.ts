@@ -294,6 +294,7 @@ export interface ImageProps extends CommonProps {
   alt: string;
   fit?: "contain" | "cover" | "fill" | "none";
   decodeSize?: "display" | "original";
+  srcSet?: string;
   onSizeChange?: (e: SizeChangeEvent) => void;
 }
 

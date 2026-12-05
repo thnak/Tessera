@@ -1,25 +1,50 @@
 // SPDX-License-Identifier: MIT
 
 // `Image` -> `PaintKind::Image` (docs/specs/jsx-intrinsics-v1/elements-other.md section 1,
-// docs/design/resources.md section 2.2). The intrinsic carries a project-relative literal `src`;
-// the embedded-asset name the sink looks up is that project path with backslashes normalized to
-// '/', so codegen names the asset directly and emits no new file. The existing asset -> decode ->
-// texture chain in `Painted2DSink::draw_image` paints it.
+// docs/design/resources.md section 2.2). The intrinsic carries a project-relative literal `src`
+// and/or a `srcSet` candidate list. Each asset name is that project path with backslashes
+// normalized to '/', so codegen names the assets directly and emits no new file. The existing
+// asset -> decode -> texture chain in `Batched2DSink::draw_image` paints it, selecting a `srcSet`
+// candidate by device scale and falling back through the list on a failed load (#1299).
 
 #include "emit_image.hpp"
 #include "value_ops.hpp"
 
+#include <charconv>
+#include <cstdint>
+#include <cstdlib>
 #include <optional>
 #include <string>
 #include <string_view>
 #include <variant>
+#include <vector>
 
 namespace tessera::compiler::codegen::internal {
 namespace {
 
+constexpr std::string_view kAssetMime = "image/svg+xml";
+
 bool fail(std::string& error, std::string message) {
     error = "TESSERA_CODEGEN_UNSUPPORTED: " + std::move(message);
     return false;
+}
+
+// The candidate cap of `paint::ResponseSources` (include/tessera/ui/paint/image_source.hpp, which
+// codegen must not include: it links only tessera_ir). Kept in sync by the name and the test that
+// rejects one candidate too many.
+constexpr std::size_t kMaxImageSources = 8;
+
+// Locale-independent C++ `float` literal text (`1.0f`), so the generated initializer of a float
+// field cannot narrow from a double.
+std::string float_text(float value) {
+    char buffer[64];
+    const std::to_chars_result result = std::to_chars(buffer, buffer + sizeof buffer, value);
+    std::string out(buffer, result.ptr);
+    if (out.find_first_of(".eE") == std::string::npos) {
+        out += ".0";
+    }
+    out += 'f';
+    return out;
 }
 
 const ir::Expr* prop_of(const ir::Node& node, std::string_view name) {
@@ -93,23 +118,108 @@ bool normalize_src(std::string_view src, std::string& out, std::string& error) {
     return true;
 }
 
-} // namespace
+// One `srcSet` candidate after parsing: a normalized asset name and its descriptor (x when
+// `x_value` is true, else w). The spec splits on commas; each entry is `url [descriptor]`.
+struct SrcSetEntry {
+    std::string asset;
+    float x = 0.0f;
+    std::uint32_t w = 0;
+    bool uses_density = false;
+};
 
-bool image_asset_name(const ir::Node& node, std::string& name, std::string& error) {
-    const std::optional<std::string_view> src = literal_text_of(prop_of(node, "src"));
-    if (!src) {
-        return fail(error, "`Image` node `" + node.id +
-                               "` needs a literal `src`; a dynamic source is deferred (write the "
-                               "asset path as a string literal)");
+std::string_view trim(std::string_view text) {
+    while (!text.empty() && (text.front() == ' ' || text.front() == '\t' || text.front() == '\n' ||
+                             text.front() == '\r')) {
+        text.remove_prefix(1);
     }
-    return normalize_src(*src, name, error);
+    while (!text.empty() && (text.back() == ' ' || text.back() == '\t' || text.back() == '\n' ||
+                             text.back() == '\r')) {
+        text.remove_suffix(1);
+    }
+    return text;
 }
+
+// Parses a `srcSet` value (`url 1x, url2 2x` or `url 400w, url2 800w`). Every entry must name a
+// project asset and carry at most one descriptor; the descriptors must all be `x` or all `w` (the
+// HTML rule the selector's density comparison also relies on). A malformed entry is a codegen error
+// naming the node, so a typo cannot silently drop a candidate.
+bool parse_srcset(const ir::Node& node, std::string_view text, std::vector<SrcSetEntry>& out,
+                  std::string& error) {
+    bool saw_density = false;
+    bool saw_width = false;
+    std::size_t begin = 0;
+    while (begin <= text.size()) {
+        const std::size_t comma = text.find(',', begin);
+        const std::size_t end = comma == std::string_view::npos ? text.size() : comma;
+        const std::string_view entry = trim(text.substr(begin, end - begin));
+        begin = end + 1;
+        if (entry.empty()) {
+            if (comma == std::string_view::npos) {
+                break;
+            }
+            continue; // tolerate a trailing/doubled comma
+        }
+        const std::size_t space = entry.find_first_of(" \t");
+        const std::string_view url = trim(entry.substr(0, space));
+        const std::string_view descriptor =
+            space == std::string_view::npos ? std::string_view{} : trim(entry.substr(space + 1));
+        SrcSetEntry parsed;
+        if (!normalize_src(url, parsed.asset, error)) {
+            return false;
+        }
+        if (!descriptor.empty()) {
+            const char unit = descriptor.back();
+            const std::string_view number = descriptor.substr(0, descriptor.size() - 1);
+            if (unit == 'x') {
+                char* stop = nullptr;
+                const std::string buffer(number);
+                const float value = std::strtof(buffer.c_str(), &stop);
+                if (stop == nullptr || *stop != '\0' || !(value > 0.0f)) {
+                    return fail(error, "`Image` node `" + node.id + "` has `srcSet` descriptor `" +
+                                           std::string(descriptor) + "`; expected `<n>x>`");
+                }
+                parsed.x = value;
+                parsed.uses_density = true;
+                saw_density = true;
+            } else if (unit == 'w') {
+                char* stop = nullptr;
+                const std::string buffer(number);
+                const long value = std::strtol(buffer.c_str(), &stop, 10);
+                if (stop == nullptr || *stop != '\0' || value <= 0) {
+                    return fail(error, "`Image` node `" + node.id + "` has `srcSet` descriptor `" +
+                                           std::string(descriptor) + "`; expected `<n>w`");
+                }
+                parsed.w = static_cast<std::uint32_t>(value);
+                saw_width = true;
+            } else {
+                return fail(error, "`Image` node `" + node.id + "` has `srcSet` descriptor `" +
+                                       std::string(descriptor) + "`; expected `<n>x` or `<n>w`");
+            }
+        }
+        out.push_back(std::move(parsed));
+    }
+    if (saw_density && saw_width) {
+        return fail(error, "`Image` node `" + node.id +
+                               "` mixes `x` and `w` in `srcSet`; use one descriptor kind");
+    }
+    return true;
+}
+
+} // namespace
 
 bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view variable,
                       std::string& error) {
+    // The literal `src` (when present) is the last fallback; a `srcSet` alone is valid.
+    const std::optional<std::string_view> src = literal_text_of(prop_of(node, "src"));
     std::string asset;
-    if (!image_asset_name(node, asset, error)) {
-        return false;
+    if (src) {
+        if (!normalize_src(*src, asset, error)) {
+            return false;
+        }
+    } else if (!literal_text_of(prop_of(node, "srcSet"))) {
+        return fail(error, "`Image` node `" + node.id +
+                               "` needs a literal `src` or `srcSet`; a dynamic source is deferred "
+                               "(write the asset path as a string literal)");
     }
     // `fit="contain"` is the default and the only mode the ImageDraw contract expresses today: the
     // decoded raster is mapped inside the content box preserving aspect ratio. The other values
@@ -123,10 +233,55 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
     const bool decode_original =
         literal_text_of(prop_of(node, "decodeSize")).value_or("display") == "original";
 
+    // A `srcSet` lowers to the responsive candidate list (#1299 decision 4): every candidate is
+    // emitted into a `ResponseSources`, and the runtime selects by device scale. `src` (if present)
+    // is the last fallback, after the candidates. Without `srcSet` the single `src` is the payload.
+    const std::optional<std::string_view> src_set = literal_text_of(prop_of(node, "srcSet"));
+    std::vector<SrcSetEntry> candidates;
+    if (src_set && !trim(*src_set).empty()) {
+        if (!parse_srcset(node, *src_set, candidates, error)) {
+            return false;
+        }
+        if (candidates.empty()) {
+            return fail(error, "`Image` node `" + node.id + "` has an empty `srcSet`");
+        }
+        if (candidates.size() > kMaxImageSources) {
+            return fail(error, "`Image` node `" + node.id + "` has " +
+                                   std::to_string(candidates.size()) +
+                                   " `srcSet` candidates; at most " +
+                                   std::to_string(kMaxImageSources) + " are supported");
+        }
+    }
+
     const std::string paint = "paint_" + std::string(variable);
     writer.line("tessera::ui::PaintData " + paint + ";");
     writer.line(paint + ".kind = tessera::ui::PaintKind::Image;");
-    writer.line(paint + ".image.asset = " + escape_string(asset) + ";");
+    if (!candidates.empty()) {
+        writer.line("{");
+        writer.line("    tessera::ui::paint::ResponseSources " + paint + "_sources;");
+        for (std::size_t index = 0; index < candidates.size(); ++index) {
+            const SrcSetEntry& entry = candidates[index];
+            std::string slot = paint + "_sources.candidates[" + std::to_string(index) + "] = ";
+            slot += "tessera::ui::paint::ImageSourceCandidate{" + escape_string(entry.asset) + ", ";
+            slot += entry.uses_density ? float_text(entry.x) : "0.0f";
+            slot += entry.w != 0 ? ", " + std::to_string(entry.w) + ", true};" : ", 0, true};";
+            writer.line(slot);
+        }
+        writer.line("    " + paint + "_sources.count = " + std::to_string(candidates.size()) + ";");
+        writer.line("    " + paint + ".image.sources = " + paint + "_sources;");
+        writer.line("}");
+        if (const std::optional<std::string_view> fallback_src =
+                literal_text_of(prop_of(node, "src"));
+            fallback_src && !fallback_src->empty()) {
+            std::string normalized;
+            if (!normalize_src(*fallback_src, normalized, error)) {
+                return false;
+            }
+            writer.line(paint + ".image.asset = " + escape_string(normalized) + ";");
+        }
+    } else {
+        writer.line(paint + ".image.asset = " + escape_string(asset) + ";");
+    }
     if (decode_original) {
         writer.line(paint + ".image.decode_original = true;");
     }

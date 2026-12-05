@@ -24,6 +24,8 @@ namespace ir = tessera::compiler::ir;
 namespace codegen = tessera::compiler::codegen;
 
 using tessera::test::codegen_image::make_image_module;
+using tessera::test::codegen_image::make_srcset_module;
+using tessera::test::codegen_image::text;
 
 int failures = 0;
 
@@ -158,6 +160,73 @@ void test_backslash_and_leading_slash() {
     }
 }
 
+void test_srcset_density() {
+    const ir::IrModule module = make_srcset_module("assets/a.png 1x, assets/b.png 2x");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "a srcSet module generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string source = concatenated(*result);
+    check(contains(source, "paint_node_2_sources.candidates[0] = "
+                           "tessera::ui::paint::ImageSourceCandidate{\"assets/a.png\", 1.0f, 0, "
+                           "true};"),
+          "the first candidate is 1x");
+    check(contains(source, "paint_node_2_sources.candidates[1] = "
+                           "tessera::ui::paint::ImageSourceCandidate{\"assets/b.png\", 2.0f, 0, "
+                           "true};"),
+          "the second candidate is 2x");
+    check(contains(source, "paint_node_2.image.sources = paint_node_2_sources;"),
+          "the sources payload is attached");
+}
+
+void test_srcset_width() {
+    const ir::IrModule module = make_srcset_module("assets/a.png 400w, assets/b.png 800w");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "a w srcSet generates: " + first_error(result));
+    if (result) {
+        check(contains(concatenated(*result),
+                       "ImageSourceCandidate{\"assets/b.png\", 0.0f, 800, true};"),
+              "a w candidate carries its width");
+    }
+}
+
+void test_srcset_no_descriptor_is_1x() {
+    const ir::IrModule module = make_srcset_module("assets/a.png");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "a descriptor-less srcSet generates: " + first_error(result));
+    if (result) {
+        check(contains(concatenated(*result),
+                       "ImageSourceCandidate{\"assets/a.png\", 0.0f, 0, true};"),
+              "an entry with no descriptor is emitted as the 1x default");
+    }
+}
+
+void test_srcset_mixed_kinds_rejected() {
+    const ir::IrModule module = make_srcset_module("assets/a.png 1x, assets/b.png 800w");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "mixing x and w descriptors is rejected");
+    check(contains(first_error(result), "mixes `x` and `w`"), "the error names the rule");
+}
+
+void test_srcset_bad_descriptor_rejected() {
+    const ir::IrModule module = make_srcset_module("assets/a.png 1q");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(!result.has_value(), "an unknown descriptor unit is rejected");
+    check(contains(first_error(result), "expected `<n>x` or `<n>w`"), "the error names the shape");
+}
+
+void test_srcset_with_fallback_src() {
+    ir::IrModule module = make_srcset_module("assets/a.png 1x, assets/b.png 2x");
+    module.components[0].root.children[0].props["src"] = text("assets/fallback.png");
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "srcSet + src generates: " + first_error(result));
+    if (result) {
+        check(contains(concatenated(*result), "image.asset = \"assets/fallback.png\";"),
+              "a src alongside srcSet is the fallback asset");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -170,6 +239,12 @@ int main() {
     test_rejects_bad_path();
     test_rejects_fit();
     test_backslash_and_leading_slash();
+    test_srcset_density();
+    test_srcset_width();
+    test_srcset_no_descriptor_is_1x();
+    test_srcset_mixed_kinds_rejected();
+    test_srcset_bad_descriptor_rejected();
+    test_srcset_with_fallback_src();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";
         return 1;

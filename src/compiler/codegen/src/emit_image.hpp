@@ -14,12 +14,7 @@
 // existing asset -> decode -> texture chain paints it.
 namespace tessera::compiler::codegen::internal {
 
-// Resolves the embedded-asset name of one `Image` node: its literal `src`, normalized as an asset
-// name. Returns false with `error` (TESSERA_CODEGEN_UNSUPPORTED) when `src` is missing, not a
-// literal, or not a valid asset name (an absolute path, a `..` escape, a backslash, an empty
-// segment). A scheme (`https:` and friends) is rejected here in this slice: network sources are
-// issue #1300.
-[[nodiscard]] bool image_asset_name(const ir::Node& node, std::string& name, std::string& error);
+// (the `src`/`srcSet` resolution is internal to emit_image.cpp; a node with neither is rejected)
 
 // Emits the `PaintData` of one `Image` node:
 //

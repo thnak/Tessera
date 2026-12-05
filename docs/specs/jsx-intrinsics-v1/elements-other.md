@@ -21,12 +21,12 @@ lowering and the cases that section does not state.
   `TESSERA_JSX_IMAGE_ALT` (11.1). A non-empty literal `alt` lowers to `aria-label`; `alt=""` lowers
   to `role="presentation"` (decorative).
 - All three lower to leaf nodes; any child is `TESSERA_JSX_CHILDREN_NOT_ALLOWED`.
-- `Image` lowers to a `PaintKind::Image` payload naming the literal `src` as the embedded-asset path;
-  the generated `<module>_images.hpp` bundle embeds that file (`assets.images`,
-  [`project-config-v1.md`](../../specs/project-config-v1.md)). `decodeSize="original"` sets
-  `PaintImageStyle::decode_original`; only `fit="contain"` (the default) is implemented, so another
-  `fit` is `TESSERA_CODEGEN_UNSUPPORTED` until the draw carries a source rectangle
-  (`src/compiler/codegen/src/emit_image.cpp`).
+- `Image` lowers to a `PaintKind::Image` payload naming the literal `src` as the embedded-asset path
+  (and/or a `srcSet` as its responsive `sources` list, #1299); the generated `<module>_images.hpp`
+  bundle embeds that file (`assets.images`, [`project-config-v1.md`](../../specs/project-config-v1.md)).
+  `decodeSize="original"` sets `PaintImageStyle::decode_original`; only `fit="contain"` (the default)
+  is implemented, so another `fit` is `TESSERA_CODEGEN_UNSUPPORTED` until the draw carries a source
+  rectangle (`src/compiler/codegen/src/emit_image.cpp`).
 - `Path` lowers to the six `props.*` values above; codegen then synthesizes one SVG document per
   node from those literals, embeds it as an asset named by the node's stable identity, and emits a
   `PaintKind::Vector` payload naming it ([`compiler.md`](../../design/compiler.md) section 11). The
