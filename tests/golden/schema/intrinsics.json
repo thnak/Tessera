@@ -4375,6 +4375,35 @@
       "name": "text-overflow"
     },
     {
+      "kind": "length",
+      "name": "text-indent",
+      "note": "one length; a percentage is not supported"
+    },
+    {
+      "kind": "keyword",
+      "name": "text-wrap",
+      "note": "wrap, nowrap, balance, pretty or stable"
+    },
+    {
+      "kind": "number",
+      "name": "line-clamp",
+      "note": "none or a positive integer"
+    },
+    {
+      "kind": "keyword",
+      "name": "overflow-wrap",
+      "note": "initial is break-word, not CSS normal"
+    },
+    {
+      "kind": "keyword",
+      "name": "word-break"
+    },
+    {
+      "kind": "keyword",
+      "name": "hyphens",
+      "note": "parsed only"
+    },
+    {
       "kind": "keyword",
       "name": "text-decoration-line",
       "note": "none or a set of underline, overline, line-through"

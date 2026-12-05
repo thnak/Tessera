@@ -85,6 +85,8 @@ private:
         std::uint32_t metrics_source_id = 0;
         text::FontFeaturesId features{};
         float first_line_indent = 0.0f;
+        float text_indent = 0.0f;
+        std::uint64_t flow = 0;
     };
 
     struct Key {
@@ -103,6 +105,8 @@ private:
         std::uint32_t metrics_source_id = 0;
         text::FontFeaturesId features{};
         float first_line_indent = 0.0f;
+        float text_indent = 0.0f;
+        std::uint64_t flow = 0;
     };
 
     struct KeyLess {
@@ -138,6 +142,12 @@ private:
             }
             if (bits(lhs.first_line_indent) != bits(rhs.first_line_indent)) {
                 return bits(lhs.first_line_indent) < bits(rhs.first_line_indent);
+            }
+            if (bits(lhs.text_indent) != bits(rhs.text_indent)) {
+                return bits(lhs.text_indent) < bits(rhs.text_indent);
+            }
+            if (lhs.flow != rhs.flow) {
+                return lhs.flow < rhs.flow;
             }
             if (lhs.max_lines != rhs.max_lines) {
                 return lhs.max_lines < rhs.max_lines;

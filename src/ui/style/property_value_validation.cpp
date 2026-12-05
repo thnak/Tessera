@@ -14,6 +14,7 @@
 #include "tessera/ui/style/property_value_validation.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
+#include "text_flow_values.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -273,6 +274,15 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         }
         out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
                                       std::string(property), scroll_snap_message(property)});
+        return false;
+    }
+    if (is_text_flow_property(property) && property != "white-space" &&
+        property != "text-transform" && property != "text-overflow") {
+        if (detail::has_substitution_function(value) || text_flow_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), text_flow_message(property)});
         return false;
     }
     if (property == "translate" || property == "rotate" || property == "scale") {

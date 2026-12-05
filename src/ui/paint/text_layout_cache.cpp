@@ -55,7 +55,9 @@ const text::TextLayout& TextLayoutCache::get(std::string_view text, const text::
                        max_lines,
                        source.id(),
                        style.features,
-                       style.first_line_indent};
+                       style.first_line_indent,
+                       style.text_indent,
+                       style.flow_key()};
 
     if (!enabled()) {
         ++counters_.misses;
@@ -73,11 +75,23 @@ const text::TextLayout& TextLayoutCache::get(std::string_view text, const text::
 
     ++counters_.misses;
     text::TextLayout layout = build(text, style, constraints, source, max_lines);
-    Key key{std::string(text),      view.width,          view.font_size,
-            view.letter_spacing,    view.word_spacing,   view.line_height,
-            view.font_weight,       view.italic,         view.wrap,
-            view.white_space,       view.text_transform, view.max_lines,
-            view.metrics_source_id, view.features,       view.first_line_indent};
+    Key key{std::string(text),
+            view.width,
+            view.font_size,
+            view.letter_spacing,
+            view.word_spacing,
+            view.line_height,
+            view.font_weight,
+            view.italic,
+            view.wrap,
+            view.white_space,
+            view.text_transform,
+            view.max_lines,
+            view.metrics_source_id,
+            view.features,
+            view.first_line_indent,
+            view.text_indent,
+            view.flow};
     const std::size_t bytes = entry_bytes(key, layout);
     if (bytes > config_.max_bytes) {
         // The entry alone exceeds the byte budget: return it through scratch instead of breaking

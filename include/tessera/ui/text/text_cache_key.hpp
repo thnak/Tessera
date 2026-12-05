@@ -23,7 +23,8 @@ namespace tessera::ui::text {
            a.features == b.features && a.size_runs == b.size_runs &&
            a.first_line_indent == b.first_line_indent && a.font_weight == b.font_weight &&
            a.italic == b.italic && a.white_space == b.white_space &&
-           a.text_transform == b.text_transform;
+           a.text_transform == b.text_transform && a.text_indent == b.text_indent &&
+           a.flow_key() == b.flow_key();
 }
 
 [[nodiscard]] inline bool same_text_constraints(const TextConstraints& a,
@@ -59,6 +60,8 @@ inline std::size_t float_key_bits(float value) {
     mix_key(seed, static_cast<std::size_t>(style.italic));
     mix_key(seed, static_cast<std::size_t>(style.white_space));
     mix_key(seed, static_cast<std::size_t>(style.text_transform));
+    mix_key(seed, float_key_bits(style.text_indent));
+    mix_key(seed, static_cast<std::size_t>(style.flow_key()));
     mix_key(seed, float_key_bits(constraints.max_width));
     mix_key(seed, static_cast<std::size_t>(constraints.wrap));
     return seed;

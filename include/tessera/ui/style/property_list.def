@@ -121,6 +121,7 @@ TESSERA_STYLE_PROPERTY(GridTemplateAreas, "grid-template-areas", "none", false)
 TESSERA_STYLE_PROPERTY(GridTemplateColumns, "grid-template-columns", "none", false)
 TESSERA_STYLE_PROPERTY(GridTemplateRows, "grid-template-rows", "none", false)
 TESSERA_STYLE_PROPERTY(Height, "height", "auto", false)
+TESSERA_STYLE_PROPERTY(Hyphens, "hyphens", "manual", true)
 TESSERA_STYLE_PROPERTY(InsetInlineEnd, "inset-inline-end", "", false)
 TESSERA_STYLE_PROPERTY(InsetInlineStart, "inset-inline-start", "", false)
 TESSERA_STYLE_PROPERTY(JustifyContent, "justify-content", "normal", false)
@@ -128,6 +129,8 @@ TESSERA_STYLE_PROPERTY(JustifyItems, "justify-items", "legacy", false)
 TESSERA_STYLE_PROPERTY(JustifySelf, "justify-self", "auto", false)
 TESSERA_STYLE_PROPERTY(Left, "left", "auto", false)
 TESSERA_STYLE_PROPERTY(LetterSpacing, "letter-spacing", "normal", true)
+// Not inherited (CSS): the box that holds the text clamps it (docs/design/text-line-flow.md).
+TESSERA_STYLE_PROPERTY(LineClamp, "line-clamp", "none", false)
 TESSERA_STYLE_PROPERTY(LineHeight, "line-height", "normal", true)
 TESSERA_STYLE_PROPERTY(ListStylePosition, "list-style-position", "outside", true)
 // The initial list type is `none`, not CSS `disc`: a marker is drawn only where a rule asks for
@@ -156,6 +159,9 @@ TESSERA_STYLE_PROPERTY(MinHeight, "min-height", "auto", false)
 TESSERA_STYLE_PROPERTY(MinWidth, "min-width", "auto", false)
 TESSERA_STYLE_PROPERTY(Opacity, "opacity", "1", false)
 TESSERA_STYLE_PROPERTY(Order, "order", "0", false)
+// Initial `break-word`, not CSS `normal`: Tessera has always split a word wider than its line, so
+// `normal` is the opt-out that lets it overflow (docs/design/text-line-flow.md).
+TESSERA_STYLE_PROPERTY(OverflowWrap, "overflow-wrap", "break-word", true)
 TESSERA_STYLE_PROPERTY(OverflowX, "overflow-x", "visible", false)
 TESSERA_STYLE_PROPERTY(OverflowY, "overflow-y", "visible", false)
 TESSERA_STYLE_PROPERTY(OverscrollBehavior, "overscroll-behavior", "auto", false)
@@ -200,11 +206,13 @@ TESSERA_STYLE_PROPERTY(TextDecorationColor, "text-decoration-color", "currentCol
 TESSERA_STYLE_PROPERTY(TextDecorationLine, "text-decoration-line", "none", true)
 TESSERA_STYLE_PROPERTY(TextDecorationStyle, "text-decoration-style", "solid", true)
 TESSERA_STYLE_PROPERTY(TextDecorationThickness, "text-decoration-thickness", "auto", true)
+TESSERA_STYLE_PROPERTY(TextIndent, "text-indent", "0", true)
 // Not inherited (CSS): the box that paints the line owns truncation (docs/design/text.md 6.3).
 TESSERA_STYLE_PROPERTY(TextOverflow, "text-overflow", "clip", false)
 // A paint-only list painted behind a text node's glyphs (issue #616).
 TESSERA_STYLE_PROPERTY(TextShadow, "text-shadow", "none", false)
 TESSERA_STYLE_PROPERTY(TextTransform, "text-transform", "none", true)
+TESSERA_STYLE_PROPERTY(TextWrap, "text-wrap", "wrap", true)
 TESSERA_STYLE_PROPERTY(Top, "top", "auto", false)
 TESSERA_STYLE_PROPERTY(Transform, "transform", "none", false)
 TESSERA_STYLE_PROPERTY(TransformOrigin, "transform-origin", "50% 50%", false)
@@ -222,6 +230,7 @@ TESSERA_STYLE_PROPERTY(Width, "width", "auto", false)
 // The OS backdrop of the root window (glass-v1.md section 6): an ordinary cascade property so a
 // theme can set it; only the window's root reads it, and the platform resolves `auto`.
 TESSERA_STYLE_PROPERTY(WindowBackdrop, "window-backdrop", "none", false)
+TESSERA_STYLE_PROPERTY(WordBreak, "word-break", "normal", true)
 TESSERA_STYLE_PROPERTY(WordSpacing, "word-spacing", "normal", true)
 TESSERA_STYLE_PROPERTY(WritingMode, "writing-mode", "horizontal-tb", true)
 TESSERA_STYLE_PROPERTY(ZIndex, "z-index", "auto", false)

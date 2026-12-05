@@ -129,6 +129,12 @@ constexpr StyleProperty kStyleProperties[] = {
     {"text-align", StyleKind::Keyword, ""},
     {"text-transform", StyleKind::Keyword, ""},
     {"text-overflow", StyleKind::Keyword, ""},
+    {"text-indent", StyleKind::Length, "one length; a percentage is not supported"},
+    {"text-wrap", StyleKind::Keyword, "wrap, nowrap, balance, pretty or stable"},
+    {"line-clamp", StyleKind::Number, "none or a positive integer"},
+    {"overflow-wrap", StyleKind::Keyword, "initial is break-word, not CSS normal"},
+    {"word-break", StyleKind::Keyword, ""},
+    {"hyphens", StyleKind::Keyword, "parsed only"},
     {"text-decoration-line", StyleKind::Keyword,
      "none or a set of underline, overline, line-through"},
     {"text-decoration-style", StyleKind::Keyword, "solid only"},
@@ -261,7 +267,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 177, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 183, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

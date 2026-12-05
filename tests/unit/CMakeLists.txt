@@ -2496,6 +2496,14 @@ target_link_libraries(text_overflow_tests PRIVATE tessera_paint tessera_text)
 
 add_test(NAME text_overflow COMMAND text_overflow_tests)
 
+# The line-breaking properties (docs/design/text-line-flow.md).
+add_executable(text_flow_tests
+    text_flow_tests.cpp)
+
+target_link_libraries(text_flow_tests PRIVATE tessera_paint tessera_text)
+
+add_test(NAME text_flow COMMAND text_flow_tests)
+
 # CSS `text-transform` (docs/design/text.md section 6.5): the computed-value mapping, the shared
 # ASCII 1:1 transform, the layout/measure seam, hit testing, both cache keys, and the end-to-end
 # painted output. `text_wrap.hpp` is internal to the text module.

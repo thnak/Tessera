@@ -181,6 +181,12 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `text-transform` | applied | `text_measure.cpp` `parse_text_transform`; `text_transform` |
 | `white-space` | applied | `text_measure.cpp` `parse_white_space`; `text_measure` |
 | `text-overflow` | applied | `text_measure.cpp` `parse_text_overflow` → `paint_text_runs.cpp` emits the fitted prefix plus `…`; `property_effects` |
+| `text-indent` | applied | one length (`px`/`em`/`rem`, negative hangs) in `text_measure.cpp` `parse_text_flow`, first line only in `text_wrap.cpp`; percentages, `hanging` and `each-line` are rejected; `text_flow` |
+| `text-wrap` | applied | `nowrap` folds into `white-space`, `balance` re-wraps 2-6 line texts at the narrowest width (`text_wrap.cpp`); `pretty` and `stable` compute as `wrap`; `text_flow` |
+| `line-clamp` | applied | `none` or an integer: layout keeps N lines and paint ends the last with `…` (`text_wrap.cpp`, `paint_text_runs.cpp`); no `-webkit-` alias, no block-ellipsis string; `text_flow` |
+| `overflow-wrap` | applied | `normal` lets an over-long word overflow; `anywhere`/`break-word` split it. Initial value is `break-word`, not CSS `normal` (Tessera always split); `text_flow` |
+| `word-break` | applied | `break-all` makes every code point a break unit (`text_wrap_segments.cpp`); `keep-all` computes as `normal`; `break-word` is `overflow-wrap: anywhere`; `text_flow` |
+| `hyphens` | parsed only | `none`, `manual` or `auto` is validated; no hyphenation dictionary, so `auto` breaks as `manual`; becomes **applied** with hyphenation data; `text_flow` |
 | `text-decoration-line` | applied | `text_measure.cpp` `text_style_from` -> `paint_text_rules.cpp` draws underline/overline/line-through rects after the glyph runs; `text_decoration` |
 | `text-decoration-style` | applied | Only `solid` is accepted (other values are rejected with a diagnostic, never approximated); the rules are solid rects; `text_decoration` |
 | `text-decoration-color` | applied | `paint_text_rules.cpp` `resolve_text_rules` (`currentColor` follows the text colour); `text_decoration` |
@@ -415,6 +421,12 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `text-transform` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `white-space` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-overflow` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-indent` | interpolated | `length` | CSS `<length-percentage>`: same-unit lengths interpolate; the indent re-wraps each frame | `animation_tests` |
+| `text-wrap` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `line-clamp` | discrete | - | CSS interpolates the integer; here it flips at 50% | - |
+| `overflow-wrap` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `word-break` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `hyphens` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-decoration-line` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-decoration-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-decoration-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
