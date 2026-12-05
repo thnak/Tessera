@@ -3325,6 +3325,16 @@ add_executable(filter_value_tests
 target_link_libraries(filter_value_tests PRIVATE tessera_style)
 add_test(NAME filter_value COMMAND filter_value_tests)
 
+# `calc()`/`min()`/`max()`/`clamp()` as a filter argument (issue #1309).
+add_executable(filter_calc_tests filter_calc_tests.cpp)
+target_link_libraries(filter_calc_tests PRIVATE tessera_style)
+add_test(NAME filter_calc COMMAND filter_calc_tests)
+
+# hwb()/lab()/lch()/oklab()/oklch()/color() (issue #1309).
+add_executable(color_spaces_tests color_spaces_tests.cpp)
+target_link_libraries(color_spaces_tests PRIVATE tessera_style)
+add_test(NAME color_spaces COMMAND color_spaces_tests)
+
 # `filter` in the paint pass: the layer chain, the cache and replay, the sync's reach.
 add_executable(paint_filter_tests
     paint_filter_tests.cpp)

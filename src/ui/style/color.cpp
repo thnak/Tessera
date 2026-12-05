@@ -2,6 +2,7 @@
 
 #include "color_functions.hpp"
 #include "color_names.hpp"
+#include "color_spaces.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
@@ -307,6 +308,18 @@ ColorParseResult parse_color(std::string_view text, const ColorContext& context,
             result.ok = true;
         }
         return result;
+    }
+
+    // `hwb()`, `lab()`, `lch()`, `oklab()`, `oklch()` and `color()` (color_spaces.cpp); like the
+    // functions above, a malformed call is an invalid colour.
+    switch (detail::parse_color_space_function(value, result.color)) {
+    case detail::SpaceParse::Ok:
+        result.ok = true;
+        return result;
+    case detail::SpaceParse::Invalid:
+        return result;
+    case detail::SpaceParse::NotSpaceFunction:
+        break;
     }
 
     const std::size_t open = value.find('(');
