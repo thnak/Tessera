@@ -4741,6 +4741,11 @@
       "note": "one to four position keywords or lengths"
     },
     {
+      "kind": "list",
+      "name": "animation-composition",
+      "note": "comma-separated replace, add or accumulate"
+    },
+    {
       "kind": "keyword",
       "name": "animation-name"
     },
@@ -4778,6 +4783,11 @@
       "kind": "keyword",
       "name": "animation",
       "note": "shorthand; the grammar lives in src/ui/animation"
+    },
+    {
+      "kind": "list",
+      "name": "transition-behavior",
+      "note": "comma-separated normal or allow-discrete"
     },
     {
       "kind": "list",

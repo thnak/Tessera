@@ -4,6 +4,7 @@
 
 #include "tessera/ui/style/color.hpp"
 
+#include <cstdint>
 #include <string_view>
 
 // The CSS Color 4 functions that name a colour in a space other than sRGB channels: `hwb()`,
@@ -16,7 +17,7 @@
 // supported and is an invalid colour.
 namespace tessera::ui::style::detail {
 
-enum class SpaceParse {
+enum class SpaceParse : std::uint8_t {
     NotSpaceFunction, // the text is not one of these functions: the caller keeps parsing
     Invalid,          // it is one of them but malformed: an invalid colour, never a fallthrough
     Ok,

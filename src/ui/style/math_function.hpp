@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <cstdint>
 #include <optional>
 #include <string_view>
 
@@ -14,7 +15,7 @@
 // the other units that need a context are rejected, so the caller drops the declaration.
 namespace tessera::ui::style::detail {
 
-enum class MathType {
+enum class MathType : std::uint8_t {
     Number,
     Percent, // `value` is the percentage as written (50 for `50%`)
     Length,  // `value` is px

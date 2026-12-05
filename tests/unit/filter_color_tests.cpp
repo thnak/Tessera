@@ -44,8 +44,8 @@ bool close(float a, float b, float tolerance = 1.0e-4f) {
     return std::abs(a - b) <= tolerance;
 }
 
-// The one place this engine knowingly differs from Chromium: `calc()` is not part of the V1 value
-// grammar anywhere, so a function whose argument is a calc() is rejected.
+// A calc() argument is accepted (#1309), but the stored value is the evaluated number, so the
+// computed-value comparison below skips those rows.
 bool is_calc(const std::string& css) {
     return css.find("calc(") != std::string::npos;
 }
@@ -54,7 +54,7 @@ bool validity_matches_chromium() {
     bool ok = true;
     for (const chromium::ValiditySample& sample : chromium::kValidity) {
         const bool ours = parse_filter(sample.css).ok();
-        const bool expected = is_calc(sample.css) ? false : sample.valid;
+        const bool expected = sample.valid;
         ok =
             expect(ours == expected, std::string("validity of ") + sample.css + ": Chromium says " +
                                          (sample.valid ? "valid" : "invalid")) &&
