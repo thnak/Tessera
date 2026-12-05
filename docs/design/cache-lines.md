@@ -4,8 +4,9 @@ Status: design. Companion to [`performance.md`](performance.md) section 3 (budge
 [`threading-and-memory.md`](threading-and-memory.md). Records findings C1-C8 of the security review
 ([`security-review-v1.md`](../specs/security-review-v1.md) section 12.2).
 
-A cache line is 64 bytes on every lane this project builds for. Two kinds of defect follow from
-that, and neither shows up in a functional test:
+A cache line is 64 bytes on every lane this project builds for, except that Apple Silicon keeps
+128-byte lines coherent (section 1). Two kinds of defect follow from that, and neither shows up in a
+functional test:
 
 - **False sharing.** Two atomics that *different threads* write, in the same line, make every write
   invalidate the other thread's copy. The counters stay correct, so no test fails and no profiler
@@ -17,13 +18,26 @@ that, and neither shows up in a functional test:
 ## 1. The mechanism
 
 `include/tessera/detail/cache_line.hpp` is the one mechanism: `detail::CacheLine<T>` is `T` padded
-to exactly 64 bytes and aligned to it, so a group fills one line and the alignment never forces a
-hole (which is also what keeps MSVC's C4324 quiet).
+to exactly one *sharing line* and aligned to it, so a group fills one line and the alignment never
+forces a hole (which is also what keeps MSVC's C4324 quiet).
 
-The line size is a fixed 64 rather than `std::hardware_destructive_interference_size`, because the
-standard's value is not usable in a `static_assert` on every supported toolchain (GCC warns that it
-is not an ABI constant). Over-aligning on a 128-byte-line machine costs a little padding and is
-never wrong; under-aligning would silently reintroduce the sharing.
+There are two constants, fixed rather than `std::hardware_destructive_interference_size`, because
+the standard's value is not usable in a `static_assert` on every supported toolchain (GCC warns
+that it is not an ABI constant):
+
+- `kCacheLine` = 64 is the *layout* unit: hot structs are sized and aligned to it so they never
+  straddle (`Node`, `Vertex2D`, `InputEvent`, the style records).
+- `kSharingLine` is the *separation* unit for `CacheLine<T>`: 64, and 128 on Apple Silicon
+  (`__APPLE__ && __aarch64__`), whose cores keep a 128-byte line coherent. The earlier text here
+  said padding to 64 on a 128-byte machine "is never wrong"; that has the direction backwards,
+  because two 64-byte groups side by side are one line there and false-share exactly as before.
+  `-DTESSERA_SHARING_LINE_BYTES=N` overrides it, which is how the 128 layout is built and
+  asserted on a lane that is not Apple.
+
+x86-64 does not pay for 128. Measured on the Linux box (Xeon E5-2680 v4, two cores, 2 x 10^8
+relaxed increments each): writers 8 bytes apart take 3,150 ms; 64, 128 and 256 bytes apart all take
+about 605 ms. The Apple figure is not measured here (no Apple hardware on the box); it rests on the
+128-byte line size the platform reports, and the `CacheLine<T>` size assertions cover the layout.
 
 ## 2. The groups that exist today
 
@@ -141,3 +155,24 @@ exact `sizeof(Node)` assert in `node.hpp` is unchanged in kind (now 312). A new 
 a reorder that pushes a hot field across the boundary, is a build failure. `scene_hit_test_prune`
 pins the flag semantics (`has_z_index`, `has_transform` follow every write, including back to the
 default).
+
+## 7. Review against the CPU-architecture notes (2026-12-05)
+
+An outside note on IPC, cache hierarchy and large objects proposed the checks below. Most were
+already in place; the one real gap was the Apple line size (section 1). What exists, and what was
+left out on purpose:
+
+| Proposal | Where it already is |
+|---|---|
+| Split hot and cold fields | `Node`: hot fields on the first line, the rest on demand (section 6); `MetricsRegistry` hot/cold arrays (section 2) |
+| Measure `sizeof`, padding, alignment per hot type | `memory_sizes_probe`; the `sizeof_*` rows of `memory_budget.json`, enforced at 0%/0% |
+| Remove false sharing, 64 and 128 | `CacheLine<T>` groups by writer (section 2); `kSharingLine` (section 1) |
+| Peak RSS regression against a baseline | `check_memory_budget.py` (RSS rows warn, counts and sizes enforce) and the gui-bench README tables |
+| Sanitizers on large-object scenarios | the Sanitizers workflow (ASan, UBSan, TSan) |
+| Per-lane suite matrix | `check_release_suites.py` |
+| IPC, cache-miss and branch-miss counters | measured by hand with `perf stat` ([performance-findings.md](performance-findings.md)); **not gated** |
+
+Not adopted: a gate on IPC or cache-miss counts. Like RSS, they move with the machine and its
+governor, and a gate that fails at random gets deleted (see `check_memory_budget.py`). The counters
+stay a recorded measurement. The note's per-vendor pipeline widths for unreleased cores are not
+cited here because it gives no source for them.

@@ -90,10 +90,9 @@ private:
     // genuinely contended counter - sat in the middle of it. The relaxed atomics were therefore
     // serializing on one line, which is exactly what the "never block" design was avoiding.
     //
-    // `kCacheLine` is a fixed 64 rather than `std::hardware_destructive_interference_size`: the
-    // latter is not usable in a `static_assert` on every supported toolchain (GCC warns that it is
-    // not an ABI constant), and 64 is the value on every target this project builds for. Over-
-    // aligning on a machine with 128-byte lines costs a little padding and is never wrong.
+    // `kSharingLine` is a fixed constant rather than `std::hardware_destructive_interference_size`:
+    // the latter is not usable in a `static_assert` on every supported toolchain (GCC warns that
+    // it is not an ABI constant). It is 64, and 128 on Apple Silicon (`detail/cache_line.hpp`).
     struct UiCounters {
         std::atomic<std::size_t> posted{0};
         std::atomic<std::size_t> rejected{0};

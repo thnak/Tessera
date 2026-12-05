@@ -806,6 +806,7 @@ header include/tessera/detail/cache_line.hpp
 struct include/tessera/detail/cache_line.hpp tessera::detail::CacheLine
 function include/tessera/detail/cache_line.hpp tessera::detail::cache_line_is_exact
 constant include/tessera/detail/cache_line.hpp tessera::detail::kCacheLine
+constant include/tessera/detail/cache_line.hpp tessera::detail::kSharingLine
 
 header include/tessera/detail/json_error.hpp
 enum include/tessera/detail/json_error.hpp tessera::detail::json::ErrorCode

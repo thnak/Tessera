@@ -52,21 +52,31 @@ struct TwoCounters {
     std::atomic<std::size_t> second{0};
 };
 
-static_assert(sizeof(detail::CacheLine<TwoCounters>) == detail::kCacheLine,
-              "a cache-line group must fill exactly one line");
-static_assert(alignof(detail::CacheLine<TwoCounters>) == detail::kCacheLine,
-              "a cache-line group must start on a line boundary");
+static_assert(sizeof(detail::CacheLine<TwoCounters>) == detail::kSharingLine,
+              "a cache-line group must fill exactly one sharing line");
+static_assert(alignof(detail::CacheLine<TwoCounters>) == detail::kSharingLine,
+              "a cache-line group must start on a sharing-line boundary");
 static_assert(detail::cache_line_is_exact<TwoCounters>(),
               "cache_line_is_exact must agree with the type's own layout");
 
 // The line size is the value the whole header reasons about; pin it so a future edit cannot quietly
 // change the separation distance.
-static_assert(detail::kCacheLine == 64, "the cache-line size is 64 bytes on every target lane");
+static_assert(detail::kCacheLine == 64, "the layout line is 64 bytes on every target lane");
+
+// The separation distance is 128 on Apple Silicon, whose coherence line is 128 bytes, and 64 on
+// the lanes measured to need no more (x86-64: writers 64 and 128 bytes apart cost the same).
+#if defined(TESSERA_SHARING_LINE_BYTES)
+static_assert(detail::kSharingLine == TESSERA_SHARING_LINE_BYTES, "the override must be honoured");
+#elif defined(__APPLE__) && defined(__aarch64__)
+static_assert(detail::kSharingLine == 128, "Apple Silicon separates writers by 128 bytes");
+#else
+static_assert(detail::kSharingLine == 64, "x86-64 and other ARM lanes separate writers by 64");
+#endif
 
 // C2: the input ring's two indices are on separate lines. `InputQueue` is not standard-layout (it
 // has a `std::vector` member), so the assertion is on the size of the whole queue instead: two
 // cache-line groups plus the vector handle and the capacity, rounded up to a line.
-static_assert(sizeof(ui::InputQueue) >= 2 * detail::kCacheLine,
+static_assert(sizeof(ui::InputQueue) >= 2 * detail::kSharingLine,
               "the input queue must hold two separate cache-line groups");
 
 // C7: a vertex is exactly one line and aligned to it, so a sequential vertex write touches one line
@@ -83,9 +93,9 @@ static_assert(detail::kCacheLine / sizeof(std::atomic<std::uint64_t>) == 8,
 // C1: the executors keep three groups (UI, worker, shared), so each is at least three lines of
 // counters plus its own members. Asserting the lower bound catches a group being folded back into
 // the object's own line.
-static_assert(sizeof(runtime::IoExecutor) >= 3 * detail::kCacheLine,
+static_assert(sizeof(runtime::IoExecutor) >= 3 * detail::kSharingLine,
               "the I/O executor must hold three separate cache-line groups");
-static_assert(sizeof(runtime::WorkerIoExecutor) >= 3 * detail::kCacheLine,
+static_assert(sizeof(runtime::WorkerIoExecutor) >= 3 * detail::kSharingLine,
               "the worker I/O executor must hold three separate cache-line groups");
 
 // Issue #732: the straddling types. Each has a size that is a multiple of 64, so with the natural
@@ -120,7 +130,7 @@ static_assert(alignof(style::ThemePin) == detail::kCacheLine,
 // thread's `mark_dirty`/`tick` and the bridge thread's `flush_events` no longer invalidate each
 // other's line. The groups are private, so the assertion is on the object: two separate
 // `CacheLine` groups plus the rest of the host means at least two lines of separation.
-static_assert(sizeof(a11y::UiaHost) >= 2 * detail::kCacheLine,
+static_assert(sizeof(a11y::UiaHost) >= 2 * detail::kSharingLine,
               "UiaHost must hold two separate cache-line groups (issue #732)");
 
 } // namespace
@@ -129,7 +139,8 @@ int main() {
     // The assertions above are the test. Reaching here means every one of them held, so print the
     // measured sizes for the log: a reader comparing two runs sees the layout, not just a pass.
     std::cout << "cache_line: ok"
-              << " line=" << detail::kCacheLine << " sizeof(Vertex2D)=" << sizeof(gpu::Vertex2D)
+              << " line=" << detail::kCacheLine << " sharing_line=" << detail::kSharingLine
+              << " sizeof(Vertex2D)=" << sizeof(gpu::Vertex2D)
               << " alignof(Vertex2D)=" << alignof(gpu::Vertex2D)
               << " sizeof(InputQueue)=" << sizeof(ui::InputQueue)
               << " sizeof(IoExecutor)=" << sizeof(runtime::IoExecutor)
