@@ -466,7 +466,8 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
         validate_expr(context, scope, locals, node.key.get(), node.source);
     }
     for (const auto& [name, value] : node.props) {
-        require_expr(context, scope, locals, value.get(), node.source, "prop `" + name + "`");
+        require_expr(context, scope, locals, value.get(), node.source, "prop `" + name + "`",
+                     node.kind == NodeKind::Image && name == "sources");
     }
     for (const auto& [name, value] : node.style) {
         require_expr(context, scope, locals, value.get(), node.source, "style `" + name + "`");
