@@ -110,10 +110,16 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
     if (detail::parsed_paint_style(style).has_transform) {
         const auto transform = style.find(style::PropertyId::Transform);
         const auto origin = style.find(style::PropertyId::TransformOrigin);
+        const auto translate = style.find(style::PropertyId::Translate);
+        const auto rotate = style.find(style::PropertyId::Rotate);
+        const auto scale = style.find(style::PropertyId::Scale);
+        const style::IndividualTransforms individual{translate != nullptr ? *translate : "none",
+                                                     rotate != nullptr ? *rotate : "none",
+                                                     scale != nullptr ? *scale : "none"};
         const rendering::rhi::Rect& bounds = node.bounds();
         next = style::compute_transform(transform != nullptr ? *transform : "none",
-                                        origin != nullptr ? *origin : "50% 50%", bounds.width,
-                                        bounds.height)
+                                        origin != nullptr ? *origin : "50% 50%", individual,
+                                        bounds.width, bounds.height)
                    .value_or(rendering::rhi::Mat3::identity());
     }
     if (!std::equal(next.m, next.m + 9, node.transform().m)) {

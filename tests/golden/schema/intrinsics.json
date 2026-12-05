@@ -4572,6 +4572,50 @@
       "name": "scrollbar-gutter"
     },
     {
+      "kind": "length",
+      "name": "scroll-margin-top"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-right"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-bottom"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-left"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-top"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-right"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-bottom"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-left"
+    },
+    {
+      "kind": "keyword",
+      "name": "scroll-snap-type"
+    },
+    {
+      "kind": "keyword",
+      "name": "scroll-snap-align"
+    },
+    {
+      "kind": "keyword",
+      "name": "scroll-snap-stop"
+    },
+    {
       "kind": "keyword",
       "name": "container-type"
     },
@@ -4596,6 +4640,21 @@
     {
       "kind": "length",
       "name": "transform-origin"
+    },
+    {
+      "kind": "list",
+      "name": "translate",
+      "note": "one or two lengths; a bare number is not a length here"
+    },
+    {
+      "kind": "keyword",
+      "name": "rotate",
+      "note": "an angle; a bare number must not become `2px`"
+    },
+    {
+      "kind": "number",
+      "name": "scale",
+      "note": "a unitless factor (one or two values as a string)"
     },
     {
       "kind": "keyword",

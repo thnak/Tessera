@@ -22,4 +22,22 @@ namespace tessera::ui::style {
 [[nodiscard]] std::optional<rendering::rhi::Mat3>
 compute_transform(std::string_view transform, std::string_view origin, float width, float height);
 
+// The individual `translate`, `rotate` and `scale` properties (CSS Transforms 2). Empty or `none`
+// is absent. They compose as translate * rotate * scale * the `transform` list inside the same
+// origin, so `translate: 10px; transform: scale(2)` moves by 10 px unscaled. 3D forms (a z length
+// or factor, `rotate: x|y <angle>`, an axis vector) are invalid.
+struct IndividualTransforms {
+    std::string_view translate;
+    std::string_view rotate;
+    std::string_view scale;
+};
+
+[[nodiscard]] std::optional<rendering::rhi::Mat3>
+compute_transform(std::string_view transform, std::string_view origin,
+                  const IndividualTransforms& individual, float width, float height);
+
+// True when `value` is a valid value of `property` (`translate`, `rotate` or `scale`); false for
+// any other property name. Shared by the declaration validator and `@supports`.
+[[nodiscard]] bool valid_individual_transform(std::string_view property, std::string_view value);
+
 } // namespace tessera::ui::style

@@ -34,7 +34,7 @@ struct ScrollState {
     bool clip;
     Axis scroll_axes;         // x/y/both
     ScrollPhysics physics;
-    ScrollSnap snap;          // V1: configured via the Scroll API, not CSS scroll-snap-*
+    ScrollSnap snap;          // design sketch, not built: CSS scroll-snap-* is parsed only
 };
 ```
 
