@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: MIT
+
+// The project image bundle, end to end (#1299 slice 1): a project whose `tessera.json` lists
+// `assets.images` compiles an `<Image src>` into a `PaintKind::Image` payload naming the asset, and
+// the CLI writes `<module>_images.hpp` embedding exactly those bytes. A project with no such images
+// writes no header, so every existing project's output is byte-identical. A file outside the limits
+// fails the build with TESSERA_JSX_IMAGE_FORMAT/_SIZE.
+
+#include <cstdint>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <sstream>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#if !defined(_WIN32)
+#include <sys/wait.h>
+#endif
+
+namespace {
+
+namespace fs = std::filesystem;
+
+int failures = 0;
+
+void check(bool condition, std::string_view message) {
+    if (!condition) {
+        std::cerr << "FAIL: " << message << "\n";
+        ++failures;
+    }
+}
+
+std::string read_file(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    std::ostringstream text;
+    text << in.rdbuf();
+    return text.str();
+}
+
+void write_bytes(const fs::path& path, const std::vector<std::uint8_t>& bytes) {
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out.write(reinterpret_cast<const char*>(bytes.data()),
+              static_cast<std::streamsize>(bytes.size()));
+}
+
+void write_text(const fs::path& path, std::string_view text) {
+    fs::create_directories(path.parent_path());
+    std::ofstream out(path, std::ios::binary | std::ios::trunc);
+    out << text;
+}
+
+std::vector<std::uint8_t> read_bytes(const fs::path& path) {
+    std::ifstream in(path, std::ios::binary);
+    return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in),
+                                     std::istreambuf_iterator<char>());
+}
+
+std::string quoted(const fs::path& path) {
+    return "\"" + path.string() + "\"";
+}
+
+int run_cli(const fs::path& cli, const std::string& arguments, const fs::path& log) {
+#ifdef _WIN32
+    const std::string prefix = "call ";
+#else
+    const std::string prefix;
+#endif
+    const std::string command =
+        prefix + quoted(cli) + " " + arguments + " > " + quoted(log) + " 2>&1";
+    const int status = std::system(command.c_str());
+#ifdef _WIN32
+    return status;
+#else
+    return WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+#endif
+}
+
+constexpr std::string_view kAppTsx = R"(
+export function App() {
+  return (
+    <View className="root">
+      <Image src="assets/scenes/checker.png" alt="Checker" />
+    </View>
+  );
+}
+)";
+
+// A project with `assets.images` and one `<Image>`; returns the output dir root.
+fs::path make_project(const fs::path& work, const fs::path& fixture_dir,
+                      const std::string& assets_json) {
+    write_text(work / "tessera.json", std::string(R"({
+  "schemaVersion": 1,
+  "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" },
+  "assets": )") + assets_json + "\n}\n");
+    write_text(work / "ui" / "App.tsx", std::string(kAppTsx));
+    write_bytes(work / "assets" / "scenes" / "checker.png",
+                read_bytes(fixture_dir / "checker.png"));
+    return work;
+}
+
+std::string generate(const fs::path& cli, const fs::path& work, const fs::path& log) {
+    const fs::path out = work / "generated";
+    const std::string args =
+        "--out " + quoted(out) + " --root " + quoted(work) + " " + quoted(work / "ui" / "App.tsx");
+    run_cli(cli, args, log);
+    // The generated name is `<module>_images.hpp`, module taken from the first input's stem.
+    for (const fs::directory_entry& entry : fs::directory_iterator(out)) {
+        if (entry.path().filename().string().ends_with("_images.hpp")) {
+            return read_file(entry.path());
+        }
+    }
+    return {};
+}
+
+} // namespace
+
+int main(int argc, char** argv) {
+    if (argc != 3) {
+        std::cerr << "usage: project_images_tests FIXTURE_DIR CLI\n";
+        return 2;
+    }
+    const fs::path fixture_dir(argv[1]);
+    const fs::path cli = fs::path(argv[2]).make_preferred();
+    const fs::path work = fs::temp_directory_path() / "tessera-project-images-test";
+    std::error_code error;
+    fs::remove_all(work, error);
+
+    // A project with `assets.images`: the header embeds the file under its project path.
+    {
+        const fs::path project = work / "with_images";
+        make_project(project, fixture_dir, R"({ "images": ["assets/scenes"] })");
+        const std::string header = generate(cli, project, work / "a.log");
+        check(!header.empty(), "a project with assets.images writes imgapp_images.hpp");
+        check(header.find("{\"assets/scenes/checker.png\", 0, ") != std::string::npos,
+              "the checker image is embedded under its project path");
+        check(header.find("\"image/png\"") != std::string::npos, "the MIME is image/png");
+        const std::string base = read_file(project / "generated" / "App.g.hpp");
+        check(base.find("paint_node_") != std::string::npos &&
+                  base.find("PaintKind::Image") != std::string::npos,
+              "the Image node emits an image payload");
+        check(base.find("image.asset = \"assets/scenes/checker.png\"") != std::string::npos,
+              "the payload names the project image");
+        check(base.find("set_aria(\"aria-label\", \"Checker\")") != std::string::npos,
+              "alt becomes the accessible name");
+    }
+
+    // A project with no `assets.images`: no header, so the output matches every existing golden.
+    {
+        const fs::path project = work / "no_images";
+        write_text(project / "tessera.json", R"({
+  "schemaVersion": 1,
+  "app": { "name": "imgapp", "namespace": "imgapp", "entry": "ui/App.tsx" }
+}
+)");
+        write_text(project / "ui" / "App.tsx", R"(
+export function App() {
+  return <View className="root" />;
+}
+)");
+        const fs::path out = project / "generated";
+        run_cli(cli,
+                "--out " + quoted(out) + " --root " + quoted(project) + " " +
+                    quoted(project / "ui" / "App.tsx"),
+                work / "b.log");
+        check(!fs::exists(out / "imgapp_images.hpp"),
+              "a project with no assets.images writes no image header");
+    }
+
+    // A file that is not PNG/JPEG/WebP fails the build with the format code.
+    {
+        const fs::path project = work / "bad_format";
+        make_project(project, fixture_dir, R"({ "images": ["assets/scenes"] })");
+        write_bytes(project / "assets" / "scenes" / "junk.png", {0x00, 0x01, 0x02, 0x03});
+        const int status = run_cli(cli,
+                                   "--out " + quoted(project / "generated") + " --root " +
+                                       quoted(project) + " " + quoted(project / "ui" / "App.tsx"),
+                                   work / "c.log");
+        check(status == 1, "a non-image under assets.images fails the run");
+        check(read_file(work / "c.log").find("TESSERA_JSX_IMAGE_FORMAT") != std::string::npos,
+              "the failure names TESSERA_JSX_IMAGE_FORMAT");
+    }
+
+    fs::remove_all(work, error);
+    if (failures != 0) {
+        std::cerr << failures << " failure(s)\n";
+        return 1;
+    }
+    std::cout << "project image bundle tests passed\n";
+    return 0;
+}

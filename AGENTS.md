@@ -636,6 +636,13 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       `tests/unit/codegen_vector_payload_tests.cpp`,
       `tests/gpu/codegen_vector_paint_golden_tests.cpp`,
       `tests/golden/baseline/codegen/vector_payload_cpu.png`.
+- [x] Codegen emission of image payloads (`PaintKind::Image`) and the project image bundle: a
+      literal `src` is the embedded-asset name, `alt` maps to `aria-label`/`role=presentation`,
+      `decodeSize` to `decode_original`, and `assets.images` compiles to `<module>_images.hpp` that
+      the host paints through `detail::ImageStack` (#1299 slice 1) — `src/compiler/codegen/src/emit_image.cpp`,
+      `tools/codegen/{regenerate_images,project_assets}.cpp`, `src/app/window_image.cpp`,
+      `tests/unit/{codegen_image_tests,project_images_tests}.cpp`,
+      `tests/gpu/app_window_image_tests.cpp`.
 - [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
 - [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
       `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),

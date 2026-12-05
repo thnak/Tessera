@@ -6,6 +6,7 @@
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
+#include "window_image.hpp"
 #include "window_internal.hpp"
 #include "window_vector.hpp"
 
@@ -59,9 +60,11 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
     detail::TextStack text(*device, options.font_path, options.extra_font_paths);
     detail::VectorStack vectors(*device, format, options.vector_assets, options.vector_bundles,
                                 rendering::vulkan::path_raster_pipeline_descs(), false);
-    ui::paint::Batched2DSink sink(renderer, text.renderer.get(), text.shaper.get(),
-                                  vectors.available() ? vectors.config(options.dpi_scale)
-                                                      : ui::paint::VectorPaintConfig{});
+    detail::ImageStack images(*device, format, options.image_assets);
+    ui::paint::Batched2DSink sink(
+        renderer, text.renderer.get(), text.shaper.get(),
+        vectors.available() ? vectors.config(options.dpi_scale) : ui::paint::VectorPaintConfig{},
+        images.available() ? images.config(options.dpi_scale) : ui::paint::ImagePaintConfig{});
 
     runtime::ManualClock clock;
     runtime::RuntimeLoop loop(clock);

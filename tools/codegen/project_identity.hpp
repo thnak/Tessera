@@ -57,6 +57,17 @@ struct ProjectIdentity {
     // does not opt into the bundled pack. When set, the theme asset's `fontPacks` pins are checked
     // against the manifest's version when the asset is embedded (theme-versions-v1.md section 5).
     std::string font_pack;
+    // `assets.images`: directories or files whose PNG/JPEG/WebP files are embedded in the generated
+    // image bundle (`<module>_images.hpp`), in document order (project-config-v1.md `assets`).
+    // Empty when the app references no project image; the `Image` codegen still emits the asset
+    // name, and a missing asset is the sink's documented no-op.
+    std::vector<std::string> image_roots;
+    // `assets.imageMaxFileBytes` / `imageMaxDimension` / `imageMaxDecodedBytes`: the per-image
+    // limits the bundle generator enforces at build time (docs/design/resources.md section 2.1).
+    // The documented defaults; the runtime decoder enforces the same bounds.
+    std::uint64_t image_max_file_bytes = 16777216;
+    std::uint32_t image_max_dimension = 8192;
+    std::uint64_t image_max_decoded_bytes = 67108864;
     // `ui.limits.*`: the JSX front end limits, the compiled-in defaults unless the config sets one.
     tessera::compiler::jsx::Limits limits;
     // `permissions`: the mask of the permissions this app may request (docs/specs/permissions-v1.md

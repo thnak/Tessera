@@ -51,6 +51,7 @@ add_library(tessera_codegen STATIC
     src/emit_types_header.cpp
     src/emit_vector.cpp
     src/emit_vector_stroke.cpp
+    src/emit_image.cpp
     src/form_binding.cpp
     src/emit_header.cpp
     src/emit_item_props.cpp
@@ -98,6 +99,7 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
@@ -105,6 +107,8 @@ add_executable(tessera_codegen_cli
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
@@ -128,7 +132,9 @@ target_link_libraries(tessera_codegen_cli PRIVATE
     # A `*.module.css` is scoped before it is embedded (issue #463).
     tessera_css_module
     # The CLI compiles CSS into the blobs codegen embeds (issue #81, ADR-048); the library does not.
-    tessera_style)
+    tessera_style
+    # The project image bundle probes PNG/JPEG/WebP headers for the limit check (#1299).
+    tessera_image)
 set_target_properties(tessera_codegen_cli PROPERTIES OUTPUT_NAME tessera_codegen)
 
 # The Emscripten build of the CLI is a Node tool, never a browser/sample-app artifact (issue #164,
@@ -2571,6 +2577,26 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME codegen_vector_payload COMMAND codegen_vector_payload_tests)
 
+    # `Image` -> `PaintKind::Image`: the literal `src` is the embedded-asset path, `decodeSize`
+    # maps to `decode_original`, `alt` maps to the accessible name (alt="" is decorative).
+    add_executable(codegen_image_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_image_tests.cpp)
+    target_link_libraries(codegen_image_tests PRIVATE tessera_codegen)
+    add_test(NAME codegen_image COMMAND codegen_image_tests)
+
+    # The project image bundle end to end: `assets.images` -> `<module>_images.hpp`, and the
+    # `Image` node's payload names the same asset (#1299 slice 1). Runs the built CLI, like
+    # `codegen_cli_tests`, so it skips where a subprocess is unavailable.
+    if (NOT CMAKE_CROSSCOMPILING AND NOT CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
+        add_executable(project_images_tests
+            ${PROJECT_SOURCE_DIR}/tests/unit/project_images_tests.cpp)
+        target_link_libraries(project_images_tests PRIVATE tessera_codegen)
+        add_test(NAME project_images
+            COMMAND project_images_tests
+                ${PROJECT_SOURCE_DIR}/tests/fixtures/assets
+                $<TARGET_FILE:tessera_codegen_cli>)
+    endif ()
+
     # Issue #530: `currentColor` on a `Path` is a tint (white document, tint_current_color).
     add_executable(codegen_vector_tint_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_vector_tint_tests.cpp)
@@ -2738,11 +2764,14 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
@@ -2767,7 +2796,8 @@ if (TESSERA_BUILD_TESTS)
         tessera_ir_ids
         tessera_lowering
         tessera_css_module
-        tessera_style)
+        tessera_style
+        tessera_image)
 
     # The scratch directory lives under the build tree, never %TEMP%: a confined sandbox denies a
     # child process writing there, and keeping it here also makes a failed run inspectable.

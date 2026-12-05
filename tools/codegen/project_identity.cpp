@@ -4,6 +4,7 @@
 // docs/specs/automation-ids-v1.md section 2, issue #70).
 
 #include "package_manifest.hpp"
+#include "project_assets.hpp"
 #include "project_identity.hpp"
 #include "regenerate_catalog.hpp"
 #include "tessera/appfw/permission.hpp"
@@ -261,68 +262,6 @@ bool read_dependencies(const tessera::harness::JsonValue& config, ProjectIdentit
     return true;
 }
 
-// Reads the optional `assets.<key>` path (`theme`, `fontPack`): a non-empty project-relative file
-// name (no absolute path, drive letter or `..` escape). Returns false and sets `why` on a malformed
-// entry; an absent `assets`/`assets.<key>` is valid and leaves `out` empty.
-bool read_asset_path(const tessera::harness::JsonValue& config, std::string_view key,
-                     std::string& out, std::string& why) {
-    const tessera::harness::JsonValue* assets = config.find("assets");
-    if (assets == nullptr || assets->is_null()) {
-        return true;
-    }
-    if (!assets->is_object()) {
-        why = "`assets` must be an object";
-        return false;
-    }
-    const tessera::harness::JsonValue* entry = assets->find(key);
-    if (entry == nullptr || entry->is_null()) {
-        return true;
-    }
-    const std::optional<std::string_view> value = entry->as_string();
-    if (!value || value->empty()) {
-        why = "`assets." + std::string(key) + "` must be a non-empty project-relative path";
-        return false;
-    }
-    std::string path(*value);
-    std::replace(path.begin(), path.end(), '\\', '/');
-    const bool absolute = path.front() == '/' || (path.size() > 1 && path[1] == ':');
-    const bool escapes = path == ".." || path == "." || path.starts_with("../") ||
-                         path.find("/../") != std::string::npos || path.ends_with("/..");
-    if (absolute || escapes) {
-        why = "`assets." + std::string(key) + "` `" + path + "` must be a project-relative file";
-        return false;
-    }
-    out = std::move(path);
-    return true;
-}
-
-// Reads the optional `assets.themePins` object: theme id -> `MAJOR[.MINOR[.PATCH]]` string. The
-// pins are matched against the asset's versions later; here only the shape is validated.
-bool read_theme_pins(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
-                     std::string& why) {
-    const tessera::harness::JsonValue* assets = config.find("assets");
-    const tessera::harness::JsonValue* pins =
-        assets != nullptr && assets->is_object() ? assets->find("themePins") : nullptr;
-    if (pins == nullptr || pins->is_null()) {
-        return true;
-    }
-    const tessera::harness::JsonValue::Object* members = pins->as_object();
-    if (members == nullptr) {
-        why = "`assets.themePins` must be an object of theme id: version pin";
-        return false;
-    }
-    for (const tessera::harness::JsonValue::Member& member : *members) {
-        const std::optional<std::string_view> text = member.second.as_string();
-        if (!text || !tessera::ui::style::is_theme_version_pin(*text)) {
-            why = "`assets.themePins." + member.first +
-                  "` must be MAJOR, MAJOR.MINOR or MAJOR.MINOR.PATCH";
-            return false;
-        }
-        identity.theme_pins.push_back(ThemePinSpec{member.first, std::string(*text)});
-    }
-    return true;
-}
-
 std::optional<fs::path> find_config(const fs::path& start) {
     for (fs::path dir = start;; dir = dir.parent_path()) {
         std::error_code error;
@@ -426,6 +365,25 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     if (!read_theme_pins(*parsed, identity, theme_error)) {
         return fail(theme_error);
     }
+    std::string image_error;
+    if (!read_image_roots(*parsed, identity.image_roots, image_error)) {
+        return fail(image_error);
+    }
+    std::uint64_t image_max_file = identity.image_max_file_bytes;
+    if (!read_asset_limit(*parsed, "imageMaxFileBytes", image_max_file, image_error)) {
+        return fail(image_error);
+    }
+    identity.image_max_file_bytes = image_max_file;
+    std::uint64_t image_max_decoded = identity.image_max_decoded_bytes;
+    if (!read_asset_limit(*parsed, "imageMaxDecodedBytes", image_max_decoded, image_error)) {
+        return fail(image_error);
+    }
+    identity.image_max_decoded_bytes = image_max_decoded;
+    std::uint64_t image_max_dimension = identity.image_max_dimension;
+    if (!read_asset_limit(*parsed, "imageMaxDimension", image_max_dimension, image_error)) {
+        return fail(image_error);
+    }
+    identity.image_max_dimension = static_cast<std::uint32_t>(image_max_dimension);
     std::string i18n_error;
     if (!read_i18n(*parsed, identity, i18n_error)) {
         return fail(i18n_error);

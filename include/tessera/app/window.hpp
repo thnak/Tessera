@@ -84,6 +84,11 @@ struct WindowOptions {
     // order).
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
+    // The embedded raster images an `Image` node's `src` names (the generated `images::bundle()`
+    // of issue #1299). Borrowed, like `vector_assets`: it must outlive the window group. With it
+    // unset an image draw is the sink's documented no-op. A device-wide input, so every window of
+    // a group paints the same images.
+    const ui::assets::AssetBundle* image_assets = nullptr;
     // Creates the backend device with the Khronos validation layer (and synchronization validation)
     // enabled. Off in production; GPU tests turn it on to prove a frame run is validation-clean.
     bool validation = false;

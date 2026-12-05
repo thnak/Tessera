@@ -118,6 +118,9 @@ void emit_scroll_flags(NodeEmitContext& context);
 // dynamic text slot apply_state() paints.
 [[nodiscard]] bool emit_paint_payload(NodeEmitContext& context);
 
+// The image paint payload of an `Image` node.
+[[nodiscard]] bool emit_image_paint_group(NodeEmitContext& context);
+
 // The vector paint payload of a `Path` node.
 [[nodiscard]] bool emit_path_paint(NodeEmitContext& context);
 

@@ -6,6 +6,7 @@
 // refs, focus, scroll, paint) live in emit_node_behavior.cpp; the order both files run in is the
 // call list in emit_node.cpp.
 
+#include "emit_image.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_node_support.hpp"
 #include "emit_vector.hpp"
@@ -277,6 +278,10 @@ bool emit_aria_attributes(NodeEmitContext& context) {
         if (!emit_vector_label(context.writer, context.node, context.variable, context.error)) {
             return false;
         }
+    }
+    if (context.node.kind == ir::NodeKind::Image) {
+        // `Image.alt` is the accessible name; `alt=""` is decorative (role=presentation).
+        emit_image_alt(context.writer, context.node, context.variable);
     }
     return true;
 }

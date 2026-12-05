@@ -113,6 +113,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
@@ -120,6 +121,8 @@ if (NOT CMAKE_CROSSCOMPILING)
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
@@ -141,7 +144,8 @@ if (NOT CMAKE_CROSSCOMPILING)
         tessera_lowering_core
         tessera_lowering_bootstrap
         tessera_css_module
-        tessera_style)
+        tessera_style
+        tessera_image)
 
     set(_tessera_library_generated_dir ${CMAKE_CURRENT_BINARY_DIR}/generated)
     set(_tessera_library_generated_cpp

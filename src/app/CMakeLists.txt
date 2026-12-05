@@ -163,7 +163,10 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         # The SVG stack the group paints vector nodes through: document and texture caches plus the
         # GPU path rasterizer (ADR-071), built with the other per-device caches.
         window_vector.cpp
-        window_vector.hpp)
+        window_vector.hpp
+        # The raster-image stack: decode and texture caches for `Image` nodes (#1299).
+        window_image.cpp
+        window_image.hpp)
 
     target_include_directories(tessera_app_window PUBLIC
         ${PROJECT_SOURCE_DIR}/include)
@@ -213,7 +216,9 @@ if (EMSCRIPTEN)
         web_gpu_stack.hpp
         text_stack.hpp
         window_vector.cpp
-        window_vector.hpp)
+        window_vector.hpp
+        window_image.cpp
+        window_image.hpp)
     target_include_directories(tessera_app_web PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(tessera_app_web PUBLIC
         tessera_app
