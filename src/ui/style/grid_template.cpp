@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: MIT
+//
+// The track-list and line grammars of CSS Grid (docs/specs/grid-v1.md): `grid-template-*` with
+// `repeat()` and `[line names]`, `grid-auto-columns`/`grid-auto-rows`, and the `grid-column`/
+// `grid-row` line values with named lines and `span <name>`. One parser serves the validator,
+// `@supports` and the layout engine.
+
+#include "grid_values_internal.hpp"
+#include "tessera/detail/text_util.hpp"
+#include "tessera/ui/style/grid_values.hpp"
+
+#include <cmath>
+#include <cstddef>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+namespace tessera::ui::style {
+
+using tessera::detail::lower;
+using tessera::detail::split_top_level;
+using tessera::detail::trim;
+using namespace grid_detail;
+
+namespace {
+
+// One element of a template list: a `[names]` group or a track.
+struct TemplateItem {
+    std::vector<std::string> names;
+    GridTrack track;
+    bool is_names = false;
+};
+
+// Collects tracks and the names of the lines between them. Names written before a track name the
+// line that track starts; names after the last track name the final line. Adjacent groups merge.
+class TemplateBuilder {
+public:
+    void add(const TemplateItem& item) {
+        if (item.is_names) {
+            pending_.insert(pending_.end(), item.names.begin(), item.names.end());
+            return;
+        }
+        result_.line_names.push_back(std::move(pending_));
+        pending_.clear();
+        result_.tracks.push_back(item.track);
+    }
+
+    [[nodiscard]] std::size_t track_count() const {
+        return result_.tracks.size();
+    }
+
+    GridTemplate finish() {
+        if (result_.tracks.empty()) {
+            return GridTemplate{};
+        }
+        result_.line_names.push_back(std::move(pending_));
+        result_.valid = true;
+        return std::move(result_);
+    }
+
+private:
+    GridTemplate result_;
+    std::vector<std::string> pending_;
+};
+
+bool parse_names(std::string_view token, std::vector<std::string>& names) {
+    if (token.size() < 2 || token.front() != '[' || token.back() != ']') {
+        return false;
+    }
+    for (const std::string_view name : split_tokens(token.substr(1, token.size() - 2))) {
+        if (!is_grid_ident(name)) {
+            return false;
+        }
+        names.emplace_back(name);
+    }
+    return true;
+}
+
+bool starts_with_repeat(std::string_view token) {
+    return token.size() > 8 && lower(token.substr(0, 7)) == "repeat(" && token.back() == ')';
+}
+
+bool parse_item(std::string_view token, bool allow_names, TemplateItem& item) {
+    if (!token.empty() && token.front() == '[') {
+        item.is_names = true;
+        return allow_names && parse_names(token, item.names);
+    }
+    return parse_track(token, item.track);
+}
+
+bool parse_repeat(std::string_view token, TemplateBuilder& builder) {
+    const std::string_view inner(token.data() + 7, token.size() - 8);
+    const std::vector<std::string_view> parts = split_top_level(inner, ',');
+    if (parts.size() != 2) {
+        return false;
+    }
+    float count = 0.0f;
+    if (!parse_float(parts[0], count) || count < 1.0f || count != std::floor(count) ||
+        count > static_cast<float>(kMaxTracks)) {
+        return false;
+    }
+    std::vector<TemplateItem> repeated;
+    std::size_t repeated_tracks = 0;
+    for (const std::string_view inner_token : split_tokens(parts[1])) {
+        // `repeat()` cannot nest in CSS; keeping it flat also bounds the expansion.
+        if (starts_with_repeat(inner_token)) {
+            return false;
+        }
+        TemplateItem item;
+        if (!parse_item(inner_token, /*allow_names=*/true, item)) {
+            return false;
+        }
+        repeated_tracks += item.is_names ? 0 : 1;
+        repeated.push_back(std::move(item));
+    }
+    if (repeated_tracks == 0) {
+        return false;
+    }
+    const auto repeat_count = static_cast<std::size_t>(count);
+    if (builder.track_count() + repeated_tracks * repeat_count > kMaxTracks) {
+        return false;
+    }
+    for (std::size_t i = 0; i < repeat_count; ++i) {
+        for (const TemplateItem& item : repeated) {
+            builder.add(item);
+        }
+    }
+    return true;
+}
+
+// One side of a `grid-column`/`grid-row` value: `auto`, `[<integer>] <name>`, `<integer>` or
+// `span [<integer>] [<name>]`.
+struct LineSide {
+    int line = 0;
+    int span = 1;
+    bool is_span = false;
+    std::string name;
+};
+
+bool parse_integer(std::string_view token, int& out) {
+    float number = 0.0f;
+    if (token.empty() || !parse_float(token, number) || number != std::floor(number) ||
+        std::abs(number) > 100000.0f) {
+        return false;
+    }
+    out = static_cast<int>(number);
+    return true;
+}
+
+bool parse_line_side(std::string_view text, LineSide& out) {
+    const std::vector<std::string_view> tokens = split_tokens(trim(text));
+    if (tokens.empty() || tokens.size() > 3) {
+        return false;
+    }
+    if (tokens.size() == 1 && lower(tokens[0]) == "auto") {
+        out = LineSide{};
+        return true;
+    }
+    bool is_span = false;
+    bool has_int = false;
+    int number = 0;
+    std::string name;
+    for (const std::string_view token : tokens) {
+        int parsed = 0;
+        if (lower(token) == "span") {
+            if (is_span) {
+                return false;
+            }
+            is_span = true;
+        } else if (parse_integer(token, parsed)) {
+            if (has_int) {
+                return false;
+            }
+            has_int = true;
+            number = parsed;
+        } else if (is_grid_ident(token) && name.empty()) {
+            name = std::string(token);
+        } else {
+            return false;
+        }
+    }
+    if (is_span) {
+        if ((has_int && number < 1) || (!has_int && name.empty())) {
+            return false;
+        }
+        out = LineSide{0, has_int ? number : 1, true, std::move(name)};
+        return true;
+    }
+    if ((has_int && number == 0) || (!has_int && name.empty())) {
+        return false;
+    }
+    out = LineSide{has_int ? number : 0, 1, false, std::move(name)};
+    return true;
+}
+
+} // namespace
+
+GridTemplate parse_grid_template(std::string_view value) {
+    const std::string_view text = trim(value);
+    if (text.empty()) {
+        return GridTemplate{};
+    }
+    if (lower(text) == "none") {
+        GridTemplate none;
+        none.valid = true;
+        return none;
+    }
+    TemplateBuilder builder;
+    for (const std::string_view token : split_tokens(text)) {
+        if (starts_with_repeat(token)) {
+            if (!parse_repeat(token, builder)) {
+                return GridTemplate{};
+            }
+            continue;
+        }
+        TemplateItem item;
+        if (!parse_item(token, /*allow_names=*/true, item) ||
+            (!item.is_names && builder.track_count() >= kMaxTracks)) {
+            return GridTemplate{};
+        }
+        builder.add(item);
+    }
+    return builder.finish();
+}
+
+GridTemplate parse_grid_auto_tracks(std::string_view value) {
+    const std::vector<std::string_view> tokens = split_tokens(trim(value));
+    if (tokens.empty() || tokens.size() > kMaxTracks) {
+        return GridTemplate{};
+    }
+    GridTemplate result;
+    for (const std::string_view token : tokens) {
+        GridTrack track;
+        if (!parse_track(token, track)) {
+            return GridTemplate{};
+        }
+        result.tracks.push_back(track);
+    }
+    result.valid = true;
+    return result;
+}
+
+GridLine parse_grid_line(std::string_view value) {
+    GridLine result;
+    const std::string_view text = trim(value);
+    if (text.empty()) {
+        return result;
+    }
+    const std::vector<std::string_view> parts = split_top_level(text, '/');
+    if (parts.empty() || parts.size() > 2) {
+        return result;
+    }
+    LineSide start;
+    if (!parse_line_side(parts[0], start)) {
+        return result;
+    }
+    LineSide end;
+    if (parts.size() == 1) {
+        // A lone identifier names both ends (`grid-column: sidebar` is `sidebar / sidebar`).
+        if (!start.is_span && start.line == 0 && !start.name.empty()) {
+            end.name = start.name;
+        }
+    } else if (!parse_line_side(parts[1], end) || (start.is_span && end.is_span)) {
+        return result;
+    }
+    if (start.is_span) {
+        // `span 2 / 4` ends at line 4 and starts two tracks earlier.
+        result.span = start.span;
+        result.span_name = std::move(start.name);
+        result.end = end.line;
+        result.end_name = std::move(end.name);
+    } else if (end.is_span) {
+        result.start = start.line;
+        result.start_name = std::move(start.name);
+        result.span = end.span;
+        result.span_name = std::move(end.name);
+    } else {
+        result.start = start.line;
+        result.start_name = std::move(start.name);
+        result.end = end.line;
+        result.end_name = std::move(end.name);
+    }
+    result.valid = true;
+    return result;
+}
+
+} // namespace tessera::ui::style

@@ -19,7 +19,16 @@ namespace {
 
 constexpr float kInfinity = std::numeric_limits<float>::infinity();
 
-style::GridTrack implicit_track() {
+// The track at `index`: the template's own, then `grid-auto-*` cycled over the implicit ones (each
+// implicit track is `auto` when the list is empty).
+style::GridTrack track_at(const std::vector<style::GridTrack>& explicit_tracks,
+                          const std::vector<style::GridTrack>& auto_tracks, std::size_t index) {
+    if (index < explicit_tracks.size()) {
+        return explicit_tracks[index];
+    }
+    if (!auto_tracks.empty()) {
+        return auto_tracks[(index - explicit_tracks.size()) % auto_tracks.size()];
+    }
     const style::GridTrackSize auto_size{style::GridTrackKind::Auto, 0.0f,
                                          style::GridLengthUnit::None};
     return style::GridTrack{auto_size, auto_size};
@@ -200,6 +209,7 @@ float GridEngine::resolve_breadth(const style::GridTrackSize& size, float contai
     case style::GridTrackKind::Auto:
     case style::GridTrackKind::MinContent:
     case style::GridTrackKind::MaxContent:
+    case style::GridTrackKind::FitContent:
         content_based = true;
         return 0.0f;
     }
@@ -251,6 +261,7 @@ void GridEngine::size_axis(Axis& axis, float container_size, bool definite, bool
     const auto size = static_cast<std::size_t>(count);
     axis.base.assign(size, 0.0f);
     axis.growth_limit.assign(size, kInfinity);
+    axis.fit_limit.assign(size, kInfinity);
     axis.fr.assign(size, 0.0f);
     axis.content_based.assign(size, false);
     axis.auto_max.assign(size, false);
@@ -259,8 +270,7 @@ void GridEngine::size_axis(Axis& axis, float container_size, bool definite, bool
 
     for (int i = 0; i < count; ++i) {
         const auto index = static_cast<std::size_t>(i);
-        const style::GridTrack track =
-            index < axis.explicit_tracks.size() ? axis.explicit_tracks[index] : implicit_track();
+        const style::GridTrack track = track_at(axis.explicit_tracks, axis.auto_tracks, index);
         bool min_content = false;
         bool min_flex = false;
         const float base =
@@ -280,6 +290,14 @@ void GridEngine::size_axis(Axis& axis, float container_size, bool definite, bool
         }
         axis.content_based[index] = min_content || max_content;
         axis.auto_max[index] = track.max.kind == style::GridTrackKind::Auto;
+        if (track.max.kind == style::GridTrackKind::FitContent) {
+            // A percentage limit against an indefinite container is no limit (max-content).
+            if (track.max.unit != style::GridLengthUnit::None) {
+                axis.fit_limit[index] = resolve_length(track.max);
+            } else if (definite) {
+                axis.fit_limit[index] = container_size * track.max.value / 100.0f;
+            }
+        }
         axis.needs_content = axis.needs_content || axis.content_based[index];
     }
 
@@ -298,7 +316,9 @@ void GridEngine::size_axis(Axis& axis, float container_size, bool definite, bool
     }
     for (int i = 0; i < count; ++i) {
         const auto index = static_cast<std::size_t>(i);
-        axis.growth_limit[index] = std::max(axis.growth_limit[index], axis.base[index]);
+        // `fit-content(<limit>)` caps the max-content growth, but never below the min-content base.
+        axis.growth_limit[index] =
+            std::max(std::min(axis.growth_limit[index], axis.fit_limit[index]), axis.base[index]);
     }
 
     // Maximize tracks: distribute free space to the non-flexible tracks up to their growth limits.

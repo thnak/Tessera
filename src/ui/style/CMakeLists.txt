@@ -48,6 +48,8 @@ add_library(tessera_style STATIC
     contrast.cpp
     cursor_value.cpp
     grid_values.cpp
+    grid_template.cpp
+    grid_areas.cpp
     interaction_style.cpp
     interaction_values.cpp
     keyframes.cpp
@@ -177,6 +179,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_style_tests.cpp)
     target_link_libraries(grid_style_tests PRIVATE tessera_style)
     add_test(NAME grid_style COMMAND grid_style_tests)
+
+    # The grid remainder (issue #1305): auto tracks, named lines, areas, fit-content() and dense.
+    add_executable(grid_extras_style_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/grid_extras_style_tests.cpp)
+    target_link_libraries(grid_extras_style_tests PRIVATE tessera_style)
+    add_test(NAME grid_extras_style COMMAND grid_extras_style_tests)
 
     # `::part()` (issue #235): selector parse, specificity, matching across the component boundary,
     # the undeclared-part diagnostic and the compiled-stylesheet round trip. Registered here for the

@@ -77,11 +77,14 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `justify-content` | applied | `layout_style.cpp` (flex) and `grid_tracks.cpp` (grid track alignment); `layout`, `grid_layout` |
 | `justify-items` | applied | `grid_layout.cpp` supplies the default item alignment for a grid container; CSS ignores it on a flex container; `grid_layout` |
 | `justify-self` | applied | `grid_layout.cpp` aligns one grid item in its area; `grid_layout` |
-| `grid-template-columns` | applied | `grid_values.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
-| `grid-template-rows` | applied | `grid_values.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
-| `grid-column` | applied | `grid_values.cpp` `parse_grid_line`; `grid_placement.cpp` `place_items`; `grid_layout` |
-| `grid-row` | applied | `grid_values.cpp` `parse_grid_line`; `grid_placement.cpp` `place_items`; `grid_layout` |
-| `grid-auto-flow` | applied | `grid_placement.cpp` `place_items` cursor direction; `grid_layout` |
+| `grid-template-columns` | applied | `grid_template.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
+| `grid-template-rows` | applied | `grid_template.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
+| `grid-column` | applied | `grid_template.cpp` `parse_grid_line`; `grid_lines.cpp` `resolve_named_lines`; `grid_placement.cpp` `place_items`; `grid_layout` |
+| `grid-row` | applied | `grid_template.cpp` `parse_grid_line`; `grid_lines.cpp` `resolve_named_lines`; `grid_placement.cpp` `place_items`; `grid_layout` |
+| `grid-auto-columns` | applied | `grid_tracks.cpp` `track_at` sizes implicit columns; `grid_extras_layout` |
+| `grid-auto-flow` | applied | `grid_placement.cpp` `place_items` cursor direction and `dense` restart; `grid_layout`, `grid_extras_layout` |
+| `grid-auto-rows` | applied | `grid_tracks.cpp` `track_at` sizes implicit rows; `grid_extras_layout` |
+| `grid-template-areas` | applied | `grid_lines.cpp` `parse_areas` explicit grid and `<area>-start`/`-end` lines; `grid_extras_layout` |
 | `border-collapse` | applied | `collapse` overlaps adjacent cell borders by the narrower facing width (`table_columns.cpp` `compute_overlaps`); `separate` uses `border-spacing`; inherited; `table_layout` |
 | `border-spacing` | applied | One or two px lengths between cells and the table edge in the separate model (`table_model.cpp` `read_style`); inherited; `table_layout` |
 | `caption-side` | applied | `top`/`bottom` places a `table-caption` above or below the grid (`table_model.cpp`); inherited; `table_layout` |
