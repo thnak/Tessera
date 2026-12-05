@@ -160,9 +160,12 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
     case ExprKind::Array:
         // An array literal (section 4): one operand per element. The element expressions are
         // validated like any other; lowering is what restricts them to literals where the subset
-        // spec does (docs/specs/jsx-subset-v1.md section 8.4).
+        // spec does (docs/specs/jsx-subset-v1.md section 8.4). The record allowance passes to the
+        // elements, so an `Image sources` list (a record-value array in a node prop, #1299) accepts
+        // its record elements; `validate_record_value` still checks each record's fields.
         for (const auto& item : expr->operands) {
-            require_expr(context, scope, locals, item.get(), where, "an array element");
+            require_expr(context, scope, locals, item.get(), where, "an array element",
+                         record_value_allowed);
         }
         break;
     case ExprKind::Record:

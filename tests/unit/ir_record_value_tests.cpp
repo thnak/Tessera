@@ -308,7 +308,40 @@ void test_dotted_reference_members() {
 
 } // namespace
 
+// #1299: `Image sources` is the one node prop that carries an array of record values. The same
+// array on any other node or prop is the section 4.3 error, so the allowance is exactly this one
+// position.
+void test_image_sources_record_array() {
+    auto array_of_sizes = [] {
+        std::vector<ir::ExprPtr> elements;
+        elements.push_back(size_record(1, 2));
+        return ir::make_array(std::move(elements));
+    };
+    using namespace ir_record_test;
+    expect_record(
+        "a record-value array on Image.sources is allowed",
+        [&](auto& m) {
+            m.components[0].root.children[0].kind = ir::NodeKind::Image;
+            m.components[0].root.children[0].text.reset();
+            m.components[0].root.children[0].props["sources"] = array_of_sizes();
+        },
+        "");
+    expect_record(
+        "a record-value array on a View prop is rejected",
+        [&](auto& m) { m.components[0].root.children[0].props["sources"] = array_of_sizes(); },
+        std::string(kRecordValue));
+    expect_record(
+        "a record-value array on an Image prop other than sources is rejected",
+        [&](auto& m) {
+            m.components[0].root.children[0].kind = ir::NodeKind::Image;
+            m.components[0].root.children[0].text.reset();
+            m.components[0].root.children[0].props["srcSet"] = array_of_sizes();
+        },
+        std::string(kRecordValue));
+}
+
 int main() {
+    test_image_sources_record_array();
     test_record_value_positions();
     test_record_field_rules();
     test_record_dynamic_field_values();
