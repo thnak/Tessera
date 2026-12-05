@@ -9,6 +9,18 @@
 namespace tessera::app {
 
 ui::responsive::EnvironmentSet& AppHost::environment_values() {
+    // A writable environment hook's setter (`useThemeState`'s `setTheme`, #1236) is a request the
+    // component makes to the host, not a write it performs: `set_theme` validates the id against
+    // the installed asset and, on success, pushes the new value back through the same set. The
+    // request context is the host itself.
+    impl_->environment.set_request(
+        [](void* context, std::string_view provider, std::string_view value) {
+            auto& host = *static_cast<AppHost*>(context);
+            if (provider == "theme") {
+                (void)host.set_theme(value);
+            }
+        },
+        this);
     return impl_->environment;
 }
 

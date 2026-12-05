@@ -157,6 +157,14 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
                         "matcher_;");
         }
     }
+    // #1236: a writable hook's setter (`setTheme`) asks the host through the attached set. The
+    // pointer is stored by attach_environment and cleared by detach_environment; a handler treats a
+    // null pointer as "no host attached" and does nothing, like an unset service.
+    const bool writable = std::any_of(component.environment.begin(), component.environment.end(),
+                                      [](const ir::Environment& env) { return env.writable; });
+    if (writable) {
+        writer.line("tessera::ui::responsive::EnvironmentSet* environment_ = nullptr;");
+    }
     for (const ir::Environment& env : component.environment) {
         if (env.provider.rfind("context:", 0) == 0) {
             // ADR-066 item 5 (issue #802): the value is pushed by the providing ancestor through
@@ -334,6 +342,10 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
     const std::string values_param = std::string(has_consumer ? "" : "[[maybe_unused]] ") +
                                      "tessera::ui::responsive::EnvironmentSet& values";
     writer.open("void " + component.name + "::attach_environment(" + values_param + ")");
+    if (writable) {
+        // The set outlives the component (it is the host's), and detach_environment clears this.
+        writer.line("environment_ = &values;");
+    }
     for (const ir::Environment& env : component.environment) {
         if (env.provider == "media_query" || env.provider == "id" ||
             env.provider.rfind("context:", 0) == 0) {
@@ -345,6 +357,9 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
     writer.close("");
     writer.line("");
     writer.open("void " + component.name + "::detach_environment(" + values_param + ")");
+    if (writable) {
+        writer.line("environment_ = nullptr;");
+    }
     for (const ir::Environment& env : component.environment) {
         if (env.provider == "media_query" || env.provider == "id" ||
             env.provider.rfind("context:", 0) == 0) {

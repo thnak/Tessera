@@ -11,6 +11,48 @@
 
 namespace tessera::compiler::lowering::internal {
 
+namespace {
+constexpr std::string_view kBodyRule =
+    "an inline handler body is a sequence of setter calls and animated-value `.set(...)` calls "
+    "(jsx-subset-v1.md section 9.2)";
+} // namespace
+
+// `setTheme(value)` on a writable environment hook (`useThemeState`, #1236): a `set` whose target
+// is `env::<name>`. The value is any pure string expression (a ternary included); the validator
+// checks it against the environment's declared type once the target prefix is known. The generated
+// handler forwards the request to the host, which alone may change an environment value.
+std::optional<ir::Action> lower_environment_setter_call(HookState& state, const jsx::Expr& call,
+                                                        const jsx::Expr& callee,
+                                                        ComponentNames& names) {
+    const rules::Symbol* setter = state.context.analysis.find(callee.text);
+    if (setter == nullptr || setter->kind != rules::SymbolKind::StateSetter) {
+        return std::nullopt;
+    }
+    const rules::EnvironmentInfo* env = nullptr;
+    for (const rules::EnvironmentInfo& candidate : state.context.analysis.environment) {
+        if (candidate.writable && candidate.statement == setter->statement) {
+            env = &candidate;
+        }
+    }
+    if (env == nullptr) {
+        return std::nullopt; // a plain `useState` setter: the state setter path handles it
+    }
+    if (call.operands.size() != 2) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "setter `" + callee.text + "` takes exactly one value", call.span, kBodyRule);
+        return std::nullopt;
+    }
+    ir::ExprPtr value = lower_component_expression(state, *call.operands[1], names);
+    if (!value) {
+        return std::nullopt;
+    }
+    ir::Action action;
+    action.kind = ir::ActionKind::Set;
+    action.target = "env::" + env->name;
+    action.value = std::move(value);
+    return action;
+}
+
 std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& statement,
                                             const jsx::Expr& arrow, ComponentNames& names) {
     if (statement.kind != jsx::ExprKind::Call || statement.operands.empty() ||
@@ -53,23 +95,13 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         }
         if (const rules::Symbol* setter = state.context.analysis.find(callee.text);
             setter != nullptr && setter->kind == rules::SymbolKind::StateSetter) {
-            const auto& symbols = state.context.analysis.symbols;
-            const bool environment =
-                std::any_of(symbols.begin(), symbols.end(), [&](const auto& s) {
-                    return s.kind == rules::SymbolKind::Environment &&
-                           s.statement == setter->statement;
-                });
-            if (environment) {
-                // The setter of a writable environment hook (`useThemeState`) has no state cell and
-                // no action that reaches the host yet; lowering it to nothing would drop the call
-                // silently, so it is rejected with the reason (#1236).
-                fail_hook(state, "TESSERA_IR_UNSUPPORTED",
-                          "`" + callee.text +
-                              "` is the setter of an environment hook (`useThemeState`), which a "
-                              "handler cannot call yet; the call would be dropped",
-                          statement.span,
-                          "switch the theme from the developer class with `AppHost::set_theme`");
-                return std::nullopt;
+            // The setter of a writable environment hook (`useThemeState`, #1236) is not a state
+            // cell: it becomes a `set` on `env::<name>`, which the generated handler forwards to
+            // the host. A read-only environment hook has no setter symbol at all.
+            if (std::optional<ir::Action> action =
+                    lower_environment_setter_call(state, statement, callee, names);
+                action.has_value() || state.error) {
+                return action;
             }
         }
         std::optional<ir::Action> action = lower_setter_call(state, statement, callee, names);

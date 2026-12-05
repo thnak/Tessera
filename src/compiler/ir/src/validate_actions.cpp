@@ -222,6 +222,20 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
+        // #1236: `setTheme(value)` on a writable environment hook is a `set` on `env::<name>`. The
+        // target must be a declared, writable environment (a read-only hook like `useTheme` is
+        // host-owned and has no setter); the value is a pure string expression.
+        if (action.kind == ActionKind::Set && starts_with(action.target, "env::")) {
+            if (scope.writable_environment.count(action.target) == 0) {
+                context.report("TESSERA_IR_UNRESOLVED",
+                               "action target `" + action.target +
+                                   "` is not a writable environment value",
+                               where);
+            }
+            require_expr(context, scope, locals, action.value.get(), where,
+                         "an environment value");
+            continue;
+        }
         const char* prefix = action.kind == ActionKind::Set ? "state::" : "anim::";
         if (!starts_with(action.target, prefix) || scope.ids.count(action.target) == 0) {
             context.report(
