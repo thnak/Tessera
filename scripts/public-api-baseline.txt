@@ -2509,6 +2509,39 @@ function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animat
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition_values
 
+header include/tessera/ui/animation/view_transition.hpp
+class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionCompletion
+class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionController
+class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionTextures
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionHandle
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::detail::ViewTransitionCompletionState
+enum include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionOutcome
+enum include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionState
+
+header include/tessera/ui/animation/view_transition_pseudo.hpp
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ResolvedViewTransition
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionImageStyle
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionPseudoTree
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionVars
+enum include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionClipKind
+function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::sample_view_transition_tree
+function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::view_transition_radius
+constant include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::kViewTransitionPseudoNames
+
+header include/tessera/ui/animation/view_transition_spec.hpp
+struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionEnvironment
+struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionOrigin
+struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionSpec
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionDurationToken
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionEffect
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionOriginKind
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionReducedMotion
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionSkipReason
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::WipeDirection
+function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_skip_reason_name
+function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_texture_bytes
+function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_token_ms
+
 header include/tessera/ui/assets/asset_bundle.hpp
 class include/tessera/ui/assets/asset_bundle.hpp tessera::ui::assets::AssetBundle
 struct include/tessera/ui/assets/asset_bundle.hpp tessera::ui::assets::Asset

@@ -1,0 +1,183 @@
+// SPDX-License-Identifier: MIT
+
+#pragma once
+
+#include "tessera/ui/animation/view_transition_pseudo.hpp"
+#include "tessera/ui/animation/view_transition_spec.hpp"
+
+#include <cstdint>
+#include <functional>
+#include <memory>
+#include <vector>
+
+namespace tessera::ui::animation {
+
+namespace detail {
+struct ViewTransitionCompletionState;
+} // namespace detail
+
+// Promise equivalent for `ready` / `finished`. It resolves at a tick boundary (inside
+// `ViewTransitionController::tick`), never from `skip()` itself.
+class ViewTransitionCompletion {
+public:
+    ViewTransitionCompletion() = default;
+
+    [[nodiscard]] bool resolved() const;
+    // None when the transition ran normally; otherwise why it ended early.
+    [[nodiscard]] ViewTransitionSkipReason reason() const;
+    // Runs `callback` at the resolving tick boundary, or at once if already resolved.
+    void then(std::function<void()> callback) const;
+
+private:
+    friend class ViewTransitionController;
+    explicit ViewTransitionCompletion(std::shared_ptr<detail::ViewTransitionCompletionState> s)
+        : state_(std::move(s)) {}
+    std::shared_ptr<detail::ViewTransitionCompletionState> state_;
+};
+
+class ViewTransitionController;
+
+struct ViewTransitionHandle {
+    // Old image captured, update applied, first composed frame ready.
+    ViewTransitionCompletion ready;
+    // Last frame presented and textures released (or the transition was skipped).
+    ViewTransitionCompletion finished;
+
+    // Safe to call more than once and after the transition ended.
+    void skip() const;
+
+private:
+    friend class ViewTransitionController;
+    ViewTransitionController* owner_ = nullptr;
+    std::uint64_t id_ = 0;
+};
+
+// The two window-sized textures A (old) and B (new). A null provider models an unbounded pool;
+// a real one comes from the texture pool (resource-lifecycle-v1.md).
+class ViewTransitionTextures {
+public:
+    virtual ~ViewTransitionTextures() = default;
+    // Pixel size of each texture. False when allocation fails (the transition is skipped).
+    virtual bool acquire(std::uint32_t width_px, std::uint32_t height_px) = 0;
+    virtual void release() = 0;
+};
+
+enum class ViewTransitionState : std::uint8_t {
+    Idle,
+    Capturing,
+    Updating,
+    Composing,
+};
+
+enum class ViewTransitionOutcome : std::uint8_t {
+    None,
+    Finished,
+    Skipped,
+};
+
+// The view-transition state machine (spec section 4). It owns lifecycle, policy (reduced motion,
+// power, budget, interruption) and progress on the simulation clock; the compositor reads
+// `pseudo_tree()` each frame. Single-threaded: call from the UI thread at tick boundaries.
+class ViewTransitionController {
+public:
+    explicit ViewTransitionController(ViewTransitionTextures* textures = nullptr);
+    ~ViewTransitionController();
+    ViewTransitionController(const ViewTransitionController&) = delete;
+    ViewTransitionController& operator=(const ViewTransitionController&) = delete;
+
+    void set_environment(const ViewTransitionEnvironment& env);
+
+    // Queues the update; it runs at the next `tick`. Several starts in one tick run every update
+    // in call order and produce one transition that uses the last call's spec.
+    ViewTransitionHandle start(std::function<void()> update, const ViewTransitionSpec& spec);
+
+    // Tick boundary at simulation time `now_seconds`. Rethrows the first exception an update
+    // threw (after the transition is skipped) so the nearest error boundary sees it.
+    void tick(double now_seconds);
+
+    // Skips the running transition, or the queued one. Resolution happens at the next tick.
+    void skip();
+    // Drops everything without running any callback (runtime shutdown).
+    void shutdown();
+
+    [[nodiscard]] ViewTransitionState state() const {
+        return state_;
+    }
+    [[nodiscard]] ViewTransitionOutcome last_outcome() const {
+        return outcome_;
+    }
+    [[nodiscard]] ViewTransitionSkipReason last_skip_reason() const {
+        return last_skip_reason_;
+    }
+    // True while a transition is queued or composing: the loop must keep ticking.
+    [[nodiscard]] bool needs_tick() const {
+        return state_ != ViewTransitionState::Idle || !pending_.empty();
+    }
+    // True during the update function: CSS transitions and animations must not start for the
+    // style recalculation this call causes (spec section 4, step 2).
+    [[nodiscard]] bool suppress_style_transitions() const {
+        return suppress_style_;
+    }
+    // The last tick composed a frame (or a skip ended a composition): damage is the full window.
+    [[nodiscard]] bool full_damage() const {
+        return full_damage_;
+    }
+    // True when the running transition started by interrupting another: the old image is the
+    // currently composed output, not the last presented frame.
+    [[nodiscard]] bool old_image_is_composed_output() const {
+        return old_is_composed_;
+    }
+    [[nodiscard]] const ViewTransitionPseudoTree& pseudo_tree() const {
+        return tree_;
+    }
+    [[nodiscard]] std::uint64_t transition_counter() const {
+        return counter_;
+    }
+    [[nodiscard]] std::uint32_t composed_frames() const {
+        return composed_frames_;
+    }
+    // Deterministic seed for V1.1 shader effects: hash(transition counter, effect id).
+    [[nodiscard]] std::uint32_t seed() const;
+
+private:
+    struct Pending;
+    friend struct ViewTransitionHandle;
+
+    void skip_id(std::uint64_t id);
+    void begin(double now);
+    void compose(double now);
+    void end_active(ViewTransitionSkipReason reason, bool normal);
+    void queue_resolve(const std::shared_ptr<detail::ViewTransitionCompletionState>& state,
+                       ViewTransitionSkipReason reason);
+    void drain();
+    ViewTransitionSkipReason policy_skip(const ViewTransitionSpec& spec) const;
+
+    ViewTransitionTextures* textures_ = nullptr;
+    ViewTransitionEnvironment env_;
+    ViewTransitionState state_ = ViewTransitionState::Idle;
+    ViewTransitionOutcome outcome_ = ViewTransitionOutcome::None;
+    ViewTransitionSkipReason last_skip_reason_ = ViewTransitionSkipReason::None;
+    ViewTransitionPseudoTree tree_;
+    ResolvedViewTransition resolved_;
+    Easing easing_;
+    ViewTransitionEffect seed_effect_ = ViewTransitionEffect::Crossfade;
+    double start_seconds_ = 0.0;
+    bool finishing_ = false;
+    bool suppress_style_ = false;
+    bool full_damage_ = false;
+    bool skip_redraw_ = false;
+    bool old_is_composed_ = false;
+    bool textures_held_ = false;
+    bool shut_down_ = false;
+    std::uint64_t next_id_ = 1;
+    std::uint64_t counter_ = 0;
+    std::uint32_t composed_frames_ = 0;
+
+    std::vector<Pending> pending_;
+    std::vector<Pending> active_;
+    std::vector<
+        std::pair<std::shared_ptr<detail::ViewTransitionCompletionState>, ViewTransitionSkipReason>>
+        resolutions_;
+};
+
+} // namespace tessera::ui::animation
