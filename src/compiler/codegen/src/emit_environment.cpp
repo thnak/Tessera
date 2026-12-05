@@ -15,11 +15,12 @@ bool has_environment(const ir::Component& component) {
 
 std::string environment_cpp_type(const ir::Environment& env,
                                  std::span<const ir::RecordType> records) {
-    // A `media_query` provider returns a boolean (does the query match this window?), so its field
-    // is a `bool`; every other engine provider today returns a string (the size class, the theme
-    // id, the `useId` value). A future numeric provider would add its mapping here, which is why
-    // the type is a function rather than a literal at the call site.
-    if (env.provider == "media_query") {
+    // A `media_query` provider returns a boolean (does the query match this window?) and so does
+    // `reduced_motion` (`useReducedMotion()`, #1316), so both fields are a `bool`; every other
+    // engine provider today returns a string (the size class, the theme id, the `useId` value). A
+    // future numeric provider would add its mapping here, which is why the type is a function
+    // rather than a literal at the call site.
+    if (env.provider == "media_query" || env.provider == "reduced_motion") {
         return "bool";
     }
     // ADR-066 item 5 (issue #802): a `context:` provider's value type is the context's, which may
@@ -102,6 +103,11 @@ bool environment_initial_value(const ir::Environment& env, std::span<const ir::R
         out = "\"default\"";
         return true;
     }
+    if (env.provider == "reduced_motion") {
+        // Motion is not reduced until the host says so, like the default of `MediaContext`.
+        out = "false";
+        return true;
+    }
     if (env.provider == "media_query") {
         // A query that has not been evaluated yet does not match, which is the same answer a
         // malformed query gives: a component renders its non-matching layout for the first frame
@@ -126,7 +132,8 @@ void emit_environment_declarations(CppWriter& writer, const ir::Component& compo
     if (!has_environment(component)) {
         return;
     }
-    writer.line("// Environment values (useBreakpoint/useTheme/useMediaQuery): engine-owned, read");
+    writer.line("// Environment values (useBreakpoint/useTheme/useMediaQuery/useReducedMotion): "
+                "engine-owned, read");
     writer.line("// by this component. The host pushes a new value when the window or theme");
     writer.line("// changes; the field is private so only the generated setter can move it. A");
     writer.line("// `context:` provider's value (ADR-066 item 5, issue #802) is pushed by the");
@@ -308,8 +315,12 @@ bool emit_environment_definitions(CppWriter& writer, const ir::Component& compon
         }
         writer.open("void " + component.name + "::set_environment_" + env.name +
                     "_thunk(void* context, std::string_view value)");
+        // `useReducedMotion()` pushes the words `true`/`false` through the same string set, so
+        // the consumer table has one shape; the thunk is where the bool is recovered.
+        const std::string argument =
+            env.provider == "reduced_motion" ? "value == \"true\"" : "std::string(value)";
         writer.line("static_cast<" + component.name + "*>(context)->set_environment_" + env.name +
-                    "(std::string(value));");
+                    "(" + argument + ");");
         writer.close("");
         writer.line("");
     }

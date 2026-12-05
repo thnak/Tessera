@@ -52,7 +52,7 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 | `useImperativeHandle`, `forwardRef` | rejected | no | | Function values; a component exposes a callback prop instead |
 | `useInsertionEffect`, `useDebugValue` | rejected | no | | No use in this model |
 | `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback`, timer-driven animation, `Element.animate()`, `useAnimationFrame`/`useFrame` | rejected (dedicated diagnostics: #1315) | no | | [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md): use CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028) for per-frame drawing; the web host keeps `requestAnimationFrame` internal |
-| `useAnimatedValue`, `useService`, `useObservable`, `useBreakpoint`, `useTheme`, `useReducedMotion` (specified, #1316) | Tessera-only | keep | | Not React; listed so the two sets are not confused |
+| `useAnimatedValue`, `useService`, `useObservable`, `useBreakpoint`, `useTheme`, `useReducedMotion` (#1316, [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md)) | Tessera-only | keep | | Not React; listed so the two sets are not confused |
 
 ## 2. Components and JSX
 
