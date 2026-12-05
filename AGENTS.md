@@ -656,8 +656,14 @@ Acceptance: a `useState`/`useEffect`/`useRef` screen regenerates without losing 
       the **first group that matches**, so a `<picture>`'s matching `<source>` beats the `<img>`
       fallback at any density and each group resolves its own `sizes`
       (`image_source_tests`, `paint_image_sources_tests`); a plain `srcSet` is one group and is
-      unchanged. Remaining: the front-end `<picture>`/`<source>` rewrite onto these groups, and
-      build-time `type` filtering.
+      unchanged. The front-end `<picture>`/`<source>` rewrite lowers onto these groups (ADR-092):
+      one media-less `<source srcSet sizes>` folds onto the `<img>`, every other shape becomes the
+      structured `Image sources={[...]}` prop with the `<img>` as the trailing fallback group
+      (`src/compiler/analyzer/src/svg_picture.cpp`, `src/compiler/lowering/src/node_image_sources.cpp`,
+      `tests/unit/jsx_svg_tests.cpp`), and a `<source type>` outside PNG/JPEG/WebP is dropped at
+      build with a `TESSERA_JSX_PICTURE_SOURCE` warning (decision 2; `tests/unit/codegen_cli_warning_tests.cpp`).
+      Remaining: `onLoad`/`onError` on `Image` and a per-target `type` table, both needing architecture
+      not yet present.
 - [x] #226: Focusable `View`: `tabIndex`, `autoFocus`, `onFocus`/`onBlur`/`onKeyDown`, `ref.focus()`. Evidence: `focusable_view` (`tests/unit/focusable_view_tests.cpp`), `schema_golden`; spec [common-and-events.md](docs/specs/jsx-intrinsics-v1/common-and-events.md) section 4.
 - [x] #229: Inline spans in `Text` (per-run class, `onClick`, `role="link"`) —
       `src/compiler/lowering/node_children.cpp` (span children + synthetic runs, `TESSERA_JSX_SPAN_*`),

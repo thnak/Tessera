@@ -339,6 +339,29 @@ void test_picture() {
     rejects("<picture><source srcSet=\"a.webp\" /></picture>", kSvg, "a picture needs an img");
     rejects("<picture><div /><img src=\"a\" alt=\"\" /></picture>", kSvg,
             "a picture holds only source and img");
+
+    // Decision 2 of #1299: a source whose `type` this build cannot decode is dropped with a
+    // warning, not shipped as a candidate the runtime would only fail to decode.
+    const Rewritten dropped = rewrite("<picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
+                                      "<img src=\"a.png\" alt=\"x\" /></picture>");
+    check_eq(dropped.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
+             "an undecodable source is dropped and the img remains");
+    check_eq(dropped.codes, "TESSERA_JSX_PICTURE_SOURCE;", "dropping an undecodable source warns");
+    // A source `type` may carry parameters; the media type before `;` is what is checked, and a
+    // decodable type (here WebP) is kept.
+    const Rewritten parameterized =
+        rewrite("<picture><source srcSet=\"a.webp\" type=\"IMAGE/WEBP; codecs=vp8\" />"
+                "<img src=\"a.png\" alt=\"x\" /></picture>");
+    check(parameterized.codes.empty(), "a decodable type with parameters is kept");
+    check(parameterized.dumped.find("image/webp\"") != std::string::npos ||
+              parameterized.dumped.find("IMAGE/WEBP") != std::string::npos,
+          "the kept source carries its type");
+    // A picture whose every source is dropped still keeps its img and lowers to the bare fallback.
+    const Rewritten all_dropped =
+        rewrite("<picture><source srcSet=\"a.avif\" type=\"image/avif\" />"
+                "<img src=\"a.png\" alt=\"x\" /></picture>");
+    check_eq(all_dropped.codes, "TESSERA_JSX_PICTURE_SOURCE;",
+             "the only remaining case is the img fallback");
 }
 
 } // namespace

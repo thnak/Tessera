@@ -2916,6 +2916,17 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME codegen_cli
         COMMAND codegen_cli_tests ${_tessera_codegen_demo_src} $<TARGET_FILE:tessera_codegen_cli>)
 
+    # A warning-only run exits 0 (#1299 decision 2). Its own executable rather than another block in
+    # `codegen_cli_tests`, which is at its 500-line budget: one contract, one subject.
+    add_executable(codegen_cli_warning_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_cli_warning_tests.cpp)
+    target_link_libraries(codegen_cli_warning_tests PRIVATE tessera_codegen)
+    if (CMAKE_SYSTEM_NAME MATCHES "^(iOS|tvOS|watchOS)$")
+        target_compile_definitions(codegen_cli_warning_tests PRIVATE TESSERA_NO_SUBPROCESS=1)
+    endif ()
+    add_test(NAME codegen_cli_warning
+        COMMAND codegen_cli_warning_tests $<TARGET_FILE:tessera_codegen_cli>)
+
     # `tessera.json` `permissions` (issue #451, permissions-v1.md section 7). Its own executable rather
     # than another block in `codegen_cli_tests`, which is at its file-size budget: one config key, one
     # subject. Host-only like the CLI test above, because it runs the built CLI through `std::system`.
