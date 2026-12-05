@@ -24,6 +24,7 @@ namespace ir = tessera::compiler::ir;
 namespace codegen = tessera::compiler::codegen;
 
 using tessera::test::codegen_image::make_image_module;
+using tessera::test::codegen_image::make_sources_module;
 using tessera::test::codegen_image::make_srcset_module;
 using tessera::test::codegen_image::text;
 
@@ -218,6 +219,31 @@ void test_sizes_emitted_with_w_candidates() {
     }
 }
 
+// ADR-092 (#1299): a structured `sources` list emits one `ResponseSources` with the group index on
+// each candidate and the group's `sizes` on `group_sizes`, the shape the runtime selects from.
+void test_structured_sources_emit() {
+    const ir::IrModule module = make_sources_module();
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "a structured sources module generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string source = concatenated(*result);
+    check(contains(source, "ImageSourceCandidate{.src = \"assets/wide.png\", .x = 1.0f, .w = 0, "
+                           ".media = \"(min-width: 800px)\", .media_matches = true, .group = 0};"),
+          "the first group's 1x candidate carries group 0 and the media query");
+    check(contains(source, "ImageSourceCandidate{.src = \"assets/wide-2x.png\", .x = 2.0f"),
+          "the first group's 2x candidate");
+    check(contains(source, "ImageSourceCandidate{.src = \"assets/hero.png\", .x = 0.0f, .w = 0, "
+                           ".media = \"\", .media_matches = true, .group = 1};"),
+          "the img fallback is group 1 with no media");
+    check(contains(source, "paint_node_2_sources.group_sizes[0] = \"50vw\";"),
+          "the source group's sizes reaches group_sizes[0]");
+    check(contains(source, "paint_node_2_sources.count = 3;"), "all three candidates are counted");
+    check(contains(source, "paint_node_2.image.sources = paint_node_2_sources;"),
+          "the grouped list is attached");
+}
+
 void test_sizes_with_x_list_rejected() {
     // `sizes` has no meaning on an `x` list, where the descriptor is the density directly: a
     // `sizes` there is a build error, not a silently ignored prop.
@@ -278,6 +304,7 @@ int main() {
     test_srcset_width();
     test_srcset_no_descriptor_is_1x();
     test_sizes_emitted_with_w_candidates();
+    test_structured_sources_emit();
     test_sizes_with_x_list_rejected();
     test_sizes_without_srcset_rejected();
     test_srcset_mixed_kinds_rejected();
