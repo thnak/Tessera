@@ -144,7 +144,7 @@ Must handle:
   `[href^="https"]`, `[href$=".pdf"]`, `[title*="hello"]`
 - combinators: descendant (` `), child (`>`), adjacent sibling (`+`), general sibling (`~`)
 - pseudo-classes:
-  - state: `:hover`, `:active`, `:focus`, `:focus-visible`, `:disabled`, `:checked`,
+  - state: `:hover`, `:active`, `:focus`, `:focus-visible`, `:focus-within`, `:disabled`, `:checked`,
     `:enabled`, `:required`, `:optional`, `:visited` (no history in V1; always false)
   - structural: `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`,
     `:nth-last-child(An+B)`, `:first-of-type`, `:last-of-type`, `:empty`, `:root`
@@ -159,7 +159,7 @@ Must handle:
 - Matching is right-to-left for performance.
 - A selector list is a disjunction; each complex selector has its own specificity.
 - `:root` matches the scene root.
-- `:hover`/`:active`/`:focus` are driven by the input pseudo-state dispatcher (section 12, Input).
+- `:hover`/`:active`/`:focus` are driven by the input pseudo-state dispatcher (section 12, Input). `:focus-within` matches the focused node and every ancestor of it; the focus manager sets and clears the bit on exactly the nodes whose answer changed, so a focus move restyles only the branch below the common ancestor. `@supports selector(:focus-within)` is true.
 - Sibling combinators use the scene-graph child order (paint order).
 - No shadow DOM, no slots, no `:host` in V1. `::part(<ident>+)` is the only selector form that crosses a component boundary ([`component-parts-v1.md`](component-parts-v1.md), ADR-047 item 3).
 ## 7. Cascade
@@ -367,7 +367,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Transforms | `transform` functions `translate`, `scale`, `rotate`, `skew`, `matrix` (2D affine) and `transform-origin` | the individual `translate`/`rotate`/`scale` properties, 3D, perspective |
 | Transitions | property/duration/timing/delay, fixed-step sampling | spring physics |
 | Animations | `@keyframes`, iteration, direction, fill-mode | scroll-driven |
-| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible`, `:has()` | `:focus-within` |
+| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()` | - |
 | Responsive | viewport media queries, rem/vw/vh, `@container` size queries with `container-type`/`container-name` | container style/scroll-state queries, `container` shorthand, container query length units |
 | Colors | named/hex/rgb/hsl/currentColor/transparent, `light-dark()`, `color-mix()` | lab/lch/oklab/oklch/color() semantics |
 | Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles | `@property` typed values |
@@ -505,7 +505,7 @@ matches):**
   [`renderer.md`](../design/renderer.md).
 - **Text**: text longhands feed shaping/line breaking. See [`text.md`](../design/text.md).
 - **Input**: the input pseudo-state dispatcher updates `:hover`, `:active`, `:focus`,
-  `:focus-visible`, `:disabled`, `:checked`. See [`input.md`](../design/input.md).
+  `:focus-visible`, `:focus-within`, `:disabled`, `:checked`. See [`input.md`](../design/input.md).
 - **Animation**: the fixed-step loop samples transitions/keyframes and writes animated values
   into the computed style before layout/paint. See [`animation-v1.md`](animation-v1.md) and
   [`animation.md`](../design/animation.md).
