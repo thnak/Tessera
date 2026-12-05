@@ -535,8 +535,8 @@ candidate-window positioning, per-composition styling, bidi preedit, selection i
 A node may paint one embedded PNG/JPEG instead of text or a vector: `PaintData::kind ==
 PaintKind::Image` with `PaintImageStyle` (borrowed asset name bounded by `kMaxAssetBytes`, optional
 device-pixel raster size, scale hint, tint and opacity multiplier). `PaintKind` selects exactly one
-active payload (text/vector/image are mutually exclusive); fields of the other kinds are ignored and
-`PaintData::empty()` follows the active kind.
+active payload (text/vector/image are mutually exclusive); other kinds' fields are ignored.
+`PaintData::empty()` follows it: a #1299 image with only a `sources` list is not empty.
 
 Emission and compositing mirror vectors: after the node's background/borders, inside its own
 overflow/scroll clip, before its children; `rect` is the padded content box; effective tint alpha is

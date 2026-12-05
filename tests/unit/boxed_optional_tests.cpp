@@ -70,6 +70,23 @@ int main() {
         return 7;
     }
 
+    // A responsive image (#1299) may carry only a candidate list: the paint pass selects from
+    // `sources`, so the payload has content even with no `asset` in it.
+    tessera::ui::PaintData responsive;
+    responsive.kind = tessera::ui::PaintKind::Image;
+    if (!expect(responsive.empty(), "an image with neither asset nor sources is empty")) {
+        return 8;
+    }
+    tessera::ui::paint::ResponseSources sources;
+    sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, true};
+    sources.count = 1;
+    responsive.image.sources = sources;
+    if (!expect(!responsive.empty(), "a srcSet-only image is not empty") ||
+        !expect(!responsive.image.sources->empty() && responsive.image.sources->count == 1,
+                "the candidate list round-trips through the box")) {
+        return 9;
+    }
+
     std::cout << "boxed_optional: ok\n";
     return 0;
 }
