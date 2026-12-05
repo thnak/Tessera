@@ -71,7 +71,7 @@ Verdict worse(Verdict a, Verdict b) {
     return severity(b.value) > severity(a.value) ? b : a;
 }
 
-constexpr Verdict kFalse{RuleClass::StaticFalse, {}};
+const Verdict kFalse{RuleClass::StaticFalse, {}};
 
 Verdict match_compound(const style::CompoundSelector& compound, const Element& element) {
     Verdict result;
