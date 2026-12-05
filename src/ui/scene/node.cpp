@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
+#include "wide_table.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -168,6 +169,9 @@ Node::~Node() {
     if (parent_ == nullptr || !children_.empty()) {
         g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
     }
+    if (children_.size() >= kWideChildren) {
+        wide::wide_erase(this);
+    }
 }
 
 void* Node::operator new(std::size_t size) {
@@ -189,6 +193,7 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
     child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     child->parent_ = this;
     children_.push_back(std::move(child));
+    wide_after_insert(children_.size() - 1);
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
     absorb_child_dirty(children_.back()->subtree_dirty_);
     return *children_.back();
@@ -201,6 +206,7 @@ Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
     child->parent_ = this;
     const auto inserted =
         children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(at), std::move(child));
+    wide_after_insert(at);
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
     absorb_child_dirty((*inserted)->subtree_dirty_);
     return **inserted;
@@ -217,7 +223,16 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
         note_structure_change(*this, child, static_cast<std::size_t>(it - children_.begin()),
                               StructureOp::Remove);
         std::unique_ptr<Node> removed = std::move(*it);
+        const std::size_t position = static_cast<std::size_t>(it - children_.begin());
+        const std::size_t before = children_.size();
         children_.erase(it);
+        if (before == kWideChildren) {
+            wide::wide_erase(this);
+        } else if (before > kWideChildren) {
+            if (wide::WideEntry* entry = wide::wide_find(this)) {
+                wide::wide_shift_remove(*entry, static_cast<std::uint32_t>(position));
+            }
+        }
         removed->parent_ = nullptr;
         mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
         // The summary only shrinks when the child carried bits this node does not hold itself.
@@ -258,6 +273,12 @@ void Node::unpark() {
         child->mark_subtree_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
     }
     mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
+    // A parked node's list was not kept (its children were not visited), so rebuild it from the
+    // children now that they are all marked.
+    if (children_.size() >= kWideChildren) {
+        wide::wide_erase(this);
+        (void)wide_entry();
+    }
 }
 
 void Node::mark_dirty(Dirty flags) {
@@ -265,6 +286,7 @@ void Node::mark_dirty(Dirty flags) {
         return;
     }
 
+    const Dirty summary_before = subtree_dirty_;
     dirty_ |= flags;
     subtree_dirty_ |= flags;
     // The cached subtree paint box (issue #735, slice C) is invalidated here, in the one walk every
@@ -279,12 +301,21 @@ void Node::mark_dirty(Dirty flags) {
             node->extent_.invalidate_cache();
         }
     }
+    const Node* child = this;
+    Dirty child_before = summary_before;
     for (Node* ancestor = parent_; ancestor != nullptr; ancestor = ancestor->parent_) {
+        // A child whose summary was Clean is not in a wide parent's list yet; one that already
+        // carried bits is (the list invariant, wide_children.hpp), so only the transition pays.
+        if (child_before == Dirty::Clean) {
+            ancestor->track_dirty_child(*child);
+        }
         // A parked node hides everything below it from the passes (ADR-087): a write inside it
         // marks nothing from here up, and the whole subtree is marked when it is unparked.
         if (ancestor->hints_.parked() || (ancestor->subtree_dirty_ & flags) == flags) {
             break;
         }
+        child = ancestor;
+        child_before = ancestor->subtree_dirty_;
         ancestor->subtree_dirty_ |= flags;
     }
 }
@@ -325,11 +356,30 @@ void Node::clear_subtree_dirty_below(Dirty flags) {
     // final. Clearing node by node with `clear_dirty` made every child's change re-scan the whole
     // child list of its parent, which is quadratic in the width of a wide container.
     Dirty next = dirty_ & ~flags;
-    for (const auto& child : live_children()) {
-        if (has_any(child->subtree_dirty_, flags)) {
-            child->clear_subtree_dirty_below(flags);
+    if (wide::WideEntry* entry = wide_entry()) {
+        // Only the listed children can carry bits; the list keeps the ones that still do.
+        std::size_t kept = 0;
+        for (const std::uint32_t position : entry->dirty) {
+            if (position >= children_.size()) {
+                continue;
+            }
+            Node& child = *children_[position];
+            if (has_any(child.subtree_dirty_, flags)) {
+                child.clear_subtree_dirty_below(flags);
+            }
+            next |= child.subtree_dirty_;
+            if (child.subtree_dirty_ != Dirty::Clean) {
+                entry->dirty[kept++] = position;
+            }
         }
-        next |= child->subtree_dirty_;
+        entry->dirty.resize(kept);
+    } else {
+        for (const auto& child : live_children()) {
+            if (has_any(child->subtree_dirty_, flags)) {
+                child->clear_subtree_dirty_below(flags);
+            }
+            next |= child->subtree_dirty_;
+        }
     }
     dirty_ = dirty_ & ~flags;
     subtree_dirty_ = next;
@@ -338,14 +388,35 @@ void Node::clear_subtree_dirty_below(Dirty flags) {
 void Node::absorb_child_dirty(Dirty bits) {
     for (Node* node = this; node != nullptr && (node->subtree_dirty_ & bits) != bits;
          node = node->parent_) {
+        const Dirty before = node->subtree_dirty_;
         node->subtree_dirty_ |= bits;
+        if (before == Dirty::Clean && node->parent_ != nullptr) {
+            node->parent_->track_dirty_child(*node);
+        }
     }
 }
 
 void Node::refresh_subtree_dirty() {
     Dirty next = dirty_;
-    for (const auto& child : live_children()) {
-        next |= child->subtree_dirty();
+    if (wide::WideEntry* entry = wide_entry()) {
+        // Every child outside the list is Clean, so only the listed ones can add bits. The list
+        // drops the children that turned out Clean.
+        std::size_t kept = 0;
+        for (const std::uint32_t position : entry->dirty) {
+            if (position >= children_.size()) {
+                continue;
+            }
+            const Dirty child = children_[position]->subtree_dirty_;
+            next |= child;
+            if (child != Dirty::Clean) {
+                entry->dirty[kept++] = position;
+            }
+        }
+        entry->dirty.resize(kept);
+    } else {
+        for (const auto& child : live_children()) {
+            next |= child->subtree_dirty();
+        }
     }
     if (next == subtree_dirty_) {
         return;

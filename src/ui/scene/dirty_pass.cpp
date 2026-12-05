@@ -45,6 +45,18 @@ void DirtyPass::visit(Node& node, Dirty domain) {
         }
         nodes_.push_back(DirtyNode{&node, node.dirty() & domain});
     }
+    // A wide parent lists the children that can be dirty, so a hover at 3,000 rows reads the one
+    // row and not all of them.
+    WideChildren wide;
+    if (node.wide_children(wide)) {
+        const auto& children = node.children();
+        for (const std::uint32_t position : wide.dirty) {
+            if (position < children.size()) {
+                visit(*children[position], domain);
+            }
+        }
+        return;
+    }
     for (const auto& child : node.live_children()) {
         visit(*child, domain);
     }

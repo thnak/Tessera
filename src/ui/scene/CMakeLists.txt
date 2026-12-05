@@ -2,6 +2,9 @@
 
 add_library(tessera_scene STATIC
     node.cpp
+    wide_table.cpp
+    node_wide.cpp
+    node_paint_bounds.cpp
     structure_journal.cpp
     node_geometry.cpp
     node_interaction.cpp

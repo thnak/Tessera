@@ -176,3 +176,35 @@ Not adopted: a gate on IPC or cache-miss counts. Like RSS, they move with the ma
 governor, and a gate that fails at random gets deleted (see `check_memory_budget.py`). The counters
 stay a recorded measurement. The note's per-vendor pipeline widths for unreleased cores are not
 cited here because it gives no source for them.
+
+## 8. Wide parents: read the children that matter
+
+A table body with 3,000 rows used to cost one read of every row, several times a frame, whatever
+changed: the dirty collect, the dirty clear, the summary refresh and the paint walk each looped over
+all children of a dirty ancestor, at about three cache lines a node. `Node` has no spare byte for a
+per-parent index (section 6), so a parent with at least `kWideChildren` (64) children keeps a side
+table instead ([`wide_children.hpp`](../../include/tessera/ui/scene/wide_children.hpp)):
+
+- **Dirty list.** The sorted positions of the children whose subtree summary may be non-Clean. It
+  is a superset: `mark_dirty` and `absorb_child_dirty` add a child when its summary leaves
+  Clean, the clear and refresh passes drop the ones that are Clean again, and a structural change
+  (`insert_child`, `remove_child`) shifts the positions. `DirtyPass::visit`,
+  `clear_subtree_dirty_below` and `refresh_subtree_dirty` read this list, so a hover that dirties
+  one row visits one row.
+- **Vertical index.** `subtree_paint_bounds()` records each child's vertical extent when the
+  children are ordered, unrotated, unstacked and rendered. `paint_children_windowed` binary-searches
+  it for the children that can reach the cull rectangle and counts the rest as culled subtrees, which
+  is what the full walk reported for them. A child whose box cannot be bounded (text layout has not
+  proved it fits) is *pinned*: it is visited every frame, as before, instead of making the other
+  3,000 rows unculled. In the guibench `app` scenario one such row poisoned the whole table body.
+
+The fast path is refused whenever a skipped child could differ from a culled one: a view override or
+interpolated frame, the promotion policy (it observes every node), a parent with a paint payload, a
+parent painted under rotation or scale, or a cull rectangle that is missing.
+
+Measured on the Linux box, guibench `app` at 3,000 rows, hover loop, UI thread, 200 presented frames,
+three runs against two on the previous `main`: instructions 2.48 G to 1.96 G (-21%), cycles 2.26 G to
+2.01 G (-11%), LLC loads 15.3 M to 12.4 M (-18%), L1 data misses 75 M to 71 M. LLC *misses* moved
+inside the run-to-run noise (1.3 to 2.0 M before, 1.2 to 1.8 M after), so this slice is an
+instruction and LLC-traffic win, not yet a proven miss win. The remaining per-frame walks over every
+row (layout application, damage tracking, style) are the next candidates.

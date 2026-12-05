@@ -3174,6 +3174,25 @@ target_link_libraries(paint_subtree_cull_tests PRIVATE
 
 add_test(NAME paint_subtree_cull COMMAND paint_subtree_cull_tests)
 
+# The wide-parent side table (docs/design/dirty-rendering.md): the dirty list the collect, clear and
+# refresh read instead of every child, checked against a brute-force walk through a random mutation
+# sequence, and the vertical index the paint pass binary-searches, checked against the same scene
+# walked in full. Pure CPU.
+add_executable(wide_children_tests
+    wide_children_tests.cpp)
+
+target_link_libraries(wide_children_tests PRIVATE tessera_scene)
+
+add_test(NAME wide_children COMMAND wide_children_tests)
+
+add_executable(paint_wide_cull_tests
+    paint_wide_cull_tests.cpp)
+
+target_link_libraries(paint_wide_cull_tests PRIVATE
+    tessera_paint)
+
+add_test(NAME paint_wide_cull COMMAND paint_wide_cull_tests)
+
 # Effective opacity (#227): the ancestor product multiplies each emitted primitive (box visuals and
 # text/vector/image content), an animated ancestor fade repaints the subtree, and the paint cache
 # never replays a record under a different inherited product.
