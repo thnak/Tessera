@@ -3978,6 +3978,7 @@ struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
+function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_pseudo_element
 
 header include/tessera/ui/style/stable_vector.hpp
 class include/tessera/ui/style/stable_vector.hpp tessera::ui::style::StableVector

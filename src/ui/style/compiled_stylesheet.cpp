@@ -267,12 +267,12 @@ void CompiledStyleSheet::append_sheet(const CompiledStyleSheet& sheet, bool libr
 }
 
 std::vector<CompiledStyleSheet::MatchedRule>
-CompiledStyleSheet::matched_rules(const StyleNode& node,
-                                  const ContainerSizeSource* containers) const {
+CompiledStyleSheet::matched_rules(const StyleNode& node, const ContainerSizeSource* containers,
+                                  std::string_view pseudo_element) const {
     std::vector<MatchedRule> matched;
     // The selector matches go into a reused buffer, so a whole-tree style pass does not allocate
     // one vector per node (security review finding P3).
-    index_.match(node, match_scratch_);
+    index_.match(node, match_scratch_, pseudo_element);
     for (const SelectorMatch& match : match_scratch_) {
         if (match.value >= rules_.size()) {
             continue;
@@ -317,6 +317,28 @@ void CompiledStyleSheet::add_to_cascade(const StyleNode& node, CascadeTable& cas
         cascade.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
                                  source_order, match.rule->layer);
     }
+}
+
+std::optional<ComputedStyle>
+CompiledStyleSheet::compute_pseudo_element(const StyleNode& node, std::string_view element,
+                                           const ComputedStyle& element_style,
+                                           const ContainerSizeSource* containers) const {
+    if (element.empty()) {
+        return std::nullopt;
+    }
+    const std::vector<MatchedRule> matched = matched_rules(node, containers, element);
+    if (matched.empty()) {
+        return std::nullopt;
+    }
+    CascadeTable table;
+    for (const MatchedRule& match : matched) {
+        std::uint64_t source_order = match.rule->source_order;
+        table.add_declarations(match.rule->declarations, match.rule->origin, match.specificity,
+                               source_order, match.rule->layer);
+    }
+    // Not memoised: it is read only while a selection is painted, never once per node per pass.
+    return interner_->intern(
+        registry_.compute_with_initial(&element_style, table, environment_.get()));
 }
 
 CascadeTable CompiledStyleSheet::cascade(const StyleNode& node,

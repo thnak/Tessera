@@ -1751,6 +1751,11 @@ target_include_directories(scene_style_reconcile_tests PRIVATE ${PROJECT_SOURCE_
 target_link_libraries(scene_style_reconcile_tests PRIVATE tessera_style tessera_scene)
 add_test(NAME scene_style_reconcile COMMAND scene_style_reconcile_tests)
 
+add_executable(selection_style_tests
+    selection_style_tests.cpp)
+target_link_libraries(selection_style_tests PRIVATE tessera_paint tessera_style tessera_scene)
+add_test(NAME selection_style COMMAND selection_style_tests)
+
 add_executable(stylesheet_blob_tests
     stylesheet_blob_tests.cpp)
 

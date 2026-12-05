@@ -29,6 +29,12 @@ public:
         return inner_->compute(node);
     }
 
+    [[nodiscard]] std::optional<ui::style::ComputedStyle>
+    compute_pseudo_element(const ui::Node& node, std::string_view element,
+                           const ui::style::ComputedStyle& element_style) override {
+        return inner_->compute_pseudo_element(node, element, element_style);
+    }
+
     // Valid until `end`.
     [[nodiscard]] const ui::style::ComputedStyle& resolve(const ui::Node& node) override {
         return inner_->resolve(node);

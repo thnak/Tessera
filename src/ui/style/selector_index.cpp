@@ -60,7 +60,8 @@ void SelectorIndex::add_entry(Entry entry) {
     }
 }
 
-void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out) const {
+void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out,
+                          std::string_view pseudo_element) const {
     out.clear();
     candidates_.clear();
     // A stamp instead of a cleared `vector<bool>`: `seen_` is sized once and each match bumps the
@@ -132,7 +133,9 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
 
     for (const std::size_t index : candidates_) {
         const Entry& entry = entries_[index];
-        if (!matches(entry.selector, node)) {
+        if (pseudo_element.empty()
+                ? !matches(entry.selector, node)
+                : !matches_pseudo_element(entry.selector, pseudo_element, node)) {
             continue;
         }
         // The candidate list is deduplicated by entry index, so two entries can still carry the

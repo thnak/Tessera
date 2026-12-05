@@ -149,9 +149,9 @@ Must handle:
   - structural: `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`,
     `:nth-last-child(An+B)`, `:first-of-type`, `:last-of-type`, `:empty`, `:root`
   - logical: `:not(...)`, `:is(...)`, `:where(...)`
-  - `:has(<relative selector list>)` is matched (issue #622): the argument is matched against the
-    node's descendants and following siblings, at its most specific argument's specificity, and
-    `@supports selector(:has(a))` is true; the walk is bounded by the subtree it visits- pseudo-elements: `::before`, `::after`, `::placeholder`, `::selection` (parsed; paint support is not listed in section 11 and is not specified); component parts `::part(<ident>+)` are implemented ([`component-parts-v1.md`](component-parts-v1.md))
+  - `:has(<relative selector list>)` is matched (issue #622) against the node's descendants and
+    following siblings at its most specific argument's specificity; `@supports selector(:has(a))` is true
+- pseudo-elements: `::selection` is implemented (issue #1306): its `background-color` fills a text selection (none declared keeps the default, the text color at 0.35 alpha); selected-text `color` is not painted yet. `::before`, `::after`, `::placeholder` are parsed but never match and paint nothing (`content`/generated boxes are out of V1; no placeholder text is rendered yet), so `@supports selector()` is false for them; component parts `::part(<ident>+)` are implemented ([`component-parts-v1.md`](component-parts-v1.md))
 - `:not()`/`:is()`/`:where()` accept a selector list; `:where()` contributes zero specificity
 
 ### 6.2 Matching rules
