@@ -135,9 +135,9 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 
 | Attribute | Result |
 |---|---|
-| `src`, `alt` | unchanged; same rules as `Image` (project-relative literal path, `alt` required) |
+| `src`, `alt` | unchanged; same rules as `Image` (project-relative literal path, `alt` required; a non-empty `alt` becomes `aria-label`, `alt=""` becomes `role="presentation"`) |
 | `width`, `height` | becomes `style.width` / `style.height`: a number or numeric string is dp, a string with a unit keeps it. Together with the same key in `style` it is `TESSERA_JSX_PROP_CONFLICT` |
-| `srcSet`, `sizes`, `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` |
+| `srcSet`, `sizes`, `loading`, `decoding`, `crossOrigin`, `onLoad`, `onError` | `HTML_ATTR` (responsive `srcSet`/`sizes` and `<picture>` are tracked in #1299) |
 
 ### 3.5 `a` and `label`
 

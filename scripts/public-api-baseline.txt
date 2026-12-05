@@ -98,6 +98,7 @@ function include/tessera/app/window_capture.hpp tessera::app::capture_frame
 header include/tessera/app/window_device.hpp
 class include/tessera/app/window_device.hpp tessera::app::WindowDevice
 class include/tessera/app/window_device.hpp tessera::app::WindowHost
+class include/tessera/app/window_device.hpp tessera::app::detail::ImageStack
 class include/tessera/app/window_device.hpp tessera::app::detail::TextStack
 class include/tessera/app/window_device.hpp tessera::app::detail::VectorStack
 struct include/tessera/app/window_device.hpp tessera::app::WindowDeviceOptions
@@ -1635,11 +1636,13 @@ struct include/tessera/rendering/image/image_decode_cache.hpp tessera::rendering
 header include/tessera/rendering/image/image_loader.hpp
 struct include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::DecodedImage
 struct include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::ImageLimits
+struct include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::ImageSizeProbe
 enum include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::ImageError
 enum include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::ImageFormat
 function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::decode_image
 function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::detect_format
 function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::format_name
+function include/tessera/rendering/image/image_loader.hpp tessera::rendering::image::probe_image_size
 
 header include/tessera/rendering/image/image_resize.hpp
 struct include/tessera/rendering/image/image_resize.hpp tessera::rendering::image::DecodeTarget

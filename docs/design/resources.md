@@ -90,8 +90,12 @@ therefore takes a `DecodeTarget` (`rendering/image/image_resize.hpp`):
   raster extent the draw will upload (explicit extents, else content box x scale), bucketed.
   `PaintImageStyle::decode_original` (`Image decodeSize="original"`) selects the source-size
   decode. Intrinsic size for fit and scale comes from `source_width/height`, so a reduced decode
-  does not change layout or the texture key. The JSX prop `decodeSize="display" | "original"` (default `display`) is in the intrinsics schema and
-  lowers to `props.decodeSize`; native codegen for `Image` maps it to `decode_original` once it exists.
+  does not change layout or the texture key. The JSX prop `decodeSize="display" | "original"`
+  (default `display`) lowers to `props.decodeSize`, and native codegen for `Image` maps it to
+  `PaintImageStyle::decode_original` (`src/compiler/codegen/src/emit_image.cpp`). The embedded
+  bytes come from the generated `<module>_images.hpp` bundle built from `assets.images`
+  (`tools/codegen/regenerate_images.cpp`), which probes each file's header against the limits of
+  section 2.1 before embedding it.
 
 ## 3. GPU uploads
 

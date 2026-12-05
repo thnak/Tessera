@@ -60,6 +60,8 @@ target_sources(tessera_mcp_core PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
