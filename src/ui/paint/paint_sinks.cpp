@@ -215,7 +215,7 @@ void Batched2DSink::draw_vector(const VectorDraw& draw) {
 }
 
 void Batched2DSink::draw_image(const ImageDraw& draw) {
-    if (draw.asset.empty() || draw.rect.width <= 0.0f || draw.rect.height <= 0.0f) {
+    if (draw.rect.width <= 0.0f || draw.rect.height <= 0.0f) {
         return;
     }
     if (image_.bundle == nullptr || image_.decoded == nullptr || image_.textures == nullptr) {
@@ -224,10 +224,39 @@ void Batched2DSink::draw_image(const ImageDraw& draw) {
         renderer_->note_layer_degraded();
         return;
     }
+    if (draw.asset.empty() && draw.sources.empty()) {
+        return;
+    }
+    // The chain (#1299 decision 5): the selected candidate (`draw.asset`) first, then the remaining
+    // matching candidates in order. A single-source draw has an empty `sources`, so its chain is
+    // the one asset -- exactly the pre-#1299 behaviour.
+    if (draw_image_attempt(draw, draw.asset)) {
+        ++image_stats_.draws;
+        return;
+    }
+    std::size_t selected = draw.sources.size();
+    for (std::size_t index = 0; index < draw.sources.size(); ++index) {
+        if (draw.sources[index].src == draw.asset) {
+            selected = index;
+            break;
+        }
+    }
+    for (std::size_t index =
+             next_image_source_after(draw.sources.data(), draw.sources.size(), selected);
+         index < draw.sources.size();
+         index = next_image_source_after(draw.sources.data(), draw.sources.size(), index)) {
+        if (draw_image_attempt(draw, draw.sources[index].src)) {
+            ++image_stats_.draws;
+            return;
+        }
+    }
+}
+
+bool Batched2DSink::draw_image_attempt(const ImageDraw& draw, std::string_view asset) {
     // Decode at the raster extent the draw will upload (issue #14): the explicit extents, else the
     // content box x scale. One extent given means the other is unknown, so the box is square.
     const auto decoded =
-        ui::assets::load_asset_image(*image_.bundle, draw.asset, *image_.decoded, image_.limits,
+        ui::assets::load_asset_image(*image_.bundle, asset, *image_.decoded, image_.limits,
                                      image_decode_target(draw, image_.device_scale));
     if (!decoded.has_value()) {
         switch (decoded.error()) {
@@ -241,17 +270,17 @@ void Batched2DSink::draw_image(const ImageDraw& draw) {
             renderer_->note_layer_degraded();
             break;
         }
-        return;
+        return false;
     }
     const auto request = resolve_image_raster(draw, (*decoded)->source_width,
                                               (*decoded)->source_height, image_.device_scale);
     if (!request.has_value()) {
-        return;
+        return false;
     }
     rhi::Color tint = draw.tint;
     tint.a = std::clamp(tint.a, 0.0f, 1.0f);
     if (tint.a <= 0.0f) {
-        return;
+        return false;
     }
 
     // The texture holds the decoded pixels at their own extent (#682): one upload per (content
@@ -296,14 +325,14 @@ void Batched2DSink::draw_image(const ImageDraw& draw) {
     if (!texture.has_value()) {
         ++image_stats_.texture_failures;
         renderer_->note_layer_degraded();
-        return;
+        return false;
     }
     if (exact) {
         renderer_->push_texture_exact(draw.rect, *texture->texture, tint);
     } else {
         renderer_->push_texture(draw.rect, *texture->texture, {0.0f, 0.0f, 1.0f, 1.0f}, tint);
     }
-    ++image_stats_.draws;
+    return true;
 }
 
 void Batched2DSink::draw_texture(const TextureDraw& draw) {

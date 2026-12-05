@@ -7,20 +7,24 @@
 
 #include "paint_content.hpp"
 #include "paint_image.hpp"
+#include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/node.hpp"
 
 namespace tessera::ui::paint::detail {
 
 void paint_image_content(const Node& node, const style::ComputedStyle& style,
-                         const rhi::Rect& border_box, float opacity, PaintSink& sink,
-                         PaintStats& stats) {
+                         const rhi::Rect& border_box, float opacity, float device_scale,
+                         PaintSink& sink, PaintStats& stats) {
     const auto& data = node.paint_data();
     if (!data.has_value() || data->kind != PaintKind::Image) {
         return;
     }
     const PaintImageStyle& payload = data->image;
-    // Names longer than the cap are ignored (truncation would silently paint a different asset).
-    if (payload.asset.empty() || payload.asset.size() > PaintData::kMaxAssetBytes) {
+    const bool responsive = payload.sources.has_value() && !payload.sources->empty();
+    // A single-source node needs a non-empty, bounded asset name; a responsive node validates each
+    // candidate in the selector below (an empty `src` is skipped).
+    if (!responsive &&
+        (payload.asset.empty() || payload.asset.size() > PaintData::kMaxAssetBytes)) {
         return;
     }
     const std::optional<rhi::Rect> rect = content_box(style, border_box);
@@ -34,12 +38,20 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
 
     ImageDraw draw;
     draw.rect = *rect;
-    draw.asset = payload.asset;
     draw.raster_width = payload.raster_width;
     draw.raster_height = payload.raster_height;
     draw.scale = payload.scale;
     draw.decode_original = payload.decode_original;
     draw.tint = *tint;
+    if (responsive) {
+        const paint::ResponseSources& list = *payload.sources;
+        draw.sources = std::span<const ImageSourceCandidate>(list.data(), list.size());
+        const ImageSourceCandidate* chosen =
+            select_image_source(list.data(), list.size(), rect->width, device_scale);
+        draw.asset = chosen != nullptr ? chosen->src : std::string_view{};
+    } else {
+        draw.asset = payload.asset;
+    }
     sink.draw_image(draw);
     ++stats.images;
 }
