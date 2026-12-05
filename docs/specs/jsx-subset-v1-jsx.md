@@ -224,6 +224,8 @@ and no silent skipping.
 | `useState([])` or `useState({})` with no type argument | `TESSERA_JSX_TYPE_STATE_UNTYPED` | Write `useState<Item[]>([])` or `useState<Item>({})` |
 | Reading an animated value (`v.value`) | `TESSERA_JSX_SUBSET_ANIMATED_READ` | Pass the animated value whole (section 7) |
 | `return` inside an effect body other than the final cleanup | `TESSERA_REACT_EFFECT_RETURN` | Use the cleanup form (section 7) |
+| `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback` (bare or on `window`), `useAnimationFrame`/`useFrame`/`useTick` | `TESSERA_REACT_TIMING_API` | ADR-090: CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028). `setTimeout`/`setInterval` get no dedicated code |
+| `el.animate(...)`, `el.getAnimations()` | `TESSERA_REACT_WEB_ANIMATIONS_API` | ADR-090: CSS `transition`/`@keyframes`, or `useAnimatedValue` |
 | Unknown `use...` hook name | `TESSERA_REACT_UNKNOWN_HOOK` | Use a core hook or a manifest hook (sections 7 and 7.1) |
 | Known hook not in `ui.hooks.allowed` | `TESSERA_REACT_HOOK_NOT_ALLOWED` | Add it to `ui.hooks.allowed`, or remove the call (warning when `ui.hooks.strict` is `false`) |
 | Import cycle between files | `TESSERA_JSX_SUBSET_IMPORT_CYCLE` | Move shared code to a third file |

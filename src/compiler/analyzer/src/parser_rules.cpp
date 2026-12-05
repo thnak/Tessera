@@ -27,6 +27,18 @@ bool is_rejected_array_method(std::string_view name) {
     return false;
 }
 
+// ADR-090: the browser timing and animation entry points Tessera does not have. The message names
+// the replacement, so an author porting a web component is not left with a generic error.
+bool is_timing_function(std::string_view name) {
+    return name == "requestAnimationFrame" || name == "cancelAnimationFrame" ||
+           name == "requestIdleCallback" || name == "cancelIdleCallback";
+}
+
+bool is_window_object(const Expr& expr) {
+    return expr.kind == ExprKind::Identifier &&
+           (expr.text == "window" || expr.text == "globalThis" || expr.text == "self");
+}
+
 bool has_key_attribute(const JsxNode& element) {
     for (const auto& attribute : element.attributes) {
         if (attribute.name == "key" && attribute.kind != JsxAttrKind::Flag) {
@@ -40,15 +52,42 @@ bool has_key_attribute(const JsxNode& element) {
 
 // `call` is a freshly built Call whose callee may be `receiver.method`.
 void Parser::check_call_rules(const Expr& call) {
-    if (call.operands.empty() || call.operands[0]->kind != ExprKind::Member) {
+    if (call.operands.empty()) {
         return;
     }
-    const Expr& callee = *call.operands[0];
+    const Expr& callee_expr = *call.operands[0];
+    const bool bare_timing =
+        callee_expr.kind == ExprKind::Identifier && is_timing_function(callee_expr.text);
+    const bool window_timing =
+        callee_expr.kind == ExprKind::Member && !callee_expr.operands.empty() &&
+        is_window_object(*callee_expr.operands[0]) && is_timing_function(callee_expr.text);
+    if (bare_timing || window_timing) {
+        report("TESSERA_REACT_TIMING_API",
+               "`" + callee_expr.text +
+                   "` is not available: Tessera has no per-frame callback (ADR-090)",
+               call.span,
+               "use a CSS `transition` or `@keyframes`, `useAnimatedValue`, `startViewTransition`, "
+               "or a custom native element for per-frame drawing");
+        return;
+    }
+    if (callee_expr.kind != ExprKind::Member) {
+        return;
+    }
+    const Expr& callee = callee_expr;
     const std::string& method = callee.text;
     // A call on a `useService` binding is a service method, whatever its name (`nav.push`): the
     // rules pass checks it against the project manifest.
     if (!callee.operands.empty() && callee.operands[0]->kind == ExprKind::Identifier &&
         service_bindings_.count(callee.operands[0]->text) != 0) {
+        return;
+    }
+    if (method == "animate" || method == "getAnimations") {
+        report("TESSERA_REACT_WEB_ANIMATIONS_API",
+               "`." + method +
+                   "(...)` is not available: Tessera has no Web Animations API (ADR-090)",
+               call.span,
+               "use a CSS `transition` or `@keyframes`, or `useAnimatedValue` with `.set(v, { "
+               "animate })`");
         return;
     }
     if (is_rejected_array_method(method)) {

@@ -443,6 +443,16 @@ void report_unknown_hook(Context& ctx, std::string_view name, jsx::Span span) {
                   "compute the value in a `const`; state updates are batched already");
         return;
     }
+    // ADR-090: a per-frame hook is the `requestAnimationFrame` family, not a typo.
+    if (name == "useAnimationFrame" || name == "useFrame" || name == "useTick") {
+        ctx.error("TESSERA_REACT_TIMING_API",
+                  "`" + std::string(name) +
+                      "` is not available: Tessera has no per-frame callback (ADR-090)",
+                  span,
+                  "use a CSS `transition` or `@keyframes`, `useAnimatedValue`, or a custom native "
+                  "element for per-frame drawing");
+        return;
+    }
     ctx.error("TESSERA_REACT_UNKNOWN_HOOK",
               "unknown hook `" + std::string(name) +
                   "`: only useState, useReducer, useEffect, useRef, useAnimatedValue, useId and "
