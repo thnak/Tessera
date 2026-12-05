@@ -1,0 +1,276 @@
+// SPDX-License-Identifier: MIT
+
+// The project's embedded image bundle (`<module>_images.hpp`). See regenerate_images.hpp.
+
+#include "regenerate_images.hpp"
+#include "tessera/rendering/image/image_loader.hpp"
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <system_error>
+#include <utility>
+#include <vector>
+
+namespace tessera::compiler::codegen::cli::internal {
+namespace {
+
+namespace fs = std::filesystem;
+namespace image = tessera::rendering::image;
+
+constexpr std::size_t kBytesPerLine = 12;
+constexpr char kHexDigits[] = "0123456789abcdef";
+
+// The asset name of one embedded image: its path under the project root, POSIX separators.
+std::string asset_name_of(const fs::path& root, const fs::path& file) {
+    std::error_code error;
+    fs::path relative = fs::relative(file, root, error);
+    if (error) {
+        relative = file.filename();
+    }
+    std::string name = relative.generic_string();
+    return name;
+}
+
+std::string mime_of(image::ImageFormat format) {
+    switch (format) {
+    case image::ImageFormat::png:
+        return "image/png";
+    case image::ImageFormat::jpeg:
+        return "image/jpeg";
+    case image::ImageFormat::webp:
+        return "image/webp";
+    case image::ImageFormat::unknown:
+        break;
+    }
+    return "application/octet-stream";
+}
+
+bool has_image_extension(const fs::path& file) {
+    const std::string ext = file.extension().string();
+    return ext == ".png" || ext == ".jpg" || ext == ".jpeg" || ext == ".webp";
+}
+
+std::optional<std::vector<std::uint8_t>> read_bytes(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    if (!in) {
+        return std::nullopt;
+    }
+    return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(in),
+                                     std::istreambuf_iterator<char>());
+}
+
+// Checks one file's header against the documented limits. Reports the reason and returns false on
+// a format the decoder does not know, an oversized file or an over-limit dimension.
+bool check_limits(const ProjectIdentity& identity, const std::string& path,
+                  std::span<const std::uint8_t> bytes, image::ImageFormat& format,
+                  Outcome& outcome) {
+    if (bytes.size() > identity.image_max_file_bytes) {
+        report(outcome, true,
+               path + ": TESSERA_JSX_IMAGE_SIZE: " + std::to_string(bytes.size()) +
+                   " bytes exceeds imageMaxFileBytes (" +
+                   std::to_string(identity.image_max_file_bytes) + ")");
+        return false;
+    }
+    const std::expected<image::ImageSizeProbe, image::ImageError> probe =
+        image::probe_image_size(bytes);
+    if (!probe) {
+        report(outcome, true,
+               path + ": TESSERA_JSX_IMAGE_FORMAT: not a PNG, JPEG or WebP image (" +
+                   std::string(image::format_name(image::detect_format(bytes))) + ")");
+        return false;
+    }
+    if (probe->width > identity.image_max_dimension ||
+        probe->height > identity.image_max_dimension) {
+        report(outcome, true,
+               path + ": TESSERA_JSX_IMAGE_SIZE: " + std::to_string(probe->width) + "x" +
+                   std::to_string(probe->height) + " exceeds imageMaxDimension (" +
+                   std::to_string(identity.image_max_dimension) + ")");
+        return false;
+    }
+    const std::uint64_t decoded = static_cast<std::uint64_t>(probe->width) * probe->height * 4U;
+    if (decoded > identity.image_max_decoded_bytes) {
+        report(outcome, true,
+               path + ": TESSERA_JSX_IMAGE_SIZE: decoded " + std::to_string(decoded) +
+                   " bytes exceeds imageMaxDecodedBytes");
+        return false;
+    }
+    format = probe->format;
+    return true;
+}
+
+std::string byte_text(std::uint8_t value) {
+    std::string text("0x");
+    text += kHexDigits[(value >> 4U) & 0xFU];
+    text += kHexDigits[value & 0xFU];
+    return text;
+}
+
+// A small indenting writer (the CLI has no CppWriter; codegen's lives in a private src header).
+struct Writer {
+    std::string text;
+    std::string indent;
+
+    void line(std::string_view value) {
+        text.append(indent);
+        text.append(value);
+        text.push_back('\n');
+    }
+};
+
+// One `assets.images` root: a file embeds directly, a directory is walked recursively. `by_name`
+// rejects a duplicate asset name (two roots naming the same file) instead of silently choosing one.
+bool collect_root(const ProjectIdentity& identity, const std::string& root_path,
+                  std::map<std::string, ImageAsset>& by_name, Outcome& outcome) {
+    const fs::path root = identity.root / fs::path(root_path);
+    std::error_code error;
+    if (!fs::exists(root, error)) {
+        report(outcome, true,
+               root_path + ": TESSERA_JSX_IMAGE_SRC: `assets.images` names a path that does not "
+                           "exist");
+        return false;
+    }
+    std::vector<fs::path> files;
+    if (fs::is_directory(root, error)) {
+        for (const fs::directory_entry& entry : fs::recursive_directory_iterator(root, error)) {
+            if (entry.is_regular_file(error) && has_image_extension(entry.path())) {
+                files.push_back(entry.path());
+            }
+        }
+    } else if (has_image_extension(root)) {
+        files.push_back(root);
+    }
+    if (error) {
+        report(outcome, true, root_path + ": TESSERA_JSX_IMAGE_SRC: cannot read the directory");
+        return false;
+    }
+    std::sort(files.begin(), files.end());
+    for (const fs::path& file : files) {
+        const std::optional<std::vector<std::uint8_t>> bytes = read_bytes(file);
+        if (!bytes) {
+            report(outcome, true, file.generic_string() + ": TESSERA_JSX_IMAGE_SRC: cannot read");
+            return false;
+        }
+        image::ImageFormat format = image::ImageFormat::unknown;
+        if (!check_limits(identity, file.generic_string(), *bytes, format, outcome)) {
+            return false;
+        }
+        ImageAsset asset;
+        asset.name = asset_name_of(identity.root, file);
+        asset.mime = mime_of(format);
+        asset.bytes = *bytes;
+        if (!by_name.emplace(asset.name, std::move(asset)).second) {
+            report(outcome, true,
+                   file.generic_string() + ": TESSERA_JSX_IMAGE_SRC: asset name `" +
+                       asset_name_of(identity.root, file) +
+                       "` is embedded twice by `assets.images`");
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool collect_project_images(const ProjectIdentity& identity, std::vector<ImageAsset>& images,
+                            Outcome& outcome) {
+    std::map<std::string, ImageAsset> by_name;
+    for (const std::string& root : identity.image_roots) {
+        if (!collect_root(identity, root, by_name, outcome)) {
+            return false;
+        }
+    }
+    images.clear();
+    images.reserve(by_name.size());
+    for (auto& [name, asset] : by_name) {
+        images.push_back(std::move(asset));
+    }
+    return true;
+}
+
+std::string emit_project_images_header(std::string_view module_name,
+                                       const std::vector<ImageAsset>& images) {
+    if (images.empty()) {
+        return {};
+    }
+    Writer writer;
+    writer.line("// SPDX-License-Identifier: MIT");
+    writer.line("// Generated by tessera_codegen from `assets.images`; do not edit.");
+    writer.line("// Embedded project raster images: the AssetBundle an Image node's `src` names.");
+    writer.line("#pragma once");
+    writer.line("#include \"tessera/ui/assets/asset_bundle.hpp\"");
+    writer.line("#include <cstddef>");
+    writer.line("#include <span>");
+    writer.line("");
+    writer.line("namespace " + std::string(module_name) + " {");
+    writer.line("namespace gen {");
+    writer.line("namespace images {");
+    writer.line("");
+    writer.indent = "  ";
+
+    std::size_t total_bytes = 0;
+    for (const ImageAsset& asset : images) {
+        total_bytes += asset.bytes.size();
+    }
+    writer.line("inline constexpr std::size_t kAssetCount = " + std::to_string(images.size()) +
+                ";");
+    writer.line("inline constexpr std::size_t kAssetBytes = " + std::to_string(total_bytes) + ";");
+    writer.line("");
+    writer.line("inline constexpr unsigned char kAssetData[] = {");
+    writer.indent = "    ";
+    std::string line_text;
+    std::size_t written = 0;
+    for (const ImageAsset& asset : images) {
+        for (const std::uint8_t byte : asset.bytes) {
+            line_text += byte_text(byte);
+            line_text += ", ";
+            ++written;
+            if (written % kBytesPerLine == 0) {
+                line_text.pop_back();
+                writer.line(line_text);
+                line_text.clear();
+            }
+        }
+    }
+    if (!line_text.empty()) {
+        line_text.pop_back();
+        writer.line(line_text);
+    }
+    writer.indent = "  ";
+    writer.line("};");
+    writer.line("");
+    writer.line("inline constexpr ::tessera::ui::assets::AssetEntry kAssetEntries[] = {");
+    writer.indent = "    ";
+    std::uint32_t offset = 0;
+    for (const ImageAsset& asset : images) {
+        const auto size = static_cast<std::uint32_t>(asset.bytes.size());
+        writer.line("{\"" + asset.name + "\", " + std::to_string(offset) + ", " +
+                    std::to_string(size) + ", \"" + asset.mime + "\"},");
+        offset += size;
+    }
+    writer.indent = "  ";
+    writer.line("};");
+    writer.line("");
+    writer.line("[[nodiscard]] inline ::tessera::ui::assets::AssetBundle bundle() noexcept {");
+    writer.indent = "    ";
+    writer.line("return ::tessera::ui::assets::AssetBundle(");
+    writer.indent = "        ";
+    writer.line("std::span<const ::tessera::ui::assets::AssetEntry>(kAssetEntries, kAssetCount),");
+    writer.line("std::as_bytes(std::span<const unsigned char>(kAssetData, kAssetBytes)));");
+    writer.indent = "    ";
+    writer.line("}");
+    writer.indent = "  ";
+    writer.line("}");
+    writer.indent.clear();
+    writer.line("} // namespace " + std::string(module_name));
+    return writer.text;
+}
+
+} // namespace tessera::compiler::codegen::cli::internal

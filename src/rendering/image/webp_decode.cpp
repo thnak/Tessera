@@ -109,4 +109,17 @@ std::expected<DecodedImage, ImageError> decode_webp_image(std::span<const std::u
     return image;
 }
 
+std::expected<WebpInfo, ImageError> probe_webp_size(std::span<const std::uint8_t> bytes) {
+    WebPBitstreamFeatures features;
+    if (WebPGetFeatures(bytes.data(), bytes.size(), &features) != VP8_STATUS_OK ||
+        features.width <= 0 || features.height <= 0) {
+        return std::unexpected(ImageError::malformed);
+    }
+    WebpInfo info;
+    info.width = static_cast<std::uint32_t>(features.width);
+    info.height = static_cast<std::uint32_t>(features.height);
+    info.animated = features.has_animation != 0;
+    return info;
+}
+
 } // namespace tessera::rendering::image

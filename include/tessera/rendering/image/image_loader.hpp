@@ -81,4 +81,16 @@ struct DecodedImage {
 decode_image(std::span<const std::uint8_t> bytes, ImageLimits limits = {},
              DecodeTarget target = {});
 
+// The declared pixel size of an encoded PNG/JPEG/WebP without decoding it (a header read only).
+// A build-time tool asks this to reject an asset outside the documented limits before embedding it
+// (docs/design/resources.md section 2.1), the same way the decode itself bounds the raster. A
+// format the decoder does not know, or a header it rejects, is `unsupported_format`/`malformed`.
+struct ImageSizeProbe {
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    ImageFormat format = ImageFormat::unknown;
+};
+[[nodiscard]] std::expected<ImageSizeProbe, ImageError>
+probe_image_size(std::span<const std::uint8_t> bytes);
+
 } // namespace tessera::rendering::image

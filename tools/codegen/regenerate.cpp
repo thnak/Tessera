@@ -15,6 +15,7 @@
 #include "regenerate_catalog.hpp"
 #include "regenerate_developer.hpp"
 #include "regenerate_emit.hpp"
+#include "regenerate_images.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -405,6 +406,17 @@ Outcome run_impl(const Options& options) {
     }
     for (GeneratedFile& file : internal::add_on_files(module.name, contributions.resources)) {
         files.push_back(std::move(file));
+    }
+
+    // The project image bundle (#1299): every `assets.images` PNG/JPEG/WebP embedded so an Image
+    // node's literal `src` paints. A project with no such images emits no file.
+    std::vector<internal::ImageAsset> images;
+    if (!internal::collect_project_images(*identity, images, outcome)) {
+        return outcome;
+    }
+    if (std::string header = internal::emit_project_images_header(module.name, images);
+        !header.empty()) {
+        files.push_back({module.name + "_images.hpp", std::move(header)});
     }
 
     if (!identity->salt.empty()) {

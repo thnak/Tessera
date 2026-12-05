@@ -22,4 +22,14 @@ namespace tessera::rendering::image {
 decode_webp_image(std::span<const std::uint8_t> bytes, const ImageLimits& limits,
                   DecodeTarget target);
 
+// The declared pixel size and frame count of a WebP, read from the bitstream header without
+// decoding pixels (the build-time limit check of docs/design/resources.md section 2.1).
+struct WebpInfo {
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    bool animated = false;
+};
+[[nodiscard]] std::expected<WebpInfo, ImageError>
+probe_webp_size(std::span<const std::uint8_t> bytes);
+
 } // namespace tessera::rendering::image

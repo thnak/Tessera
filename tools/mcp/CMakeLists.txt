@@ -54,6 +54,7 @@ target_sources(tessera_mcp_core PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
@@ -88,6 +89,8 @@ target_link_libraries(tessera_mcp_core PUBLIC
     # A `*.module.css` is scoped before it is embedded (issue #463).
     tessera_css_module
     tessera_style
+    # The project image bundle probes PNG/JPEG/WebP headers (#1299).
+    tessera_image
     # `snapshot` and `set_viewport` (issue #408): the preview driver the browser module and the
     # native preview CLI also link, so the agent's snapshot is one implementation rather than a
     # third one. The library is host-only-built and links no GPU/paint target, which keeps this

@@ -9,6 +9,7 @@
 #include "tessera/hal/timer/steady_time.hpp"
 #include "tessera/rendering/vulkan/path_raster_pipeline.hpp"
 #include "window_config.hpp"
+#include "window_image.hpp"
 #include "window_internal.hpp"
 #include "window_vector.hpp"
 
@@ -305,9 +306,13 @@ bool WindowDevice::ensure_presentation(rhi::TextureFormat format, const WindowOp
     vector_ = std::make_unique<detail::VectorStack>(
         *device_, format, options.vector_assets, options.vector_bundles,
         rendering::vulkan::path_raster_pipeline_descs());
+    // The image stack owns its decode and texture caches, built against this device and format, so
+    // it lives and dies with the device generation like the vector stack.
+    image_ = std::make_unique<detail::ImageStack>(*device_, format, options.image_assets);
     sink_ = std::make_unique<ui::paint::Batched2DSink>(
         *renderer_, text_->renderer.get(), text_->shaper.get(),
-        vector_->available() ? vector_->config(1.0f) : ui::paint::VectorPaintConfig{});
+        vector_->available() ? vector_->config(1.0f) : ui::paint::VectorPaintConfig{},
+        image_->available() ? image_->config(1.0f) : ui::paint::ImagePaintConfig{});
     return true;
 }
 
@@ -315,6 +320,7 @@ void WindowDevice::release_presentation() {
     // Destruction order is the dependency order: the sink borrows the renderer, the text
     // renderer and the vector stack, and the renderer borrows the pipeline and the white texture.
     sink_.reset();
+    image_.reset();
     vector_.reset();
     renderer_.reset();
     text_.reset();

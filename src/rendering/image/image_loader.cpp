@@ -162,4 +162,37 @@ std::expected<DecodedImage, ImageError> decode_image(std::span<const std::uint8_
     return image;
 }
 
+std::expected<ImageSizeProbe, ImageError> probe_image_size(std::span<const std::uint8_t> bytes) {
+    if (bytes.empty()) {
+        return std::unexpected(ImageError::invalid_argument);
+    }
+    const ImageFormat format = detect_format(bytes);
+    if (format == ImageFormat::unknown) {
+        return std::unexpected(ImageError::unsupported_format);
+    }
+    ImageSizeProbe probe;
+    probe.format = format;
+    if (format == ImageFormat::webp) {
+        const std::expected<WebpInfo, ImageError> info = probe_webp_size(bytes);
+        if (!info) {
+            return std::unexpected(info.error());
+        }
+        probe.width = info->width;
+        probe.height = info->height;
+        return probe;
+    }
+    int width = 0;
+    int height = 0;
+    int channels = 0;
+    // stb's `_info_` variant reads the header only; no pixel is decoded.
+    if (stbi_info_from_memory(bytes.data(), static_cast<int>(bytes.size()), &width, &height,
+                              &channels) == 0 ||
+        width <= 0 || height <= 0) {
+        return std::unexpected(ImageError::malformed);
+    }
+    probe.width = static_cast<std::uint32_t>(width);
+    probe.height = static_cast<std::uint32_t>(height);
+    return probe;
+}
+
 } // namespace tessera::rendering::image

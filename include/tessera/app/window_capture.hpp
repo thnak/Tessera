@@ -46,6 +46,9 @@ struct CaptureOptions {
     // rasterizes on ThorVG only, so its pixels stay the deterministic golden bytes.
     const ui::assets::AssetBundle* vector_assets = nullptr;
     const ui::assets::ComposedAssetBundle* vector_bundles = nullptr;
+    // The embedded raster images an `Image` node's `src` names (#1299), as in `WindowOptions`.
+    // Borrowed. The CPU decode path is deterministic, so its pixels are golden bytes.
+    const ui::assets::AssetBundle* image_assets = nullptr;
     // When positive, one more frame of this many seconds runs after `prepare`'s change, so a
     // transition it started is captured part-way (manual clock: exact). Zero: no extra frame.
     double advance_seconds = 0.0;
