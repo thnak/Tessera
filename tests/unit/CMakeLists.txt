@@ -2155,6 +2155,13 @@ target_link_libraries(easing_tests PRIVATE tessera_animation)
 
 add_test(NAME easing COMMAND easing_tests)
 
+add_executable(easing_linear_tests
+    easing_linear_tests.cpp)
+
+target_link_libraries(easing_linear_tests PRIVATE tessera_animation)
+
+add_test(NAME easing_linear COMMAND easing_linear_tests)
+
 add_executable(spring_tests
     spring_tests.cpp)
 

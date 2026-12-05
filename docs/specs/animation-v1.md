@@ -5,15 +5,18 @@ Status: implementation started for Big Steps B2/C (defined in
 samples parsed `@keyframes` at fixed-step time with linear numeric/unit interpolation,
 iteration/direction, delay, and fill modes. `AnimationRuntime` tracks active entries, advances them
 with `tick(dt)`, reports samples/finished ids/dirty domains, and runs completion callbacks on the
-tick boundary. Easing supports linear, `ease*` presets, `cubic-bezier()`, and `steps()` with all
-jump positions; matching color keyframes interpolate in sRGB. `Spring` integrates
+tick boundary. Easing supports linear, `ease*` presets, `cubic-bezier()`, `steps()` with all
+jump positions, and CSS Easing 2 `linear(<stops>)` (numbers with zero, one or two percentage
+positions; the first stop defaults to 0%, the last to 100%, positions clamp to the largest earlier
+position, unpositioned stops are spaced evenly, outputs may overshoot 0..1, and input outside the
+stop range extrapolates along the end segments; fewer than two stops or any junk is invalid); matching color keyframes interpolate in sRGB. `Spring` integrates
 stiffness/damping/mass with semi-implicit Euler, preserves
 position/velocity on retarget, and snaps to target below epsilon thresholds. `SpringRuntime` turns
 active spring entries into property declarations, retargets them, and reports dirty/wake state.
 Animation samples overlay `ComputedStyle` per target; later samples win, multiple properties merge,
 and properties without an animated declaration are preserved. `transition` shorthand parsing splits
 comma lists outside functional parentheses and accepts property/duration/delay/easing in any order,
-`ms`/`s` units, `cubic-bezier()`, `steps()`, `none`, and empty lists. Exact-property transitions win
+`ms`/`s` units, `cubic-bezier()`, `steps()`, `linear()`, `none`, and empty lists. Exact-property transitions win
 over `all`; starting one builds 0→1 keyframes and runs through `AnimationRuntime` with the parsed
 delay/easing and forwards fill. Diffing two `ComputedStyle` snapshots starts transitions only for
 properties present in both and changed, preserving original units and color values. Longhand

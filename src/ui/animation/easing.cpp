@@ -182,6 +182,14 @@ EasingParseResult parse_easing(std::string_view text) {
         return result;
     }
 
+    if (value.rfind("linear(", 0) == 0 && value.back() == ')') {
+        if (!parse_linear_stops(std::string_view(value).substr(7, value.size() - 8),
+                                result.easing)) {
+            result.ok = false;
+        }
+        return result;
+    }
+
     result.ok = false;
     return result;
 }
@@ -190,9 +198,13 @@ float ease(const Easing& easing, float t) {
     if (!std::isfinite(t)) {
         return 0.0f;
     }
+    if (easing.kind == EasingKind::LinearStops && easing.stops) {
+        return ease_linear_stops(*easing.stops, t);
+    }
     t = std::clamp(t, 0.0f, 1.0f);
     switch (easing.kind) {
     case EasingKind::Linear:
+    case EasingKind::LinearStops:
         return t;
     case EasingKind::CubicBezier: {
         const float u = solve_bezier_x(t, easing.x1, easing.x2);
