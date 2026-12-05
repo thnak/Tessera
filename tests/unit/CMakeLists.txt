@@ -4317,3 +4317,10 @@ add_executable(lowering_windowing_tests
 target_link_libraries(lowering_windowing_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_windowing COMMAND lowering_windowing_tests)
+
+add_executable(view_transition_tests
+    view_transition_tests.cpp)
+
+target_link_libraries(view_transition_tests PRIVATE tessera_animation tessera_runtime)
+
+add_test(NAME view_transition COMMAND view_transition_tests)
