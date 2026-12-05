@@ -168,22 +168,45 @@ struct ResponseSources {
     return candidate.x > 0.0f ? candidate.x : 1.0f;
 }
 
-// The density winner within one contiguous run of candidates, `[begin, end)`: the smallest matching
-// density that covers `device_scale`, else the largest matching density, else null. This is the
-// selection rule unchanged; grouping only decides *which run* competes.
+// The candidate the runtime should draw: the density winner of the **first priority group that has
+// a match**. HTML's `<picture>` picks the first `<source>` whose `media` matches and then chooses
+// the file within it; the `<img>` fallback is the last group, tried only when no `<source>`
+// matched. Competing every candidate by density instead would let the fallback's `2x` win over a
+// wide source's `1x`, which is the bug grouping exists to prevent.
+//
+// `group_layout_px[g]` is the width group `g`'s `w` descriptors are measured against: a `<source
+// sizes>` differs from the `<img sizes>`, so the width is resolved per group against the media
+// snapshot by the caller (`image_sizes_width`, in `image_media.hpp`, because this header has no CSS
+// dependency). A group with no `sizes` passes its display-box width here.
+//
+// One pass: the best of the current group is tracked, and the moment the group changes, a winner in
+// it ends the search -- so a list of one group costs the same as the flat loop it replaces, which
+// keeps the generated app's wasm within its download budget.
 [[nodiscard]] inline const ImageSourceCandidate*
-select_density_within(const ImageSourceCandidate* candidates, std::size_t begin, std::size_t end,
-                      float layout_px, float device_scale) noexcept {
+select_image_source(const ImageSourceCandidate* candidates, std::size_t count,
+                    const float* group_layout_px, float device_scale) noexcept {
     const ImageSourceCandidate* best_covering = nullptr;
     float best_covering_density = 0.0f;
     const ImageSourceCandidate* best_any = nullptr;
     float best_any_density = 0.0f;
-    for (std::size_t index = begin; index < end; ++index) {
+    std::uint8_t group = 0;
+    const auto take = [&]() -> const ImageSourceCandidate* {
+        return best_covering != nullptr ? best_covering : best_any;
+    };
+    for (std::size_t index = 0; index < count; ++index) {
         const ImageSourceCandidate& candidate = candidates[index];
+        if (candidate.group != group) {
+            if (const ImageSourceCandidate* chosen = take(); chosen != nullptr) {
+                return chosen;
+            }
+            group = candidate.group;
+            best_covering = nullptr;
+            best_any = nullptr;
+        }
         if (!image_source_matches(candidate)) {
             continue;
         }
-        const float density = image_source_density(candidate, layout_px);
+        const float density = image_source_density(candidate, group_layout_px[group]);
         if (density <= 0.0f) {
             continue;
         }
@@ -197,38 +220,7 @@ select_density_within(const ImageSourceCandidate* candidates, std::size_t begin,
             best_covering_density = density;
         }
     }
-    return best_covering != nullptr ? best_covering : best_any;
-}
-
-// The candidate the runtime should draw: the density winner of the **first priority group that has
-// a match**. HTML's `<picture>` picks the first `<source>` whose `media` matches and then chooses
-// the file within it; the `<img>` fallback is the last group, tried only when no `<source>`
-// matched. Competing every candidate by density instead would let the fallback's `2x` win over a
-// wide source's `1x`, which is the bug grouping exists to prevent.
-//
-// `group_layout_px[g]` is the width group `g`'s `w` descriptors are measured against: a `<source
-// sizes>` differs from the `<img sizes>`, so the width is resolved per group against the media
-// snapshot by the caller (`image_sizes_width`, in `image_media.hpp`, because this header has no CSS
-// dependency). A group with no `sizes` passes its display-box width here.
-[[nodiscard]] inline const ImageSourceCandidate*
-select_image_source(const ImageSourceCandidate* candidates, std::size_t count,
-                    const float* group_layout_px, float device_scale) noexcept {
-    std::size_t begin = 0;
-    while (begin < count) {
-        const std::uint8_t group = candidates[begin].group;
-        std::size_t end = begin + 1;
-        while (end < count && candidates[end].group == group) {
-            ++end;
-        }
-        const float layout_px = group_layout_px[group];
-        if (const ImageSourceCandidate* chosen =
-                select_density_within(candidates, begin, end, layout_px, device_scale);
-            chosen != nullptr) {
-            return chosen;
-        }
-        begin = end;
-    }
-    return nullptr;
+    return take();
 }
 
 // The ungrouped form (one `srcSet`, or a single `src`): every group measures against the same
