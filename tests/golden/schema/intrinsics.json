@@ -681,9 +681,9 @@
           "rename": "height"
         },
         {
-          "kind": "reject",
+          "kind": "keep",
           "name": "srcSet",
-          "suggestion": "no V1 meaning"
+          "note": "a responsive candidate list (#1299)"
         },
         {
           "kind": "reject",
@@ -3008,6 +3008,13 @@
           "name": "decodeSize",
           "note": "display decodes at layout size x DPR; original keeps the source size (zoom and edit)",
           "type": "\"display\" | \"original\"",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.srcSet",
+          "name": "srcSet",
+          "note": "responsive candidates as `url 1x, url2 2x` or `url 400w, url2 800w` (#1299); the runtime picks the smallest that covers the display box at its device scale",
+          "type": "string",
           "value": "literal"
         }
       ],

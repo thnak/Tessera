@@ -64,6 +64,16 @@ inline constexpr PropRow kImageProps[] = {
      {},
      {},
      "display decodes at layout size x DPR; original keeps the source size (zoom and edit)"},
+    {"srcSet",
+     "string",
+     ValueKind::Literal,
+     false,
+     "",
+     "props.srcSet",
+     {},
+     {},
+     "responsive candidates as `url 1x, url2 2x` or `url 400w, url2 800w` (#1299); the runtime "
+     "picks the smallest that covers the display box at its device scale"},
 };
 
 inline constexpr PropRow kPathProps[] = {

@@ -89,4 +89,30 @@ inline ir::IrModule make_image_module() {
     return module;
 }
 
+// One `Image` carrying `srcSet` (and an `alt`), the responsive form (#1299).
+inline ir::Node srcset_image(std::string src_set) {
+    ir::Node node = leaf(ir::NodeKind::Image, "node::2", "2");
+    node.props["srcSet"] = text(std::move(src_set));
+    node.props["alt"] = text("Responsive");
+    return node;
+}
+
+inline ir::IrModule make_srcset_module(std::string src_set) {
+    ir::IrModule module;
+    module.name = "gallery";
+
+    ir::Component component;
+    component.id = "comp::Gallery";
+    component.component_id = "1";
+    component.name = "Gallery";
+    component.source = span(0, 200, 1, 1);
+
+    ir::Node root = leaf(ir::NodeKind::View, "node::1", "1");
+    root.children.push_back(srcset_image(std::move(src_set)));
+    component.root = std::move(root);
+
+    module.components.push_back(std::move(component));
+    return module;
+}
+
 } // namespace tessera::test::codegen_image
