@@ -4317,3 +4317,8 @@ add_executable(lowering_windowing_tests
 target_link_libraries(lowering_windowing_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_windowing COMMAND lowering_windowing_tests)
+
+add_executable(ui_misc_style_tests
+    ui_misc_style_tests.cpp)
+target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
+add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)

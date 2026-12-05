@@ -14,6 +14,7 @@
 #include "tessera/ui/style/property_value_validation.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
+#include "ui_misc_values.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -266,6 +267,14 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
                                       std::string(property),
                                       "3D transform functions are not supported in V1"});
+    }
+    if (is_ui_misc_property(property)) {
+        if (detail::has_substitution_function(value) || ui_misc_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), ui_misc_message(property)});
+        return false;
     }
     if (is_scroll_snap_property(property)) {
         if (detail::has_substitution_function(value) || scroll_snap_value_valid(property, value)) {

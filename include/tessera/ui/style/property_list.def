@@ -23,6 +23,9 @@ TESSERA_STYLE_PROPERTY(WebkitMaskOrigin, "-webkit-mask-origin", "border-box", fa
 TESSERA_STYLE_PROPERTY(WebkitMaskPosition, "-webkit-mask-position", "0% 0%", false)
 TESSERA_STYLE_PROPERTY(WebkitMaskRepeat, "-webkit-mask-repeat", "repeat", false)
 TESSERA_STYLE_PROPERTY(WebkitMaskSize, "-webkit-mask-size", "auto", false)
+// CSS UI 4 / Images 3 / Will Change (issue #1311): `outline-*` and `caret-color` are painted, the rest
+// are parsed and computed only (stylesheet-property-status-v1.md); validation is ui_misc_values.cpp.
+TESSERA_STYLE_PROPERTY(AccentColor, "accent-color", "auto", true)
 TESSERA_STYLE_PROPERTY(AlignContent, "align-content", "normal", false)
 TESSERA_STYLE_PROPERTY(AlignItems, "align-items", "stretch", false)
 TESSERA_STYLE_PROPERTY(AlignSelf, "align-self", "auto", false)
@@ -35,6 +38,7 @@ TESSERA_STYLE_PROPERTY(AnimationIterationCount, "animation-iteration-count", "",
 TESSERA_STYLE_PROPERTY(AnimationName, "animation-name", "", false)
 TESSERA_STYLE_PROPERTY(AnimationPlayState, "animation-play-state", "", false)
 TESSERA_STYLE_PROPERTY(AnimationTimingFunction, "animation-timing-function", "", false)
+TESSERA_STYLE_PROPERTY(Appearance, "appearance", "auto", false)
 // Ratio of width to height (issue #247): per box, not inherited, read by the layout adapter.
 TESSERA_STYLE_PROPERTY(AspectRatio, "aspect-ratio", "auto", false)
 // Pasted-web-CSS alias of `backdrop-filter` (glass-v1 section 2); one winner per node.
@@ -70,6 +74,7 @@ TESSERA_STYLE_PROPERTY(Bottom, "bottom", "auto", false)
 TESSERA_STYLE_PROPERTY(BoxShadow, "box-shadow", "none", false)
 TESSERA_STYLE_PROPERTY(BoxSizing, "box-sizing", "content-box", false)
 TESSERA_STYLE_PROPERTY(CaptionSide, "caption-side", "top", true)
+TESSERA_STYLE_PROPERTY(CaretColor, "caret-color", "auto", true)
 // `clip-path` basic shapes (ADR-068 slice 4, issue #672). The initial value is `none`, which is
 // what every element had before the property existed, so no existing scene changes. Not
 // inherited: a clip applies to the element that declares it and its subtree, which the paint
@@ -154,8 +159,14 @@ TESSERA_STYLE_PROPERTY(MaxHeight, "max-height", "none", false)
 TESSERA_STYLE_PROPERTY(MaxWidth, "max-width", "none", false)
 TESSERA_STYLE_PROPERTY(MinHeight, "min-height", "auto", false)
 TESSERA_STYLE_PROPERTY(MinWidth, "min-width", "auto", false)
+TESSERA_STYLE_PROPERTY(ObjectFit, "object-fit", "fill", false)
+TESSERA_STYLE_PROPERTY(ObjectPosition, "object-position", "50% 50%", false)
 TESSERA_STYLE_PROPERTY(Opacity, "opacity", "1", false)
 TESSERA_STYLE_PROPERTY(Order, "order", "0", false)
+TESSERA_STYLE_PROPERTY(OutlineColor, "outline-color", "currentColor", false)
+TESSERA_STYLE_PROPERTY(OutlineOffset, "outline-offset", "0", false)
+TESSERA_STYLE_PROPERTY(OutlineStyle, "outline-style", "none", false)
+TESSERA_STYLE_PROPERTY(OutlineWidth, "outline-width", "medium", false)
 TESSERA_STYLE_PROPERTY(OverflowX, "overflow-x", "visible", false)
 TESSERA_STYLE_PROPERTY(OverflowY, "overflow-y", "visible", false)
 TESSERA_STYLE_PROPERTY(OverscrollBehavior, "overscroll-behavior", "auto", false)
@@ -169,6 +180,7 @@ TESSERA_STYLE_PROPERTY(PaddingTop, "padding-top", "0", false)
 // Interaction (issue #247): inherited; the scene reads both through sync_interaction_style.
 TESSERA_STYLE_PROPERTY(PointerEvents, "pointer-events", "auto", true)
 TESSERA_STYLE_PROPERTY(Position, "position", "static", false)
+TESSERA_STYLE_PROPERTY(Resize, "resize", "none", false)
 TESSERA_STYLE_PROPERTY(Right, "right", "auto", false)
 // CSS Transforms 2 individual transform properties (issue #1308); composed in scene_style_sync.
 TESSERA_STYLE_PROPERTY(Rotate, "rotate", "none", false)
@@ -191,7 +203,9 @@ TESSERA_STYLE_PROPERTY(ScrollPaddingTop, "scroll-padding-top", "auto", false)
 TESSERA_STYLE_PROPERTY(ScrollSnapAlign, "scroll-snap-align", "none", false)
 TESSERA_STYLE_PROPERTY(ScrollSnapStop, "scroll-snap-stop", "normal", false)
 TESSERA_STYLE_PROPERTY(ScrollSnapType, "scroll-snap-type", "none", false)
+TESSERA_STYLE_PROPERTY(ScrollbarColor, "scrollbar-color", "auto", true)
 TESSERA_STYLE_PROPERTY(ScrollbarGutter, "scrollbar-gutter", "auto", false)
+TESSERA_STYLE_PROPERTY(ScrollbarWidth, "scrollbar-width", "auto", false)
 TESSERA_STYLE_PROPERTY(TableLayout, "table-layout", "auto", false)
 TESSERA_STYLE_PROPERTY(TextAlign, "text-align", "start", true)
 TESSERA_STYLE_PROPERTY(TextDecorationColor, "text-decoration-color", "currentColor", true)
@@ -219,6 +233,7 @@ TESSERA_STYLE_PROPERTY(VerticalAlign, "vertical-align", "baseline", false)
 TESSERA_STYLE_PROPERTY(Visibility, "visibility", "visible", true)
 TESSERA_STYLE_PROPERTY(WhiteSpace, "white-space", "normal", true)
 TESSERA_STYLE_PROPERTY(Width, "width", "auto", false)
+TESSERA_STYLE_PROPERTY(WillChange, "will-change", "auto", false)
 // The OS backdrop of the root window (glass-v1.md section 6): an ordinary cascade property so a
 // theme can set it; only the window's root reads it, and the platform resolves `auto`.
 TESSERA_STYLE_PROPERTY(WindowBackdrop, "window-backdrop", "none", false)

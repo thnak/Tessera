@@ -212,6 +212,21 @@ constexpr StyleProperty kStyleProperties[] = {
     {"rotate", StyleKind::Keyword, "an angle; a bare number must not become `2px`"},
     {"scale", StyleKind::Number, "a unitless factor (one or two values as a string)"},
 
+    // CSS UI 4 / Images 3 / Will Change (issue #1311).
+    {"outline-width", StyleKind::Length, ""},
+    {"outline-style", StyleKind::Keyword, ""},
+    {"outline-color", StyleKind::Color, ""},
+    {"outline-offset", StyleKind::Length, ""},
+    {"caret-color", StyleKind::Color, ""},
+    {"accent-color", StyleKind::Color, ""},
+    {"scrollbar-width", StyleKind::Keyword, ""},
+    {"scrollbar-color", StyleKind::Keyword, "auto or two colours"},
+    {"will-change", StyleKind::List, "a comma-separated property name list"},
+    {"resize", StyleKind::Keyword, ""},
+    {"appearance", StyleKind::Keyword, ""},
+    {"object-fit", StyleKind::Keyword, ""},
+    {"object-position", StyleKind::Keyword, "one to four position keywords or lengths"},
+
     // Animations and transitions: eight and four longhands plus the two names whose grammar lives
     // in src/ui/animation/ (the registry only accepts them so the cascade stores them).
     {"animation-name", StyleKind::Keyword, ""},
@@ -261,7 +276,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 177, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 190, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

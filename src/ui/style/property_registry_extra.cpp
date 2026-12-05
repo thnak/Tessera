@@ -47,6 +47,9 @@ void PropertyRegistry::register_extension_properties() {
     // `container` expands to `container-name` and `container-type` (property_container.cpp).
     shorthands_["container"] =
         ShorthandInfo{{"container-name", "container-type"}, ShorthandKind::Pair};
+    // `outline` expands to width, style and colour (property_outline.cpp).
+    shorthands_["outline"] =
+        ShorthandInfo{{"outline-width", "outline-style", "outline-color"}, ShorthandKind::Pair};
     shorthands_["text-decoration"] =
         ShorthandInfo{{"text-decoration-line", "text-decoration-style", "text-decoration-color",
                        "text-decoration-thickness"},

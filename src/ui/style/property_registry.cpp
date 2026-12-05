@@ -6,6 +6,7 @@
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
+#include "property_outline.hpp"
 #include "property_text_decoration.hpp"
 #include "scroll_snap_values.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
@@ -314,6 +315,9 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     }
     if (property == "container") {
         return expand_container_shorthand(declaration);
+    }
+    if (property == "outline") {
+        return expand_outline_shorthand(declaration);
     }
     if (property == "background" || property == "text-decoration") {
         return property == "background" ? expand_background_shorthand(declaration)

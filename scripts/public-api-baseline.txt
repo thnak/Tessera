@@ -3883,6 +3883,13 @@ function include/tessera/ui/style/media_query.hpp tessera::ui::style::parse_medi
 function include/tessera/ui/style/media_query.hpp tessera::ui::style::with_appearance
 function include/tessera/ui/style/media_query.hpp tessera::ui::style::with_fold
 
+header include/tessera/ui/style/outline_values.hpp
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::is_outline_color
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::is_outline_style_keyword
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::outline_style_paints
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::parse_outline_offset
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::parse_outline_width
+
 header include/tessera/ui/style/parse_counters.hpp
 enum include/tessera/ui/style/parse_counters.hpp tessera::ui::style::ParseKind
 function include/tessera/ui/style/parse_counters.hpp tessera::ui::style::count_parse

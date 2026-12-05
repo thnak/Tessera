@@ -18,6 +18,7 @@
 #include "tessera/ui/style/supports.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
 #include "tessera/ui/style/transform.hpp"
+#include "ui_misc_values.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -74,8 +75,7 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "overflow" || property == "overflow-x" || property == "overflow-y") {
         return keyword_in(normalized, {"visible", "hidden", "scroll", "auto", "clip"});
     }
-    // Scroll runtime/style inputs (stylesheet-v1 section 11). `@supports` is exactly as strict as
-    // the declaration validator, so a stylesheet can gate its fallback on what the engine accepts.
+    // Scroll runtime/style inputs (stylesheet-v1 section 11); as strict as the validator.
     if (property == "scroll-behavior") {
         return keyword_in(normalized, {"auto", "smooth"});
     }
@@ -94,12 +94,14 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (is_scroll_snap_property(property)) {
         return scroll_snap_value_valid(property, normalized);
     }
+    if (is_ui_misc_property(property)) {
+        return ui_misc_value_valid(property, normalized);
+    }
     if (property == "box-sizing") {
         return keyword_in(normalized, {"content-box", "border-box"});
     }
     // Glass (glass-v1 section 2): `@supports (backdrop-filter: blur(1px))` is true wherever glass
-    // is implemented, and `@supports` is exactly as strict as the declaration validator, so a
-    // stylesheet can gate its fallback on the same grammar the engine accepts.
+    // is implemented, and is as strict as the declaration validator.
     if (property == "backdrop-filter" || property == "-webkit-backdrop-filter") {
         return parse_backdrop_filter(normalized).ok();
     }
@@ -175,9 +177,7 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "writing-mode") {
         return keyword_in(normalized, {"horizontal-tb", "vertical-rl", "vertical-lr"});
     }
-    // Interaction properties (issue #247, stylesheet-v1 section 11): `@supports` is exactly as
-    // strict as the declaration validator, so a stylesheet can gate its fallback on the same
-    // grammar.
+    // Interaction properties (issue #247, stylesheet-v1 section 11): as strict as the validator.
     if (is_interaction_value_property(property)) {
         return is_supported_interaction_value(property, normalized);
     }

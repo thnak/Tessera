@@ -21,9 +21,11 @@ namespace {
 // rather than a linear scan: this runs once per property of every parent style, i.e. ~120 times
 // per node per style pass (security review finding P1). The `static_assert` keeps the order honest.
 constexpr std::string_view kInherited[] = {
+    "accent-color",
     "border-collapse",
     "border-spacing",
     "caption-side",
+    "caret-color",
     "color",
     "color-scheme",
     "cursor",
@@ -40,6 +42,7 @@ constexpr std::string_view kInherited[] = {
     "list-style-position",
     "list-style-type",
     "pointer-events",
+    "scrollbar-color",
     "text-align",
     "text-decoration-color",
     "text-decoration-line",
