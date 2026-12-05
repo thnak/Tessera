@@ -4078,7 +4078,9 @@ header include/tessera/ui/style/tokenizer.hpp
 class include/tessera/ui/style/tokenizer.hpp tessera::ui::style::Tokenizer
 
 header include/tessera/ui/style/transform.hpp
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::IndividualTransforms
 function include/tessera/ui/style/transform.hpp tessera::ui::style::compute_transform
+function include/tessera/ui/style/transform.hpp tessera::ui::style::valid_individual_transform
 
 header include/tessera/ui/style/ua_stylesheet.hpp
 function include/tessera/ui/style/ua_stylesheet.hpp tessera::ui::style::ua_prepared_stylesheet
