@@ -214,19 +214,8 @@ void SceneStyleTree::append_container(std::vector<ContainerRef>& chain, const No
                      name != nullptr && *name != "none" ? std::string(*name) : std::string{}});
 }
 
-std::size_t SceneStyleTree::slot_of(const Node& node) const {
-    if (cursor_ < slot_nodes_.size() && slot_nodes_[cursor_] == &node) {
-        return cursor_;
-    }
-    // The node a walk just resolved or viewed (its view is read next to its style).
-    if (cursor_ > 0 && cursor_ <= slot_nodes_.size() && slot_nodes_[cursor_ - 1] == &node) {
-        return cursor_ - 1;
-    }
-    return find_slot(&node);
-}
-
 const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, const Node& node) {
-    const std::size_t slot = slot_of(node);
+    const std::size_t slot = slots_.of(node);
     if (slot == kNoSlot) {
         // Outside the captured tree: the registry's initial style, computed once per generation.
         if (!outside_style_.has_value()) {
@@ -239,8 +228,8 @@ const ComputedStyle& SceneStyleTree::resolve(const CompiledStyleSheet& sheet, co
 
 const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& sheet,
                                                   std::size_t slot) {
-    const Node& node = *slot_nodes_[slot];
-    cursor_ = slot + 1; // the next node of a pre-order walk
+    const Node& node = *slots_.node(slot);
+    slots_.set_cursor(slot + 1); // the next node of a pre-order walk
     if (memoised_[slot] != 0) {
         return memo_[slot];
     }
@@ -249,7 +238,7 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     entries_[slot].view.state = node.pseudo_state();
     // The chain stops at the first ancestor outside the captured tree, as the un-memoised walk
     // does.
-    const std::size_t parent_slot = parent_slot_[slot];
+    const std::size_t parent_slot = slots_.parent(slot);
     const bool has_parent = parent_slot != kNoSlot;
     const ComputedStyle* parent = has_parent ? &resolve_slot(sheet, parent_slot) : nullptr;
     // A `@container` rule resolves against the nearest ancestor container, never the node itself,
@@ -276,7 +265,7 @@ const ComputedStyle& SceneStyleTree::resolve_slot(const CompiledStyleSheet& shee
     // reallocates and the reference below stays valid for the generation.
     memo_[slot] = std::move(computed);
     memoised_[slot] = 1;
-    cursor_ = slot + 1; // resolving the parent above moved it
+    slots_.set_cursor(slot + 1); // resolving the parent above moved it
     if (use_containers) {
         // This node's chain is its parent's plus this node when this node is a query container, so
         // a child's `@container` lookup is a scan of a short vector instead of an ancestor walk.
