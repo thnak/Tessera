@@ -73,6 +73,7 @@ field	ir	ir-v1::3. Node::props	object	no	-
 field	ir	ir-v1::3. Node::provider	string	no	-
 field	ir	ir-v1::3. Node::providerValue	Expr/null	no	-
 field	ir	ir-v1::3. Node::source	SourceSpan	yes	-
+field	ir	ir-v1::3. Node::sources	Group[]	no	-
 field	ir	ir-v1::3. Node::style	object	no	-
 field	ir	ir-v1::3. Node::text	Expr/null	no	-
 field	ir	ir-v1::3. Node::uiId	string	yes	-
