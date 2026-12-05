@@ -1,6 +1,7 @@
 # View transitions v1 (window-wide UI transitions)
 
-Status: specified, not implemented ([ADR-035](../../decisions/ADR-035-view-transitions.md) is Accepted; implementation is tracked by #1314: no capture, compositor or DSL lowering exists yet). Scope: built-in effects and CSS keyframe effects are in "V1" (the first
+Status: specified; the state machine and pseudo-tree model are implemented, the compositor is not
+([ADR-035](../../decisions/ADR-035-view-transitions.md) is Accepted; tracked by #1314; see section 14). Scope: built-in effects and CSS keyframe effects are in "V1" (the first
 release scope, see the [glossary](../reference/glossary.md); its Big Step range is an open
 decision); shader effects are "V1.1" (the first release after V1; no date is set).
 Decision record: [ADR-035](../../decisions/ADR-035-view-transitions.md).
@@ -383,3 +384,23 @@ no system animation settings are used in golden tests.
 - Rendering `A` at reduced resolution for shader effects to save memory.
 - Drawing the new UI directly to the frame (without texture `B`) for clip-only effects.
 - Wide-gamut color compositing.
+
+## 14. Implementation status (#1314)
+
+Implemented in `tessera_animation` (`include/tessera/ui/animation/view_transition*.hpp`,
+`src/ui/animation/view_transition*.cpp`), tested with `tests/unit/view_transition_tests.cpp` on
+caller-supplied simulation time (a `ManualClock` in the tests):
+
+| Area | Status |
+|---|---|
+| `ViewTransitionController::start(update, spec)`, `tick`, `skip`, `shutdown` (section 3.2) | done; the update runs at the next tick boundary |
+| `ready` / `finished` | done as `ViewTransitionCompletion` (poll `resolved()`, `then(cb)`); resolved at tick boundaries, not through the ADR-021 completion queue yet |
+| Lifecycle, same-tick coalescing, interruption, update errors (sections 4, 8) | done; the first update exception is rethrown after the transition is skipped |
+| Skip reasons `reducedMotion`, `lowPower` (battery saver), `resize`, `budget`, `hidden`, `error`, `interrupted`, `userSkip` (section 11) | done; `viewTransitionMaxMb` is passed in `ViewTransitionEnvironment` |
+| Progress on the simulation clock, easing, `seed` | done |
+| Pseudo-element tree and `--vt-*` values, built-in `crossfade`, `circle-reveal`, `wipe`, `slide` (sections 5, 6) | done as data (`ViewTransitionPseudoTree`); `wipe` direction is where the edge travels (`left` reveals from the right edge) |
+| Reduced-motion `crossfade` (at most 120 ms) | done |
+| `suppress_style_transitions()` flag during Updating | exposed; the style pipeline does not read it yet |
+| Texture capture of A and B, compose pass, SDF clip masks | not implemented: only the `ViewTransitionTextures` seam (acquire/release) exists |
+| Parsing developer `::view-transition-*` rules and `@keyframes` overrides, CSS `clip-path` subset | not implemented; only the built-in effects exist |
+| Shader effects, `ui/effects.json`, DSL lowering and Tier-1 rule, goldens, headless tests, diagnostics records | not implemented |

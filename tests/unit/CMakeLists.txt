@@ -1751,6 +1751,11 @@ target_include_directories(scene_style_reconcile_tests PRIVATE ${PROJECT_SOURCE_
 target_link_libraries(scene_style_reconcile_tests PRIVATE tessera_style tessera_scene)
 add_test(NAME scene_style_reconcile COMMAND scene_style_reconcile_tests)
 
+add_executable(selection_style_tests
+    selection_style_tests.cpp)
+target_link_libraries(selection_style_tests PRIVATE tessera_paint tessera_style tessera_scene)
+add_test(NAME selection_style COMMAND selection_style_tests)
+
 add_executable(stylesheet_blob_tests
     stylesheet_blob_tests.cpp)
 
@@ -2225,6 +2230,20 @@ target_link_libraries(transition_longhand_tests PRIVATE tessera_animation)
 
 add_test(NAME transition_longhand COMMAND transition_longhand_tests)
 
+add_executable(transition_behavior_tests
+    transition_behavior_tests.cpp)
+
+target_link_libraries(transition_behavior_tests PRIVATE tessera_animation tessera_style)
+
+add_test(NAME transition_behavior COMMAND transition_behavior_tests)
+
+add_executable(animation_composition_tests
+    animation_composition_tests.cpp)
+
+target_link_libraries(animation_composition_tests PRIVATE tessera_animation)
+
+add_test(NAME animation_composition COMMAND animation_composition_tests)
+
 add_executable(transition_pipeline_tests
     transition_pipeline_tests.cpp)
 
@@ -2490,6 +2509,14 @@ add_executable(text_overflow_tests
 target_link_libraries(text_overflow_tests PRIVATE tessera_paint tessera_text)
 
 add_test(NAME text_overflow COMMAND text_overflow_tests)
+
+# The line-breaking properties (docs/design/text-line-flow.md).
+add_executable(text_flow_tests
+    text_flow_tests.cpp)
+
+target_link_libraries(text_flow_tests PRIVATE tessera_paint tessera_text)
+
+add_test(NAME text_flow COMMAND text_flow_tests)
 
 # CSS `text-transform` (docs/design/text.md section 6.5): the computed-value mapping, the shared
 # ASCII 1:1 transform, the layout/measure seam, hit testing, both cache keys, and the end-to-end
@@ -3239,6 +3266,13 @@ target_link_libraries(transform_tests PRIVATE tessera_style)
 
 add_test(NAME transform COMMAND transform_tests)
 
+add_executable(individual_transform_scroll_snap_tests
+    individual_transform_scroll_snap_tests.cpp)
+
+target_link_libraries(individual_transform_scroll_snap_tests PRIVATE tessera_style)
+
+add_test(NAME individual_transform_scroll_snap COMMAND individual_transform_scroll_snap_tests)
+
 add_executable(paint_shadow_tests
     paint_shadow_tests.cpp)
 
@@ -3331,6 +3365,16 @@ add_executable(filter_value_tests
     filter_value_tests.cpp)
 target_link_libraries(filter_value_tests PRIVATE tessera_style)
 add_test(NAME filter_value COMMAND filter_value_tests)
+
+# `calc()`/`min()`/`max()`/`clamp()` as a filter argument (issue #1309).
+add_executable(filter_calc_tests filter_calc_tests.cpp)
+target_link_libraries(filter_calc_tests PRIVATE tessera_style)
+add_test(NAME filter_calc COMMAND filter_calc_tests)
+
+# hwb()/lab()/lch()/oklab()/oklch()/color() (issue #1309).
+add_executable(color_spaces_tests color_spaces_tests.cpp)
+target_link_libraries(color_spaces_tests PRIVATE tessera_style)
+add_test(NAME color_spaces COMMAND color_spaces_tests)
 
 # `filter` in the paint pass: the layer chain, the cache and replay, the sync's reach.
 add_executable(paint_filter_tests
@@ -4167,6 +4211,11 @@ add_test(NAME paint_border_snap COMMAND paint_border_snap_tests)
 
 # CSS `text-decoration` and `vertical-align` (docs/design/text-decoration.md): value grammar,
 # registry/shorthand/@supports, the computed-value mapping, and the painted rules and baseline shift.
+add_executable(container_shorthand_tests
+    container_shorthand_tests.cpp)
+target_link_libraries(container_shorthand_tests PRIVATE tessera_style)
+add_test(NAME container_shorthand COMMAND container_shorthand_tests)
+
 add_executable(text_decoration_tests
     text_decoration_tests.cpp)
 target_link_libraries(text_decoration_tests PRIVATE tessera_paint tessera_text tessera_style)
@@ -4319,3 +4368,20 @@ add_executable(lowering_windowing_tests
 target_link_libraries(lowering_windowing_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_windowing COMMAND lowering_windowing_tests)
+
+add_executable(view_transition_tests
+    view_transition_tests.cpp)
+
+target_link_libraries(view_transition_tests PRIVATE tessera_animation tessera_runtime)
+
+add_test(NAME view_transition COMMAND view_transition_tests)
+
+add_executable(outline_paint_tests
+    outline_paint_tests.cpp)
+target_link_libraries(outline_paint_tests PRIVATE tessera_paint tessera_style tessera_scene)
+add_test(NAME outline_paint COMMAND outline_paint_tests)
+
+add_executable(ui_misc_style_tests
+    ui_misc_style_tests.cpp)
+target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
+add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)

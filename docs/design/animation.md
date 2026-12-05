@@ -181,7 +181,9 @@ Record:
 
 ## 11. Deferred/open questions
 
-- CSS `animation-composition` and additive animations.
+- `@starting-style`, discrete `display`/`visibility` transitions, `interpolate-size`, `offset-path`
+  (`animation-composition` and `transition-behavior` ship; see
+  [animation-runtime.md section 17](animation-runtime.md#17-composition-and-transition-behavior-issue-1313)).
 - Scroll-driven animations.
 - Shared-element transitions (window-root view transitions: see [`view-transitions-v1.md`](../specs/view-transitions-v1.md)).
 - Whether springs are a CSS extension or a component-only API.

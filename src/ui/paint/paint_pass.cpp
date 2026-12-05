@@ -11,6 +11,7 @@
 #include "paint_layer_retention.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_node_parts.hpp"
+#include "paint_outline.hpp"
 #include "paint_payloads.hpp"
 #include "paint_properties.hpp"
 #include "paint_shadow.hpp"
@@ -252,10 +253,11 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
     ++stats.nodes;
 
-    // A node with `mask-image` or collapsed borders paints after its children, which a per-node
-    // record cannot hold, so it is never per-node recorded and a stale entry is dropped. Its mask
-    // rides in the subtree draw list as ops instead (issue #617).
+    // A node with `mask-image`, collapsed borders or an `outline` paints after its children, which
+    // a per-node record cannot hold, so it is never per-node recorded and a stale entry is dropped.
+    // Its mask rides in the subtree draw list as ops instead (issue #617).
     const bool collapsed_table = detail::is_collapsed_table(style);
+    const bool outlined = detail::has_outline(style);
     const float own_opacity = detail::opacity_value(style);
     const bool masked = own_opacity > 0.0f && rect.width > 0.0f && rect.height > 0.0f &&
                         sink.supports_layers() && detail::has_mask_image(style);
@@ -276,14 +278,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     stats.promoted_layers += promoted ? 1u : 0u;
     stats.layers += natural_layer ? 1u : 0u;
     const bool layered = masked || !filter.empty() || retaining;
-    if ((layered || collapsed_table) && pass.cache != nullptr) {
+    if ((layered || collapsed_table || outlined) && pass.cache != nullptr) {
         pass.cache->erase(node.id());
     }
 
     // On a miss the node's own emission is captured while it is forwarded to the real sink.
     std::optional<PaintCache::Recorder> recording;
     PaintSink* own = &sink;
-    if (signature.has_value() && !layered && !collapsed_table) {
+    if (signature.has_value() && !layered && !collapsed_table && !outlined) {
         recording.emplace(sink);
         own = &*recording;
     }
@@ -429,6 +431,9 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     if (collapsed_table && rect.width > 0.0f && rect.height > 0.0f) {
         detail::paint_collapsed_table_borders(node, style, styles, rect, effective_opacity,
                                               context.device_scale, sink, stats);
+    }
+    if (outlined && rect.width > 0.0f && rect.height > 0.0f) {
+        detail::paint_outline(style, rect, effective_opacity, context.device_scale, sink, stats);
     }
     // The mask goes in after the children and the clip pop, still inside the layer and the node's
     // transform, so it covers the node's border box in its own frame. A sink that cannot mask this

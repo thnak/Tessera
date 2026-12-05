@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "math_function.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/parse_counters.hpp"
@@ -42,6 +43,17 @@ constexpr std::string_view kTooMany =
 bool parse_length(std::string_view text, float& value) {
     tessera::ui::style::count_parse(tessera::ui::style::ParseKind::Length);
     text = trim(text);
+    if (detail::is_math_function(text)) {
+        // A px length, or a number (a bare number is a px length in V1); a percentage has no box
+        // to resolve against here.
+        const auto math = detail::evaluate_math_function(text);
+        if (!math ||
+            (math->type != detail::MathType::Length && math->type != detail::MathType::Number)) {
+            return false;
+        }
+        value = static_cast<float>(math->value);
+        return std::isfinite(value);
+    }
     if (!text.empty() && text.front() == '+') {
         text.remove_prefix(1);
     }
@@ -87,6 +99,16 @@ bool parse_amount(std::string_view text, float& amount) {
         amount = kDefaultAmount;
         return true;
     }
+    if (detail::is_math_function(text)) {
+        const auto math = detail::evaluate_math_function(text);
+        if (!math || math->value < 0.0 ||
+            (math->type != detail::MathType::Number && math->type != detail::MathType::Percent)) {
+            return false;
+        }
+        amount = static_cast<float>(math->type == detail::MathType::Percent ? math->value / 100.0
+                                                                            : math->value);
+        return true;
+    }
     double value = 0.0;
     std::string_view suffix;
     if (!read_number(text, value, suffix) || value < 0.0 || (!suffix.empty() && suffix != "%")) {
@@ -102,6 +124,16 @@ bool parse_angle_degrees(std::string_view text, float& degrees) {
     if (text.empty()) {
         degrees = 0.0f;
         return true;
+    }
+    if (detail::is_math_function(text)) {
+        const auto math = detail::evaluate_math_function(text);
+        // An angle, or a number that is exactly zero (the unitless-zero rule).
+        if (!math || (math->type != detail::MathType::Angle &&
+                      !(math->type == detail::MathType::Number && math->value == 0.0))) {
+            return false;
+        }
+        degrees = static_cast<float>(math->value);
+        return std::isfinite(degrees);
     }
     double value = 0.0;
     std::string_view suffix;
@@ -166,7 +198,8 @@ bool is_length_token(std::string_view token) {
         return false;
     }
     const char c = token.front();
-    return (c >= '0' && c <= '9') || c == '-' || c == '+' || c == '.';
+    return detail::is_math_function(token) || (c >= '0' && c <= '9') || c == '-' || c == '+' ||
+           c == '.';
 }
 
 struct Call {

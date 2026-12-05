@@ -3,6 +3,7 @@
 #include "tessera/ui/text/bidi.hpp"
 #include "tessera/ui/text/text_paint.hpp"
 #include "text_wrap.hpp"
+#include "text_wrap_segments.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -15,124 +16,6 @@
 
 namespace tessera::ui::text {
 namespace {
-
-// One UAX #14 segment between two legal break opportunities: the unit the greedy wrap places as a
-// whole. LB18 attaches a whitespace run to the segment before it, so the raw range ends in the
-// trailing spaces; `core_begin`/`core_end` exclude them at both edges because a trailing space
-// never advances a line and a leading one is trimmed at a line start. A whitespace-only segment has
-// core_begin == core_end and is skipped by the wrap unless it sits between two segments. The
-// break-spaces mode builds its units differently (see break_space_units): nothing is trimmed there.
-struct Segment {
-    std::size_t core_begin = 0;
-    std::size_t core_end = 0;
-};
-
-std::size_t codepoint_count(std::string_view text) {
-    std::size_t count = 0;
-    for (const char c : text) {
-        if ((static_cast<unsigned char>(c) & 0xC0u) != 0x80u) {
-            ++count;
-        }
-    }
-    return count;
-}
-
-std::size_t byte_offset(std::string_view text, std::size_t codepoints) {
-    std::size_t count = 0;
-    std::size_t offset = 0;
-    while (offset < text.size() && count < codepoints) {
-        ++offset;
-        while (offset < text.size() &&
-               (static_cast<unsigned char>(text[offset]) & 0xC0u) == 0x80u) {
-            ++offset;
-        }
-        ++count;
-    }
-    return offset;
-}
-
-// break-spaces units: the paragraph is preserved verbatim, and every preserved ASCII whitespace
-// character becomes its own line unit. CSS puts a break opportunity after every preserved space,
-// so a line may start with spaces, end with them, or consist only of them; the greedy fill keeps
-// as many spaces as fit and moves the rest to the next line. The CR of a CRLF pair is dropped
-// because CSS preprocessing folds it into the segment break and it never advances a line.
-std::vector<Segment> break_space_units(std::string_view text, std::size_t begin, std::size_t end) {
-    std::vector<Segment> units;
-    std::size_t cursor = begin;
-    while (cursor < end) {
-        if (text[cursor] == '\r') {
-            ++cursor;
-            continue;
-        }
-        // ASCII whitespace is one byte and UTF-8 continuation bytes are never ASCII, so a byte
-        // walk keeps multi-byte runs intact.
-        if (is_collapsible_space(text[cursor])) {
-            units.push_back(Segment{cursor, cursor + 1});
-            ++cursor;
-            continue;
-        }
-        std::size_t stop = cursor + 1;
-        while (stop < end && !is_collapsible_space(text[stop])) {
-            ++stop;
-        }
-        units.push_back(Segment{cursor, stop});
-        cursor = stop;
-    }
-    return units;
-}
-
-std::vector<Segment> paragraph_segments(std::string_view text, std::size_t begin, std::size_t end,
-                                        BreakBackend backend, WhiteSpace mode) {
-    if (white_space_breaks_after_spaces(mode)) {
-        return break_space_units(text, begin, end);
-    }
-    std::vector<Segment> segments;
-    const std::size_t size = end - begin;
-    const BreakBoundaries boundaries = line_boundaries(text.substr(begin, size), backend);
-    std::size_t previous = begin;
-    for (std::size_t index = 1; index < boundaries.offsets.size(); ++index) {
-        const std::size_t offset = boundaries.offsets[index];
-        const std::size_t at = begin + std::min(offset, size);
-        if (at <= previous) {
-            continue;
-        }
-        Segment segment{previous, at};
-        // Normal and pre-wrap trim both edges. NoWrap never reaches this loop (the caller takes the
-        // single-line path) and break-spaces returned above, so the guard documents the contract.
-        if (white_space_trims_edges(mode)) {
-            while (segment.core_begin < segment.core_end &&
-                   is_collapsible_space(text[segment.core_begin])) {
-                ++segment.core_begin;
-            }
-            while (segment.core_end > segment.core_begin &&
-                   is_collapsible_space(text[segment.core_end - 1])) {
-                --segment.core_end;
-            }
-        }
-        segments.push_back(segment);
-        previous = at;
-    }
-    return segments;
-}
-
-// Largest legal line-break opportunity at or before `fitting_bytes` inside `run` (0 when the run
-// has none). Only segments wider than the constraint need this: a normal segment is already a
-// legal line, so this is where a hyphen, CJK ideograph, or ZWSP turns a mid-run hard split into a
-// linguistically valid break.
-std::size_t legal_chunk_end(std::string_view run, std::size_t fitting_bytes, BreakBackend backend) {
-    const BreakBoundaries boundaries = line_boundaries(run, backend);
-    std::size_t best = 0;
-    for (const EditOffset at : boundaries.offsets) {
-        if (at == 0) {
-            continue;
-        }
-        if (at > fitting_bytes) {
-            break;
-        }
-        best = at;
-    }
-    return best;
-}
 
 TextLayout finalize_bidi(TextLayout layout, std::string_view text) {
     layout.direction = bidi_paragraph_direction(text);
@@ -256,13 +139,14 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
     // The first-line box belongs to the first line of the text only: a hard newline starts a
     // paragraph without one. `lead()` is read while the line is still open, so an empty result
     // means "this is the first line".
-    const float first_indent = style.first_line_indent > 0.0f ? style.first_line_indent : 0.0f;
+    const float first_indent =
+        (style.first_line_indent > 0.0f ? style.first_line_indent : 0.0f) + style.text_indent;
     const auto lead = [&]() { return result.lines.empty() ? first_indent : 0.0f; };
     auto add_line = [&](float width, std::size_t begin, std::size_t end) {
         const float indent = lead();
-        result.lines.push_back(
-            TextLine{width + indent, line_height, baseline, begin, end, indent, {}});
-        result.width = std::max(result.width, width + indent);
+        result.lines.push_back(TextLine{
+            std::max(0.0f, width + indent), line_height, baseline, begin, end, indent, false, {}});
+        result.width = std::max(result.width, std::max(0.0f, width + indent));
     };
 
     if (!constraints.wrap || !white_space_wraps(style.white_space) ||
@@ -293,8 +177,7 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
         bool has_line = false;
         std::size_t line_begin = begin;
         std::size_t line_end = begin;
-        for (const Segment& segment :
-             paragraph_segments(text, begin, end, backend, style.white_space)) {
+        for (const Segment& segment : paragraph_segments(text, begin, end, backend, style)) {
             if (segment.core_begin == segment.core_end) {
                 // Whitespace only: trimmed at a line start, and never the content that starts a
                 // line. Between two segments its bytes are measured as the gap below.
@@ -320,6 +203,12 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
             if (has_line) {
                 add_line(current, line_begin, line_end);
                 has_line = false;
+            }
+            if (width > max_width && style.overflow_wrap == OverflowWrap::Normal) {
+                // `overflow-wrap: normal`: the unit cannot break, so it overflows on a line of its
+                // own (a break-all unit is one code point and never gets here).
+                add_line(width, segment.core_begin, segment.core_end);
+                continue;
             }
             if (width > max_width) {
                 std::size_t chunk_begin = segment.core_begin;
@@ -377,6 +266,67 @@ TextLayout wrap_with(std::string_view text, const TextStyle& style, const FontMe
     return finalize_bidi(std::move(result), text);
 }
 
+// `text-wrap: balance` (CSS Text 4): Blink balances up to six lines, and so does this. The search
+// keeps the greedy line count and finds the narrowest width that still produces it, so the lines
+// even out without a new line appearing. It is per text, not per paragraph: a hard newline skips
+// it.
+constexpr std::size_t kBalanceMaxLines = 6;
+constexpr int kBalanceSteps = 10;
+
+template<typename Measure>
+TextLayout wrap_balanced(std::string_view text, const TextStyle& style, const FontMetrics& metrics,
+                         const TextConstraints& constraints, BreakBackend backend,
+                         Measure&& measure) {
+    TextLayout layout = wrap_with(text, style, metrics, constraints, backend, measure);
+    const bool wraps = constraints.wrap && white_space_wraps(style.white_space) &&
+                       std::isfinite(constraints.max_width);
+    const std::size_t lines = layout.lines.size();
+    if (!style.text_wrap_balance || !wraps || lines < 2 || lines > kBalanceMaxLines ||
+        text.find('\n') != std::string_view::npos) {
+        return layout;
+    }
+    float low = 0.0f;
+    float high = layout.width;
+    TextLayout best;
+    bool found = false;
+    for (int step = 0; step < kBalanceSteps && high - low > 0.5f; ++step) {
+        const float middle = low + (high - low) * 0.5f;
+        TextConstraints narrowed = constraints;
+        narrowed.max_width = middle;
+        TextLayout attempt = wrap_with(text, style, metrics, narrowed, backend, measure);
+        if (attempt.lines.size() == lines) {
+            high = middle;
+            best = std::move(attempt);
+            found = true;
+        } else {
+            low = middle;
+        }
+    }
+    if (!found) {
+        return layout;
+    }
+    // The box keeps the width the greedy wrap gave it; only the lines inside it even out.
+    best.width = layout.width;
+    return best;
+}
+
+// `line-clamp`: keep the first N lines and mark the last one so paint ends it with an ellipsis. The
+// height follows the kept lines, which is what makes the clamp a layout fact (a clamped text takes
+// N line boxes of room, not all of them).
+TextLayout apply_line_clamp(TextLayout layout, const TextStyle& style, float line_height) {
+    if (style.max_lines == 0 || layout.lines.size() <= style.max_lines) {
+        return layout;
+    }
+    layout.lines.resize(style.max_lines);
+    layout.lines.back().clamped = true;
+    layout.width = 0.0f;
+    for (const TextLine& line : layout.lines) {
+        layout.width = std::max(layout.width, line.width);
+    }
+    layout.height = static_cast<float>(layout.lines.size()) * line_height;
+    return layout;
+}
+
 } // namespace
 
 TextLayout layout_text_with_breaks(std::string_view text, const TextStyle& style,
@@ -386,26 +336,33 @@ TextLayout layout_text_with_breaks(std::string_view text, const TextStyle& style
     if (text.empty()) {
         return {};
     }
+    const float line_height = style.line_height > 0.0f
+                                  ? style.line_height
+                                  : metrics.ascent + metrics.descent + metrics.line_gap;
     if (measure != nullptr) {
-        return wrap_with(text, style, metrics, constraints, backend,
-                         [&](std::string_view run, float scale) {
-                             if (scale == 1.0f) {
-                                 return std::max(0.0f, measure(run, style, user));
-                             }
-                             TextStyle scaled = style;
-                             scaled.font_size *= scale;
-                             scaled.size_runs = {};
-                             return std::max(0.0f, measure(run, scaled, user));
-                         });
+        return apply_line_clamp(wrap_balanced(text, style, metrics, constraints, backend,
+                                              [&](std::string_view run, float scale) {
+                                                  if (scale == 1.0f) {
+                                                      return std::max(0.0f,
+                                                                      measure(run, style, user));
+                                                  }
+                                                  TextStyle scaled = style;
+                                                  scaled.font_size *= scale;
+                                                  scaled.size_runs = {};
+                                                  return std::max(0.0f, measure(run, scaled, user));
+                                              }),
+                                style, line_height);
     }
     const float letter_spacing = style.letter_spacing;
     const float font_size = style.font_size;
-    return wrap_with(text, style, metrics, constraints, backend,
-                     [font_size, letter_spacing](std::string_view run, float scale) {
-                         const float advance =
-                             std::max(0.1f, font_size * scale * 0.5f + letter_spacing);
-                         return static_cast<float>(codepoint_count(run)) * advance;
-                     });
+    return apply_line_clamp(
+        wrap_balanced(text, style, metrics, constraints, backend,
+                      [font_size, letter_spacing](std::string_view run, float scale) {
+                          const float advance =
+                              std::max(0.1f, font_size * scale * 0.5f + letter_spacing);
+                          return static_cast<float>(codepoint_count(run)) * advance;
+                      }),
+        style, line_height);
 }
 
 } // namespace tessera::ui::text

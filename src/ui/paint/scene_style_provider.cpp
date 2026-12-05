@@ -17,6 +17,14 @@ const style::ComputedStyle& SceneStyleProvider::resolve(const Node& node) {
     return tree_->memo_active() ? tree_->resolve(*sheet_, node) : StyleProvider::resolve(node);
 }
 
+std::optional<style::ComputedStyle>
+SceneStyleProvider::compute_pseudo_element(const Node& node, std::string_view element,
+                                           const style::ComputedStyle& element_style) {
+    const style::StyleNode* view = tree_->view(node);
+    return view == nullptr ? std::nullopt
+                           : sheet_->compute_pseudo_element(*view, element, element_style);
+}
+
 void SceneStyleProvider::begin_restyle(bool keep_entries) {
     tree_->begin_memo(keep_entries);
 }

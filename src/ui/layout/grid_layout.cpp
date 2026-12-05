@@ -95,7 +95,7 @@ float align_offset(GridAlign align, float space, float item_size, bool rtl) {
 
 bool is_content_kind(style::GridTrackKind kind) {
     return kind == style::GridTrackKind::Auto || kind == style::GridTrackKind::MinContent ||
-           kind == style::GridTrackKind::MaxContent;
+           kind == style::GridTrackKind::MaxContent || kind == style::GridTrackKind::FitContent;
 }
 
 bool tracks_need_content(const std::vector<style::GridTrack>& tracks) {
@@ -157,14 +157,26 @@ GridEngine::GridEngine(const LayoutInput& container, const LayoutViewport& viewp
 
 void GridEngine::parse_tracks() {
     const style::ComputedStyle& style = container_.style;
-    if (const auto value = style.find(style::PropertyId::GridTemplateColumns); value != nullptr) {
-        columns_.explicit_tracks = style::parse_grid_template(*value).tracks;
-    }
-    if (const auto value = style.find(style::PropertyId::GridTemplateRows); value != nullptr) {
-        rows_.explicit_tracks = style::parse_grid_template(*value).tracks;
-    }
+    const auto read_axis = [&style](Axis& axis, style::PropertyId templates,
+                                    style::PropertyId implicit) {
+        if (const auto value = style.find(templates); value != nullptr) {
+            style::GridTemplate parsed = style::parse_grid_template(*value);
+            axis.explicit_tracks = std::move(parsed.tracks);
+            axis.line_names = std::move(parsed.line_names);
+        }
+        if (const auto value = style.find(implicit); value != nullptr) {
+            axis.auto_tracks = style::parse_grid_auto_tracks(*value).tracks;
+        }
+    };
+    read_axis(columns_, style::PropertyId::GridTemplateColumns, style::PropertyId::GridAutoColumns);
+    read_axis(rows_, style::PropertyId::GridTemplateRows, style::PropertyId::GridAutoRows);
+    parse_areas();
     rtl_ = is_keyword(style.find(style::PropertyId::Direction), "rtl");
-    column_flow_ = is_keyword(style.find(style::PropertyId::GridAutoFlow), "column");
+    if (const auto value = style.find(style::PropertyId::GridAutoFlow); value != nullptr) {
+        const style::GridAutoFlow flow = style::parse_grid_auto_flow(*value);
+        column_flow_ = flow.valid && flow.column;
+        dense_ = flow.valid && flow.dense;
+    }
     justify_items_ =
         parse_align_value(style.find(style::PropertyId::JustifyItems), GridAlign::Stretch);
     align_items_ = parse_align_value(style.find(style::PropertyId::AlignItems), GridAlign::Stretch);

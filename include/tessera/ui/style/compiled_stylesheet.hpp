@@ -18,6 +18,7 @@
 #include <cstdint>
 #include <map>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
@@ -113,7 +114,16 @@ public:
         Specificity specificity;
     };
     [[nodiscard]] std::vector<MatchedRule>
-    matched_rules(const StyleNode& node, const ContainerSizeSource* containers = nullptr) const;
+    matched_rules(const StyleNode& node, const ContainerSizeSource* containers = nullptr,
+                  std::string_view pseudo_element = {}) const;
+    // The style of `node`'s `::<element>` pseudo-element (stylesheet-v1 section 6.2; today only
+    // `selection`): the rules whose subject is that pseudo-element, cascaded over `element_style`
+    // (the node's own computed style, which the pseudo-element inherits from). Null when no rule
+    // matches. `contains` tells which properties a rule declared, as opposed to inherited.
+    [[nodiscard]] std::optional<ComputedStyle>
+    compute_pseudo_element(const StyleNode& node, std::string_view element,
+                           const ComputedStyle& element_style,
+                           const ContainerSizeSource* containers = nullptr) const;
     [[nodiscard]] CascadeTable cascade(const StyleNode& node,
                                        const ContainerSizeSource* containers = nullptr) const;
     [[nodiscard]] ComputedStyle compute(const StyleNode& node, const ComputedStyle* parent,

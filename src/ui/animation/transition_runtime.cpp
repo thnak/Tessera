@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/detail/text_util.hpp"
 #include "tessera/ui/animation/transition_runtime.hpp"
 #include "tessera/ui/style/cascade.hpp"
+#include "tessera/ui/style/color.hpp"
 
+#include <algorithm>
+#include <cctype>
 #include <cmath>
 #include <cstdio>
 #include <utility>
@@ -14,6 +18,37 @@ std::string format_value(double value) {
     char buffer[64] = {};
     std::snprintf(buffer, sizeof(buffer), "%.6g", value);
     return buffer;
+}
+
+bool is_keyword(std::string_view value) {
+    value = tessera::detail::trim(value);
+    return !value.empty() && std::all_of(value.begin(), value.end(), [](char c) {
+        return std::isalpha(static_cast<unsigned char>(c)) != 0 || c == '-';
+    });
+}
+
+bool is_intrinsic_keyword(std::string_view value) {
+    value = tessera::detail::trim(value);
+    return value == "auto" || value == "content" || value == "min-content" ||
+           value == "max-content" || value == "fit-content";
+}
+
+// A change CSS calls discrete: the two values cannot be interpolated, so `transition-behavior:
+// normal` gives it no transition. Only the unambiguous shapes count, a keyword to another keyword
+// that is not a colour pair (`display`, `pointer-events`, `cursor`) and an intrinsic sizing keyword
+// to a length (`height: auto` to `100px`, which needs `interpolate-size`, not implemented). A
+// value the interpolator merely does not handle yet (a filter list, a multi-value shorthand) is not
+// listed here and keeps its old 50 percent flip.
+bool is_discrete_change(std::string_view from, std::string_view to) {
+    if (tessera::detail::lower(from) == "currentcolor" ||
+        tessera::detail::lower(to) == "currentcolor") {
+        return false;
+    }
+    if (is_keyword(from) && is_keyword(to)) {
+        return !(style::parse_color(from).ok && style::parse_color(to).ok);
+    }
+    return (is_intrinsic_keyword(from) && !is_keyword(to)) ||
+           (is_intrinsic_keyword(to) && !is_keyword(from));
 }
 
 } // namespace
@@ -94,7 +129,8 @@ std::vector<AnimationId> start_style_transitions(AnimationRuntime& runtime, std:
             continue;
         }
         const TransitionSpec* transition = find_transition(transitions, property);
-        if (transition == nullptr) {
+        if (transition == nullptr ||
+            (!transition->allow_discrete && is_discrete_change(*from, to))) {
             continue;
         }
         const AnimationId id =

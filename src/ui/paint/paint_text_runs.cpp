@@ -156,7 +156,9 @@ void emit_line_runs(const text::TextLine& line, std::string_view text,
     // The first-line box (a list marker, TextStyle::first_line_indent) is part of `line.width` but
     // holds no glyphs: they start after it and have the rest of the room.
     const float glyph_x = line_x + line.indent;
-    if (text_style.text_overflow == text::TextOverflow::Ellipsis && line.width > available_width) {
+    // A `line-clamp`ed last line ends in an ellipsis whether or not it overflows its box.
+    if (line.clamped || (text_style.text_overflow == text::TextOverflow::Ellipsis &&
+                         line.width > available_width)) {
         // Paint-side only: the fit reuses the metrics seam and the section 6.2 views, so layout,
         // line boxes, baselines and the measure cache stay exactly what `clip` produces.
         const text::PaintedEllipsis fit = text::fit_ellipsis_prefix(

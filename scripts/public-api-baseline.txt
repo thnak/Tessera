@@ -2416,6 +2416,7 @@ function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::anima
 function include/tessera/ui/animation/animation_shorthand.hpp tessera::ui::animation::parse_animation_longhands
 
 header include/tessera/ui/animation/animation_start.hpp
+class include/tessera/ui/animation/animation_start.hpp tessera::ui::style::ComputedStyle
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::find_keyframes
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::start_animation
 function include/tessera/ui/animation/animation_start.hpp tessera::ui::animation::start_animations
@@ -2428,6 +2429,10 @@ function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation
 function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation::parse_style_transitions
 function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation::start_style_animations
 function include/tessera/ui/animation/animation_style.hpp tessera::ui::animation::sync_style_animations
+
+header include/tessera/ui/animation/composition.hpp
+function include/tessera/ui/animation/composition.hpp tessera::ui::animation::apply_animation_compositions
+function include/tessera/ui/animation/composition.hpp tessera::ui::animation::compose_values
 
 header include/tessera/ui/animation/easing.hpp
 struct include/tessera/ui/animation/easing.hpp tessera::ui::animation::Easing
@@ -2442,6 +2447,7 @@ function include/tessera/ui/animation/easing.hpp tessera::ui::animation::parse_l
 
 header include/tessera/ui/animation/keyframes.hpp
 struct include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::KeyframeTiming
+enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::Composition
 enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::Direction
 enum include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::FillMode
 function include/tessera/ui/animation/keyframes.hpp tessera::ui::animation::sample_keyframes
@@ -2499,6 +2505,7 @@ function include/tessera/ui/animation/style_overlay.hpp tessera::ui::animation::
 header include/tessera/ui/animation/transition.hpp
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionParseResult
 struct include/tessera/ui/animation/transition.hpp tessera::ui::animation::TransitionSpec
+function include/tessera/ui/animation/transition.hpp tessera::ui::animation::apply_transition_behaviors
 function include/tessera/ui/animation/transition.hpp tessera::ui::animation::parse_transition_list
 function include/tessera/ui/animation/transition.hpp tessera::ui::animation::parse_transition_longhands
 
@@ -2508,6 +2515,39 @@ function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animat
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_style_transitions
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition
 function include/tessera/ui/animation/transition_runtime.hpp tessera::ui::animation::start_transition_values
+
+header include/tessera/ui/animation/view_transition.hpp
+class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionCompletion
+class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionController
+class include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionTextures
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionHandle
+struct include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::detail::ViewTransitionCompletionState
+enum include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionOutcome
+enum include/tessera/ui/animation/view_transition.hpp tessera::ui::animation::ViewTransitionState
+
+header include/tessera/ui/animation/view_transition_pseudo.hpp
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ResolvedViewTransition
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionImageStyle
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionPseudoTree
+struct include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionVars
+enum include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::ViewTransitionClipKind
+function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::sample_view_transition_tree
+function include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::view_transition_radius
+constant include/tessera/ui/animation/view_transition_pseudo.hpp tessera::ui::animation::kViewTransitionPseudoNames
+
+header include/tessera/ui/animation/view_transition_spec.hpp
+struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionEnvironment
+struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionOrigin
+struct include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionSpec
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionDurationToken
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionEffect
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionOriginKind
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionReducedMotion
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::ViewTransitionSkipReason
+enum include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::WipeDirection
+function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_skip_reason_name
+function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_texture_bytes
+function include/tessera/ui/animation/view_transition_spec.hpp tessera::ui::animation::view_transition_token_ms
 
 header include/tessera/ui/assets/asset_bundle.hpp
 class include/tessera/ui/assets/asset_bundle.hpp tessera::ui::assets::AssetBundle
@@ -3802,14 +3842,23 @@ constant include/tessera/ui/style/gradient.hpp tessera::ui::style::kMaxGradientS
 constant include/tessera/ui/style/gradient.hpp tessera::ui::style::kMaxRepeatingStops
 
 header include/tessera/ui/style/grid_values.hpp
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridArea
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAreas
+struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridAutoFlow
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridLine
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTemplate
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrack
 struct include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrackSize
 enum include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridLengthUnit
 enum include/tessera/ui/style/grid_values.hpp tessera::ui::style::GridTrackKind
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::grid_value_message
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_grid_value_property
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_alignment
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_auto_flow
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::is_supported_grid_value
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_areas
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_auto_flow
+function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_auto_tracks
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_length
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_line
 function include/tessera/ui/style/grid_values.hpp tessera::ui::style::parse_grid_template
@@ -3891,6 +3940,13 @@ function include/tessera/ui/style/media_query.hpp tessera::ui::style::parse_medi
 function include/tessera/ui/style/media_query.hpp tessera::ui::style::with_appearance
 function include/tessera/ui/style/media_query.hpp tessera::ui::style::with_fold
 
+header include/tessera/ui/style/outline_values.hpp
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::is_outline_color
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::is_outline_style_keyword
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::outline_style_paints
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::parse_outline_offset
+function include/tessera/ui/style/outline_values.hpp tessera::ui::style::parse_outline_width
+
 header include/tessera/ui/style/parse_counters.hpp
 enum include/tessera/ui/style/parse_counters.hpp tessera::ui::style::ParseKind
 function include/tessera/ui/style/parse_counters.hpp tessera::ui::style::count_parse
@@ -3922,6 +3978,11 @@ function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_i
 function include/tessera/ui/style/property_id.hpp tessera::ui::style::property_name
 constant include/tessera/ui/style/property_id.hpp tessera::ui::style::kPropertyCount
 constant include/tessera/ui/style/property_id.hpp tessera::ui::style::kPropertyTable
+
+header include/tessera/ui/style/property_registration.hpp
+struct include/tessera/ui/style/property_registration.hpp tessera::ui::style::PropertyRegistration
+struct include/tessera/ui/style/property_registration.hpp tessera::ui::style::PropertyRegistrationResult
+function include/tessera/ui/style/property_registration.hpp tessera::ui::style::parse_property_registration
 
 header include/tessera/ui/style/property_registry.hpp
 class include/tessera/ui/style/property_registry.hpp tessera::ui::style::PropertyRegistry
@@ -3986,6 +4047,7 @@ struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
+function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_pseudo_element
 
 header include/tessera/ui/style/stable_vector.hpp
 class include/tessera/ui/style/stable_vector.hpp tessera::ui::style::StableVector
@@ -4107,7 +4169,9 @@ header include/tessera/ui/style/tokenizer.hpp
 class include/tessera/ui/style/tokenizer.hpp tessera::ui::style::Tokenizer
 
 header include/tessera/ui/style/transform.hpp
+struct include/tessera/ui/style/transform.hpp tessera::ui::style::IndividualTransforms
 function include/tessera/ui/style/transform.hpp tessera::ui::style::compute_transform
+function include/tessera/ui/style/transform.hpp tessera::ui::style::valid_individual_transform
 
 header include/tessera/ui/style/ua_stylesheet.hpp
 function include/tessera/ui/style/ua_stylesheet.hpp tessera::ui::style::ua_prepared_stylesheet
@@ -4288,9 +4352,11 @@ class include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextConstraints
 struct include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextMetrics
 struct include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextStyle
+enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::OverflowWrap
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextOverflow
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::TextTransform
 enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WhiteSpace
+enum include/tessera/ui/text/text_measure.hpp tessera::ui::text::WordBreak
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::apply_text_transform
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::text_style_from
 function include/tessera/ui/text/text_measure.hpp tessera::ui::text::white_space_breaks_after_spaces

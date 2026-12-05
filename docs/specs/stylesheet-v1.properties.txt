@@ -49,6 +49,19 @@ longhand scroll-behavior scrolling
 longhand overscroll-behavior scrolling
 longhand overscroll-effect scrolling
 longhand scrollbar-gutter scrolling
+longhand scroll-margin-top scrolling
+longhand scroll-margin-right scrolling
+longhand scroll-margin-bottom scrolling
+longhand scroll-margin-left scrolling
+longhand scroll-padding-top scrolling
+longhand scroll-padding-right scrolling
+longhand scroll-padding-bottom scrolling
+longhand scroll-padding-left scrolling
+longhand scroll-snap-type scrolling
+longhand scroll-snap-align scrolling
+longhand scroll-snap-stop scrolling
+shorthand scroll-margin scrolling
+shorthand scroll-padding scrolling
 
 # Flex: direction, wrap, grow/shrink/basis, justify/align, gap, order.
 longhand flex-direction flex
@@ -74,7 +87,11 @@ longhand grid-template-columns grid
 longhand grid-template-rows grid
 longhand grid-column grid
 longhand grid-row grid
+longhand grid-auto-columns grid
 longhand grid-auto-flow grid
+longhand grid-auto-rows grid
+longhand grid-template-areas grid
+shorthand grid-area grid
 longhand justify-self grid
 longhand align-self grid
 shorthand place-self grid
@@ -166,6 +183,12 @@ longhand text-align typography
 longhand text-transform typography
 longhand white-space typography
 longhand text-overflow typography
+longhand text-indent typography
+longhand text-wrap typography
+longhand line-clamp typography
+longhand overflow-wrap typography
+longhand word-break typography
+longhand hyphens typography
 longhand text-decoration-line typography
 longhand text-decoration-style typography
 longhand text-decoration-color typography
@@ -179,13 +202,18 @@ longhand list-style-type typography
 longhand list-style-position typography
 shorthand font-variant typography
 shorthand text-decoration typography
+shorthand container responsive
 shorthand list-style typography
 
 # Transforms: the 2D matrix and its origin.
 longhand transform transforms
 longhand transform-origin transforms
+longhand translate transforms
+longhand rotate transforms
+longhand scale transforms
 
 # Transitions: the four longhands, plus the shorthand src/ui/animation/transition.cpp parses.
+longhand transition-behavior transitions
 longhand transition-property transitions
 longhand transition-duration transitions
 longhand transition-timing-function transitions
@@ -195,6 +223,7 @@ external transition transitions
 # Animations: the eight longhands, plus the shorthand src/ui/animation/animation_shorthand.cpp
 # parses. The longhands carry no initial value, so `animation-name` is absent until declared and
 # parse_style_animations falls back to the shorthand exactly as it does today.
+longhand animation-composition animations
 longhand animation-name animations
 longhand animation-duration animations
 longhand animation-timing-function animations
@@ -243,3 +272,19 @@ shorthand border-inline-style layout-direction
 shorthand border-inline-color layout-direction
 shorthand border-inline-start layout-direction
 shorthand border-inline-end layout-direction
+
+# CSS UI 4 / Images 3 / Will Change (issue #1311): `outline`, `caret-color` and the parsed-only rest.
+longhand outline-width interaction
+longhand outline-style interaction
+longhand outline-color interaction
+longhand outline-offset interaction
+shorthand outline interaction
+longhand caret-color interaction
+longhand accent-color interaction
+longhand scrollbar-width interaction
+longhand scrollbar-color interaction
+longhand will-change interaction
+longhand resize interaction
+longhand appearance interaction
+longhand object-fit interaction
+longhand object-position interaction

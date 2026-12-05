@@ -7,6 +7,7 @@
 #include "lcd_text_sink.hpp"
 #include "paint_list_marker.hpp"
 #include "paint_properties.hpp"
+#include "paint_selection.hpp"
 #include "paint_text.hpp"
 #include "paint_text_flex.hpp"
 #include "paint_text_rules.hpp"
@@ -41,12 +42,13 @@ float marker_advance(std::string_view text, const text::TextStyle& style, const 
 // text-line-box layout (`text::layout_text`) with the content box width and emits one run per line.
 // Caret/selection emission. Paint only consumes byte offsets: it resolves them through the same
 // line boxes the wrap path uses. Z-order: selection behind the glyph runs, caret after them. The
-// caret is the text color at full alpha, 1 px at device scale 1 and 2 px at >= 2; a blink phase
-// below 0.5 hides only the caret, because paint has no timers.
+// caret is `caret-color` (auto: the text color) at full alpha, 1 px at device scale 1 and 2 px at
+// >= 2; a blink phase below 0.5 hides only the caret, because paint has no timers.
 void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                            const text::TextStyle& text_style, const rhi::Color& color,
-                           float opacity, bool wrap, PaintTextAlign align, PaintSink& sink,
-                           PaintStats& stats, const PaintContext& context) {
+                           const rhi::Color& selection_color, const rhi::Color& caret_color,
+                           bool wrap, PaintTextAlign align, PaintSink& sink, PaintStats& stats,
+                           const PaintContext& context) {
     const std::string& text = data.text;
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
@@ -98,8 +100,6 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     if (selection_begin > selection_end) {
         std::swap(selection_begin, selection_end);
     }
-    rhi::Color selection_color = color;
-    selection_color.a = 0.35f * opacity; // fixed documented alpha; text color supplies RGB
     if (selection_end > selection_begin && selection_color.a > 0.0f) {
         for (const LineGeometry& geometry : lines) {
             const text::TextLine& line = geometry.line;
@@ -222,7 +222,7 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     }
 
     const bool caret_visible = decoration.caret_visible && decoration.blink_phase >= 0.5f;
-    if (caret_visible) {
+    if (caret_visible && caret_color.a > 0.0f) {
         // The shared helper, so the IME's `requestCursorUpdates` answer is this geometry exactly.
         const std::size_t caret = std::min(decoration.caret_byte_offset, text.size());
         text::TextLayout layout;
@@ -241,7 +241,8 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
             caret_box(text, layout, decoration.caret_byte_offset, text_style, *metrics_source,
                       context.device_scale, caret_geometry->x, caret_geometry->top);
         sink.fill_rect(
-            {std::round(box.x), std::round(box.y), std::max(box.width, 1.0f), box.height}, color);
+            {std::round(box.x), std::round(box.y), std::max(box.width, 1.0f), box.height},
+            caret_color);
     }
 }
 
@@ -364,8 +365,10 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
     if (data->decoration) {
-        paint_text_decoration(*data, {content_x, content_y, content_width, content_height},
-                              text_style, color, opacity, wrap, text_align, sink, stats, context);
+        paint_text_decoration(
+            *data, {content_x, content_y, content_width, content_height}, text_style, color,
+            selection_fill(data->decoration->has_selection(), node, style, context, color, opacity),
+            caret_fill(style, color, opacity), wrap, text_align, sink, stats, context);
         return;
     }
     if (!wrap) {

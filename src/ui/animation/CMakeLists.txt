@@ -18,9 +18,12 @@ add_library(tessera_animation STATIC
     transition.cpp
     animation_shorthand.cpp
     animation_start.cpp
+    composition.cpp
     animation_style.cpp
     style_bridge.cpp
-    transition_runtime.cpp)
+    transition_runtime.cpp
+    view_transition.cpp
+    view_transition_effects.cpp)
 
 target_include_directories(tessera_animation PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

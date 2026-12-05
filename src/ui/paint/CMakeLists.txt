@@ -26,6 +26,8 @@ add_library(tessera_paint STATIC
     list_marker_inside.cpp
     paint_text_flex.cpp
     paint_text_metrics.cpp
+    paint_outline.cpp
+    paint_selection.cpp
     paint_text_rules.cpp
     paint_text_runs.cpp
     paint_text_shadow.cpp

@@ -31,8 +31,9 @@ bool is_layout_property(std::string_view property) {
         property == "font-variant-position" || property == "font-variant-alternates" ||
         property == "font-style" || property == "line-height" || property == "letter-spacing" ||
         property == "word-spacing" || property == "white-space" || property == "text-align" ||
-        property == "text-transform" || property == "writing-mode" ||
-        property == "scrollbar-gutter" || property == "order" ||
+        property == "text-transform" || property == "writing-mode" || property == "line-clamp" ||
+        property == "overflow-wrap" || property == "word-break" || property == "text-indent" ||
+        property == "text-wrap" || property == "scrollbar-gutter" || property == "order" ||
         // An `inside` marker is a first-line box of the item's first Text, so its position and
         // type (the counter's width) feed that Text's wrap (docs/design/list-style-inside.md).
         property == "list-style-position" || property == "list-style-type") {
@@ -46,7 +47,8 @@ bool is_layout_property(std::string_view property) {
 }
 
 bool is_essential_animation_property(std::string_view property) {
-    return is_layout_property(property) || property == "transform" || property == "opacity";
+    return is_layout_property(property) || property == "transform" || property == "translate" ||
+           property == "rotate" || property == "scale" || property == "opacity";
 }
 
 bool is_non_essential_animation(const style::KeyframeBlock& block) {

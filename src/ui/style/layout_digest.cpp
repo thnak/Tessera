@@ -27,7 +27,7 @@ constexpr std::uint64_t kFnvPrime = 1099511628211ULL;
 // `scrollbar-gutter` is layout input (it reserves the overlay scrollbar width); the other scroll
 // style properties (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`) are runtime
 // inputs for the scroll controller and are deliberately absent so changing one never reflows.
-constexpr std::array<std::string_view, 85> kLayoutProperties = {{
+constexpr std::array<std::string_view, 93> kLayoutProperties = {{
     "align-content",
     "align-items",
     "align-self",
@@ -67,9 +67,12 @@ constexpr std::array<std::string_view, 85> kLayoutProperties = {{
     "font-variant-numeric",
     "font-variant-position",
     "font-weight",
+    "grid-auto-columns",
     "grid-auto-flow",
+    "grid-auto-rows",
     "grid-column",
     "grid-row",
+    "grid-template-areas",
     "grid-template-columns",
     "grid-template-rows",
     "height",
@@ -80,6 +83,7 @@ constexpr std::array<std::string_view, 85> kLayoutProperties = {{
     "justify-self",
     "left",
     "letter-spacing",
+    "line-clamp",
     "line-height",
     "list-style-position",
     "list-style-type",
@@ -94,6 +98,7 @@ constexpr std::array<std::string_view, 85> kLayoutProperties = {{
     "min-height",
     "min-width",
     "order",
+    "overflow-wrap",
     "overflow-x",
     "overflow-y",
     "padding-bottom",
@@ -107,11 +112,14 @@ constexpr std::array<std::string_view, 85> kLayoutProperties = {{
     "row-gap",
     "scrollbar-gutter",
     "table-layout",
+    "text-indent",
     "text-transform",
+    "text-wrap",
     "top",
     "vertical-align",
     "white-space",
     "width",
+    "word-break",
     "word-spacing",
 }};
 

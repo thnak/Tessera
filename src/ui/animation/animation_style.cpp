@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/animation/animation_style.hpp"
+#include "tessera/ui/animation/composition.hpp"
 
 #include <algorithm>
 #include <string>
@@ -19,17 +20,25 @@ std::string value(const style::ComputedStyle& style, const char* property) {
 } // namespace
 
 AnimationParseResult parse_style_animations(const style::ComputedStyle& style) {
+    AnimationParseResult result;
     if (const auto names = style.find("animation-name"); names != nullptr) {
-        return parse_animation_longhands(
+        result = parse_animation_longhands(
             *names, value(style, "animation-duration"), value(style, "animation-timing-function"),
             value(style, "animation-delay"), value(style, "animation-iteration-count"),
             value(style, "animation-direction"), value(style, "animation-fill-mode"),
             value(style, "animation-play-state"));
+    } else if (const auto shorthand = style.find("animation"); shorthand != nullptr) {
+        result = parse_animation_list(*shorthand);
+    } else {
+        return {};
     }
-    if (const auto shorthand = style.find("animation"); shorthand != nullptr) {
-        return parse_animation_list(*shorthand);
+    // `animation-composition` is not part of the shorthand parse; the list applies on top.
+    if (const auto composition = style.find("animation-composition"); composition != nullptr) {
+        if (!apply_animation_compositions(result.animations, *composition)) {
+            result.ok = false;
+        }
     }
-    return {};
+    return result;
 }
 
 TransitionParseResult parse_style_transitions(const style::ComputedStyle& style) {
@@ -45,15 +54,25 @@ TransitionParseResult parse_transitions_uncached(const style::ComputedStyle& sty
     // The longhands win when `transition-property` is present, matching CSS and
     // `parse_style_animations`: a stylesheet that sets both forms keeps the longhands
     // authoritative.
+    TransitionParseResult result;
     if (const auto properties = style.find("transition-property"); properties != nullptr) {
-        return parse_transition_longhands(*properties, value(style, "transition-duration"),
-                                          value(style, "transition-delay"),
-                                          value(style, "transition-timing-function"));
+        result = parse_transition_longhands(*properties, value(style, "transition-duration"),
+                                            value(style, "transition-delay"),
+                                            value(style, "transition-timing-function"));
+    } else if (const auto shorthand = style.find("transition"); shorthand != nullptr) {
+        result = parse_transition_list(*shorthand);
+    } else {
+        return {};
     }
-    if (const auto shorthand = style.find("transition"); shorthand != nullptr) {
-        return parse_transition_list(*shorthand);
+    // The longhand wins over a `allow-discrete` word in the shorthand, as a later declaration
+    // would in CSS (the usual form is `transition: display 1s; transition-behavior:
+    // allow-discrete`).
+    if (const auto behavior = style.find("transition-behavior"); behavior != nullptr) {
+        if (!apply_transition_behaviors(result.transitions, *behavior)) {
+            result.ok = false;
+        }
     }
-    return {};
+    return result;
 }
 } // namespace
 
@@ -65,7 +84,8 @@ std::vector<AnimationId> start_style_animations(AnimationRuntime& runtime, std::
     if (!parsed.ok) {
         return {};
     }
-    return start_animations(runtime, target, parsed.animations, keyframes, std::move(on_complete));
+    return start_animations(runtime, target, parsed.animations, keyframes, std::move(on_complete),
+                            &style);
 }
 
 std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std::uint64_t target,
@@ -103,7 +123,7 @@ std::vector<AnimationId> ensure_style_animations(AnimationRuntime& runtime, std:
         if (block == nullptr) {
             continue;
         }
-        const AnimationId id = start_animation(runtime, target, spec, *block, on_complete);
+        const AnimationId id = start_animation(runtime, target, spec, *block, on_complete, &style);
         if (id != 0) {
             ids.push_back(id);
         }

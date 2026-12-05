@@ -129,6 +129,12 @@ constexpr StyleProperty kStyleProperties[] = {
     {"text-align", StyleKind::Keyword, ""},
     {"text-transform", StyleKind::Keyword, ""},
     {"text-overflow", StyleKind::Keyword, ""},
+    {"text-indent", StyleKind::Length, "one length; a percentage is not supported"},
+    {"text-wrap", StyleKind::Keyword, "wrap, nowrap, balance, pretty or stable"},
+    {"line-clamp", StyleKind::Keyword, "none or a positive integer"},
+    {"overflow-wrap", StyleKind::Keyword, "initial is break-word, not CSS normal"},
+    {"word-break", StyleKind::Keyword, ""},
+    {"hyphens", StyleKind::Keyword, "parsed only"},
     {"text-decoration-line", StyleKind::Keyword,
      "none or a set of underline, overline, line-through"},
     {"text-decoration-style", StyleKind::Keyword, "solid only"},
@@ -176,7 +182,10 @@ constexpr StyleProperty kStyleProperties[] = {
     {"grid-template-rows", StyleKind::List, "track list; a bare number is not a track"},
     {"grid-column", StyleKind::Keyword, "`<start> / <end>` line value"},
     {"grid-row", StyleKind::Keyword, "`<start> / <end>` line value"},
+    {"grid-auto-columns", StyleKind::List, "track sizes; a bare number is not a track"},
     {"grid-auto-flow", StyleKind::Keyword, ""},
+    {"grid-auto-rows", StyleKind::List, "track sizes; a bare number is not a track"},
+    {"grid-template-areas", StyleKind::Keyword, "one quoted string per row"},
     {"justify-self", StyleKind::Keyword, ""},
 
     // Scroll: the four runtime/style inputs of the scroll controller.
@@ -184,6 +193,17 @@ constexpr StyleProperty kStyleProperties[] = {
     {"overscroll-behavior", StyleKind::Keyword, ""},
     {"overscroll-effect", StyleKind::Keyword, ""},
     {"scrollbar-gutter", StyleKind::Keyword, ""},
+    {"scroll-margin-top", StyleKind::Length, ""},
+    {"scroll-margin-right", StyleKind::Length, ""},
+    {"scroll-margin-bottom", StyleKind::Length, ""},
+    {"scroll-margin-left", StyleKind::Length, ""},
+    {"scroll-padding-top", StyleKind::Length, ""},
+    {"scroll-padding-right", StyleKind::Length, ""},
+    {"scroll-padding-bottom", StyleKind::Length, ""},
+    {"scroll-padding-left", StyleKind::Length, ""},
+    {"scroll-snap-type", StyleKind::Keyword, ""},
+    {"scroll-snap-align", StyleKind::Keyword, ""},
+    {"scroll-snap-stop", StyleKind::Keyword, ""},
 
     // Responsive: the container query inputs.
     {"container-type", StyleKind::Keyword, ""},
@@ -194,9 +214,28 @@ constexpr StyleProperty kStyleProperties[] = {
     // Transforms: the function list and its origin (an origin is one or two lengths).
     {"transform", StyleKind::List, "function list; a bare number is not a transform"},
     {"transform-origin", StyleKind::Length, ""},
+    {"translate", StyleKind::List, "one or two lengths; a bare number is not a length here"},
+    {"rotate", StyleKind::Keyword, "an angle; a bare number must not become `2px`"},
+    {"scale", StyleKind::Number, "a unitless factor (one or two values as a string)"},
+
+    // CSS UI 4 / Images 3 / Will Change (issue #1311).
+    {"outline-width", StyleKind::Length, ""},
+    {"outline-style", StyleKind::Keyword, ""},
+    {"outline-color", StyleKind::Color, ""},
+    {"outline-offset", StyleKind::Length, ""},
+    {"caret-color", StyleKind::Color, ""},
+    {"accent-color", StyleKind::Color, ""},
+    {"scrollbar-width", StyleKind::Keyword, ""},
+    {"scrollbar-color", StyleKind::Keyword, "auto or two colours"},
+    {"will-change", StyleKind::List, "a comma-separated property name list"},
+    {"resize", StyleKind::Keyword, ""},
+    {"appearance", StyleKind::Keyword, ""},
+    {"object-fit", StyleKind::Keyword, ""},
+    {"object-position", StyleKind::Keyword, "one to four position keywords or lengths"},
 
     // Animations and transitions: eight and four longhands plus the two names whose grammar lives
     // in src/ui/animation/ (the registry only accepts them so the cascade stores them).
+    {"animation-composition", StyleKind::List, "comma-separated replace, add or accumulate"},
     {"animation-name", StyleKind::Keyword, ""},
     {"animation-duration", StyleKind::Number, "a time; a bare number stays unitless (seconds)"},
     {"animation-timing-function", StyleKind::Keyword, ""},
@@ -206,6 +245,7 @@ constexpr StyleProperty kStyleProperties[] = {
     {"animation-fill-mode", StyleKind::Keyword, ""},
     {"animation-play-state", StyleKind::Keyword, ""},
     {"animation", StyleKind::Keyword, "shorthand; the grammar lives in src/ui/animation"},
+    {"transition-behavior", StyleKind::List, "comma-separated normal or allow-discrete"},
     {"transition-property", StyleKind::List, "comma-separated property names"},
     {"transition-duration", StyleKind::Number, "a time; a bare number stays unitless (seconds)"},
     {"transition-timing-function", StyleKind::Keyword, ""},
@@ -244,7 +284,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 160, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 198, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

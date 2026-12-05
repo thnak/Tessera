@@ -86,9 +86,10 @@ both supported. Yoga sees consistent dimensions in either mode.
 
 The supported values are the compatibility matrix in [`stylesheet-v1.md`](../specs/stylesheet-v1.md)
 section 11 and, normatively, [`grid-v1.md`](../specs/grid-v1.md). In short: fixed/percentage/`fr`/
-`auto`/`min-content`/`max-content` tracks, `minmax()`, `repeat(<integer>, ...)`, item lines and
+`auto`/`min-content`/`max-content` tracks, `minmax()`, `fit-content()`, `repeat(<integer>, ...)`,
+`grid-auto-columns`/`grid-auto-rows`, named lines, `grid-template-areas`/`grid-area`, item lines and
 `span`, `gap`, `justify-items`/`justify-self`, `align-items`/`align-self`,
-`justify-content`/`align-content`, and `grid-auto-flow: row | column`.
+`justify-content`/`align-content`, and `grid-auto-flow: row | column [dense]`.
 
 Why a hand-written engine rather than a vendored one: Yoga has no grid, and adding taffy would have
 added a dependency (contradicting [AGENTS.md Non-negotiables](../../AGENTS.md#non-negotiables)) for a

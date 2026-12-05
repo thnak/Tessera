@@ -15,9 +15,12 @@ There is no new dependency (no taffy, no Rust toolchain).
 | Property | Supported values | Initial |
 |---|---|---|
 | `display` | `grid`, `inline-grid` (both block-level in V1: there is no inline formatting context) | `inline` |
-| `grid-template-columns`, `grid-template-rows` | `none`; a whitespace-separated track list of `<length>`, `<percentage>`, `<flex>` (`<number>fr`), `auto`, `min-content`, `max-content`, `minmax(<min>, <max>)` and `repeat(<integer>, <track-list>)` | `none` |
-| `grid-column`, `grid-row` | `auto`, `<integer>` (1-based line, negative counts back from the explicit grid's last line), `span <integer>`, and the two-value form `<grid-line> / <grid-line>` | `auto` |
-| `grid-auto-flow` | `row`, `column` | `row` |
+| `grid-template-columns`, `grid-template-rows` | `none`; a whitespace-separated track list of `<length>`, `<percentage>`, `<flex>` (`<number>fr`), `auto`, `min-content`, `max-content`, `minmax(<min>, <max>)`, `fit-content(<length-percentage>)` and `repeat(<integer>, <track-list>)`, each optionally preceded or followed by `[line names]` | `none` |
+| `grid-auto-columns`, `grid-auto-rows` | one or more track sizes (the same forms as above, without `repeat()`, line names or `none`); the list cycles over the implicit tracks | `auto` |
+| `grid-template-areas` | `none`, or one quoted string per row of space-separated area names and `.` null cells | `none` |
+| `grid-column`, `grid-row` | `auto`, `<integer>` (1-based line, negative counts back from the explicit grid's last line), `<name>`, `<integer> <name>`, `span <integer>`, `span <name>`, `span <integer> <name>`, and the two-value form `<grid-line> / <grid-line>` | `auto` |
+| `grid-area` (shorthand) | one to four `<grid-line>` values separated by `/`, expanded to `grid-row` and `grid-column` | (shorthand) |
+| `grid-auto-flow` | `row`, `column`, `dense`, `row dense`, `column dense` | `row` |
 | `justify-items`, `align-items` | `start`, `end`, `center`, `stretch`, `normal`, `left`, `right`, `flex-start`, `flex-end`, `legacy`, `baseline` (`baseline` behaves as `start` for a grid item) | `legacy` / `stretch` |
 | `justify-self`, `align-self` | the same set plus `auto` (inherits the container's items value) | `auto` |
 | `justify-content`, `align-content` | `start`, `end`, `center`, `stretch`, `normal`, `flex-start`, `flex-end`, `left`, `right`, `space-between`, `space-around`, `space-evenly` | `normal` |
@@ -25,7 +28,9 @@ There is no new dependency (no taffy, no Rust toolchain).
 
 `grid-column` and `grid-row` are registered as **longhands** that carry the whole `<start> / <end>`
 value. V1 has no `grid-column-start`/`grid-column-end`/`grid-row-start`/`grid-row-end` longhands and
-no `grid-area`/`grid-template-areas`/`grid`/`grid-template` shorthands.
+no `grid`/`grid-template` shorthands. `grid-area` is the one grid shorthand: it splits its
+`/`-separated value into `grid-row` and `grid-column` (an omitted side copies the matching start when
+that is a name and is `auto` otherwise, as in CSS).
 
 `minmax()` is supported with a non-flexible minimum: `minmax(<length-percentage> | min-content |
 max-content | auto, <length-percentage> | <flex> | min-content | max-content | auto)`. A `<flex>`
@@ -51,6 +56,10 @@ The algorithm is a documented subset of CSS Grid section 12:
    its max-content width. A `container-type: inline-size` item contributes zero, yet is stretched
    to its area when placed. Once the columns are known, a stretched item's height is measured
    again at its column width, so an auto row is as tall as the text wrapped at that width.
+   `fit-content(<limit>)` is `minmax(auto, max-content)` with the growth limit capped at the limit,
+   but never below the min-content base: `fit-content(60px)` over 88px of text and a 40px longest
+   word is 60px, and `fit-content(10%)` of a 300px container is 40px, not 30px. A percentage limit
+   in an indefinite container is no limit. `fit-content()` tracks do not stretch like `auto` tracks.
 3. Free space then grows the non-flexible tracks up to their growth limits (`minmax()` maxima).
 4. Remaining free space is shared by the `fr` tracks in proportion to their flex factors. If the
    free space is negative, an `fr` track keeps its base size and the grid overflows.
@@ -74,9 +83,41 @@ uses), then:
    An item with a definite line on the flow's own axis (a `row` flow with `grid-column: 1 / 3`) moves
    the cursor to that line, starting the next row when the line is before the cursor, and takes the
    first row where it fits; it does **not** jump ahead of the items before it in the document. The
-   cursor never moves backwards, so there is no dense packing.
-4. Implicit tracks created outside the explicit template are `auto`; V1 has no
-   `grid-auto-columns`/`grid-auto-rows`.
+   cursor never moves backwards in `sparse` packing. With `dense` the cursor restarts at the first
+   cell before every auto-placed item, so an item takes the first hole it fits in, which can put it
+   ahead of items before it in the document (CSS Grid 1, section 8.5, step 4).
+4. Implicit tracks created outside the explicit template are sized by `grid-auto-columns`/
+   `grid-auto-rows`, cycling the list from the first implicit track, and are `auto` when it is not set.
+
+### 3.1 Named lines
+
+A `[name ...]` group in a template names the line it sits on; adjacent groups merge, and a name after
+the last track names the final line. Inside `repeat()` the names repeat with the tracks, and the line
+between two repetitions carries both the trailing and the leading names. A name is a CSS identifier
+(not `span`, `auto`, `none` or a CSS-wide keyword) and is case-sensitive.
+
+`grid-column: <name>` places on the first line of that name, `<integer> <name>` on the nth (a negative
+integer counts from the last), and `span <name>` or `span <integer> <name>` extends to the nth line of
+that name after the start (or before the end when only the end is definite). When there are fewer
+named lines than asked for, every implicit line past the explicit grid is assumed to carry the name,
+so the item lands in the implicit grid; a negative count that runs out clamps to line 1. A named span
+on an item with no definite line counts as `span 1`.
+
+A lone name names both sides (`grid-column: sidebar` is `sidebar / sidebar`). A name with an integer
+leaves the other side `auto`.
+
+### 3.2 Areas
+
+`grid-template-areas` makes a rectangular grid of area names. Every row must have the same number of
+cells and every name must fill one rectangle, or the whole value is invalid (reported by the validator,
+false in `@supports`, no areas at layout). The area grid is part of the explicit grid: tracks past the
+template list are implicit and sized by `grid-auto-*`, and negative line numbers count from the
+larger of the two.
+
+Each area `foo` adds the implicit lines `foo-start` and `foo-end` on both axes. A name written
+without an integer that matches no line name falls back to the area's line: `grid-column: foo` is
+`foo-start / foo-end`, and `foo` as a start is `foo-start`, as an end `foo-end`. An explicit line
+named `foo` wins over the area. `grid-area: foo` is `grid-row: foo / foo; grid-column: foo / foo`.
 
 An item whose lines resolve below 1 is clamped to the first track. `span` values and line numbers
 are capped at 100000; a template is capped at 1000 tracks (including a `repeat()` expansion), which
@@ -108,9 +149,11 @@ inner grid an explicit size (or keep the outer tracks fixed/`fr`) when it must n
 
 ## 7. Out of scope for V1
 
-Subgrid, masonry, dense auto-placement, named lines and named areas, `grid-auto-columns`/
-`grid-auto-rows`, the `grid`/`grid-template`/`grid-area` shorthands, `fit-content()`, and
-`baseline` alignment (accepted and treated as `start`). `minmax()` with a flexible minimum is
+Subgrid, masonry (neither is standardised or implementable on the current track model without a
+nested track sizing pass), `repeat(auto-fill|auto-fit, ...)`, `fit-content()` inside `minmax()`, the
+`grid`/`grid-template` shorthands, the `grid-column-start`-style longhands, implicit tracks before
+the first explicit line (a negative named count clamps to line 1), and `baseline` alignment
+(accepted and treated as `start`). `minmax()` with a flexible minimum is
 invalid. Absolutely positioned children of a grid container are placed like normal items (they are
 not taken out of flow).
 

@@ -117,8 +117,26 @@ bool transform_drives_bounds_and_hit_testing() {
 
     styles.set(2, styled({{"transform", "bogus(1)"}}));
     sync_scene_style(root, styles);
-    return expect(near(box.world_bounds().width, 100) && near(box.world_bounds().x, 10),
-                  "an invalid transform leaves the node untransformed") &&
+    ok = expect(near(box.world_bounds().width, 100) && near(box.world_bounds().x, 10),
+                "an invalid transform leaves the node untransformed") &&
+         ok;
+
+    // The individual properties (issue #1308) alone, then composed with the list: translate is
+    // applied outside the scale, so the 20 px move is not doubled.
+    styles.set(2, styled({{"translate", "20px 0"}}));
+    sync_scene_style(root, styles);
+    ok = expect(near(box.world_bounds().x, 30) && near(box.world_bounds().width, 100),
+                "the translate property moves the box") &&
+         ok;
+    styles.set(2, styled({{"translate", "20px 0"}, {"scale", "2"}, {"transform", "none"}}));
+    sync_scene_style(root, styles);
+    ok = expect(near(box.world_bounds().width, 200) && near(box.world_bounds().x, -20),
+                "translate and scale properties compose about the center") &&
+         ok;
+    styles.set(2, styled({{"rotate", "90deg"}}));
+    sync_scene_style(root, styles);
+    return expect(near(box.world_bounds().width, 50) && near(box.world_bounds().height, 100),
+                  "the rotate property turns the box") &&
            ok;
 }
 

@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <string>
 #include <vector>
 
 namespace tessera::ui::layout::detail {
@@ -84,6 +85,12 @@ struct GridContentBox {
     float max_width = std::numeric_limits<float>::infinity();
 };
 
+// Resolves a 1-based grid line to the 1-based track the line starts. A negative line counts back
+// from the last line of the explicit grid (`-1` is the line after the last explicit track); 0 is
+// `auto`. A negative line that resolves before the first track is clamped to it, so a hostile value
+// cannot ask for a track index that does not exist.
+[[nodiscard]] int resolve_grid_line(int line, int explicit_count);
+
 // The min-content width of one item given its max-content layout. Shared with the table engine,
 // which sizes a column from the same two contributions. `definite_width` is an authored fixed width
 // (the item then is its own min-content).
@@ -142,8 +149,17 @@ private:
 
     struct Axis {
         std::vector<style::GridTrack> explicit_tracks;
+        // `grid-auto-columns`/`grid-auto-rows`, cycled over the tracks past `explicit_tracks`;
+        // empty means every implicit track is `auto`.
+        std::vector<style::GridTrack> auto_tracks;
+        // The names of each explicit line (template names plus the `<area>-start`/`-end` lines).
+        std::vector<std::vector<std::string>> line_names;
+        // Explicit track count: the template list or the area grid, whichever is larger.
+        int explicit_count = 0;
         std::vector<float> base;
         std::vector<float> growth_limit;
+        // `fit-content()` limit per track, infinite when the track has none.
+        std::vector<float> fit_limit;
         std::vector<float> fr;
         std::vector<bool> content_based;
         std::vector<bool> auto_max;
@@ -156,6 +172,8 @@ private:
     };
 
     void parse_tracks();
+    void parse_areas();
+    void resolve_named_lines();
     void place_items();
     void measure_items();
     void remeasure_heights_at_column_widths();
@@ -178,6 +196,7 @@ private:
     std::vector<LayoutBox> boxes_;
     bool rtl_ = false;
     bool column_flow_ = false;
+    bool dense_ = false;
     bool heights_measured_ = false;
     GridAlign justify_items_ = GridAlign::Stretch;
     GridAlign align_items_ = GridAlign::Stretch;

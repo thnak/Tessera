@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
+#include "grid_areas.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_text_decoration.hpp"
+#include "scroll_snap_values.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
@@ -15,6 +17,9 @@
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/supports.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
+#include "tessera/ui/style/transform.hpp"
+#include "text_flow_values.hpp"
+#include "ui_misc_values.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -71,8 +76,7 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "overflow" || property == "overflow-x" || property == "overflow-y") {
         return keyword_in(normalized, {"visible", "hidden", "scroll", "auto", "clip"});
     }
-    // Scroll runtime/style inputs (stylesheet-v1 section 11). `@supports` is exactly as strict as
-    // the declaration validator, so a stylesheet can gate its fallback on what the engine accepts.
+    // Scroll runtime/style inputs (stylesheet-v1 section 11); as strict as the validator.
     if (property == "scroll-behavior") {
         return keyword_in(normalized, {"auto", "smooth"});
     }
@@ -85,12 +89,20 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "scrollbar-gutter") {
         return keyword_in(normalized, {"auto", "stable"});
     }
+    if (property == "translate" || property == "rotate" || property == "scale") {
+        return valid_individual_transform(property, normalized);
+    }
+    if (is_scroll_snap_property(property)) {
+        return scroll_snap_value_valid(property, normalized);
+    }
+    if (is_ui_misc_property(property)) {
+        return ui_misc_value_valid(property, normalized);
+    }
     if (property == "box-sizing") {
         return keyword_in(normalized, {"content-box", "border-box"});
     }
     // Glass (glass-v1 section 2): `@supports (backdrop-filter: blur(1px))` is true wherever glass
-    // is implemented, and `@supports` is exactly as strict as the declaration validator, so a
-    // stylesheet can gate its fallback on the same grammar the engine accepts.
+    // is implemented, and is as strict as the declaration validator.
     if (property == "backdrop-filter" || property == "-webkit-backdrop-filter") {
         return parse_backdrop_filter(normalized).ok();
     }
@@ -100,15 +112,13 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "font-style") {
         return keyword_in(normalized, {"normal", "italic", "oblique"});
     }
-    if (property == "white-space") {
-        return keyword_in(normalized,
-                          {"normal", "nowrap", "pre", "pre-wrap", "pre-line", "break-spaces"});
+    // The text keyword grammars (white-space, text-transform, text-overflow and the line-breaking
+    // family) live in text_flow_values.cpp, shared with the declaration validator.
+    if (is_text_flow_property(property)) {
+        return text_flow_value_valid(property, normalized);
     }
     if (property == "text-align") {
         return keyword_in(normalized, {"start", "end", "left", "right", "center", "justify"});
-    }
-    if (property == "text-transform") {
-        return keyword_in(normalized, {"none", "capitalize", "uppercase", "lowercase"});
     }
     if (property == "text-decoration") {
         return !expand_text_decoration_shorthand(
@@ -144,38 +154,24 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "vertical-align") {
         return is_supported_vertical_align(normalized);
     }
-    if (property == "text-overflow") {
-        // One value only: the two-value `<overflow> <side>` form is not implemented (the registry
-        // rejects it too, docs/design/text.md section 6.3).
-        return keyword_in(normalized, {"clip", "ellipsis"});
-    }
     if (property == "visibility") {
         return keyword_in(normalized, {"visible", "hidden", "collapse"});
     }
     if (property == "direction") {
         return keyword_in(normalized, {"ltr", "rtl"});
     }
-    // CSS Grid (issue #249, docs/specs/grid-v1.md): `@supports` is exactly as strict as the
-    // declaration validator, so a stylesheet can gate its grid fallback on the same grammar the
-    // engine accepts.
-    if (property == "grid-template-columns" || property == "grid-template-rows") {
-        return parse_grid_template(normalized).valid;
+    // CSS Grid (docs/specs/grid-v1.md): exactly as strict as the declaration validator.
+    if (is_grid_value_property(property)) {
+        return is_supported_grid_value(property, normalized);
     }
-    if (property == "grid-column" || property == "grid-row") {
-        return parse_grid_line(normalized).valid;
-    }
-    if (property == "grid-auto-flow") {
-        return is_supported_grid_auto_flow(normalized);
-    }
-    if (property == "justify-items" || property == "justify-self") {
-        return is_supported_grid_alignment(normalized);
+    if (property == "grid-area") {
+        return !expand_grid_area_shorthand(Declaration{"grid-area", normalized, false, 0})
+                    .declarations.empty();
     }
     if (property == "writing-mode") {
         return keyword_in(normalized, {"horizontal-tb", "vertical-rl", "vertical-lr"});
     }
-    // Interaction properties (issue #247, stylesheet-v1 section 11): `@supports` is exactly as
-    // strict as the declaration validator, so a stylesheet can gate its fallback on the same
-    // grammar.
+    // Interaction properties (issue #247, stylesheet-v1 section 11): as strict as the validator.
     if (is_interaction_value_property(property)) {
         return is_supported_interaction_value(property, normalized);
     }

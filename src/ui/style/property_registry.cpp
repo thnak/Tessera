@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: MIT
 
+#include "grid_areas.hpp"
 #include "property_background.hpp"
+#include "property_container.hpp"
 #include "property_font_variant.hpp"
 #include "property_list_style.hpp"
 #include "property_mask.hpp"
+#include "property_outline.hpp"
 #include "property_text_decoration.hpp"
+#include "scroll_snap_values.hpp"
 #include "tessera/ui/style/backdrop_filter.hpp"
 #include "tessera/ui/style/filter_value.hpp"
 #include "tessera/ui/style/interaction_values.hpp"
@@ -167,7 +171,15 @@ PropertyRegistry::PropertyRegistry() {
     shorthands_["mask"] = ShorthandInfo{{"mask-image", "mask-position", "mask-size", "mask-repeat",
                                          "mask-mode", "mask-origin", "mask-clip", "mask-composite"},
                                         ShorthandKind::Pair};
+    shorthands_["scroll-margin"] = ShorthandInfo{
+        {"scroll-margin-top", "scroll-margin-right", "scroll-margin-bottom", "scroll-margin-left"},
+        ShorthandKind::Box4};
+    shorthands_["scroll-padding"] = ShorthandInfo{{"scroll-padding-top", "scroll-padding-right",
+                                                   "scroll-padding-bottom", "scroll-padding-left"},
+                                                  ShorthandKind::Box4};
     shorthands_["gap"] = ShorthandInfo{{"row-gap", "column-gap"}, ShorthandKind::Pair};
+    // Expanded by `expand_grid_area_shorthand` (the value is `/`-separated, not a pair).
+    shorthands_["grid-area"] = ShorthandInfo{{"grid-row", "grid-column"}, ShorthandKind::Pair};
     shorthands_["overflow"] = ShorthandInfo{{"overflow-x", "overflow-y"}, ShorthandKind::Pair};
     shorthands_["place-items"] =
         ShorthandInfo{{"align-items", "justify-items"}, ShorthandKind::Pair};
@@ -292,11 +304,20 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
     if (property == "list-style") {
         return expand_list_style_shorthand(declaration);
     }
+    if (property == "grid-area") {
+        return expand_grid_area_shorthand(declaration);
+    }
     if (property == "mask") {
         return expand_mask_shorthand(declaration);
     }
     if (property == "font-variant") {
         return expand_font_variant_shorthand(declaration);
+    }
+    if (property == "container") {
+        return expand_container_shorthand(declaration);
+    }
+    if (property == "outline") {
+        return expand_outline_shorthand(declaration);
     }
     if (property == "background" || property == "text-decoration") {
         return property == "background" ? expand_background_shorthand(declaration)
@@ -322,6 +343,15 @@ PropertyExpansionResult PropertyRegistry::expand(const Declaration& declaration)
 
     switch (found->second.kind) {
     case ShorthandKind::Box4:
+        // The scroll inset shorthands carry a length grammar of their own (a longhand value
+        // is not re-validated after expansion), so an invalid one drops the whole declaration.
+        if (is_scroll_inset_property(property) &&
+            !scroll_snap_value_valid(property, declaration.value)) {
+            result.diagnostics.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue,
+                                                         declaration.offset, property,
+                                                         scroll_snap_message(property)});
+            return result;
+        }
         return expand_box(declaration, found->second, property);
     case ShorthandKind::Pair:
         return expand_pair(declaration, found->second, property);

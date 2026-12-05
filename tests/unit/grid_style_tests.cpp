@@ -98,7 +98,7 @@ int main() {
         !expect(parse_grid_template("min-content max-content").valid, "intrinsic keywords") ||
         !expect(!parse_grid_template("subgrid").valid, "subgrid is rejected") ||
         !expect(!parse_grid_template("masonry").valid, "masonry is rejected") ||
-        !expect(!parse_grid_template("[header] 1fr").valid, "named lines are rejected") ||
+        !expect(!parse_grid_template("[header 1fr").valid, "an unclosed name group is rejected") ||
         !expect(!parse_grid_template("repeat(auto-fill, 1fr)").valid,
                 "auto-fill/auto-fit are rejected") ||
         !expect(!parse_grid_template("minmax(1fr, 2fr)").valid, "a flexible minimum is rejected") ||
@@ -112,7 +112,7 @@ int main() {
         !expect(parse_grid_line("2 / 4").valid, "line / line") ||
         !expect(parse_grid_line("2 / span 3").span == 3, "line / span n") ||
         !expect(parse_grid_line("-1").start == -1, "negative line") ||
-        !expect(!parse_grid_line("header").valid, "a named line is rejected") ||
+        !expect(!parse_grid_line("1 2 3").valid, "three numbers are rejected") ||
         !expect(!parse_grid_line("span 2 / span 3").valid, "span on both sides is rejected")) {
         return 5;
     }
@@ -131,8 +131,9 @@ int main() {
         !expect(matches("(justify-items: stretch)", registry), "supports justify-items") ||
         !expect(!matches("(grid-template-columns: subgrid)", registry), "subgrid unsupported") ||
         !expect(!matches("(grid-template-columns: masonry)", registry), "masonry unsupported") ||
-        !expect(!matches("(grid-auto-flow: row dense)", registry), "dense unsupported") ||
-        !expect(!matches("(grid-column: header)", registry), "named line unsupported") ||
+        !expect(matches("(grid-auto-flow: row dense)", registry), "dense supported") ||
+        !expect(!matches("(grid-auto-flow: row column)", registry), "two axes unsupported") ||
+        !expect(matches("(grid-column: header)", registry), "named line supported") ||
         !expect(!matches("(justify-self: safe center)", registry), "safe prefix unsupported")) {
         return 6;
     }
@@ -148,9 +149,10 @@ int main() {
                 "invalid template diagnostic")) {
         return 7;
     }
-    const auto invalid_flow = registry.expand(Declaration{"grid-auto-flow", "row dense", false, 0});
-    if (!expect(invalid_flow.declarations.empty(), "dense is dropped") ||
-        !expect(invalid_flow.diagnostics.size() == 1, "dense diagnostic")) {
+    const auto invalid_flow =
+        registry.expand(Declaration{"grid-auto-flow", "row column", false, 0});
+    if (!expect(invalid_flow.declarations.empty(), "two axes are dropped") ||
+        !expect(invalid_flow.diagnostics.size() == 1, "two axes diagnostic")) {
         return 8;
     }
     const auto valid_template =

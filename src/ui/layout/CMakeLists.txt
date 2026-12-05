@@ -7,6 +7,7 @@ add_library(tessera_layout STATIC
     damage_pass.cpp
     damage_tracker.cpp
     grid_layout.cpp
+    grid_lines.cpp
     grid_placement.cpp
     grid_tracks.cpp
     grid_measure.cpp
@@ -58,6 +59,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_layout_tests.cpp)
     target_link_libraries(grid_layout_tests PRIVATE tessera_layout)
     add_test(NAME grid_layout COMMAND grid_layout_tests)
+
+    # The grid remainder (issue #1305): auto tracks, named lines, areas, fit-content() and dense.
+    add_executable(grid_extras_layout_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/grid_extras_layout_tests.cpp)
+    target_link_libraries(grid_extras_layout_tests PRIVATE tessera_layout)
+    add_test(NAME grid_extras_layout COMMAND grid_extras_layout_tests)
 
     # HTML table layout (issue #543): the hand-computed corpus and the signature coverage of spans.
     add_executable(table_layout_tests

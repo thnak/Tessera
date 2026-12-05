@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "scroll_snap_values.hpp"
 #include "substitution.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/background_layers.hpp"
@@ -12,6 +13,9 @@
 #include "tessera/ui/style/mask_layers.hpp"
 #include "tessera/ui/style/property_value_validation.hpp"
 #include "tessera/ui/style/text_decoration.hpp"
+#include "tessera/ui/style/transform.hpp"
+#include "text_flow_values.hpp"
+#include "ui_misc_values.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -87,41 +91,6 @@ const char* scroll_style_message(std::string_view property) {
         return "overscroll-effect takes one of none, glow, stretch, bounce or platform";
     }
     return "scrollbar-gutter takes one of auto or stable";
-}
-
-bool is_grid_style_property(std::string_view property) {
-    return property == "grid-template-columns" || property == "grid-template-rows" ||
-           property == "grid-column" || property == "grid-row" || property == "grid-auto-flow" ||
-           property == "justify-self" || property == "justify-items";
-}
-
-bool grid_style_value_supported(std::string_view property, std::string_view value) {
-    if (property == "grid-template-columns" || property == "grid-template-rows") {
-        return parse_grid_template(value).valid;
-    }
-    if (property == "grid-column" || property == "grid-row") {
-        return parse_grid_line(value).valid;
-    }
-    if (property == "grid-auto-flow") {
-        return is_supported_grid_auto_flow(value);
-    }
-    return is_supported_grid_alignment(value);
-}
-
-const char* grid_style_message(std::string_view property) {
-    if (property == "grid-template-columns" || property == "grid-template-rows") {
-        return "expected none or a list of track sizes (lengths, percentages, fr, auto, "
-               "min-content, max-content, minmax(), repeat(<integer>, ...)); subgrid, named lines, "
-               "auto-fill/auto-fit and named areas are not supported";
-    }
-    if (property == "grid-column" || property == "grid-row") {
-        return "expected auto, <line>, span <n> or <line> / <line>; named lines are not supported";
-    }
-    if (property == "grid-auto-flow") {
-        return "grid-auto-flow takes one of row or column; dense packing is not supported";
-    }
-    return "expected one of start, end, center, stretch, normal, left, right, flex-start, "
-           "flex-end, auto or legacy";
 }
 
 // The text-decoration longhands and `vertical-align` (docs/design/text-decoration.md): empty when
@@ -300,8 +269,44 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
                                       std::string(property),
                                       "3D transform functions are not supported in V1"});
     }
+    if (is_ui_misc_property(property)) {
+        if (detail::has_substitution_function(value) || ui_misc_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), ui_misc_message(property)});
+        return false;
+    }
+    if (is_scroll_snap_property(property)) {
+        if (detail::has_substitution_function(value) || scroll_snap_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), scroll_snap_message(property)});
+        return false;
+    }
+    if (is_text_flow_property(property) && property != "white-space" &&
+        property != "text-transform" && property != "text-overflow") {
+        if (detail::has_substitution_function(value) || text_flow_value_valid(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
+                                      std::string(property), text_flow_message(property)});
+        return false;
+    }
+    if (property == "translate" || property == "rotate" || property == "scale") {
+        if (detail::has_substitution_function(value) ||
+            valid_individual_transform(property, value)) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{
+            StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+            "translate takes none or one or two lengths, rotate none or an angle (optionally "
+            "after z), scale none or one or two numbers; the 3D forms are not supported in V1"});
+        return false;
+    }
     if (!is_scroll_style_property(property)) {
-        if (!is_grid_style_property(property)) {
+        if (!is_grid_value_property(property)) {
             return true;
         }
         // A custom-property reference is substituted after this check; keep the declaration so the
@@ -309,11 +314,11 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         if (detail::has_substitution_function(value)) {
             return true;
         }
-        if (grid_style_value_supported(property, value)) {
+        if (is_supported_grid_value(property, value)) {
             return true;
         }
         out.push_back(StyleDiagnostic{StyleDiagnosticKind::UnsupportedValue, declaration.offset,
-                                      std::string(property), grid_style_message(property)});
+                                      std::string(property), grid_value_message(property)});
         return false;
     }
     // A custom-property reference is substituted after this check; keep the declaration so the

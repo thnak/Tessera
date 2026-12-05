@@ -380,7 +380,8 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             // node and the flag would never say no. The delta never stores a value equal to its
             // default.
             parsed.has_z_index = source.contains("z-index");
-            parsed.has_transform = source.contains("transform");
+            parsed.has_transform = source.contains("transform") || source.contains("translate") ||
+                                   source.contains("rotate") || source.contains("scale");
             parsed.has_filter = source.contains("filter");
             parsed.has_backdrop_filter =
                 source.contains("backdrop-filter") || source.contains("-webkit-backdrop-filter");
@@ -389,6 +390,7 @@ const ParsedPaintStyle& parsed_paint_style(const style::ComputedStyle& style) {
             parsed.has_mask_image = parse_has_mask_image(source);
             const auto collapse = raw(source, "border-collapse");
             parsed.border_collapse = collapse != nullptr && *collapse == "collapse";
+            parsed.has_outline = source.contains("outline-style");
             return parsed;
         });
 }

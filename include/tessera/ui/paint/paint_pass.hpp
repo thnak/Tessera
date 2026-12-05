@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <string_view>
 
 namespace tessera::ui::paint {
 
@@ -37,6 +38,18 @@ public:
         return scratch_;
     }
 
+    // The style of `node`'s `::<element>` pseudo-element over `element_style` (see
+    // `CompiledStyleSheet::compute_pseudo_element`); null when the provider has none, which is
+    // the default (a test stub, an animation overlay).
+    [[nodiscard]] virtual std::optional<style::ComputedStyle>
+    compute_pseudo_element(const Node& node, std::string_view element,
+                           const style::ComputedStyle& element_style) {
+        (void)node;
+        (void)element;
+        (void)element_style;
+        return std::nullopt;
+    }
+
 private:
     style::ComputedStyle scratch_;
 };
@@ -50,6 +63,9 @@ public:
     [[nodiscard]] style::ComputedStyle compute(const Node& node) override;
     // Served from the tree's restyle memo while one is open (`begin_restyle`), else a copy.
     [[nodiscard]] const style::ComputedStyle& resolve(const Node& node) override;
+    [[nodiscard]] std::optional<style::ComputedStyle>
+    compute_pseudo_element(const Node& node, std::string_view element,
+                           const style::ComputedStyle& element_style) override;
 
     // Brackets one restyle: every node resolves once, from its parent's memoised style.
     void begin_restyle(bool keep_entries = false);

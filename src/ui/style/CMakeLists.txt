@@ -11,6 +11,7 @@ target_compile_features(tessera_css_tokenizer PUBLIC cxx_std_23)
 add_library(tessera_style STATIC
     backdrop_filter.cpp
     filter_value.cpp
+    math_function.cpp
     cascade.cpp
     computed_style.cpp
     computed_value.cpp
@@ -24,6 +25,7 @@ add_library(tessera_style STATIC
     font_pack.cpp
     color.cpp
     color_functions.cpp
+    color_spaces.cpp
     gradient.cpp
     background_layers.cpp
     mask_layers.cpp
@@ -36,6 +38,8 @@ add_library(tessera_style STATIC
     list_style.cpp
     property_list_style.cpp
     property_text_decoration.cpp
+    property_container.cpp
+    property_registration.cpp
     font_variant.cpp
     font_variant_alternates.cpp
     property_font_variant.cpp
@@ -48,6 +52,8 @@ add_library(tessera_style STATIC
     contrast.cpp
     cursor_value.cpp
     grid_values.cpp
+    grid_template.cpp
+    grid_areas.cpp
     interaction_style.cpp
     interaction_values.cpp
     keyframes.cpp
@@ -81,6 +87,11 @@ add_library(tessera_style STATIC
     layout_digest.cpp
     scene_style.cpp
     scene_style_capture.cpp
+    scroll_snap_values.cpp
+    outline_values.cpp
+    property_outline.cpp
+    ui_misc_values.cpp
+    text_flow_values.cpp
     scroll_style_sync.cpp
     supports.cpp
     selector.cpp
@@ -177,6 +188,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/grid_style_tests.cpp)
     target_link_libraries(grid_style_tests PRIVATE tessera_style)
     add_test(NAME grid_style COMMAND grid_style_tests)
+
+    # The grid remainder (issue #1305): auto tracks, named lines, areas, fit-content() and dense.
+    add_executable(grid_extras_style_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/grid_extras_style_tests.cpp)
+    target_link_libraries(grid_extras_style_tests PRIVATE tessera_style)
+    add_test(NAME grid_extras_style COMMAND grid_extras_style_tests)
 
     # `::part()` (issue #235): selector parse, specificity, matching across the component boundary,
     # the undeclared-part diagnostic and the compiled-stylesheet round trip. Registered here for the

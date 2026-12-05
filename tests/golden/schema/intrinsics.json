@@ -4382,6 +4382,35 @@
       "name": "text-overflow"
     },
     {
+      "kind": "length",
+      "name": "text-indent",
+      "note": "one length; a percentage is not supported"
+    },
+    {
+      "kind": "keyword",
+      "name": "text-wrap",
+      "note": "wrap, nowrap, balance, pretty or stable"
+    },
+    {
+      "kind": "keyword",
+      "name": "line-clamp",
+      "note": "none or a positive integer"
+    },
+    {
+      "kind": "keyword",
+      "name": "overflow-wrap",
+      "note": "initial is break-word, not CSS normal"
+    },
+    {
+      "kind": "keyword",
+      "name": "word-break"
+    },
+    {
+      "kind": "keyword",
+      "name": "hyphens",
+      "note": "parsed only"
+    },
+    {
       "kind": "keyword",
       "name": "text-decoration-line",
       "note": "none or a set of underline, overline, line-through"
@@ -4540,8 +4569,23 @@
       "note": "`<start> / <end>` line value"
     },
     {
+      "kind": "list",
+      "name": "grid-auto-columns",
+      "note": "track sizes; a bare number is not a track"
+    },
+    {
       "kind": "keyword",
       "name": "grid-auto-flow"
+    },
+    {
+      "kind": "list",
+      "name": "grid-auto-rows",
+      "note": "track sizes; a bare number is not a track"
+    },
+    {
+      "kind": "keyword",
+      "name": "grid-template-areas",
+      "note": "one quoted string per row"
     },
     {
       "kind": "keyword",
@@ -4562,6 +4606,50 @@
     {
       "kind": "keyword",
       "name": "scrollbar-gutter"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-top"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-right"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-bottom"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-margin-left"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-top"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-right"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-bottom"
+    },
+    {
+      "kind": "length",
+      "name": "scroll-padding-left"
+    },
+    {
+      "kind": "keyword",
+      "name": "scroll-snap-type"
+    },
+    {
+      "kind": "keyword",
+      "name": "scroll-snap-align"
+    },
+    {
+      "kind": "keyword",
+      "name": "scroll-snap-stop"
     },
     {
       "kind": "keyword",
@@ -4588,6 +4676,81 @@
     {
       "kind": "length",
       "name": "transform-origin"
+    },
+    {
+      "kind": "list",
+      "name": "translate",
+      "note": "one or two lengths; a bare number is not a length here"
+    },
+    {
+      "kind": "keyword",
+      "name": "rotate",
+      "note": "an angle; a bare number must not become `2px`"
+    },
+    {
+      "kind": "number",
+      "name": "scale",
+      "note": "a unitless factor (one or two values as a string)"
+    },
+    {
+      "kind": "length",
+      "name": "outline-width"
+    },
+    {
+      "kind": "keyword",
+      "name": "outline-style"
+    },
+    {
+      "kind": "color",
+      "name": "outline-color"
+    },
+    {
+      "kind": "length",
+      "name": "outline-offset"
+    },
+    {
+      "kind": "color",
+      "name": "caret-color"
+    },
+    {
+      "kind": "color",
+      "name": "accent-color"
+    },
+    {
+      "kind": "keyword",
+      "name": "scrollbar-width"
+    },
+    {
+      "kind": "keyword",
+      "name": "scrollbar-color",
+      "note": "auto or two colours"
+    },
+    {
+      "kind": "list",
+      "name": "will-change",
+      "note": "a comma-separated property name list"
+    },
+    {
+      "kind": "keyword",
+      "name": "resize"
+    },
+    {
+      "kind": "keyword",
+      "name": "appearance"
+    },
+    {
+      "kind": "keyword",
+      "name": "object-fit"
+    },
+    {
+      "kind": "keyword",
+      "name": "object-position",
+      "note": "one to four position keywords or lengths"
+    },
+    {
+      "kind": "list",
+      "name": "animation-composition",
+      "note": "comma-separated replace, add or accumulate"
     },
     {
       "kind": "keyword",
@@ -4627,6 +4790,11 @@
       "kind": "keyword",
       "name": "animation",
       "note": "shorthand; the grammar lives in src/ui/animation"
+    },
+    {
+      "kind": "list",
+      "name": "transition-behavior",
+      "note": "comma-separated normal or allow-discrete"
     },
     {
       "kind": "list",

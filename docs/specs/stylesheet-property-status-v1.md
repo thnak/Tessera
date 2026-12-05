@@ -77,11 +77,14 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `justify-content` | applied | `layout_style.cpp` (flex) and `grid_tracks.cpp` (grid track alignment); `layout`, `grid_layout` |
 | `justify-items` | applied | `grid_layout.cpp` supplies the default item alignment for a grid container; CSS ignores it on a flex container; `grid_layout` |
 | `justify-self` | applied | `grid_layout.cpp` aligns one grid item in its area; `grid_layout` |
-| `grid-template-columns` | applied | `grid_values.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
-| `grid-template-rows` | applied | `grid_values.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
-| `grid-column` | applied | `grid_values.cpp` `parse_grid_line`; `grid_placement.cpp` `place_items`; `grid_layout` |
-| `grid-row` | applied | `grid_values.cpp` `parse_grid_line`; `grid_placement.cpp` `place_items`; `grid_layout` |
-| `grid-auto-flow` | applied | `grid_placement.cpp` `place_items` cursor direction; `grid_layout` |
+| `grid-template-columns` | applied | `grid_template.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
+| `grid-template-rows` | applied | `grid_template.cpp` `parse_grid_template`; `grid_tracks.cpp` `size_axis`; `grid_layout` |
+| `grid-column` | applied | `grid_template.cpp` `parse_grid_line`; `grid_lines.cpp` `resolve_named_lines`; `grid_placement.cpp` `place_items`; `grid_layout` |
+| `grid-row` | applied | `grid_template.cpp` `parse_grid_line`; `grid_lines.cpp` `resolve_named_lines`; `grid_placement.cpp` `place_items`; `grid_layout` |
+| `grid-auto-columns` | applied | `grid_tracks.cpp` `track_at` sizes implicit columns; `grid_extras_layout` |
+| `grid-auto-flow` | applied | `grid_placement.cpp` `place_items` cursor direction and `dense` restart; `grid_layout`, `grid_extras_layout` |
+| `grid-auto-rows` | applied | `grid_tracks.cpp` `track_at` sizes implicit rows; `grid_extras_layout` |
+| `grid-template-areas` | applied | `grid_lines.cpp` `parse_areas` explicit grid and `<area>-start`/`-end` lines; `grid_extras_layout` |
 | `border-collapse` | applied | `collapse` overlaps adjacent cell borders by the narrower facing width (`table_columns.cpp` `compute_overlaps`); `separate` uses `border-spacing`; inherited; `table_layout` |
 | `border-spacing` | applied | One or two px lengths between cells and the table edge in the separate model (`table_model.cpp` `read_style`); inherited; `table_layout` |
 | `caption-side` | applied | `top`/`bottom` places a `table-caption` above or below the grid (`table_model.cpp`); inherited; `table_layout` |
@@ -93,6 +96,17 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `overflow-x` | applied | `layout_style.cpp` (Yoga overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
 | `overflow-y` | applied | `layout_style.cpp` (Yoga overflow) and `paint_pass.cpp` (child clip); `paint_clip` |
 | `scrollbar-gutter` | applied | `layout_style.cpp` `apply_scrollbar_gutter`; `scroll_properties` |
+| `scroll-snap-type` | parsed only | `none` or `x|y|block|inline|both` with `mandatory|proximity`, validated by `scroll_snap_values.cpp` and `@supports`; the scroll controller has no snap physics to bind it to (`scroll-and-gestures-v1.md` lists snap as not yet implemented); becomes applied when a snap consumer reads it; `individual_transform_scroll_snap` |
+| `scroll-snap-align` | parsed only | one or two of `none|start|end|center`, validated by `scroll_snap_values.cpp` and `@supports`; the scroll controller has no snap physics to bind it to (`scroll-and-gestures-v1.md` lists snap as not yet implemented); becomes applied when a snap consumer reads it; `individual_transform_scroll_snap` |
+| `scroll-snap-stop` | parsed only | `normal` or `always`, validated by `scroll_snap_values.cpp` and `@supports`; the scroll controller has no snap physics to bind it to (`scroll-and-gestures-v1.md` lists snap as not yet implemented); becomes applied when a snap consumer reads it; `individual_transform_scroll_snap` |
+| `scroll-margin-top` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-margin-right` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-margin-bottom` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-margin-left` | parsed only | a length or percentage; the `scroll-margin` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-padding-top` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-padding-right` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-padding-bottom` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
+| `scroll-padding-left` | parsed only | `auto` or a non-negative length or percentage; the `scroll-padding` shorthand expands to the four sides; the scroll-into-view and snap code does not read it yet; `individual_transform_scroll_snap` |
 | `direction` | applied | `layout_style.cpp` (Yoga direction) and `paint_properties.cpp` (logical edges); `logical_layout` |
 | `margin-inline-start` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
 | `margin-inline-end` | applied | `layout_style.cpp` Start/End edges; `logical_layout` |
@@ -121,7 +135,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `mask-origin` | applied | Per-layer positioning area of the `mask-image` tiles: `border-box` (initial), `padding-box` or `content-box` (`fill-box` is the content box, `stroke-box` and `view-box` the border box, as for an element with a CSS layout box; `margin-box` is refused). The padding box is inside the borders and the content box inside the padding; the tiles of `mask-size`/`mask-position`/`mask-repeat` are laid out in it. `paint_gradient.cpp` `resolve_mask_boxes`; `mask_layers`, `paint_mask_geometry` |
 | `mask-clip` | applied | Per-layer painting area: the `mask-origin` values or `no-clip`. A tile reaching outside the box is cut to it (unrounded); `no-clip` paints the tiles whole; an empty box paints nothing for the layer. In the `mask` shorthand one box is both origin and clip, two are origin then clip. `paint_gradient.cpp` `emit_layers`; `paint_mask_geometry` |
 | `mask-composite` | applied | Per-layer `add` (initial), `subtract`, `intersect` or `exclude`: how a layer combines with the layers below it (source-over, source-out, source-in, xor); the bottom layer's value is ignored, as in Chromium, and a `none` layer that intersects or subtracts empties what is below. A non-`add` layer is drawn into its own pooled target and combined once (`PaintSink::begin_mask_layer`; RHI 1.21 `SourceOut`/`Xor`, `DestinationIn` for intersect; [`offscreen-layers.md`](../design/gpu/offscreen-layers.md) 5.2e); a sink or renderer that cannot (no pipeline, no free pooled target) drops that layer and counts it in `layer_masks_unsupported()`. `paint_gradient.cpp` `emit_layers`, `batched2d_mask_part.cpp`; `mask_layers`, `paint_mask_geometry`, `layer_mask_composite` |
-| `filter` | applied | `none` or a list of `blur(<length>)`, `drop-shadow(<color>? <length>{2,3})` (px or bare numbers; the drop-shadow blur is a standard deviation, as in CSS) and the colour functions `brightness()`, `contrast()`, `saturate()`, `grayscale()`, `sepia()`, `invert()`, `opacity()` (`<number>|<percentage>`, never negative, an omitted argument is 1, and grayscale/sepia/invert/opacity clamp at 1) and `hue-rotate(<angle>|0)` (deg, grad, rad, turn). Adjacent blurs fold and up to three adjacent colour functions share one renderer step; a list may need at most three steps (nine colour functions in three runs); an identity (`brightness(1)`, `grayscale(0)`, `hue-rotate(360deg)`) is dropped; `url()`, `calc()` and every other function is `UnsupportedValue` and drops the declaration, as `backdrop-filter` does. The argument rules are measured in Chromium (`tests/fixtures/chromium_color_filter.hpp`). `filter_value.cpp` parses; `paint_filter.cpp` resolves the chain (sigma clamped to `glassMaxBlurRadius`, an omitted colour is `currentcolor`) and `paint_pass.cpp` opens an isolated layer whose `LayerDraw` carries it. `Batched2DRenderer` runs it on the layer's target before the mask and the opacity (`batched2d_layer_filter.cpp`, `glass_filter.cpp`; the glass blur program, mode 3 for the colour functions, no new pipeline or RHI feature; [`offscreen-layers.md`](../design/gpu/offscreen-layers.md) 5.2d). Its reach (3 sigma, plus the shadow offset; a colour function moves no pixel and adds none) is folded into the node's paint outsets and its damage dependency sigma, so damage and culling cover the halo. A sink that cannot isolate, or a renderer without the blur pipeline (or the mask pipeline, for a shadow) or a free pooled target, paints the node unfiltered and counts it. Not per-node paint-cached. `CpuPaintSink` (the CPU twin) runs the colour functions on its layer pair (`cpu_layer.cpp`) and ignores blur and drop-shadow. `filter_value`, `filter_color`, `paint_filter`, `layer_filter_null`, `layer_filter_gpu`, `layer_color_filter_gpu`, `cpu_color_filter` |
+| `filter` | applied | `none` or a list of `blur(<length>)`, `drop-shadow(<color>? <length>{2,3})` (px or bare numbers; the drop-shadow blur is a standard deviation, as in CSS) and the colour functions `brightness()`, `contrast()`, `saturate()`, `grayscale()`, `sepia()`, `invert()`, `opacity()` (`<number>|<percentage>`, never negative, an omitted argument is 1, and grayscale/sepia/invert/opacity clamp at 1) and `hue-rotate(<angle>|0)` (deg, grad, rad, turn). Adjacent blurs fold and up to three adjacent colour functions share one renderer step; a list may need at most three steps (nine colour functions in three runs); an identity (`brightness(1)`, `grayscale(0)`, `hue-rotate(360deg)`) is dropped; an argument may be `calc()`, `min()`, `max()` or `clamp()` of typed operands (numbers, px, percentages of 1, angles; `filter_calc`): a context unit such as `em`, a type mismatch, a division by zero or a negative blur or amount drops the declaration; `url()` and every other function is `UnsupportedValue` and drops the declaration, as `backdrop-filter` does. The argument rules are measured in Chromium (`tests/fixtures/chromium_color_filter.hpp`). `filter_value.cpp` parses; `paint_filter.cpp` resolves the chain (sigma clamped to `glassMaxBlurRadius`, an omitted colour is `currentcolor`) and `paint_pass.cpp` opens an isolated layer whose `LayerDraw` carries it. `Batched2DRenderer` runs it on the layer's target before the mask and the opacity (`batched2d_layer_filter.cpp`, `glass_filter.cpp`; the glass blur program, mode 3 for the colour functions, no new pipeline or RHI feature; [`offscreen-layers.md`](../design/gpu/offscreen-layers.md) 5.2d). Its reach (3 sigma, plus the shadow offset; a colour function moves no pixel and adds none) is folded into the node's paint outsets and its damage dependency sigma, so damage and culling cover the halo. A sink that cannot isolate, or a renderer without the blur pipeline (or the mask pipeline, for a shadow) or a free pooled target, paints the node unfiltered and counts it. Not per-node paint-cached. `CpuPaintSink` (the CPU twin) runs the colour functions on its layer pair (`cpu_layer.cpp`) and ignores blur and drop-shadow. `filter_value`, `filter_color`, `paint_filter`, `layer_filter_null`, `layer_filter_gpu`, `layer_color_filter_gpu`, `cpu_color_filter` |
 | `color` | applied | `paint_pass.cpp` `current_color` (also the `currentColor` base); `paint_text` |
 | `color-scheme` | applied | inherited; `var_resolve.cpp` `color_context_for` reads it to pick the `light-dark()` branch (issue #620); `color_functions` |
 | `opacity` | applied | `paint_pass.cpp` effective-opacity product; `paint_opacity` |
@@ -131,6 +145,9 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `clip-path` | applied | `clip_path.cpp` parses `inset()` (with `round`), `circle()` and `ellipse()` into a clip record; the fragment shader and `CpuCanvas` share `gpu::clip::covers_pixel` (ADR-068 slice 4, #672). `polygon([nonzero|evenodd,] x y, …)` parses into a `Polygon` record with a pooled vertex run (slice 5, #673; 256 vertices per polygon and 4096 per frame, over-limit degrades to the bounding box and is counted). `url()`/`path()` are out of scope and report `unsupported` rather than being silently ignored, so the gap is counted instead of painted unclipped. Transitions and keyframes interpolate same-kind shapes (`clip_path_interpolation.cpp`, #674; `inset()` edges and radii, `circle()`/`ellipse()`, `polygon()` of equal size and fill rule) and switch discretely otherwise. The paint pass does not read `clip-path` yet. `clip_path`, `clip_polygon`, `clip_path_interpolation` |
 | `transform` | applied | `scene_style_sync.cpp` → `Node::set_transform`; `transform` |
 | `transform-origin` | applied | `scene_style_sync.cpp` resolves the matrix around the origin; `scene_style_sync` |
+| `translate` | applied | `none` or 1-2 length/percentage values; `scene_style_sync.cpp` composes translate, rotate, scale, then `transform` in one origin (`transform.cpp`); `scene_style_sync`, `individual_transform_scroll_snap` |
+| `rotate` | applied | `none`, an angle or `z <angle>`; `x`/`y`/vector forms are 3D and rejected; same composition as `translate`; `scene_style_sync`, `individual_transform_scroll_snap` |
+| `scale` | applied | `none` or 1-2 numbers/percentages (a third value is 3D and rejected); same composition as `translate`; `scene_style_sync`, `individual_transform_scroll_snap` |
 | `backdrop-filter` | applied | `paint_properties.cpp` `backdrop_filter_value` → glass sigma; `glass_paint` |
 | `-webkit-backdrop-filter` | applied | Registry alias of `backdrop-filter` (one computed value); `glass_style` |
 | `-webkit-mask-image` | applied | Registry alias of `mask-image` (one computed value), folded at the expand step so the two spellings cannot fight in the cascade (#617); behaves exactly as `mask-image` above |
@@ -142,6 +159,14 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `-webkit-mask-clip` | applied | Registry alias of `mask-clip` (one computed value), folded at the expand step so the two spellings cannot fight in the cascade (#617); behaves exactly as `mask-clip` above |
 | `-webkit-mask-composite` | applied | Registry alias of `mask-composite` (one computed value), folded at the expand step so the two spellings cannot fight in the cascade (#617); behaves exactly as `mask-composite` above |
 | `window-backdrop` | applied | `window_backdrop_request.cpp` reads the **root node's inline** declaration and hands it to the HAL. A stylesheet rule is not read: the window material is chosen before the host exists (glass-v1 section 6). `property_effects` |
+| `outline-width` | applied | `thin`/`medium`/`thick` or a non-negative px length (em/rem are rejected, as painted lengths resolve no relative units); `outline_values.cpp` grammar, shared with `@supports` and the `outline` shorthand (`property_outline.cpp`, which resets the omitted components); `paint_outline.cpp` paints it as a ring that lies over the node's children, after them in paint order, snapped to whole device pixels like a border; `scene_style_sync.cpp` folds width plus offset into the paint outsets so damage and culling cover it; `outline_paint`, `ui_misc_style` |
+| `outline-style` | applied | `none`, `auto` or a border line style except `hidden`; every drawing style paints one solid line (no dash primitive yet), and `auto` is a Tessera-defined solid ring in the text colour, not an OS focus ring; `paint_outline.cpp`; `outline_paint`, `ui_misc_style` |
+| `outline-color` | applied | `currentColor` (initial) or a colour; `paint_outline.cpp`; `outline_paint` |
+| `outline-offset` | applied | a px length, negative allowed: the gap between the border box and the ring (it follows a uniform `border-radius` plus gap plus line); not reset by the `outline` shorthand; `paint_outline.cpp`; `outline_paint` |
+| `caret-color` | applied | `auto` (the text colour, inherited) or a colour; `paint_selection.cpp` `caret_fill` colours the editing caret, `transparent` hides it; `outline_paint` |
+| `accent-color` | parsed only | `auto` or a colour, inherited; Tessera's widgets take their accent from the theme tokens, not from this property, so nothing reads it yet; becomes applied when a widget part resolves its accent through the cascade; `ui_misc_style` |
+| `object-fit` | parsed only | `fill`, `contain`, `cover`, `none` or `scale-down`; the paint pass hands the sink the content box and the sink alone knows the decoded image size, so fitting needs an `ImageDraw` fit mode and a sink change; `ui_misc_style` |
+| `object-position` | parsed only | one to four position keywords or lengths; pairs with `object-fit` and waits for the same `ImageDraw` fit mode; `ui_misc_style` |
 
 ## 4. Typography
 
@@ -164,6 +189,12 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `text-transform` | applied | `text_measure.cpp` `parse_text_transform`; `text_transform` |
 | `white-space` | applied | `text_measure.cpp` `parse_white_space`; `text_measure` |
 | `text-overflow` | applied | `text_measure.cpp` `parse_text_overflow` → `paint_text_runs.cpp` emits the fitted prefix plus `…`; `property_effects` |
+| `text-indent` | applied | one length (`px`/`em`/`rem`, negative hangs) in `text_measure.cpp` `parse_text_flow`, first line only in `text_wrap.cpp`; percentages, `hanging` and `each-line` are rejected; `text_flow` |
+| `text-wrap` | applied | `nowrap` folds into `white-space`, `balance` re-wraps 2-6 line texts at the narrowest width (`text_wrap.cpp`); `pretty` and `stable` compute as `wrap`; `text_flow` |
+| `line-clamp` | applied | `none` or an integer: layout keeps N lines and paint ends the last with `…` (`text_wrap.cpp`, `paint_text_runs.cpp`); no `-webkit-` alias, no block-ellipsis string; `text_flow` |
+| `overflow-wrap` | applied | `normal` lets an over-long word overflow; `anywhere`/`break-word` split it. Initial value is `break-word`, not CSS `normal` (Tessera always split); `text_flow` |
+| `word-break` | applied | `break-all` makes every code point a break unit (`text_wrap_segments.cpp`); `keep-all` computes as `normal`; `break-word` is `overflow-wrap: anywhere`; `text_flow` |
+| `hyphens` | parsed only | `none`, `manual` or `auto` is validated; no hyphenation dictionary, so `auto` breaks as `manual`; becomes **applied** with hyphenation data; `text_flow` |
 | `text-decoration-line` | applied | `text_measure.cpp` `text_style_from` -> `paint_text_rules.cpp` draws underline/overline/line-through rects after the glyph runs; `text_decoration` |
 | `text-decoration-style` | applied | Only `solid` is accepted (other values are rejected with a diagnostic, never approximated); the rules are solid rects; `text_decoration` |
 | `text-decoration-color` | applied | `paint_text_rules.cpp` `resolve_text_rules` (`currentColor` follows the text colour); `text_decoration` |
@@ -181,6 +212,11 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `user-select` | applied | `interaction_style.cpp` → `Node::set_user_select`, read by `text_selection_allowed`; `interaction_style` |
 | `visibility` | applied | `interaction_style.cpp` → `Node::set_style_hidden`; `Node::rendered()` then gates `paint_pass.cpp`, `hit_test`/`hit_test_deep`, `a11y_tree.cpp` and the focus walks. The layout box is kept, so unlike `display: none` the parent does not reflow. `property_effects` |
 | `cursor` | applied | `cursor_value.cpp` is the shared keyword grammar; `interaction_style.cpp` → `Node::set_cursor` (inherited); the app maps the hovered node's kind with `app/window_cursor.cpp` `to_hal_cursor` and requests `hal::Window::set_cursor`, resolved by `src/platform/windows/window_cursor_win.*` (`WM_SETCURSOR`, stock cursors) and `src/platform/linux/window_cursor_x11.*` (`XCreateFontCursor`/`XDefineCursor`), reported as `WindowMetrics::cursor`. `url()` lists are `UnsupportedValue` and fall back to `auto`. Contract in [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5; `window_cursor`, `window_cursor_fake`, `window_win32`, `window_x11` |
+| `scrollbar-width` | parsed only | `auto`, `thin` or `none`; the overlay scrollbar is a fixed 8 px gutter reservation (`scrollbar-gutter`) and is not drawn by the paint pass, so there is no thumb to size; `ui_misc_style` |
+| `scrollbar-color` | parsed only | `auto` or two colours (thumb, track), inherited; nothing paints a scrollbar thumb yet; `ui_misc_style` |
+| `will-change` | parsed only | `auto` or a comma-separated property list; layer promotion is decided by the engine's own policy (`layer_promotion.cpp`), which a hint must not override, so the hint is accepted and ignored; `ui_misc_style` |
+| `resize` | parsed only | `none`, `both`, `horizontal`, `vertical`, `block` or `inline`; no node has a user resize handle; `ui_misc_style` |
+| `appearance` | parsed only | `auto`, `none` or a CSS compat keyword; Tessera widgets are drawn by the engine, so every value looks the same (no OS-native control to switch off); `ui_misc_style` |
 
 ## 6. Scrolling
 
@@ -194,8 +230,8 @@ property that is *documented* as applied and is not, which is what the cross-che
 
 | Property | Status | Consumer / evidence |
 |---|---|---|
-| `container-type` | applied | `scene_style.cpp` `AncestorContainers::push` decides which ancestors are query containers; `property_effects` |
-| `container-name` | applied | `scene_style.cpp` matches a named `@container` prelude; `property_effects` |
+| `container-type` | applied | `scene_style.cpp` `AncestorContainers::push` decides which ancestors are query containers; the `container` shorthand (`<name> [/ <type>]`, `property_container.cpp`) expands to this and `container-name`, an omitted type resetting to `normal`; `property_effects`, `container_shorthand` |
+| `container-name` | applied | `scene_style.cpp` matches a named `@container` prelude; also written by the `container` shorthand; `property_effects`, `container_shorthand` |
 | `content-visibility` | applied | `dormancy.cpp` parks the children of a `hidden` node, and of an `auto` node outside its scrollport (ADR-087) |
 | `contain-intrinsic-size` | applied | `dormancy.cpp` `shape_style` gives a parked node that was never measured its last length as a border-box `height` |
 | `writing-mode` | parsed only | V1 is horizontal-only: Yoga has no writing-mode input, the text seam lays out left-to-right lines, and [`text.md`](../design/text.md) section 12 records vertical layout as out of scope. The property is inherited and `@supports`-visible so a stylesheet written for both modes parses. Becomes **applied** when vertical writing mode lands. |
@@ -221,6 +257,7 @@ and the baseline/retention trade-offs.
 | `animation-name` | applied | `parse_style_animations` reads it and `sync_style_animations` starts the runtime animations; `FramePipeline::sync_style` drives that per node through `StyleBridge` (`style_bridge.cpp`) on every style stage; `animation_sync`, `transition_wiring` |
 | `animation-duration` | applied | `parse_style_animations` → `parse_animation_longhands`; `FramePipeline::sync_style` → `StyleBridge`; `animation_sync`, `transition_wiring` |
 | `animation-timing-function` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
+| `animation-composition` | applied | `parse_animation_longhands` reads the list (cycled over the names); the runtime composes an `add` or `accumulate` sample onto the property's underlying value (animation-runtime.md section 17); `animation_composition` |
 | `animation-delay` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-iteration-count` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
 | `animation-direction` | applied | `parse_style_animations` → `parse_animation_longhands`; `animation_sync`, `transition_wiring` |
@@ -230,6 +267,7 @@ and the baseline/retention trade-offs.
 | `transition-property` | applied | `parse_style_transitions` reads it (falling back to the shorthand) and `FramePipeline::sync_style` calls `start_style_transitions` per node when the computed value changes; `transition_wiring` |
 | `transition-duration` | applied | `parse_style_transitions` → `parse_transition_longhands`; the diff starts an entry only for a non-zero duration; `transition_wiring` |
 | `transition-timing-function` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
+| `transition-behavior` | applied | `parse_style_transitions` applies the list (cycled over the transitions; also accepted as a word of the `transition` shorthand); a keyword-to-keyword change transitions only with `allow-discrete`; `transition_behavior` |
 | `transition-delay` | applied | `parse_style_transitions` → `parse_transition_longhands`; `transition_wiring` |
 | `transition` | applied | `parse_style_transitions` falls back to `parse_transition_list` when `transition-property` is absent; `transition_wiring` |
 
@@ -255,7 +293,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 
 | Property | Animatable | Kind | Rule | Test |
 |---|---|---|---|---|
-| `display` | no | - | CSS animates it as discrete (`transition-behavior: allow-discrete`); here a change leaves or enters the rendered tree and `StyleBridge` re-baselines instead of animating | - |
+| `display` | no | - | CSS animates it as discrete (`transition-behavior: allow-discrete`); here a change leaves or enters the rendered tree and `StyleBridge` re-baselines instead of animating (animation-runtime.md section 17) | - |
 | `position` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `box-sizing` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `width` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
@@ -309,6 +347,9 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `grid-column` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `grid-row` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `grid-auto-flow` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `grid-auto-columns` | no | - | CSS interpolates matching track lists; Tessera flips the whole list at 50% | - |
+| `grid-auto-rows` | no | - | CSS interpolates matching track lists; Tessera flips the whole list at 50% | - |
+| `grid-template-areas` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `border-collapse` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `border-spacing` | no | - | CSS interpolates the one or two lengths; a two-value `2px 3px` fails the numeric parse and flips | - |
 | `caption-side` | discrete | - | CSS discrete: keyword flips at 50% | - |
@@ -353,6 +394,20 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `clip-path` | interpolated | `clip-path` | CSS basic shapes of the same kind (`interpolate_clip_path`); a different shape flips | `clip_path_interpolation_tests` |
 | `transform` | interpolated | `transform` | CSS transform lists: matching function lists interpolate per function, others through matrix decomposition (`interpolate_transform`) | `transform_interpolation_tests` |
 | `transform-origin` | no | - | CSS interpolates the position pair; `50% 50%` fails the numeric parse and flips | - |
+| `translate` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
+| `rotate` | no | - | CSS interpolates the angle; Tessera does not sample this property specially and the result is not verified | - |
+| `scale` | no | - | CSS interpolates the pair; a two-value pair fails the numeric parse and flips (not verified for one value) | - |
+| `scroll-margin-top` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-right` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-bottom` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-margin-left` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-top` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-right` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-bottom` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-padding-left` | no | - | CSS interpolates the length; nothing reads the property yet (parsed only) | - |
+| `scroll-snap-type` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scroll-snap-align` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scroll-snap-stop` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `backdrop-filter` | no | - | CSS interpolates matching filter lists; flips at 50% (see `filter`) | - |
 | `-webkit-backdrop-filter` | no | - | Alias of `backdrop-filter`; flips at 50% | - |
 | `-webkit-mask-image` | discrete | - | CSS discrete: keyword flips at 50% | - |
@@ -381,6 +436,12 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `text-transform` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `white-space` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-overflow` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-indent` | interpolated | `length` | CSS `<length-percentage>`: same-unit lengths interpolate; the indent re-wraps each frame | `animation_tests` |
+| `text-wrap` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `line-clamp` | discrete | - | CSS interpolates the integer; here it flips at 50% | - |
+| `overflow-wrap` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `word-break` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `hyphens` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-decoration-line` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-decoration-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-decoration-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; a keyword such as `currentcolor` or `var()` that does not parse to a colour flips | `animation_tests` |
@@ -404,6 +465,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `animation-name` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-duration` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-timing-function` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `animation-composition` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-iteration-count` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `animation-direction` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
@@ -413,8 +475,22 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `transition-property` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-duration` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-timing-function` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `transition-behavior` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition-delay` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
 | `transition` | no | - | Not animatable in CSS either: it configures the animation runtime | - |
+| `outline-width` | interpolated | `length` | CSS `<length>`: same-unit values interpolate linearly; the paint outsets follow the value each frame | `animation_tests` |
+| `outline-style` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `outline-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB, non-premultiplied; `currentcolor` or `var()` flips | `animation_tests` |
+| `outline-offset` | interpolated | `length` | CSS `<length>`: same-unit values interpolate linearly | `animation_tests` |
+| `caret-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB; `auto` flips | `animation_tests` |
+| `accent-color` | interpolated | `color` | CSS `<color>`: `interpolate_color` in sRGB; `auto` flips; nothing reads the property yet (parsed only) | `animation_tests` |
+| `scrollbar-width` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `scrollbar-color` | no | - | CSS interpolates the colour pair; the two-colour value fails the colour parse and flips | - |
+| `will-change` | no | - | Not animatable in CSS either | - |
+| `resize` | no | - | Not animatable in CSS either | - |
+| `appearance` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `object-fit` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `object-position` | no | - | CSS interpolates the position pair; the multi-token value fails the numeric parse and flips | - |
 
 ## 10. What the cross-check does not cover
 
@@ -423,3 +499,8 @@ The test proves that the *set* of registered properties and this table agree, an
 what the tests themselves are for, and the ones added for issue #213 (`order`, `visibility`,
 `text-overflow`, `container-type`/`container-name`, `font-style`) go through the real path rather
 than asserting that a computed value exists.
+
+Not registered at all, by decision (issue #1311): `float` and `clear` (Yoga has no float layout, so
+accepting them would promise a wrap the engine cannot do) and the multi-column family (`columns`,
+`column-count`, `column-width`, `column-rule`, `column-span`, which need a fragmentation engine).
+`@supports (float: left)` is therefore false, which is the truthful answer.

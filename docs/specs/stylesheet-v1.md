@@ -149,9 +149,9 @@ Must handle:
   - structural: `:first-child`, `:last-child`, `:only-child`, `:nth-child(An+B)`,
     `:nth-last-child(An+B)`, `:first-of-type`, `:last-of-type`, `:empty`, `:root`
   - logical: `:not(...)`, `:is(...)`, `:where(...)`
-  - `:has(<relative selector list>)` is matched (issue #622): the argument is matched against the
-    node's descendants and following siblings, at its most specific argument's specificity, and
-    `@supports selector(:has(a))` is true; the walk is bounded by the subtree it visits- pseudo-elements: `::before`, `::after`, `::placeholder`, `::selection` (parsed; paint support is not listed in section 11 and is not specified); component parts `::part(<ident>+)` are implemented ([`component-parts-v1.md`](component-parts-v1.md))
+  - `:has(<relative selector list>)` is matched (issue #622) against the node's descendants and
+    following siblings at its most specific argument's specificity; `@supports selector(:has(a))` is true
+- pseudo-elements: `::selection` is implemented (issue #1306): its `background-color` fills a text selection (none declared keeps the default, the text color at 0.35 alpha); selected-text `color` is not painted yet. `::before`, `::after`, `::placeholder` are parsed but never match and paint nothing (`content`/generated boxes are out of V1; no placeholder text is rendered yet), so `@supports selector()` is false for them; component parts `::part(<ident>+)` are implemented ([`component-parts-v1.md`](component-parts-v1.md))
 - `:not()`/`:is()`/`:where()` accept a selector list; `:where()` contributes zero specificity
 
 ### 6.2 Matching rules
@@ -202,9 +202,9 @@ algorithm, layer remapping and the `AppHost` registration API are specified in
 
 ### 7.3 Inheritance
 
-- Inherited by default: `color`, `font-*`, `line-height`, `letter-spacing`, `word-spacing`,
-  `text-align`, `text-transform`, `white-space`, `visibility`, `cursor`, `direction`,
-  `writing-mode`, `text-decoration-*` (propagation modeled as inheritance).
+- Inherited by default: `color`, `font-*`, `line-height`, `letter-spacing`, `word-spacing`, `text-align`,
+  `text-transform`, `white-space`, `visibility`, `cursor`, `direction`, `writing-mode`, `text-decoration-*`,
+  `text-indent`, `text-wrap`, `overflow-wrap`, `word-break`, `hyphens` (modeled as inheritance).
 - Non-inherited properties reset to their initial value unless matched.
 - `inherit`, `initial`, `unset`, `revert`, `revert-layer` are parsed; `revert*` is a V1.1
   semantic (treated as `unset` with a diagnostic).
@@ -243,7 +243,7 @@ diagnostic.
 - colors: named colors, `#rgb`, `#rgba`, `#rrggbb`, `#rrggbbaa`, `rgb()`, `rgba()`,
   `hsl()`, `hsla()`, `transparent`, `currentColor`
 - colour functions `light-dark()` and `color-mix()` resolve at computed-value time like `var()`
-  (`color_functions.cpp`); `lab()`/`lch()`/`oklab()`/`oklch()`/`color()` are parsed, not evaluated
+  (`color_functions.cpp`); `hwb()`/`lab()`/`lch()`/`oklab()`/`oklch()`/`color()` convert to sRGB at parse time (`color_spaces.cpp`)
 - strings, URLs, identifiers, functions, and gradients (section 11)
 - `var()` with fallback and cycle detection
 
@@ -259,8 +259,8 @@ build-time and runtime.
 - `var(--name, fallback)` resolves at computed-value time.
 - Cycles resolve to the fallback or the property's initial value, with a diagnostic.
 - Theme tokens are custom properties defined on `:root` or on a theme scope.
-- `@property` registration is parsed in V1.1; until then, all custom properties are untyped
-  token streams.
+- `@property` registration is parsed and validated (issue #1307); until typed values land in V1.1,
+  all custom properties are untyped token streams.
 - The tokens of the active theme are injected as a generated `:root` rule with origin `theme` (section 9.1).
 - V1 limit: a shorthand whose value contains `var()` is expanded to longhands before substitution
   (shorthands are expanded when the sheet is prepared), so the token must resolve to a single
@@ -338,11 +338,11 @@ Two custom properties are reserved because the framework reads them before a ren
 | `@media` | yes | width/height/resolution, orientation, `prefers-color-scheme`, `prefers-reduced-motion`, `device-posture`, `horizontal-/vertical-viewport-segments` ([ADR-074](../../decisions/ADR-074-stylesheet-environment-w3c-names-and-tessera-prefix.md)) |
 | `@supports` | yes | property/value support checks against the registry |
 | `@layer` | yes | layer order; unlayered author rules win |
-| `@font-face` | parse | font loading is [ADR-006](../../decisions/ADR-006-text-stack.md); V1 uses committed fonts |
-| `@keyframes` | parse | animation runtime samples at fixed timestep |
+| `@font-face` | skip | not read (no diagnostic); font loading is [ADR-006](../../decisions/ADR-006-text-stack.md), V1 uses committed fonts |
+| `@keyframes` | yes | parsed into the sheet; the animation runtime samples at fixed timestep |
 | `@import` | build-time | resolved by the asset/build pipeline |
-| `@container` | V1 (engine) | `(min-/max-)width/height/inline-size/block-size` and range form, joined with `and`, optional container name; `or`, `not`, `style()` are diagnosed. Rules apply against the nearest ancestor with `container-type: size \| inline-size` (and a matching `container-name`); a container is not styled by its own query. Inline-size containers answer width only, and size containment applies: a contained axis left `auto` sizes from the container, not its descendants (`inline-size` contains the inline axis, `size` both), which is what keeps a self-referencing query loop-free; an authored length is never overridden. Re-resolution on a size change is the engine observer of the settle loop ([layout-observation.md](../design/layout-observation.md) section 5.4): only a crossed condition restyles |
-| `@property` | Later | parsed; typed custom properties in V1.1 |
+| `@container` | V1 (engine) | `(min-/max-)width/height/inline-size/block-size` and range form, joined with `and`, optional container name; `or`, `not`, `style()`, `scroll-state()` are diagnosed; `container` shorthand expands to `container-name`/`container-type`; `cqw`/`cqh`/`cqi`/`cqb`/`cqmin`/`cqmax` are not parsed (the declaration drops: layout has no container scope for a length yet, and a viewport fallback would be silently wrong under a container). Rules apply against the nearest ancestor with `container-type: size \| inline-size` (and a matching `container-name`); a container is not styled by its own query. Inline-size containers answer width only, and size containment applies: a contained axis left `auto` sizes from the container, not its descendants (`inline-size` contains the inline axis, `size` both), which is what keeps a self-referencing query loop-free; an authored length is never overridden. Re-resolution on a size change is the engine observer of the settle loop ([layout-observation.md](../design/layout-observation.md) section 5.4): only a crossed condition restyles |
+| `@property` | parse | name, `syntax`, `inherits`, `initial-value` read and validated into `PreparedStyleSheet::property_registrations`; an invalid block is diagnosed; no computed value consults it (typed values, `initial-value` fallback, animation: V1.1) |
 | `@scope` | yes | `@scope (<start>) [to (<end>)]`; a rule applies only inside the region, and `@layer`/source order are unchanged (issue #622, [`theme-scoping.md`](../design/theme-scoping.md)) |
 | `@page`/`@namespace`/`@charset` | no-op | parsed and ignored |
 
@@ -357,19 +357,19 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
 | Area | V1 semantics | Later |
 |---|---|---|
 | Box model | `display` (block/flex/grid/none), `width/height/min/max`, `margin`, `padding`, `border`, `box-sizing` (default `content-box`, as in CSS), `aspect-ratio`, `overflow`, `field-sizing` (`fixed`, `content`; `content` makes a `TextArea` a measured leaf, see [layout-observation.md](../design/layout-observation.md) section 6.3) | table, multi-column |
-| Scrolling | `overflow`, `scroll-behavior`, `overscroll-behavior`, `overscroll-effect`, `scrollbar-gutter` | scroll-driven animations, CSS `scroll-snap-*` properties (the scroll controller already implements snap physics in V1, configured through `ScrollSnap` in [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md); `allow_chain` is derived from `overscroll-behavior`, there is no `scroll-chain` property) |
+| Scrolling | `overflow`, `scroll-behavior`, `overscroll-behavior`, `overscroll-effect`, `scrollbar-gutter`; `scroll-snap-type/align/stop`, `scroll-margin*`, `scroll-padding*` are validated and computed only (no scroll consumer: the controller has no snap physics, [`scroll-and-gestures-v1.md`](scroll-and-gestures-v1.md)) | snap physics bound to `scroll-snap-*` (and `scroll-margin`/`scroll-padding` in scroll-into-view), scroll-driven animations (`animation-timeline`); `allow_chain` is derived from `overscroll-behavior`, there is no `scroll-chain` property |
 | Flex | direction, wrap, grow/shrink/basis, justify/align, gap, order | baseline edge cases |
-| Grid | `display: grid`, `grid-template-columns/rows` (lengths, percentages, `fr`, `auto`, `min-content`/`max-content`, `minmax()`, `repeat(<integer>, ...)`), item `grid-column`/`grid-row` (line numbers and `span n`), `gap`, `justify-items`/`justify-self`, `align-items`/`align-self`, `justify-content`/`align-content`, `grid-auto-flow` (`row`, `column`); full value list in [`grid-v1.md`](grid-v1.md) | subgrid, masonry, dense auto-placement, named lines/areas, `grid-auto-columns`/`grid-auto-rows`, `fit-content()` |
+| Grid | `display: grid`, `grid-template-columns/rows` (lengths, percentages, `fr`, `auto`, `min-content`/`max-content`, `minmax()`, `repeat(<integer>, ...)`), item `grid-column`/`grid-row` (line numbers and `span n`), `gap`, `justify-items`/`justify-self`, `align-items`/`align-self`, `justify-content`/`align-content`, `grid-auto-flow` (`row`, `column`, `dense`), `grid-auto-columns`/`grid-auto-rows`, named lines, `grid-template-areas`/`grid-area`, `fit-content()`; full value list in [`grid-v1.md`](grid-v1.md) | subgrid, masonry, `repeat(auto-fill/auto-fit)` |
 | Positioning | `static`, `relative`, `absolute`, `fixed`, `sticky` | anchor positioning |
-| Paint | `background-color`, `border-radius`, `border-color/width/style`, `box-shadow`, `text-shadow`, `opacity`, `color`, `background-image` as a list of `linear-gradient()`/`radial-gradient()`/`conic-gradient()` layers (each with a `repeating-` form) and the `background` shorthand, `backdrop-filter` (`blur`, `saturate`, `brightness`, `contrast`; [`glass-v1.md`](glass-v1.md)), `mask-image` as a list of gradients (alpha mask of an isolated layer; border box, unrounded; [`offscreen-layers.md`](../design/gpu/offscreen-layers.md) 5.2) with `mask-size`, `mask-position`, `mask-repeat`, `mask-mode`, `mask-origin`, `mask-clip`, `mask-composite` and the `mask` shorthand (each with a `-webkit-` alias, one computed value), `filter` as `none` or a list of `blur()`, `drop-shadow()` and the colour functions (isolated layer post-process, 5.2d) | `url()` images, `mask-border`, `calc()` in a `filter` argument, general `clip-path`, lens/refraction |
-| View transitions | `::view-transition-*(root)`, `circle()/inset()/ellipse()` `clip-path` on those pseudos only, `--vt-*` (specified; **not implemented yet**, #1314) | other names, filters/masks; see [`view-transitions-v1.md`](view-transitions-v1.md) |
-| Typography | `font-family/size/weight/style`, `line-height`, `letter-spacing`, `word-spacing` (additive per painted ASCII space U+0020 on both measure paths; [`text.md`](../design/text.md) section 6.4), `text-align`, `text-transform` (`none`, `uppercase`, `lowercase`, `capitalize`; ASCII 1:1 mapping in [`text.md`](../design/text.md) section 6.5), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `break-spaces`; mode semantics in [`text.md`](../design/text.md) section 6.1), `text-decoration` and its longhands, `vertical-align` (`baseline`, `sub`, `super`, length; [`text-decoration.md`](../design/text-decoration.md)), `text-overflow` (`clip`, `ellipsis`; one value only, paint-side truncation in [`text.md`](../design/text.md) section 6.3), `font-feature-settings`, the `font-variant-*` longhands (ligatures, numeric, caps, east-asian, position, alternates) and the `font-variant` shorthand (applied by the shaper; non-zero `letter-spacing` starts optional ligatures off; [`text.md`](../design/text.md) section 3) | `@font-feature-values` name resolution, per-span features, justification |
-| Transforms | `transform` functions `translate`, `scale`, `rotate`, `skew`, `matrix` (2D affine) and `transform-origin` | the individual `translate`/`rotate`/`scale` properties, 3D, perspective |
+| Paint | `background-color`, `border-radius`, `border-color/width/style`, `box-shadow`, `text-shadow`, `opacity`, `color`, `background-image` as a list of `linear-gradient()`/`radial-gradient()`/`conic-gradient()` layers (each with a `repeating-` form) and the `background` shorthand, `backdrop-filter` (`blur`, `saturate`, `brightness`, `contrast`; [`glass-v1.md`](glass-v1.md)), `mask-image` as a list of gradients (alpha mask of an isolated layer; border box, unrounded; [`offscreen-layers.md`](../design/gpu/offscreen-layers.md) 5.2) with `mask-size`, `mask-position`, `mask-repeat`, `mask-mode`, `mask-origin`, `mask-clip`, `mask-composite` and the `mask` shorthand (each with a `-webkit-` alias, one computed value), `filter` as `none` or a list of `blur()`, `drop-shadow()` and the colour functions, whose arguments may be context-free `calc()`/`min()`/`max()`/`clamp()` (isolated layer post-process, 5.2d) | `url()` images, `mask-border`, `mix-blend-mode`, general `clip-path`, lens/refraction |
+| View transitions | `::view-transition-*(root)`, `circle()/inset()/ellipse()` `clip-path` on those pseudos only, `--vt-*` (built-in effect model only; no CSS parsing, #1314) | other names, filters/masks; see [`view-transitions-v1.md`](view-transitions-v1.md) |
+| Typography | `font-family/size/weight/style`, `line-height`, `letter-spacing`, `word-spacing` (additive per painted ASCII space U+0020 on both measure paths; [`text.md`](../design/text.md) section 6.4), `text-align`, `text-transform` (`none`, `uppercase`, `lowercase`, `capitalize`; ASCII 1:1 mapping in [`text.md`](../design/text.md) section 6.5), `white-space` (`normal`, `nowrap`, `pre`, `pre-wrap`, `break-spaces`; mode semantics in [`text.md`](../design/text.md) section 6.1), `text-decoration` and its longhands, `vertical-align` (`baseline`, `sub`, `super`, length; [`text-decoration.md`](../design/text-decoration.md)), `text-overflow` (`clip`, `ellipsis`; one value only, paint-side truncation in [`text.md`](../design/text.md) section 6.3), `overflow-wrap`, `word-break`, `text-indent`, `text-wrap`, `line-clamp` (applied) and `hyphens` (parsed only), all in [`text-line-flow.md`](../design/text-line-flow.md), `font-feature-settings`, the `font-variant-*` longhands (ligatures, numeric, caps, east-asian, position, alternates) and the `font-variant` shorthand (applied by the shaper; non-zero `letter-spacing` starts optional ligatures off; [`text.md`](../design/text.md) section 3) | `@font-feature-values` name resolution, per-span features, justification |
+| Transforms | `transform` functions `translate`, `scale`, `rotate`, `skew`, `matrix` (2D affine), `transform-origin` and the individual `translate`/`rotate`/`scale` properties | 3D, `perspective`, `transform-style`, `backface-visibility` |
 | Transitions | property/duration/timing/delay, fixed-step sampling | spring physics |
 | Animations | `@keyframes`, iteration, direction, fill-mode | scroll-driven |
-| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()` | - |
-| Responsive | viewport media queries, rem/vw/vh, `@container` size queries with `container-type`/`container-name` | container style/scroll-state queries, `container` shorthand, container query length units |
-| Colors | named/hex/rgb/hsl/currentColor/transparent, `light-dark()`, `color-mix()` | lab/lch/oklab/oklch/color() semantics |
+| Interaction | `cursor` (keyword grammar and the native-pointer contract: [`window-chrome-v1.md`](window-chrome-v1.md) section 8.5), `pointer-events`, `user-select` (auto/none/text/all), `:hover/:active/:focus/:focus-visible/:focus-within`, `:has()`, `outline` (+`-width/-style/-color/-offset`) and `caret-color` (painted); `accent-color`, `scrollbar-width/-color`, `will-change`, `resize`, `appearance` and `object-fit/-position` are validated and computed only | `float`/`clear` (Yoga has no float layout), multi-column (`columns`, `column-count`, `column-width`, `column-rule`: needs a fragmentation engine), dashed/double outline lines, `object-fit`, `scrollbar-*` and `accent-color` consumers |
+| Responsive | viewport media queries, rem/vw/vh, `@container` size queries with `container-type`/`container-name`/`container` | container style/scroll-state queries, container query length units |
+| Colors | named/hex/rgb/hsl/hwb/lab/lch/oklab/oklch/`color()` (converted to sRGB, chroma-reduced gamut map)/currentColor/transparent, `light-dark()`, `color-mix()` | wide-gamut output, relative colour syntax, `color-mix()` in lab/lch/hwb/hsl |
 | Custom properties | `var()`, `env()` (standard and `--tessera-` names, ADR-074; the hinge angle only in paint properties), inheritance, fallback, cycles | `@property` typed values |
 | Layout direction | `direction` (`ltr`/`rtl`, inherited, per node); physical properties (`left`, `right`, `margin-left`, ...) stay physical; the logical inline-axis properties `margin-inline-*`, `padding-inline-*`, `inset-inline-*`, `border-inline-*` and `text-align: start/end` mirror with the computed direction (section 11.1); the cascade publishes `--tessera-dir-sign` (`-1` where `direction` is `rtl`, absent otherwise; engine-owned, a declaration of it is overwritten) so a glyph can mirror by `scaleX(var(--tessera-dir-sign,1))` | scroll and overscroll mirroring (offsets, scrollbars, overscroll effects stay physical) |
 | Component parts | `part` attribute, `::part(<ident>+)` with the pre-`::part` compound matching the component instance, `@supports selector()` (section 6.3) | shadow DOM, `exportparts`, `::slotted()`, `:host`/`:host-context()` |
@@ -401,10 +401,10 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
   isolating opacity/transform needs offscreen layers the batched renderer does not have.
 - `transform` and `transform-origin` (default `50% 50%`) resolve to a node matrix
   (`translate`, `scale`, `rotate`, `skew`, `matrix` and the axis variants, left to right as in
-  CSS); an invalid value means no transform. Hit testing and node boxes follow the matrix. Only
-  these functions exist in V1: sources never emit the individual `translate`/`rotate`/`scale`
-  properties, and adding them changes only the cascade, not what can be drawn. 3D functions
-  (`*3d`, `perspective`) are unsupported and reported.
+  CSS); an invalid value means no transform. Hit testing and node boxes follow the matrix. The
+  individual `translate` (1-2 lengths), `rotate` (an angle, or `z <angle>`) and `scale` (1-2
+  numbers or percentages) compose as translate, rotate, scale, then the list, in one origin.
+  3D forms (`*3d`, `perspective`, a z value, `rotate: x|y`) are unsupported and reported.
 - A sink that reports `PaintSink::supports_transform()` (the Batched2D GPU sink) paints transformed
   subtrees under the real matrix; overflow clips inside them map through scale/translate/quarter-turn
   frames and are dropped under other rotations or skews. The damage-clipping wrapper forwards the
@@ -420,7 +420,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
   top); the `background` shorthand puts the colour on the final layer only, and a `url()` layer is
   out of scope and is rejected with a diagnostic
   ([`background-layers.md`](../design/background-layers.md)).- Value forms V1 ignores on a recognised property (3D `transform`, any
-  `backdrop-filter` function other than `blur`/`saturate`/`brightness`/`contrast`, any `filter` function but the ten of CSS Filter Effects 1 without `url()`/`calc()`) produce a
+  `backdrop-filter` function other than `blur`/`saturate`/`brightness`/`contrast`, any `filter` function but the ten of CSS Filter Effects 1 without `url()`) produce a
   `StyleDiagnosticKind::UnsupportedValue` diagnostic per declaration and stay in the AST, like
   other unsupported declarations (below).
 - `FramePipeline::sync_style` (between layout and `finish_frame`) copies these values onto the
