@@ -18,6 +18,7 @@
 #include "tessera/ui/scene/node_scroll_api.hpp"
 #include "tessera/ui/scene/node_scroll_style.hpp"
 #include "tessera/ui/scene/node_types.hpp"
+#include "tessera/ui/scene/wide_children.hpp"
 #include "tessera/ui/style/cursor_value.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 
@@ -170,6 +171,11 @@ public:
     [[nodiscard]] Dirty subtree_dirty() const {
         return subtree_dirty_;
     }
+    // The side-table view of a parent with at least `kWideChildren` live children: the children
+    // that may carry a dirty subtree and, once `subtree_paint_bounds()` has run, their vertical
+    // extents. False for a narrow or parked node, where every child is visited. See
+    // wide_children.hpp.
+    [[nodiscard]] bool wide_children(WideChildren& out) const;
 
     [[nodiscard]] bool hit_test(float x, float y) const;
     // Deepest hit target under the point, in paint order. A `pointer-events: none` node is not a
@@ -189,6 +195,14 @@ private:
 
     [[nodiscard]] static const std::vector<std::unique_ptr<Node>>& no_children() noexcept;
     void refresh_subtree_dirty();
+    // The side-table entry of a wide, unparked parent; rebuilt from the children when missing. Null
+    // for any other node.
+    [[nodiscard]] wide::WideEntry* wide_entry() const;
+    // Records that `child` (one of this node's children) has just gone from a Clean to a dirty
+    // subtree summary, so the entry lists it. A no-op for a narrow parent.
+    void track_dirty_child(const Node& child);
+    // Keeps the entry in step with a child inserted at `at` (already in `children_`).
+    void wide_after_insert(std::size_t at);
     // Adds a new child's summary bits to this node and the ancestors that lack them. Adding a child
     // can only raise the summary, so this replaces the re-derive-from-every-child scan, which made
     // building a wide container one pass over its children per child (quadratic in the width).
