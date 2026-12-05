@@ -28,6 +28,7 @@ struct Rewritten {
     std::string dumped;
     std::string codes;
     std::string suggestion;
+    std::string message;
 };
 
 Rewritten rewrite(std::string_view body) {
@@ -45,6 +46,7 @@ Rewritten rewrite(std::string_view body) {
     for (const Diagnostic& diagnostic : sink.diagnostics()) {
         out.codes += std::string(diagnostic.code) + ";";
         out.suggestion = diagnostic.suggestion;
+        out.message = diagnostic.message;
     }
     return out;
 }
@@ -362,6 +364,16 @@ void test_picture() {
                 "<img src=\"a.png\" alt=\"x\" /></picture>");
     check_eq(all_dropped.codes, "TESSERA_JSX_PICTURE_SOURCE;",
              "the only remaining case is the img fallback");
+    // A `srcSet` that names a URL is well-formed but not embeddable (network images are #1300);
+    // the source is dropped like the others, and the warning names the real reason.
+    const Rewritten url =
+        rewrite("<picture><source media=\"(min-width: 800px)\" "
+                "srcSet=\"https://example.com/a.png\" /><img src=\"a.png\" alt=\"x\" /></picture>");
+    check_eq(url.dumped, dump_module(wrap("<img src=\"a.png\" alt=\"x\" />")),
+             "a URL source is dropped and the img remains");
+    check_eq(url.codes, "TESSERA_JSX_PICTURE_SOURCE;", "a URL source warns");
+    check(url.message.find("#1300") != std::string::npos,
+          "a URL source's warning points at #1300, not 'malformed'");
 }
 
 } // namespace
