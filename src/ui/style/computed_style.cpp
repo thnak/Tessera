@@ -208,6 +208,34 @@ void ComputedStyle::attach_defaults(std::shared_ptr<const StyleDefaults> default
     delete properties_->derived.exchange(nullptr, std::memory_order_acq_rel);
 }
 
+void ComputedStyle::erase_all(std::vector<std::string> names) {
+    if (names.empty()) {
+        return;
+    }
+    for (std::string& name : names) {
+        name = normalize_property(name);
+    }
+    std::sort(names.begin(), names.end());
+    names.erase(std::unique(names.begin(), names.end()), names.end());
+    // One delete pass over a sorted delta, instead of a binary search and a vector erase (a move of
+    // every later entry) per property: the latter is quadratic for a theme with many invalid custom
+    // properties. Gate each delta separately, so a batch that matches nothing leaves shared storage
+    // untouched, exactly as single `erase` calls would.
+    const auto matches = [&names](std::string_view name) {
+        return std::binary_search(names.begin(), names.end(), name);
+    };
+    const auto any_present = [&matches](const Entries& values) {
+        return std::any_of(values.begin(), values.end(),
+                           [&](const auto& entry) { return matches(entry.first); });
+    };
+    if (any_present(entries())) {
+        std::erase_if(mutable_entries(), [&](const auto& entry) { return matches(entry.first); });
+    }
+    if (any_present(custom_entries())) {
+        std::erase_if(mutable_custom(), [&](const auto& entry) { return matches(entry.first); });
+    }
+}
+
 void ComputedStyle::erase(std::string_view property) {
     const std::string normalized = normalize_property(property);
     if (is_custom_name(normalized)) {

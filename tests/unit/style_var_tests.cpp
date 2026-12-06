@@ -210,6 +210,40 @@ void test_copy_on_write() {
     check(shared.equals(shared) && !shared.equals(original), "equals compares the entries");
 }
 
+// A resolve with many invalid custom properties removes every one of them and keeps the valid
+// declarations: the removals are applied as one batch, so all of them must land, not just the
+// first. The 64 properties are invalid through one over-deep var() chain (issue #1261).
+void test_many_invalid_custom_properties() {
+    constexpr int kBad = 64;
+    constexpr int kChain = 64; // longer than kMaxVarDepth, so the chain head has no value
+    std::string source = "root { --good: blue; color: teal; background-color: var(--good);\n"
+                         "border-top-width: var(--missing);\n";
+    for (int i = 0; i < kChain; ++i) {
+        source += "--p" + std::to_string(i) + ": var(--p" + std::to_string(i + 1) + ");\n";
+    }
+    source += "--p" + std::to_string(kChain) + ": red;\n";
+    for (int i = 0; i < kBad; ++i) {
+        source += "--bad" + std::to_string(i) + ": var(--p0);\n";
+    }
+    source += "}\n";
+
+    const style::CompiledStyleSheet sheet = style::compile_stylesheet(source);
+    style::StyleNode root;
+    root.tag = "root";
+    const style::ComputedStyle computed = sheet.compute(root, nullptr);
+
+    for (int i = 0; i < kBad; ++i) {
+        const std::string name = "--bad" + std::to_string(i);
+        check(!computed.contains(name), "an invalid custom property is removed (" + name + ")");
+    }
+    check_value(computed, "--good", "blue", "a valid custom property survives the batch");
+    check_value(computed, "color", "teal", "an ordinary declaration survives the batch");
+    check_value(computed, "background-color", "blue",
+                "an ordinary var() still resolves after the batch");
+    check(!computed.contains("border-top-width"),
+          "an unresolvable ordinary property is removed after the batch");
+}
+
 } // namespace
 
 int main() {
@@ -218,6 +252,7 @@ int main() {
     test_inline_cycle();
     test_memo_matches_walk();
     test_copy_on_write();
+    test_many_invalid_custom_properties();
     if (failures != 0) {
         std::cerr << "style_var: " << failures << " failure(s)\n";
         return 1;
