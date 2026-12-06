@@ -429,8 +429,31 @@ bit-exact golden corpus on Windows. Claiming the lavapipe goldens on Windows wou
 diff, candidate baseline), the JUnit report and the CTest log, kept 30 days. The distributable
 archive is still *not* uploaded (§5): it stays a release-time artifact.
 
+**The Windows build budget: PRs build their contract, `main` builds everything.** The full tree is
+~2,400 translation units across ~5,100 Ninja steps, and roughly three-quarters of that is
+single-translation-unit test executables — 800+ of them. On a hosted Windows runner that is ~67
+minutes of MSVC compile, which does not fit the job cap; before this split the job was cancelled at
+step 3,823/5,088 with the suite never reached. So the two events build differently:
+
+- **Pull request**: `cmake --build --preset ci --target` the six GPU-free golden executables plus
+  `static_runtime_probe`, and `ctest -R` those same seven. `--target` is non-recursive, so this
+  still compiles every *library* the engine is made of — MSVC compile errors in `src/` are still
+  caught — but skips the test-executable sprawl. The cap stays at 50 minutes.
+- **Push to `main`**: the full `cmake --build --preset ci` and the whole `ctest`, under a 90-minute
+  cap. This is the only complete MSVC test run, so it is the daily one; the `linux` lane runs the
+  full suite on every PR. The six required suites are in both reports, so the release-suite gate
+  reads them identically either way.
+
+**Compiler cache across days.** ccache restores from the newest entry for the job with no date in
+the restore prefix (`ccache-<name>-`), so a branch pushed across a UTC midnight reuses yesterday's
+objects for the sources it did not touch, instead of starting cold at every midnight. The cache
+cleanup workflow bounds this: entries older than 72 hours are deleted, and the number of `ccache-*`
+entries is capped (oldest first) so a few days of a handful of platform keys fit the repository's
+10 GB cache pool. The default on-disk cap is 1 GB — 400 MB evicted the cold end of a full Release
+build mid-run.
+
 Two deliberate non-additions: enabling ThorVG on Windows would add a network fetch and 37 sources to
-a job whose 50-minute cap is already tight (#258), and the WebGPU pixel comparison still needs the
+a job whose cap is already tight (#258), and the WebGPU pixel comparison still needs the
 owner decision recorded in `docs/design/compiler-wasm.md` §8. No new dependency, runner or service
 is introduced — validation layers and lavapipe were already installed and are already in
 [`dependencies.md`](../specs/dependencies.md).

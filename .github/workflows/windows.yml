@@ -27,7 +27,11 @@ jobs:
     # full ctest) now needs roughly 30 minutes on a hosted runner and the 30-minute cap started
     # cancelling runs mid-Tests (#258, 2026-11-13: cancelled at 30m06s; #252 passed at 29m57s). 50
     # minutes leaves headroom for a slow runner without hiding a hung job.
-    timeout-minutes: 50
+    #
+    # A push to main builds and runs the full suite (the only daily full MSVC ctest) and needs more
+    # headroom than a PR, which builds only its contract targets (see the Build step) — measured
+    # full-build-plus-tests is ~75 min on a hosted runner. The PR path stays inside 50.
+    timeout-minutes: ${{ github.event_name == 'push' && 90 || 50 }}
 
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -53,7 +57,22 @@ jobs:
           -DTESSERA_NET_LOOPBACK_TESTS=ON
 
       - name: Build
-        run: cmake --build --preset ci
+        # PRs build only what this lane's contract needs — every library (so MSVC still compiles
+        # the whole engine) plus the six GPU-free golden executables and the static-runtime probe —
+        # because the full ~5,100-step build of 800+ single-TU test executables cannot fit the cap
+        # on a hosted runner (~67 min measured, cancelled at 3,823/5,088). A push to main builds
+        # everything, so the complete MSVC test suite still runs daily; the Linux lane runs the full
+        # suite on every PR. `--target` is non-recursive: it builds the named targets and whatever
+        # they link, which is every library they depend on.
+        shell: pwsh
+        run: |
+          if ('${{ github.event_name }}' -eq 'pull_request') {
+            cmake --build --preset ci --target `
+              cpu_image_golden_tests cpu_wide_golden_tests theme_golden_tests `
+              harness_golden_tests lowering_golden_tests schema_golden_tests static_runtime_probe
+          } else {
+            cmake --build --preset ci
+          }
 
       - name: ccache statistics
         run: ccache --show-stats
@@ -105,8 +124,14 @@ jobs:
           # `build/ci/x.xml` would land in `build/ci/build/ci/x.xml`.
           $log = "$env:RUNNER_TEMP\release-tests.log"
           $junit = Join-Path $PWD 'build/ci/release-junit.xml'
-          ctest --preset ci --output-on-failure --output-junit $junit 2>&1 |
-            Tee-Object -FilePath $log
+          # A PR builds only its contract targets, so it runs only those suites; a main push built
+          # everything and runs the whole suite. The JUnit report the release-suites gate reads
+          # lists exactly the six required goldens either way (plus the probe).
+          $ctestArgs = @('--preset', 'ci', '--output-on-failure', '--output-junit', $junit)
+          if ('${{ github.event_name }}' -eq 'pull_request') {
+            $ctestArgs += @('-R', '^(batched2d_cpu_image_golden|cpu_wide_golden|theme_golden|harness_golden|lowering_golden|schema_golden|static_runtime_probe)$')
+          }
+          ctest @ctestArgs 2>&1 | Tee-Object -FilePath $log
           $code = $LASTEXITCODE
           if ($code -ne 0) { exit $code }
 
