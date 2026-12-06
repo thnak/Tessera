@@ -157,14 +157,15 @@ chaining and the scroll style properties are implemented (section 4 and the bull
 
 | Input | Behavior |
 |---|---|
-| Wheel/trackpad | line/pixel delta, platform acceleration, coalesced |
+| Wheel (notch) | discrete steps, smoothed with a bounded exponential approach, coalesced by tick; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.2 |
+| Trackpad (continuous wheel) | pixel deltas applied 1:1, OS inertia accepted, stretch at the edge (section 7.1 there) |
 | Touch/pen drag | 1:1 after the drag threshold until release; fling is a later slice |
 | Keyboard | line/page/home/end; focus-aware |
 | Gamepad | not specified for V1 (no decision yet); normalized axis with deadzone |
 | Scrollbar | thumb drag, track click, min thumb size |
 | Programmatic | animated or immediate; cancellable |
 
-- Fling uses a bounded decay curve; velocity is clamped; no unbounded animation.
+- Fling uses a bounded decay curve (`v *= 0.998 ^ dt_ms`, clamp 8000 px/s, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.3); no unbounded animation.
 - Rubber-band/overscroll is opt-in per axis/container; it never changes content size.
 - Paging/snap uses a deterministic target selection; reduced motion makes it immediate.
 - Scroll physics are platform-profiled but the state machine is shared.
@@ -198,7 +199,8 @@ struct OverscrollState {
   `platform` asks the HAL profile to pick one, `none` disables it).
 - Content fitting the viewport, wrong axis, or reduced motion -> no overscroll.
 - Platform profile: `Platform` resolves via HAL (iOS/macOS stretch; Android stretch/legacy glow;
-  Windows/Linux none for wheel, stretch for touch where supported). Apps may override.
+  Windows/Linux none for wheel, stretch for touch where supported). Apps may override. This is the
+  opt-in `platform` profile only; the default is one Tessera profile by input kind.
 - The effect never changes content size, focus, selection, or automation IDs.
 
 ## 4. Nested scroll
@@ -487,7 +489,7 @@ Gap-closure decisions:
 
 - Exact per-platform physics profiles and accessibility "reduce motion" tuning (no decision yet).
 - Momentum handoff between nested native/custom surfaces.
-- Scrollbar auto-hide timing and overlay-vs-gutter defaults per platform.
+- Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); only the thumb painting is unimplemented (#1274).
 - Pull-to-refresh/custom overscroll effects (library, not core).
 - Scroll anchoring heuristics for virtualized lists.
 - Pinch/rotate for content vs custom-element content.

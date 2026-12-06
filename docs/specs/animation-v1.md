@@ -160,7 +160,7 @@ struct OverscrollState {
 };
 
 struct OverscrollProfile {
-    OverscrollEffect effect = OverscrollEffect::Stretch;   // touch and pen; wheel and trackpad: None
+    OverscrollEffect effect = OverscrollEffect::Stretch;   // touch, pen and trackpad: Stretch; notched wheel: None
     float max_stretch_ratio = 0.12f;   // of viewport, per axis
     float max_stretch_px = 64.0f;      // hard cap
     float stiffness = 220.0f;
@@ -182,7 +182,7 @@ Modes:
 
 The mode is selected by the `overscroll-effect` CSS property
 ([`stylesheet-v1.md`](stylesheet-v1.md) section 11): `none | glow | stretch | bounce | platform`,
-not inherited, with the initial request `stretch` for touch and pen and `none` for wheel and trackpad (the spec decided 2026-12-05; the registry still reads `platform` until the #1325 implementation slice) (the values are exactly the `OverscrollEffect`
+not inherited, with the initial request `stretch` for touch, pen and trackpad and `none` for a notched wheel (decided 2026-12-05 and 2026-12-06, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7; the registry still reads `platform` until the #1325 implementation slice) (the values are exactly the `OverscrollEffect`
 enumerators above, and there is no `auto` keyword). The scene stores the request and the scroll
 controller derives whether the edge may animate (`contain`/`none` `overscroll-behavior` and
 `overscroll-effect: none` suppress it); painting the stretch/bounce/glow state is the remaining
@@ -201,7 +201,7 @@ visual = max * raw / (raw + max)     // monotonic, asymptotically max
 - No overscroll if content fits the viewport; no overscroll on the wrong axis.
 - Nested scroll: only the last eligible container applies the effect; `overscroll-behavior` (the CSS property)
   controls chaining separately. `contain`/`none` do not animate past the edge.
-- Mouse wheel/trackpad and touch use the same state but may have different HAL profiles.
+- Notched wheel, trackpad and touch use the same state; the input kind picks the default effect ([`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.1).
 
 Release/spring-back:
 

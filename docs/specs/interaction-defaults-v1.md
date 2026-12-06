@@ -1,6 +1,6 @@
 # Interaction defaults v1
 
-Status: accepted decisions (owner, 2026-12-05); implementation is tracked per issue below and most
+Status: accepted decisions (owner, 2026-12-05; scrolling rows 2026-12-06); implementation is tracked per issue below and most
 rows are not implemented yet. Decision records: [ADR-090](../../decisions/ADR-090-no-imperative-animation-apis.md),
 [ADR-091](../../decisions/ADR-091-in-app-drag-and-drop.md). Issues: #1325 (this spec), #1326, #1327, #1328, #1324.
 
@@ -71,14 +71,87 @@ payloads and the click-synthesis rule when a double-click handler is present. Dr
 
 ## 7. Scrolling and overscroll
 
-- **Overscroll default.** One Tessera profile on every platform; the `platform` request of
-  [animation-v1.md](animation-v1.md) section 7 is an explicit opt-in, not the default. The default
-  effect is `stretch` for touch and pen input and `none` for wheel and trackpad, a rule by **input
-  kind**, not by operating system. Decided 2026-12-05 (#1325); the exact default effect for each input
-  kind is open to the owner and is the one value to confirm when the implementation slice starts.
-- **Not decided here** (rows still to write, #1325): wheel step and smoothness (#1274), scrollbar
-  visibility and size (#1280), fling decay, focus ring, press and hover feedback, caret width and
-  blink (#1273), undo and redo scope.
+Decided 2026-12-06 (owner, #1325, #1274, #1280). Input is classified by **kind**, not by operating
+system. The HAL normalizes every wheel event to one of two kinds, and a device that cannot say is
+treated as `notch`:
+
+| Kind | Source | Examples |
+|---|---|---|
+| `notch` | discrete steps | a mouse wheel; line-mode wheel events |
+| `continuous` | a stream of small deltas | a precision touchpad (trackpad), touch drag, pen drag |
+
+Every constant below is a named entry of the table of section 3 (`GestureConfig`), overridable
+through runtime configuration, never read from the OS. A row without a test is **not implemented**.
+
+### 7.1 Overscroll
+
+- One Tessera profile on every platform. The default effect is `stretch` for **touch, pen and
+  trackpad** (every continuous input) and `none` for a notched wheel. The `platform` request of
+  [animation-v1.md](animation-v1.md) section 7 is an explicit opt-in, never the default.
+- Shape, resistance and spring are the normative values of animation-v1 section 7
+  (`max_stretch_ratio` 0.12, `max_stretch_px` 64, stiffness 220, damping 26, `visual = max * raw /
+  (raw + max)`). This section adds only which input uses them.
+- A trackpad pushes the edge through the same resistance as a drag. The OS inertia events that follow
+  a lift are accepted as they arrive (Tessera adds no inertia of its own); when no wheel event has
+  arrived for `pad_release_ms` = 90 ms the spring returns to zero.
+- Override: `overscroll-effect` and `overscroll-behavior` per container. Reduced motion turns every
+  effect off.
+- **Not verified on hardware**: the trackpad row was chosen by rule (the same behavior as touch on
+  every platform), not by feel. Check it on a machine with a precision touchpad and change only the
+  table entry if it feels wrong.
+
+### 7.2 Wheel (`notch`)
+
+| Row | Tessera default | Override |
+|---|---|---|
+| Step | `wheel_step_px` = 40 logical px per notch (today's `kPixelsPerWheelUnit`; provisional, tuned on a desktop) | runtime config |
+| Smoothing | on: each notch adds one step to a clamped target; the offset approaches it exponentially, `wheel_smooth_tau_ms` = 60, and the move ends within `wheel_smooth_cap_ms` = 300 of the last notch | `wheel_smoothing` = false in runtime config |
+| Retarget | a notch during a move extends the target without a jump | none |
+| Reduced motion | jump to the target | none |
+| Overscroll | none (7.1) | none |
+
+`continuous` wheel deltas are applied 1:1 and are never smoothed again. `scroll-behavior` keeps its CSS
+meaning (programmatic scroll and navigation only) and does not change wheel or keyboard scrolling.
+Keyboard: arrow keys move one `wheel_step_px`, Page Up and Page Down move 90% of the viewport, Home
+and End jump to the edge, all with the same smoothing as a notch. The smoothing is driven by the
+frame loop and the loop idles at rest.
+
+### 7.3 Fling (touch and pen)
+
+- Release velocity is taken from the pointer samples of the last `fling_window_ms` = 100 ms, and is 0
+  when the newest sample is older than 80 ms.
+- It is clamped to `fling_max_px_s` = 8000 and decays as `v *= 0.998 ^ dt_ms` (time constant about
+  0.5 s), the same curve on every platform. The fling stops below `fling_min_px_s` = 20.
+- A fling that reaches an edge hands `min(20% of v, 1500 px/s)` to the overscroll spring (7.1) and
+  stops; with `none` or reduced motion it just stops.
+- A new pointer down cancels a fling without a jump. A drag below the slop of section 3 is a tap.
+
+### 7.4 Scrollbar
+
+- Painted by the engine as an **overlay** (it does not take layout space unless `scrollbar-gutter:
+  stable`): a thumb 8 px wide with a 24 px hit target, a minimum thumb length of 24 px, never
+  stretched by overscroll.
+- Thumb length and position come from the **logical** content length. A virtualized list reports its
+  logical length, not the realized rows (ADR-087).
+- Visibility: the thumb appears on scroll, when the pointer is over the container, and while it is
+  dragged; it stays `scrollbar_hold_ms` = 800 ms after the last activity, then fades out over
+  `scrollbar_fade_ms` = 150 ms. The hold is a timer wake source: after the fade the window returns
+  to zero presents. Reduced motion hides it with no fade.
+- Interaction: drag the thumb (pointer capture); a click on the track moves one page (90% of the
+  viewport); no thumb and no hit target when the content fits.
+- Style: `scrollbar-gutter` is implemented; `scrollbar-width` and `scrollbar-color` are part of #1311.
+  The library `ScrollableArea` (#1280) adds parts and tokens on top of this engine behavior.
+
+### 7.5 Tests
+
+Not implemented yet: unit tests under `ManualClock` for notch smoothing (settles within the cap,
+retarget, reduced motion), fling decay and edge hand-off, trackpad release after 90 ms, scrollbar
+hold, fade and idle (zero presents), thumb length for a virtual list; a golden for a stretched edge
+and for a visible thumb ([#1312](https://github.com/thnak/Tessera/issues/1312) format).
+
+### 7.6 Not decided here
+
+Focus ring, press and hover feedback, caret width and blink (#1273), undo and redo scope.
 
 ## 8. How a row is added
 

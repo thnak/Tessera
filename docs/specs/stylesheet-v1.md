@@ -385,7 +385,7 @@ Legend: **V1** = implemented semantics; **Parse** = parsed/preserved, no semanti
   property) and do not animate past the edge (animation-v1 section 7).
 - `overscroll-effect: none | glow | stretch | bounce | platform` is non-inherited, uses the
   `OverscrollEffect` names of [`animation-v1.md`](animation-v1.md) section 7, and has no `auto`
-  keyword: the initial request is `platform`, which the HAL profile resolves. `none`, or a
+  keyword: the initial request is `stretch` for touch, pen and trackpad and `none` for a notched wheel (a rule by input kind, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.1; the registry still reads `platform` until the implementation slice); `platform` is an explicit opt-in the HAL profile resolves. `none`, or a
   non-`auto` `overscroll-behavior`, suppresses the effect; the stretch/bounce state is that spec slice.
 - `scrollbar-gutter: auto | stable` is non-inherited and the one scroll property that is layout
   input: `stable` reserves the 8 px overlay scrollbar width on the inline-end edge inside the
