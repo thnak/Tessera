@@ -477,6 +477,9 @@ endif()
 # Metal mapping tables are API-free and always built (their unit tests run on every host); the
 # Objective-C++ device half is gated inside (TESSERA_BUILD_METAL, Apple only). ADR-053.
 add_subdirectory(src/rendering/backend/metal)
+if (TARGET tessera_rhi_metal AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    add_subdirectory(tools/poc/metal_window_probe)
+endif()
 
 # Native Direct3D 12 backend (Windows, OFF by default): docs/design/gpu/d3d12-backend.md.
 add_subdirectory(src/rendering/backend/d3d12)
