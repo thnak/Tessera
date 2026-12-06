@@ -197,7 +197,9 @@ CaretBox caret_box(std::string_view text, const text::TextLayout& layout, std::s
     }
     const std::size_t caret = std::min(byte_offset, text.size());
     // The line the caret belongs to: the first whose range contains it, else the last. The same
-    // rule the paint loop uses, so the box and the drawn caret never disagree.
+    // rule the paint loop uses, so the box and the drawn caret never disagree. `caret` is an
+    // insertion point (`line.end` included), and a caret at the text's end is one past the last
+    // byte, which only the last line's `end` can match.
     const text::TextLine* caret_line = &layout.lines.back();
     for (const text::TextLine& line : layout.lines) {
         if (caret >= line.begin && caret <= line.end) {
@@ -205,8 +207,26 @@ CaretBox caret_box(std::string_view text, const text::TextLayout& layout, std::s
             break;
         }
     }
-    const std::size_t clamped = std::min(caret, caret_line->end);
+    // A line's `end` excludes the trailing collapsible run the wrap trimmed (issue #1275), so a
+    // caret after a typed trailing space would clamp back to just before it and appear not to move
+    // until the next character. The space is still part of what the user typed, so the offset is
+    // extended over the line's trimmed tail within the untrimmed text: the next line's `begin` (or
+    // the text end) bounds it.
+    const std::size_t line_index = static_cast<std::size_t>(caret_line - layout.lines.data());
+    const std::size_t untrimmed_end =
+        line_index + 1 < layout.lines.size() ? layout.lines[line_index + 1].begin : text.size();
+    std::size_t usable_end = caret_line->end;
+    if (caret > caret_line->end && text::white_space_trims_edges(style.white_space)) {
+        usable_end = std::max(caret_line->end, std::min(caret, untrimmed_end));
+    }
+    const std::size_t clamped = std::min(caret, usable_end);
     box.x = line_x + detail::line_offset_x(text, *caret_line, clamped, style, source);
+    // The tail is past `line.end`, which `line_offset_x` clamps to, so its advance is added here.
+    // The trim only ever removes collapsible runs, so the tail is a run of them and each collapses
+    // to one space, the advance the wrap measured between two units.
+    if (clamped > caret_line->end) {
+        box.x += source.advance(" ", style);
+    }
     // `line_top` is the caret's OWN line origin, in the caller's coordinates. Paint passes the
     // `LineGeometry::top` it already computed, which is absolute; a caller with no alignment passes
     // the accumulated height. Not adding the preceding lines here is what keeps the two identical.

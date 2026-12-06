@@ -106,6 +106,26 @@ int main() {
         check(shifted.y == plain.y + 10.0f, "the line origin shifts the box vertically");
     }
 
+    // --- A trailing space advances the caret ----------------------------------------------
+    //
+    // Issue #1275: a space typed at the end of the text must move the caret now, not when the
+    // next character arrives. The advance of "ab " is "ab" plus one space, so the caret after the
+    // space is exactly one space advance right of the caret before it.
+    {
+        text::TextConstraints plain;
+        plain.wrap = false;
+        const std::string_view with_space = "ab ";
+        const text::TextLayout spaced = source.layout(with_space, style, plain);
+        const paint::CaretBox before_space =
+            paint::caret_box(with_space, spaced, 2, style, source, 1.0f);
+        const paint::CaretBox after_space =
+            paint::caret_box(with_space, spaced, 3, style, source, 1.0f);
+        const float space_advance = source.advance(" ", style);
+        check(space_advance > 0.0f, "the stub metrics give a space an advance");
+        check(after_space.x == before_space.x + space_advance,
+              "a trailing space advances the caret by one space");
+    }
+
     if (failures != 0) {
         std::cerr << "paint_caret_box: " << failures << " failure(s)\n";
         return 1;
