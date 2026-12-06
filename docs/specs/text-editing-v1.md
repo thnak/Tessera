@@ -590,6 +590,10 @@ segmentation and vertical text remain deferred.
   literal is applied once at wiring, any other expression is re-read by every `apply_state()`.
 - The editor binds six of a node's eight event slots and `onChange` a seventh, so codegen rejects a
   controlled field with more extra events than free slots (`TESSERA_CODEGEN_UNSUPPORTED`) instead of
-  dropping bindings; `onSubmit` is rejected too (it would bind `EditText`, which the editor
-  consumes; Enter-submit needs its own event). Put `onFocus`/`onBlur` on a wrapping element.
+  dropping bindings. Put `onFocus`/`onBlur` on a wrapping element.
+- `onSubmit` (issue #1246) is its own scene event, `EventType::TextSubmit`, dispatched by the
+  runtime before the editor sees Enter in a single-line field (the runtime's `set_submit_on_enter`
+  is on). It bubbles from the field, carries the value/selection payload, and a bound `onSubmit` on
+  the field consumes the key (the web's `preventDefault` on submit); Shift+Enter is never a submit.
+  A `TextArea` keeps Enter for the line break.
 - `placeholder` is not painted yet (it is carried as `aria-placeholder` only).

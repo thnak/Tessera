@@ -294,6 +294,30 @@ template<typename NodeT> bool bind_text_change(NodeT& node, TextChangeBinding& b
     return node.bind_event(EventType::TextChange, &text_change_trampoline, &binding);
 }
 
+// Typed adapter for a generated `onSubmit` handler `void onSubmit(const TextSubmitEvent&)`. Same
+// shape as `TextChangeBinding`, on the scene's `TextSubmit` type (a text change and a submit carry
+// the same value/selection payload).
+struct TextSubmitBinding {
+    void (*handler)(void* context, const TextSubmitEvent& event) = nullptr;
+    void* context = nullptr;
+
+    [[nodiscard]] bool bound() const {
+        return handler != nullptr;
+    }
+};
+
+inline void text_submit_trampoline(void* context, const Event& event) {
+    auto* binding = static_cast<TextSubmitBinding*>(context);
+    if (binding == nullptr || binding->handler == nullptr || event.type != EventType::TextSubmit) {
+        return;
+    }
+    binding->handler(binding->context, text_submit_event(event));
+}
+
+template<typename NodeT> bool bind_text_submit(NodeT& node, TextSubmitBinding& binding) {
+    return node.bind_event(EventType::TextSubmit, &text_submit_trampoline, &binding);
+}
+
 inline TextSelection text_selection_event(const Event& event) {
     return TextSelection{event.selection_start, event.selection_end};
 }

@@ -192,7 +192,7 @@ other prop, constraint and event is shared. Both accept `placeholder`, `maxLengt
 | Event | Payload | Fires | Notes |
 |---|---|---|---|
 | `onChange` | `TextChangeEvent` | after each committed edit, once per command | not while composing; the composition commit fires once |
-| `onSubmit` | `TextSubmitEvent` | `TextInput`: Enter. `TextArea`: trigger not specified [Q5] | |
+| `onSubmit` | `TextSubmitEvent` | `TextInput`: Enter (not Shift+Enter); `TextArea`: trigger not specified [Q5] | bubbles from the field; a bound handler consumes the key (issue #1246) |
 | `onFocus`, `onBlur` | `FocusEvent` | focus changes | |
 | `onKeyDown`, `onKeyUp` | `KeyEvent` | before default editing commands | the handler cannot cancel the default (`preventDefault` is native-only, [Q3]) |
 | `onSelectionChange` | `TextSelection` | selection or caret moved | |
