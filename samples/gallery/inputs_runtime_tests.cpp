@@ -52,6 +52,15 @@ bool has_class(const ui::Node& node, std::string_view name) {
     return false;
 }
 
+void collect_part(ui::Node& node, std::string_view part, std::vector<ui::Node*>& out) {
+    if (node.part() == part) {
+        out.push_back(&node);
+    }
+    for (const auto& child : node.children()) {
+        collect_part(*child, part, out);
+    }
+}
+
 void collect(ui::Node& node, std::string_view role, std::vector<ui::Node*>& out) {
     // The intrinsic text fields carry their `textbox` role by kind, not as an explicit attribute.
     const bool field = role == "textbox" &&
@@ -159,6 +168,15 @@ int main() {
           "only the field with an error is invalid");
     check(has_class(*off_root, "ttf-disabled") && !has_class(*name_root, "ttf-disabled"),
           "only the disabled field is dimmed");
+
+    // The label and the help/error texts are the shared `field-label`/`field-status` parts (#240),
+    // so a theme styles every field's label and status once, whichever component renders it.
+    std::vector<ui::Node*> parts;
+    collect_part(*name_root, "field-label", parts);
+    check(parts.size() == 1, "the name field's label is the field-label part");
+    parts.clear();
+    collect_part(*email_root, "field-status", parts);
+    check(!parts.empty(), "the invalid field's help/error texts are field-status parts");
     check(aria(*f.boxes[kDisabled], "aria-disabled") == "true", "a disabled field reports it");
 
     // Typing reaches the caller's onChange once per committed edit and the field's own state.

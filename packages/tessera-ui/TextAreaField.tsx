@@ -11,8 +11,8 @@
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
 // surrounding `Form` can satisfy, so the same label, helper and error structure is restated here
 // (#1064, #1091). Parts: `ttf`, `ttf-label`, `ttf-area`, `ttf-help` and `ttf-error`, from
-// `textfield.css` (shared with `TextField`); the state classes are `ttf-invalid` and
-// `ttf-disabled`. A text area has one free event slot (see `TextField`), so focus, blur and submit
+// `textfield.css` (shared with `TextField`); the label also carries the shared `field-label` part
+// and the help/error texts `field-status`. The state classes are `ttf-invalid` and `ttf-disabled`. A text area has one free event slot (see `TextField`), so focus, blur and submit
 // are not forwarded.
 //
 // Accessibility: one `textbox` named by `label`, with `aria-required`. A disabled field takes no
@@ -49,7 +49,7 @@ export function TextAreaField({
   const [value, setValue] = useState<string>(defaultValue);
   return (
     <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}>
-      <Text className="ttf-label">{label}</Text>
+      <Text part="field-label" className="ttf-label">{label}</Text>
       <TextArea
         className="ttf-area"
         rows={rows}
@@ -64,8 +64,8 @@ export function TextAreaField({
           onChange();
         }}
       />
-      {helper !== "" && <Text className="ttf-help">{helper}</Text>}
-      {error !== "" && <Text className="ttf-error">{error}</Text>}
+      {helper !== "" && <Text part="field-status" className="ttf-help">{helper}</Text>}
+      {error !== "" && <Text part="field-status" className="ttf-error">{error}</Text>}
     </View>
   );
 }
