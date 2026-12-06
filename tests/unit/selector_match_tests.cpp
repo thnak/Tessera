@@ -67,7 +67,7 @@ bool expect(bool condition, const char* message) {
 
 void attach(StyleNode& parent, StyleNode& child) {
     child.parent = &parent;
-    parent.children.push_back(&child);
+    parent.children().push_back(&child);
 }
 
 bool matches_text(std::string_view text, const StyleNode& node) {
@@ -104,17 +104,19 @@ int main() {
     button.set_tag("button");
     button.set_id("save");
     button.set_classes({"primary", "big"});
-    button.attributes = {{"type", "button"}, {"class", "primary big"}};
+    button.attributes() = std::vector<tessera::ui::style::AttributeView>{{"type", "button"},
+                                                                         {"class", "primary big"}};
     button.state = PseudoState::Hover | PseudoState::Focus | PseudoState::FocusVisible;
 
     StyleNode card;
     card.set_tag("div");
     card.set_id("main");
     card.set_classes({"card"});
-    card.attributes = {{"data-role", "tab"},
-                       {"lang", "en-US"},
-                       {"href", "https://example.com/file.pdf"},
-                       {"title", "hello world"}};
+    card.attributes() =
+        std::vector<tessera::ui::style::AttributeView>{{"data-role", "tab"},
+                                                       {"lang", "en-US"},
+                                                       {"href", "https://example.com/file.pdf"},
+                                                       {"title", "hello world"}};
 
     StyleNode title;
     title.set_tag("span");
@@ -123,7 +125,7 @@ int main() {
     StyleNode input;
     input.set_tag("input");
     input.set_classes({"field"});
-    input.attributes = {{"disabled", ""}};
+    input.attributes() = std::vector<tessera::ui::style::AttributeView>{{"disabled", ""}};
     input.state = PseudoState::Disabled | PseudoState::Required;
 
     StyleNode empty;

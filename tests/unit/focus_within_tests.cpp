@@ -112,7 +112,7 @@ bool matcher_on_nodes() {
     StyleNode child;
     child.set_tag("input");
     child.parent = &parent;
-    parent.children.push_back(&child);
+    parent.children().push_back(&child);
     child.state = PseudoState::Focus | PseudoState::FocusWithin;
     parent.state = PseudoState::FocusWithin;
     StyleNode other;

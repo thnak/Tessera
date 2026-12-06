@@ -157,13 +157,11 @@ int main() {
     FIELD(ui::style::StyleNode, tag);
     FIELD(ui::style::StyleNode, id);
     FIELD(ui::style::StyleNode, classes);
-    FIELD(ui::style::StyleNode, attributes);
-    FIELD(ui::style::StyleNode, children);
+    FIELD(ui::style::StyleNode, links_);
     FIELD(ui::style::StyleNode, parent);
     FIELD(ui::style::StyleNode, host);
     FIELD(ui::style::StyleNode, state);
     TYPE(ui::style::SceneStyleTree::Entry);
-    FIELD(ui::style::SceneStyleTree::Entry, node);
     FIELD(ui::style::SceneStyleTree::Entry, view);
     TYPE(ui::style::SceneStyleTree::ContainerRef);
 

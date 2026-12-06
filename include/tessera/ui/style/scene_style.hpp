@@ -164,7 +164,8 @@ public:
 
 private:
     struct Entry {
-        const Node* node = nullptr;
+        // One selector view per slot. The scene node itself is not kept here: `SlotTable::node` has
+        // it, so the entry is exactly the 64-byte view.
         StyleNode view;
     };
 

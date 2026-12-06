@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
+#include <memory>
 #include <span>
 #include <string>
 #include <string_view>
@@ -26,19 +27,28 @@ struct AttributeView {
 // The names a selector can match by (tag, alias tag, id, classes) are symbols (ADR-086), interned
 // when the view is captured, so a match compares integers. `part` stays text: it is a list read
 // by `::part()` and is not on the hot path.
+struct StyleNode;
+
+// The parts of a captured node that most nodes do not have: attributes (a role or an aria pair) and
+// a child list (a leaf has none). They sit behind one pointer so the part of `StyleNode` that every
+// match reads fits one cache line; a leaf with no attribute never allocates it.
+struct StyleLinks {
+    std::vector<AttributeView> attributes;
+    std::vector<StyleNode*> children;
+};
+
 struct StyleNode {
     Symbol tag = Symbol::None;
     // The HTML tag an alias was written as (`h1`); a type selector matches it as well as `tag`.
     Symbol alias_tag = Symbol::None;
     Symbol id = Symbol::None;
     // Whitespace-separated `part` attribute names: the styling API an element exposes to its host
-    // (stylesheet-v1 section 6.3). Empty for an element that is no part.
-    std::string_view part;
+    // (stylesheet-v1 section 6.3), interned as one value in the class-list table. `None` for an
+    // element that is no part; `part_text()` reads the names.
+    ClassList part_list = ClassList::None;
     // A view of the node's interned class list (`ClassListTable`): the table never moves or frees
     // an entry, so the span stays valid for the process and the view carries no storage of its own.
     std::span<const Symbol> classes;
-    std::vector<AttributeView> attributes;
-    std::vector<StyleNode*> children;
     StyleNode* parent = nullptr;
     // The nearest ancestor component instance: the `::part()` boundary. A part outside a component
     // subtree is not a part, so `::part()` never matches a node whose `host` is null. The view is
@@ -48,6 +58,37 @@ struct StyleNode {
     // True when this node is itself a component instance host (its `tag` is the component name).
     bool component_host = false;
     bool has_text = false;
+    std::unique_ptr<StyleLinks> links_;
+
+    [[nodiscard]] std::string_view part_text() const {
+        return part_list == ClassList::None ? std::string_view{} : class_lists().text(part_list);
+    }
+    void set_part(std::string_view names) {
+        part_list = class_lists().intern(names);
+    }
+    // Attributes and children read as empty until something is added, without allocating.
+    [[nodiscard]] const std::vector<AttributeView>& attributes() const {
+        static const std::vector<AttributeView> kNone;
+        return links_ ? links_->attributes : kNone;
+    }
+    [[nodiscard]] std::vector<AttributeView>& attributes() {
+        return links().attributes;
+    }
+    [[nodiscard]] const std::vector<StyleNode*>& children() const {
+        static const std::vector<StyleNode*> kNone;
+        return links_ ? links_->children : kNone;
+    }
+    [[nodiscard]] std::vector<StyleNode*>& children() {
+        return links().children;
+    }
+    // Drops the node's attributes and children without freeing the block, so a restyle that
+    // refills them reuses its capacity.
+    void clear_links() {
+        if (links_) {
+            links_->attributes.clear();
+            links_->children.clear();
+        }
+    }
 
     // Interning setters for code that builds a view by hand (tests, tools). The scene capture
     // interns the same way.
@@ -79,6 +120,14 @@ struct StyleNode {
     }
     void set_class_text(std::string_view text) {
         classes = class_lists().symbols_of(class_lists().intern(text));
+    }
+
+private:
+    StyleLinks& links() {
+        if (!links_) {
+            links_ = std::make_unique<StyleLinks>();
+        }
+        return *links_;
     }
 };
 

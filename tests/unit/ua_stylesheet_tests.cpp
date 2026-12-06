@@ -56,9 +56,9 @@ style::ComputedStyle compute_for(std::string_view tag, std::string_view author,
     node.component_host = component_host;
     node.set_alias_tag(alias_tag);
     node.state = state;
-    node.attributes = std::move(attributes);
+    node.attributes() = std::move(attributes);
     node.parent = &root;
-    root.children.push_back(&node);
+    root.children().push_back(&node);
     return sheet.compute(node, nullptr);
 }
 

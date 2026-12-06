@@ -27,7 +27,7 @@ bool expect(bool condition, const char* message) {
 
 void attach(StyleNode& parent, StyleNode& child) {
     child.parent = &parent;
-    parent.children.push_back(&child);
+    parent.children().push_back(&child);
 }
 
 bool value_is(const ComputedStyle& style, const char* property, std::string_view expected) {

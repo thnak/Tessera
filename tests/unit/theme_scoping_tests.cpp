@@ -36,7 +36,7 @@ bool expect(bool condition, const std::string& message) {
 
 void attach(StyleNode& parent, StyleNode& child) {
     child.parent = &parent;
-    parent.children.push_back(&child);
+    parent.children().push_back(&child);
 }
 
 bool matches_text(std::string_view text, const StyleNode& node) {

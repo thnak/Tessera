@@ -100,7 +100,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
         }
     }
     for (std::size_t part = 0;; ++part) {
-        const std::string_view name = part_name_at(node.part, part);
+        const std::string_view name = part_name_at(node.part_text(), part);
         if (name.empty()) {
             break;
         }

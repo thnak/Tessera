@@ -24,7 +24,6 @@ SceneStyleTree::SceneStyleTree(const Node& root)
 // Fills `entry`'s selector view from the scene node. Run again on a node whose style inputs changed
 // (`restyle_subtree`), so it must leave nothing from the previous contents behind.
 void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent) {
-    entry.node = &node;
     StyleNode& view = entry.view;
     // A component instance host is typed by its component name, so the host side of `::part()`
     // can name it (`Button::part(label)`, stylesheet-v1 section 6.3).
@@ -34,7 +33,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     view.tag = table.intern(view.component_host ? component : node.element_kind());
     view.alias_tag = table.intern(node.element_tag());
     view.id = node.element_id_symbol();
-    view.part = node.part();
+    view.part_list = node.part().empty() ? ClassList::None : class_lists().intern(node.part());
     view.state = node.pseudo_state();
     // The `::part()` boundary is the nearest ancestor component instance; precomputed so matching
     // never walks ancestors for it.
@@ -46,17 +45,17 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     // `[aria-level="2"]`). The user-agent sheet needs them: `h1`-`h6` are all `Text` and differ
     // only by `aria-level` (issue #606). The views point at node-owned storage, which outlives this
     // tree.
-    view.attributes.clear();
+    view.clear_links();
     const bool has_role = !node.role().empty();
     const auto& aria_attributes = node.aria_attributes();
     if (const std::size_t count = (has_role ? 1U : 0U) + aria_attributes.size(); count != 0) {
-        view.attributes.reserve(count);
+        view.attributes().reserve(count);
     }
     if (has_role) {
-        view.attributes.push_back(AttributeView{"role", node.role()});
+        view.attributes().push_back(AttributeView{"role", node.role()});
     }
     for (const Node::AriaAttribute& aria : aria_attributes) {
-        view.attributes.push_back(AttributeView{aria.name, aria.value});
+        view.attributes().push_back(AttributeView{aria.name, aria.value});
     }
 
     // The node's class attribute is an interned list whose tokens were split into symbols when the
@@ -86,12 +85,12 @@ void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t
     const std::size_t slot = add_slot(node, parent, parent_slot);
     StyleNode* view = &entries_[slot].view;
     if (parent != nullptr) {
-        parent->children.push_back(view);
+        parent->children().push_back(view);
     }
     if (parent_slot != kNoSlot) {
         slots_.children(parent_slot).push_back(static_cast<std::uint32_t>(slot));
     }
-    view->children.reserve(node.live_children().size());
+    view->children().reserve(node.live_children().size());
     slots_.children(slot).reserve(node.live_children().size());
     for (const auto& child : node.live_children()) {
         build_node(*child, view, slot);
@@ -102,11 +101,11 @@ std::size_t SceneStyleTree::append_subtree(const Node& node, StyleNode* parent,
                                            std::size_t parent_slot) {
     const std::size_t slot = add_slot(node, parent, parent_slot);
     StyleNode* view = &entries_[slot].view;
-    view->children.reserve(node.live_children().size());
+    view->children().reserve(node.live_children().size());
     slots_.children(slot).reserve(node.live_children().size());
     for (const auto& child : node.live_children()) {
         const std::size_t child_slot = append_subtree(*child, view, slot);
-        view->children.push_back(&entries_[child_slot].view);
+        view->children().push_back(&entries_[child_slot].view);
         slots_.children(slot).push_back(static_cast<std::uint32_t>(child_slot));
     }
     return slot;
@@ -126,7 +125,7 @@ void SceneStyleTree::retire_subtree(std::size_t slot) {
         }
         drop_style(current);
         memo_.clear_chain(current);
-        entries_[current].view.children.clear();
+        entries_[current].view.children().clear();
         for (const std::uint32_t child : slots_.children(current)) {
             // A child already adopted by another parent (moved out, then its old parent removed in
             // the same frame) is no longer this slot's to retire.
@@ -199,10 +198,10 @@ bool SceneStyleTree::reconcile_parent(const Node& node) {
             retire_subtree(old_slot);
         }
     }
-    parent_view->children.clear();
-    parent_view->children.reserve(after.size());
+    parent_view->children().clear();
+    parent_view->children().reserve(after.size());
     for (const std::uint32_t slot : after) {
-        parent_view->children.push_back(&entries_[slot].view);
+        parent_view->children().push_back(&entries_[slot].view);
     }
     slots_.children(parent) = std::move(after);
     return true;

@@ -162,7 +162,7 @@ struct Scene {
 };
 
 void attach(StyleNode& parent, StyleNode& child) {
-    parent.children.push_back(&child);
+    parent.children().push_back(&child);
     child.parent = &parent;
     child.host = parent.component_host ? &parent : parent.host;
 }
@@ -175,15 +175,15 @@ void build(Scene& scene) {
     scene.host.set_classes({"card"});
     scene.card_root.set_tag("View");
     scene.label.set_tag("Text");
-    scene.label.part = "label";
+    scene.label.set_part("label");
     scene.nested.set_tag("Card");
     scene.nested.component_host = true;
     scene.nested.set_classes({"other"});
     scene.nested_root.set_tag("View");
     scene.nested_label.set_tag("Text");
-    scene.nested_label.part = "label";
+    scene.nested_label.set_part("label");
     scene.loose.set_tag("Text");
-    scene.loose.part = "loose";
+    scene.loose.set_part("loose");
 
     attach(scene.page, scene.host);
     attach(scene.host, scene.card_root);
@@ -236,7 +236,7 @@ bool matching() {
          ok;
 
     // `part="tab active"`: every requested name must be present, in any order.
-    scene.label.part = "tab active";
+    scene.label.set_part("tab active");
     ok = expect(matches_text("Card::part(tab active)", scene.label) &&
                     matches_text("Card::part(active tab)", scene.label),
                 "multiple part names are order independent") &&
@@ -246,7 +246,7 @@ bool matching() {
          ok;
 
     // `:hover` after `::part()` belongs to the part element, not to the host.
-    scene.label.part = "label";
+    scene.label.set_part("label");
     ok = expect(!matches_text(".card::part(label):hover", scene.label),
                 "the part-side pseudo-class reads the part state") &&
          ok;
