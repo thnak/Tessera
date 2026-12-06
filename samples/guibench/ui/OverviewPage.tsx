@@ -11,7 +11,7 @@ import { Switch } from "tessera-ui/Switch";
 import { Checkbox } from "tessera-ui/Checkbox";
 import { KpiCard } from "./KpiCard";
 import { SegmentButton } from "./SegmentButton";
-import { OrderLine } from "./OrderLine";
+import { OrderLine } from "./variant/OrderLine";
 import { ChartSlot } from "./ChartSlot";
 
 export function OverviewPage() {

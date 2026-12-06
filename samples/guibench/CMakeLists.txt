@@ -61,6 +61,18 @@ foreach (weight Regular SemiBold Bold)
          DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/assets/fonts")
 endforeach ()
 
+# The row components come in two shapes (#1298 slice 0): "nested" is the app as authored, "flat" has the
+# wrappers of the three fusible patterns removed by hand (the upper bound of node fusion). The chosen
+# variant is staged into ui/variant/ (gitignored) at configure time, so a source tree holds one variant
+# at a time; build the other one from a second checkout or re-configure.
+set(GUIBENCH_VARIANT "nested" CACHE STRING "Row component variant: nested or flat")
+set_property(CACHE GUIBENCH_VARIANT PROPERTY STRINGS nested flat)
+if (NOT EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/ui/variants/${GUIBENCH_VARIANT}")
+    message(FATAL_ERROR "GUIBENCH_VARIANT must be nested or flat, got '${GUIBENCH_VARIANT}'")
+endif ()
+file(REMOVE_RECURSE "${CMAKE_CURRENT_SOURCE_DIR}/ui/variant")
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/ui/variants/${GUIBENCH_VARIANT}/" DESTINATION "${CMAKE_CURRENT_SOURCE_DIR}/ui/variant")
+
 # The generated base lives in the build output directory, never in the source tree
 # (docs/guides/developer-workflow.md: generated code is build output, not committed).
 set(GENERATED_DIR ${CMAKE_CURRENT_BINARY_DIR}/generated)
@@ -106,7 +118,7 @@ foreach (component IN LISTS GUIBENCH_COMPONENTS)
     list(APPEND GENERATED_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/${component}.cpp)
 endforeach ()
 file(GLOB GUIBENCH_UI_INPUTS CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/ui/*.tsx
-     ${CMAKE_CURRENT_SOURCE_DIR}/ui/services.json)
+     ${CMAKE_CURRENT_SOURCE_DIR}/ui/variant/*.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ui/services.json)
 
 add_custom_command(
     OUTPUT ${GENERATED_OUTPUTS} ${ADD_ON_OUTPUTS}

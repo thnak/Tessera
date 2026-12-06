@@ -1,0 +1,83 @@
+/* SPDX-License-Identifier: MIT */
+/* guibench --flat (#1298 slice 0): the box styles of the wrappers that variants/flat/*.tsx removed,
+   moved onto the surviving Text. Values are copied from table.css; a centered label uses
+   line-height = box height, which centers a single line the way the removed flex wrapper did. */
+
+.f-order {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 140px;
+  padding-left: 24px;
+  line-height: 20px;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.f-avatar {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  margin-right: 12px;
+  border-radius: 14px;
+  text-align: center;
+  line-height: 28px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.f-pill {
+  height: 22px;
+  padding: 0px 10px;
+  border-radius: 11px;
+  line-height: 22px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.f-pill.st-paid {
+  color: #166534;
+}
+
+.f-pill.st-refunded {
+  color: #991b1b;
+}
+
+.f-pill.st-shipped {
+  color: #1e40af;
+}
+
+.f-pill.st-pending {
+  color: #92400e;
+}
+
+.f-track {
+  flex-shrink: 0;
+  width: 120px;
+  height: 6px;
+  margin-right: 128px;
+  border-radius: 3px;
+  background-color: #e5e7eb;
+}
+
+.f-amount {
+  flex-shrink: 0;
+  width: 120px;
+  text-align: right;
+  line-height: 20px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.f-msg-avatar {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  margin-right: 12px;
+  border-radius: 18px;
+  text-align: center;
+  line-height: 36px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #ffffff;
+}
