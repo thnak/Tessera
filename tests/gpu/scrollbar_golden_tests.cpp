@@ -58,7 +58,8 @@ bool expect(bool condition, const std::string& message) {
 tessera::ui::style::CompiledStyleSheet sheet() {
     return compile_stylesheet(R"(
 .root { padding: 10px; background-color: #e5e7eb; }
-.scroller { width: 100px; height: 100px; background-color: #ffffff; }
+.scroller { width: 100px; height: 100px; background-color: #ffffff; display: flex;
+            flex-direction: column; }
 .styled { scrollbar-width: thin; scrollbar-color: #f59e0b #1e293b; }
 )");
 }
@@ -76,6 +77,7 @@ struct Scene {
             band->set_element_kind("View");
             band->set_inline_style("width", "100px");
             band->set_inline_style("height", "50px");
+            band->set_inline_style("flex-shrink", "0");
             band->set_inline_style("background-color", color);
             owner->add_child(std::move(band));
         }
