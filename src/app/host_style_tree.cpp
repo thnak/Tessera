@@ -64,6 +64,9 @@ bool AppHost::Impl::prepare_style_tree() {
     if (!reusable) {
         rebuild_style_tree();
         style_shape_changed = true;
+        // A rebuilt tree restyles every node, so whatever was marked is consumed.
+        style_marks_.clear();
+        style_marks_valid_ = style_marks_active_;
         return false;
     }
     // The gate's "did this restyle move a box?" answer describes one round, so the record starts
@@ -72,9 +75,14 @@ bool AppHost::Impl::prepare_style_tree() {
     if (root_restyle) {
         tree->restyle_node(root);
     }
-    if (ui::has_flag(root.subtree_dirty(), ui::Dirty::Style)) {
+    if (style_marks_valid_) {
+        // An earlier round of this frame restyled everything that was Style-dirty then.
+        tree->restyle_marked(style_marks_);
+    } else if (ui::has_flag(root.subtree_dirty(), ui::Dirty::Style)) {
         restyle_dirty_subtrees(root, *tree);
     }
+    style_marks_.clear();
+    style_marks_valid_ = style_marks_active_;
     return true;
 }
 

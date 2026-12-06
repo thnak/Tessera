@@ -3698,6 +3698,10 @@ enum include/tessera/ui/scene/structure_journal.hpp tessera::ui::StructureOp
 function include/tessera/ui/scene/structure_journal.hpp tessera::ui::record_structure_change
 function include/tessera/ui/scene/structure_journal.hpp tessera::ui::scene_structure_journal
 
+header include/tessera/ui/scene/style_mark_log.hpp
+class include/tessera/ui/scene/style_mark_log.hpp tessera::ui::Node
+function include/tessera/ui/scene/style_mark_log.hpp tessera::ui::set_style_mark_log
+
 header include/tessera/ui/scene/text_wrap.hpp
 function include/tessera/ui/scene/text_wrap.hpp tessera::ui::paint_wraps
 

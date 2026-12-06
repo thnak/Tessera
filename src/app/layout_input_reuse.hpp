@@ -41,8 +41,9 @@ inline constexpr ui::Dirty kInputDirt = ui::Dirty::Style | ui::Dirty::Layout | u
 struct LayoutInputReuse {
     // Shapes the style of a parked node (ADR-087); null when nothing is parked.
     ui::frame::Dormancy* dormancy = nullptr;
-    // More restyle roots than this and a full rebuild is cheaper than tracking them.
-    static constexpr std::size_t kMaxRoots = 64;
+    // More restyle roots than this and a full rebuild is cheaper than tracking them. A window
+    // change (rows parked or woken) restyles a hundred small subtrees, still far from the tree.
+    static constexpr std::size_t kMaxRoots = 512;
 
     // The retained input may disagree with the scene in a way the dirty flags no longer show.
     bool stale = true;
