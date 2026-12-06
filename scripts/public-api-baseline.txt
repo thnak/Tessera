@@ -4759,15 +4759,13 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
-<<<<<<< HEAD
 component packages/tessera-ui/Kbd.tsx Kbd
 prop packages/tessera-ui/Kbd.tsx Kbd.label
-=======
+
 component packages/tessera-ui/Label.tsx Label
 prop packages/tessera-ui/Label.tsx Label.label
 prop packages/tessera-ui/Label.tsx Label.required
 prop packages/tessera-ui/Label.tsx Label.requiredText
->>>>>>> 5b53aba3 (feat(library): Label and AspectRatio, the tier-1 form/layout primitives (ADR-064))
 
 component packages/tessera-ui/LineChart.tsx LineChart
 prop packages/tessera-ui/LineChart.tsx LineChart.id
