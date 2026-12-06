@@ -74,6 +74,7 @@ enum class AtspiState : std::uint32_t {
     Collapsed = 5,
     Defunct = 6,
     Editable = 7,
+    Invalid = 8, // `ATSPI_STATE_INVALID`: the value failed validation
     Enabled = 9,
     Expandable = 10,
     Expanded = 11,

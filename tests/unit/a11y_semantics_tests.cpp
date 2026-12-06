@@ -80,6 +80,14 @@ bool actions_and_states() {
     decorated.set_aria("aria-expanded", "true");
     decorated.set_bounds({0, 150, 20, 20});
 
+    // A field whose value failed validation: `aria-invalid` is an error state, not an attribute
+    // the tree just passes through.
+    Node& invalid_field = child(root, 7);
+    invalid_field.set_element_kind("TextInput");
+    invalid_field.set_focusable(true);
+    invalid_field.set_aria("aria-invalid", "true");
+    invalid_field.set_bounds({0, 180, 20, 20});
+
     StubStyles styles;
     A11ySnapshot snapshot;
     build(root, styles, snapshot);
@@ -89,6 +97,7 @@ bool actions_and_states() {
     const A11yNode& scroll_node = snapshot.nodes[3];
     const A11yNode& disabled_node = snapshot.nodes[4];
     const A11yNode& decorated_node = snapshot.nodes[5];
+    const A11yNode& invalid_node = snapshot.nodes[6];
     return expect(tessera::ui::a11y::has_action(button_node.actions, Action::Press) &&
                       tessera::ui::a11y::has_action(button_node.actions, Action::Focus),
                   "button exposes press and focus") &&
@@ -103,7 +112,11 @@ bool actions_and_states() {
                       tessera::ui::a11y::has_state(decorated_node.states, State::Checked) &&
                       tessera::ui::a11y::has_state(decorated_node.states, State::Expanded) &&
                       tessera::ui::a11y::has_state(decorated_node.states, State::Current),
-                  "aria states");
+                  "aria states") &&
+           expect(tessera::ui::a11y::has_state(invalid_node.states, State::Invalid),
+                  "aria-invalid marks the node invalid") &&
+           expect(!tessera::ui::a11y::has_state(button_node.states, State::Invalid),
+                  "a node without aria-invalid is not invalid");
 }
 
 bool preorder_and_children() {

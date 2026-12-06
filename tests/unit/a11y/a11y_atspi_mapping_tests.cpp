@@ -102,8 +102,18 @@ bool state_bits() {
     A11yNode disabled = make_node(Role::Button, "Save");
     disabled.states = State::Disabled;
     const auto disabled_states = atspi_states(disabled);
-    return expect(!has_state(disabled_states, AtspiState::Enabled), "disabled clears enabled") &&
-           expect(!has_state(disabled_states, AtspiState::Sensitive), "disabled clears sensitive");
+    if (!expect(!has_state(disabled_states, AtspiState::Enabled), "disabled clears enabled") ||
+        !expect(!has_state(disabled_states, AtspiState::Sensitive), "disabled clears sensitive")) {
+        return false;
+    }
+    // `aria-invalid` reaches AT-SPI as `STATE_INVALID` (bit 8), and only when it is set.
+    A11yNode invalid = make_node(Role::TextField, "Email");
+    invalid.states = State::Invalid | State::Focusable;
+    const auto invalid_states = atspi_states(invalid);
+    return expect(has_state(invalid_states, AtspiState::Invalid), "invalid bit") &&
+           expect((invalid_states.low & (1U << 8)) != 0, "invalid is bit 8") &&
+           expect(!has_state(disabled_states, AtspiState::Invalid),
+                  "a disabled node is not invalid on that account");
 }
 
 bool interfaces() {

@@ -97,6 +97,8 @@ enum class State : std::uint32_t {
     Checked = 1U << 4,
     Expanded = 1U << 5,
     Current = 1U << 6, // aria-current set to anything but "false"; no platform bridge maps it yet
+    Invalid = 1U << 7, // aria-invalid="true": the value is in an error state (an input's state,
+                       // never the message's — a themed message is styled by its part, not this)
 };
 
 constexpr State operator|(State lhs, State rhs) {

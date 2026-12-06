@@ -177,6 +177,15 @@ int main() {
         check(info.text == "Save", "the name is the text");
     }
 
+    // --- `aria-invalid` is `setContentInvalid` -------------------------------------------------
+    {
+        A11yNode field = node_of(Role::TextField);
+        field.states = State::Invalid;
+        check(android::describe(field).content_invalid, "an invalid field reports content invalid");
+        check(!android::describe(node_of(Role::TextField)).content_invalid,
+              "a field without the state is not content invalid");
+    }
+
     // --- Scrolling ----------------------------------------------------------------------------
     {
         A11yNode list = node_of(Role::List);

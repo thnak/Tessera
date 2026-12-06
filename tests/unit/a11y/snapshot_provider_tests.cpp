@@ -188,6 +188,23 @@ int main() {
         check(!answer.checked, "and does not report checked");
     }
 
+    // --- Invalid is carried from the tree, not inverted --------------------------------------
+    {
+        SnapshotProvider provider;
+        A11ySnapshot snapshot;
+        snapshot.nodes.resize(2);
+        snapshot.nodes[0] = make_node(310, a11y::Role::TextField, "Email");
+        snapshot.nodes[0].states = a11y::State::Invalid;
+        snapshot.nodes[1] = make_node(311, a11y::Role::Text, "Note");
+        provider.publish(snapshot);
+
+        ProviderAnswer answer;
+        check(provider.describe(1, answer), "the invalid field is addressable");
+        check(answer.content_invalid, "an Invalid node reports content invalid");
+        check(provider.describe(2, answer), "the text is addressable");
+        check(!answer.content_invalid, "a node without Invalid is not content invalid");
+    }
+
     // --- Focus ---------------------------------------------------------------------------------
     {
         SnapshotProvider provider;
