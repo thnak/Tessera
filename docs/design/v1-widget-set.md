@@ -220,7 +220,7 @@ by name may exist under another one.
 | 1 primitives | Heading, Icon, Stack, Divider, Spinner, Badge, Card, Link (Text is a built-in tag) | ScrollableArea (scroll bar, #1274, #1280), StatusDot (CapsuleStatus is the nearest) |
 | 2 overlay base | none | Tooltip, Popover (#1059, #305) |
 | 3 controls | Button, IconButton, Checkbox, RadioGroup/RadioOptions, Switch, ProgressBar | Indicator, CheckboxList |
-| 4 field stack | Field, TextField, TextAreaField, Form | FieldLabel, FieldStatus as parts of their own |
+| 4 field stack | Field, TextField, TextAreaField, Form | FieldLabel, FieldStatus as parts of their own (the `field-label`/`field-status` `::part()` names are on `Field`, `TextField` and `TextAreaField`) |
 | 5 collections | List, ListItem | Selector (#1035), DropdownMenu |
 | 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState | Dialog, AlertDialog, Toast (#1248, #1052), Table, Layout, Section |
 

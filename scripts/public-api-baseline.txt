@@ -4781,6 +4781,8 @@ prop packages/tessera-ui/TextAreaField.tsx TextAreaField.onChange
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.placeholder
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.required
 prop packages/tessera-ui/TextAreaField.tsx TextAreaField.rows
+part packages/tessera-ui/TextAreaField.tsx TextAreaField::field-label
+part packages/tessera-ui/TextAreaField.tsx TextAreaField::field-status
 
 component packages/tessera-ui/TextField.tsx TextField
 prop packages/tessera-ui/TextField.tsx TextField.defaultValue
@@ -4791,6 +4793,8 @@ prop packages/tessera-ui/TextField.tsx TextField.label
 prop packages/tessera-ui/TextField.tsx TextField.onChange
 prop packages/tessera-ui/TextField.tsx TextField.placeholder
 prop packages/tessera-ui/TextField.tsx TextField.required
+part packages/tessera-ui/TextField.tsx TextField::field-label
+part packages/tessera-ui/TextField.tsx TextField::field-status
 
 component packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden
 prop packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden.children

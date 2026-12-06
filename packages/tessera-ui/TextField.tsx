@@ -13,7 +13,9 @@
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
 // surrounding `Form` can satisfy, so the same label, helper and error structure is restated here
 // (#1064, #1091). Parts: `ttf`, `ttf-label`, `ttf-input`, `ttf-help` and `ttf-error`, from
-// `textfield.css`; the state classes are `ttf-invalid` and `ttf-disabled`.
+// `textfield.css`; the label also carries the shared `field-label` part and the help/error texts
+// `field-status`, so a theme styles them once across every field component. The state classes are
+// `ttf-invalid` and `ttf-disabled`.
 //
 // Accessibility: one `textbox` named by `label`, with `aria-required`. A disabled field takes no
 // focus and no input (`disabled` and `aria-disabled`, which makes the runtime skip it). A non-empty
@@ -47,7 +49,7 @@ export function TextField({
   const [value, setValue] = useState<string>(defaultValue);
   return (
     <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}>
-      <Text className="ttf-label">{label}</Text>
+      <Text part="field-label" className="ttf-label">{label}</Text>
       <TextInput
         className="ttf-input"
         aria-label={label}
@@ -61,8 +63,8 @@ export function TextField({
           onChange();
         }}
       />
-      {helper !== "" && <Text className="ttf-help">{helper}</Text>}
-      {error !== "" && <Text className="ttf-error">{error}</Text>}
+      {helper !== "" && <Text part="field-status" className="ttf-help">{helper}</Text>}
+      {error !== "" && <Text part="field-status" className="ttf-error">{error}</Text>}
     </View>
   );
 }
