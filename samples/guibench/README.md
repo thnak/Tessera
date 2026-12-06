@@ -48,6 +48,8 @@ bimodal, when the process is pinned to one core.
 
 To run it in the gui-bench suite (the runner, fakeland and the adapter) see [gui-bench/README.md](gui-bench/README.md).
 
+Variants (#1298 slice 0): `-DGUIBENCH_VARIANT=flat` builds the row components with the wrappers of the three fusible patterns removed by hand (the upper bound of node fusion); `nested` (the default) is the app as authored. The variant is staged into `ui/variant/` at configure time, so one source tree holds one. [`flat-compare.sh`](flat-compare.sh) checks the two render pixel-identical; numbers are in [perf-fusion-slice0.md](../../docs/design/perf-fusion-slice0.md).
+
 Flags: `--rows N` (orders and messages, default 30), `--frames N`, `--live` (start with the live switch on),
 `--capture FILE` with the state flags `--nav I --segment I --compare --uncheck K --search TEXT --sort
 --live-ticks N --menu`, and `--width/--height/--font`.

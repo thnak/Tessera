@@ -4,7 +4,7 @@
 // built when the page is first shown, not at start-up.
 
 import { useService, useObservable } from "tessera";
-import { MessageCard } from "./MessageCard";
+import { MessageCard } from "./variant/MessageCard";
 
 export function MessagesPage() {
   const svc = useService<DashboardService>();

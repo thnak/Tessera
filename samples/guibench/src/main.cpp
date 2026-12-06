@@ -67,7 +67,8 @@ std::string load_css() {
     for (const char* sheet : kLibrarySheets) {
         css += read_text(std::string("packages/tessera-ui/") + sheet) + "\n";
     }
-    for (const char* sheet : {"ui/app.css", "ui/cards.css", "ui/table.css"}) {
+    for (const char* sheet :
+         {"ui/app.css", "ui/cards.css", "ui/table.css", "ui/variant/rows.css"}) {
         const std::string part = read_text(sheet);
         if (part.empty()) {
             return {};
