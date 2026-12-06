@@ -390,7 +390,7 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                                    return left.path == right.path && left.local == right.local;
                                }),
                    css_uses.end());
-    lower.warnings = internal::cost_warnings(state.css.unused_classes(css_uses), lower);
+    lower.warnings = state.css.unused_classes(css_uses);
     // Library components are IR data, not project files: include each referenced one once. A
     // project component of the same name wins (the local declaration is the reference target), so
     // the built-in declaration is only added when the name is not declared anywhere.

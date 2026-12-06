@@ -39,6 +39,10 @@ std::optional<std::string_view> unwrap(std::string_view type, std::string_view w
 Measure measure_record(const ir::RecordType& record, std::span<const ir::RecordType> table,
                        int depth);
 
+std::string limit_text(std::size_t limit) {
+    return limit == 0 ? "off" : std::to_string(limit);
+}
+
 // The generated C++ type of an IR type is std::string for string/color, double for float/length,
 // std::vector<T> for list<T> and T plus a presence flag for optional<T> (emit_expr_names.cpp).
 Measure measure_type(std::string_view type, std::span<const ir::RecordType> table, int depth) {
@@ -95,11 +99,12 @@ RecordCost estimate_record_cost(const ir::RecordType& record,
     return RecordCost{measure.bytes, measure.members};
 }
 
-std::vector<LoweringWarning> large_record_warnings(std::span<const ir::RecordType> table) {
+std::vector<LoweringWarning> large_record_warnings(std::span<const ir::RecordType> table,
+                                                   const CostLimits& limits) {
     std::vector<LoweringWarning> warnings;
     for (const ir::RecordType& record : table) {
         const RecordCost cost = estimate_record_cost(record, table);
-        if (!is_large(cost)) {
+        if (!is_large(cost, limits)) {
             continue;
         }
         const jsx::ResolvedSpan span{
@@ -112,8 +117,8 @@ std::vector<LoweringWarning> large_record_warnings(std::span<const ir::RecordTyp
                 "TESSERA_IR_LARGE_RECORD", jsx::Severity::Warning,
                 "record `" + record.name + "` is about " + std::to_string(cost.bytes) +
                     " bytes with " + std::to_string(cost.members) +
-                    " fields (limits: " + std::to_string(kLargeRecordBytes) + " bytes, " +
-                    std::to_string(kLargeRecordMembers) +
+                    " fields (limits: " + limit_text(limits.record_bytes) + " bytes, " +
+                    limit_text(limits.record_fields) +
                     " fields); every prop, state slot and "
                     "copy holds it by value",
                 span, "split it into smaller records, or keep the bulk in a service and pass an id",
@@ -122,11 +127,13 @@ std::vector<LoweringWarning> large_record_warnings(std::span<const ir::RecordTyp
     return warnings;
 }
 
-bool is_large(const RecordCost& cost) {
-    return cost.bytes > kLargeRecordBytes || cost.members > kLargeRecordMembers;
+bool is_large(const RecordCost& cost, const CostLimits& limits) {
+    return (limits.record_bytes != 0 && cost.bytes > limits.record_bytes) ||
+           (limits.record_fields != 0 && cost.members > limits.record_fields);
 }
 
-std::vector<LoweringWarning> large_by_value_warnings(const LoweredModule& module) {
+std::vector<LoweringWarning> large_by_value_warnings(const LoweredModule& module,
+                                                     const CostLimits& limits) {
     std::vector<LoweringWarning> warnings;
     const auto check = [&](const ir::Component& component, std::string_view what,
                            const std::string& member, std::string_view type) {
@@ -136,7 +143,7 @@ std::vector<LoweringWarning> large_by_value_warnings(const LoweredModule& module
             return;
         }
         const RecordCost cost = estimate_record_cost(*record, module.types);
-        if (!is_large(cost)) {
+        if (!is_large(cost, limits)) {
             return;
         }
         const ir::SourceSpan& at = component.source;
@@ -165,15 +172,16 @@ std::vector<LoweringWarning> large_by_value_warnings(const LoweredModule& module
     return warnings;
 }
 
-std::vector<LoweringWarning> cost_warnings(std::vector<LoweringWarning> existing,
-                                           const LoweredModule& module) {
-    for (LoweringWarning& warning : large_record_warnings(module.types)) {
-        existing.push_back(std::move(warning));
+} // namespace tessera::compiler::lowering::internal
+
+namespace tessera::compiler::lowering {
+
+std::vector<LoweringWarning> cost_warnings(const LoweredModule& module, const CostLimits& limits) {
+    std::vector<LoweringWarning> warnings = internal::large_record_warnings(module.types, limits);
+    for (LoweringWarning& warning : internal::large_by_value_warnings(module, limits)) {
+        warnings.push_back(std::move(warning));
     }
-    for (LoweringWarning& warning : large_by_value_warnings(module)) {
-        existing.push_back(std::move(warning));
-    }
-    return existing;
+    return warnings;
 }
 
-} // namespace tessera::compiler::lowering::internal
+} // namespace tessera::compiler::lowering
