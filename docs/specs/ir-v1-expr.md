@@ -14,7 +14,7 @@ V1 expressions are pure and statically analyzable:
 |---|---|---|
 | `literal` | `{ "kind": "literal", "value": 42 }` | bool/int/float/string/null |
 | `ref` | `{ "kind": "ref", "id": "state::count" }` | prop/state/ref/animated/environment/local |
-| `binary` | `{ "kind": "binary", "op": "+", "left": Expr, "right": Expr }` | `+ - * / % == != < <= > >= && ||` |
+| `binary` | `{ "kind": "binary", "op": "+", "left": Expr, "right": Expr }` | `+ - * / % == != < <= > >= && \|\|`; `+` concatenates when either operand is a string (section 4.1) |
 | `unary` | `{ "kind": "unary", "op": "!", "value": Expr }` | `! - +` |
 | `conditional` | `{ "kind": "conditional", "test": Expr, "then": Expr, "else": Expr }` | no side effects |
 | `template` | `{ "kind": "template", "parts": [string|Expr] }` | string interpolation |
@@ -61,6 +61,7 @@ These rules apply identically in the IR evaluator (Wasm designer) and in generat
 | `/` | Operands convert to `float`; the result is `float`. Division of `float` by zero follows IEEE-754 (`Infinity`, `-Infinity`, `NaN`) |
 | `%` on two `int` | Result has the sign of the left operand (as in C++ and JavaScript). `x % 0` gives `0` and reports the runtime diagnostic `TESSERA_IR_INT_MODULO_ZERO` once per expression node per session; the minimum `int` `% -1` gives `0`. `%` with a `float` operand is `fmod`, with IEEE-754 results for zero divisors |
 | Mixed `int` and `float` operands | The `int` converts to `float` exactly |
+| `+` with a string operand | Concatenation, and the result is a `string`; the other side is concatenated as text. A number on the other side is formatted exactly as a template substitution formats it (section 4.1's number-to-string row), so `"#" + n` and `` `#${n}` `` produce the same text. Every other binary operator stays numeric and rejects a string operand |
 | Comparison and `==`/`!=` on `float` | IEEE-754: any comparison with `NaN` is false except `!=`, which is true |
 | `float` to `int` | Never implicit. The function `toInt` truncates toward zero; `NaN` gives `0`; values outside the `int` range saturate to the minimum or maximum `int` |
 | Number to string (template, text child) | `int`: base 10 with a leading `-` for negatives. `float`: the shortest decimal text that parses back to the same value (the output of C++ `std::to_chars` without a precision), `NaN`, `Infinity` or `-Infinity`; negative zero prints as `-0`. No locale is ever consulted |

@@ -112,6 +112,22 @@ std::expected<Value, EvalError> apply_binary(std::string_view op, const Value& l
     if (op == "==" || op == "!=") {
         return equality(op, left, right);
     }
+    // `+` on two strings concatenates (ir-v1-expr.md section 4.1, issue #1250). It is the one
+    // non-numeric binary case, and it is the string form only: a string with a number is not
+    // coerced, because the template literal is the coercion spelled out (`${n}` formats).
+    if (op == "+") {
+        const std::string* left_text = left.as_string();
+        const std::string* right_text = right.as_string();
+        if (left_text != nullptr && right_text != nullptr) {
+            return Value::of_string(*left_text + *right_text);
+        }
+        if (left_text != nullptr || right_text != nullptr) {
+            return fail("TESSERA_IR_EVAL_TYPE",
+                        "`+` concatenates two strings, but got " + std::string(type_name(left)) +
+                            " and " + std::string(type_name(right)) +
+                            "; write a template literal to format a number");
+        }
+    }
     if (!left.is_number() || !right.is_number()) {
         return fail("TESSERA_IR_EVAL_TYPE", "`" + std::string(op) + "` needs two numbers, got " +
                                                 std::string(type_name(left)) + " and " +

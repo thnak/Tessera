@@ -197,10 +197,10 @@ all text (folded to one string literal), and calls to `min max clamp abs floor c
 toFloat`. An IR `array` expression is initializer-only: a state/prop initial with literal elements
 is emitted as a braced C++ list (`std::vector<std::string> items_ = {"a", "b"};`), and in any other
 expression position it is rejected loudly. Rejected loudly with `TESSERA_CODEGEN_UNSUPPORTED`:
-record-field references (`prop::row.x`,
-`event.value`), `%` (int vs float remainder needs slice 4), text templates with substitutions,
-`length`/`formatNumber`, `env::` references, record-typed fields, `CustomElement` nodes, and
-`environment` hooks. `Component`, `VirtualList`/`VirtualGrid` and `Slot` nodes are emitted by their
+record-field references (`prop::row.x`, `event.value`), `%` (int vs float remainder needs slice
+4), text templates with substitutions, `formatNumber`, `env::` references, record-typed fields,
+`CustomElement` nodes and `environment` hooks. `length(x)` and string `+` are not (#1250):
+`length_of` counts code points or elements; `+` with a string operand concatenates. `Component`, `VirtualList`/`VirtualGrid` and `Slot` nodes are emitted by their
 own paths (see the composition and virtual-collection paragraphs).
 
 Scene APIs in use, in the documented per-node emission order: `set_element_kind`,

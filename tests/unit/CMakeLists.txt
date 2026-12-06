@@ -3054,6 +3054,15 @@ target_link_libraries(codegen_reducer_tests PRIVATE tessera_codegen)
 
 add_test(NAME codegen_reducer COMMAND codegen_reducer_tests)
 
+# Issue #1250: `+` with a string operand concatenates (ir-v1-expr.md section 4.1), in a text child
+# and in an `aria-*` prop, while `int + int` stays arithmetic; the evaluator agrees.
+add_executable(codegen_string_concat_tests
+    codegen_string_concat_tests.cpp)
+
+target_link_libraries(codegen_string_concat_tests PRIVATE tessera_codegen tessera_ir_eval)
+
+add_test(NAME codegen_string_concat COMMAND codegen_string_concat_tests)
+
 # ADR-066 item 3: `filter`, `slice`, `.length` and the total string methods.
 add_executable(lowering_list_ops_tests
     lowering_list_ops_tests.cpp)
