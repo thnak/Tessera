@@ -20,6 +20,25 @@ layout(location = 7) flat in uint v_texture_index;
 // drift in their clip/SDF/shadow logic - only the sampling line differs. `nonuniformEXT` is
 // required because the index is per-vertex data, not a uniform.
 #ifdef TESSERA_SHADER_PORTABLE
+#ifdef TESSERA_TEXTURE_ARRAY
+// The portable array variant (Metal): separate texture and sampler arrays at bindings 1 and 2, the
+// split every cross target uses, indexed by the per-vertex slot. Each texture keeps its own sampler
+// state, as the combined-sampler array does on Vulkan.
+#extension GL_EXT_nonuniform_qualifier : require
+// Metal binds at most 16 samplers per stage, so this variant's length is set by the cross step
+// (the Vulkan combined-sampler array below keeps 32).
+#ifndef TESSERA_TEXTURE_ARRAY_SIZE
+#define TESSERA_TEXTURE_ARRAY_SIZE 32
+#endif
+layout(set = 0, binding = 1) uniform texture2D u_textures[TESSERA_TEXTURE_ARRAY_SIZE];
+layout(set = 0, binding = 2) uniform sampler u_samplers[TESSERA_TEXTURE_ARRAY_SIZE];
+#define TESSERA_ARRAY_SAMPLER                                                                      \
+    sampler2D(u_textures[nonuniformEXT(v_texture_index)],                                          \
+              u_samplers[nonuniformEXT(v_texture_index)])
+#define TESSERA_SAMPLE(uv) texture(TESSERA_ARRAY_SAMPLER, (uv))
+#define TESSERA_TEXTURE_SIZE textureSize(TESSERA_ARRAY_SAMPLER, 0)
+#define TESSERA_FETCH(p) texelFetch(TESSERA_ARRAY_SAMPLER, (p), 0)
+#else
 layout(set = 0, binding = 1) uniform texture2D u_texture;
 layout(set = 0, binding = 2) uniform sampler u_sampler;
 #define TESSERA_SAMPLE(uv) texture(sampler2D(u_texture, u_sampler), (uv))
@@ -27,6 +46,7 @@ layout(set = 0, binding = 2) uniform sampler u_sampler;
 // would need GL_EXT_samplerless_texture_functions.
 #define TESSERA_TEXTURE_SIZE textureSize(sampler2D(u_texture, u_sampler), 0)
 #define TESSERA_FETCH(p) texelFetch(sampler2D(u_texture, u_sampler), (p), 0)
+#endif
 #elif defined(TESSERA_TEXTURE_ARRAY)
 // The index is per-vertex data, so the array access is non-uniform and needs the extension.
 #extension GL_EXT_nonuniform_qualifier : require

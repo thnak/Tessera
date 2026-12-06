@@ -273,7 +273,8 @@ jobs:
       - name: Build cross-compiled shaders and the parity test
         run: |
           cmake --build --preset ci --target \
-            tessera_shader_cross_batched2d tessera_shader_cross_glass_blur \
+            tessera_shader_cross_batched2d tessera_shader_cross_batched2d_array \
+            tessera_shader_cross_glass_blur \
             tessera_shader_cross_storage_probe shader_parity_tests
 
       - name: Cross-compile artifacts exist

@@ -133,7 +133,8 @@ MetalDevice::MetalDevice(id<MTLDevice> device, id<MTLCommandQueue> queue, id<MTL
       queue_(queue),
       event_(event),
       desc_(desc),
-      completion_(std::make_unique<SharedEventCompletion>()) {}
+      completion_(std::make_unique<SharedEventCompletion>()),
+      samplers_(make_samplers(device)) {}
 
 rhi::Backend MetalDevice::backend() const {
     return rhi::Backend::Metal;
@@ -195,9 +196,9 @@ void MetalBuffer::read(void* data, std::size_t size, std::size_t offset) const {
 
 // --- textures ----------------------------------------------------------------------------------
 
-MetalTexture::MetalTexture(id<MTLTexture> texture, rhi::Extent2D extent, rhi::TextureFormat format,
-                           std::uint32_t levels)
-    : texture_(texture), extent_(extent), format_(format), levels_(levels) {}
+MetalTexture::MetalTexture(id<MTLTexture> texture, id<MTLSamplerState> sampler,
+                           rhi::Extent2D extent, rhi::TextureFormat format, std::uint32_t levels)
+    : texture_(texture), sampler_(sampler), extent_(extent), format_(format), levels_(levels) {}
 
 rhi::Extent2D MetalTexture::extent() const {
     return extent_;
@@ -342,7 +343,9 @@ std::unique_ptr<rhi::Texture> MetalDevice::create_texture(const rhi::TextureDesc
     if (texture == nil) {
         throw std::runtime_error("metal: newTextureWithDescriptor failed");
     }
-    auto created = std::make_unique<MetalTexture>(texture, desc.extent, desc.format, desc.levels);
+    auto created = std::make_unique<MetalTexture>(
+        texture, sampler(desc.filter, desc.address, desc.levels > 1), desc.extent, desc.format,
+        desc.levels);
     if (desc.pixels != nullptr) {
         created->write(desc.pixels, static_cast<std::size_t>(desc.extent.width) * desc.extent.height *
                                         bytes_per_pixel(desc.format));
@@ -423,6 +426,26 @@ bool MetalDevice::supports_sample_count(rhi::TextureFormat /*format*/,
     // 8-bit colour format, and `supportsTextureSampleCount:` is the device's answer for all of
     // them. The parameter is unnamed because the body does not read it.
     return [device_ supportsTextureSampleCount:sample_count] == YES;
+}
+
+rhi::ComputeCapabilities MetalDevice::compute_capabilities() const {
+    rhi::ComputeCapabilities caps;
+    const MTLSize group = device_.maxThreadsPerThreadgroup;
+    caps.max_workgroup_size_x = static_cast<std::uint32_t>(group.width);
+    caps.max_workgroup_size_y = static_cast<std::uint32_t>(group.height);
+    caps.max_workgroup_size_z = static_cast<std::uint32_t>(group.depth);
+    // Metal reports the per-dimension bound for the device and the total per pipeline
+    // (`maxTotalThreadsPerThreadgroup`, checked in create_compute_pipeline). On every GPU the
+    // total equals the x bound, so that is the device-level answer.
+    caps.max_workgroup_invocations = static_cast<std::uint32_t>(group.width);
+    // `dispatch` validates 65535 per axis on every backend, so a shader sized from this is accepted.
+    caps.max_workgroup_count = 65535;
+    caps.max_shared_memory_bytes = static_cast<std::uint32_t>(device_.maxThreadgroupMemoryLength);
+    // The execution width is per pipeline, not per device, so no subgroup size is promised.
+    caps.subgroup_size = 0;
+    caps.indirect_dispatch = true;
+    caps.buffer_atomics = true;
+    return caps;
 }
 
 bool MetalDevice::supports_dual_source_blend() const {

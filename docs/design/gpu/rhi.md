@@ -373,6 +373,10 @@ textures (issue #480 part 2; the measured win is in
 - Vulkan enables it only when the physical device reports `runtimeDescriptorArray` plus the
   sampled-image indexing features, and then reports 32 - the length every Vulkan 1.2 implementation
   must support for a sampled-image array, so the shader's constant is portable.
+- Metal reports 16 when the MSL table holds `batched2d_array`: a stage binds at most 16 samplers and
+  each texture keeps its own, so the program declares `array<texture2d>` and `array<sampler>` of 16
+  at `texture(0)`/`sampler(0)`. A bind fills the whole array, repeating the first texture in the
+  unused tail, because Metal wants every entry valid.
 - `PipelineDesc::texture_array` asks for a pipeline layout that declares the array. A backend without
   the capability throws rather than building a pipeline whose set can never be bound.
 - `VertexFormat::UInt` carries the per-vertex index. The array is a **snapshot**: the caller

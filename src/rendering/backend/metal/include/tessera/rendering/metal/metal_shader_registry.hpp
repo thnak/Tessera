@@ -30,6 +30,11 @@ inline constexpr std::uint32_t kNoMslBuffer = 0xFFFFFFFFu;
 // shader_ids.hpp; it exists so `bind_storage_buffer` is proven on a device.
 inline constexpr std::string_view kStorageProbeShaderId = "storage_probe";
 
+// The compute conformance kernels (RHI 1.18): the MSL twin of
+// tests/gpu/rhi/compute_conformance.comp. A fixture like the storage probe: it has no ShaderId in
+// shader_ids.hpp.
+inline constexpr std::string_view kComputeConformanceShaderId = "compute_conformance";
+
 struct MslProgram {
     // The MSL sources, one per stage. Empty means "this id has no MSL program", which a pipeline
     // must reject rather than compile an empty library.
@@ -46,6 +51,21 @@ struct MslProgram {
     // block is always buffer(0).
     std::uint32_t fragment_push_constant_index = 0;
     std::uint32_t fragment_storage_buffer_index = kNoMslBuffer;
+    // The length of the fragment stage's `array<texture2d<float>, N>` (and its sampler array) at
+    // texture(0)/sampler(0), or 0 for a program with the single texture/sampler pair. It is the
+    // capacity `Device::texture_array_capacity()` reports.
+    std::uint32_t fragment_texture_array_size = 0;
+    // A compute program: one kernel and the facts MSL cannot declare. The threadgroup size is
+    // chosen by the host at dispatch in Metal (there is no `local_size` in MSL), so the registry
+    // records the size the kernel was written for. The storage buffers are `buffer(0..n-1)` and the
+    // push block is at `compute_push_constant_index` (kNoMslBuffer when it has none). A program has
+    // either the render stages above or a compute kernel, never both.
+    std::string_view compute_source = {};
+    std::string_view compute_entry = "main0";
+    std::uint32_t compute_push_constant_index = kNoMslBuffer;
+    std::uint32_t compute_local_size_x = 0;
+    std::uint32_t compute_local_size_y = 0;
+    std::uint32_t compute_local_size_z = 0;
 };
 
 // Resolves a manifest shader id to its MSL program. Returns nullptr for an unknown id, so a caller
