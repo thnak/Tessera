@@ -103,9 +103,13 @@ through runtime configuration, never read from the OS. A row without a test is *
   fractional wheel delta past an edge first unwinds an opposing stretch, then moves the offset, then
   stretches; only the last container of a scroll chain stretches. The content is scaled about the pulled
   edge (past the end the end edge stays put and the content grows toward the pointer; `bounce` shifts it
-  instead), clipped to the scrollport; the box, its clip and the scrollbar are not transformed. Hit
-  testing keeps the unstretched geometry (the stretch is at most 12% and only lasts while an edge is
-  pulled or springing back). `glow` is accepted and behaves as `none`. Reduced motion drops every effect.
+  instead), clipped to the scrollport; the box, its clip and the scrollbar are not transformed. On a sink
+  that applies matrices the children are laid out unstretched and one matrix around them carries the
+  scale, so glyphs, borders and images scale with their box; a sink without matrices (the CPU
+  reference) stretches the boxes only. Hit testing keeps the unstretched geometry (the stretch is at most
+  12% and only lasts while an edge is pulled or springing back). `glow` moves nothing: the same pull
+  paints a soft grey band on the pulled edge, at most 24 px deep and growing with the pull, over the
+  content and under the scrollbar. Reduced motion drops every effect.
 - **Not verified on hardware**: the trackpad row was chosen by rule (the same behavior as touch on
   every platform), not by feel. Check it on a machine with a precision touchpad and change only the
   table entry if it feels wrong.
@@ -193,8 +197,6 @@ A lavapipe golden (#1405, `scrollbar_golden`, `tests/golden/gpu/scrollbar/scroll
 cells) pins the default thumb, `scrollbar-width: thin` with `scrollbar-color` and a stretched end edge; the
 test skips without a Vulkan device and is registered on the lavapipe lane only. A capture that scrolls shows
 the thumb until it fades, so a fixture that does not want it simply does not scroll.
-
-**Not implemented yet:** glyph scaling inside a stretched box (boxes stretch, text keeps its size) and `glow`.
 
 ### 7.6 Not decided here
 

@@ -225,6 +225,85 @@ bool stretch_is_painted() {
                   "stretched, it grows toward the pointer and the edge stays put");
 }
 
+// A sink that applies matrices, like the GPU one: the leaf is then laid out unstretched and the
+// pushed matrix carries the scale, so glyphs scale with the box.
+struct MatrixSink final : tessera::ui::paint::PaintSink {
+    void fill_rect(const tessera::rendering::rhi::Rect& r,
+                   const tessera::rendering::rhi::Color& c) override {
+        if (c.r == 1.0f && c.g == 0.0f) {
+            leaf = r;
+        }
+    }
+    void fill_rounded_rect(const tessera::rendering::rhi::Rect& r,
+                           const tessera::rendering::rhi::Color& c, float) override {
+        fill_rect(r, c);
+    }
+    void fill_linear_gradient(const tessera::ui::paint::GradientDraw& draw) override {
+        glow = draw;
+        ++glows;
+    }
+    [[nodiscard]] bool supports_transform() const override {
+        return true;
+    }
+    void push_transform(const tessera::rendering::rhi::Mat3& m) override {
+        matrix = m;
+        ++pushes;
+    }
+    void pop_transform() override {
+        ++pops;
+    }
+    tessera::rendering::rhi::Rect leaf{};
+    tessera::rendering::rhi::Mat3 matrix;
+    tessera::ui::paint::GradientDraw glow;
+    int pushes = 0;
+    int pops = 0;
+    int glows = 0;
+};
+
+MatrixSink paint_pulled(OverscrollEffect effect) {
+    const auto sheet = tessera::ui::style::compile_stylesheet("");
+    Scene scene;
+    scene.root.set_element_kind("div");
+    scene.container->set_element_kind("div");
+    scene.container->set_inline_style("overscroll-effect",
+                                      effect == OverscrollEffect::Glow ? "glow" : "stretch");
+    auto leaf = std::make_unique<Node>(3);
+    leaf->set_element_kind("div");
+    leaf->set_inline_style("background-color", "#ff0000");
+    leaf->set_bounds({0, 200, 100, 100});
+    scene.container->add_child(std::move(leaf));
+    tessera::ui::style::SceneStyleTree tree(scene.root);
+    tessera::ui::paint::SceneStyleProvider styles(sheet, tree);
+    tessera::ui::paint::sync_scene_style(scene.root, styles);
+    (void)scroll_to(*scene.container, 0.0f, 200.0f);
+    (void)scroll_continuous(*scene.container, 0.0f, 24.0f, true);
+    tessera::ui::paint::sync_scene_style(scene.root, styles);
+    MatrixSink sink;
+    (void)tessera::ui::paint::paint_scene(scene.root, styles, sink);
+    return sink;
+}
+
+bool stretch_scales_through_the_sink() {
+    const MatrixSink sink = paint_pulled(OverscrollEffect::Stretch);
+    // The content matrix carries the 1.08 scale about the bottom edge (y = 110), and the leaf is
+    // still the 100 px box the layout gave it, so text inside would scale with it.
+    return expect(sink.pushes == 1 && sink.pops == 1, "one matrix around the children") &&
+           expect(std::abs(sink.matrix.m[4] - 1.08f) < 0.001f && sink.matrix.m[0] == 1.0f,
+                  "the matrix scales the pulled axis only") &&
+           expect(std::abs(sink.leaf.height - 100.0f) < 0.01f, "the leaf keeps its layout size");
+}
+
+bool glow_paints_an_edge_band() {
+    const MatrixSink sink = paint_pulled(OverscrollEffect::Glow);
+    // A glow moves nothing: no matrix, and one band hugging the bottom of the port.
+    return expect(sink.pushes == 0 && sink.glows == 1, "a band and no matrix") &&
+           expect(std::abs(sink.glow.rect.y + sink.glow.rect.height - 110.0f) < 0.01f &&
+                      sink.glow.rect.height > 10.0f && sink.glow.rect.height <= 24.0f,
+                  "the band sits on the pulled edge and is at most 24 px deep") &&
+           expect(sink.glow.stops[1].color.a > 0.0f && sink.glow.stops[0].color.a == 0.0f,
+                  "the colour is on the edge and fades inward");
+}
+
 } // namespace
 
 int main() {
@@ -239,6 +318,8 @@ int main() {
     check(stale_release_does_not_fling());
     check(a_press_catches_the_fling());
     check(stretch_is_painted());
+    check(stretch_scales_through_the_sink());
+    check(glow_paints_an_edge_band());
     if (failures != 0) {
         return 1;
     }
