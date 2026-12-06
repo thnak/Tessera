@@ -4115,6 +4115,10 @@ enum include/tessera/ui/style/supports.hpp tessera::ui::style::SupportsKind
 function include/tessera/ui/style/supports.hpp tessera::ui::style::evaluate_supports
 function include/tessera/ui/style/supports.hpp tessera::ui::style::parse_supports_condition
 
+header include/tessera/ui/style/symbol.hpp
+class include/tessera/ui/style/symbol.hpp tessera::ui::style::SymbolTable
+enum include/tessera/ui/style/symbol.hpp tessera::ui::style::Symbol
+
 header include/tessera/ui/style/sync_memo.hpp
 class include/tessera/ui/style/sync_memo.hpp tessera::ui::style::SyncMemo
 
