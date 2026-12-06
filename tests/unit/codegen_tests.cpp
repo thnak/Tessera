@@ -297,6 +297,46 @@ void test_rejections() {
     }
 }
 
+// `onWheel` on an ordinary element (issue #1328): it binds the scene's `Wheel` event and its typed
+// payload converts through `wheel_event_info`, whose `delta_x`/`delta_y` the handler reads.
+void test_wheel_event_binding() {
+    ir::IrModule module;
+    module.name = "demo";
+    ir::Component component;
+    component.id = "comp::Wheeled";
+    component.component_id = "1";
+    component.name = "Wheeled";
+    component.state.push_back({"state::scrolled", "scrolled", "float", ir::make_literal(0.0)});
+    ir::Handler handler;
+    handler.id = "handler::1";
+    handler.params.push_back({"e", "WheelEvent"});
+    ir::Action set;
+    set.kind = ir::ActionKind::Set;
+    set.target = "state::scrolled";
+    set.value = ir::make_ref("e.deltaY");
+    handler.actions.push_back(std::move(set));
+    component.handlers.push_back(std::move(handler));
+    ir::Node root;
+    root.kind = ir::NodeKind::View;
+    root.id = "node::1";
+    root.events["onWheel"] = "handler::1";
+    component.root = std::move(root);
+    module.components.push_back(std::move(component));
+
+    const auto result = generate_base(module);
+    check(result.has_value(), "onWheel generates");
+    if (!result) {
+        std::cerr << "  error: " << result.error().front() << "\n";
+        return;
+    }
+    const std::string& text = (*result)[0].text;
+    check(contains(text, "->bind_event(tessera::ui::EventType::Wheel, "),
+          "onWheel binds the scene Wheel event");
+    check(contains(text, "tessera::ui::wheel_event_info(event)"),
+          "the adapter converts through wheel_event_info");
+    check(contains(text, "e.delta_y"), "the handler reads the wheel delta");
+}
+
 } // namespace
 
 int main() {
@@ -304,6 +344,7 @@ int main() {
     test_generated_shape();
     test_determinism();
     test_parse_or_emits_the_shared_helper();
+    test_wheel_event_binding();
     test_rejections();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

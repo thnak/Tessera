@@ -66,6 +66,13 @@ LocalBindings payload_field_locals(std::span<const ir::Param> params) {
             locals.push_back({param.name + ".y", param.name + ".y", "float"});
             continue;
         }
+        if (param.type == "WheelEvent" && !param.name.empty()) {
+            // The platform wheel delta in wheel units (web sign); the default scroll is suppressed
+            // by a native handler's `prevent_default` only.
+            locals.push_back({param.name + ".deltaX", param.name + ".delta_x", "float"});
+            locals.push_back({param.name + ".deltaY", param.name + ".delta_y", "float"});
+            continue;
+        }
         if (param.type != "SizeChangeEvent" && !param.name.empty() &&
             find_payload(param.type) == nullptr) {
             // A loop item of a record or list type captured by a handler (issue #1196).

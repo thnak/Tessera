@@ -59,6 +59,11 @@ constexpr TypeField kScrollFields[] = {
     {"viewportHeight", "float"}, {"contentWidth", "float"}, {"contentHeight", "float"},
 };
 
+constexpr TypeField kWheelFields[] = {
+    {"deltaX", "float"}, {"deltaY", "float"}, {"shift", "bool"},
+    {"ctrl", "bool"},    {"alt", "bool"},     {"meta", "bool"},
+};
+
 constexpr TypeField kSizeChangeFields[] = {
     {"width", "float"},
     {"height", "float"},
@@ -89,7 +94,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 14> kTypeRecords{{
+constexpr std::array<TypeRecord, 15> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
@@ -106,6 +111,9 @@ constexpr std::array<TypeRecord, 14> kTypeRecords{{
      "Grapheme offsets; caret affinity is not exposed."},
     {"CompositionEvent", fields(kCompositionFields), "", "IME composition updates."},
     {"ScrollEvent", fields(kScrollFields), "", "All sizes in dp."},
+    {"WheelEvent", fields(kWheelFields), "",
+     "Platform wheel units (one notch is one unit on every platform), web sign; the mods are the "
+     "held modifier keys."},
     {"SizeChangeEvent", fields(kSizeChangeFields), "",
      "Border-box and content-box size in logical px; delivered by layout observation."},
     {"AnimationEvent", fields(kAnimationFields), "",

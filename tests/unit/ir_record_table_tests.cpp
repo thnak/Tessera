@@ -249,7 +249,7 @@ void test_unused_type_warning() {
 
 void test_predeclared_records() {
     const std::span<const std::string_view> names = ir::predeclared_record_names();
-    check(names.size() == 14, "the framework predeclares fourteen payload records");
+    check(names.size() == 15, "the framework predeclares fifteen payload records");
     check(ir::is_predeclared_record("TextChangeEvent"), "TextChangeEvent is predeclared");
     check(ir::is_predeclared_record("ClickEvent"), "ClickEvent is predeclared");
     check(!ir::is_predeclared_record("Size"), "a project record is not predeclared");

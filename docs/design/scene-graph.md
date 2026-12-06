@@ -143,7 +143,7 @@ valid during dispatch. Mapping (schema/IR name → C++ type): `PointerEvent` →
 `ClickEvent` → `ClickEvent`, `KeyEvent` → `KeyEventInfo`, `FocusEvent` → `FocusEventInfo`,
 `TextChangeEvent` → `TextChangeEvent` (`TextSubmitEvent` is the same record),
 `TextSelection` → `TextSelection`, `CompositionEvent` → `CompositionEvent`,
-`ScrollEvent` → `ScrollEventInfo`, `ErrorInfo` → `ErrorInfo`. Fields come from the payload record
+`ScrollEvent` → `ScrollEventInfo`, `WheelEvent` → `WheelEventInfo`, `ErrorInfo` → `ErrorInfo`. Fields come from the payload record
 definitions; fields the scene `Event` does not carry yet are zero/empty (`KeyEventInfo::code`,
 `ErrorInfo`) and `KeyEventInfo::key` is the code point in this slice. `ScrollEventInfo` is filled
 from the container's live state when the scene emits `EventType::Scroll`: `offset_x`/`offset_y` are

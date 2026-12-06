@@ -225,9 +225,9 @@ generated handler/binding method; the node then receives
 `PointerEvent`â†’`PointerEventInfo`, `ClickEvent`â†’`ClickEvent`, `KeyEvent`â†’`KeyEventInfo`,
 `FocusEvent`â†’`FocusEventInfo`, `TextChangeEvent`â†’`TextChangeEvent` (`TextSubmitEvent` is an alias),
 `TextSelection`â†’`TextSelection`, `CompositionEvent`â†’`CompositionEvent`,
-`ScrollEvent`â†’`ScrollEventInfo`, `ErrorInfo`â†’`ErrorInfo`. JSX event â†’ `EventType`: `onClick` â†’
+`ScrollEvent`â†’`ScrollEventInfo`, `WheelEvent`â†’`WheelEventInfo`, `ErrorInfo`â†’`ErrorInfo`. JSX event â†’ `EventType`: `onClick` â†’
 `Click` (synthesized, see [`click-synthesis.md`](click-synthesis.md)); `onPointerDown/Up/Move/Over/Out/Enter/Leave` â†’ the same
-scene type; `onKeyDown/onKeyUp` â†’ `KeyDown/KeyUp`; `onFocus/onBlur` â†’ `Focus/Blur`;
+scene type; `onKeyDown/onKeyUp` â†’ `KeyDown/KeyUp`; `onWheel` â†’ `Wheel`; `onFocus/onBlur` â†’ `Focus/Blur`;
 `onChange/onSubmit` â†’ `EditText`; any other event name is rejected with
 `TESSERA_CODEGEN_UNSUPPORTED`. Bindings are read-only and run at the Target phase after the node's
 own listener and before bubbling ([`scene-graph.md`](scene-graph.md) section 6).

@@ -3460,6 +3460,7 @@ struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextChangeBindin
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextChangeEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSelection
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TransitionEventInfo
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::WheelEventInfo
 alias include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSubmitEvent
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::animation_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_change
@@ -3478,6 +3479,7 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_change_tr
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_selection_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_submit_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::transition_event_info
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::wheel_event_info
 
 header include/tessera/ui/scene/event_type.hpp
 enum include/tessera/ui/scene/event_type.hpp tessera::ui::ClickSource
