@@ -10,7 +10,7 @@ export interface ElementRef<T> {
   readonly current: T | null;
 }
 
-export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup";
+export type RoleToken = "generic" | "presentation" | "none" | "button" | "link" | "heading" | "img" | "textbox" | "checkbox" | "radio" | "switch" | "slider" | "progressbar" | "list" | "listitem" | "tab" | "tabpanel" | "dialog" | "menu" | "menuitem" | "tooltip" | "alert" | "alertdialog" | "paragraph" | "table" | "row" | "cell" | "columnheader" | "rowheader" | "rowgroup";
 
 export interface ViewElement {
   readonly kind: "View";
@@ -177,6 +177,9 @@ export interface CommonProps {
   'aria-invalid'?: boolean;
   'aria-readonly'?: boolean;
   'aria-required'?: boolean;
+  'aria-pressed'?: boolean;
+  'aria-modal'?: boolean;
+  'aria-live'?: "off" | "polite" | "assertive";
   'aria-checked'?: "true" | "false" | "mixed";
   'aria-valuenow'?: number;
   'aria-valuemin'?: number;

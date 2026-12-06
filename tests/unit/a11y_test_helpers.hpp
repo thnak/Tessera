@@ -35,6 +35,7 @@ using tessera::ui::a11y::Role;
 using tessera::ui::a11y::role_from_string;
 using tessera::ui::a11y::State;
 using tessera::ui::a11y::StyleProvider;
+using tessera::ui::a11y::to_string;
 using tessera::ui::a11y::value_of;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::style::PseudoState;

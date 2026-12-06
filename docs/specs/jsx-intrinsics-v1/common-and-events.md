@@ -29,6 +29,8 @@ that of subset spec 10.2 and [`component-model-v1.md`](../component-model-v1.md)
 | `aria-level` | string | E | `""` | `props["aria-level"]` | same | Heading level `"1"`-`"6"`; `h1`-`h6` inject it and the user-agent sheet sizes by it ([`ua-audit.md`](../../reference/ua-audit.md)) |
 | `aria-disabled`, `aria-selected`, `aria-expanded`, `aria-busy`, `aria-invalid`, `aria-readonly`, `aria-required` | bool | E | `false` | `props["aria-..."]` | same | The state of the same name in [`accessibility-v1.md`](../accessibility-v1.md) section 2 |
 | `aria-checked` | `"true"`, `"false"`, `"mixed"` | E | - | `props["aria-checked"]` | same | `checked/mixed` state |
+| `aria-pressed`, `aria-modal` | bool | E | `false` | `props["aria-..."]` | same | A toggle button's pressed state; a modal dialog's content (the overlay host sets `aria-modal` for a modal layer) |
+| `aria-live` | `"off"`, `"polite"`, `"assertive"` | E | `"off"` | `props["aria-live"]` | same | How a change in this region is announced (a Toast is `polite`, an Alert `assertive`; [`accessibility-v1.md`](../accessibility-v1.md)) |
 | `aria-valuenow`, `aria-valuemin`, `aria-valuemax` | int | E | - | `props["aria-..."]` | same | Slider value and bounds (issue #236); the accessibility tree reads `aria-valuenow` as the value ([`accessibility-v1.md`](../accessibility-v1.md) section 2) |
 | `automationId` | string literal, decimal uint64 | L | - | `automationId` | none | Must equal the computed `uiId` (ir-v1 section 3.1); a mismatch is a validator error |
 | `part` | string | L | - | `props.part` | `Spacer`, `ErrorBoundary` | Space-separated part names that expose the element to its component host; targeted by `::part()` ([`stylesheet-v1.md`](../stylesheet-v1.md) section 6.3, ADR-047 item 3). Static: a non-literal value is `TESSERA_IR_UNSUPPORTED` |
@@ -53,7 +55,7 @@ Roles are written as WAI-ARIA tokens, because React code already uses them. They
 | `img` | image | `listitem` | list item |
 | `textbox` | text field | `tab` | tab |
 | `checkbox` | checkbox | `tabpanel` | tab panel |
-| `radio` | radio | `dialog`, `menu`, `menuitem`, `tooltip`, `alert`, `paragraph` | same name |
+| `radio` | radio | `dialog`, `alertdialog`, `menu`, `menuitem`, `tooltip`, `alert`, `paragraph` | same name |
 | `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | | |
 
 `text` and `scroll view` have no token: they are the implied roles of `Text` and `Scroll`. Each

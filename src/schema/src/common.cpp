@@ -284,6 +284,33 @@ constexpr PropRow kCommonProps[] = {
      {},
      tags(kHiddenExcept),
      ""},
+    {"aria-pressed",
+     "bool",
+     ValueKind::Expression,
+     false,
+     "false",
+     "props.aria-pressed",
+     {},
+     tags(kHiddenExcept),
+     "a toggle button's pressed state (ToggleButton, IconButton)"},
+    {"aria-modal",
+     "bool",
+     ValueKind::Expression,
+     false,
+     "false",
+     "props.aria-modal",
+     {},
+     tags(kHiddenExcept),
+     "the node's dialog content is modal; the overlay host sets it for a modal layer"},
+    {"aria-live",
+     "\"off\" | \"polite\" | \"assertive\"",
+     ValueKind::Expression,
+     false,
+     "off",
+     "props.aria-live",
+     {},
+     tags(kHiddenExcept),
+     "how a change in this region is announced (Toast is `polite`, Alert is `assertive`)"},
     {"aria-checked",
      "\"true\" | \"false\" | \"mixed\"",
      ValueKind::Expression,
@@ -365,11 +392,11 @@ constexpr AliasAttr kCommonAliasAttrs[] = {
 };
 
 constexpr std::string_view kRoleTokens[] = {
-    "generic",     "presentation", "none",         "button",    "link",      "heading",
-    "img",         "textbox",      "checkbox",     "radio",     "switch",    "slider",
-    "progressbar", "list",         "listitem",     "tab",       "tabpanel",  "dialog",
-    "menu",        "menuitem",     "tooltip",      "alert",     "paragraph", "table",
-    "row",         "cell",         "columnheader", "rowheader", "rowgroup",
+    "generic",     "presentation", "none",     "button",       "link",        "heading",
+    "img",         "textbox",      "checkbox", "radio",        "switch",      "slider",
+    "progressbar", "list",         "listitem", "tab",          "tabpanel",    "dialog",
+    "menu",        "menuitem",     "tooltip",  "alert",        "alertdialog", "paragraph",
+    "table",       "row",          "cell",     "columnheader", "rowheader",   "rowgroup",
 };
 
 constexpr bool prop_names_are_unique(std::span<const PropRow> list) {
@@ -384,7 +411,7 @@ constexpr bool prop_names_are_unique(std::span<const PropRow> list) {
 }
 
 static_assert(prop_names_are_unique(kCommonProps), "common prop names are unique");
-static_assert(std::size(kRoleTokens) == 29, "the role token list of common-and-events.md 1.1");
+static_assert(std::size(kRoleTokens) == 30, "the role token list of common-and-events.md 1.1");
 
 } // namespace
 

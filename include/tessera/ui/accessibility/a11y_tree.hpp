@@ -54,6 +54,7 @@ enum class Role : std::uint8_t {
     Tab,
     TabPanel,
     Dialog,
+    AlertDialog, // a dialog that demands a choice (ARIA `alertdialog`); see Dialog
     Menu,
     MenuItem,
     ScrollView,
