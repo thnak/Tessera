@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
@@ -64,6 +65,19 @@ bool TextInputRuntime::handle_event(Event& event) {
     // but the runtime is also usable directly, so gate on the node's focus bit as well.
     if (!style::has_state(target_->pseudo_state(), style::PseudoState::Focus)) {
         return false;
+    }
+    // Enter submits a single-line field whose owner bound `onSubmit` (issue #1246). This runs
+    // BEFORE the editor so a listener can `preventDefault` the key (the web's `preventDefault` on
+    // submit): `dispatch_event_to` bubbles through the field's ancestors, so a listener on an
+    // enclosing form sees it and can stop the default. The event carries the field's value and
+    // selection, which the node's text-change path already publishes into `text_view`.
+    if (submit_on_enter_ && event.type == EventType::KeyDown && event.key == key::kEnter &&
+        !has_modifier(event.modifiers, Modifier::Shift)) {
+        if (dispatch_submit(event)) {
+            event.handled = true;
+            publish_decoration();
+            return true;
+        }
     }
     const bool consumed = controller_->handle_event(event);
     if (consumed) {
@@ -141,6 +155,30 @@ void TextInputRuntime::emit_change() {
     dispatch_event_to(*target_, change);
     last_change_handled_ = change.handled || target_->has_event_binding(EventType::TextChange);
     ++change_events_;
+}
+
+bool TextInputRuntime::dispatch_submit(Event& key_event) {
+    const EditBuffer& buffer = controller_->buffer();
+    const std::string_view value = buffer.text();
+
+    Event submit;
+    submit.type = EventType::TextSubmit;
+    // The borrowed view points into the edit buffer and is valid for this dispatch only, like
+    // `TextChange`; a listener that stores the value copies it.
+    submit.text_view = value.data();
+    submit.text_view_size = static_cast<std::uint32_t>(value.size());
+    submit.set_text(value);
+    submit.selection_start = clamp_offset(buffer.selection_start());
+    submit.selection_end = clamp_offset(buffer.selection_end());
+    // Carry the key's modifiers so a handler can tell Ctrl+Enter from Enter.
+    submit.modifiers = key_event.modifiers;
+
+    dispatch_event_to(*target_, submit);
+    // A listener marks `handled` itself (a hand-written `on_event` can). The generated adapter
+    // receives a read-only `Event`, so a bound `TextSubmit` on the field counts as consumed too,
+    // the same rule `TextChange` uses for `last_change_handled_`; otherwise the editor keeps the
+    // key, which for a single-line field inserts nothing anyway.
+    return submit.handled || target_->has_event_binding(EventType::TextSubmit);
 }
 
 } // namespace tessera::ui::text

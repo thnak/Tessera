@@ -40,7 +40,10 @@ struct EventTypeMapping {
 
 // The JSX event names the scene can dispatch today. onClick maps to the synthesized Click event
 // (same-target pointer press/release, Enter/Space on a focused button, accessibility invoke);
-// onPointerUp stays the raw release. onChange/onSubmit map to EditText (submit synthesis is later).
+// onPointerUp stays the raw release. onKeyDown is the tracking event (a controlled field's editor
+// consumes Enter, so its `onKeyDown` runs first and the submit follows from the runtime, see
+// below); `onSubmit` maps to the scene's `TextSubmit`, which the field's runtime dispatches on
+// Enter.
 constexpr EventTypeMapping kEventTypes[] = {
     {"onClick", "Click"},
     {"onPointerDown", "PointerDown"},
@@ -56,7 +59,7 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onFocus", "Focus"},
     {"onBlur", "Blur"},
     {"onChange", "EditText"},
-    {"onSubmit", "EditText"},
+    {"onSubmit", "TextSubmit"},
     // The animation runtime's life-cycle events, delivered bubbling by the frame pipeline.
     {"onAnimationStart", "AnimationStart"},
     {"onAnimationIteration", "AnimationIteration"},

@@ -2630,6 +2630,14 @@ add_executable(text_input_runtime_tests
 target_link_libraries(text_input_runtime_tests PRIVATE tessera_text_edit)
 
 add_test(NAME text_input_runtime COMMAND text_input_runtime_tests)
+
+# Issue #1246: submit-on-Enter on a single-line controlled field (the TextSubmit scene event).
+add_executable(text_input_submit_tests
+    text_input_submit_tests.cpp)
+
+target_link_libraries(text_input_submit_tests PRIVATE tessera_text_edit)
+
+add_test(NAME text_input_submit COMMAND text_input_submit_tests)
 add_executable(caret_blink_tests
     caret_blink_tests.cpp)
 

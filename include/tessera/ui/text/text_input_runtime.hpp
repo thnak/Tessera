@@ -81,6 +81,18 @@ public:
         return caret_blink_visible_;
     }
 
+    // Whether pressing Enter in this field submits. True for a single-line field whose owner bound
+    // an `onSubmit` (issue #1246); a multiline field, or one with no submit handler, leaves Enter
+    // to the editor (which inserts a newline only when multiline). When set, the runtime asks the
+    // node to dispatch `EventType::TextSubmit` before the editor sees the key, and if a listener
+    // consumed it the editor does not run (the web's `preventDefault` on submit).
+    void set_submit_on_enter(bool submit) {
+        submit_on_enter_ = submit;
+    }
+    [[nodiscard]] bool submit_on_enter() const {
+        return submit_on_enter_;
+    }
+
     // Number of `TextChange` events emitted since construction (diagnostics/tests).
     [[nodiscard]] std::size_t change_events() const {
         return change_events_;
@@ -93,6 +105,9 @@ public:
 
 private:
     void emit_change();
+    // Dispatches `EventType::TextSubmit` to the attached node and bubbles it; returns true when a
+    // listener consumed it (the caller then skips the editor, like `preventDefault` on submit).
+    bool dispatch_submit(Event& key_event);
 
     EditController* controller_ = nullptr;
     Node* target_ = nullptr;
@@ -102,6 +117,7 @@ private:
     // The host-owned blink phase, copied into every decoration this runtime publishes. True keeps
     // the paint default, so a host that never wires a blink paints a steady caret.
     bool caret_blink_visible_ = true;
+    bool submit_on_enter_ = false;
 };
 
 // Trampoline for a node event binding: forwards the bound scene event to the runtime. Declared

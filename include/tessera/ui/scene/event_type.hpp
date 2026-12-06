@@ -45,6 +45,12 @@ enum class EventType : std::uint8_t {
     // IME commit), never for preedit updates. `text_view`/`selection_*` below carry the payload;
     // generated `onChange` handlers bind through the typed adapter in event_payloads.hpp.
     TextChange,
+    // A submitted single-line field (issue #1246): Enter in a focused `TextInput` whose text has
+    // not cancelled the default. Dispatched to the field and then bubbles, in the normal capture ->
+    // target -> bubble order, so an enclosing form or a sibling listener sees it. Carries the same
+    // value/selection payload as `TextChange`; the generated `onSubmit` binds the typed adapter in
+    // `event_payloads.hpp`. Produced by the edit controller, never by a platform.
+    TextSubmit,
     // Synthesized activation (issue #6): same-target pointer press and release, Enter/Space on a
     // focused button, or an accessibility invoke. Produced by the InputRouter, never by a
     // platform; `Event::click_source` records which path fired it. Bubbles like a pointer event.

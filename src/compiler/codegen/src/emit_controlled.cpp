@@ -73,6 +73,9 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
             input.ordinal = ordinal;
             input.value = value;
             input.multiline = node.kind == ir::NodeKind::TextArea;
+            // A single-line field with `onSubmit` submits on Enter (issue #1246); a TextArea keeps
+            // Enter for the line break, the web's default.
+            input.submit_on_enter = !input.multiline && node.events.contains("onSubmit");
             input.dynamic = !static_text_value(value).has_value();
             input.value_member = "text_node_" + std::to_string(ordinal) + "_value_";
             input.editor_member = suffix("input_", ordinal) + "editor_";
@@ -128,12 +131,6 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                 node.events.size() - (node.events.contains("onChange") ? 1u : 0u);
             const std::size_t free_slots = kNodeBindingSlots - kTextInputBindingSlots -
                                            (node.events.contains("onChange") ? 1u : 0u);
-            if (node.events.contains("onSubmit")) {
-                return fail(error, "`onSubmit` on the controlled field `" + node.id +
-                                       "` is not supported: the runtime has no Enter-submits "
-                                       "event yet (it would bind EditText, which the editor "
-                                       "consumes); submit from a Button or a form instead");
-            }
             if (other_events > free_slots) {
                 return fail(error, "the controlled field `" + node.id + "` binds " +
                                        std::to_string(other_events) +
@@ -211,6 +208,11 @@ void emit_controlled_wiring(CppWriter& writer, const std::string& variable,
         // The controller edits single-line unless told otherwise, so a TextArea needs this for
         // Enter to insert a line break (EditCommand::InsertNewline).
         writer.line("this->" + input.editor_member + ".set_multiline(true);");
+    }
+    if (input.submit_on_enter) {
+        // Enter dispatches `TextSubmit` before the editor sees it, so an enclosing listener can
+        // consume it (issue #1246).
+        writer.line("this->" + input.runtime_member + ".set_submit_on_enter(true);");
     }
     if (input.read_only_static) {
         writer.line("this->" + input.editor_member + ".set_read_only(" + input.read_only_cpp +

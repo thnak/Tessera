@@ -3459,11 +3459,13 @@ struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::SizeChangeEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextChangeBinding
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextChangeEvent
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSelection
+struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSubmitBinding
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::TransitionEventInfo
 struct include/tessera/ui/scene/event_payloads.hpp tessera::ui::WheelEventInfo
 alias include/tessera/ui/scene/event_payloads.hpp tessera::ui::TextSubmitEvent
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::animation_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_change
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::bind_text_submit
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::click_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::composition_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::error_info
@@ -3478,6 +3480,7 @@ function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_change_ev
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_change_trampoline
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_selection_event
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_submit_event
+function include/tessera/ui/scene/event_payloads.hpp tessera::ui::text_submit_trampoline
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::transition_event_info
 function include/tessera/ui/scene/event_payloads.hpp tessera::ui::wheel_event_info
 
