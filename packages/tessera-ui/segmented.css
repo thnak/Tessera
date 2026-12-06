@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The SegmentedControl look (ADR-064 item 3, docs/specs/components/SegmentedControl.md): one
+   rounded rail whose segments share it, the chosen segment on the raised surface. A segment is the
+   control's `radio`; the rail is the `radiogroup`. Theme tokens only. Part names are public API. */
+
+.tseg {
+  display: flex;
+  flex-direction: row;
+  align-items: stretch;
+  box-sizing: border-box;
+  padding: var(--border-width);
+  gap: var(--border-width);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+}
+
+.tseg-seg {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-grow: 1;
+  min-height: var(--control-height-compact);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tseg-on {
+  background-color: var(--surface-raised);
+  color: var(--on-surface);
+}
+
+.tseg-disabled {
+  opacity: 0.6;
+}
+
+.tseg-seg:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+
+.tseg-label {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}

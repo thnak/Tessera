@@ -60,10 +60,10 @@ bool overscroll_allowed(const Node& node) {
     switch (node.overscroll_effect()) {
     case OverscrollEffect::Stretch:
     case OverscrollEffect::Bounce:
+    case OverscrollEffect::Glow:
     case OverscrollEffect::Platform:
         return true;
     case OverscrollEffect::None:
-    case OverscrollEffect::Glow:
         break;
     }
     return false;

@@ -62,6 +62,18 @@
   background-color: var(--surface-sunken);
 }
 
+/* ToggleButton (ADR-064 tier 3): the persistent pressed look. It reuses the press fills below by
+   pairing `tbtn-on` with each variant's `tbtn-pressed` rule, so an on toggle reads as held down. */
+.tbtn-on.tbtn-primary {
+  background-color: var(--accent-pressed);
+  border-color: var(--accent-pressed);
+}
+
+.tbtn-on.tbtn-secondary {
+  background-color: var(--surface-sunken);
+  border-color: var(--accent);
+}
+
 /* Pressed: a darker fill from the theme's pressed tokens (an opacity dip alone was too faint to see
    on a quick press). `tbtn-pressed` is the class a key press sets; a pointer press is `:active`. */
 .tbtn-primary.tbtn-pressed,

@@ -188,7 +188,7 @@ controller derives whether the edge may animate (`contain`/`none` `overscroll-be
 `overscroll-effect: none` suppress it); `stretch` and `bounce` are painted (#1403, `ScrollMotion` in the scene node and `paint_overscroll.cpp`):
 `stretch` scales the content about the pulled edge (the edge stays put and the content grows toward the
 pointer, so "around the opposite edge" below means the content on the far side moves while the pulled
-edge is the pivot), `bounce` shifts it; `glow` is accepted and paints nothing yet. The controller
+edge is the pivot), `bounce` shifts it; `glow` moves nothing and paints a soft edge band instead. On a sink with matrices the scale is one matrix around the children, so text scales with its box. The controller
 clamps the offset either way.
 
 Drag beyond an edge:

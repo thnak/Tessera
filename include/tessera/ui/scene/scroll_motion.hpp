@@ -37,8 +37,8 @@ inline constexpr float kFlingEdgeMaxSpeed = 1500.0f; // ... but never more than 
 [[nodiscard]] float overscroll_limit(float viewport);
 
 // True when `node` may stretch past an edge for a continuous input: `overscroll-behavior: auto`
-// and an effect of `stretch`, `bounce` or the `platform` request (which Tessera resolves to
-// stretch). `none` and `glow` never animate past the edge, and a notched wheel never asks.
+// and an effect of `stretch`, `bounce`, `glow` or the `platform` request (which Tessera resolves
+// to stretch). `none` never animates past the edge, and a notched wheel never asks.
 [[nodiscard]] bool overscroll_allowed(const Node& node);
 
 // A continuous scroll of `node` by (dx, dy) content px (positive moves toward the end). The delta

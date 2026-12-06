@@ -4213,6 +4213,28 @@ target_compile_definitions(library_label_aspect_tests PRIVATE
     TESSERA_LABEL_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/label.css")
 add_test(NAME library_label_aspect COMMAND library_label_aspect_tests)
 
+# ADR-064 tier 3 (docs/specs/components/SegmentedControl.md): a controlled one-of-many control with a
+# handler, so it lowers as a project, and segmented.css styles the rail and the chosen segment.
+add_executable(library_segmented_control_tests
+    library_segmented_control_tests.cpp)
+target_link_libraries(library_segmented_control_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_segmented_control_tests PRIVATE
+    TESSERA_SEGMENTED_CONTROL_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/SegmentedControl.tsx"
+    TESSERA_SEGMENTED_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/segmented.css")
+add_test(NAME library_segmented_control COMMAND library_segmented_control_tests)
+
+# ADR-064 tier 3 (docs/specs/components/ToggleButton.md): a stateful control, so it lowers as a
+# project through the ordinary codegen path, and button.css carries its `tbtn-on` look.
+add_executable(library_toggle_button_tests
+    library_toggle_button_tests.cpp)
+target_link_libraries(library_toggle_button_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_toggle_button_tests PRIVATE
+    TESSERA_TOGGLE_BUTTON_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/ToggleButton.tsx"
+    TESSERA_BUTTON_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/button.css")
+add_test(NAME library_toggle_button COMMAND library_toggle_button_tests)
+
 # ADR-064 tier 1 (docs/specs/components/StatusDot.md): StatusDot lowers, gets identity, validates
 # and generates, and status-dot.css styles every class the component can set.
 add_executable(library_status_dot_tests

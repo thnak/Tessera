@@ -4871,6 +4871,13 @@ prop packages/tessera-ui/SearchInput.tsx SearchInput.required
 part packages/tessera-ui/SearchInput.tsx SearchInput::field-label
 part packages/tessera-ui/SearchInput.tsx SearchInput::field-status
 
+component packages/tessera-ui/SegmentedControl.tsx SegmentedControl
+prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.disabled
+prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.label
+prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.onChange
+prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.options
+prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.value
+
 component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
 
@@ -4943,6 +4950,17 @@ prop packages/tessera-ui/TextField.tsx TextField.placeholder
 prop packages/tessera-ui/TextField.tsx TextField.required
 part packages/tessera-ui/TextField.tsx TextField::field-label
 part packages/tessera-ui/TextField.tsx TextField::field-status
+
+component packages/tessera-ui/ToggleButton.tsx ToggleButton
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.children
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.controlled
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.defaultPressed
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.disabled
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.label
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.onChange
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.pressed
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.size
+prop packages/tessera-ui/ToggleButton.tsx ToggleButton.variant
 
 component packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden
 prop packages/tessera-ui/VisuallyHidden.tsx VisuallyHidden.children

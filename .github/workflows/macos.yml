@@ -150,7 +150,7 @@ jobs:
           cmake --build build/metal --parallel 4
           --target metal_mapping_tests metal_shader_registry_tests retire_queue_tests
           gpu_conformance compute_conformance_metal_tests texture_array_metal_tests
-          gpu_backend_parity metal_window_probe
+          buffer_texture_copy_metal_tests gpu_backend_parity metal_window_probe
 
       - name: Tests (Metal mapping, MSL table, retire queue)
         run: >
@@ -173,6 +173,10 @@ jobs:
       # the one-set path. Skips with a named reason without a Metal device.
       - name: Texture array (Metal)
         run: ctest --test-dir build/metal --output-on-failure -V -R texture_array_metal
+
+      # copy_buffer_to_texture (RHI 1.17), read back as pixels through the pipeline.
+      - name: Buffer-to-texture copy (Metal)
+        run: ctest --test-dir build/metal --output-on-failure -V -R buffer_texture_copy_metal
 
       # The batched renderer's fixed scenes on Metal against the committed lavapipe references
       # (tests/golden/gpu/parity/reference), through the metal_vs_lavapipe tolerance in
