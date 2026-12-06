@@ -79,8 +79,7 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `bindings.annotation` | string | no | `// Note: bind::` | Marker prefix for bindings (stable ids naming a required member of the developer class, [ADR-040](../../decisions/ADR-040-generated-base-and-developer-class.md)) |
 | `bindings.manifest` | string | no | `generated/bindings.json` | Must stay inside `codegen.outDir` |
 
-`tessera_codegen` reads the five `limits.*` keys; an unknown key, a non-integer or a value of 0 or less
-fails the run (exit 1), and `maxFileBytes` may exceed 1 MiB. In-memory paths keep the defaults.
+`tessera_codegen` reads the five `limits.*` keys and, under `ui.cost`, `largeRecordBytes` (default `256`) and `largeRecordFields` (default `24`): the limits of `TESSERA_IR_LARGE_RECORD` and `TESSERA_IR_LARGE_PROP_BY_VALUE` ([`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.2), estimated bytes and flattened fields of a record, where 0 turns that check off. An unknown key, a non-integer or a value of 0 or less (a negative value for `ui.cost`) fails the run (exit 1), and `maxFileBytes` may exceed 1 MiB. In-memory paths keep the defaults.
 
 ## `packages`
 

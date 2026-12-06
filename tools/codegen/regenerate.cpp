@@ -25,6 +25,7 @@
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/compiler/jsx/parser.hpp"
+#include "tessera/compiler/lowering/cost_warnings.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest.hpp"
@@ -320,6 +321,15 @@ Outcome run_impl(const Options& options) {
     // Issue #463: a finding that is not an error (an unread CSS-module class) still has to reach
     // the author, so lowering's warning channel is printed the same way codegen's is.
     for (const lowering::LoweringWarning& warning : lowered_module.warnings) {
+        report_diagnostic(outcome, warning.file, warning.diagnostic);
+    }
+    // Issue #1392: the cost warnings, with the limits of `ui.cost` in tessera.json.
+    static_assert(internal::kDefaultCostRecordBytes == lowering::CostLimits{}.record_bytes &&
+                  internal::kDefaultCostRecordFields == lowering::CostLimits{}.record_fields);
+    const lowering::CostLimits cost_limits{identity->cost_record_bytes,
+                                           identity->cost_record_fields};
+    for (const lowering::LoweringWarning& warning :
+         lowering::cost_warnings(lowered_module, cost_limits)) {
         report_diagnostic(outcome, warning.file, warning.diagnostic);
     }
     internal::report_unused_catalog_keys(options, catalog, outcome);
