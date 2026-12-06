@@ -2310,6 +2310,10 @@
           "payload": "PointerEvent"
         },
         {
+          "name": "onWheel",
+          "payload": "WheelEvent"
+        },
+        {
           "name": "onKeyDown",
           "note": "delivered while this node or a descendant holds focus",
           "payload": "KeyEvent"
@@ -2452,6 +2456,10 @@
         {
           "name": "onPointerCancel",
           "payload": "PointerEvent"
+        },
+        {
+          "name": "onWheel",
+          "payload": "WheelEvent"
         },
         {
           "name": "onKeyDown",
@@ -2621,6 +2629,10 @@
         {
           "name": "onPointerCancel",
           "payload": "PointerEvent"
+        },
+        {
+          "name": "onWheel",
+          "payload": "WheelEvent"
         },
         {
           "name": "onKeyDown",
@@ -3482,6 +3494,10 @@
         {
           "name": "onPointerCancel",
           "payload": "PointerEvent"
+        },
+        {
+          "name": "onWheel",
+          "payload": "WheelEvent"
         },
         {
           "name": "onSizeChange",
@@ -5156,6 +5172,36 @@
       ],
       "name": "ScrollEvent",
       "note": "All sizes in dp."
+    },
+    {
+      "fields": [
+        {
+          "name": "deltaX",
+          "type": "float"
+        },
+        {
+          "name": "deltaY",
+          "type": "float"
+        },
+        {
+          "name": "shift",
+          "type": "bool"
+        },
+        {
+          "name": "ctrl",
+          "type": "bool"
+        },
+        {
+          "name": "alt",
+          "type": "bool"
+        },
+        {
+          "name": "meta",
+          "type": "bool"
+        }
+      ],
+      "name": "WheelEvent",
+      "note": "Platform wheel units (one notch is one unit on every platform), web sign; the mods are the held modifier keys."
     },
     {
       "fields": [

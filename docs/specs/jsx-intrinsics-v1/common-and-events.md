@@ -83,6 +83,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `TextSelection` | `anchor: int`, `focus: int` (grapheme offsets, [`text-editing-v1.md`](../text-editing-v1.md) section 2; affinity is not exposed) | `onSelectionChange` and the `selection` prop |
 | `CompositionEvent` | `text: string`, `start: int`, `end: int` | `onCompositionStart/Update/End` |
 | `ScrollEvent` | `offsetX: float`, `offsetY: float`, `viewportWidth: float`, `viewportHeight: float`, `contentWidth: float`, `contentHeight: float` | `onScroll` |
+| `WheelEvent` | `deltaX: float`, `deltaY: float` (platform wheel units with the web sign, so a positive `deltaY` scrolls content down; one notch is one unit on every platform), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onWheel` |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
 | `TransitionEvent` | `propertyName: string` (the CSS property, kebab-case), `elapsedTime: float` (seconds, section 5) | `onTransitionRun/Start/End/Cancel` |
@@ -124,25 +125,34 @@ redaction rules of [`text-editing-v1.md`](../text-editing-v1.md) section 10 appl
 
 ## 4. Events by element (summary)
 
-The full rows are in the element tables. `P` = the six pointer events, `K` = `onKeyDown`/`onKeyUp`,
+The full rows are in the element tables. `P` = the six pointer events, `W` = `onWheel` (payload
+`WheelEvent`, section 2), `K` = `onKeyDown`/`onKeyUp`,
 `F` = `onFocus`/`onBlur`, `A` = the eight animation and transition events (section 5; every
 element with a scene node, they bubble), `S` = `onSizeChange` (every element with a layout box; delivered
 by layout observation, not through event dispatch, so it neither bubbles nor captures).
 
 | Element | Events |
 |---|---|
-| `View`, `Text` | `onClick`, `P`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
-| `Button` | `onClick`, `P`, `K`, `F`, `S`, `A` |
+| `View`, `Text` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
+| `Button` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` |
 | `TextInput`, `TextArea` | `onChange`, `onSubmit`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
-| `Scroll` | `onScroll`, `P`, `S`, `A` |
+| `Scroll` | `onScroll`, `P`, `W`, `S`, `A` |
 | `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S`, `A` |
 | `ErrorBoundary` | `onError` (no `S`, no `A`: it has no layout box and no scene node) |
 | `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S`, `A` |
 | `Image`, `Path` | `S`, `A` |
 | `Spacer` | none (no box of its own to observe; subset 11.1) |
 
-Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`, `onWheel` on non-custom
-elements, `onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of
+`onWheel` is the platform wheel event, delivered through the normal capture → target → bubble path
+to the deepest hit node before the scroll default action runs. A `WheelEvent` handler that wants to
+own the gesture sets `prevent_default` (native C++ only, [Q3](react-compat.md)); the TS record has
+no `preventDefault`. `W`, like `P`, is not on `VirtualList`/`VirtualGrid` (their `onScroll` reports
+the applied move) or on `Image`/`Path` (no pointer handlers). It is not on `TextInput`/`TextArea`
+either: a field scrolls with its caret and has no wheel surface of its own. Evidence:
+`lowering_nodes`, `codegen_generate`, `scene_event_binding`.
+
+Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`,
+`onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of
 [`scroll-and-gestures-v1.md`](../scroll-and-gestures-v1.md) section 5, which name no handler props
 [Q21]; they are open design items (drag and drop #1324, context menu #1327, gesture props #1328), not rejections. `onEditCommand` (advanced) is deferred until `text-editing-v1.md` defines its record.
 

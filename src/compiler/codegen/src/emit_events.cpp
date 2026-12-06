@@ -25,6 +25,7 @@ constexpr PayloadRecord kPayloads[] = {
     {"TextSelection", "TextSelection", "text_selection_event"},
     {"CompositionEvent", "CompositionEvent", "composition_event"},
     {"ScrollEvent", "ScrollEventInfo", "scroll_event_info"},
+    {"WheelEvent", "WheelEventInfo", "wheel_event_info"},
     // Delivered by layout observation, not a scene Event: the converter is never applied.
     {"SizeChangeEvent", "SizeChangeEvent", ""},
     {"AnimationEvent", "AnimationEventInfo", "animation_event_info"},
@@ -51,6 +52,7 @@ constexpr EventTypeMapping kEventTypes[] = {
     {"onPointerLeave", "PointerLeave"},
     {"onKeyDown", "KeyDown"},
     {"onKeyUp", "KeyUp"},
+    {"onWheel", "Wheel"},
     {"onFocus", "Focus"},
     {"onBlur", "Blur"},
     {"onChange", "EditText"},

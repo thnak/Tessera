@@ -105,6 +105,10 @@ void test_payload_mapping() {
     check(scroll.content_width == 100.0f && scroll.content_height == 300.0f,
           "scroll content extent maps");
 
+    const ui::WheelEventInfo wheel = ui::wheel_event_info(event);
+    check(wheel.delta_x == -2.0f && wheel.delta_y == 9.0f, "wheel deltas map from scroll_x/y");
+    check(wheel.shift && wheel.ctrl && !wheel.alt && !wheel.meta, "wheel modifiers map");
+
     const ui::FocusEventInfo focus = ui::focus_event_info(event);
     (void)focus;
     check_eq(ui::error_info(event).code, "", "error info is empty until the boundary slice");

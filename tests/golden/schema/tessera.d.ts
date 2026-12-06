@@ -127,6 +127,15 @@ export interface ScrollEvent {
   contentHeight: number;
 }
 
+export interface WheelEvent {
+  deltaX: number;
+  deltaY: number;
+  shift: boolean;
+  ctrl: boolean;
+  alt: boolean;
+  meta: boolean;
+}
+
 export interface SizeChangeEvent {
   width: number;
   height: number;
@@ -202,6 +211,7 @@ export interface ViewProps extends CommonProps {
   onPointerEnter?: (e: PointerEvent) => void;
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
+  onWheel?: (e: WheelEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -231,6 +241,7 @@ export interface TextProps extends CommonProps {
   onPointerEnter?: (e: PointerEvent) => void;
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
+  onWheel?: (e: WheelEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -257,6 +268,7 @@ export interface ButtonProps extends CommonProps {
   onPointerEnter?: (e: PointerEvent) => void;
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
+  onWheel?: (e: WheelEvent) => void;
   onKeyDown?: (e: KeyEvent) => void;
   onKeyUp?: (e: KeyEvent) => void;
   onFocus?: (e: FocusEvent) => void;
@@ -393,6 +405,7 @@ export interface ScrollProps extends CommonProps {
   onPointerEnter?: (e: PointerEvent) => void;
   onPointerLeave?: (e: PointerEvent) => void;
   onPointerCancel?: (e: PointerEvent) => void;
+  onWheel?: (e: WheelEvent) => void;
   onSizeChange?: (e: SizeChangeEvent) => void;
   onAnimationStart?: (e: AnimationEvent) => void;
   onAnimationIteration?: (e: AnimationEvent) => void;

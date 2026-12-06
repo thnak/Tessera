@@ -245,6 +245,36 @@ void test_on_size_change_lowers_with_typed_payload() {
           "the arrow parameter is typed by the SizeChangeEvent payload");
 }
 
+void test_on_wheel_lowers_with_typed_payload() {
+    const auto fixture = parse(component("  const [dy, setDy] = useState<float>(0);\n",
+                                         "<View onWheel={(e) => setDy(e.deltaY)}>\n"
+                                         "  <Text>scroll</Text>\n"
+                                         "</View>"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "onWheel lowers: " + describe_errors(*fixture, result));
+    if (!result) {
+        return;
+    }
+    const ir::Node& root = result->component.root;
+    check_eq(root.events.at("onWheel"), "handler::1", "the View takes the wheel");
+    check(result->component.handlers.size() == 1, "one handler record");
+    if (result->component.handlers.size() == 1) {
+        const ir::Handler& handler = result->component.handlers[0];
+        check(handler.params.size() == 1 && handler.params[0].type == "WheelEvent",
+              "the arrow parameter is typed by the WheelEvent payload");
+        check(handler.actions.size() == 1 && expr_text(handler.actions[0].value.get()) ==
+                                                 "{\"kind\":\"ref\",\"id\":\"e.deltaY\"}",
+              "the handler reads the wheel delta");
+    }
+}
+
+void test_on_wheel_rejects_boxless_elements() {
+    const auto spacer = parse(component("  const [n, setN] = useState<int>(0);\n",
+                                        "<Spacer grow={1} onWheel={() => setN(1)} />"));
+    check_eq(first_code(lower(*spacer)), "TESSERA_IR_UNKNOWN_PROP",
+             "a Spacer has no node to receive the wheel");
+}
+
 void test_ref_key_and_automation_id() {
     const auto fixture =
         parse(component("  const r = useRef<Button>(null);\n",
@@ -451,6 +481,8 @@ int main() {
     test_fragment_splicing();
     test_events_and_handler_numbering();
     test_on_size_change_lowers_with_typed_payload();
+    test_on_wheel_lowers_with_typed_payload();
+    test_on_wheel_rejects_boxless_elements();
     test_ref_key_and_automation_id();
     test_error_boundary_fallback();
     test_leaf_and_scroll_elements();

@@ -65,8 +65,8 @@ const schema::AliasAttr* find_attr(const schema::AliasRow& alias, std::string_vi
 void test_schema_version_and_counts() {
     check_eq(std::to_string(schema::kSchemaVersion), "1", "the schema version");
     check(schema::elements().size() == 14, "14 intrinsic elements (README section 3)");
-    check(schema::type_records().size() == 14,
-          "14 payload records (common-and-events.md section 2)");
+    check(schema::type_records().size() == 15,
+          "15 payload records (common-and-events.md section 2)");
     check(schema::aliases().size() == 101, "60 mapped/partial and 41 unmapped aliases");
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and

@@ -24,6 +24,7 @@ namespace tessera::ui {
 //   TextSelection    -> TextSelection
 //   CompositionEvent -> CompositionEvent
 //   ScrollEvent      -> ScrollEventInfo
+//   WheelEvent       -> WheelEventInfo
 //   SizeChangeEvent  -> SizeChangeEvent (delivered by layout observation, not an Event)
 //   AnimationEvent   -> AnimationEventInfo   (EventType::Animation*, name in Event::text)
 //   TransitionEvent  -> TransitionEventInfo  (EventType::Transition*, name in Event::text)
@@ -125,6 +126,19 @@ struct SizeChangeEvent {
     float height = 0.0f;
     float content_width = 0.0f;
     float content_height = 0.0f;
+};
+
+// Wheel payload (EventType::Wheel, jsx-intrinsics-v1 common-and-events.md section 2): the platform
+// wheel delta in wheel units with the web sign (positive `delta_y` scrolls content down), and the
+// held modifier keys. `prevent_default` is what suppresses the default scroll, so a handler that
+// wants to own the gesture cancels it (`e.preventDefault()` is native-only, Q3).
+struct WheelEventInfo {
+    float delta_x = 0.0f;
+    float delta_y = 0.0f;
+    bool shift = false;
+    bool ctrl = false;
+    bool alt = false;
+    bool meta = false;
 };
 
 // Animation and transition payloads (jsx-intrinsics-v1 common-and-events.md section 5). `name` is
@@ -294,6 +308,15 @@ inline ScrollEventInfo scroll_event_info(const Event& event) {
                            event.scroll_content_width,  event.scroll_content_height};
 }
 
+inline WheelEventInfo wheel_event_info(const Event& event) {
+    return WheelEventInfo{event.scroll_x,
+                          event.scroll_y,
+                          modifier_held(event.modifiers, Modifier::Shift),
+                          modifier_held(event.modifiers, Modifier::Control),
+                          modifier_held(event.modifiers, Modifier::Alt),
+                          modifier_held(event.modifiers, Modifier::Meta)};
+}
+
 inline AnimationEventInfo animation_event_info(const Event& event) {
     return AnimationEventInfo{event.text_bytes(), static_cast<float>(event.timestamp_s)};
 }
@@ -316,6 +339,7 @@ static_assert(std::is_trivially_copyable_v<TextChangeEvent>);
 static_assert(std::is_trivially_copyable_v<TextSelection>);
 static_assert(std::is_trivially_copyable_v<CompositionEvent>);
 static_assert(std::is_trivially_copyable_v<ScrollEventInfo>);
+static_assert(std::is_trivially_copyable_v<WheelEventInfo>);
 static_assert(std::is_trivially_copyable_v<ErrorInfo>);
 
 } // namespace tessera::ui

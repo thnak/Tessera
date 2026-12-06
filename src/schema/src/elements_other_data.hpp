@@ -16,6 +16,7 @@ inline constexpr EventRow kScrollEvents[] = {
     {"onPointerEnter", "PointerEvent", ""},
     {"onPointerLeave", "PointerEvent", ""},
     {"onPointerCancel", "PointerEvent", ""},
+    {"onWheel", "WheelEvent", ""},
     {"onSizeChange", "SizeChangeEvent", "layout observation; no bubbling, not a pointer event"},
 };
 

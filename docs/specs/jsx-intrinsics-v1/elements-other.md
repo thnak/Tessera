@@ -61,7 +61,8 @@ IR kind `Scroll`. The only built-in scrollable container
 | `axis` | `"y"`, `"x"`, `"both"` | no | `"y"` | L | `props.axis` | Scroll axes [Q10] |
 
 Children: nodes only; text runs are `TESSERA_JSX_CHILDREN_NOT_ALLOWED` (subset 10.4). Events:
-`onScroll` (`ScrollEvent`), the six pointer events. Ref: `Scroll` (needed for `scroll_to` and
+`onScroll` (`ScrollEvent`), the six pointer events, `onWheel` (`WheelEvent`). Ref: `Scroll` (needed
+for `scroll_to` and
 `scroll_to_key`, which are developer C++ in V1). `scroll-behavior`, `overscroll-behavior`,
 `overscroll-effect` and `scrollbar-gutter` are style properties
 ([`stylesheet-v1.md`](../stylesheet-v1.md) section 11), not props. Snap, physics and sticky/anchoring
