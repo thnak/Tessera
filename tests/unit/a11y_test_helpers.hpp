@@ -28,6 +28,7 @@ using tessera::ui::a11y::A11ySnapshot;
 using tessera::ui::a11y::Action;
 using tessera::ui::a11y::BuildOptions;
 using tessera::ui::a11y::BuildStats;
+using tessera::ui::a11y::description_of;
 using tessera::ui::a11y::kInvalidIndex;
 using tessera::ui::a11y::kMaxChildren;
 using tessera::ui::a11y::name_of;

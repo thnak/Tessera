@@ -315,7 +315,7 @@ private:
         entry.bounds = bounds;
         store_text(entry.name, resolve_name(node, role), stats_.truncated_text);
         store_text(entry.value, resolve_value(node, role), stats_.truncated_text);
-        store_text(entry.description, aria_value(node, "aria-description"), stats_.truncated_text);
+        store_text(entry.description, resolve_description(node), stats_.truncated_text);
     }
 
     // aria-label > aria-labelledby (first resolvable id in this tree) > D9 text > placeholder > id.
@@ -374,6 +374,17 @@ private:
             position = last;
         }
         return {};
+    }
+
+    // `aria-description` wins over `aria-describedby` (the attribute is the author's own text;
+    // the reference is a fallback that names another node). The reference resolves like
+    // `aria-labelledby`: the first id token that names a node contributes its text.
+    std::string_view resolve_description(const Node& node) {
+        const std::string_view description = aria_value(node, "aria-description");
+        if (!description.empty()) {
+            return description;
+        }
+        return labelledby_name(aria_value(node, "aria-describedby"));
     }
 
     static std::string_view resolve_value(const Node& node, Role role) {

@@ -48,6 +48,33 @@ bool role_precedence() {
            expect(to_string(Role::AlertDialog) == "alertdialog", "the role reports its ARIA name");
 }
 
+// `aria-describedby` resolves to the referenced node's text, and `aria-description` wins over it
+// when both are set (the attribute is the author's own text; the reference is a fallback).
+bool description_resolution() {
+    Node root2(1);
+    root2.set_bounds({0, 0, 200, 200});
+    Node& source = child(root2, 2);
+    source.set_element_kind("Text");
+    source.set_element_id("hint");
+    source.set_paint_data(text_payload("Press Enter to search"));
+    Node& described = child(root2, 3);
+    described.set_element_kind("TextInput");
+    described.set_aria("aria-describedby", "hint");
+    Node& both = child(root2, 4);
+    both.set_element_kind("TextInput");
+    both.set_aria("aria-description", "Inline hint");
+    both.set_aria("aria-describedby", "hint");
+    StubStyles styles;
+    A11ySnapshot snapshot;
+    if (!expect(build(root2, styles, snapshot).emitted == 3, "description nodes emitted")) {
+        return false;
+    }
+    return expect(description_of(snapshot.nodes[2]) == "Press Enter to search",
+                  "aria-describedby resolves the referenced text") &&
+           expect(description_of(snapshot.nodes[3]) == "Inline hint",
+                  "aria-description wins over aria-describedby");
+}
+
 bool name_precedence() {
     Node root(1);
     root.set_bounds({0, 0, 200, 200});
@@ -169,6 +196,9 @@ bool scroll_clipped_out() {
 int main() {
     if (!a11y_test::role_precedence()) {
         return 1;
+    }
+    if (!a11y_test::description_resolution()) {
+        return false;
     }
     if (!a11y_test::name_precedence()) {
         return 2;
