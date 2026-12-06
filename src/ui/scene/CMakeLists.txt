@@ -30,6 +30,7 @@ add_library(tessera_scene STATIC
     hover_dispatch.cpp
     input_dispatch.cpp
     input_dispatch_click.cpp
+    input_dispatch_scrollbar.cpp
     input_router_state.cpp
     scroll.cpp
     scroll_animation.cpp
@@ -66,4 +67,9 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_tests.cpp)
     target_link_libraries(scrollbar_tests PRIVATE tessera_paint tessera_style tessera_scene)
     add_test(NAME scrollbar COMMAND scrollbar_tests)
+
+    add_executable(scrollbar_pointer_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_pointer_tests.cpp)
+    target_link_libraries(scrollbar_pointer_tests PRIVATE tessera_scene)
+    add_test(NAME scrollbar_pointer COMMAND scrollbar_pointer_tests)
 endif()

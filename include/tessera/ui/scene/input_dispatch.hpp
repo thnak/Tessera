@@ -8,6 +8,7 @@
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/focus.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
+#include "tessera/ui/scene/scrollbar.hpp"
 
 #include <array>
 #include <cstddef>
@@ -218,6 +219,11 @@ private:
     void remove_capture(std::uint32_t pointer_id);
     void clear_captures();
     void promote_primary_after(std::uint32_t pointer_id);
+    // The overlay scrollbar's pointer half (input_dispatch_scrollbar.cpp): hover shows and pins the
+    // thumb, a press on the thumb starts a drag that owns the pointer, a press on the track pages.
+    // Returns true when the event was consumed and must not reach the content.
+    bool dispatch_scrollbar_pointer(Node& root, const InputEvent& input);
+    void release_scrollbar_hover(Node& root);
     // Click synthesis (input_dispatch_click.cpp).
     void synthesize_pointer_click(Node& root, const InputEvent& input);
     void synthesize_key_click(const InputEvent& input, bool consumed);
@@ -240,6 +246,17 @@ private:
     FocusManager focus_manager_;
     KeyBindingRegistry accelerators_;
     bool wheel_smoothing_ = false;
+    // The thumb drag in flight (one at a time, whichever pointer started it) and the container
+    // whose thumb the hovering pointer is holding.
+    struct ScrollbarDrag {
+        NodeId node_id = 0;
+        std::uint32_t pointer_id = 0;
+        ScrollbarAxis axis = ScrollbarAxis::Vertical;
+        float grab = 0.0f; // pointer distance from the thumb's leading edge
+    };
+    ScrollbarDrag scrollbar_drag_;
+    NodeId scrollbar_hover_id_ = 0;
+    bool scrollbar_hover_pinned_ = false;
     ClickSynthesizer clicks_;
     LinkHandler link_handler_;
     // Set while a label's forwarded click runs, so a label that names itself, or a control whose

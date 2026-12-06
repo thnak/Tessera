@@ -79,6 +79,28 @@ void hold_scrollbar(Node& node, bool held) {
     node.set_scrollbar_state(1.0f, kScrollbarHold, held);
 }
 
+bool scroll_scrollbar_page(Node& node, ScrollbarAxis axis, int direction, bool smooth) {
+    const bool vertical = axis == ScrollbarAxis::Vertical;
+    const float page = (vertical ? scrollport_height(node) : scrollport_width(node)) *
+                       kScrollbarPageFraction * (direction < 0 ? -1.0f : 1.0f);
+    const float dx = vertical ? 0.0f : page;
+    const float dy = vertical ? page : 0.0f;
+    if (!smooth) {
+        return scroll_by(node, dx, dy);
+    }
+    // Measure against where the container is heading, like a wheel notch.
+    const bool moving = node.scroll_animation_active();
+    const float base_x = moving ? node.scroll_animation_target_x() : node.scroll_x();
+    const float base_y = moving ? node.scroll_animation_target_y() : node.scroll_y();
+    const float next_x = std::clamp(base_x + dx, 0.0f, max_scroll_x(node));
+    const float next_y = std::clamp(base_y + dy, 0.0f, max_scroll_y(node));
+    if (next_x == base_x && next_y == base_y) {
+        return false;
+    }
+    node.set_scroll_animation_target(next_x, next_y, kWheelSmoothTimeConstant, kWheelSmoothCap);
+    return true;
+}
+
 bool advance_scrollbar(Node& node, double dt, bool reduced_motion) {
     const float alpha = node.scrollbar_alpha();
     if (!(alpha > 0.0f)) {

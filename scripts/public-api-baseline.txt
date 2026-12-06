@@ -3665,6 +3665,7 @@ function include/tessera/ui/scene/scrollbar.hpp tessera::ui::advance_scrollbars
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::has_scrollbar
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::hold_scrollbar
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::reveal_scrollbar
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scroll_scrollbar_page
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scrollbar_geometry
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarFade
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarHitWidth

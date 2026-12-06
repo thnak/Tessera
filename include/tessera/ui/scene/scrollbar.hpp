@@ -48,6 +48,12 @@ void reveal_scrollbar(Node& node);
 // the hold countdown.
 void hold_scrollbar(Node& node, bool held);
 
+// A track click: moves `node` one page (kScrollbarPageFraction of the scrollport) toward
+// `direction`
+// (-1 up or left, +1 down or right) on `axis`. `smooth` eases there with the wheel's constants,
+// otherwise the offset jumps. Returns true when something moved or started moving.
+bool scroll_scrollbar_page(Node& node, ScrollbarAxis axis, int direction, bool smooth);
+
 // Steps the hold countdown and the fade by `dt` seconds. Returns true while the thumb is still
 // shown or fading (the frame loop stays awake); reduced motion hides it with no fade.
 bool advance_scrollbar(Node& node, double dt, bool reduced_motion = false);

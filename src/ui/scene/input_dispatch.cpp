@@ -229,6 +229,9 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         return result;
     }
     result.type = type;
+    if (dispatch_scrollbar_pointer(root, input)) {
+        return result;
+    }
 
     if (input.type == InputEventType::PointerDown) {
         // The first press while no pointer is captured becomes the primary pointer; it drives the
