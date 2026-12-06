@@ -4170,6 +4170,18 @@ target_compile_definitions(library_status_dot_tests PRIVATE
     TESSERA_STATUS_DOT_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css")
 add_test(NAME library_status_dot COMMAND library_status_dot_tests)
 
+# ADR-064 tier 3 (docs/specs/components/CheckboxList.md): the group composes a stateful Checkbox, so
+# it lowers as a project through the ordinary codegen path rather than the presentational writer.
+add_executable(library_checkbox_list_tests
+    library_checkbox_list_tests.cpp)
+target_link_libraries(library_checkbox_list_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_checkbox_list_tests PRIVATE
+    TESSERA_CHECKBOX_LIST_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/CheckboxList.tsx"
+    TESSERA_CHECKBOX_LIST_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/checkbox-list.css"
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_checkbox_list COMMAND library_checkbox_list_tests)
+
 # Issue #240: the Switch, Checkbox and Radio stylesheets compile, read only theme tokens and name no
 # color literal.
 add_executable(library_controls_style_tests
