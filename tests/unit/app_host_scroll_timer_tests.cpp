@@ -219,6 +219,30 @@ int main() {
     if (!expect(quiet == 0, "and then nothing ticks")) {
         return 9;
     }
+    // Frames that other work forces during a hold skip the scroll walk but still count their time:
+    // the fade starts at the end of the same 800 ms hold, not later by the frames that were
+    // skipped.
+    (void)tessera::ui::scroll_to(scroller, 0.0f, 0.0f);
+    (void)router.dispatch(root, wheel);
+    h.loop.request_frame();
+    std::size_t busy_move = 0;
+    while (scroller.scroll_animation_active() && busy_move < 60) {
+        busy_move += h.step() ? 1 : 0;
+    }
+    for (int i = 0; i < 3; ++i) {
+        (void)h.step();
+    }
+    double busy_hold = 0.0;
+    while (scroller.scrollbar_alpha() == 1.0f && busy_hold < 2.0) {
+        h.loop.request_frame();
+        (void)h.step();
+        busy_hold += kStep;
+    }
+    if (!expect(scroller.scrollbar_alpha() < 1.0f, "the thumb fades after a hold full of frames") ||
+        !expect(busy_hold > 0.6 && busy_hold < 1.0,
+                "skipped hold frames still count towards the 800 ms hold")) {
+        return 10;
+    }
     std::cout << "app_host_scroll_timer: ok\n";
     return 0;
 }

@@ -30,11 +30,19 @@ void AppHost::Impl::step_scroll(double dt) {
     if (!scroll_active && epoch == scroll_activity_seen) {
         return; // nothing is moving and nothing started since the last walk
     }
+    if (scroll_hold_only && epoch == scroll_activity_seen &&
+        loop.now_seconds() < scroll_hold_deadline) {
+        // Still in the hold: three whole-tree walks would find the thumb exactly as it was.
+        scroll_skipped_dt += dt;
+        return;
+    }
     // The first walk after a parked stretch must not spend the whole idle gap as one step: a move
     // that just started would finish in a single frame. It takes one nominal frame instead, which
     // also gives that frame something to paint. A walk that follows an active one (a move, a fade,
     // or the hold timer's wake) carries the real elapsed time.
-    const double step = scroll_active ? dt : std::min(dt, kNominalFrame);
+    const double step = scroll_active ? dt + scroll_skipped_dt : std::min(dt, kNominalFrame);
+    scroll_skipped_dt = 0.0;
+    scroll_hold_only = false;
     // Smooth moves, flings and the overscroll spring all keep the loop ticking while they run.
     const std::size_t moving = ui::advance_scroll_animations(root, step, reduced_motion) +
                                ui::advance_scroll_motions(root, step, reduced_motion);
@@ -42,6 +50,7 @@ void AppHost::Impl::step_scroll(double dt) {
     scroll_active = moving > 0 || bars.active() > 0;
     scroll_activity_seen = ui::scroll_activity_epoch();
 
+    const double now = loop.now_seconds();
     runtime::TimerQueue* timers = loop.timer_queue();
     if (hold_timer.has_value() && timers != nullptr) {
         (void)timers->cancel(*hold_timer);
@@ -64,10 +73,14 @@ void AppHost::Impl::step_scroll(double dt) {
         return;
     }
     runtime::RuntimeLoop* const owner = &loop;
-    hold_timer = timers->schedule_one_shot(loop.now_seconds() +
-                                               static_cast<double>(bars.next_hold) + kHoldWakeSlack,
-                                           [owner] { owner->request_frame(); });
+    // Only a hold that ends by timer may skip the walk: it is the timer's wake that ends the skip.
+    scroll_hold_only = moving == 0 && bars.fading == 0 && bars.pinned == 0;
+    scroll_hold_deadline = now + static_cast<double>(bars.next_hold);
+    hold_timer =
+        timers->schedule_one_shot(now + static_cast<double>(bars.next_hold) + kHoldWakeSlack,
+                                  [owner] { owner->request_frame(); });
     if (!hold_timer.has_value()) {
+        scroll_hold_only = false;
         loop.request_frame(); // a full timer queue degrades to ticking, never to a stuck thumb
     }
 }

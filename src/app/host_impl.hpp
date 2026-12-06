@@ -251,6 +251,12 @@ struct AppHost::Impl {
     // one; the hold is a timer wake, so a thumb in its hold lets the loop park.
     std::uint64_t scroll_activity_seen = ~std::uint64_t{0};
     bool scroll_active = false;
+    // A thumb in its hold changes nothing until the hold ends or the epoch moves, so frames in
+    // between skip the walk and bank their time in `scroll_skipped_dt`, which the next walk adds
+    // to its step so the hold still counts down in real time.
+    bool scroll_hold_only = false;
+    double scroll_hold_deadline = 0.0;
+    double scroll_skipped_dt = 0.0;
     std::optional<runtime::TimerId> hold_timer;
     void step_scroll(double dt);
     // The OS appearance snapshot in force (issue #187) and the media context it produces. The
