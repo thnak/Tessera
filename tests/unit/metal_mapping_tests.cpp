@@ -88,7 +88,11 @@ bool check_storage_modes() {
             return false;
         }
     }
-    return expect(texture_storage_mode() == StorageMode::Private, "textures are Private") &&
+    return expect(texture_storage_mode() == StorageMode::Private, "render targets are Private") &&
+           expect(upload_texture_storage_mode(true) == StorageMode::Shared,
+                  "uploaded textures are Shared on unified memory") &&
+           expect(upload_texture_storage_mode(false) == StorageMode::Managed,
+                  "uploaded textures are Managed on a discrete GPU") &&
            expect(static_cast<std::uint32_t>(StorageMode::Shared) == 0, "Shared is 0") &&
            expect(static_cast<std::uint32_t>(StorageMode::Managed) == 16, "Managed is 16") &&
            expect(static_cast<std::uint32_t>(StorageMode::Private) == 32, "Private is 32") &&

@@ -151,11 +151,14 @@ struct BlendState {
 [[nodiscard]] std::uint32_t bytes_per_pixel(rhi::TextureFormat format);
 
 // The storage mode a resource of this use is created with (docs/design/gpu/metal-backend.md
-// section 4.1): CPU-written buffers are `Shared`, GPU-only textures and render targets are
-// `Private`. `Managed` is never chosen: it needs explicit `didModifyRange:`/`synchronizeResource:`
-// and exists only for discrete GPUs.
+// section 4.1): CPU-written buffers are `Shared`, render targets are `Private`. Buffers never use
+// `Managed`, which needs explicit `didModifyRange:`/`synchronizeResource:`.
 [[nodiscard]] StorageMode buffer_storage_mode(rhi::BufferUsage usage);
+// Render targets and resolve images: GPU-only.
 [[nodiscard]] StorageMode texture_storage_mode();
+// Uploaded textures (`Texture::write_region` is `replaceRegion:`, a CPU write): Shared where the
+// device has unified memory, Managed on a discrete GPU, which refuses Shared textures.
+[[nodiscard]] StorageMode upload_texture_storage_mode(bool unified_memory);
 
 // True when the buffer's contents are written by the CPU and read by the GPU through a mapping
 // (`Shared`), which is what `Buffer::write`/`read` require.

@@ -95,11 +95,15 @@ The renderer decides break count; the backend must not add breaks of its own.
 | Use | Apple silicon | Intel Mac (discrete or integrated) |
 |---|---|---|
 | Staging ring, uniforms | `Shared` | `Shared` |
-| Textures, render targets | `Private` | `Private` |
+| Uploaded textures (`write_region` is `replaceRegion:`) | `Shared` | `Managed` (a discrete GPU rejects `Shared` textures) |
+| Render targets, resolve images | `Private` | `Private` |
 | Readback | blit into a `Shared` buffer | blit into a `Shared` buffer; `Managed` needs `synchronizeResource:` |
 
-Prefer `Shared` for CPU-written buffers and `Private` for GPU-only textures. Avoid `Managed`
-(it needs explicit `didModifyRange:` and `synchronizeResource:` and exists only for discrete GPUs).
+Prefer `Shared` for CPU-written buffers and `Private` for GPU-only render targets. Avoid `Managed`
+for buffers (it needs explicit `didModifyRange:` and `synchronizeResource:`); an uploaded texture on
+a discrete GPU is the one place it is used, because `replaceRegion:` keeps it in sync. A texture
+descriptor takes these as `resourceOptions`: the backend's `StorageMode` holds `MTLResourceOptions`
+bits, which are not the `MTLStorageMode` enum.
 Staging and pending uploads use bounded queues, as in `frames.md` section 3, so a stalled GPU does
 not grow CPU memory.
 
