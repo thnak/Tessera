@@ -42,7 +42,10 @@ bool role_precedence() {
            expect(snapshot.nodes[4].role == Role::TextField, "TextInput implies textbox") &&
            expect(snapshot.nodes[5].role == Role::ScrollView, "Scroll implies scroll view") &&
            expect(snapshot.nodes[6].role == Role::Generic, "no metadata is generic") &&
-           expect(role_from_string("list item") == Role::ListItem, "role spelling list item");
+           expect(role_from_string("list item") == Role::ListItem, "role spelling list item") &&
+           expect(role_from_string("alertdialog") == Role::AlertDialog,
+                  "the alert dialog role is distinct from a dialog") &&
+           expect(to_string(Role::AlertDialog) == "alertdialog", "the role reports its ARIA name");
 }
 
 bool name_precedence() {

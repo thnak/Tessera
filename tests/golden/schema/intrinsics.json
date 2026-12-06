@@ -4045,6 +4045,7 @@
     "menuitem",
     "tooltip",
     "alert",
+    "alertdialog",
     "paragraph",
     "table",
     "row",

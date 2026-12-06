@@ -181,6 +181,14 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .atspi_name = "dialog",
      .uia = UiaControlType::Pane,
      .layer = AtspiLayer::Popup},
+    // AlertDialog: a dialog whose content must be acknowledged. The same AT-SPI/UIA shape as a
+    // Dialog; the difference is the ARIA role a screen reader announces (and the author's need to
+    // name it), which is what makes it distinct from a plain `alert`.
+    {.name = "alertdialog",
+     .atspi = AtspiRole::Dialog,
+     .atspi_name = "alert dialog",
+     .uia = UiaControlType::Pane,
+     .layer = AtspiLayer::Popup},
     // Menu
     {.name = "menu",
      .atspi = AtspiRole::Menu,

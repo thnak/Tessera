@@ -55,7 +55,7 @@ Roles are written as WAI-ARIA tokens, because React code already uses them. They
 | `img` | image | `listitem` | list item |
 | `textbox` | text field | `tab` | tab |
 | `checkbox` | checkbox | `tabpanel` | tab panel |
-| `radio` | radio | `dialog`, `menu`, `menuitem`, `tooltip`, `alert`, `paragraph` | same name |
+| `radio` | radio | `dialog`, `alertdialog`, `menu`, `menuitem`, `tooltip`, `alert`, `paragraph` | same name |
 | `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | | |
 
 `text` and `scroll view` have no token: they are the implied roles of `Text` and `Scroll`. Each
