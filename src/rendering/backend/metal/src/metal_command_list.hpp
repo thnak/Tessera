@@ -32,6 +32,8 @@ public:
     void bind_storage_buffer(std::uint32_t slot, const rhi::Buffer& buffer) override;
     void bind_texture(std::uint32_t slot, const rhi::Texture& texture) override;
     void bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) override;
+    void bind_texture_array(std::uint32_t slot,
+                            const std::vector<const rhi::Texture*>& textures) override;
     void set_viewport(const rhi::Viewport& viewport) override;
     void set_scissor(const rhi::Scissor& scissor) override;
     void push_constants(const void* data, std::size_t size) override;
@@ -110,7 +112,13 @@ private:
     struct PendingTexture {
         std::uint32_t slot = 0;
         id<MTLTexture> texture = nil;
+        // The state the texture is read with, at the same index (a sampler is a separate argument
+        // in the cross-compiled MSL, `sampler(n)` beside `texture(n)`).
+        id<MTLSamplerState> sampler = nil;
     };
+    // Records a texture and sampler at `slot`, replacing an earlier bind of the same slot, and sets
+    // them on the open encoder. Replacing keeps the list bounded when a batch re-binds an array.
+    void remember_texture(std::uint32_t slot, id<MTLTexture> texture, id<MTLSamplerState> sampler);
     std::vector<PendingTexture> pending_textures_;
 };
 

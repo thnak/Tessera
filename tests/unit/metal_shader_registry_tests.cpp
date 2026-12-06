@@ -40,9 +40,9 @@ bool check_table_matches_the_build() {
                       "an empty table resolves nothing");
     }
     return expect(!ids.empty(), "a populated table reports its ids") &&
-           expect(
-               ids.size() == 4,
-               "the table holds batched2d, glass_blur, the storage probe and the compute kernels");
+           expect(ids.size() == 5,
+                  "the table holds batched2d (and its array variant), glass_blur, the "
+                  "storage probe and the compute kernels");
 }
 
 bool check_known_ids_resolve() {
@@ -158,6 +158,37 @@ bool check_compute_program() {
                   "the recorded threadgroup size matches the kernel's 256-entry scan");
 }
 
+// The array variant keeps batched2d's buffer slots and swaps the single texture/sampler pair for
+// arrays the command list fills with setFragmentTextures/SamplerStates at slot 0.
+bool check_texture_array_program() {
+    if (!metal::has_msl_shaders()) {
+        return true;
+    }
+    const metal::MslProgram* plain = metal::find_msl_program(gpu::kBatched2dShaderId);
+    const metal::MslProgram* array = metal::find_msl_program(gpu::kBatched2dArrayShaderId);
+    if (!expect(array != nullptr, "batched2d_array resolves")) {
+        return false;
+    }
+    const std::string_view source = array->fragment_source;
+    return expect(!array->vertex_source.empty() && !source.empty(),
+                  "batched2d_array has both stages") &&
+           expect(array->fragment_push_constant_index == plain->fragment_push_constant_index &&
+                      array->fragment_storage_buffer_index == plain->fragment_storage_buffer_index,
+                  "batched2d_array keeps batched2d's buffer slots") &&
+           expect(declares_slot(source, "pc", array->fragment_push_constant_index) &&
+                      declares_slot(source, "clip_buffer", array->fragment_storage_buffer_index),
+                  "the array program's buffers are at their recorded slots") &&
+           expect(source.find("array<texture2d<float>, 16> u_textures [[texture(0)]]") !=
+                      std::string_view::npos,
+                  "the textures are a 16-entry array starting at texture(0)") &&
+           expect(source.find("array<sampler, 16> u_samplers [[sampler(0)]]") !=
+                      std::string_view::npos,
+                  "the samplers are a 16-entry array starting at sampler(0)") &&
+           expect(array->fragment_texture_array_size == 16 &&
+                      plain->fragment_texture_array_size == 0,
+                  "only the array program records a texture array, of 16");
+}
+
 bool check_lcd_id_is_absent() {
     // batched2d_lcd is Vulkan-only by contract (its manifest entry has no WebGPU source and the
     // cross step does not build it), so Metal must not resolve it. A pipeline asking for it has to
@@ -171,7 +202,7 @@ bool check_lcd_id_is_absent() {
 int main() {
     if (!check_unknown_id_is_null() || !check_table_matches_the_build() ||
         !check_known_ids_resolve() || !check_buffer_slots_match_the_msl() ||
-        !check_compute_program() || !check_lcd_id_is_absent()) {
+        !check_compute_program() || !check_texture_array_program() || !check_lcd_id_is_absent()) {
         return 1;
     }
     return 0;

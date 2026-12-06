@@ -26,10 +26,6 @@ namespace {
     return static_cast<const MetalBuffer&>(buffer);
 }
 
-[[nodiscard]] const MetalTexture& as_texture(const rhi::Texture& texture) {
-    return static_cast<const MetalTexture&>(texture);
-}
-
 [[nodiscard]] const MetalRenderTarget& as_target(const rhi::RenderTarget& target) {
     return static_cast<const MetalRenderTarget&>(target);
 }
@@ -168,6 +164,7 @@ void MetalCommandList::begin_render_pass(const rhi::RenderTarget& target,
     }
     for (const PendingTexture& pending : pending_textures_) {
         [encoder_ setFragmentTexture:pending.texture atIndex:pending.slot];
+        [encoder_ setFragmentSamplerState:pending.sampler atIndex:pending.slot];
     }
     apply_push_constants();
     apply_storage_buffer();
@@ -227,31 +224,6 @@ void MetalCommandList::bind_storage_buffer(std::uint32_t slot, const rhi::Buffer
     }
     storage_buffer_ = &concrete;
     apply_storage_buffer();
-}
-
-void MetalCommandList::bind_texture(std::uint32_t slot, const rhi::Texture& texture) {
-    // A texture bind outside a pass is legal and common: the usual order is bind_pipeline ->
-    // bind_texture -> begin_render_pass. Metal can only record it on an encoder, so it is held
-    // here and applied when the encoder opens. Dropping it silently would draw with an unbound
-    // texture, which is a wrong picture rather than an error.
-    pending_textures_.push_back({slot, as_texture(texture).handle()});
-    if (encoder_ != nil) {
-        [encoder_ setFragmentTexture:pending_textures_.back().texture atIndex:slot];
-    }
-}
-
-void MetalCommandList::bind_sampled_target(std::uint32_t slot, const rhi::RenderTarget& target) {
-    require_outside_pass("bind_sampled_target");
-    if (target.presentable()) {
-        throw std::invalid_argument("metal bind_sampled_target: a swapchain image is not samplable");
-    }
-    // Metal has no image layouts, so binding a target as a texture needs no transition: the
-    // previous encoder already stored it. The target's readable image (the resolve image for a 4x
-    // target) is what readback and sampling observe, so that is what gets bound.
-    pending_textures_.push_back({slot, as_target(target).readable()});
-    if (encoder_ != nil) {
-        [encoder_ setFragmentTexture:pending_textures_.back().texture atIndex:slot];
-    }
 }
 
 void MetalCommandList::set_viewport(const rhi::Viewport& viewport) {

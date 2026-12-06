@@ -26,8 +26,10 @@ namespace tessera::rendering::metal {
 MetalPipeline::MetalPipeline(id<MTLRenderPipelineState> state, std::uint32_t sample_count,
                              std::uint32_t push_constant_size,
                              std::uint32_t fragment_push_constant_index,
-                             std::uint32_t fragment_storage_buffer_index, bool uses_vertex_stream)
+                             std::uint32_t fragment_storage_buffer_index, bool uses_vertex_stream,
+                             std::uint32_t texture_array_size)
     : state_(state),
+      texture_array_size_(texture_array_size),
       sample_count_(sample_count),
       push_constant_size_(push_constant_size),
       fragment_push_constant_index_(fragment_push_constant_index),
@@ -176,6 +178,17 @@ std::unique_ptr<rhi::Pipeline> MetalDevice::create_pipeline(const rhi::PipelineD
     }
     const std::uint32_t storage_index =
         desc.storage_buffer ? program->fragment_storage_buffer_index : kNoMslBuffer;
+    // The descriptor and the program must agree on the texture array: a program that indexes an
+    // array needs bind_texture_array to fill it (and a device that reports the capability), and a
+    // program with the single pair would ignore one.
+    if (desc.texture_array && texture_array_capacity() == 0) {
+        throw std::runtime_error("metal create_pipeline: this device has no texture array");
+    }
+    if (desc.texture_array != (program->fragment_texture_array_size != 0)) {
+        throw std::runtime_error("metal create_pipeline: shader id '" + std::string(desc.shader_id) +
+                                 (desc.texture_array ? "' has no texture array in its fragment MSL"
+                                                     : "' indexes a texture array; set texture_array"));
+    }
 
     id<MTLLibrary> vertex_library = compile_library(device_, program->vertex_source, "vertex");
     id<MTLLibrary> fragment_library = compile_library(device_, program->fragment_source, "fragment");
@@ -241,7 +254,8 @@ std::unique_ptr<rhi::Pipeline> MetalDevice::create_pipeline(const rhi::PipelineD
 
     return std::make_unique<MetalPipeline>(state, desc.sample_count, desc.push_constant_size,
                                            program->fragment_push_constant_index, storage_index,
-                                           desc.vertex_layout.attribute_count > 0);
+                                           desc.vertex_layout.attribute_count > 0,
+                                           program->fragment_texture_array_size);
 }
 
 } // namespace tessera::rendering::metal

@@ -133,7 +133,8 @@ MetalDevice::MetalDevice(id<MTLDevice> device, id<MTLCommandQueue> queue, id<MTL
       queue_(queue),
       event_(event),
       desc_(desc),
-      completion_(std::make_unique<SharedEventCompletion>()) {}
+      completion_(std::make_unique<SharedEventCompletion>()),
+      samplers_(make_samplers(device)) {}
 
 rhi::Backend MetalDevice::backend() const {
     return rhi::Backend::Metal;
@@ -195,9 +196,9 @@ void MetalBuffer::read(void* data, std::size_t size, std::size_t offset) const {
 
 // --- textures ----------------------------------------------------------------------------------
 
-MetalTexture::MetalTexture(id<MTLTexture> texture, rhi::Extent2D extent, rhi::TextureFormat format,
-                           std::uint32_t levels)
-    : texture_(texture), extent_(extent), format_(format), levels_(levels) {}
+MetalTexture::MetalTexture(id<MTLTexture> texture, id<MTLSamplerState> sampler,
+                           rhi::Extent2D extent, rhi::TextureFormat format, std::uint32_t levels)
+    : texture_(texture), sampler_(sampler), extent_(extent), format_(format), levels_(levels) {}
 
 rhi::Extent2D MetalTexture::extent() const {
     return extent_;
@@ -342,7 +343,9 @@ std::unique_ptr<rhi::Texture> MetalDevice::create_texture(const rhi::TextureDesc
     if (texture == nil) {
         throw std::runtime_error("metal: newTextureWithDescriptor failed");
     }
-    auto created = std::make_unique<MetalTexture>(texture, desc.extent, desc.format, desc.levels);
+    auto created = std::make_unique<MetalTexture>(
+        texture, sampler(desc.filter, desc.address, desc.levels > 1), desc.extent, desc.format,
+        desc.levels);
     if (desc.pixels != nullptr) {
         created->write(desc.pixels, static_cast<std::size_t>(desc.extent.width) * desc.extent.height *
                                         bytes_per_pixel(desc.format));

@@ -20,6 +20,12 @@ constexpr char kBatched2dVertMsl[] =
 constexpr char kBatched2dFragMsl[] =
 #include "batched2d_frag_msl.inc"
     ;
+constexpr char kBatched2dArrayVertMsl[] =
+#include "batched2d_array_vert_msl.inc"
+    ;
+constexpr char kBatched2dArrayFragMsl[] =
+#include "batched2d_array_frag_msl.inc"
+    ;
 constexpr char kGlassBlurVertMsl[] =
 #include "glass_blur_vert_msl.inc"
     ;
@@ -57,9 +63,13 @@ struct Entry {
 // has only the push-constant block (buffer(0)); the probe has only its storage buffer (buffer(0)).
 // metal_shader_registry_tests checks each against the MSL text, so a tool upgrade that renumbers
 // them fails a test instead of binding the wrong buffer.
-constexpr std::array<Entry, 4> kEntries{{
+constexpr std::array<Entry, 5> kEntries{{
     {gpu::kBatched2dShaderId,
      MslProgram{kBatched2dVertMsl, kBatched2dFragMsl, "main0", "main0", 1, 0}},
+    // The descriptor-indexing variant: the same slots as batched2d, with texture and sampler arrays
+    // in place of the single pair.
+    {gpu::kBatched2dArrayShaderId,
+     MslProgram{kBatched2dArrayVertMsl, kBatched2dArrayFragMsl, "main0", "main0", 1, 0, 16}},
     {gpu::kGlassBlurShaderId,
      MslProgram{kGlassBlurVertMsl, kGlassBlurFragMsl, "main0", "main0", 0, kNoMslBuffer}},
     {kStorageProbeShaderId,
@@ -72,6 +82,7 @@ constexpr std::array<Entry, 4> kEntries{{
                                              "main0",
                                              0,
                                              kNoMslBuffer,
+                                             0,
                                              kComputeConformanceMsl,
                                              "compute_conformance_main",
                                              2,
