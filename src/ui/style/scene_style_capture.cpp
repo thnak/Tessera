@@ -33,7 +33,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     SymbolTable& table = symbols();
     view.tag = table.intern(view.component_host ? component : node.element_kind());
     view.alias_tag = table.intern(node.element_tag());
-    view.id = table.intern(node.element_id());
+    view.id = node.element_id_symbol();
     view.part = node.part();
     view.state = node.pseudo_state();
     // The `::part()` boundary is the nearest ancestor component instance; precomputed so matching

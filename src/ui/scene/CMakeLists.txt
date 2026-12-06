@@ -11,6 +11,9 @@ add_library(tessera_scene STATIC
     node_geometry.cpp
     node_interaction.cpp
     element_kind.cpp
+    # The name table the node identity (element id) and the style engine both intern into; it lives
+    # here because `tessera_style` links this library and not the other way round.
+    symbol_table.cpp
     node_metadata.cpp
     node_scroll.cpp
     overlay_binding.cpp

@@ -17,6 +17,10 @@ inline const Node& NodeMetadataApi::node() const noexcept {
 inline ElementKind NodeMetadataApi::element_kind() const {
     return node().parts_->identity().kind;
 }
+inline style::Symbol NodeMetadataApi::element_id_symbol() const {
+    return node().parts_->identity().names.element_id_symbol();
+}
+
 inline std::string_view NodeMetadataApi::element_id() const {
     return node().parts_->identity().names.element_id();
 }

@@ -8,6 +8,7 @@
 #include "tessera/ui/scene/node_paint_extent.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/symbol.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -36,12 +37,18 @@ namespace tessera::ui {
 
 class NodeNames {
 public:
-    [[nodiscard]] std::string_view element_id() const {
+    // The id is a symbol (ADR-086 slice 4): selector capture copies four bytes instead of interning
+    // text, and the node no longer borrows the caller's storage for it. The table is append-only,
+    // so a node that takes many distinct ids grows it; ids are meant to be few and stable.
+    [[nodiscard]] style::Symbol element_id_symbol() const {
         return element_id_;
+    }
+    [[nodiscard]] std::string_view element_id() const {
+        return style::symbols().name(element_id_);
     }
     // `id` and `className` are selector inputs: setting or clearing them re-resolves the node.
     Dirty set_element_id(std::string_view id) {
-        const std::string_view next = bounded_text(id, kMaxMetadataBytes);
+        const style::Symbol next = style::symbols().intern(bounded_text(id, kMaxMetadataBytes));
         if (next == element_id_) {
             return Dirty::Clean;
         }
@@ -49,10 +56,10 @@ public:
         return Dirty::Style;
     }
     Dirty clear_element_id() {
-        if (element_id_.empty()) {
+        if (element_id_ == style::Symbol::None) {
             return Dirty::Clean;
         }
-        element_id_ = {};
+        element_id_ = style::Symbol::None;
         return Dirty::Style;
     }
 
@@ -76,8 +83,8 @@ public:
     }
 
 private:
-    std::string_view element_id_;
     std::string_view class_name_;
+    style::Symbol element_id_ = style::Symbol::None;
 };
 
 struct NodeIdentity {
@@ -91,12 +98,13 @@ struct NodeIdentity {
     std::uint8_t slots = 0;
 };
 
-// A slot never exceeds one line. On a 64-bit target it fills it exactly; a 32-bit target (wasm) has
-// smaller pointers and views, so the slot is smaller, which is harmless because the block places
-// every slot at a multiple of 64 bytes regardless of its size.
+// A slot never exceeds one line. The element id became a four-byte symbol (ADR-086 slice 4), which
+// frees eight bytes on a 64-bit target: the slot is 56 bytes there, so the line has room for the
+// class symbols that follow. The block places every slot at a multiple of 64 bytes regardless of
+// its size, so the spare bytes cost nothing and the rest of the layout is unchanged.
 static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(NodeIdentity) == 64, "the identity slot is exactly one cache line");
+static_assert(sizeof(NodeIdentity) == 56, "the identity slot leaves eight bytes of its line free");
 #endif
 
 struct NodeDecor {

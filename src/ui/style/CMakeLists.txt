@@ -87,7 +87,6 @@ add_library(tessera_style STATIC
     layout_digest.cpp
     scene_style.cpp
     slot_table.cpp
-    symbol_table.cpp
     scene_style_capture.cpp
     scroll_snap_values.cpp
     outline_values.cpp
