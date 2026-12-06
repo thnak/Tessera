@@ -21,6 +21,18 @@
 #include <utility>
 
 namespace tessera::rendering::metal {
+namespace {
+
+// `StorageMode` holds MTLResourceOptions bits (Shared 0, Managed 16, Private 32), which is not the
+// MTLStorageMode enum (0, 1, 2). A texture descriptor takes the options form through
+// `resourceOptions`; casting the bits into `storageMode` hands Metal an invalid value that it reads
+// as Shared, which is legal on Apple silicon but rejected for textures on a discrete GPU.
+[[nodiscard]] MTLResourceOptions texture_resource_options() {
+    return static_cast<MTLResourceOptions>(static_cast<std::uint32_t>(texture_storage_mode()));
+}
+
+} // namespace
+
 
 // The mapping table pins Metal's documented enumerator values so it can be tested without a Metal
 // toolchain. These asserts are the other half of that bargain: on a Mac, the SDK's own enumerators
@@ -310,7 +322,7 @@ std::unique_ptr<rhi::Texture> MetalDevice::create_texture(const rhi::TextureDesc
     descriptor.height = desc.extent.height;
     descriptor.mipmapLevelCount = desc.levels;
     descriptor.sampleCount = 1;
-    descriptor.storageMode = static_cast<MTLStorageMode>(texture_storage_mode());
+    descriptor.resourceOptions = texture_resource_options();
     descriptor.usage = MTLTextureUsageShaderRead;
     if (desc.levels > 1) {
         // The chain is built at creation from the uploaded base level, so the texture is also a
@@ -349,7 +361,7 @@ std::unique_ptr<rhi::RenderTarget> MetalDevice::create_render_target(
     descriptor.height = desc.extent.height;
     descriptor.mipmapLevelCount = 1;
     descriptor.sampleCount = desc.sample_count;
-    descriptor.storageMode = static_cast<MTLStorageMode>(texture_storage_mode());
+    descriptor.resourceOptions = texture_resource_options();
     descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
 
     id<MTLTexture> color = [device_ newTextureWithDescriptor:descriptor];
@@ -368,7 +380,7 @@ std::unique_ptr<rhi::RenderTarget> MetalDevice::create_render_target(
         resolve_descriptor.height = desc.extent.height;
         resolve_descriptor.mipmapLevelCount = 1;
         resolve_descriptor.sampleCount = 1;
-        resolve_descriptor.storageMode = static_cast<MTLStorageMode>(texture_storage_mode());
+        resolve_descriptor.resourceOptions = texture_resource_options();
         resolve_descriptor.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
         resolve = [device_ newTextureWithDescriptor:resolve_descriptor];
         if (resolve == nil) {
