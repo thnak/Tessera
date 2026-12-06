@@ -25,6 +25,7 @@ add_library(tessera_codegen STATIC
     # emit_expr.cpp is the expression switch; naming/literal spelling and the action emitter are
     # separate TUs (issue #327: the file was 578 lines, over the 500 hard limit).
     src/emit_expr.cpp
+    src/emit_expr_operand.cpp
     src/emit_expr_actions.cpp
     src/emit_message.cpp
     src/emit_expr_names.cpp
@@ -73,7 +74,8 @@ add_library(tessera_codegen STATIC
     src/emit_virtual_scroll.cpp
     src/emit_window.cpp
     src/interpolation.cpp
-    src/value_ops.cpp)
+    src/value_ops.cpp
+    src/text_type_declared.cpp)
 
 target_include_directories(tessera_codegen
     PUBLIC
