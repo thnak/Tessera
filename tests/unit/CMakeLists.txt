@@ -2864,6 +2864,14 @@ target_link_libraries(lowering_anonymous_record_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_anonymous_record COMMAND lowering_anonymous_record_tests)
 
+# Issue #1392: TESSERA_IR_LARGE_RECORD, the cost warning of a record big by value.
+add_executable(lowering_large_record_tests
+    lowering_large_record_tests.cpp)
+
+target_link_libraries(lowering_large_record_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_large_record COMMAND lowering_large_record_tests)
+
 # Issue #70 cross-file props aliases: the same alias imported from another file must lower to the
 # same records (and the same generated C++) as the inline alias.
 add_executable(lowering_props_alias_tests

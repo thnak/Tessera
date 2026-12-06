@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "record_cost.hpp"
 #include "tessera/compiler/ir/expr.hpp"
 #include "tessera/compiler/ir/types.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"

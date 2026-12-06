@@ -98,6 +98,23 @@ in it is a hard error rather than a warning:
 defined by any sheet in the project, so the compiler cannot know it is wrong, while a module class is
 defined by exactly one file the compiler has read.
 
+### 3.2 Cost codes (issue #1392)
+
+Cost diagnostics are always warnings: they never stop a build and never change the generated C++.
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `TESSERA_IR_LARGE_RECORD` | warning | a declared or synthesized record whose generated aggregate is estimated above **256 bytes** or has more than **24 fields** after nested records are flattened; the span is the record's declaration, the message names both numbers and both limits, the suggestion is to split it or keep the bulk in a service and pass an id |
+
+The estimate is the size of the generated C++ aggregate on a 64-bit target, summed in declaration order
+with natural alignment: `bool` 1, `int` 4, `float`/`length`/`node_ref` 8, `string`/`color` 32, `list<T>` 24
+(the elements are on the heap), `optional<T>` the value plus a presence flag, a nested record its own
+estimate. The limits are one named constant each (`kLargeRecordBytes`, `kLargeRecordMembers` in
+`src/compiler/lowering/src/record_cost.hpp`). A project-level override in `tessera.json` and the codes for
+a by-value large prop and an unvirtualized large list are later slices of #1392. The warning travels the
+lowering warning channel (like `TESSERA_CSS_MODULE_UNUSED_CLASS`), not `ir::validate()`, which reports
+hard errors only.
+
 ## 4. Bounded text
 A document never grows with the input through its messages. The guarantee is the front end's, not a
 second limit applied here: `jsx::DiagnosticSink` truncates every `message`, `suggestion` and related
