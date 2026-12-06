@@ -194,12 +194,15 @@ int main() {
     TYPE(ui::layout::detail::RetainedNode);
     FIELD(ui::layout::detail::RetainedNode, node);
     FIELD(ui::layout::detail::RetainedNode, id);
-    FIELD(ui::layout::detail::RetainedNode, owner);
-    FIELD(ui::layout::detail::RetainedNode, style_digest);
-    FIELD(ui::layout::detail::RetainedNode, text);
-    FIELD(ui::layout::detail::RetainedNode, text_style);
-    FIELD(ui::layout::detail::RetainedNode, box_valid);
-    FIELD(ui::layout::detail::RetainedNode, box_left);
+    FIELD(ui::layout::detail::RetainedNode, children);
+    FIELD(ui::layout::detail::RetainedNode, parent);
+    FIELD(ui::layout::detail::RetainedNode, first_box);
+    FIELD(ui::layout::detail::RetainedNode, aux);
+    TYPE(ui::layout::detail::RetainedWalk);
+    TYPE(ui::layout::detail::RetainedBox);
+    TYPE(ui::layout::detail::RetainedText);
+    TYPE(ui::layout::detail::RetainedStyle);
+    TYPE(ui::layout::detail::RetainedLists);
 
     std::puts("\n## paint and accessibility");
     TYPE(ui::PaintData);

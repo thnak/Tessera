@@ -30,7 +30,7 @@ using detail::with_element_font_size;
 // walk has to be told to look again: raising hasNewLayout marks the node, and its owners, as
 // touched.
 void invalidate_fit(RetainedNode& retained) {
-    retained.fit_valid = false;
+    retained.aux->box.fit_valid = false;
     YGNodeSetHasNewLayout(retained.node, true);
 }
 
@@ -47,21 +47,21 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
         if (const auto found = state.applied.find(key); found != state.applied.end()) {
             const AppliedStyle& template_style = found->second;
             YGNodeCopyStyle(retained.node, template_style.style_node.get());
-            retained.style_digest = template_style.digest;
-            retained.viewport_dependent = template_style.viewport_dependent;
+            retained.aux->walk.style_digest = template_style.digest;
+            retained.aux->walk.viewport_dependent = template_style.viewport_dependent;
             invalidate_fit(retained);
-            retained.parent_fill = parent_fill;
-            retained.grid = template_style.grid;
-            retained.display_none = template_style.display_none;
-            retained.child_fill = template_style.child_fill;
-            retained.rtl = template_style.rtl;
-            retained.sizes_to_content = template_style.sizes_to_content;
-            retained.order = template_style.order;
-            retained.text_style = template_style.text_style;
-            retained.pad_left = template_style.pad_left;
-            retained.pad_top = template_style.pad_top;
-            retained.pad_right = template_style.pad_right;
-            retained.pad_bottom = template_style.pad_bottom;
+            retained.aux->walk.parent_fill = parent_fill;
+            retained.aux->walk.grid = template_style.grid;
+            retained.aux->walk.display_none = template_style.display_none;
+            retained.aux->walk.child_fill = template_style.child_fill;
+            retained.aux->walk.rtl = template_style.rtl;
+            retained.aux->walk.sizes_to_content = template_style.sizes_to_content;
+            retained.aux->walk.order = template_style.order;
+            retained.aux->style.text_style = template_style.text_style;
+            retained.aux->text.pad_left = template_style.pad_left;
+            retained.aux->text.pad_top = template_style.pad_top;
+            retained.aux->text.pad_right = template_style.pad_right;
+            retained.aux->text.pad_bottom = template_style.pad_bottom;
             ++state.style_applications;
             ++state.style_template_hits;
             return;
@@ -71,41 +71,42 @@ void apply_node_style(RetainedTreeState& state, RetainedNode& retained, const La
     const std::uint64_t viewport_reads = viewport_unit_reads();
     apply_style(retained.node, input.style, with_element_font_size(state.viewport, input.style));
     apply_parent_fill_style(retained.node, input.style, parent_fill);
-    retained.style_digest = style::layout_digest(input.style);
-    retained.viewport_dependent = viewport_unit_reads() != viewport_reads;
+    retained.aux->walk.style_digest = style::layout_digest(input.style);
+    retained.aux->walk.viewport_dependent = viewport_unit_reads() != viewport_reads;
     invalidate_fit(retained); // text style, padding and `display` all feed the text-fit fact
-    retained.parent_fill = parent_fill;
-    retained.grid = is_grid_container(input.style);
-    retained.display_none = is_keyword(input.style.find(style::PropertyId::Display), "none");
-    retained.child_fill = parent_fill_of(retained.node, input.style);
-    retained.rtl = is_keyword(input.style.find(style::PropertyId::Direction), "rtl");
-    retained.sizes_to_content =
+    retained.aux->walk.parent_fill = parent_fill;
+    retained.aux->walk.grid = is_grid_container(input.style);
+    retained.aux->walk.display_none =
+        is_keyword(input.style.find(style::PropertyId::Display), "none");
+    retained.aux->walk.child_fill = parent_fill_of(retained.node, input.style);
+    retained.aux->walk.rtl = is_keyword(input.style.find(style::PropertyId::Direction), "rtl");
+    retained.aux->walk.sizes_to_content =
         is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
-    retained.order = order_value(input.style);
-    retained.text_style = text::text_style_from(input.style);
-    retained.pad_left = paint_padding_px(input.style, "padding-left");
-    retained.pad_top = paint_padding_px(input.style, "padding-top");
-    retained.pad_right = paint_padding_px(input.style, "padding-right");
-    retained.pad_bottom = paint_padding_px(input.style, "padding-bottom");
+    retained.aux->walk.order = order_value(input.style);
+    retained.aux->style.text_style = text::text_style_from(input.style);
+    retained.aux->text.pad_left = paint_padding_px(input.style, "padding-left");
+    retained.aux->text.pad_top = paint_padding_px(input.style, "padding-top");
+    retained.aux->text.pad_right = paint_padding_px(input.style, "padding-right");
+    retained.aux->text.pad_bottom = paint_padding_px(input.style, "padding-bottom");
     ++state.style_applications;
 
     if (storage != nullptr && state.applied.size() < RetainedTreeState::kMaxAppliedStyles) {
         AppliedStyle& entry = state.applied[key];
         entry.style_node.reset(YGNodeNewWithConfig(unrounded_config()));
         YGNodeCopyStyle(entry.style_node.get(), retained.node);
-        entry.digest = retained.style_digest;
-        entry.viewport_dependent = retained.viewport_dependent;
-        entry.grid = retained.grid;
-        entry.display_none = retained.display_none;
-        entry.child_fill = retained.child_fill;
-        entry.rtl = retained.rtl;
-        entry.sizes_to_content = retained.sizes_to_content;
-        entry.order = retained.order;
-        entry.text_style = retained.text_style;
-        entry.pad_left = retained.pad_left;
-        entry.pad_top = retained.pad_top;
-        entry.pad_right = retained.pad_right;
-        entry.pad_bottom = retained.pad_bottom;
+        entry.digest = retained.aux->walk.style_digest;
+        entry.viewport_dependent = retained.aux->walk.viewport_dependent;
+        entry.grid = retained.aux->walk.grid;
+        entry.display_none = retained.aux->walk.display_none;
+        entry.child_fill = retained.aux->walk.child_fill;
+        entry.rtl = retained.aux->walk.rtl;
+        entry.sizes_to_content = retained.aux->walk.sizes_to_content;
+        entry.order = retained.aux->walk.order;
+        entry.text_style = retained.aux->style.text_style;
+        entry.pad_left = retained.aux->text.pad_left;
+        entry.pad_top = retained.aux->text.pad_top;
+        entry.pad_right = retained.aux->text.pad_right;
+        entry.pad_bottom = retained.aux->text.pad_bottom;
     }
 }
 

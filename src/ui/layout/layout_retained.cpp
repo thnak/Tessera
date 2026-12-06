@@ -80,12 +80,12 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
             destroy_subtree(state, child);
         }
         retained.children.clear();
-        retained.source.clear(); // its entries were just destroyed
+        retained.aux->lists.source.clear(); // its entries were just destroyed
         YGNodeSetContext(retained.node, &retained);
         YGNodeSetMeasureFunc(retained.node, next == RetainedMeasure::Grid ? retained_measure_grid
                                                                           : retained_measure_text);
     }
-    retained.measure = next;
+    retained.aux->walk.measure = next;
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
@@ -93,35 +93,36 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
 
 // The container half of `sync_node`: sync every child, order them by CSS `order`, and reconcile.
 void sync_children(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input) {
-    retained.desired.clear();
+    retained.aux->lists.desired.clear();
     std::size_t index = 0;
     for (const LayoutInput& child : input.children) {
         RetainedNode* const hint =
-            index < retained.source.size() ? retained.source[index] : nullptr;
-        RetainedNode* const synced = sync_node(state, child, retained.child_fill, hint);
+            index < retained.aux->lists.source.size() ? retained.aux->lists.source[index] : nullptr;
+        RetainedNode* const synced = sync_node(state, child, retained.aux->walk.child_fill, hint);
         if (state.restart) {
             return;
         }
-        if (index < retained.source.size()) {
-            retained.source[index] = synced;
+        if (index < retained.aux->lists.source.size()) {
+            retained.aux->lists.source[index] = synced;
         } else {
-            retained.source.push_back(synced);
+            retained.aux->lists.source.push_back(synced);
         }
         ++index;
-        retained.desired.push_back(synced);
+        retained.aux->lists.desired.push_back(synced);
     }
-    retained.source.resize(index);
+    retained.aux->lists.source.resize(index);
     // CSS `order` (stylesheet-v1 section 11, issue #213): ascending `order`, ties keeping source
     // order. A stable insertion sort, in place: `std::stable_sort` would allocate a scratch buffer
     // on the frame path, and a container's child count is small.
-    for (std::size_t i = 1; i < retained.desired.size(); ++i) {
-        RetainedNode* key = retained.desired[i];
+    for (std::size_t i = 1; i < retained.aux->lists.desired.size(); ++i) {
+        RetainedNode* key = retained.aux->lists.desired[i];
         std::size_t j = i;
-        while (j > 0 && retained.desired[j - 1]->order > key->order) {
-            retained.desired[j] = retained.desired[j - 1];
+        while (j > 0 &&
+               retained.aux->lists.desired[j - 1]->aux->walk.order > key->aux->walk.order) {
+            retained.aux->lists.desired[j] = retained.aux->lists.desired[j - 1];
             --j;
         }
-        retained.desired[j] = key;
+        retained.aux->lists.desired[j] = key;
     }
     reconcile_children(state, retained);
 }
@@ -140,7 +141,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         retained = found->second.get();
     }
     if (retained != nullptr) {
-        if (retained->visited == state.pass) {
+        if (retained->aux->walk.visited == state.pass) {
             // Two input nodes share an id, so the id -> node map cannot represent this tree. The
             // pass is discarded rather than producing boxes for the wrong node.
             state.restart = true;
@@ -151,9 +152,9 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         // style digest, text, wrap flag, child count and order are all inside that signature, so
         // the walk would find nothing to do. `parent_fill` comes from the parent, not the subtree.
         if (state.may_skip && input.subtree_signature != 0 &&
-            retained->subtree_signature == input.subtree_signature &&
-            retained->parent_fill == parent_fill) {
-            retained->visited = state.pass;
+            retained->aux->walk.subtree_signature == input.subtree_signature &&
+            retained->aux->walk.parent_fill == parent_fill) {
+            retained->aux->walk.visited = state.pass;
             ++state.skipped_subtrees;
             return retained;
         }
@@ -161,32 +162,32 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
         auto created = std::make_unique<RetainedNode>();
         created->node = YGNodeNewWithConfig(unrounded_config());
         created->id = input.id;
-        created->owner = &state;
+        created->aux->walk.owner = &state;
         retained = created.get();
         state.nodes.emplace(input.id, std::move(created));
     }
-    retained->visited = state.pass;
+    retained->aux->walk.visited = state.pass;
 
-    if (retained->style_digest != style::layout_digest(input.style) ||
-        retained->parent_fill != parent_fill) {
+    if (retained->aux->walk.style_digest != style::layout_digest(input.style) ||
+        retained->aux->walk.parent_fill != parent_fill) {
         apply_node_style(state, *retained, input, parent_fill);
     }
 
     bool text_changed = false;
-    if (retained->text != input.text()) {
-        retained->text = input.text();
+    if (retained->aux->text.text != input.text()) {
+        retained->aux->text.text = input.text();
         text_changed = true;
     }
-    if (retained->text_style.size_runs != input.text_runs()) {
-        retained->text_style.size_runs = input.text_runs();
+    if (retained->aux->style.text_style.size_runs != input.text_runs()) {
+        retained->aux->style.text_style.size_runs = input.text_runs();
         text_changed = true;
     }
-    if (retained->text_style.first_line_indent != input.text_indent_px()) {
-        retained->text_style.first_line_indent = input.text_indent_px();
+    if (retained->aux->style.text_style.first_line_indent != input.text_indent_px()) {
+        retained->aux->style.text_style.first_line_indent = input.text_indent_px();
         text_changed = true;
     }
-    if (retained->text_wrap != input.text_wrap()) {
-        retained->text_wrap = input.text_wrap();
+    if (retained->aux->walk.text_wrap != input.text_wrap()) {
+        retained->aux->walk.text_wrap = input.text_wrap();
         text_changed = true;
     }
     if (text_changed) {
@@ -197,41 +198,43 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     // its own subtree, a node with text (or `field-sizing: content`) and no children is a measured
     // text leaf, and everything else is a container.
     RetainedMeasure next = RetainedMeasure::None;
-    if (retained->grid) {
+    if (retained->aux->walk.grid) {
         next = RetainedMeasure::Grid;
-    } else if ((!input.text().empty() || retained->sizes_to_content) && input.children.empty()) {
+    } else if ((!input.text().empty() || retained->aux->walk.sizes_to_content) &&
+               input.children.empty()) {
         next = RetainedMeasure::Text;
     }
-    if (next != retained->measure) {
+    if (next != retained->aux->walk.measure) {
         set_measure(state, *retained, next);
     }
 
-    if (retained->measure == RetainedMeasure::Grid) {
+    if (retained->aux->walk.measure == RetainedMeasure::Grid) {
         // The grid engine walks the whole subtree, so the tree owns that subtree's input. Its
         // signature covers every longhand and every text the engine can read, so an unchanged
         // signature means the owned copy is still exact and nothing has to be re-measured.
         const std::uint64_t signature = layout_signature(input, state.viewport);
-        if (retained->grid_input == nullptr || retained->grid_signature != signature) {
-            if (retained->grid_input == nullptr) {
-                retained->grid_input = std::make_unique<LayoutInput>();
+        if (retained->aux->lists.grid_input == nullptr ||
+            retained->aux->lists.grid_signature != signature) {
+            if (retained->aux->lists.grid_input == nullptr) {
+                retained->aux->lists.grid_input = std::make_unique<LayoutInput>();
             }
-            *retained->grid_input = input;
-            retained->grid_signature = signature;
+            *retained->aux->lists.grid_input = input;
+            retained->aux->lists.grid_signature = signature;
             YGNodeMarkDirty(retained->node);
         }
-        retained->subtree_signature = input.subtree_signature;
+        retained->aux->walk.subtree_signature = input.subtree_signature;
         return retained;
     }
-    if (retained->measure == RetainedMeasure::Text) {
+    if (retained->aux->walk.measure == RetainedMeasure::Text) {
         if (text_changed) {
             YGNodeMarkDirty(retained->node);
         }
-        retained->subtree_signature = input.subtree_signature;
+        retained->aux->walk.subtree_signature = input.subtree_signature;
         return retained;
     }
 
     sync_children(state, *retained, input);
-    retained->subtree_signature = input.subtree_signature;
+    retained->aux->walk.subtree_signature = input.subtree_signature;
     return retained;
 }
 
@@ -290,15 +293,15 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
     bool viewport_changed = everything_moved;
     if (everything_moved) {
         for (auto& entry : state.nodes) {
-            entry.second->style_digest = 0;
+            entry.second->aux->walk.style_digest = 0;
         }
     } else if (size_moved) {
         // A size-only change reaches a style through a viewport unit and nothing else, so only the
         // nodes whose applied style read one are applied again; a window resize of an app without
         // `vw`/`vh` re-applies no style at all, and the unchanged subtrees can still be skipped.
         for (auto& entry : state.nodes) {
-            if (entry.second->viewport_dependent) {
-                entry.second->style_digest = 0;
+            if (entry.second->aux->walk.viewport_dependent) {
+                entry.second->aux->walk.style_digest = 0;
                 viewport_changed = true;
             }
         }
@@ -339,7 +342,7 @@ void RetainedTree::layout_into(LayoutResult& result, const LayoutInput& root,
 
     YGNodeCalculateLayout(retained_root->node, viewport.width < 0.0f ? YGUndefined : viewport.width,
                           page || viewport.height < 0.0f ? YGUndefined : viewport.height,
-                          retained_root->rtl ? YGDirectionRTL : YGDirectionLTR);
+                          retained_root->aux->walk.rtl ? YGDirectionRTL : YGDirectionLTR);
 
     const float origin_x =
         page ? root_auto_margin_offset(retained_root->node, viewport.width) : 0.0f;
