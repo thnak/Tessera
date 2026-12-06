@@ -73,6 +73,40 @@ bool read_limits(const tessera::harness::JsonValue& config, ProjectIdentity& ide
     return true;
 }
 
+// Reads the optional `ui.cost` object: `largeRecordBytes` and `largeRecordFields` are integers of 0
+// or more that replace the limits of the cost warnings (compiler-diagnostics-v1.md section 3.2); 0
+// turns that check off. A wrong type, a negative value or an unknown key is an error, like
+// `ui.limits`.
+bool read_cost(const tessera::harness::JsonValue& config, ProjectIdentity& identity,
+               std::string& why) {
+    const tessera::harness::JsonValue* ui = config.find("ui");
+    const tessera::harness::JsonValue* cost = ui != nullptr ? ui->find("cost") : nullptr;
+    if (cost == nullptr || cost->is_null()) {
+        return true;
+    }
+    const tessera::harness::JsonValue::Object* entries = cost->as_object();
+    if (entries == nullptr) {
+        why = "`ui.cost` must be an object";
+        return false;
+    }
+    for (const auto& [key, value] : *entries) {
+        std::size_t* target = key == "largeRecordBytes"    ? &identity.cost_record_bytes
+                              : key == "largeRecordFields" ? &identity.cost_record_fields
+                                                           : nullptr;
+        if (target == nullptr) {
+            why = "`ui.cost." + std::string(key) + "` is not a cost limit";
+            return false;
+        }
+        const std::optional<std::int64_t> number = value.as_integer();
+        if (!number || *number < 0) {
+            why = "`ui.cost." + std::string(key) + "` must be an integer of 0 or more";
+            return false;
+        }
+        *target = static_cast<std::size_t>(*number);
+    }
+    return true;
+}
+
 // Reads the optional `permissions` array (docs/specs/permissions-v1.md section 7): a list of the
 // permission ids of section 3, deduplicated into a mask. Returns false and sets `why` on an id
 // outside the set, naming the valid ones - a typo here would otherwise become a permission the app
@@ -354,6 +388,10 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     std::string limits_error;
     if (!read_limits(*parsed, identity, limits_error)) {
         return fail(limits_error);
+    }
+    std::string cost_error;
+    if (!read_cost(*parsed, identity, cost_error)) {
+        return fail(cost_error);
     }
     std::string theme_error;
     if (!read_asset_path(*parsed, "theme", identity.theme, theme_error)) {

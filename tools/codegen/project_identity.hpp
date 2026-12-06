@@ -5,6 +5,7 @@
 #include "regenerate.hpp"
 #include "tessera/compiler/jsx/limits.hpp"
 
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <optional>
@@ -41,6 +42,10 @@ struct DependenciesSpec {
     std::vector<std::string> modules; // closed set, deduplicated, document order
 };
 
+// The documented defaults of `ui.cost` (regenerate.cpp asserts they equal `lowering::CostLimits`).
+inline constexpr std::size_t kDefaultCostRecordBytes = 256;
+inline constexpr std::size_t kDefaultCostRecordFields = 24;
+
 // The project identity of one run: the id salt (empty: ids stay unassigned) and the root that
 // source paths are relative to (docs/specs/automation-ids-v1.md section 2).
 struct ProjectIdentity {
@@ -70,6 +75,12 @@ struct ProjectIdentity {
     std::uint64_t image_max_decoded_bytes = 67108864;
     // `ui.limits.*`: the JSX front end limits, the compiled-in defaults unless the config sets one.
     tessera::compiler::jsx::Limits limits;
+    // `ui.cost.*`: the limits of the cost warnings (compiler-diagnostics-v1.md section 3.2), the
+    // compiled-in defaults unless the config sets one; 0 turns a check off.
+    // Plain numbers, not `lowering::CostLimits`: this header is included by targets that do not see
+    // the lowering headers. regenerate.cpp builds the limits and asserts the defaults agree.
+    std::size_t cost_record_bytes = kDefaultCostRecordBytes;
+    std::size_t cost_record_fields = kDefaultCostRecordFields;
     // `permissions`: the mask of the permissions this app may request (docs/specs/permissions-v1.md
     // section 7). Empty by default, so an app that declares nothing can request nothing; the
     // codegen driver turns a request for an undeclared permission into a `TESSERA_PERM_UNDECLARED`

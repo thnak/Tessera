@@ -111,11 +111,14 @@ Cost diagnostics are always warnings: they never stop a build and never change t
 The estimate is the size of the generated C++ aggregate on a 64-bit target, summed in declaration order
 with natural alignment: `bool` 1, `int` 4, `float`/`length`/`node_ref` 8, `string`/`color` 32, `list<T>` 24
 (the elements are on the heap), `optional<T>` the value plus a presence flag, a nested record its own
-estimate. The limits are one named constant each (`kLargeRecordBytes`, `kLargeRecordMembers` in
-`src/compiler/lowering/src/record_cost.hpp`). A project-level override in `tessera.json` and the code for
-an unvirtualized large list are later slices of #1392. The warning travels the
-lowering warning channel (like `TESSERA_CSS_MODULE_UNUSED_CLASS`), not `ir::validate()`, which reports
-hard errors only.
+estimate. The defaults are 256 bytes and 24 fields.
+
+The limits are project policy: `ui.cost.largeRecordBytes` and `ui.cost.largeRecordFields` in `tessera.json`
+([`project-config-v1.md`](project-config-v1.md)); `0` turns a check off, and a negative or non-integer value is
+a config error like `ui.limits`. The warnings are a pass of their own over the lowered module
+(`lowering::cost_warnings(module, limits)`) that the CLI runs with the project's limits, and they are
+reported like `TESSERA_CSS_MODULE_UNUSED_CLASS`: lowering itself reports none, and `ir::validate()` reports
+hard errors only. The code for an unvirtualized large list is a later slice of #1392.
 
 ## 4. Bounded text
 A document never grows with the input through its messages. The guarantee is the front end's, not a

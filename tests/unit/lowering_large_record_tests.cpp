@@ -4,6 +4,7 @@
 // a warning on the record's declaration; a small one is silent, and lowering still succeeds.
 
 #include "lowering_module_test_util.hpp"
+#include "tessera/compiler/lowering/cost_warnings.hpp"
 
 #include <iostream>
 #include <string>
@@ -14,9 +15,17 @@ namespace {
 using namespace lowering_module_test;
 namespace ir = tessera::compiler::ir;
 
-std::string warning_codes(const lowering::ModuleLoweringResult& result) {
+// The cost warnings are a pass of their own, run with the project's limits (the driver reads them
+// from tessera.json); lowering itself reports none.
+std::vector<lowering::LoweringWarning> costs(const lowering::ModuleLoweringResult& result,
+                                             const lowering::CostLimits& limits = {}) {
+    return lowering::cost_warnings(*result, limits);
+}
+
+std::string warning_codes(const lowering::ModuleLoweringResult& result,
+                          const lowering::CostLimits& limits = {}) {
     std::string codes;
-    for (const lowering::LoweringWarning& warning : result->warnings) {
+    for (const lowering::LoweringWarning& warning : costs(result, limits)) {
         codes += std::string(warning.diagnostic.code) + ";";
     }
     return codes;
@@ -47,7 +56,8 @@ void test_wide_record_warns() {
     }
     check_eq(warning_codes(result), "TESSERA_IR_LARGE_RECORD;TESSERA_IR_LARGE_PROP_BY_VALUE;",
              "a wide record warns once, and its by-value prop warns too");
-    const lowering::LoweringWarning& warning = result->warnings.front();
+    const std::vector<lowering::LoweringWarning> warnings = costs(result);
+    const lowering::LoweringWarning& warning = warnings.front();
     check(warning.diagnostic.severity == jsx::Severity::Warning, "it is a warning");
     check_eq(warning.file, "ui/wide.tsx", "the warning names the declaring file");
     check(warning.diagnostic.message.find("`Wide`") != std::string::npos, "names the record");
@@ -112,11 +122,13 @@ void test_by_value_prop_message() {
     project.add(parse_file("ui/heavy.tsx", heavy_record() + component_using("Heavy", "a")));
     const lowering::ModuleLoweringResult result = project.lower("heavy");
     check(result.has_value(), first_message(result));
-    if (!result || result->warnings.size() != 2) {
+    const std::vector<lowering::LoweringWarning> warnings =
+        result ? costs(result) : std::vector<lowering::LoweringWarning>{};
+    if (warnings.size() != 2) {
         check(false, "two warnings: the record and the prop");
         return;
     }
-    const lowering::LoweringWarning& warning = result->warnings[1];
+    const lowering::LoweringWarning& warning = warnings[1];
     check(warning.diagnostic.severity == jsx::Severity::Warning, "it is a warning");
     check(warning.diagnostic.message.find("prop `item` of component `Row`") != std::string::npos,
           "names the prop and the component: " + warning.diagnostic.message);
@@ -159,12 +171,52 @@ void test_optional_prop_and_state_slot() {
                  "TESSERA_IR_LARGE_PROP_BY_VALUE;",
                  "the record, the optional prop and the state slot");
         bool state_named = false;
-        for (const lowering::LoweringWarning& warning : result->warnings) {
+        for (const lowering::LoweringWarning& warning : costs(result)) {
             state_named = state_named || warning.diagnostic.message.find("state slot `draft`") !=
                                              std::string::npos;
         }
         check(state_named, "one warning names the state slot");
     }
+}
+
+void test_lowering_itself_reports_no_cost_warning() {
+    Project project;
+    project.add(parse_file("ui/heavy.tsx", heavy_record() + component_using("Heavy", "a")));
+    const lowering::ModuleLoweringResult result = project.lower("heavy");
+    check(result.has_value(), first_message(result));
+    if (result) {
+        check(result->warnings.empty(), "lowering reports no cost warning of its own");
+    }
+}
+
+void test_limits_move_and_switch_off() {
+    // Heavy is 9 fields and 288 bytes; Wide is 30 fields and 240 bytes.
+    Project heavy;
+    heavy.add(parse_file("ui/heavy.tsx", heavy_record() + component_using("Heavy", "a")));
+    const lowering::ModuleLoweringResult heavy_result = heavy.lower("heavy");
+    check(heavy_result.has_value(), first_message(heavy_result));
+    Project wide;
+    wide.add(parse_file("ui/wide.tsx", wide_record() + component_using("Wide", "f0")));
+    const lowering::ModuleLoweringResult wide_result = wide.lower("wide");
+    check(wide_result.has_value(), first_message(wide_result));
+    if (!heavy_result || !wide_result) {
+        return;
+    }
+    const std::string both = "TESSERA_IR_LARGE_RECORD;TESSERA_IR_LARGE_PROP_BY_VALUE;";
+    check_eq(warning_codes(heavy_result, {512, 24}), "", "a raised byte limit silences Heavy");
+    check_eq(warning_codes(heavy_result, {128, 24}), both, "a lowered byte limit keeps Heavy");
+    check_eq(warning_codes(wide_result, {256, 64}), "", "a raised field limit silences Wide");
+    check_eq(warning_codes(wide_result, {256, 8}), both, "a lowered field limit keeps Wide");
+    check_eq(warning_codes(heavy_result, {0, 24}), "",
+             "a byte limit of 0 turns the byte check off");
+    check_eq(warning_codes(wide_result, {256, 0}), "",
+             "a field limit of 0 turns the field check off");
+    check_eq(warning_codes(wide_result, {0, 0}), "", "both off: no cost warning");
+    // The message names the limit in force, and says `off` for a check that is off.
+    const std::vector<lowering::LoweringWarning> shown = costs(heavy_result, {128, 0});
+    check(!shown.empty() &&
+              shown.front().diagnostic.message.find("128 bytes, off fields") != std::string::npos,
+          "the message names the limits in force");
 }
 
 } // namespace
@@ -177,6 +229,8 @@ int main() {
     test_by_value_prop_message();
     test_list_and_small_props_are_silent();
     test_optional_prop_and_state_slot();
+    test_lowering_itself_reports_no_cost_warning();
+    test_limits_move_and_switch_off();
     if (failures == 0) {
         std::cout << "lowering large record tests passed\n";
     }
