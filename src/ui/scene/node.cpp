@@ -7,6 +7,7 @@
 // runtime to node_scroll.cpp, and the interaction policy to node_interaction.cpp, so a change to
 // one of those features no longer edits the TU every other feature includes.
 
+#include "detached_table.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
@@ -29,6 +30,13 @@ namespace {
 std::atomic<std::uint64_t> g_identity_epoch{0};
 
 thread_local std::vector<const Node*>* g_style_mark_log = nullptr;
+
+// Children detached from a parent since the last style pass, and the parent they left (see
+// style_mark_log.hpp). A keyed list reorder detaches every row and inserts each one back, and a
+// row that comes back under the same parent has the same ancestors and the same selector view, so
+// it owes no restyle; one that comes back later, or elsewhere, may have lost an ancestor's change
+// while it was away. The bound keeps an app that never runs a style pass from growing it.
+thread_local DetachedTable g_detached;
 
 // The journal's head is the structure epoch, so recording the change is what bumps it.
 void note_structure_change(const Node& parent, const Node& child, std::size_t index,
@@ -154,6 +162,7 @@ Node::~Node() {
     if (parent_ == nullptr || !children_.empty()) {
         g_identity_epoch.fetch_add(1, std::memory_order_relaxed);
     }
+    g_detached.erase(this); // an address a new node may reuse must not read as a moved row
     if (children_.size() >= kWideChildren) {
         wide::wide_erase(this);
     }
@@ -175,9 +184,27 @@ void Node::set_id(NodeId id) {
     ident().id = id;
 }
 
+Dirty Node::dirt_on_insert(const Node& child) const {
+    constexpr Dirty kAll = Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render;
+    if (g_detached.empty()) {
+        return kAll;
+    }
+    if (g_detached.take(&child) != this) {
+        return kAll;
+    }
+    // An ancestor (or this node) with Style dirt of its own is about to restyle its subtree, which
+    // the child will be part of; one that already restyled is what the row left behind.
+    for (const Node* up = this; up != nullptr; up = up->parent_) {
+        if (has_flag(up->dirty_, Dirty::Style)) {
+            return kAll;
+        }
+    }
+    return Dirty::Layout | Dirty::Paint | Dirty::Render;
+}
+
 Node& Node::add_child(std::unique_ptr<Node> child) {
     note_structure_change(*this, *child, children_.size(), StructureOp::Insert);
-    child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
+    child->mark_dirty(dirt_on_insert(*child));
     child->parent_ = this;
     children_.push_back(std::move(child));
     wide_after_insert(children_.size() - 1);
@@ -189,7 +216,7 @@ Node& Node::add_child(std::unique_ptr<Node> child) {
 Node& Node::insert_child(std::size_t index, std::unique_ptr<Node> child) {
     const std::size_t at = std::min(index, children_.size());
     note_structure_change(*this, *child, at, StructureOp::Insert);
-    child->mark_dirty(Dirty::Style | Dirty::Layout | Dirty::Paint | Dirty::Render);
+    child->mark_dirty(dirt_on_insert(*child));
     child->parent_ = this;
     const auto inserted =
         children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(at), std::move(child));
@@ -219,6 +246,7 @@ std::unique_ptr<Node> Node::remove_child(const Node& child) {
             }
         }
         removed->parent_ = nullptr;
+        g_detached.note(removed.get(), this);
         mark_dirty(Dirty::Layout | Dirty::Paint | Dirty::Render | Dirty::Children);
         // The summary only shrinks when the child carried bits this node does not hold itself.
         if (has_any(removed->subtree_dirty_, ~dirty_)) {
@@ -264,6 +292,10 @@ void Node::unpark() {
         wide::wide_erase(this);
         (void)wide_entry();
     }
+}
+
+void forget_detached_children() noexcept {
+    g_detached.clear();
 }
 
 std::vector<const Node*>* set_style_mark_log(std::vector<const Node*>* log) noexcept {

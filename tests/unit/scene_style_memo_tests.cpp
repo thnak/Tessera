@@ -219,6 +219,37 @@ void test_restyle_marked() {
           "removing the log leaves none installed");
 }
 
+// A row detached and reinserted under the same parent (a keyed list reorder) keeps its style: only
+// a child that left before the last style pass, or came back elsewhere, is marked Style again.
+void test_reorder_keeps_style() {
+    Scene scene;
+    Node& other = scene.root->add_child(std::make_unique<Node>(4));
+    scene.root->clear_subtree_dirty(tessera::ui::Dirty::Style | tessera::ui::Dirty::Layout |
+                                    tessera::ui::Dirty::Paint | tessera::ui::Dirty::Render |
+                                    tessera::ui::Dirty::Children);
+    tessera::ui::forget_detached_children();
+
+    auto card = scene.root->remove_child(*scene.card);
+    (void)scene.root->insert_child(0, std::move(card));
+    check(!tessera::ui::has_flag(scene.card->dirty(), tessera::ui::Dirty::Style),
+          "a child reinserted under the same parent is not marked Style");
+    check(tessera::ui::has_flag(scene.card->dirty(), tessera::ui::Dirty::Layout),
+          "but it is still marked Layout");
+
+    auto moved = scene.root->remove_child(*scene.card);
+    scene.card->clear_dirty(tessera::ui::Dirty::Layout);
+    tessera::ui::forget_detached_children(); // a style pass ran while it was away
+    (void)scene.root->insert_child(0, std::move(moved));
+    check(tessera::ui::has_flag(scene.card->dirty(), tessera::ui::Dirty::Style),
+          "a child that left before the last style pass is marked Style");
+
+    auto elsewhere = scene.root->remove_child(*scene.card);
+    scene.card->clear_dirty(tessera::ui::Dirty::Style);
+    (void)other.add_child(std::move(elsewhere));
+    check(tessera::ui::has_flag(scene.card->dirty(), tessera::ui::Dirty::Style),
+          "a child inserted under a different parent is marked Style");
+}
+
 // A node outside the captured tree has no slot, so it resolves to the registry's initial style -
 // the same answer the un-memoised `compute` gives.
 void test_outside_tree() {
@@ -327,6 +358,7 @@ int main() {
     test_keep_entries();
     test_restyled_layout_changed();
     test_restyle_marked();
+    test_reorder_keeps_style();
     test_outside_tree();
     test_container_source_bypasses_memo();
     if (failures != 0) {
