@@ -151,6 +151,26 @@ bool paint_uses_the_look() {
                   "a held coloured thumb stays opaque");
 }
 
+// The library's way to theme the thumb: `scrollbar-color` from a theme token, resolved by the
+// cascade before the scroll style sync reads it.
+bool colour_from_a_theme_token() {
+    const auto sheet = tessera::ui::style::compile_stylesheet(
+        ":root { --border-strong: #336699; }\n"
+        ".tok { scrollbar-color: var(--border-strong) transparent; }\n");
+    Node root(1);
+    root.set_element_kind("div");
+    root.set_bounds({0, 0, 400, 400});
+    Node& scroller = add_scroller(root, 2, "tok");
+    SceneStyleTree tree(root);
+    SceneStyleProvider styles(sheet, tree);
+    tessera::ui::paint::sync_scene_style(root, styles);
+    const auto look = scroller.scrollbar_look();
+    return expect(look.has_thumb && near(look.thumb[0], 0x33 / 255.0f) &&
+                      near(look.thumb[2], 0x99 / 255.0f),
+                  "a token reaches the thumb colour") &&
+           expect(!look.has_track, "a transparent track paints no lane");
+}
+
 bool default_denser_when_held() {
     const auto sheet = tessera::ui::style::compile_stylesheet("");
     Node root(1);
@@ -182,6 +202,7 @@ int main() {
     };
     check(style_reaches_the_node());
     check(paint_uses_the_look());
+    check(colour_from_a_theme_token());
     check(default_denser_when_held());
     if (failures != 0) {
         return 1;

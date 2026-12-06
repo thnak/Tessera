@@ -22,7 +22,7 @@ verified_by: [library_scrollable_area]
 | Props | `className`, `children` | section 3 |
 | Behavior | A vertical `Scroll` box whose inner `content` column holds the caller's children | FR1 to FR3 |
 | Accessibility | The `Scroll` intrinsic is a focusable `scroll view`; the wrapper adds no role | AR1, AR2 |
-| Theming | Two targets (`viewport`, `content`); the thumb is the engine's own token | section 6 |
+| Theming | Two targets (`viewport`, `content`); the thumb colour is `scrollbar-color` from `--border-strong` | section 6 |
 | Compatibility | A closed budget prop is never removed in a minor release | AV1 |
 
 ## 2. Intent and ownership
@@ -84,9 +84,9 @@ needs a horizontal or two-axis box uses `<Scroll axis="x">` directly.
 | `thumb` | delegatesTo engine | The overlay scrollbar thumb is painted by `paint_scrollbar.cpp` from the node's scroll state, not a component child. |
 
 - **Attributes:** none of its own; the intrinsic carries `scroll view` and its focus.
-- **Variables:** the engine's scrollbar tokens (`--scrollbar-thumb-*`); no `--scrollable-area-*` yet.
-- **Theme keys:** `base` for the box and the column; the thumb is themed through the engine token.
-- **Tokens read:** the engine's scrollbar thumb token and the theme's surface tokens.
+- **Variables:** none of its own (no `--scrollable-area-*` yet); the thumb colour comes from `--border-strong` through `scrollbar-color`.
+- **Theme keys:** `base` for the box and the column; the thumb is themed by overriding `scrollbar-color` on the part (default: `--border-strong`, no track).
+- **Tokens read:** `--border-strong` (3:1 against the surfaces in every shipped theme) and the theme's surface tokens.
 
 ## 7. Relationships
 
