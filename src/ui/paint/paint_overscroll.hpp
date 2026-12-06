@@ -2,7 +2,9 @@
 
 #pragma once
 
+#include "paint_frame.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 
 // The content transform of a scroll container at paint time: the scroll offset, plus the visual
@@ -20,8 +22,31 @@ namespace rhi = tessera::rendering::rhi;
 // edge is pulled or springing back.
 [[nodiscard]] rhi::Mat3 scroll_content_matrix(const Node& node);
 
-// True while `node` is a scroll container stretched past an edge. Its subtree then paints from the
-// composed matrix (`PaintScope::interpolated`) instead of the unstretched world bounds.
+// True while `node` is a scroll container whose content is stretched or shifted past an edge
+// (`glow` moves nothing). Its subtree then paints from the composed matrix
+// (`PaintScope::interpolated`) instead of the unstretched world bounds.
 [[nodiscard]] bool overscrolled(const Node& node);
+
+// The frame the children of `node` paint in. For an overscrolled container on a sink that applies
+// matrices it pushes the content matrix, so the children are laid out unstretched and the sink
+// scales whatever they emit, glyphs included; the clip is already in device space and is not
+// touched. Otherwise the outer frame is returned unchanged and children keep the stretched
+// bounds of `paint_rect`. Close it with `close_content_frame` once the children are painted.
+struct ContentFrame {
+    Frame frame;
+    bool pushed = false;
+};
+[[nodiscard]] ContentFrame open_content_frame(const Node& node, const rhi::Mat3& content_world,
+                                              const Frame& outer, PaintSink& sink,
+                                              PaintStats& stats);
+void close_content_frame(const ContentFrame& content, PaintSink& sink);
+
+// The `glow` effect: a soft band on the pulled edge, as deep as the pull is far, over the
+// children and inside the scroll clip. `rect` is the node's border box in the painted frame.
+// Emits nothing at rest.
+void paint_scroll_overlays(const Node& node, const rhi::Rect& rect, float opacity, PaintSink& sink,
+                           PaintStats& stats);
+void paint_overscroll_glow(const Node& node, const rhi::Rect& rect, float opacity, PaintSink& sink,
+                           PaintStats& stats);
 
 } // namespace tessera::ui::paint::detail

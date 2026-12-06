@@ -15,7 +15,6 @@
 #include "paint_overscroll.hpp"
 #include "paint_payloads.hpp"
 #include "paint_properties.hpp"
-#include "paint_scrollbar.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text.hpp"
 #include "paint_text_shadow.hpp"
@@ -120,7 +119,6 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         ++stats.culled_subtrees;
         return;
     }
-    // Read by reference from the provider's cache; copied only when the view overlays this node.
     std::optional<style::ComputedStyle> overlaid_style;
     const style::ComputedStyle* culled_style = nullptr;
     detail::CullVerdict verdict = detail::CullVerdict::Paint;
@@ -226,11 +224,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             replay_paint_ops(record->ops, record->gradients(), sink);
             const detail::ClipScope child_clip =
                 pushed_clip ? detail::pushed_clip_scope(clip_scope, clip) : clip_scope;
+            const detail::ContentFrame content = detail::open_content_frame(
+                node, child_scope.content_world, painted_frame, sink, stats);
             paint_children(node, context, pass, interpolated, painted_world, stats,
                            [&](const Node& child) {
-                               paint_node(child, styles, sink, stats, context, painted_frame,
+                               paint_node(child, styles, sink, stats, context, content.frame,
                                           child_scope, child_clip, pass);
                            });
+            detail::close_content_frame(content, sink);
             if (pushed_clip) {
                 sink.pop_clip();
             }
@@ -292,7 +293,6 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     }
     const PaintStats before = stats;
 
-    // A node with its own transform opens a new local frame when the sink can apply the matrix.
     if (open_frame) {
         own->push_transform(frame.active ? frame.inverse * painted_world : painted_world);
         ++stats.transforms;
@@ -349,11 +349,9 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
                              *own, stats, context.reduce_effects, context.background_layers);
     }
 
-    // `overflow` clipping applies to the children (the element's own background/border are painted
-    // above). Scroll containers clip their children as well: the children are offset by -scroll via
-    // world_transform(), and the clip keeps them inside the scrollport - the node's
-    // `scrollport_insets` when set, otherwise the style padding box. The same box drives clamping
-    // and hit testing (see scroll-and-gestures-v1.md 2.1).
+    // `overflow` clips the children (the node's own box is painted above). A scroll container clips
+    // to its scrollport (`scrollport_insets`, else the padding box), the box that also drives
+    // clamping and hit testing (scroll-and-gestures-v1.md 2.1).
     const bool scroll_clips = node.scrollable_x() || node.scrollable_y();
     const bool clip_children =
         (detail::clips_children(style) || scroll_clips) && rect.width > 0.0f && rect.height > 0.0f;
@@ -362,14 +360,14 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     if (clip_children) {
         const std::optional<rhi::Rect> clip_rect =
             scroll_clips ? scrollport_clip(node, style, rect) : detail::padding_box(style, rect);
-        if (clip_rect) {
-            if (const auto clip =
-                    device_clip(detail::corner_clip(style, *clip_rect), painted_frame)) {
-                own->push_clip(*clip);
-                ++stats.clips;
-                pushed_clip = true;
-                pushed_clip_value = *clip;
-            }
+        const auto clip = clip_rect
+                              ? device_clip(detail::corner_clip(style, *clip_rect), painted_frame)
+                              : std::nullopt;
+        if (clip) {
+            own->push_clip(*clip);
+            ++stats.clips;
+            pushed_clip = true;
+            pushed_clip_value = *clip;
         }
     }
     // Content runs (one active payload per node): after the element's own background/borders and
@@ -422,14 +420,17 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
 
     const detail::ClipScope child_clip =
         pushed_clip ? detail::pushed_clip_scope(clip_scope, pushed_clip_value) : clip_scope;
+    const detail::ContentFrame content =
+        detail::open_content_frame(node, child_scope.content_world, painted_frame, sink, stats);
     paint_children(node, context, pass, interpolated, painted_world, stats, [&](const Node& child) {
-        paint_node(child, styles, sink, stats, context, painted_frame, child_scope, child_clip,
+        paint_node(child, styles, sink, stats, context, content.frame, child_scope, child_clip,
                    pass);
     });
-    // The scrollbar is an overlay: over the children, inside the scroll clip, not scrolled with
-    // them.
+    detail::close_content_frame(content, sink);
+    // The glow and the scrollbar are overlays: over the children, inside the scroll clip, not
+    // scrolled with them.
     if (scroll_clips) {
-        detail::paint_scrollbars(node, rect, effective_opacity, sink, stats);
+        detail::paint_scroll_overlays(node, rect, effective_opacity, sink, stats);
     }
     if (pushed_clip) {
         sink.pop_clip();
