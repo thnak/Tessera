@@ -99,7 +99,7 @@ std::vector<LoweringWarning> large_record_warnings(std::span<const ir::RecordTyp
     std::vector<LoweringWarning> warnings;
     for (const ir::RecordType& record : table) {
         const RecordCost cost = estimate_record_cost(record, table);
-        if (cost.bytes <= kLargeRecordBytes && cost.members <= kLargeRecordMembers) {
+        if (!is_large(cost)) {
             continue;
         }
         const jsx::ResolvedSpan span{
@@ -122,9 +122,55 @@ std::vector<LoweringWarning> large_record_warnings(std::span<const ir::RecordTyp
     return warnings;
 }
 
+bool is_large(const RecordCost& cost) {
+    return cost.bytes > kLargeRecordBytes || cost.members > kLargeRecordMembers;
+}
+
+std::vector<LoweringWarning> large_by_value_warnings(const LoweredModule& module) {
+    std::vector<LoweringWarning> warnings;
+    const auto check = [&](const ir::Component& component, std::string_view what,
+                           const std::string& member, std::string_view type) {
+        const std::string_view held = unwrap(type, "optional<").value_or(type);
+        const ir::RecordType* record = find_record(module.types, held);
+        if (record == nullptr) {
+            return;
+        }
+        const RecordCost cost = estimate_record_cost(*record, module.types);
+        if (!is_large(cost)) {
+            return;
+        }
+        const ir::SourceSpan& at = component.source;
+        warnings.push_back(LoweringWarning{
+            at.file,
+            jsx::Diagnostic{
+                "TESSERA_IR_LARGE_PROP_BY_VALUE", jsx::Severity::Warning,
+                std::string(what) + " `" + member + "` of component `" + component.name +
+                    "` holds record `" + record->name + "` (about " + std::to_string(cost.bytes) +
+                    " bytes, " + std::to_string(cost.members) +
+                    " fields) by value; each pass to a child and each change copies and hashes it",
+                jsx::ResolvedSpan{jsx::Span{at.offset, at.length},
+                                  jsx::Location{at.line, at.column},
+                                  jsx::Location{at.end_line, at.end_column}},
+                "pass an id and read the record from a service, or split it into smaller records",
+                std::nullopt, at.file}});
+    };
+    for (const ir::Component& component : module.components) {
+        for (const ir::Prop& prop : component.props) {
+            check(component, "prop", prop.name, prop.type);
+        }
+        for (const ir::State& state : component.state) {
+            check(component, "state slot", state.name, state.type);
+        }
+    }
+    return warnings;
+}
+
 std::vector<LoweringWarning> cost_warnings(std::vector<LoweringWarning> existing,
-                                           std::span<const ir::RecordType> table) {
-    for (LoweringWarning& warning : large_record_warnings(table)) {
+                                           const LoweredModule& module) {
+    for (LoweringWarning& warning : large_record_warnings(module.types)) {
+        existing.push_back(std::move(warning));
+    }
+    for (LoweringWarning& warning : large_by_value_warnings(module)) {
         existing.push_back(std::move(warning));
     }
     return existing;
