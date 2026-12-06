@@ -4602,6 +4602,11 @@ prop packages/tessera-ui/AreaChart.tsx AreaChart.label
 prop packages/tessera-ui/AreaChart.tsx AreaChart.max
 prop packages/tessera-ui/AreaChart.tsx AreaChart.min
 
+component packages/tessera-ui/AspectRatio.tsx AspectRatio
+prop packages/tessera-ui/AspectRatio.tsx AspectRatio.children
+prop packages/tessera-ui/AspectRatio.tsx AspectRatio.ratio
+part packages/tessera-ui/AspectRatio.tsx AspectRatio::content
+
 component packages/tessera-ui/Avatar.tsx Avatar
 prop packages/tessera-ui/Avatar.tsx Avatar.initials
 prop packages/tessera-ui/Avatar.tsx Avatar.label
@@ -4756,6 +4761,11 @@ prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
 component packages/tessera-ui/Kbd.tsx Kbd
 prop packages/tessera-ui/Kbd.tsx Kbd.label
+
+component packages/tessera-ui/Label.tsx Label
+prop packages/tessera-ui/Label.tsx Label.label
+prop packages/tessera-ui/Label.tsx Label.required
+prop packages/tessera-ui/Label.tsx Label.requiredText
 
 component packages/tessera-ui/LineChart.tsx LineChart
 prop packages/tessera-ui/LineChart.tsx LineChart.id
