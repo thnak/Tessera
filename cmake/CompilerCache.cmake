@@ -5,21 +5,60 @@
 include("${CMAKE_CURRENT_LIST_DIR}/reproducible.cmake")
 
 option(TESSERA_USE_COMPILER_CACHE "Use ccache/sccache when available" ON)
+# Share one ccache across checkouts of this repository. ccache folds the absolute source path into a
+# compile's hash, so two git worktrees (or two clones) never hit each other even for a byte-identical
+# translation unit. `base_dir` makes ccache rewrite absolute paths under this checkout to relative
+# before hashing, so a lane's object is a hit for the object the main checkout already built.
+#
+# OFF by default, for two reasons. It forces `__FILE__` to be a relative path, so a test that locates
+# a fixture through `__FILE__` must find it another way (see tests/unit/spec_units_tests.cpp, which
+# walks up from its working directory). And CI compile caches are per-job and restored per commit,
+# so CI gains nothing from it. Turn it on locally when you drive several worktrees at once.
+option(TESSERA_SHARE_COMPILER_CACHE_ACROSS_CHECKOUTS
+       "Point ccache at this checkout's base_dir so git worktrees share cache entries" OFF)
 
-if (TESSERA_USE_COMPILER_CACHE AND NOT CMAKE_CXX_COMPILER_LAUNCHER)
+if (TESSERA_USE_COMPILER_CACHE)
     find_program(TESSERA_COMPILER_CACHE NAMES sccache ccache)
-    if (TESSERA_COMPILER_CACHE)
-        set(CMAKE_CXX_COMPILER_LAUNCHER
-            "${TESSERA_COMPILER_CACHE}"
-            CACHE STRING "C++ compiler launcher" FORCE)
-        if (NOT CMAKE_C_COMPILER_LAUNCHER)
-            # C sources (vendored Yoga and friends) are compiled too; cache them the same way.
-            set(CMAKE_C_COMPILER_LAUNCHER
-                "${TESSERA_COMPILER_CACHE}"
-                CACHE STRING "C compiler launcher" FORCE)
-        endif()
-        message(STATUS "Tessera: using compiler cache: ${TESSERA_COMPILER_CACHE}")
-    else()
-        message(STATUS "Tessera: ccache/sccache not found; building without a compiler cache")
+endif()
+
+# An explicit launcher from the user wins, unless it is one of the two tools this module would have
+# chosen itself: then reconfiguring with the share option flipped on or off must take effect.
+set(_tessera_owns_launcher FALSE)
+if (NOT CMAKE_CXX_COMPILER_LAUNCHER)
+    set(_tessera_owns_launcher TRUE)
+elseif (CMAKE_CXX_COMPILER_LAUNCHER MATCHES "sccache$|ccache$")
+    set(_tessera_owns_launcher TRUE)
+endif()
+
+if (TESSERA_COMPILER_CACHE AND _tessera_owns_launcher)
+    set(_tessera_c_launcher "${TESSERA_COMPILER_CACHE}")
+    set(_tessera_cxx_launcher "${TESSERA_COMPILER_CACHE}")
+    if (TESSERA_SHARE_COMPILER_CACHE_ACROSS_CHECKOUTS AND TESSERA_COMPILER_CACHE MATCHES "ccache$")
+        # Both `<root>/src/...` and `<root>/build/...` (the two -fdebug-prefix-map roots) collapse
+        # to a path with no checkout name. The env var reaches every ccache invocation, including
+        # the C launcher; a launcher list would have to carry an env assignment, whose quoting Ninja
+        # renders differently per platform.
+        set(_tessera_c_launcher
+            "${CMAKE_COMMAND}" -E env "CCACHE_BASEDIR=${PROJECT_SOURCE_DIR}"
+            "${TESSERA_COMPILER_CACHE}")
+        set(_tessera_cxx_launcher
+            "${CMAKE_COMMAND}" -E env "CCACHE_BASEDIR=${PROJECT_SOURCE_DIR}"
+            "${TESSERA_COMPILER_CACHE}")
     endif()
+    set(CMAKE_CXX_COMPILER_LAUNCHER
+        "${_tessera_cxx_launcher}"
+        CACHE STRING "C++ compiler launcher" FORCE)
+    if (NOT CMAKE_C_COMPILER_LAUNCHER OR CMAKE_C_COMPILER_LAUNCHER MATCHES "sccache$|ccache$")
+        # C sources (vendored Yoga and friends) are compiled too; cache them the same way.
+        set(CMAKE_C_COMPILER_LAUNCHER
+            "${_tessera_c_launcher}"
+            CACHE STRING "C compiler launcher" FORCE)
+    endif()
+    if (TESSERA_SHARE_COMPILER_CACHE_ACROSS_CHECKOUTS AND
+        TESSERA_COMPILER_CACHE MATCHES "ccache$")
+        message(STATUS "Tessera: sharing ccache across checkouts (base_dir=${PROJECT_SOURCE_DIR})")
+    endif()
+    message(STATUS "Tessera: using compiler cache: ${TESSERA_COMPILER_CACHE}")
+elseif (TESSERA_USE_COMPILER_CACHE AND NOT TESSERA_COMPILER_CACHE)
+    message(STATUS "Tessera: ccache/sccache not found; building without a compiler cache")
 endif()

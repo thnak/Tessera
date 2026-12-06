@@ -9,19 +9,24 @@
 // - which is exactly how `vmin`, `vmax` and the whole small/large/dynamic family were promised by
 // the spec and missing from the code.
 //
-// The spec path is resolved from the source file's own location, so the test works from any build
-// directory. When the file cannot be found the test fails rather than skipping: a check that cannot
-// run is not a pass.
+// The spec path is resolved from the working directory (CTest runs in <build>/tests/unit), walking
+// up until a directory that holds `docs/specs/stylesheet-v1.md` is found, so the test works from
+// any build directory and from any checkout path. A compiler cache that rewrites absolute paths to
+// relative (ccache `base_dir`, which the local fast-path build sets so worktrees share objects)
+// makes `__FILE__` relative, so it is only a fallback. When the file cannot be found the test fails
+// rather than skipping: a check that cannot run is not a pass.
 
 #include "tessera/ui/style/viewport_units.hpp"
 
 #include <array>
 #include <cstdio>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 namespace {
@@ -44,9 +49,31 @@ bool expect(bool condition, const std::string& message) {
     return condition;
 }
 
-// The repository root, from this file's own path: <root>/tests/unit/spec_units_tests.cpp.
+// The repository root: the nearest ancestor of the working directory that holds the spec this test
+// reads. CTest starts the executable in <build>/tests/unit, whose ancestors include the source
+// tree, so this does not depend on the compiler's recorded path (a cache `base_dir` can make
+// `__FILE__` relative). `__FILE__` is a secondary fallback, useful only when it is absolute; an
+// empty result means no root was found and the test reports failure rather than skipping.
 std::string repo_root() {
+    std::error_code error;
+    std::filesystem::path directory = std::filesystem::current_path(error);
+    if (!error) {
+        for (int i = 0; i < 16 && !directory.empty(); ++i) {
+            if (std::filesystem::exists(directory / "docs" / "specs" / "stylesheet-v1.md", error)) {
+                return directory.string();
+            }
+            if (!directory.has_parent_path()) {
+                break;
+            }
+            directory = directory.parent_path();
+        }
+    }
     std::string path = __FILE__;
+    // A relative `__FILE__` (a compiler cache `base_dir` rewrites absolute paths) cannot name the
+    // checkout, so only an absolute recorded path is worth walking up.
+    if (!std::filesystem::path(path).is_absolute()) {
+        return {};
+    }
     for (int i = 0; i < 3; ++i) {
         const std::size_t slash = path.find_last_of("/\\");
         if (slash == std::string::npos) {
