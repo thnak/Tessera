@@ -4623,6 +4623,8 @@ prop packages/tessera-ui/Field.tsx Field.onValidate
 prop packages/tessera-ui/Field.tsx Field.required
 prop packages/tessera-ui/Field.tsx Field.validators
 prop packages/tessera-ui/Field.tsx Field.value
+part packages/tessera-ui/Field.tsx Field::field-label
+part packages/tessera-ui/Field.tsx Field::field-status
 
 component packages/tessera-ui/Form.tsx Form
 prop packages/tessera-ui/Form.tsx Form.children

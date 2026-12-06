@@ -231,6 +231,12 @@ Specified in [`live-capsule-v1`](../specs/live-capsule-v1.md); this section is t
   result with the embedded IR (stamped identity excluded), including spans, defaults and text-run
   shape. It is the staleness guard: editing a TSX source without rebuilding the embedded data fails
   the suite, as does regenerating it from a changed source.
+- **Parts (ADR-064 tier 4).** `Field` exposes its two text parts to a theme through `::part()`
+  ([`component-parts-v1.md`](../specs/component-parts-v1.md)): the label is `field-label`, and the
+  value and error texts are `field-status` (a theme may style both together, or distinguish the
+  error by the text it carries). `part` is a space-separated literal list, so codegen emits
+  `set_part(...)` on the `Text` node and a `Field`-hosted stylesheet can reach it with
+  `.field::part(field-status)`.
 
 ## 4. Contracts
 
