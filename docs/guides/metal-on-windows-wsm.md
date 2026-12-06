@@ -32,7 +32,7 @@ macOS. Only the device underneath is replaced. The guest needs macOS 26.4 or lat
 | --- | --- |
 | Does the `.mm` code compile with AppleClang and libc++? | Yes |
 | Does it link, and do the mapping and MSL tables build? | Yes |
-| Does the Metal API complain (bad descriptor, MSL compile error)? | Mostly: it is Apple's front end. Whether `MTL_DEBUG_LAYER` works in the guest is untested |
+| Does the Metal API complain (bad descriptor, MSL compile error)? | Partly. The debug layer's device checks run (they caught a real texture storage-mode bug), but turning `MTL_DEBUG_LAYER`/`MTL_SHADER_VALIDATION` on makes the first command buffer abort: the layer calls `-[RgfxCmdBuffer isStatEnabled]`, which reims-graphics does not implement. That is the guest driver, not Tessera |
 | Does it crash? | Maybe the translation layer, not us: reproduce elsewhere first |
 | Are pixels right (conformance, `tolerance.json`)? | **No.** metal2vulkan records where its answers differ from Metal's (`accuracy-ledger.md`) |
 | Is it fast? | **No** |
@@ -89,20 +89,25 @@ progress, whether the guest is connected, WHPX state and the GPU WSM picked.
 ## 5. Loop
 
 1. Finish WSM's setup wizard; reach the guest through WSM's Terminal app or `ssh -p 2222`.
-2. In the guest install Xcode (or its command-line tools), CMake, Ninja, and
-   `brew install shaderc spirv-cross` (the MSL table is built from the cross-compile path).
-3. Move code to the guest over SSH, not the share: `git clone` or `rsync` into the guest's own disk
-   and build there (`ccache` helps). A build on the WebDAV mount is slow and has no reliable locking.
+2. Toolchain in the guest (x86-64 macOS, where Homebrew is unsupported: its installer exits with
+   "only supported on Apple Silicon processors"):
+   - Command Line Tools: `sudo softwareupdate -i "Command Line Tools for Xcode <version>"` (list with
+     `softwareupdate -l` after `touch /tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress`).
+     It brings AppleClang and the Metal, QuartzCore and AppKit SDK headers; the backend compiles MSL
+     at run time with `newLibraryWithSource:`, so no Xcode is needed.
+   - CMake (`cmake-<v>-macos-universal.tar.gz`) and Ninja (`ninja-mac.zip`) from their GitHub releases.
+   - The LunarG Vulkan SDK for `glslc` and `spirv-cross`, which the cross-compile path needs:
+     unzip `vulkan-sdk.zip`, run its installer binary with `--root ~/VulkanSDK --accept-licenses
+     --default-answer --confirm-command install`, then `export VULKAN_SDK=~/VulkanSDK/macOS`.
+3. Move code to the guest over SSH, not the share. The guest has no GitHub credentials, so stream the
+   tree: `git archive HEAD | ssh -p 2222 wsm@127.0.0.1 'mkdir -p ~/Tessera && tar -x -C ~/Tessera'`.
+   Build on the guest's own disk; a build on the WebDAV mount is slow and has no reliable locking.
 4. Configure and build as the [Metal README](../../src/rendering/backend/metal/README.md) says
    (Building section): `-DTESSERA_BUILD_METAL=ON -DTESSERA_SHADER_CROSS=ON`, other backends off.
-5. Run the conformance runner and the mapping tests. Try the Metal debug layers on every run and note
-   whether they take effect:
-
-   ```bash
-   export MTL_DEBUG_LAYER=1
-   export MTL_SHADER_VALIDATION=1
-   ```
-
+5. Run the mapping tests and the conformance runner (`ctest -R "metal_mapping|metal_shader_registry|retire_queue"`,
+   `ctest -R gpu_conformance_metal`). Without the debug layers they pass (conformance: 11 pass, 1 skip
+   for GPU timestamps). With them the run aborts as described in section 2, so use them only to see
+   the device-level checks.
 6. The first thing to try is a real frame: the swapchain path has never presented one (README, Known
    gaps). If `nextDrawable` does not work in the guest, fall back to an offscreen target and read
    the texture back.
