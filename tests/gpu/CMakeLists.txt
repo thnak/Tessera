@@ -1464,6 +1464,18 @@ if (TARGET tessera_app_window)
     set_tests_properties(caret_blink_target PROPERTIES
         SKIP_REGULAR_EXPRESSION "skipped")
 
+    # The generated-component caret seam (issue #1273): the app installs only `app::CaretSeam`, and
+    # the driver finds the focused field by walking the tree (the runtime registers on its node).
+    # Focus moves between two fields and the blink follows, then blurring idles the window.
+    add_executable(app_window_caret_seam_tests
+        app_window_caret_seam_tests.cpp)
+    target_compile_definitions(app_window_caret_seam_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(app_window_caret_seam_tests PRIVATE tessera_app_window)
+    add_test(NAME caret_blink_seam COMMAND app_window_caret_seam_tests)
+    set_tests_properties(caret_blink_seam PROPERTIES
+        SKIP_REGULAR_EXPRESSION "skipped")
+
     # The adaptive render-scale consumer (docs/design/performance.md 6.1): a real hidden window and
     # swapchain prove that scale 1.0 keeps the direct full-size path, a forced downgrade renders into
     # the smaller target and presents through the resample without recreating the swapchain, and the

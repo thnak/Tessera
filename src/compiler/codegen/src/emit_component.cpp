@@ -292,7 +292,8 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     if (!emit_pending_sources(writer, component, plan, error)) {
         return false;
     }
-    if (!emit_lifecycle(component, module, bindings, instances, plan, writer, error)) {
+    if (!emit_lifecycle(component, module, bindings, instances, plan, controlled_inputs, writer,
+                        error)) {
         return false;
     }
     emit_dirty_definitions(writer, component);

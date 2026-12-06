@@ -468,6 +468,7 @@ namespace demo {
         sync_cleanup();
         tessera::ui::effect_mark_cleaned(effect_sync_state_);
       }
+      this->input_5_runtime_.detach();
     }
     template <class Self>
     inline void SampleBase<Self>::note_dirty(std::size_t bit) {

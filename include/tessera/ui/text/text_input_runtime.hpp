@@ -53,6 +53,13 @@ public:
         return target_;
     }
 
+    // The controller this runtime drives. The owned field's focus/read-only/selection state, which
+    // the app-layer caret seam reads (`EditController::caret_blink_active`), lives here; the owner
+    // keeps it alive for the runtime's lifetime by construction.
+    [[nodiscard]] EditController& controller() const {
+        return *controller_;
+    }
+
     // Offers one scene event to the attached controller. Returns true when the controller consumed
     // it (the event is then marked `handled`). A committed mutation emits one `TextChange` event
     // before returning.

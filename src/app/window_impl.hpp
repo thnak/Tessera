@@ -275,6 +275,7 @@ struct WindowHost::Impl {
     // that can change the blink state, including the inactive one: a field that just lost focus
     // must stop painting a caret, and the decoration is the only thing paint reads.
     void sync_caret_target();
+    void refresh_caret_target();             // re-points `caret_target` at the app's field (#1273)
     void call_frame_tick_hook(double now_s); // the per-frame behavior deadline hook (#1376)
     // Focus/editability/selection policy input; false stops ticking and requests nothing.
     void set_caret_active(bool active);

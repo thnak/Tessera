@@ -164,6 +164,13 @@ struct WindowOptions {
     // the decoration, which makes the caret blink instead of staying solid. Null leaves the blink
     // internal (no text field, the old behaviour). Borrowed: clear it before the runtime dies.
     ui::text::TextInputRuntime* caret_target = nullptr;
+    // When set, the driver asks this for the blink target once per iteration instead of using
+    // `caret_target`, so focus moving between two fields moves the blink without the app re-binding
+    // the option (`app::CaretSeam` answers this and `caret_active` from the same walk, issue
+    // #1273). The returned runtime is borrowed for the iteration; the driver never keeps it past
+    // `sync_caret_target`. Null keeps `caret_target`.
+    ui::text::TextInputRuntime* (*caret_target_fn)(void* user) = nullptr;
+    void* caret_target_user = nullptr;
     // Borrowed sinks for the offscreen pool's warning and counters; null: stderr, none.
     diagnostics::Logger* logger = nullptr;
     diagnostics::MetricsRegistry* metrics = nullptr;

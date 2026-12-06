@@ -148,9 +148,30 @@ accessibility snapshot publication, which each have their own documents.
   resolved `cursor` is mapped onto the HAL's `CursorShape` right after input each frame (only on a
   change, `src/app/window_cursor.*`; window-chrome-v1.md section 8.5); generated controlled `TextInput`s now
   publish caret/selection/preedit decoration (`TextInputRuntime::publish_decoration`, re-published at
-  the end of `apply_state` because it rebuilds `PaintData`), but caret blinking keeps the paint
-  default phase and a caret appears only once the field handles an event (Focus/Blur are not bound:
-  the node binding budget is 8 slots and the text-input wiring uses 7).
+  the end of `apply_state` because it rebuilds `PaintData`).
+
+### 10.1 The generated-field caret seam (#1273)
+
+A generated component did not expose its text runtimes, so the host could not tell that a field had
+focus or where to push the blink phase: a focused field painted a solid caret. The seam is
+`app::CaretSeam` ([`caret_seam.hpp`](../../include/tessera/app/caret_seam.hpp)):
+
+- `TextInputRuntime::attach(node)` registers the runtime on the node (`Node::set_text_runtime`, a
+  borrowed opaque pointer in the rare `ComponentMetadata` record); `detach()` clears it, and the
+  generated `unmount()` detaches every controlled field so a node outliving the component never
+  names a destroyed runtime.
+- `CaretSeam` walks the scene tree from the window root to the first node that holds `Focus`, carries
+  a runtime, and whose controller accepts the blink (`EditController::caret_blink_active`). A tree
+  walk reaches a field nested in any number of components (`App > Shell > Sidebar > field`) with no
+  codegen accessor and no per-component flattening.
+- `seam.install(options)` fills `WindowOptions::caret_active` and `caret_target_fn`; the driver calls
+  `caret_target_fn` once per iteration (`refresh_caret_target`) so focus moving between fields moves
+  the blink without the app re-binding. An unfocused tree names no target, so the blink stays
+  inactive and the window idles (ADR-019). `tests/gpu/app_window_caret_seam_tests.cpp` (ctest
+  `caret_blink_seam`) drives two fields through focus moves and blur.
+- Remaining gap: `onFocus`/`onBlur` are still not bound by the generated field (7 of 8 slots), so the
+  caret appears on the first handled event rather than on focus; the seam reads `Focus` once the
+  input router sets it, which is the same frame.
 
 Related: [dirty-rendering.md](dirty-rendering.md), [game-loop.md](game-loop.md),
 [gpu/frames.md](gpu/frames.md), [animation-runtime.md](animation-runtime.md),

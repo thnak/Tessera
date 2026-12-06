@@ -12,6 +12,10 @@ namespace tessera::app {
 // after the pause guard. An inactive blink is never ticked, so an unfocused field costs no frame
 // request and no GPU work; a paused window never ticks either (the pause wins over the blink).
 void WindowHost::Impl::tick_caret() {
+    // Re-point at the app's current field before anything reads it: focus may have moved to another
+    // field this iteration, and the policy below and the push must agree on the target (issue
+    // #1273).
+    refresh_caret_target();
     // The app's policy first: only it knows whether a text field is focused and editable. Asking
     // every iteration is what makes the caret appear when a field takes focus and disappear when it
     // loses it. A null callback keeps the old behaviour (the app drives `set_caret_active` itself).
@@ -49,6 +53,16 @@ void WindowHost::Impl::sync_caret_target() {
     }
     caret_target->set_caret_blink_visible(caret.caret_visible());
     caret_target->publish_decoration();
+}
+// The per-iteration target policy: the app answers which field should blink (the same walk that
+// answers `caret_active`). Republishing the outgoing field is the app's job when it changes focus;
+// this only records the new target so `sync_caret_target` pushes the current phase into the right
+// decoration.
+void WindowHost::Impl::refresh_caret_target() {
+    if (options.caret_target_fn == nullptr) {
+        return;
+    }
+    caret_target = options.caret_target_fn(options.caret_target_user);
 }
 void WindowHost::Impl::set_caret_active(bool active) {
     const bool changed = caret.set_active(active, caret_now_seconds());

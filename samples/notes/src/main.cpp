@@ -24,6 +24,7 @@
 #include "persistence.hpp"
 #include "seed.hpp"
 
+#include "tessera/app/caret_seam.hpp"
 #include "tessera/app/window.hpp"
 #include "tessera/appfw/storage.hpp"
 #include "tessera/hal/filesystem.hpp"
@@ -227,8 +228,14 @@ int main(int argc, char** argv) {
     app.mount(app_root.services());
     app.update(); // a service-reading component renders for real only after mount
 
+    // The generated fields expose no text runtimes, so the seam answers the driver's caret policy
+    // and target by walking the scene from the root (issue #1273). It walks the tree the app builds
+    // into `root`, which is stable for the host's lifetime.
+    tessera::app::CaretSeam caret_seam(root);
+
     tessera::app::WindowOptions options;
     options.title = "Notes";
+    caret_seam.install(options);
     options.width = static_cast<std::uint32_t>(width);
     options.height = static_cast<std::uint32_t>(height);
     options.font_path = font;

@@ -4,6 +4,7 @@
 // the node metadata, children, focusability and D9 text the generated `build()` attached. No GPU.
 
 #include "Sample.hpp"
+#include "tessera/app/caret_seam.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
@@ -17,6 +18,7 @@
 namespace {
 
 namespace ui = tessera::ui;
+namespace app = tessera::app;
 
 int failures = 0;
 
@@ -189,7 +191,25 @@ int main() {
           "onChange is bound through the typed TextChange adapter");
     check(sample.text_input_count() == 1, "one generated editor accessor");
     check_eq(sample.text_input_editor(0).buffer().text(), "", "the editor starts empty");
+    // The caret seam (issue #1273): before focus it names no field, and `caret_active` answers
+    // false, so a window with an unfocused field ticks no blink and presents nothing.
+    app::CaretSeam seam(view);
+    check(input.text_runtime() != nullptr, "attach registered the runtime on the field's node");
+    check(seam.find() == nullptr, "an unfocused field is not the caret target");
+    check(!app::CaretSeam::caret_active(&seam), "no focused field means no active caret");
     input.set_pseudo_state(ui::style::PseudoState::Focus);
+    check(seam.find() != nullptr &&
+              seam.find() == static_cast<ui::text::TextInputRuntime*>(input.text_runtime()),
+          "the tree walk reaches the focused field's runtime");
+    check(app::CaretSeam::caret_active(&seam), "the focused editable field activates the caret");
+    check(app::CaretSeam::caret_target(&seam) == seam.find(),
+          "the target callback names the same field");
+    // A read-only field keeps focus but not a blink: the controller vetoes it.
+    sample.text_input_editor(0).set_read_only(true);
+    check(seam.find() == nullptr, "a read-only focused field does not blink");
+    check(!app::CaretSeam::caret_active(&seam), "read-only means no active caret");
+    sample.text_input_editor(0).set_read_only(false);
+    check(seam.find() != nullptr, "editable again blinks again");
     input.clear_dirty(ui::Dirty::All);
     for (const char character : std::string("Ada")) {
         ui::Event text;
@@ -225,6 +245,7 @@ int main() {
     check(sample.clicks == 1, "the developer binding ran through the generated thunk");
 
     sample.unmount();
+    check(input.text_runtime() == nullptr, "unmount detached the runtime from its node");
     check(sample.cleanups == 2, "unmount runs the cleanup");
     check(sample.syncs == 2, "unmount does not rerun the effect");
 

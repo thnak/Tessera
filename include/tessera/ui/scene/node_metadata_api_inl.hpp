@@ -37,6 +37,14 @@ inline std::string_view NodeMetadataApi::part() const {
 inline std::string_view NodeMetadataApi::component_name() const {
     return node().peek<NodeMetadata>().component_name();
 }
+
+inline void NodeMetadataApi::set_text_runtime(void* runtime) {
+    node().slot<NodeMetadata>().set_text_runtime(runtime);
+}
+
+inline void* NodeMetadataApi::text_runtime() const {
+    return node().peek<NodeMetadata>().text_runtime();
+}
 inline std::string_view NodeMetadataApi::element_tag() const {
     return node().peek<NodeMetadata>().element_tag();
 }

@@ -44,6 +44,10 @@ public:
     void set_component_name(std::string_view component);
     void clear_component_name();
     [[nodiscard]] std::string_view component_name() const;
+    // The text runtime of a controlled field (issue #1273), borrowed and opaque here: the app-layer
+    // caret seam reads it while walking the tree. Touches no dirty domain.
+    void set_text_runtime(void* runtime);
+    [[nodiscard]] void* text_runtime() const;
     void set_element_tag(std::string_view tag);
     [[nodiscard]] std::string_view element_tag() const;
     void set_automation_id(std::uint64_t automation_id);

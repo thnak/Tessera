@@ -155,7 +155,10 @@ namespace forward {
     template <class Self>
     inline void ForwardWrapBase<Self>::update_effects() {}
     template <class Self>
-    inline void ForwardWrapBase<Self>::unmount() {}
+    inline void ForwardWrapBase<Self>::unmount() {
+      using namespace ForwardWrap_detail;
+      this->input_3_runtime_.detach();
+    }
     template <class Self>
     inline void ForwardWrapBase<Self>::update() {
       using namespace ForwardWrap_detail;

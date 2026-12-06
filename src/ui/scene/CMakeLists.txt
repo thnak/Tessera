@@ -16,6 +16,7 @@ add_library(tessera_scene STATIC
     symbol_table.cpp
     class_list.cpp
     node_metadata.cpp
+    node_metadata_component.cpp
     node_scroll.cpp
     overlay_binding.cpp
     overlay_dismiss.cpp

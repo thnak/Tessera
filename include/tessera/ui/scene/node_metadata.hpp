@@ -129,6 +129,15 @@ public:
     Dirty set_component_name(std::string_view component);
     Dirty clear_component_name();
 
+    // The text runtime attached to this node, when it is a controlled text field (issue #1273).
+    // Borrowed; null elsewhere. The app-layer caret seam reads it while walking the tree, so a
+    // field inside a nested component is reached from the window root with no codegen accessor.
+    [[nodiscard]] void* text_runtime() const {
+        return component_metadata_ ? component_metadata_->text_runtime : nullptr;
+    }
+    // Stores or clears the borrowed runtime. Touches no dirty domain: it is a lookup, not paint.
+    void set_text_runtime(void* runtime);
+
     [[nodiscard]] std::string_view element_tag() const;
     Dirty set_element_tag(std::string_view tag);
 
@@ -205,6 +214,11 @@ private:
         std::string_view part;
         std::string_view component_name;
         std::string_view element_tag;
+        // The generated `TextInputRuntime` whose decoration carries this field's caret
+        // (`TextInputRuntime::attach` sets it, issue #1273). Borrowed and typed as `void*` so this
+        // header does not depend on the text layer; a node is never a component host and a field
+        // at once today, so it shares this rare record with the three views above.
+        void* text_runtime = nullptr;
     };
 
     std::unique_ptr<AriaTable> aria_;

@@ -288,7 +288,9 @@ struct DynamicMetadata {
 [[nodiscard]] bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
                                   const std::vector<const ir::Binding*>& bindings,
                                   const std::vector<ComponentInstance>& instances,
-                                  const DynamicPlan& plan, CppWriter& writer, std::string& error);
+                                  const DynamicPlan& plan,
+                                  const std::vector<ControlledInput>& controlled_inputs,
+                                  CppWriter& writer, std::string& error);
 
 // Appends the one header-only `<Component>.g.hpp` of the ADR-040 generated base to `files`, or sets
 // `error` and returns false. `options` carries the emission switches; the only one today is the
