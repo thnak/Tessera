@@ -173,8 +173,7 @@ Touch scrolls by dragging the content and never meets the track.
   16 px, `none` no thumb and no hit target) and `scrollbar-color` (thumb, then track; a track with alpha
   paints a lane behind the thumb) are implemented, and `direction: rtl` puts the vertical thumb on the left.
   A pointer holding the thumb (hover over the track, drag) makes it 45% denser. Without `scrollbar-color`
-  the thumb is the neutral grey; the library `ScrollableArea` (#1280) styles it from the Instrument tokens
-  (#1152) through `scrollbar-color`. The scroll style properties reach nodes through the scene style sync, so a
+  the thumb is the neutral grey; the library `ScrollableArea` (#1280) sets `scrollbar-color` from `--border-strong`, which every theme already solves to 3:1 against its surfaces. The scroll style properties reach nodes through the scene style sync, so a
   window honours them, not only a test that calls `sync_scroll_style`.
 
 ### 7.5 Tests
@@ -195,10 +194,7 @@ cells) pins the default thumb, `scrollbar-width: thin` with `scrollbar-color` an
 test skips without a Vulkan device and is registered on the lavapipe lane only. A capture that scrolls shows
 the thumb until it fades, so a fixture that does not want it simply does not scroll.
 
-**Not implemented yet:** glyph scaling inside a stretched box (boxes stretch, text keeps its size), `glow`,
-and the thumb colours from the theme's scrollbar tokens: the `--scrollbar-thumb-*` tokens that
-`scrollable-area.css` names do not exist in any theme yet, so adding them is a theme-version decision
-(theme-versions-v1.md), after which `ScrollableArea` sets `scrollbar-color` from them.
+**Not implemented yet:** glyph scaling inside a stretched box (boxes stretch, text keeps its size) and `glow`.
 
 ### 7.6 Not decided here
 
