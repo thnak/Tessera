@@ -4785,6 +4785,10 @@ prop packages/tessera-ui/Stack.tsx Stack.children
 prop packages/tessera-ui/Stack.tsx Stack.direction
 prop packages/tessera-ui/Stack.tsx Stack.gap
 
+component packages/tessera-ui/StatusDot.tsx StatusDot
+prop packages/tessera-ui/StatusDot.tsx StatusDot.pulse
+prop packages/tessera-ui/StatusDot.tsx StatusDot.tone
+
 component packages/tessera-ui/Switch.tsx Switch
 prop packages/tessera-ui/Switch.tsx Switch.checked
 prop packages/tessera-ui/Switch.tsx Switch.children

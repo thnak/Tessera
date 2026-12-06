@@ -96,7 +96,7 @@ int main() {
             check(aria(*node, "aria-label") != "<absent>", "a Spinner is named");
             check(aria(*node, "aria-valuenow") == "<absent>", "a Spinner is indeterminate");
         }
-        if (has_class(*node, "tdiv") || has_class(*node, "tsk")) {
+        if (has_class(*node, "tdiv") || has_class(*node, "tsk") || has_class(*node, "stdot")) {
             check(node->role() == "presentation" && aria(*node, "aria-hidden") == "true",
                   "a Divider or Skeleton is hidden from the accessibility tree");
         }
@@ -106,6 +106,9 @@ int main() {
     check(count_class(nodes, "tdiv-vertical") == 1 && count_class(nodes, "tdiv-horizontal") == 1,
           "one vertical and one horizontal Divider");
     check(count_class(nodes, "tbdg") == 6, "six Badges");
+    check(count_class(nodes, "stdot") == 6, "six StatusDots");
+    check(count_class(nodes, "stdot-danger") == 1 && count_class(nodes, "stdot-pulse") == 1,
+          "a StatusDot's tone and pulse are classes");
     check(count_class(nodes, "tbdg-danger") == 1, "the tone is a class");
     check(count_class(nodes, "tcard-flat") == 2 && count_class(nodes, "tcard-raised") == 1,
           "Card variants are classes");

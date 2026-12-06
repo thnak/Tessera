@@ -1,0 +1,50 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The StatusDot look (ADR-064 item 3, docs/specs/components/StatusDot.md): a fixed 8 px circle in
+   the tone's role token, an opt-in pulse that `prefers-reduced-motion` turns off. Theme tokens
+   only, so the light, dark and high-contrast themes restyle it. Part names are public API. */
+
+.stdot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 4px;
+  background-color: var(--text-muted);
+}
+
+.stdot-accent {
+  background-color: var(--accent);
+}
+
+.stdot-success {
+  background-color: var(--success);
+}
+
+.stdot-warning {
+  background-color: var(--warning);
+}
+
+.stdot-danger {
+  background-color: var(--danger);
+}
+
+/* The pulse is an opacity fade on the dot, the same pattern as the Skeleton, so a row of status
+   markers does not repaint more than the dot. */
+.stdot-pulse {
+  animation: stdot-pulse 2000ms ease-in-out infinite alternate;
+}
+
+@keyframes stdot-pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stdot-pulse {
+    animation: none;
+  }
+}

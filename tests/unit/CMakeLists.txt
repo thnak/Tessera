@@ -4159,6 +4159,17 @@ target_compile_definitions(library_indicator_tests PRIVATE
     TESSERA_INDICATOR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/indicator.css")
 add_test(NAME library_indicator COMMAND library_indicator_tests)
 
+# ADR-064 tier 1 (docs/specs/components/StatusDot.md): StatusDot lowers, gets identity, validates
+# and generates, and status-dot.css styles every class the component can set.
+add_executable(library_status_dot_tests
+    library_status_dot_tests.cpp)
+target_link_libraries(library_status_dot_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_status_dot_tests PRIVATE
+    TESSERA_STATUS_DOT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/StatusDot.tsx"
+    TESSERA_STATUS_DOT_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css")
+add_test(NAME library_status_dot COMMAND library_status_dot_tests)
+
 # Issue #240: the Switch, Checkbox and Radio stylesheets compile, read only theme tokens and name no
 # color literal.
 add_executable(library_controls_style_tests
