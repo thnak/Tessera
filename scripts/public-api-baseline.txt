@@ -3748,6 +3748,10 @@ enum include/tessera/ui/scene/structure_journal.hpp tessera::ui::StructureOp
 function include/tessera/ui/scene/structure_journal.hpp tessera::ui::record_structure_change
 function include/tessera/ui/scene/structure_journal.hpp tessera::ui::scene_structure_journal
 
+header include/tessera/ui/scene/style_mark_log.hpp
+class include/tessera/ui/scene/style_mark_log.hpp tessera::ui::Node
+function include/tessera/ui/scene/style_mark_log.hpp tessera::ui::set_style_mark_log
+
 header include/tessera/ui/scene/text_wrap.hpp
 function include/tessera/ui/scene/text_wrap.hpp tessera::ui::paint_wraps
 
@@ -4688,6 +4692,9 @@ prop packages/tessera-ui/Chip.tsx Chip.removable
 prop packages/tessera-ui/Chip.tsx Chip.removeLabel
 prop packages/tessera-ui/Chip.tsx Chip.selected
 
+component packages/tessera-ui/Code.tsx Code
+prop packages/tessera-ui/Code.tsx Code.label
+
 component packages/tessera-ui/Details.tsx Details
 prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
@@ -4747,6 +4754,9 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
+component packages/tessera-ui/Kbd.tsx Kbd
+prop packages/tessera-ui/Kbd.tsx Kbd.label
+
 component packages/tessera-ui/LineChart.tsx LineChart
 prop packages/tessera-ui/LineChart.tsx LineChart.id
 prop packages/tessera-ui/LineChart.tsx LineChart.label
@@ -4775,6 +4785,18 @@ prop packages/tessera-ui/Meter.tsx Meter.max
 prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
+
+component packages/tessera-ui/PasswordInput.tsx PasswordInput
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.defaultValue
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.disabled
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.error
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.helper
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.label
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.onChange
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.placeholder
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.required
+part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-label
+part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-status
 
 component packages/tessera-ui/PieChart.tsx PieChart
 prop packages/tessera-ui/PieChart.tsx PieChart.id
@@ -4827,6 +4849,17 @@ component packages/tessera-ui/ScrollableArea.tsx ScrollableArea
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.children
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.className
 part packages/tessera-ui/ScrollableArea.tsx ScrollableArea::content
+
+component packages/tessera-ui/SearchInput.tsx SearchInput
+prop packages/tessera-ui/SearchInput.tsx SearchInput.defaultValue
+prop packages/tessera-ui/SearchInput.tsx SearchInput.disabled
+prop packages/tessera-ui/SearchInput.tsx SearchInput.helper
+prop packages/tessera-ui/SearchInput.tsx SearchInput.label
+prop packages/tessera-ui/SearchInput.tsx SearchInput.onChange
+prop packages/tessera-ui/SearchInput.tsx SearchInput.placeholder
+prop packages/tessera-ui/SearchInput.tsx SearchInput.required
+part packages/tessera-ui/SearchInput.tsx SearchInput::field-label
+part packages/tessera-ui/SearchInput.tsx SearchInput::field-status
 
 component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
