@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <list>
 #include <map>
+#include <memory>
 #include <optional>
 #include <set>
 #include <string>
@@ -519,14 +520,18 @@ public:
     };
 
 private:
-    struct Entry {
+    // The lookup key and accounting live in one block behind the entry so the entry itself is one
+    // cache line: the record plus the LRU link (a lookup that misses reads the key first).
+    struct EntryKey {
         PaintCacheSignature signature;
         std::optional<PaintData> payload;
-        PaintRecord record;
         std::size_t bytes = 0;
-        std::list<NodeId>::iterator lru;
     };
-
+    struct Entry {
+        PaintRecord record;
+        std::list<NodeId>::iterator lru;
+        std::unique_ptr<EntryKey> key;
+    };
     using Lru = std::list<NodeId>;
     using Map = std::map<NodeId, Entry>;
     std::set<NodeId> retained_owners_;
