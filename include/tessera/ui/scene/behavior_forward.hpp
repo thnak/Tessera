@@ -29,6 +29,14 @@ template<class Component> void refresh_behaviors_of(Component& component) {
     }
 }
 
+// Drive every deadline once per frame with the runtime clock (issue #1376). A component with no
+// behaviors, or whose behaviors have no deadline, never declares the member, so this is a no-op.
+template<class Component> void tick_behaviors_of(Component& component, double now_s) {
+    if constexpr (requires { component.tick_behaviors(now_s); }) {
+        component.tick_behaviors(now_s);
+    }
+}
+
 template<class Component> void detach_behaviors_of(Component& component) {
     if constexpr (requires { component.detach_behaviors(); }) {
         component.detach_behaviors();

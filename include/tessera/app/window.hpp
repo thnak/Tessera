@@ -281,6 +281,13 @@ public:
     using FrameHook = void (*)(void* user);
     void set_frame_hook(FrameHook hook, void* user = nullptr);
 
+    // The per-frame hook (issue #1376): called once at the top of every frame with the runtime
+    // clock, after the pause guard, so a behavior deadline (a Toast timer, the clipboard "Copied"
+    // reset) advances exactly once per frame. Unlike the input-side `FrameHook` it runs even when
+    // no input was dispatched. Null clears it; do so before `user` dies.
+    using FrameTickHook = void (*)(void* user, double now_s);
+    void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
+
     // Applies a metrics snapshot as if the platform had reported a resize/DPI change: the swapchain
     // is resized, the AppHost re-lays out at the new logical size and the next frame is requested.
     void apply_metrics(const hal::WindowMetrics& metrics);

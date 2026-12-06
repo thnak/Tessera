@@ -174,6 +174,7 @@ A behavior implements the engine interface of `include/tessera/ui/behavior/behav
 | `attach(Targets, Args)` | Called when **every** target ref holds a node (one node per target, in manifest order). May allocate. Registers listeners with the focus, input and accessibility services. May not invoke a callback. |
 | `update(Args)` | Called when the hash of the evaluated value options changed (section 9). No allocation. May not invoke a callback. |
 | `refresh(Args)` | Called after an input dispatch that changed the scene but not the component's options. Recomputes the outputs from the interaction state; does not change the options hash. No allocation. May not invoke a callback. |
+| `tick(now_s)` | Called once per frame with the runtime clock, for a behavior whose outputs expire (a Toast timer, the clipboard "Copied" reset). No allocation. May not invoke a callback. A behavior with no deadline ignores it (the default is a no-op), so a component with only deadline-free behaviors pays nothing. |
 | `detach()` | Called before the target node is destroyed, when the ref becomes empty, and at unmount. Removes every registration. Idempotent. |
 | `outputs()` | Returns the current outputs; read by the component after each dispatch and update. |
 
@@ -213,8 +214,8 @@ behaviors stays byte-identical. For a component with behaviors the generated bas
 
 - one private member per behavior of type `tessera::ui::behavior::Instance`, named from its id, plus
   the evaluated options the refresh pass reuses;
-- a public `attach_behaviors(tessera::ui::InputRouter&)`, `refresh_behaviors()` and
-  `detach_behaviors()` triple the owner calls;
+- a public `attach_behaviors(tessera::ui::InputRouter&)`, `refresh_behaviors()`,
+  `tick_behaviors(double now_s)` and `detach_behaviors()` set the owner calls;
 - one read accessor per output, used by the expressions that reference it. No accessor for an instance
   is public: the developer class derived from the base sees none of it (ADR-040 item 6). A TSX
   binding that collides with a generated behavior member is the usual `TESSERA_CODEGEN_UNSUPPORTED`.
@@ -235,6 +236,7 @@ The three calls are:
 |---|---|---|
 | `attach_behaviors(router)` | once, after `build()` | evaluates each value option, then attaches each behavior in declaration order through the router |
 | `refresh_behaviors()` | after an input dispatch | recomputes every attached behavior's outputs from the interaction state, without consulting the options hash; when an output changed it marks the component dirty and schedules an update, so bindings that read it repaint |
+| `tick_behaviors(now_s)` | once per frame, at the top | forwards the runtime clock to every behavior's `tick`, so a deadline advances exactly once per frame (issue #1376); no-op for a behavior with no deadline |
 | `detach_behaviors()` | before the tree goes away | detaches in reverse declaration order; idempotent |
 
 The router is the only service a behavior needs: it owns the scene's `FocusManager` and its

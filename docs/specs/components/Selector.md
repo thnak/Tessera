@@ -22,7 +22,7 @@ verified_by: []
 | Props | `label`, `options`, `value`, `defaultValue`, `onChange`, `placeholder`, `disabled`, `size` | section 3 |
 | Behavior | Closed shows the chosen value; activation opens a listbox on the overlay host; choosing sets the value and closes | FR1 to FR8 |
 | Accessibility | `button` trigger named by the label, `listbox` popup, roving options, clamped typeahead | AR1 to AR6 |
-| Theming | Two targets (`trigger`, `popup`); the option rows delegate to Item | section 6 |
+| Theming | Two targets (`trigger`, `indicator`); the option rows delegate to Item, and `popup` is a reachability gap | section 6 |
 | Overlay | One non-modal entry on the overlay layer, anchored to the trigger, Escape and outside press dismiss | section 7 |
 | Compatibility | The popup model is owner-gated; a closed prop value is never removed in a minor release | AV1, open question |
 

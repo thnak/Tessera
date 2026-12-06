@@ -82,6 +82,10 @@ public:
     [[nodiscard]] ui::InputRouter& input_router();
     using InputHook = void (*)(void* user, ui::InputRouter&, std::span<const ui::BindingId> fired);
     void set_input_hook(InputHook hook, void* user = nullptr);
+    // The per-frame behavior hook (issue #1376): called once at the top of every frame with the
+    // driver's clock, so a behavior deadline advances exactly as it does in `WindowHost`.
+    using FrameTickHook = void (*)(void* user, double now_s);
+    void set_frame_tick_hook(FrameTickHook hook, void* user = nullptr);
 
 private:
     struct Impl;

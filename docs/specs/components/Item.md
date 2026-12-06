@@ -21,7 +21,7 @@ verified_by: []
 | Behavior | One activation per click, Enter or Space; selected and disabled states; no state of its own | FR1 to FR8 |
 | Accessibility | Role from `as` (`listitem`, `option`, `menuitem`), named by `label`, one tab stop in its parent group | AR1 to AR5 |
 | Selection | `selected` is the caller's value; the Item reports it and never stores it | FR4, DEC1 |
-| Theming | One target (`item`); variant and state through attributes and state classes | section 6 |
+| Theming | Two targets (`item`, `leading`); variant and state through attributes and state classes | section 6 |
 | Compatibility | `as` values and part names are public API; a closed value is never removed in a minor release | AV1 |
 
 ## 2. Intent and ownership
@@ -87,7 +87,7 @@ it, and not a control with a value of its own.
 | AR2 | A disabled Item reports `aria-disabled` and stays in the accessibility tree and the name computation; it is never removed. | 2.1.1 |
 | AR3 | The focus ring is at least 2 px, offset from the edge, 3:1 against both the row and the surface, and visible in every theme. | 1.4.11, 2.4.7 |
 | AR4 | The target is at least 24 by 24 px; the default row is 32 px high. | 2.5.8 |
-| AR5 | The selected or checked state MUST NOT be colour alone: a 3 px leading edge or a marker in the `leading` slot carries it too, and it survives forced colors and high contrast. | 1.4.1, 1.4.11 |
+| AR5 | The selected state MUST NOT be colour alone: a 3 px leading edge or a marker in the `leading` slot carries it too, and it survives forced colors and high contrast. | 1.4.1, 1.4.11 |
 
 ## 6. Anatomy, parts and theming
 
@@ -97,7 +97,7 @@ it, and not a control with a value of its own.
 | `leading` | target | The box of the optional leading slot; absent when there is no leading content. |
 | `label` | inherits | Takes the body font and text colour from the host. |
 
-- **Attributes:** `role`, `aria-selected`, `aria-checked`, `aria-disabled`; the state classes
+- **Attributes:** `role`, `aria-selected`, `aria-disabled`; the state classes
   `ti-selected`, `ti-disabled`. `data-selected`/`data-disabled` are the ADR-064 item 5 target: the
   engine has no data-attribute setter yet (section 9).
 - **Variables:** `--item-marker-width` (default `3px`), `--item-focus-offset` (default

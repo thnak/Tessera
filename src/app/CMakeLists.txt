@@ -150,6 +150,7 @@ if (TESSERA_BUILD_VULKAN AND (NOT CMAKE_CROSSCOMPILING OR ANDROID))
         window_run.cpp
         window_impl.hpp
         window_internal.hpp
+        window_caret.cpp
         window_lifecycle.cpp
         window_lifecycle_seam.cpp
         # The offscreen layer pool's counters, once-per-run warning and idle release.

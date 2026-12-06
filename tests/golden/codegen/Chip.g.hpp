@@ -91,13 +91,13 @@ namespace livelist {
       void mount();
       void update_effects();
       void unmount();
-      // ADR-064 item 7: attach every behavior hook of this component. Call once
-      // after build(), when every target ref holds its node.
+      // ADR-064 item 7: attach after build(), when every ref holds its node.
       void attach_behaviors(tessera::ui::InputRouter& router);
-      // Recompute the behavior outputs from the scene's interaction state. Call
-      // after an input dispatch; it does not consult the options hash.
+      // Recompute outputs from the interaction state, after a dispatch; no hash.
       void refresh_behaviors();
-      // Detach every behavior in reverse declaration order. Idempotent.
+      // Drive every deadline once per frame (a Toast timer; #1376). Free with none.
+      void tick_behaviors(double now_s);
+      // Detach in reverse declaration order. Idempotent.
       void detach_behaviors();
       // Recompute interpolated values; marks Paint|Render only when a value changed.
       void apply_state();
@@ -512,6 +512,11 @@ namespace livelist {
     inline void ChipBase<Self>::detach_behaviors() {
       using namespace Chip_detail;
       this->beh_press_.detach();
+    }
+    template <class Self>
+    inline void ChipBase<Self>::tick_behaviors(double now_s) {
+      using namespace Chip_detail;
+      this->beh_press_.tick(now_s);
     }
   }
 }

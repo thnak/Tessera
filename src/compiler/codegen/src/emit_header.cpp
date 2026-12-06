@@ -418,17 +418,17 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     writer.line("void update_effects();");
     writer.line("void unmount();");
     if (has_behavior_seam(component, instances)) {
-        // The behavior seam (ADR-064 item 7, behavior-hooks-v1.md section 9). The owner calls
-        // attach_behaviors() once the tree is built, refresh_behaviors() after an input dispatch,
-        // and detach_behaviors() before the tree goes away. Without these the slots would never be
-        // attached, which is the defect #641 fixes.
-        writer.line("// ADR-064 item 7: attach every behavior hook of this component. Call once");
-        writer.line("// after build(), when every target ref holds its node.");
+        // The behavior seam (ADR-064 item 7, behavior-hooks-v1.md section 9): attach after build(),
+        // refresh after a dispatch, tick each frame (deadlines, #1376), detach at teardown. Without
+        // these the slots would never be attached (the defect #641 fixes).
+        writer.line("// ADR-064 item 7: attach after build(), when every ref holds its node.");
         writer.line("void attach_behaviors(tessera::ui::InputRouter& router);");
-        writer.line("// Recompute the behavior outputs from the scene's interaction state. Call");
-        writer.line("// after an input dispatch; it does not consult the options hash.");
+        writer.line("// Recompute outputs from the interaction state, after a dispatch; no hash.");
         writer.line("void refresh_behaviors();");
-        writer.line("// Detach every behavior in reverse declaration order. Idempotent.");
+        writer.line(
+            "// Drive every deadline once per frame (a Toast timer; #1376). Free with none.");
+        writer.line("void tick_behaviors(double now_s);");
+        writer.line("// Detach in reverse declaration order. Idempotent.");
         writer.line("void detach_behaviors();");
         if (has_behavior_dispatch(component, instances)) {
             writer.line("// Run the callback option bound to a fired accelerator binding (pass");
