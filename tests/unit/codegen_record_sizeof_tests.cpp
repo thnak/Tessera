@@ -88,18 +88,18 @@ struct Case {
 
 std::vector<Case> cases() {
     std::vector<Case> out;
-    out.push_back({record("Scalars", {{"on", "bool", false},
-                                      {"count", "int", false},
-                                      {"ratio", "float", false},
-                                      {"width", "length", false}}),
-                   sizeof(Scalars),
-                   {"bool on = {};", "int count = {};", "double ratio = {};",
-                    "double width = {};"}});
-    out.push_back({record("Texts", {{"label", "string", false},
-                                    {"tint", "color", false},
-                                    {"flag", "bool", false}}),
-                   sizeof(Texts),
-                   {"std::string label = {};", "std::string tint = {};", "bool flag = {};"}});
+    out.push_back(
+        {record("Scalars", {{"on", "bool", false},
+                            {"count", "int", false},
+                            {"ratio", "float", false},
+                            {"width", "length", false}}),
+         sizeof(Scalars),
+         {"bool on = {};", "int count = {};", "double ratio = {};", "double width = {};"}});
+    out.push_back(
+        {record("Texts",
+                {{"label", "string", false}, {"tint", "color", false}, {"flag", "bool", false}}),
+         sizeof(Texts),
+         {"std::string label = {};", "std::string tint = {};", "bool flag = {};"}});
     out.push_back({record("Lists", {{"flag", "bool", false},
                                     {"ids", "list<int>", false},
                                     {"names", "list<string>", false}}),
@@ -113,13 +113,14 @@ std::vector<Case> cases() {
                    sizeof(Optionals),
                    {"bool flag = {};", "std::optional<int> a = {};",
                     "std::optional<double> b = {};", "std::optional<std::string> c = {};"}});
-    out.push_back({record("Inner", {{"x", "int", false}, {"y", "bool", false}}), sizeof(Inner),
+    out.push_back({record("Inner", {{"x", "int", false}, {"y", "bool", false}}),
+                   sizeof(Inner),
                    {"int x = {};", "bool y = {};"}});
-    out.push_back({record("Nested", {{"head", "bool", false},
-                                     {"inner", "Inner", false},
-                                     {"tail", "string", false}}),
-                   sizeof(Nested),
-                   {"bool head = {};", "Inner inner = {};", "std::string tail = {};"}});
+    out.push_back(
+        {record("Nested",
+                {{"head", "bool", false}, {"inner", "Inner", false}, {"tail", "string", false}}),
+         sizeof(Nested),
+         {"bool head = {};", "Inner inner = {};", "std::string tail = {};"}});
     return out;
 }
 

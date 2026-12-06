@@ -118,7 +118,9 @@ The limits are project policy: `ui.cost.largeRecordBytes` and `ui.cost.largeReco
 a config error like `ui.limits`. The warnings are a pass of their own over the lowered module
 (`lowering::cost_warnings(module, limits)`) that the CLI runs with the project's limits, and they are
 reported like `TESSERA_CSS_MODULE_UNUSED_CLASS`: lowering itself reports none, and `ir::validate()` reports
-hard errors only. The code for an unvirtualized large list is a later slice of #1392.
+hard errors only. There is no separate large-list code: `TESSERA_WINDOWING_INELIGIBLE` (ADR-087) already
+warns for a list that is not windowed. The estimate is held to the truth by `codegen_record_sizeof`, which
+compares it with `sizeof` of the generated aggregates (libstdc++, x86-64).
 
 ## 4. Bounded text
 A document never grows with the input through its messages. The guarantee is the front end's, not a
