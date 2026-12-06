@@ -75,6 +75,27 @@ bool expr_list(const std::vector<ir::ExprPtr>& operands, std::string& out, std::
     return true;
 }
 
+// The operands spelled as separate arguments, for the constructors that take one `ExprPtr` each.
+bool comma_operands(const std::vector<ir::ExprPtr>& operands, std::string& out,
+                    std::string& error) {
+    out.clear();
+    for (std::size_t i = 0; i < operands.size(); ++i) {
+        if (!operands[i]) {
+            error = "an expression operand is missing";
+            return false;
+        }
+        std::string item;
+        if (!expr_source(*operands[i], item, error)) {
+            return false;
+        }
+        if (i != 0) {
+            out += ", ";
+        }
+        out += item;
+    }
+    return true;
+}
+
 } // namespace
 
 std::string escape_string(std::string_view text) {
@@ -214,25 +235,31 @@ bool expr_source(const ir::Expr& expr, std::string& out, std::string& error) {
                 "(ADR-066 item 3)";
         return false;
     }
+    // Binary, Unary and Conditional take one `ExprPtr` per operand — `make_binary` is
+    // `(op, left, right)` — while `Call` and `Array` take a container. Passing an operand vector to
+    // the former does not compile, which is what issue #1378 caught.
+    if (expr.kind == ir::ExprKind::Binary || expr.kind == ir::ExprKind::Unary ||
+        expr.kind == ir::ExprKind::Conditional) {
+        std::string joined;
+        if (!comma_operands(expr.operands, joined, error)) {
+            return false;
+        }
+        if (expr.kind == ir::ExprKind::Binary) {
+            out = "ir::make_binary(" + quoted(expr.op) + ", " + joined + ")";
+        } else if (expr.kind == ir::ExprKind::Unary) {
+            out = "ir::make_unary(" + quoted(expr.op) + ", " + joined + ")";
+        } else {
+            out = "ir::make_conditional(" + joined + ")";
+        }
+        return true;
+    }
     std::string operands;
     if (!expr_list(expr.operands, operands, error)) {
         return false;
     }
-    switch (expr.kind) {
-    case ir::ExprKind::Binary:
-        out = "ir::make_binary(" + quoted(expr.op) + ", " + operands + ")";
-        return true;
-    case ir::ExprKind::Unary:
-        out = "ir::make_unary(" + quoted(expr.op) + ", " + operands + ")";
-        return true;
-    case ir::ExprKind::Conditional:
-        out = "ir::make_conditional(" + operands + ")";
-        return true;
-    case ir::ExprKind::Call:
+    if (expr.kind == ir::ExprKind::Call) {
         out = "ir::make_call(" + quoted(expr.id) + ", " + operands + ")";
         return true;
-    default:
-        break;
     }
     error = "the expression kind has no generated C++ form";
     return false;

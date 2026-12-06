@@ -143,8 +143,13 @@ bool emit_node(Emitter& emitter, const ir::Node& node) {
     }
     for (const auto& [name, value] : node.props) {
         std::string source;
-        if (!value || !expr_source(*value, source, emitter.error)) {
+        if (!value) {
             emitter.error = "prop `" + name + "` of `" + node.id + "` has no expression";
+            return false;
+        }
+        if (!expr_source(*value, source, emitter.error)) {
+            // Keep the specific reason `expr_source` gave; it names the unsupported construct.
+            emitter.error = "prop `" + name + "` of `" + node.id + "`: " + emitter.error;
             return false;
         }
         out += "    node.props.emplace(" + quoted(name) + ", " + source + ");\n";
@@ -345,9 +350,13 @@ bool emit_library_components_cpp(const ir::IrModule& module, const std::string& 
         emitter.index = index;
         emitter.seen.clear();
         if (!emit_node(emitter, component.root)) {
+            // `emit_node` records the reason on the emitter; a caller that only looks at `error`
+            // would otherwise see an empty message.
+            error = emitter.error;
             return false;
         }
         if (!emit_component(emitter, component)) {
+            error = emitter.error;
             return false;
         }
     }
