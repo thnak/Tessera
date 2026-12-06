@@ -4773,6 +4773,11 @@ prop packages/tessera-ui/SafeArea.tsx SafeArea.minimum
 prop packages/tessera-ui/SafeArea.tsx SafeArea.mode
 prop packages/tessera-ui/SafeArea.tsx SafeArea.sources
 
+component packages/tessera-ui/ScrollableArea.tsx ScrollableArea
+prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.children
+prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.className
+part packages/tessera-ui/ScrollableArea.tsx ScrollableArea::content
+
 component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
 

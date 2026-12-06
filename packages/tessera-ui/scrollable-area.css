@@ -1,0 +1,18 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ScrollableArea look (ADR-064 item 3, docs/specs/components/ScrollableArea.md): the scroll box
+   and its inner column. The thumb itself is painted by the engine (src/ui/paint/paint_scrollbar.cpp)
+   in the theme's scrollbar token, so a theme changes it through `--scrollbar-thumb-*`, not a rule
+   here. Theme tokens only. Part names are public API. */
+
+.tsca {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.tsca-content {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
