@@ -4621,6 +4621,13 @@ prop packages/tessera-ui/Checkbox.tsx Checkbox.label
 prop packages/tessera-ui/Checkbox.tsx Checkbox.onChange
 prop packages/tessera-ui/Checkbox.tsx Checkbox.onToggle
 
+component packages/tessera-ui/CheckboxList.tsx CheckboxList
+prop packages/tessera-ui/CheckboxList.tsx CheckboxList.checkedIndex
+prop packages/tessera-ui/CheckboxList.tsx CheckboxList.disabled
+prop packages/tessera-ui/CheckboxList.tsx CheckboxList.label
+prop packages/tessera-ui/CheckboxList.tsx CheckboxList.onToggle
+prop packages/tessera-ui/CheckboxList.tsx CheckboxList.options
+
 component packages/tessera-ui/Chip.tsx Chip
 prop packages/tessera-ui/Chip.tsx Chip.children
 prop packages/tessera-ui/Chip.tsx Chip.disabled

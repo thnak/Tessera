@@ -1,0 +1,11 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The CheckboxList look (ADR-064 tier 3, docs/specs/components/CheckboxList.md): a column of the
+   ordinary Checkbox rows. The group only stacks and spaces them; every row's own look is
+   checkbox.css. Theme tokens only. Part name `tcl` is public API. */
+
+.tcl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
