@@ -335,9 +335,8 @@ Actions (mask only; no invocation):
 Disabled clears press/set-value/scroll. Actions are validated/executed by a later bridge slice
 (epochs, UI-thread dispatch).
 
-Determinism and tests: the builder reads no clock/random state and allocates only each node's lazily created
-payload block (text, child links, table/collection position; one cache line per node core) after the
-snapshot `reserve`, so two builds of the same scene are identical. Coverage in
+Determinism and tests: the builder reads no clock/random state and allocates only each node's payload block after
+the snapshot `reserve`, so two builds of the same scene are identical. Coverage in
 `tests/unit/a11y_tree_tests.cpp` (`a11y_tree`): role/name precedence matrix, hidden/zero-size/
 aria-hidden/scroll-clip rules, focused uniqueness, actions and states per role, pre-order and
 children indices, node/child/text caps and truncation flags, automation-id lookup, determinism,
