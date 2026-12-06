@@ -193,8 +193,9 @@ and flick through `InputPump`, the stale release, the catching press, the stretc
 `scrollbar_look` (width, colour, RTL), `app_host_scroll_timer` (the parked hold, the fling and the
 spring in the host loop).
 
-A lavapipe golden (#1405, `scrollbar_golden`, `tests/golden/gpu/scrollbar/scrollbar.png`, one contact sheet of three
-cells) pins the default thumb, `scrollbar-width: thin` with `scrollbar-color` and a stretched end edge; the
+A lavapipe golden (#1405, `scrollbar_golden`, `tests/golden/gpu/scrollbar/scrollbar.png`, one contact sheet of five
+cells) pins the default thumb, `scrollbar-width: thin` with `scrollbar-color`, a stretched end edge, the `glow`
+band and a stretch with text in it; the
 test skips without a Vulkan device and is registered on the lavapipe lane only. A capture that scrolls shows
 the thumb until it fades, so a fixture that does not want it simply does not scroll.
 
