@@ -2104,6 +2104,45 @@
       "value": "expr"
     },
     {
+      "default": "false",
+      "lowersTo": "props.aria-pressed",
+      "name": "aria-pressed",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense"
+      ],
+      "note": "a toggle button's pressed state (ToggleButton, IconButton)",
+      "type": "bool",
+      "value": "expr"
+    },
+    {
+      "default": "false",
+      "lowersTo": "props.aria-modal",
+      "name": "aria-modal",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense"
+      ],
+      "note": "the node's dialog content is modal; the overlay host sets it for a modal layer",
+      "type": "bool",
+      "value": "expr"
+    },
+    {
+      "default": "off",
+      "lowersTo": "props.aria-live",
+      "name": "aria-live",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense"
+      ],
+      "note": "how a change in this region is announced (Toast is `polite`, Alert is `assertive`)",
+      "type": "\"off\" | \"polite\" | \"assertive\"",
+      "value": "expr"
+    },
+    {
       "lowersTo": "props.aria-checked",
       "name": "aria-checked",
       "notOn": [

@@ -81,7 +81,7 @@ void test_schema_version_and_counts() {
     // `ol reversed` and `li value` (issue #912).
     // 31 with `aria-href` and `aria-for`, the targets of `a href` and `label htmlFor` (issue #542);
     // 33 with `aria-colspan` and `aria-rowspan` (issue #543).
-    check(schema::common_props().size() == 34, "34 common attributes");
+    check(schema::common_props().size() == 37, "37 common attributes");
 }
 
 void test_element_rows() {

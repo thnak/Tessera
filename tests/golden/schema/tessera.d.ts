@@ -177,6 +177,9 @@ export interface CommonProps {
   'aria-invalid'?: boolean;
   'aria-readonly'?: boolean;
   'aria-required'?: boolean;
+  'aria-pressed'?: boolean;
+  'aria-modal'?: boolean;
+  'aria-live'?: "off" | "polite" | "assertive";
   'aria-checked'?: "true" | "false" | "mixed";
   'aria-valuenow'?: number;
   'aria-valuemin'?: number;
