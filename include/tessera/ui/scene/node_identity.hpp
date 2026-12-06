@@ -7,6 +7,7 @@
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
 #include "tessera/ui/scene/node_types.hpp"
+#include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/style/symbol.hpp"
 
@@ -63,27 +64,33 @@ public:
         return Dirty::Style;
     }
 
+    // The class attribute is an interned list (ADR-086 slice 4): the node holds a four-byte handle,
+    // and the tokens were split into symbols once, when this exact text was first seen.
+    [[nodiscard]] style::ClassList class_list() const {
+        return class_list_;
+    }
     [[nodiscard]] std::string_view class_name() const {
-        return class_name_;
+        return style::class_lists().text(class_list_);
     }
     Dirty set_class_name(std::string_view class_name) {
-        const std::string_view next = bounded_text(class_name, kMaxMetadataBytes);
-        if (next == class_name_) {
+        const style::ClassList next =
+            style::class_lists().intern(bounded_text(class_name, kMaxMetadataBytes));
+        if (next == class_list_) {
             return Dirty::Clean;
         }
-        class_name_ = next;
+        class_list_ = next;
         return Dirty::Style;
     }
     Dirty clear_class_name() {
-        if (class_name_.empty()) {
+        if (class_list_ == style::ClassList::None) {
             return Dirty::Clean;
         }
-        class_name_ = {};
+        class_list_ = style::ClassList::None;
         return Dirty::Style;
     }
 
 private:
-    std::string_view class_name_;
+    style::ClassList class_list_ = style::ClassList::None;
     style::Symbol element_id_ = style::Symbol::None;
 };
 
@@ -98,13 +105,13 @@ struct NodeIdentity {
     std::uint8_t slots = 0;
 };
 
-// A slot never exceeds one line. The element id became a four-byte symbol (ADR-086 slice 4), which
-// frees eight bytes on a 64-bit target: the slot is 56 bytes there, so the line has room for the
-// class symbols that follow. The block places every slot at a multiple of 64 bytes regardless of
-// its size, so the spare bytes cost nothing and the rest of the layout is unchanged.
+// A slot never exceeds one line. The element id and the class list became four-byte handles
+// (ADR-086 slice 4), which frees twenty-four bytes on a 64-bit target: the slot is 40 bytes there.
+// The block places every slot at a multiple of 64 bytes regardless of its size, so the spare bytes
+// cost nothing and the rest of the layout is unchanged.
 static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(NodeIdentity) == 56, "the identity slot leaves eight bytes of its line free");
+static_assert(sizeof(NodeIdentity) == 40, "the identity slot leaves 24 bytes of its line free");
 #endif
 
 struct NodeDecor {

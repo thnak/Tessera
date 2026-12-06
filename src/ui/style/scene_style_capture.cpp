@@ -8,8 +8,8 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
-#include <cctype>
 #include <cstddef>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -59,39 +59,13 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
         view.attributes.push_back(AttributeView{aria.name, aria.value});
     }
 
-    // The class views slice the node's own class string: element metadata is borrowed by contract
-    // (scene-graph.md section 5), so it outlives this tree, exactly as the aria views above rely
-    // on. A change to it marks `Dirty::Style`, which re-runs this fill before any view is read. Two
-    // passes over the string - count, then slice - size `classes` exactly instead of growing it
-    // token by token, and no per-node copy of the string is made.
-    const std::string_view classes_text = node.class_name();
-    const auto is_space = [](char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; };
-    std::size_t token_count = 0;
-    for (std::size_t i = 0; i < classes_text.size();) {
-        while (i < classes_text.size() && is_space(classes_text[i])) {
-            ++i;
-        }
-        if (i == classes_text.size()) {
-            break;
-        }
-        ++token_count;
-        while (i < classes_text.size() && !is_space(classes_text[i])) {
-            ++i;
-        }
-    }
+    // The node's class attribute is an interned list whose tokens were split into symbols when the
+    // text was first set, so a restyle copies symbols and neither tokenizes nor hashes a name.
+    const std::span<const Symbol> classes = class_lists().symbols_of(node.class_list());
     view.classes.clear();
-    view.classes.reserve(token_count);
-    for (std::size_t i = 0; i < classes_text.size();) {
-        while (i < classes_text.size() && is_space(classes_text[i])) {
-            ++i;
-        }
-        const std::size_t begin = i;
-        while (i < classes_text.size() && !is_space(classes_text[i])) {
-            ++i;
-        }
-        if (i > begin) {
-            view.classes.push_back(table.intern(classes_text.substr(begin, i - begin)));
-        }
+    view.classes.reserve(classes.size());
+    for (const Symbol name : classes) {
+        view.classes.push_back(name);
     }
     view.parent = parent;
 }

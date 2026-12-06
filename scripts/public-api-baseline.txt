@@ -3725,6 +3725,11 @@ function include/tessera/ui/style/cascade.hpp tessera::ui::style::resolve_font_s
 function include/tessera/ui/style/cascade.hpp tessera::ui::style::resolve_variables
 constant include/tessera/ui/style/cascade.hpp tessera::ui::style::kUnlayeredLayer
 
+header include/tessera/ui/style/class_list.hpp
+class include/tessera/ui/style/class_list.hpp tessera::ui::style::ClassListTable
+enum include/tessera/ui/style/class_list.hpp tessera::ui::style::ClassList
+function include/tessera/ui/style/class_list.hpp tessera::ui::style::class_lists
+
 header include/tessera/ui/style/color.hpp
 struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorContext
 struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorParseResult

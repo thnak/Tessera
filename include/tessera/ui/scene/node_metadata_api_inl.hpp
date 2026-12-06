@@ -24,6 +24,10 @@ inline style::Symbol NodeMetadataApi::element_id_symbol() const {
 inline std::string_view NodeMetadataApi::element_id() const {
     return node().parts_->identity().names.element_id();
 }
+inline style::ClassList NodeMetadataApi::class_list() const {
+    return node().parts_->identity().names.class_list();
+}
+
 inline std::string_view NodeMetadataApi::class_name() const {
     return node().parts_->identity().names.class_name();
 }

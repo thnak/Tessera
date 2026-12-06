@@ -5,6 +5,7 @@
 //
 // Deterministic: no clock, no GPU, no font.
 
+#include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/symbol.hpp"
 
 #include <iostream>
@@ -65,6 +66,26 @@ int main() {
     }
     expect(dense, "every symbol still names its string after growth");
     expect(table.size() == 5002, "the table holds exactly the distinct names");
+
+    // Class lists (ADR-086 slice 4): equal text is one handle, tokens split once into symbols.
+    tessera::ui::style::ClassListTable lists;
+    using tessera::ui::style::ClassList;
+    expect(lists.intern("") == ClassList::None && lists.intern(" \t\n") == ClassList::None,
+           "blank text is None");
+    const ClassList row = lists.intern("row  flex\titems-center");
+    expect(row != ClassList::None && lists.intern("row  flex\titems-center") == row,
+           "equal text is one handle");
+    expect(lists.size() == 1, "a repeat adds no entry");
+    expect(lists.text(row) == "row  flex\titems-center", "the text is kept verbatim");
+    const auto tokens = lists.symbols_of(row);
+    expect(tokens.size() == 3 && tessera::ui::style::symbols().name(tokens[0]) == "row" &&
+               tessera::ui::style::symbols().name(tokens[2]) == "items-center",
+           "tokens are split in source order");
+    expect(tokens[1] == tessera::ui::style::symbols().intern("flex"),
+           "tokens are the process symbols");
+    expect(lists.symbols_of(ClassList::None).empty() && lists.text(ClassList::None).empty(),
+           "None has no tokens");
+    expect(lists.intern("flex row") != row, "a different order is a different value");
 
     if (failures == 0) {
         std::cout << "symbol_table: ok\n";
