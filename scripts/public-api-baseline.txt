@@ -4801,17 +4801,6 @@ prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
 
-component packages/tessera-ui/PasswordInput.tsx PasswordInput
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.defaultValue
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.disabled
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.error
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.helper
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.label
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.onChange
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.placeholder
-prop packages/tessera-ui/PasswordInput.tsx PasswordInput.required
-part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-label
-part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-status
 component packages/tessera-ui/NumberInput.tsx NumberInput
 prop packages/tessera-ui/NumberInput.tsx NumberInput.defaultValue
 prop packages/tessera-ui/NumberInput.tsx NumberInput.disabled
@@ -4826,6 +4815,18 @@ prop packages/tessera-ui/NumberInput.tsx NumberInput.required
 prop packages/tessera-ui/NumberInput.tsx NumberInput.step
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-label
 part packages/tessera-ui/NumberInput.tsx NumberInput::field-status
+
+component packages/tessera-ui/PasswordInput.tsx PasswordInput
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.defaultValue
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.disabled
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.error
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.helper
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.label
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.onChange
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.placeholder
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.required
+part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-label
+part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-status
 
 component packages/tessera-ui/PieChart.tsx PieChart
 prop packages/tessera-ui/PieChart.tsx PieChart.id
