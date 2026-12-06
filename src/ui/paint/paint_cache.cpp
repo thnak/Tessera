@@ -95,6 +95,40 @@ bool same_paint_signature(const PaintCacheSignature& lhs, const PaintCacheSignat
     return same_signature_impl(lhs, rhs);
 }
 
+PaintCounts PaintRecord::counts() const {
+    PaintCounts out;
+    if (const PaintRecordCounts* c = counts_.get()) {
+        out.backgrounds = c->backgrounds;
+        out.borders = c->borders;
+        out.clips = c->clips;
+        out.texts = c->texts;
+        out.vectors = c->vectors;
+        out.images = c->images;
+        out.gradients = c->gradients;
+        out.shadows = c->shadows;
+        out.text_shadows = c->text_shadows;
+        out.transforms = c->transforms;
+        out.backdrops = c->backdrops;
+    }
+    return out;
+}
+
+void PaintRecord::set_counts(const PaintCounts& in) {
+    const auto narrow = [](std::size_t v) { return static_cast<std::uint32_t>(v); };
+    PaintRecordCounts& c = counts_.ensure();
+    c.backgrounds = narrow(in.backgrounds);
+    c.borders = narrow(in.borders);
+    c.clips = narrow(in.clips);
+    c.texts = narrow(in.texts);
+    c.vectors = narrow(in.vectors);
+    c.images = narrow(in.images);
+    c.gradients = narrow(in.gradients);
+    c.shadows = narrow(in.shadows);
+    c.text_shadows = narrow(in.text_shadows);
+    c.transforms = narrow(in.transforms);
+    c.backdrops = narrow(in.backdrops);
+}
+
 std::uint64_t extend_paint_clip_hash(std::uint64_t seed, const RoundedClip& clip) {
     seed = mix(seed, float_bits(clip.rect.x));
     seed = mix(seed, float_bits(clip.rect.y));
@@ -396,7 +430,7 @@ std::size_t PaintCache::entry_bytes(const PaintCacheSignature& /*signature*/,
     bytes += record.ops.capacity() * sizeof(PaintOp);
     // The gradient side table (issue #731): charged at its own element size, which is what keeps
     // the budget honest now that a gradient no longer inflates every op.
-    bytes += record.gradients.capacity() * sizeof(GradientPayload);
+    bytes += record.gradient_capacity() * sizeof(GradientPayload);
     bytes += owned_string_bytes(payload);
     for (const PaintOp& op : record.ops) {
         bytes += op_bytes(op);

@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
@@ -241,25 +242,71 @@ struct PaintOp {
 // push/pop state that brackets them. Pops are stored as flags rather than ops so the pass can emit
 // the prefix, walk the children (which may insert/evict entries), and then emit the pops without
 // holding a pointer into the cache.
+// The gradient payloads the ops reference by index (issue #731), plus the clip the node pushed.
+// Kept out of `PaintOp` so a `FillRect` does not pay for a 704-byte gradient it never carries; a
+// record with neither leaves the block unallocated. One cache line.
+struct PaintRecordTail {
+    std::vector<GradientPayload> gradients;
+    RoundedClip clip; // valid when pushed_clip; also feeds the children's clip fingerprint
+};
+static_assert(sizeof(PaintRecordTail) <= 64);
+
+// The per-record op counts, 32-bit so the group is one cache line (44 bytes).
+struct PaintRecordCounts {
+    std::uint32_t backgrounds = 0;
+    std::uint32_t borders = 0;
+    std::uint32_t clips = 0;
+    std::uint32_t texts = 0;
+    std::uint32_t vectors = 0;
+    std::uint32_t images = 0;
+    std::uint32_t gradients = 0;
+    std::uint32_t shadows = 0;
+    std::uint32_t text_shadows = 0;
+    std::uint32_t transforms = 0;
+    std::uint32_t backdrops = 0;
+};
+static_assert(sizeof(PaintRecordCounts) <= 64);
+
 struct PaintRecord {
     std::vector<PaintOp> ops; // emitted before the children, in exact sink order
-    // The gradient payloads the ops reference by index (issue #731). Kept out of `PaintOp` so a
-    // `FillRect` does not pay for a 704-byte gradient it never carries; a record with no gradient
-    // op leaves this empty and allocates nothing.
-    std::vector<GradientPayload> gradients;
     bool pushed_transform = false;
     bool pushed_clip = false;
     // The node opened an isolated layer (issue #227): the pass closes it after the child walk,
     // after the clip pop and before the transform pop, like the other pops.
     bool pushed_layer = false;
-    RoundedClip clip; // valid when pushed_clip; also feeds the children's clip fingerprint
-    PaintCounts counts;
     // Effective opacity this node composited its own draws with and passes to its descendants
     // (inherited product x the node's own `opacity`). A replay walks the children without
     // resolving this node's style, so the value is stored instead of recomputed. The signature's
     // `opacity_bits` pins the inherited half, and the node's own style change invalidates the
     // record through its dirty flags.
     float effective_opacity = 1.0f;
+
+    [[nodiscard]] const std::vector<GradientPayload>& gradients() const {
+        return tail_ ? tail_.get()->gradients : empty_gradients();
+    }
+    [[nodiscard]] std::vector<GradientPayload>& gradients_mut() {
+        return tail_.ensure().gradients;
+    }
+    [[nodiscard]] RoundedClip clip() const {
+        return tail_ ? tail_.get()->clip : RoundedClip{};
+    }
+    void set_clip(const RoundedClip& clip) {
+        tail_.ensure().clip = clip;
+    }
+    [[nodiscard]] PaintCounts counts() const;
+    void set_counts(const PaintCounts& counts);
+    [[nodiscard]] std::size_t gradient_capacity() const {
+        return tail_ ? tail_.get()->gradients.capacity() : 0;
+    }
+
+private:
+    static const std::vector<GradientPayload>& empty_gradients() {
+        static const std::vector<GradientPayload> kEmpty;
+        return kEmpty;
+    }
+
+    tessera::detail::CopyPtr<PaintRecordTail> tail_;
+    tessera::detail::CopyPtr<PaintRecordCounts> counts_;
 };
 
 // Everything that can change what one node emits, excluding the computed style (the node's dirty
