@@ -56,8 +56,14 @@ const char* class_name_for(Role role) noexcept {
     case Role::List:
         return "android.widget.ListView";
     case Role::ListItem:
+    case Role::Option:
         return "android.widget.TextView";
+    case Role::ListBox:
+        // A listbox is a popup list; a screen reader announces its rows as options.
+        return "android.widget.ListView";
     case Role::Tab:
+        return "android.widget.TabWidget";
+    case Role::TabList:
         return "android.widget.TabWidget";
     case Role::TabPanel:
         return "android.view.ViewGroup";
@@ -78,6 +84,7 @@ const char* class_name_for(Role role) noexcept {
     case Role::Alert:
         return "android.app.AlertDialog";
     case Role::Paragraph:
+    case Role::Group:
     case Role::Status:
     case Role::Cell:
     case Role::ColumnHeader:

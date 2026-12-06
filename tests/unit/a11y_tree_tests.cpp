@@ -48,6 +48,19 @@ bool role_precedence() {
            expect(to_string(Role::AlertDialog) == "alertdialog", "the role reports its ARIA name");
 }
 
+// The tier-5 container roles a Selector, Tabs and a grouping container are written with parse and
+// report a stable name; before these they degraded to Generic.
+bool container_roles() {
+    return expect(role_from_string("tablist") == Role::TabList, "tablist parses") &&
+           expect(role_from_string("listbox") == Role::ListBox, "listbox parses") &&
+           expect(role_from_string("option") == Role::Option, "option parses") &&
+           expect(role_from_string("group") == Role::Group, "group parses") &&
+           expect(role_from_string("radiogroup") == Role::Group, "radiogroup is the group role") &&
+           expect(to_string(Role::TabList) == "tablist", "tablist reports its ARIA name") &&
+           expect(to_string(Role::ListBox) == "listbox", "listbox reports its ARIA name") &&
+           expect(to_string(Role::Option) == "option", "option reports its ARIA name");
+}
+
 // `aria-describedby` resolves to the referenced node's text, and `aria-description` wins over it
 // when both are set (the attribute is the author's own text; the reference is a fallback).
 bool description_resolution() {
@@ -195,6 +208,9 @@ bool scroll_clipped_out() {
 
 int main() {
     if (!a11y_test::role_precedence()) {
+        return 1;
+    }
+    if (!a11y_test::container_roles()) {
         return 1;
     }
     if (!a11y_test::description_resolution()) {

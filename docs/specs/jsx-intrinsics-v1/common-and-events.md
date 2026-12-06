@@ -56,7 +56,9 @@ Roles are written as WAI-ARIA tokens, because React code already uses them. They
 | `textbox` | text field | `tab` | tab |
 | `checkbox` | checkbox | `tabpanel` | tab panel |
 | `radio` | radio | `dialog`, `alertdialog`, `menu`, `menuitem`, `tooltip`, `alert`, `paragraph` | same name |
-| `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | | |
+| `table`, `row`, `cell`, `columnheader`, `rowheader`, `rowgroup` | same name | `tablist` | tab list |
+| `group`, `radiogroup` | group | `listbox`, `option` | list box, option |
+| `status` | status | | |
 
 `text` and `scroll view` have no token: they are the implied roles of `Text` and `Scroll`. Each
 intrinsic has an implied role (`Button` is `button`, `TextInput`/`TextArea` are `textbox`, `Image`

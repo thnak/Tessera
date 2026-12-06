@@ -4052,7 +4052,13 @@
     "cell",
     "columnheader",
     "rowheader",
-    "rowgroup"
+    "rowgroup",
+    "group",
+    "radiogroup",
+    "status",
+    "tablist",
+    "listbox",
+    "option"
   ],
   "schemaVersion": 1,
   "style": [

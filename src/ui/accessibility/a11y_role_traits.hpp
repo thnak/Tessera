@@ -161,6 +161,22 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .uia = UiaControlType::ListItem,
      .layer = AtspiLayer::Background,
      .selectable = true},
+    // ListBox and Option: the popup of a Selector/DropdownMenu. AT-SPI has no listbox role the
+    // bridge emits, so a listbox is a list and an option a list item; UIA exposes a listbox as a
+    // list and an option as a list item.
+    {.name = "listbox",
+     .atspi = AtspiRole::List,
+     .atspi_name = "list box",
+     .uia = UiaControlType::List,
+     .layer = AtspiLayer::Popup,
+     .selection_container = true},
+    {.name = "option",
+     .atspi = AtspiRole::ListItem,
+     .atspi_name = "option",
+     .uia = UiaControlType::ListItem,
+     .layer = AtspiLayer::Popup,
+     .press = true,
+     .selectable = true},
     // Tab
     {.name = "tab",
      .atspi = AtspiRole::PageTab,
@@ -169,6 +185,14 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .layer = AtspiLayer::Widget,
      .press = true,
      .selectable = true},
+    // TabList (`tablist`): the container of a tab set. UIA has no tab-list control type, so it is
+    // a group there; AT-SPI has PageTabList.
+    {.name = "tablist",
+     .atspi = AtspiRole::PageTabList,
+     .atspi_name = "page tab list",
+     .uia = UiaControlType::Group,
+     .layer = AtspiLayer::Widget,
+     .selection_container = true},
     // TabPanel
     {.name = "tabpanel",
      .atspi = AtspiRole::Panel,
@@ -231,6 +255,12 @@ inline constexpr std::array<RoleTraits, static_cast<std::size_t>(Role::kCount)> 
      .uia = UiaControlType::Text,
      .layer = AtspiLayer::Background,
      .textual = true},
+    // Group (`group`, `radiogroup`): a labelled grouping container; UIA exposes it as Group.
+    {.name = "group",
+     .atspi = AtspiRole::Panel,
+     .atspi_name = "panel",
+     .uia = UiaControlType::Group,
+     .layer = AtspiLayer::Background},
     // Status: a polite live region (ARIA `status`). UIA exposes it as Text so its name is read
     // like a live region, as it does for alert.
     {.name = "status",
@@ -295,6 +325,7 @@ inline constexpr RoleAlias kRoleAliases[] = {
     {"progressbar", Role::Progress},  {"list item", Role::ListItem},
     {"tab panel", Role::TabPanel},    {"menu item", Role::MenuItem},
     {"scrollview", Role::ScrollView}, {"none", Role::Presentation},
+    {"radiogroup", Role::Group},
 };
 
 // Row for `role`. An out-of-range value (only reachable by casting an arbitrary integer) degrades

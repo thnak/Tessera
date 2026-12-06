@@ -397,6 +397,7 @@ constexpr std::string_view kRoleTokens[] = {
     "progressbar", "list",         "listitem", "tab",          "tabpanel",    "dialog",
     "menu",        "menuitem",     "tooltip",  "alert",        "alertdialog", "paragraph",
     "table",       "row",          "cell",     "columnheader", "rowheader",   "rowgroup",
+    "group",       "radiogroup",   "status",   "tablist",      "listbox",     "option",
 };
 
 constexpr bool prop_names_are_unique(std::span<const PropRow> list) {
@@ -411,7 +412,7 @@ constexpr bool prop_names_are_unique(std::span<const PropRow> list) {
 }
 
 static_assert(prop_names_are_unique(kCommonProps), "common prop names are unique");
-static_assert(std::size(kRoleTokens) == 30, "the role token list of common-and-events.md 1.1");
+static_assert(std::size(kRoleTokens) == 36, "the role token list of common-and-events.md 1.1");
 
 } // namespace
 
