@@ -39,9 +39,7 @@ export function OrderLine({
         <Text className={`f-avatar ${avatar}`}>{initials}</Text>
         <Text className="name">{customer}</Text>
       </View>
-      <View className="c-status">
-        <Text className={`f-pill ${tone}`}>{status}</Text>
-      </View>
+      <View className="c-status"><Text className={`f-pill ${tone}`}>{status}</Text></View>
       <View className="f-track"><View className="fill" style={{ width: fill }}></View></View>
       <Text className="f-amount">{amount}</Text>
     </View>
