@@ -40,10 +40,13 @@ std::string_view ua_stylesheet_text() noexcept {
     // drawn as a dark top and a light bottom edge, with a 0.5em vertical margin. They match through
     // the tag the alias keeps (`alias_tag`), because none of them has a role.
     //
-    // `ul`/`ol` (issue #606): Chrome's `margin: 1em 0` and 40px start padding. The marker is the
-    // inherited `list-style-type` (issue #541), Chrome's `disc`/`circle`/`square` by nesting depth
-    // and `decimal` for `ol`; the painter draws it for a `role="listitem"` child, matched through
-    // the tag the alias keeps like `pre` below.
+    // `ul`/`ol` (issue #606): Chrome's `margin: 1em 0` and 40px start padding, matched through the
+    // tag the alias keeps (`alias_tag`) like `pre` below, not through `role="list"`. A hand-written
+    // `<View role="list">` or a `VirtualList`/`VirtualGrid` root carries the role for accessibility
+    // but is not a browser list, so it must stay bare (issue #1252): the role alone does not mean
+    // the element has a list indent. The marker is the inherited `list-style-type` (issue #541),
+    // Chrome's `disc`/`circle`/`square` by nesting depth and `decimal` for `ol`; the painter draws
+    // it for a `role="listitem"` child.
     //
     // Tables (issue #543, docs/design/table-layout.md): the tags select by the tag the alias keeps,
     // like `pre`. `table` is `display: table`, `box-sizing: border-box` and `border-spacing: 2px`
@@ -66,7 +69,7 @@ std::string_view ua_stylesheet_text() noexcept {
            "Text[aria-level=\"6\"] { font-size: 0.67em; margin: 2.33em 0; }\n"
            "Text[role=\"paragraph\"] { display: block; margin: 1em 0; }\n"
            "Text[role=\"link\"] { color: #0000ee; text-decoration: underline; }\n"
-           "View[role=\"list\"] { margin: 1em 0; padding-left: 40px; }\n"
+           "ul, ol { margin: 1em 0; padding-left: 40px; }\n"
            "ul { list-style-type: disc; }\n"
            "ol { list-style-type: decimal; }\n"
            "ul ul, ol ul { list-style-type: circle; }\n"
