@@ -3054,6 +3054,15 @@ target_link_libraries(codegen_reducer_tests PRIVATE tessera_codegen)
 
 add_test(NAME codegen_reducer COMMAND codegen_reducer_tests)
 
+# Issue #1250: `length(x)` generates for a string and a list receiver, types as an `int`, and the
+# helper the generated code calls agrees with the IR evaluator for multi-byte text.
+add_executable(codegen_length_tests
+    codegen_length_tests.cpp)
+
+target_link_libraries(codegen_length_tests PRIVATE tessera_codegen tessera_ir_eval)
+
+add_test(NAME codegen_length COMMAND codegen_length_tests)
+
 # ADR-066 item 3: `filter`, `slice`, `.length` and the total string methods.
 add_executable(lowering_list_ops_tests
     lowering_list_ops_tests.cpp)
