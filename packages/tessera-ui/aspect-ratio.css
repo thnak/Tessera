@@ -1,0 +1,20 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The AspectRatio look (ADR-064 item 3, docs/specs/components/AspectRatio.md): the ratio itself is an
+   inline `aspect-ratio` style the component sets from the prop, so this sheet only makes the box a
+   column and centres the content. A theme may add a surface or a radius here. Theme tokens only.
+   Part name `tar` is public API. */
+
+.tar {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.tar-content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  min-height: 0px;
+}

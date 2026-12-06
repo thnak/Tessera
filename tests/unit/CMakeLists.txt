@@ -4200,6 +4200,19 @@ target_compile_definitions(library_kbd_code_tests PRIVATE
     TESSERA_CODE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/code.css")
 add_test(NAME library_kbd_code COMMAND library_kbd_code_tests)
 
+# ADR-064 tier 1 (docs/specs/components/{Label,AspectRatio}.md): Label and AspectRatio lower, get
+# identity, validate and generate; AspectRatio carries the engine `aspect-ratio` style.
+add_executable(library_label_aspect_tests
+    library_label_aspect_tests.cpp)
+target_link_libraries(library_label_aspect_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_label_aspect_tests PRIVATE
+    TESSERA_ASPECT_RATIO_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/AspectRatio.tsx"
+    TESSERA_LABEL_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Label.tsx"
+    TESSERA_ASPECT_RATIO_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/aspect-ratio.css"
+    TESSERA_LABEL_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/label.css")
+add_test(NAME library_label_aspect COMMAND library_label_aspect_tests)
+
 # ADR-064 tier 1 (docs/specs/components/StatusDot.md): StatusDot lowers, gets identity, validates
 # and generates, and status-dot.css styles every class the component can set.
 add_executable(library_status_dot_tests
