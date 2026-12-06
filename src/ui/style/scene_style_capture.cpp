@@ -60,13 +60,8 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     }
 
     // The node's class attribute is an interned list whose tokens were split into symbols when the
-    // text was first set, so a restyle copies symbols and neither tokenizes nor hashes a name.
-    const std::span<const Symbol> classes = class_lists().symbols_of(node.class_list());
-    view.classes.clear();
-    view.classes.reserve(classes.size());
-    for (const Symbol name : classes) {
-        view.classes.push_back(name);
-    }
+    // text was first set, so a restyle points at them: no tokenizing, no hashing, no copy.
+    view.classes = class_lists().symbols_of(node.class_list());
     view.parent = parent;
 }
 

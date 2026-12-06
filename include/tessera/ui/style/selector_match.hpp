@@ -2,7 +2,7 @@
 
 #pragma once
 
-#include "tessera/ui/style/inline_list.hpp"
+#include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/symbol.hpp"
@@ -10,6 +10,8 @@
 #include <cstddef>
 #include <functional>
 #include <initializer_list>
+#include <span>
+#include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -32,8 +34,9 @@ struct StyleNode {
     // Whitespace-separated `part` attribute names: the styling API an element exposes to its host
     // (stylesheet-v1 section 6.3). Empty for an element that is no part.
     std::string_view part;
-    // Eight symbols are 32 bytes, so a node with up to eight classes never allocates for them.
-    InlineList<Symbol, 8> classes;
+    // A view of the node's interned class list (`ClassListTable`): the table never moves or frees
+    // an entry, so the span stays valid for the process and the view carries no storage of its own.
+    std::span<const Symbol> classes;
     std::vector<AttributeView> attributes;
     std::vector<StyleNode*> children;
     StyleNode* parent = nullptr;
@@ -58,13 +61,24 @@ struct StyleNode {
         id = symbols().intern(name);
     }
     void add_class(std::string_view name) {
-        classes.push_back(symbols().intern(name));
+        std::string text;
+        for (const Symbol existing : classes) {
+            text += symbols().name(existing);
+            text.push_back(' ');
+        }
+        text += name;
+        set_class_text(text);
     }
     void set_classes(std::initializer_list<std::string_view> names) {
-        classes.clear();
+        std::string text;
         for (const std::string_view name : names) {
-            add_class(name);
+            text += name;
+            text.push_back(' ');
         }
+        set_class_text(text);
+    }
+    void set_class_text(std::string_view text) {
+        classes = class_lists().symbols_of(class_lists().intern(text));
     }
 };
 
