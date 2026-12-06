@@ -36,7 +36,7 @@ macOS. Only the device underneath is replaced. The guest needs macOS 26.4 or lat
 | Does it crash? | Maybe the translation layer, not us: reproduce elsewhere first |
 | Are pixels right (conformance, `tolerance.json`)? | **No.** metal2vulkan records where its answers differ from Metal's (`accuracy-ledger.md`) |
 | Is it fast? | **No** |
-| Does `nextDrawable`/`presentDrawable:` work? | Unknown, and the riskiest part: metal2vulkan treats drawables as the consumer's job, so it depends on reims and WSM's window path. Test it first |
+| Does `nextDrawable`/`presentDrawable:` work? | Yes, observed: an NSWindow with a swapchain presented 1500 of 1500 frames and the pixels matched. Run from an SSH session it reaches the guest's logged-in window server. `screencapture` does not work there; read a window's pixels with WSM's `POST /api/stream/dump` (body: the `wid` from `GET /api/stream/windows`, file in `cache\\tmp`) |
 
 The classic Metal calls the backend uses (render encoder, blit copies, `replaceRegion`, samplers,
 `newSharedEvent`, blending) are listed as implemented in metal2vulkan's coverage table; only the
@@ -108,9 +108,10 @@ progress, whether the guest is connected, WHPX state and the GPU WSM picked.
    `ctest -R gpu_conformance_metal`). Without the debug layers they pass (conformance: 11 pass, 1 skip
    for GPU timestamps). With them the run aborts as described in section 2, so use them only to see
    the device-level checks.
-6. The first thing to try is a real frame: the swapchain path has never presented one (README, Known
-   gaps). If `nextDrawable` does not work in the guest, fall back to an offscreen target and read
-   the texture back.
+6. For a real frame, run a small AppKit program that creates an NSWindow and a `create_swapchain`
+   with the content view as `native_window`, then clears and presents in a loop. It works over SSH
+   because the guest auto-logs in. The guest pauses when idle: if SSH times out, `POST
+   /api/vm/start` on `127.0.0.1:17421` wakes it.
 7. Before changing the backend for a failure, confirm it on the `metal` job.
 
 ## 6. Better long-term options

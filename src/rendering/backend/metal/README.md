@@ -89,9 +89,12 @@ everywhere else, rather than a silently wrong pixel format at run time.
 
 ## Known gaps
 
-- **No frame has been presented to a window.** The conformance suite exercises the RHI contract on a
-  headless device; it does not open a window or check pixels. The swapchain path is compiled and
-  unit-reachable but has not run a real frame.
+- **One frame path has been shown, once, in a guest.** A scratch probe (not in the tree) opened an
+  NSWindow, created the swapchain on its view and cleared and presented 1500 frames (BGRA8, three
+  images): every acquire and present succeeded, no timeout, device status Ready, and the window's
+  pixels, read back through WSM's frame dump, matched the clear colour. That ran on a macOS 26.7
+  x86-64 guest whose GPU is reims-vgpu (Metal translated to Vulkan), not on Apple hardware, and it
+  drew no geometry. The conformance suite still opens no window and checks no pixels.
 - The design note's **verify** items are still open: the bounded `waitUntilSignaledValue:` floor on
   macOS 13 / iOS 16, an errored command buffer reliably running its completed handler, and a frame
   slot and drawable not deadlocking when their counts differ.
@@ -114,8 +117,8 @@ everywhere else, rather than a silently wrong pixel format at run time.
 - A swapchain image used to be a second concrete `RenderTarget` type that the command list downcast
   to `MetalRenderTarget`, and it was presented with a direct `[drawable present]` after commit.
   Both are fixed (the image is a `MetalRenderTarget` carrying its drawable; the command buffer
-  encodes `presentDrawable:` before commit), but neither has run a real frame yet: that is the
-  first thing to check on a Mac.
+  encodes `presentDrawable:` before commit). The probe above exercised that path; a scaled present
+  (`blit_target` into a swapchain image) is still untried.
 - GPU timestamps are not implemented, so `timestamp_capability()` reports the CPU fallback and the
   conformance suite skips its timestamp round-trip check.
 
