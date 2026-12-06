@@ -28,9 +28,7 @@ export type ScrollableAreaProps = {
 export function ScrollableArea({ className = "", children }: ScrollableAreaProps) {
   return (
     <Scroll axis="y" className={`tsca ${className}`}>
-      <View part="content" className="tsca-content">
-        {children}
-      </View>
+      <View part="content" className="tsca-content">{children}</View>
     </Scroll>
   );
 }
