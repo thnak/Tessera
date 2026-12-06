@@ -161,8 +161,8 @@ void TableEngine::add_cell(const LayoutInput& input, int row) {
     Cell cell;
     cell.input = &input;
     cell.row = row;
-    cell.column_span = std::clamp<int>(input.col_span, 1, kMaxSpan);
-    cell.row_span = std::min<int>(input.row_span, kMaxSpan); // 0 spans to the end of the group
+    cell.column_span = std::clamp<int>(input.col_span(), 1, kMaxSpan);
+    cell.row_span = std::min<int>(input.row_span(), kMaxSpan); // 0 spans to the end of the group
     if (const auto value = input.style.find(style::PropertyId::Width); value != nullptr) {
         const Length length = parse_length(*value, viewport_);
         if (length.kind == Length::Kind::Points) {
@@ -238,7 +238,7 @@ void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
         }
     };
     if (kind == Kind::Column) {
-        push(own_border(spec_of(input), input), input.col_span);
+        push(own_border(spec_of(input), input), input.col_span());
         return;
     }
     const std::size_t first = column_specs_.size();
@@ -246,11 +246,11 @@ void TableEngine::add_columns(const LayoutInput& input, Kind kind) {
     for (const LayoutInput& child : input.children) {
         if (classify(child) == Kind::Column) {
             has_column = true;
-            push(own_border(spec_of(child), child), child.col_span);
+            push(own_border(spec_of(child), child), child.col_span());
         }
     }
     if (!has_column) {
-        push(spec_of(input), input.col_span);
+        push(spec_of(input), input.col_span());
     }
     // A column group's top and bottom borders reach every column it holds, its left and right ones
     // only the outermost (physical) columns.

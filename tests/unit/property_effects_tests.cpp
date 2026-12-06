@@ -101,8 +101,8 @@ LayoutInput build_layout_input(const Node& node, StyleProvider& styles) {
     input.style = styles.compute(node);
     const auto& paint = node.paint_data();
     if (paint && paint->kind == PaintKind::Text) {
-        input.text = paint->text;
-        input.text_wrap = paint->wrap == PaintWrap::Wrap;
+        input.set_text(paint->text);
+        input.set_text_wrap(paint->wrap == PaintWrap::Wrap);
     }
     for (const auto& child : node.children()) {
         input.children.push_back(build_layout_input(*child, styles));

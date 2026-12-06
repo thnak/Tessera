@@ -107,9 +107,9 @@ float paint_padding_px(const ComputedStyle& style, const char* property) {
 
 TextFitInputs text_fit_inputs(const LayoutInput& input, const text::TextStyle& style) {
     TextFitInputs inputs;
-    inputs.text = input.text;
+    inputs.text = input.text();
     inputs.style = &style;
-    inputs.text_wrap = input.text_wrap;
+    inputs.text_wrap = input.text_wrap();
     inputs.display_none = is_keyword(input.style.find(style::PropertyId::Display), "none");
     inputs.pad_left = paint_padding_px(input.style, "padding-left");
     inputs.pad_top = paint_padding_px(input.style, "padding-top");
@@ -169,11 +169,11 @@ TextFit measure_text_fit(const TextFitInputs& inputs, const rhi::Rect& bounds,
 
 TextFit measure_text_fit(const LayoutInput& input, const rhi::Rect& bounds,
                          text::TextMeasureCache& cache) {
-    if (input.text.empty()) {
+    if (input.text().empty()) {
         return TextFit::Unknown;
     }
     text::TextStyle style = text::text_style_from(input.style);
-    style.size_runs = input.text_runs;
+    style.size_runs = input.text_runs();
     style.first_line_indent = input.text_indent_px();
     return measure_text_fit(text_fit_inputs(input, style), bounds, cache);
 }
@@ -245,19 +245,19 @@ float first_baseline(const LayoutInput& input, const std::vector<LayoutBox>& box
     if (is_keyword(input.style.find(style::PropertyId::Display), "none")) {
         return -1.0f;
     }
-    if (!input.text.empty()) {
+    if (!input.text().empty()) {
         for (const LayoutBox& box : boxes) {
             if (box.id != input.id) {
                 continue;
             }
             text::TextStyle style = text::text_style_from(input.style);
-            style.size_runs = input.text_runs;
+            style.size_runs = input.text_runs();
             style.first_line_indent = input.text_indent_px();
             text::TextConstraints constraints;
             constraints.max_width = std::max(0.0f, box.bounds.width - box.content_insets.left -
                                                        box.content_insets.right);
-            constraints.wrap = input.text_wrap && text::white_space_wraps(style.white_space);
-            const text::TextMetrics metrics = cache.measure(input.text, style, constraints);
+            constraints.wrap = input.text_wrap() && text::white_space_wraps(style.white_space);
+            const text::TextMetrics metrics = cache.measure(input.text(), style, constraints);
             return box.bounds.y + box.content_insets.top + metrics.baseline;
         }
         return -1.0f;

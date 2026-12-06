@@ -148,14 +148,14 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
                        ui::layout::LayoutInput& input,
                        ui::layout::LayoutSignatureBuilder& signature, bool rebuild) {
     input.id = node.id();
-    input.text.clear();
-    input.text_wrap = false;
+    input.set_text({});
+    input.set_text_wrap(false);
     input.style = styles.resolve(node);
     const auto& paint = node.paint_data();
     if (paint && paint->kind == ui::PaintKind::Text) {
-        input.text = paint->text;
+        input.set_text(paint->text);
         // Layout's text-fit fact must use paint's own wrap decision (issue #490).
-        input.text_wrap = paint->wrap == ui::PaintWrap::Wrap;
+        input.set_text_wrap(paint->wrap == ui::PaintWrap::Wrap);
     }
     signature.enter(input); // folded while the node is hot, as AppHost does
     const bool below_rebuild = rebuild || ui::has_flag(node.dirty(), ui::Dirty::Style);

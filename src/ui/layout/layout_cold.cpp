@@ -57,7 +57,7 @@ YGSize measure_text(YGNodeConstRef node, float width, YGMeasureMode width_mode, 
     if (context == nullptr || context->cache == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_text_box(context->input->text, context->style, *context->cache, width,
+    return measure_text_box(context->input->text(), context->style, *context->cache, width,
                             width_mode, height, height_mode);
 }
 
@@ -100,9 +100,9 @@ YGNodeRef build_tree(const LayoutInput& input, const LayoutViewport& viewport,
     // `field-sizing: content` makes an editable field a measured leaf even when it is empty.
     const bool sizes_to_content =
         is_keyword(input.style.find(style::PropertyId::FieldSizing), "content");
-    if ((!input.text.empty() || sizes_to_content) && input.children.empty()) {
+    if ((!input.text().empty() || sizes_to_content) && input.children.empty()) {
         text::TextStyle measured = text::text_style_from(input.style);
-        measured.size_runs = input.text_runs;
+        measured.size_runs = input.text_runs();
         measured.first_line_indent = input.text_indent_px();
         measure_contexts.push_back(
             std::make_unique<MeasureContext>(MeasureContext{&input, measured, &cache}));

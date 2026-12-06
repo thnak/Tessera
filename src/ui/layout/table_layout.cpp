@@ -296,7 +296,7 @@ void TableEngine::emit_structural(const Hidden& hidden, float width) {
         return bounds;
     };
     const auto spanned = [](const LayoutInput& input) {
-        return std::clamp<int>(input.col_span, 1, kMaxSpan);
+        return std::clamp<int>(input.col_span(), 1, kMaxSpan);
     };
     if (classify(*hidden.input) == Kind::Column) {
         span_box(*hidden.input, hidden.first_column, spanned(*hidden.input));

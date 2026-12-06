@@ -44,7 +44,7 @@ LayoutInput node(std::uint64_t id, Props values, std::vector<LayoutInput> childr
 
 LayoutInput text_node(std::uint64_t id, Props values, std::string text) {
     LayoutInput result = node(id, values);
-    result.text = std::move(text);
+    result.set_text(std::move(text));
     return result;
 }
 

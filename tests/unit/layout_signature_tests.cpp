@@ -80,7 +80,7 @@ LayoutInput make_scene() {
     LayoutInput label = node(
         5,
         {{"width", "80px"}, {"height", "50px"}, {"white-space", "nowrap"}, {"font-size", "14px"}});
-    label.text = "hello";
+    label.set_text("hello");
     row.children.push_back(label);
     row.children.push_back(node(6, {{"width", "40px"}, {"height", "50px"}}));
 
@@ -173,7 +173,7 @@ int main() {
     // 4. A text change is a layout input (it can change a measured leaf) and reflows exactly once.
     runs = scheduler.layout_runs();
     const std::uint64_t before_text = tessera::ui::layout::layout_signature(scene, viewport);
-    scene.children[1].children[1].text = "hello wide world";
+    scene.children[1].children[1].set_text("hello wide world");
     check(tessera::ui::layout::layout_signature(scene, viewport) != before_text,
           "text is in the signature");
     (void)scheduler.update(scene, viewport, true);
@@ -228,7 +228,7 @@ int main() {
     // The signature itself: inclusion list, exclusions and determinism.
     const LayoutViewport probe_viewport;
     LayoutInput probe = node(42, {{"width", "100px"}, {"height", "25px"}});
-    probe.text = "x";
+    probe.set_text("x");
     const std::uint64_t probe_signature =
         tessera::ui::layout::layout_signature(probe, probe_viewport);
     check(tessera::ui::layout::layout_signature(probe, probe_viewport) == probe_signature,
@@ -283,7 +283,7 @@ int main() {
         }
     }
 
-    check(signature_after([](LayoutInput& n) { n.text = "y"; }) != probe_signature,
+    check(signature_after([](LayoutInput& n) { n.set_text("y"); }) != probe_signature,
           "text is included");
     check(signature_after([](LayoutInput& n) { n.id = 43; }) != probe_signature, "id is included");
     check(signature_after([](LayoutInput& n) { n.children.push_back(LayoutInput{}); }) !=
@@ -319,9 +319,9 @@ int main() {
     check(built_signature(order_a, probe_viewport) == built_signature(order_b, probe_viewport),
           "the builder ignores declaration insertion order");
     LayoutInput text_a = node(9, {});
-    text_a.text = "abcdefghij";
+    text_a.set_text("abcdefghij");
     LayoutInput text_b = node(9, {});
-    text_b.text = "abcdefghik";
+    text_b.set_text("abcdefghik");
     check(built_signature(text_a, probe_viewport) != built_signature(text_b, probe_viewport),
           "the builder sees a change in the last byte of a text that is not a multiple of 8");
     {

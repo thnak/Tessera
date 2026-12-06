@@ -41,7 +41,7 @@ LayoutInput text_node(std::uint64_t id, ComputedStyle computed, std::string text
     LayoutInput result;
     result.id = id;
     result.style = std::move(computed);
-    result.text = std::move(text);
+    result.set_text(std::move(text));
     return result;
 }
 

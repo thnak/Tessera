@@ -83,7 +83,7 @@ LayoutInput text_node(std::uint64_t id, ComputedStyle computed, std::string text
     LayoutInput result;
     result.id = id;
     result.style = std::move(computed);
-    result.text = std::move(text);
+    result.set_text(std::move(text));
     return result;
 }
 
@@ -177,7 +177,7 @@ void edit(Scene& scene, Rng& rng, std::uint32_t frame) {
     case 3: {
         // A text change, which must re-measure the leaf.
         LayoutInput* label = find(scene.root, 11);
-        label->text = (frame % 2) == 0 ? "alpha" : "alpha beta gamma";
+        label->set_text((frame % 2) == 0 ? "alpha" : "alpha beta gamma");
         break;
     }
     case 4: {
@@ -384,7 +384,7 @@ int main() {
                                                 {"width", "300px"},
                                                 {"height", "40px"}}),
                                          std::move(kids));
-            container.text = text;
+            container.set_text(text);
             return node(1,
                         style({{"display", "flex"},
                                {"flex-direction", "column"},

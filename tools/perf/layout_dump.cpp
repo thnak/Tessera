@@ -185,7 +185,6 @@ int main() {
     FIELD(ui::layout::LayoutInput, id);
     FIELD(ui::layout::LayoutInput, style);
     FIELD(ui::layout::LayoutInput, children);
-    FIELD(ui::layout::LayoutInput, text);
     TYPE(ui::layout::LayoutBox);
     FIELD(ui::layout::LayoutBox, id);
     FIELD(ui::layout::LayoutBox, bounds);

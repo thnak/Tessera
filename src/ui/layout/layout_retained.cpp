@@ -173,20 +173,20 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     }
 
     bool text_changed = false;
-    if (retained->text != input.text) {
-        retained->text = input.text;
+    if (retained->text != input.text()) {
+        retained->text = input.text();
         text_changed = true;
     }
-    if (retained->text_style.size_runs != input.text_runs) {
-        retained->text_style.size_runs = input.text_runs;
+    if (retained->text_style.size_runs != input.text_runs()) {
+        retained->text_style.size_runs = input.text_runs();
         text_changed = true;
     }
     if (retained->text_style.first_line_indent != input.text_indent_px()) {
         retained->text_style.first_line_indent = input.text_indent_px();
         text_changed = true;
     }
-    if (retained->text_wrap != input.text_wrap) {
-        retained->text_wrap = input.text_wrap;
+    if (retained->text_wrap != input.text_wrap()) {
+        retained->text_wrap = input.text_wrap();
         text_changed = true;
     }
     if (text_changed) {
@@ -199,7 +199,7 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
     RetainedMeasure next = RetainedMeasure::None;
     if (retained->grid) {
         next = RetainedMeasure::Grid;
-    } else if ((!input.text.empty() || retained->sizes_to_content) && input.children.empty()) {
+    } else if ((!input.text().empty() || retained->sizes_to_content) && input.children.empty()) {
         next = RetainedMeasure::Text;
     }
     if (next != retained->measure) {

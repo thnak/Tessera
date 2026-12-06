@@ -74,7 +74,7 @@ Model container(Rng& rng, int leaves) {
 LayoutInput build_input(const Model& m) {
     LayoutInput in;
     in.id = m.id;
-    in.text = m.text;
+    in.set_text(m.text);
     if (!m.display.empty()) {
         in.style.set("display", m.display);
         in.style.set("flex-direction", m.column ? "column" : "row");

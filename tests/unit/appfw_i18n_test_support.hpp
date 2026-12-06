@@ -199,7 +199,7 @@ inline tessera::ui::layout::LayoutInput text_leaf(std::uint64_t id, std::string 
     input.id = id;
     input.style.set("display", "block");
     input.style.set("font-size", "16px");
-    input.text = std::move(text);
+    input.set_text(std::move(text));
     return input;
 }
 
