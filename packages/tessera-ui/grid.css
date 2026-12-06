@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Grid look (ADR-064 item 3, docs/specs/components/Grid.md): the box is a grid and the gap is
+   one of four space tokens. The track list is an inline `grid-template-columns` the component
+   computes from its `columns` prop, so this sheet never fixes the column count. Theme tokens only.
+   Class name `tgrd` is public API. */
+
+.tgrd {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.tgrd-gap-none {
+  gap: 0;
+}
+
+.tgrd-gap-sm {
+  gap: var(--space-1);
+}
+
+.tgrd-gap-md {
+  gap: var(--space-2);
+}
+
+.tgrd-gap-lg {
+  gap: var(--space-4);
+}

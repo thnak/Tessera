@@ -1,0 +1,118 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The NumberInput look (ADR-064 item 3, docs/specs/components/NumberInput.md): the TextField stack
+   (label, row, optional helper and error) around a numeric input flanked by two step buttons. The
+   input keeps the `ttf-input` border treatment restated here because the field composes the
+   intrinsic directly; `tni-invalid` and `tni-disabled` are the state classes. Theme tokens only.
+   Parts `tni`, `tni-label`, `tni-row`, `tni-step`, `tni-input`, `tni-help`, `tni-error` are public
+   API. */
+
+.tni {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tni-label,
+.tni-help,
+.tni-error {
+  flex-shrink: 0;
+}
+
+.tni-label {
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface);
+}
+
+.tni-row {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: row;
+  align-items: stretch;
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.tni-row:focus-within {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tni-step {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--control-height);
+  border-radius: var(--radius-sm);
+  color: var(--on-surface);
+}
+
+.tni-step-on {
+  background-color: var(--surface-sunken);
+}
+
+.tni-step-off {
+  color: var(--on-surface-muted);
+}
+
+.tni-step:active {
+  background-color: var(--surface-raised);
+}
+
+.tni-step-glyph {
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: center;
+}
+
+.tni-input {
+  flex-grow: 1;
+  box-sizing: border-box;
+  min-width: 0px;
+  min-height: var(--control-height);
+  padding: 0px var(--space-2);
+  border-width: 0px;
+  border-radius: 0px;
+  background-color: transparent;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  text-align: center;
+}
+
+.tni-invalid .tni-row {
+  border-color: var(--danger);
+}
+
+.tni-disabled {
+  color: var(--on-surface-muted);
+}
+
+.tni-help {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tni-error {
+  margin-top: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--danger);
+}
