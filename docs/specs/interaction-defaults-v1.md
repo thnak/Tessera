@@ -102,6 +102,12 @@ through runtime configuration, never read from the OS. A row without a test is *
 
 ### 7.2 Wheel (`notch`)
 
+Implemented (#1274): `apply_wheel_scroll_smooth`, enabled by `AppHost::attach_input_router` (a headless
+router stays immediate). The HAL does not carry a separate wheel kind yet, so a delta whose non-zero
+components are whole notches is `notch` and anything fractional is `continuous`
+(`is_notch_wheel`). Keyboard scrolling is **not implemented** (no engine path moves a container on
+an arrow or Page key yet); the rule below is the target.
+
 | Row | Tessera default | Override |
 |---|---|---|
 | Step | `wheel_step_px` = 40 logical px per notch (today's `kPixelsPerWheelUnit`; provisional, tuned on a desktop) | runtime config |
@@ -128,6 +134,10 @@ frame loop and the loop idles at rest.
 
 ### 7.4 Scrollbar
 
+Implemented (#1274) for mouse and pen: `scrollbar.hpp` (geometry, show, hold, fade), the thumb paint
+(`paint_scrollbar.cpp`) and the router's hover, drag and paging (`input_dispatch_scrollbar.cpp`).
+Touch scrolls by dragging the content and never meets the track.
+
 - Painted by the engine as an **overlay** (it does not take layout space unless `scrollbar-gutter:
   stable`): a thumb 8 px wide with a 24 px hit target, a minimum thumb length of 24 px, never
   stretched by overscroll.
@@ -135,8 +145,9 @@ frame loop and the loop idles at rest.
   logical length, not the realized rows (ADR-087).
 - Visibility: the thumb appears on scroll, when the pointer is over the container, and while it is
   dragged; it stays `scrollbar_hold_ms` = 800 ms after the last activity, then fades out over
-  `scrollbar_fade_ms` = 150 ms. The hold is a timer wake source: after the fade the window returns
-  to zero presents. Reduced motion hides it with no fade.
+  `scrollbar_fade_ms` = 150 ms. After the fade the window returns to zero presents. Today the host keeps the loop awake (a frame
+  with no damage presents nothing) while a thumb is shown; making the hold a timer wake source
+  (`TimerQueue`) instead of a per-frame tick is a follow-up of #1274. Reduced motion hides it with no fade.
 - Interaction: drag the thumb (pointer capture); a click on the track moves one page (90% of the
   viewport); no thumb and no hit target when the content fits.
 - Style: `scrollbar-gutter` is implemented; `scrollbar-width` and `scrollbar-color` are part of #1311.
@@ -144,10 +155,14 @@ frame loop and the loop idles at rest.
 
 ### 7.5 Tests
 
-Not implemented yet: unit tests under `ManualClock` for notch smoothing (settles within the cap,
-retarget, reduced motion), fling decay and edge hand-off, trackpad release after 90 ms, scrollbar
-hold, fade and idle (zero presents), thumb length for a virtual list; a golden for a stretched edge
-and for a visible thumb ([#1312](https://github.com/thnak/Tessera/issues/1312) format).
+Implemented (#1274): `scroll_wheel_smooth` (classification, one-notch easing, accumulation, the 0.3 s
+cap, reduced motion, chaining against the target, the router switch), `scrollbar` (geometry,
+hold-then-fade timeline, pointer pin, reduced motion, the painted thumb) and `scrollbar_pointer`
+(hover pin, thumb drag with capture, track click paging, hidden thumb, touch and other buttons).
+
+**Not implemented yet:** fling decay and edge hand-off (7.3), the stretch paint and the trackpad
+release after 90 ms (7.1), keyboard scrolling (7.2), and a golden for a visible thumb and a
+stretched edge ([#1312](https://github.com/thnak/Tessera/issues/1312) format).
 
 ### 7.6 Not decided here
 

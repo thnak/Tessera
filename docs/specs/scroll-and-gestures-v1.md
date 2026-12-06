@@ -148,10 +148,12 @@ the state and operations on `Node`; `src/ui/scene/wheel_dispatch.cpp` owns the w
   focusing an already-visible node changes no offset.
 
 Deferred: inertia/spring-back/overscroll physics and the stretch/bounce paint state, fling after a
-pan release, scrollbars, snap/sticky, virtualization, automatic style-to-scene scrollport insets
+pan release, snap/sticky, virtualization, automatic style-to-scene scrollport insets
 (callers set them today), scroll-linked animation, and layout-produced content sizes for anything but the
 `Scroll` element (`apply_layout` sets its content size to the extent of its children; ADR-087). Nested
-chaining and the scroll style properties are implemented (section 4 and the bullets above).
+chaining and the scroll style properties are implemented (section 4 and the bullets above), and so are
+notched-wheel smoothing and the overlay scrollbar (thumb paint, hover pin, thumb drag, track paging;
+[`interaction-defaults-v1.md`](interaction-defaults-v1.md) sections 7.2 and 7.4, #1274).
 
 ## 3. Physics
 
