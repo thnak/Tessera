@@ -75,6 +75,16 @@ bool grammar() {
          expect(style::text_decoration_thickness("auto", 16.0f) == 0.0f, "auto is 0") &&
          expect(!style::is_supported_text_decoration_thickness("-1px"), "negative rejected") &&
          expect(!style::is_supported_text_decoration_thickness("10%"), "percent rejected") && ok;
+    // `text-underline-offset` (issue #1310): `auto` keeps the font-derived position; a signed
+    // length (positive, negative or em/rem) moves the rule, and a percentage is rejected.
+    ok = expect(style::text_underline_offset("auto", 16.0f) == style::kUnderlineOffsetAuto,
+                "auto underline offset") &&
+         expect(near(style::text_underline_offset("4px", 16.0f), 4.0f), "px offset") &&
+         expect(near(style::text_underline_offset("-2px", 16.0f), -2.0f), "negative offset") &&
+         expect(near(style::text_underline_offset("0.5em", 20.0f), 10.0f), "em offset") &&
+         expect(style::is_supported_text_underline_offset("auto"), "auto supported") &&
+         expect(!style::is_supported_text_underline_offset("20%"), "percent offset rejected") &&
+         expect(!style::is_supported_text_underline_offset("thick"), "keyword rejected") && ok;
     ok = expect(near(style::vertical_align_shift("baseline", 16.0f), 0.0f), "baseline") &&
          expect(near(style::vertical_align_shift("super", 10.0f), 3.3f), "super raises 0.33em") &&
          expect(near(style::vertical_align_shift("sub", 10.0f), -2.0f), "sub lowers 0.2em") &&
@@ -178,15 +188,18 @@ bool computed_mapping() {
     computed.set("font-size", "20px");
     computed.set("text-decoration-line", "underline overline");
     computed.set("text-decoration-thickness", "3px");
+    computed.set("text-underline-offset", "2px");
     computed.set("vertical-align", "super");
     const tessera::ui::text::TextStyle text = tessera::ui::text::text_style_from(computed);
     bool ok =
         expect(text.decoration_lines == (style::kDecorationUnderline | style::kDecorationOverline),
                "lines map") &&
         expect(near(text.decoration_thickness, 3.0f), "thickness maps") &&
+        expect(near(text.decoration_underline_offset, 2.0f), "underline offset maps") &&
         expect(near(text.baseline_shift, 6.6f), "super shift uses the computed size");
     const tessera::ui::text::TextStyle plain = tessera::ui::text::text_style_from(ComputedStyle{});
-    ok = expect(plain.decoration_lines == 0 && plain.baseline_shift == 0.0f,
+    ok = expect(plain.decoration_lines == 0 && plain.baseline_shift == 0.0f &&
+                    plain.decoration_underline_offset == style::kUnderlineOffsetAuto,
                 "absent properties paint nothing extra") &&
          ok;
     return ok;
@@ -296,6 +309,33 @@ bool paint_rules() {
                    near(colored.rects[0].color.g, 0.0f) && near(colored.rects[0].rect.height, 3.0f),
                "explicit colour and thickness") &&
         ok;
+
+    // `text-underline-offset` moves only the underline rect, never the glyphs or the other rules.
+    {
+        const RecordingSink plain_under = paint_plain({{"text-decoration-line", "underline"}});
+        const RecordingSink lower =
+            paint_plain({{"text-decoration-line", "underline"}, {"text-underline-offset", "6px"}});
+        const RecordingSink higher =
+            paint_plain({{"text-decoration-line", "underline"}, {"text-underline-offset", "-4px"}});
+        const RecordingSink auto_offset =
+            paint_plain({{"text-decoration-line", "underline"}, {"text-underline-offset", "auto"}});
+        if (plain_under.rects.size() == 1 && lower.rects.size() == 1 && higher.rects.size() == 1 &&
+            auto_offset.rects.size() == 1) {
+            ok = expect(near(lower.rects[0].rect.y - plain_under.rects[0].rect.y, 6.0f),
+                        "a positive offset lowers the underline 6px") &&
+                 expect(near(plain_under.rects[0].rect.y - higher.rects[0].rect.y, 4.0f),
+                        "a negative offset raises the underline 4px") &&
+                 expect(near(auto_offset.rects[0].rect.y, plain_under.rects[0].rect.y),
+                        "auto keeps the font-derived position") &&
+                 expect(near(lower.texts[0].rect.y, plain_under.texts[0].rect.y),
+                        "the offset moves the rule, not the glyphs") &&
+                 expect(near(lower.texts[0].rect.height, plain_under.texts[0].rect.height),
+                        "the offset changes no line box") &&
+                 ok;
+        } else {
+            ok = expect(false, "each underline paints one rect") && ok;
+        }
+    }
 
     const RecordingSink wrapped =
         paint_plain({{"text-decoration-line", "underline"}}, PaintWrap::Wrap, 40.0f);

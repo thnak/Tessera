@@ -233,6 +233,9 @@ TESSERA_STYLE_PROPERTY(TextOverflow, "text-overflow", "clip", false)
 // A paint-only list painted behind a text node's glyphs (issue #616).
 TESSERA_STYLE_PROPERTY(TextShadow, "text-shadow", "none", false)
 TESSERA_STYLE_PROPERTY(TextTransform, "text-transform", "none", true)
+// The underline's distance below the baseline (docs/design/text-decoration.md section 3). Paint-
+// only: it moves the rule, not the glyphs, so it is not part of a layout or measure cache key.
+TESSERA_STYLE_PROPERTY(TextUnderlineOffset, "text-underline-offset", "auto", true)
 TESSERA_STYLE_PROPERTY(TextWrap, "text-wrap", "wrap", true)
 TESSERA_STYLE_PROPERTY(Top, "top", "auto", false)
 TESSERA_STYLE_PROPERTY(TouchAction, "touch-action", "auto", false)

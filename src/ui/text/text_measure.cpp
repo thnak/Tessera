@@ -246,6 +246,10 @@ TextStyle parse_text_style(const style::ComputedStyle& computed) {
     if (const auto line = computed.find(style::PropertyId::TextDecorationLine)) {
         result.decoration_lines = style::parse_text_decoration_line(*line).value_or(0);
     }
+    if (const auto offset = computed.find(style::PropertyId::TextUnderlineOffset)) {
+        result.decoration_underline_offset =
+            style::text_underline_offset(*offset, result.font_size);
+    }
     if (const auto thickness = computed.find(style::PropertyId::TextDecorationThickness)) {
         result.decoration_thickness =
             style::text_decoration_thickness(*thickness, result.font_size);

@@ -143,6 +143,7 @@ constexpr StyleProperty kStyleProperties[] = {
     {"text-decoration-style", StyleKind::Keyword, "solid only"},
     {"text-decoration-color", StyleKind::Color, ""},
     {"text-decoration-thickness", StyleKind::Length, "auto, from-font or a length"},
+    {"text-underline-offset", StyleKind::Length, "auto or a length; a percentage is not supported"},
     {"vertical-align", StyleKind::Length,
      "baseline, sub, super, a length, or on a table cell middle, top, bottom"},
     {"list-style-type", StyleKind::Keyword,

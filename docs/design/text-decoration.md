@@ -64,7 +64,11 @@ size.
 
 - Editable text (`TextInput`, `TextArea`, the caret/selection path) shifts with `vertical-align` but
   does not draw decoration rules.
-- Only solid rules; no `text-underline-offset`, `text-decoration-skip-ink` or per-glyph skipping.
+- Only solid rules; no `text-decoration-skip-ink` or per-glyph skipping.
+- `text-underline-offset` is drawable (`auto` or a signed length, docs/specs/stylesheet-v1.properties.txt
+  and the typography status table): a length moves the underline rule below the baseline and never
+  the glyphs, a line box or a measure cache key. A percentage, which depends on the font's own
+  underline position, is rejected.
 - Decorations are drawn per laid-out line and per span slice; a `text-overflow: ellipsis` line is
   underlined up to the clipped width.
 
