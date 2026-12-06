@@ -4782,6 +4782,18 @@ prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
 
+component packages/tessera-ui/PasswordInput.tsx PasswordInput
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.defaultValue
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.disabled
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.error
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.helper
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.label
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.onChange
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.placeholder
+prop packages/tessera-ui/PasswordInput.tsx PasswordInput.required
+part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-label
+part packages/tessera-ui/PasswordInput.tsx PasswordInput::field-status
+
 component packages/tessera-ui/PieChart.tsx PieChart
 prop packages/tessera-ui/PieChart.tsx PieChart.id
 prop packages/tessera-ui/PieChart.tsx PieChart.label
@@ -4833,6 +4845,17 @@ component packages/tessera-ui/ScrollableArea.tsx ScrollableArea
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.children
 prop packages/tessera-ui/ScrollableArea.tsx ScrollableArea.className
 part packages/tessera-ui/ScrollableArea.tsx ScrollableArea::content
+
+component packages/tessera-ui/SearchInput.tsx SearchInput
+prop packages/tessera-ui/SearchInput.tsx SearchInput.defaultValue
+prop packages/tessera-ui/SearchInput.tsx SearchInput.disabled
+prop packages/tessera-ui/SearchInput.tsx SearchInput.helper
+prop packages/tessera-ui/SearchInput.tsx SearchInput.label
+prop packages/tessera-ui/SearchInput.tsx SearchInput.onChange
+prop packages/tessera-ui/SearchInput.tsx SearchInput.placeholder
+prop packages/tessera-ui/SearchInput.tsx SearchInput.required
+part packages/tessera-ui/SearchInput.tsx SearchInput::field-label
+part packages/tessera-ui/SearchInput.tsx SearchInput::field-status
 
 component packages/tessera-ui/Skeleton.tsx Skeleton
 prop packages/tessera-ui/Skeleton.tsx Skeleton.shape
