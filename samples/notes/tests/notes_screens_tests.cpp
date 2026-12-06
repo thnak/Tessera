@@ -8,6 +8,7 @@
 
 #include "seed.hpp"
 
+#include <cmath>
 #include <string>
 
 namespace {
@@ -174,6 +175,39 @@ void test_every_control_has_a_name() {
                     "landmarks and buttons carry their names");
 }
 
+void test_top_bar_is_one_control_height() {
+    NotesApp app;
+    app.build();
+    seed_into(app, 6);
+    app.go("/notebook/0");
+    // Issue #1278: the search field and the bar's actions were different heights (the field 32, the
+    // `sm` buttons 26). They now share the compact control height, so every box in the bar is
+    // equal.
+    const Node* search = find_class(app.root(), "search");
+    const Node* settings = find_class(app.root(), "nav");
+    const Node* new_note = find_role(app.root(), "button", "New note");
+    const Node* theme = find_role(app.root(), "button", "Theme");
+    if (!testing::expect(search != nullptr && settings != nullptr && new_note != nullptr &&
+                             theme != nullptr,
+                         "the top bar has the search field and its three actions")) {
+        return;
+    }
+    const float height = search->world_bounds().height;
+    const auto same = [height](const Node& node) {
+        const float other = node.world_bounds().height;
+        return other > 0.0f && std::abs(other - height) < 0.5f;
+    };
+    testing::expect(same(*new_note), "the New note button matches the field height (" +
+                                         std::to_string(new_note->world_bounds().height) + " vs " +
+                                         std::to_string(height) + ")");
+    testing::expect(same(*settings), "the Settings control matches the field height (" +
+                                         std::to_string(settings->world_bounds().height) + " vs " +
+                                         std::to_string(height) + ")");
+    testing::expect(same(*theme), "the Theme button matches the field height (" +
+                                      std::to_string(theme->world_bounds().height) + " vs " +
+                                      std::to_string(height) + ")");
+}
+
 void test_narrow_and_tiny_windows_never_crash() {
     for (const auto& size : {std::pair{420.0f, 700.0f}, std::pair{320.0f, 240.0f},
                              std::pair{120.0f, 90.0f}, std::pair{40.0f, 30.0f}}) {
@@ -224,6 +258,7 @@ int main() {
     test_settings_and_scale();
     test_every_catalog_key_exists_in_both_languages();
     test_every_control_has_a_name();
+    test_top_bar_is_one_control_height();
     test_narrow_and_tiny_windows_never_crash();
     return testing::failures();
 }

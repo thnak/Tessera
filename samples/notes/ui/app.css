@@ -69,8 +69,11 @@ ListRow {
 }
 
 .search {
-  box-sizing: border-box;
-  height: 32px;
+  /* Content-box like the compact `sm` button beside it, and the same `min-height` token, so the
+     field and the bar's actions share one control height and the row lines up (issue #1278). The
+     field's content (one text line) is shorter than the token, so `min-height` sets its height. */
+  box-sizing: content-box;
+  min-height: var(--control-height-compact);
   min-width: 60px;
   flex-grow: 1;
   flex-shrink: 1;
@@ -84,10 +87,31 @@ ListRow {
   font-size: var(--font-size-body);
 }
 
+/* Settings is a `NavLink` (a route change, not a press), so it cannot be a `Button`; it takes the
+   compact ghost-button look of the Theme button beside it so the bar's actions read as one set
+   (issue #1278). The `active` class the router appends keeps the current route marked. */
 .nav {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  border-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
   text-decoration: none;
-  color: var(--accent);
-  font-size: var(--font-size-body);
+  cursor: pointer;
+}
+
+.nav:hover {
+  background-color: var(--surface-sunken);
 }
 
 .nav.active {
@@ -205,7 +229,7 @@ ListRow {
 .side-input {
   flex-grow: 1;
   min-width: 40px;
-  height: var(--control-height-compact); /* content-box, like the compact button beside it: 26 with the border */
+  height: 24px; /* content-box, like the compact button beside it: 26 with the border */
   padding: 0px var(--space-2);
   border-width: var(--border-width);
   border-style: solid;
