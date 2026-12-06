@@ -327,15 +327,9 @@ HostFrame AppHost::begin_frame(double dt, double alpha) {
     if (state.safe_area.animating()) {
         state.loop.mark_render_dirty();
     }
-    // Smoothed scroll moves (a notched wheel, a programmatic `scroll-behavior: smooth` request)
-    // step before the tick, so the offset change is collected as this frame's Paint|Render dirt.
-    // One still in flight keeps the loop awake; a settled one costs nothing.
-    // The thumb's hold and fade follow the move, and keep the loop awake until it is gone.
-    const std::size_t moving = ui::advance_scroll_animations(state.root, dt, state.reduced_motion);
-    const std::size_t bars = ui::advance_scrollbars(state.root, dt, state.reduced_motion);
-    if (moving + bars > 0) {
-        state.loop.mark_render_dirty();
-    }
+    // Smoothed scroll moves and the scrollbar timeline step before the tick, so the offset change
+    // is collected as this frame's Paint|Render dirt.
+    state.step_scroll(dt);
     frame.tick = state.pipeline->tick(state.root, dt, alpha);
 
     // The repaint latches (a full repaint, the carried damage of an unpainted frame) are applied

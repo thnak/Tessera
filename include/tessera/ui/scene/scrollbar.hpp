@@ -66,4 +66,21 @@ bool advance_scrollbar(Node& node, double dt, bool reduced_motion = false);
 // The same for every node of the subtree; returns how many are still active.
 std::size_t advance_scrollbars(Node& root, double dt, bool reduced_motion = false);
 
+// What the shown thumbs of a subtree need next, so the frame loop wakes for exactly that and no
+// more (interaction-defaults-v1 section 7.4): a fading thumb needs a frame per tick, one still in
+// its hold needs a wake at the end of the hold (a timer, not a frame), and one the pointer holds
+// needs nothing until the pointer moves.
+struct ScrollbarActivity {
+    std::size_t fading = 0;  // visible and counting down the fade: tick every frame
+    std::size_t holding = 0; // fully shown, hold running: one wake at `next_hold`
+    std::size_t pinned = 0;  // held by the pointer: no frame and no wake
+    float next_hold = 0.0f;  // seconds until the earliest hold ends (valid when holding > 0)
+
+    [[nodiscard]] std::size_t active() const {
+        return fading + holding + pinned;
+    }
+};
+// Steps every node of the subtree by `dt` and reports what is left to do.
+ScrollbarActivity advance_scrollbars_activity(Node& root, double dt, bool reduced_motion = false);
+
 } // namespace tessera::ui

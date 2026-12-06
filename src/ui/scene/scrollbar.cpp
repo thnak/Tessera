@@ -180,4 +180,31 @@ std::size_t advance_scrollbars(Node& root, double dt, bool reduced_motion) {
     return active;
 }
 
+namespace {
+
+void advance_activity(Node& node, double dt, bool reduced_motion, ScrollbarActivity& activity) {
+    if (advance_scrollbar(node, dt, reduced_motion)) {
+        const float hold = node.scrollbar_hold();
+        if (node.scrollbar_held()) {
+            ++activity.pinned;
+        } else if (hold > 0.0f) {
+            activity.next_hold = activity.holding == 0 ? hold : std::min(activity.next_hold, hold);
+            ++activity.holding;
+        } else {
+            ++activity.fading;
+        }
+    }
+    for (const auto& child : node.children()) {
+        advance_activity(*child, dt, reduced_motion, activity);
+    }
+}
+
+} // namespace
+
+ScrollbarActivity advance_scrollbars_activity(Node& root, double dt, bool reduced_motion) {
+    ScrollbarActivity activity;
+    advance_activity(root, dt, reduced_motion, activity);
+    return activity;
+}
+
 } // namespace tessera::ui

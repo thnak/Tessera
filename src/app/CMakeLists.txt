@@ -42,6 +42,7 @@ add_library(tessera_app STATIC
     host_layout_gate.cpp
     host_verify.cpp
     host_overlay.cpp
+    host_scroll.cpp
     host_accessors.cpp
     safe_area_state.cpp
     safe_area_state.hpp

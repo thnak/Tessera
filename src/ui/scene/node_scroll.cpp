@@ -17,6 +17,7 @@ namespace tessera::ui {
 namespace {
 
 std::atomic<std::uint64_t> g_scroll_offset_epoch{0};
+std::atomic<std::uint64_t> g_scroll_activity_epoch{0};
 
 // One scrollport inset: negative, NaN, and infinite values sanitize to 0 and the inset never takes
 // more than the box extent left for it.
@@ -31,6 +32,10 @@ float clamp_inset(float value, float extent) {
 
 std::uint64_t scroll_offset_epoch() noexcept {
     return g_scroll_offset_epoch.load(std::memory_order_relaxed);
+}
+
+std::uint64_t scroll_activity_epoch() noexcept {
+    return g_scroll_activity_epoch.load(std::memory_order_relaxed);
 }
 
 void NodeScroll::set_content_size(float width, float height) {
@@ -189,6 +194,7 @@ void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_con
     Node& self = node();
     self.slot<NodeScroll>().set_animation_target(x, y, time_constant, budget);
     self.hints_.set_scroll_animation_active(true);
+    g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
 }
 
 rhi::Mat3 NodeScrollApi::content_transform() const {
@@ -200,7 +206,13 @@ rhi::Mat3 NodeScrollApi::content_transform() const {
 void NodeScrollApi::set_scrollbar_state(float alpha, float hold, bool held) {
     Node& self = node();
     const float before = self.peek<NodeScroll>().scrollbar_alpha();
+    const bool was_held = self.peek<NodeScroll>().scrollbar_held();
     self.slot<NodeScroll>().set_scrollbar(alpha, hold, held);
+    // Showing the thumb, or a pointer pinning or releasing it, is what starts a hold: the fade
+    // stepping down (alpha falling, held unchanged) is not.
+    if (self.peek<NodeScroll>().scrollbar_alpha() > before || held != was_held) {
+        g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
+    }
     // Only the thumb's opacity is visible; the countdown and the held flag repaint nothing.
     if (self.peek<NodeScroll>().scrollbar_alpha() != before) {
         self.mark_dirty(Dirty::Paint | Dirty::Render);

@@ -238,6 +238,13 @@ struct AppHost::Impl {
     std::unique_ptr<ui::frame::FramePipeline> pipeline;
     ui::UpdateScheduler* scheduler = nullptr;
     bool reduced_motion = false;
+    // Scroll motion and the scrollbar's show / hold / fade (host_scroll.cpp). The walk that steps
+    // them runs only while something is moving or the scroll activity epoch moved since the last
+    // one; the hold is a timer wake, so a thumb in its hold lets the loop park.
+    std::uint64_t scroll_activity_seen = ~std::uint64_t{0};
+    bool scroll_active = false;
+    std::optional<runtime::TimerId> hold_timer;
+    void step_scroll(double dt);
     // The OS appearance snapshot in force (issue #187) and the media context it produces. The
     // stylesheet's `@media (prefers-color-scheme/...)` rules resolved against `media_context`; a
     // color-scheme change rebuilds the cascade through `apply_style_generation`, the same path a

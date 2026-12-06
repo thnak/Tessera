@@ -493,6 +493,14 @@ target_link_libraries(app_host_scroll_tests PRIVATE tessera_app tessera_runtime)
 
 add_test(NAME app_host_scroll COMMAND app_host_scroll_tests)
 
+# The scrollbar hold as a timer wake source (#1404): the loop parks during the hold.
+add_executable(app_host_scroll_timer_tests
+    app_host_scroll_timer_tests.cpp)
+
+target_link_libraries(app_host_scroll_timer_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_host_scroll_timer COMMAND app_host_scroll_timer_tests)
+
 # The incremental style and layout paths against a from-scratch pass, over seeded random insert,
 # remove, move, class and inline-style changes (AppHost::verify_incremental). Headless.
 add_executable(structure_fuzz_tests
