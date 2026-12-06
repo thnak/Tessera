@@ -34,6 +34,22 @@ bool is_timing_function(std::string_view name) {
            name == "requestIdleCallback" || name == "cancelIdleCallback";
 }
 
+// A CSS `<dashed-ident>` custom property key (`--x`). A custom property cannot be written as a
+// bare object key (JavaScript idents have no `-`), so a quoted dashed key is the only spelling.
+bool is_custom_property_key(const std::string& key) {
+    if (key.size() <= 2 || key[0] != '-' || key[1] != '-') {
+        return false;
+    }
+    for (const char c : key.substr(2)) {
+        const bool ident = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                           (c >= '0' && c <= '9') || c == '-' || c == '_';
+        if (!ident) {
+            return false;
+        }
+    }
+    return true;
+}
+
 bool is_window_object(const Expr& expr) {
     return expr.kind == ExprKind::Identifier &&
            (expr.text == "window" || expr.text == "globalThis" || expr.text == "self");
@@ -155,8 +171,10 @@ void Parser::check_attribute_rules(const JsxAttribute& attribute) {
         return;
     }
     for (const auto& property : attribute.expr->properties) {
-        if (property.key_is_string) {
-            dynamic("keys must be identifiers in camelCase, not strings");
+        // A `--x` custom property is only writable as a quoted key (a bare key cannot contain
+        // `-`), so it is the one legal string key in `style` (subset 10.3).
+        if (property.key_is_string && !is_custom_property_key(property.key)) {
+            dynamic("keys must be identifiers in camelCase, or `--name` custom properties");
             return;
         }
     }

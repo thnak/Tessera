@@ -120,6 +120,7 @@ Section 9.4, add at the end: "The payload records, and which member is primary, 
 | `class` | Not accepted (`HTML_ATTR`) | React itself requires `className`; ports already use it |
 | `htmlFor` | Supported on `label` as a node (issue #542; was [Q11]) | Becomes `aria-for`: a click focuses and activates the control with that `id` ([`html-aliases.md`](html-aliases.md) section 3.5). Not on an inline span yet |
 | `style={{ width: 100, flex: 1, opacity: 0.5 }}` | Supported | Numbers: px for length properties, unitless otherwise, from the stylesheet table (subset 10.3); `lineHeight: 1.5` stays unitless |
+| `style={{ "--control-height": "40px" }}` (custom property) | Supported | A quoted `<dashed-ident>` key is a passthrough, not a table property: the name is kept verbatim and a number stays a bare number (the using property adds the unit, subset 10.3) |
 | `style={styles.box}`, `style={{...a, ...b}}` | Not supported | Keys must be known at compile time (`STYLE_DYNAMIC`). Inline the literal or use `className` |
 | `disabled`, `readOnly`, `placeholder`, `value`, `defaultValue`, `maxLength`, `rows` | Supported | Same names; rules in [`elements-basic.md`](elements-basic.md) section 4 |
 | `checked` | `input type="checkbox"`/`"radio"` lower onto the library `Checkbox`/`Radio` ([`html-aliases.md`](html-aliases.md) section 3.8); `checked` on a text input is `HTML_ATTR` | A written `checked` makes the checkbox controlled; `defaultChecked` seeds an uncontrolled checkbox (a radio is controlled, `defaultChecked` is rejected) |

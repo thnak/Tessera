@@ -216,6 +216,9 @@ struct CssModuleClass {
 // `backgroundColor` -> `background-color` (subset 10.3).
 [[nodiscard]] std::string style_property_name(std::string_view camel_case);
 
+// A `<dashed-ident>` CSS custom property name (`--x`); such a key is not a style table row.
+[[nodiscard]] bool is_custom_property_name(std::string_view name);
+
 // The shortest text of `value` for a px value ("14", "0.5"), or null when it is not finite.
 [[nodiscard]] std::optional<std::string> px_text(double value);
 

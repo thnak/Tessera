@@ -64,6 +64,11 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   matrix in [`stylesheet-v1.md`](stylesheet-v1.md) section 11.
 - A number value means pixels for length properties and a unitless number for the others, as in the
   stylesheet spec; a string value is parsed as CSS.
+- A CSS custom property key is a quoted `<dashed-ident>` (`"--control-height"`). It is a passthrough,
+  not a table property: the name is kept verbatim and the declaration is not validated against the
+  compatibility matrix. A number value stays a bare number (`{"--gap": 8}` lowers to `8`, never
+  `8px`), because the using property's substitution adds the unit. The value is a string or a pure
+  expression; it applies to the node's own style and inherits to descendants at run time.
 
 ### 10.4 Children and conditional rendering
 

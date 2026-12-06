@@ -2,7 +2,9 @@
 
 // Inline `style` objects (docs/specs/jsx-subset-v1.md section 10.3, docs/design/jsx-ir-lowering.md
 // decision 10): camelCase keys become kebab-case names, a number is "<n>px" for a length property
-// and stays unitless otherwise, and every name is checked against the shared style table.
+// and stays unitless otherwise, and every name is checked against the shared style table. A
+// `<dashed-ident>` custom property is a passthrough: it is not a table row, and a number stays a
+// bare number because the using property adds the unit.
 
 #include "node_lowering_internal.hpp"
 
@@ -26,17 +28,23 @@ bool lower_style(NodeState& state, const jsx::Expr& object, ir::Node& node) {
                       property.key_span);
             return false;
         }
-        const std::string name = style_property_name(property.key);
-        const schema::StyleProperty* style_property = schema::find_style_property(name);
-        if (style_property == nullptr) {
-            fail_node(state, "TESSERA_IR_UNKNOWN_PROP",
-                      "`" + property.key + "` is not a supported style property", property.key_span,
-                      "see the property list of stylesheet-v1");
-            return false;
+        // A `<dashed-ident>` custom property is a passthrough, not a table row: the name is kept
+        // verbatim (CSS custom idents are case-sensitive) and the value is an opaque token stream.
+        const bool custom = is_custom_property_name(property.key);
+        const std::string name = custom ? property.key : style_property_name(property.key);
+        const schema::StyleProperty* style_property = nullptr;
+        if (!custom) {
+            style_property = schema::find_style_property(name);
+            if (style_property == nullptr) {
+                fail_node(state, "TESSERA_IR_UNKNOWN_PROP",
+                          "`" + property.key + "` is not a supported style property",
+                          property.key_span, "see the property list of stylesheet-v1");
+                return false;
+            }
         }
         const jsx::Expr& raw = *property.value;
         ir::ExprPtr value;
-        if (raw.kind == jsx::ExprKind::Number &&
+        if (!custom && raw.kind == jsx::ExprKind::Number &&
             style_property->kind == schema::StyleKind::Length) {
             const std::optional<std::string> text = px_text(raw.number);
             if (!text) {
