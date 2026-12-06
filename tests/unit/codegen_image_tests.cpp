@@ -71,11 +71,11 @@ void test_payload() {
     const std::string source = concatenated(*result);
     check(contains(source, "paint_node_2.kind = tessera::ui::PaintKind::Image;"),
           "the payload kind is Image");
-    check(contains(source, "paint_node_2.image.asset = \"assets/hero.png\";"),
+    check(contains(source, "paint_node_2.image_mut().asset = \"assets/hero.png\";"),
           "the asset is the literal src");
     check(contains(source, "node_2->set_paint_data(std::move(paint_node_2));"),
           "the payload is attached");
-    check(!contains(source, "paint_node_2.image.decode_original"),
+    check(!contains(source, "paint_node_2.image_mut().decode_original"),
           "display (the default) does not set decode_original");
 }
 
@@ -107,7 +107,7 @@ void test_decode_original() {
         return;
     }
     const std::string source = concatenated(*result);
-    check(contains(source, "paint_node_4.image.decode_original = true;"),
+    check(contains(source, "paint_node_4.image_mut().decode_original = true;"),
           "decodeSize=original sets decode_original");
 }
 
@@ -156,7 +156,7 @@ void test_backslash_and_leading_slash() {
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
     check(result.has_value(), "a Windows path normalizes: " + first_error(result));
     if (result) {
-        check(contains(concatenated(*result), "image.asset = \"assets/hero.png\";"),
+        check(contains(concatenated(*result), "image_mut().asset = \"assets/hero.png\";"),
               "backslashes become '/'");
     }
 }
@@ -177,7 +177,7 @@ void test_srcset_density() {
                            "tessera::ui::paint::ImageSourceCandidate{.src = \"assets/b.png\", "
                            ".x = 2.0f, .w = 0, .media = \"\", .media_matches = true, .group = 0};"),
           "the second candidate is 2x");
-    check(contains(source, "paint_node_2.image.sources = paint_node_2_sources;"),
+    check(contains(source, "paint_node_2.image_mut().sources = paint_node_2_sources;"),
           "the sources payload is attached");
 }
 
@@ -240,7 +240,7 @@ void test_structured_sources_emit() {
     check(contains(source, "paint_node_2_sources.group_sizes[0] = \"50vw\";"),
           "the source group's sizes reaches group_sizes[0]");
     check(contains(source, "paint_node_2_sources.count = 3;"), "all three candidates are counted");
-    check(contains(source, "paint_node_2.image.sources = paint_node_2_sources;"),
+    check(contains(source, "paint_node_2.image_mut().sources = paint_node_2_sources;"),
           "the grouped list is attached");
 }
 
@@ -283,7 +283,7 @@ void test_srcset_with_fallback_src() {
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
     check(result.has_value(), "srcSet + src generates: " + first_error(result));
     if (result) {
-        check(contains(concatenated(*result), "image.asset = \"assets/fallback.png\";"),
+        check(contains(concatenated(*result), "image_mut().asset = \"assets/fallback.png\";"),
               "a src alongside srcSet is the fallback asset");
     }
 }

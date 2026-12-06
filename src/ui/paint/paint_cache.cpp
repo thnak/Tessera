@@ -71,8 +71,8 @@ std::size_t owned_string_bytes(const std::optional<PaintData>& payload) {
         return 0;
     }
     std::size_t bytes = payload->text.capacity();
-    if (payload->decoration.has_value()) {
-        bytes += payload->decoration->preedit_text.capacity();
+    if (payload->decoration().has_value()) {
+        bytes += payload->decoration()->preedit_text.capacity();
     }
     return bytes;
 }
@@ -93,6 +93,40 @@ std::size_t op_bytes(const PaintOp& op) {
 // silent output change. NaN can never match itself, which keeps a non-finite node a stable miss.
 bool same_paint_signature(const PaintCacheSignature& lhs, const PaintCacheSignature& rhs) {
     return same_signature_impl(lhs, rhs);
+}
+
+PaintCounts PaintRecord::counts() const {
+    PaintCounts out;
+    if (const PaintRecordCounts* c = counts_.get()) {
+        out.backgrounds = c->backgrounds;
+        out.borders = c->borders;
+        out.clips = c->clips;
+        out.texts = c->texts;
+        out.vectors = c->vectors;
+        out.images = c->images;
+        out.gradients = c->gradients;
+        out.shadows = c->shadows;
+        out.text_shadows = c->text_shadows;
+        out.transforms = c->transforms;
+        out.backdrops = c->backdrops;
+    }
+    return out;
+}
+
+void PaintRecord::set_counts(const PaintCounts& in) {
+    const auto narrow = [](std::size_t v) { return static_cast<std::uint32_t>(v); };
+    PaintRecordCounts& c = counts_.ensure();
+    c.backgrounds = narrow(in.backgrounds);
+    c.borders = narrow(in.borders);
+    c.clips = narrow(in.clips);
+    c.texts = narrow(in.texts);
+    c.vectors = narrow(in.vectors);
+    c.images = narrow(in.images);
+    c.gradients = narrow(in.gradients);
+    c.shadows = narrow(in.shadows);
+    c.text_shadows = narrow(in.text_shadows);
+    c.transforms = narrow(in.transforms);
+    c.backdrops = narrow(in.backdrops);
 }
 
 std::uint64_t extend_paint_clip_hash(std::uint64_t seed, const RoundedClip& clip) {
@@ -302,8 +336,8 @@ const PaintRecord* PaintCache::find(const PaintCacheSignature& signature,
         return nullptr;
     }
     const auto found = entries_.find(signature.node);
-    if (found == entries_.end() || !same_paint_signature(found->second.signature, signature) ||
-        !(found->second.payload == payload)) {
+    if (found == entries_.end() || !same_paint_signature(found->second.key->signature, signature) ||
+        !(found->second.key->payload == payload)) {
         ++counters_.misses;
         return nullptr;
     }
@@ -323,7 +357,7 @@ void PaintCache::insert(PaintCacheSignature signature, const std::optional<Paint
     }
     const NodeId node = signature.node;
     if (const auto existing = entries_.find(node); existing != entries_.end()) {
-        bytes_ -= existing->second.bytes;
+        bytes_ -= existing->second.key->bytes;
         lru_.erase(existing->second.lru);
         entries_.erase(existing);
     }
@@ -342,10 +376,11 @@ void PaintCache::insert(PaintCacheSignature signature, const std::optional<Paint
     }
 
     Entry entry;
-    entry.signature = std::move(signature);
-    entry.payload = payload;
+    entry.key = std::make_unique<EntryKey>();
+    entry.key->signature = std::move(signature);
+    entry.key->payload = payload;
     entry.record = std::move(record);
-    entry.bytes = bytes;
+    entry.key->bytes = bytes;
 
     lru_.push_back(node);
     entry.lru = std::prev(lru_.end());
@@ -359,7 +394,7 @@ void PaintCache::erase(NodeId node) {
     if (found == entries_.end()) {
         return;
     }
-    bytes_ -= found->second.bytes;
+    bytes_ -= found->second.key->bytes;
     lru_.erase(found->second.lru);
     entries_.erase(found);
 }
@@ -383,7 +418,7 @@ void PaintCache::evict_one() {
     const NodeId victim = lru_.front();
     lru_.pop_front();
     if (const auto found = entries_.find(victim); found != entries_.end()) {
-        bytes_ -= found->second.bytes;
+        bytes_ -= found->second.key->bytes;
         entries_.erase(found);
     }
     ++counters_.evictions;
@@ -392,11 +427,11 @@ void PaintCache::evict_one() {
 std::size_t PaintCache::entry_bytes(const PaintCacheSignature& /*signature*/,
                                     const std::optional<PaintData>& payload,
                                     const PaintRecord& record) {
-    std::size_t bytes = sizeof(Entry) + sizeof(NodeId) + 2 * sizeof(void*);
+    std::size_t bytes = sizeof(Entry) + sizeof(EntryKey) + sizeof(NodeId) + 2 * sizeof(void*);
     bytes += record.ops.capacity() * sizeof(PaintOp);
     // The gradient side table (issue #731): charged at its own element size, which is what keeps
     // the budget honest now that a gradient no longer inflates every op.
-    bytes += record.gradients.capacity() * sizeof(GradientPayload);
+    bytes += record.gradient_capacity() * sizeof(GradientPayload);
     bytes += owned_string_bytes(payload);
     for (const PaintOp& op : record.ops) {
         bytes += op_bytes(op);

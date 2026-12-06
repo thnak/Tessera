@@ -102,8 +102,8 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
                        ui::layout::LayoutSignatureBuilder& signature, const LayoutInputReuse& reuse,
                        bool on_path, bool rebuild, const ui::text::TextMeasurer& measurer) {
     input.id = node.id();
-    input.text.clear();
-    input.text_wrap = false;
+    input.set_text({});
+    input.set_text_wrap(false);
     input.style = styles.resolve(node);
     if (reuse.dormancy != nullptr && node.parked()) {
         reuse.dormancy->shape_style(node, input.style);
@@ -117,25 +117,25 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
     const auto& paint = node.paint_data();
     const bool text_payload = paint && paint->kind == ui::PaintKind::Text;
     if (text_payload) {
-        input.text = paint->text;
+        input.set_text(paint->text);
         // Layout's text-fit fact must use paint's own wrap decision (issue #490).
-        input.text_wrap = ui::paint_wraps(node.element_kind(), *paint);
+        input.set_text_wrap(ui::paint_wraps(node.element_kind(), *paint));
     }
-    input.text_runs = {};
-    input.text_indent_q = 0;
+    input.set_text_runs({});
+    input.set_text_indent_q(0);
     if (text_payload) {
         // The first Text of a `list-style-position: inside` item reserves the marker's box.
         if (const auto marker =
                 ui::paint::inside_marker(node, styles, &marker_advance, &measurer)) {
-            input.text_indent_q = static_cast<std::uint16_t>(std::lround(marker->width * 16.0f));
+            input.set_text_indent_q(static_cast<std::uint16_t>(std::lround(marker->width * 16.0f)));
         }
     }
-    if (text_payload && !paint->spans.empty()) {
+    if (text_payload && !paint->spans().empty()) {
         // A span may shrink inside its paragraph (`sub`, `sup`, `small`): the measure must see
         // the runs paint will draw (docs/design/inline-size-runs.md).
         std::vector<ui::text::SpanFontSize> sizes;
-        sizes.reserve(paint->spans.size());
-        for (const ui::PaintSpan& span : paint->spans) {
+        sizes.reserve(paint->spans().size());
+        for (const ui::PaintSpan& span : paint->spans()) {
             for (const auto& child : node.live_children()) {
                 if (child->id() != span.node_id) {
                     continue;
@@ -146,7 +146,7 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
                 break;
             }
         }
-        input.text_runs =
+        input.text_runs() =
             ui::text::size_runs_from_spans(sizes, ui::text::text_style_from(input.style).font_size);
     }
     // The layout signature is folded in here, while the node is hot, rather than by a second walk

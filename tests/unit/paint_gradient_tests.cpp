@@ -117,12 +117,12 @@ public:
 PaintData gradient_payload() {
     PaintData data;
     data.text = "gradient";
-    data.gradient = LinearGradient{};
-    data.gradient->angle_degrees = 180.0f;
-    data.gradient->stop_count = 3;
-    data.gradient->stops[0] = LinearGradientStop{0.8f, rgba8(0, 0, 255)};
-    data.gradient->stops[1] = LinearGradientStop{-0.5f, rgba8(255, 0, 0)};
-    data.gradient->stops[2] = LinearGradientStop{2.0f, rgba8(0, 255, 0)};
+    data.gradient_mut() = LinearGradient{};
+    data.gradient_mut()->angle_degrees = 180.0f;
+    data.gradient_mut()->stop_count = 3;
+    data.gradient_mut()->stops[0] = LinearGradientStop{0.8f, rgba8(0, 0, 255)};
+    data.gradient_mut()->stops[1] = LinearGradientStop{-0.5f, rgba8(255, 0, 0)};
+    data.gradient_mut()->stops[2] = LinearGradientStop{2.0f, rgba8(0, 255, 0)};
     return data;
 }
 
@@ -151,9 +151,9 @@ bool test_cap_and_opacity() {
     Node node(1);
     node.set_bounds({0, 0, 100, 80});
     PaintData data = gradient_payload();
-    data.gradient->stop_count = LinearGradient::kMaxStops + 3;
+    data.gradient_mut()->stop_count = LinearGradient::kMaxStops + 3;
     for (std::size_t index = 0; index < LinearGradient::kMaxStops; ++index) {
-        data.gradient->stops[index] =
+        data.gradient_mut()->stops[index] =
             LinearGradientStop{static_cast<float>(index) / 11.0f, rgba8(10, 20, 30, 200)};
     }
     node.set_paint_data(std::move(data));
@@ -212,16 +212,16 @@ bool test_radial_payload_normalization() {
     node.set_bounds({10, 20, 200, 100});
     PaintData data;
     data.text = "radial";
-    data.gradient = LinearGradient{};
-    data.gradient->shape = tessera::ui::GradientShape::Radial;
-    data.gradient->radial.center_x = 0.25f;
-    data.gradient->radial.center_y = 0.75f;
-    data.gradient->radial.radius_x = 0.5f;
-    data.gradient->radial.radius_y = 0.25f;
-    data.gradient->stop_count = 3;
-    data.gradient->stops[0] = LinearGradientStop{0.9f, rgba8(0, 0, 255, 200)};
-    data.gradient->stops[1] = LinearGradientStop{-1.0f, rgba8(255, 0, 0, 200)};
-    data.gradient->stops[2] = LinearGradientStop{2.0f, rgba8(0, 255, 0, 200)};
+    data.gradient_mut() = LinearGradient{};
+    data.gradient_mut()->shape = tessera::ui::GradientShape::Radial;
+    data.gradient_mut()->radial.center_x = 0.25f;
+    data.gradient_mut()->radial.center_y = 0.75f;
+    data.gradient_mut()->radial.radius_x = 0.5f;
+    data.gradient_mut()->radial.radius_y = 0.25f;
+    data.gradient_mut()->stop_count = 3;
+    data.gradient_mut()->stops[0] = LinearGradientStop{0.9f, rgba8(0, 0, 255, 200)};
+    data.gradient_mut()->stops[1] = LinearGradientStop{-1.0f, rgba8(255, 0, 0, 200)};
+    data.gradient_mut()->stops[2] = LinearGradientStop{2.0f, rgba8(0, 255, 0, 200)};
     node.set_paint_data(std::move(data));
     StubStyles styles;
     ComputedStyle style = background_style();
@@ -261,11 +261,11 @@ bool test_radial_wins_over_linear() {
     Node node(1);
     node.set_bounds({0, 0, 100, 80});
     PaintData data = gradient_payload();
-    data.gradient = LinearGradient{};
-    data.gradient->shape = tessera::ui::GradientShape::Radial;
-    data.gradient->stop_count = 2;
-    data.gradient->stops[0] = LinearGradientStop{0.0f, rgba8(255, 0, 0)};
-    data.gradient->stops[1] = LinearGradientStop{1.0f, rgba8(0, 0, 255)};
+    data.gradient_mut() = LinearGradient{};
+    data.gradient_mut()->shape = tessera::ui::GradientShape::Radial;
+    data.gradient_mut()->stop_count = 2;
+    data.gradient_mut()->stops[0] = LinearGradientStop{0.0f, rgba8(255, 0, 0)};
+    data.gradient_mut()->stops[1] = LinearGradientStop{1.0f, rgba8(0, 0, 255)};
     node.set_paint_data(std::move(data));
     StubStyles styles;
     styles.set(1, background_style());
@@ -287,14 +287,14 @@ bool test_conic_gradient() {
     node.set_bounds({10, 20, 200, 100});
     PaintData data;
     data.text = "conic";
-    data.gradient = LinearGradient{};
-    data.gradient->shape = tessera::ui::GradientShape::Conic;
-    data.gradient->radial.center_x = 0.25f;
-    data.gradient->radial.center_y = 0.75f;
-    data.gradient->stop_count = 3;
-    data.gradient->stops[0] = LinearGradientStop{0.8f, rgba8(0, 0, 255)};
-    data.gradient->stops[1] = LinearGradientStop{-0.5f, rgba8(255, 0, 0)};
-    data.gradient->stops[2] = LinearGradientStop{2.0f, rgba8(0, 255, 0)};
+    data.gradient_mut() = LinearGradient{};
+    data.gradient_mut()->shape = tessera::ui::GradientShape::Conic;
+    data.gradient_mut()->radial.center_x = 0.25f;
+    data.gradient_mut()->radial.center_y = 0.75f;
+    data.gradient_mut()->stop_count = 3;
+    data.gradient_mut()->stops[0] = LinearGradientStop{0.8f, rgba8(0, 0, 255)};
+    data.gradient_mut()->stops[1] = LinearGradientStop{-0.5f, rgba8(255, 0, 0)};
+    data.gradient_mut()->stops[2] = LinearGradientStop{2.0f, rgba8(0, 255, 0)};
     node.set_paint_data(std::move(data));
     StubStyles styles;
     styles.set(1, background_style());

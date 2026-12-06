@@ -172,10 +172,10 @@ int main() {
     LayoutInput text_scene =
         node(10, {{"display", "grid"}, {"width", "200px"}, {"grid-template-columns", "100px"}});
     LayoutInput text_item = node(11, {{"justify-self", "start"}});
-    text_item.text = "hello";
+    text_item.set_text("hello");
     text_scene.children.push_back(text_item);
     const std::uint64_t text_signature = signature_of(text_scene);
-    text_scene.children.front().text = "hello world";
+    text_scene.children.front().set_text("hello world");
     if (!expect(signature_of(text_scene) != text_signature, "grid item text is a layout input")) {
         return 7;
     }

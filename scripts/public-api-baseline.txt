@@ -808,6 +808,9 @@ function include/tessera/detail/cache_line.hpp tessera::detail::cache_line_is_ex
 constant include/tessera/detail/cache_line.hpp tessera::detail::kCacheLine
 constant include/tessera/detail/cache_line.hpp tessera::detail::kSharingLine
 
+header include/tessera/detail/copy_ptr.hpp
+class include/tessera/detail/copy_ptr.hpp tessera::detail::CopyPtr
+
 header include/tessera/detail/json_error.hpp
 enum include/tessera/detail/json_error.hpp tessera::detail::json::ErrorCode
 function include/tessera/detail/json_error.hpp tessera::detail::json::to_string
@@ -3047,6 +3050,7 @@ class include/tessera/ui/layout/layout_engine.hpp tessera::ui::text::TextMeasure
 class include/tessera/ui/layout/layout_engine.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutBox
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInput
+struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInputExtras
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutInsets
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutResult
 struct include/tessera/ui/layout/layout_engine.hpp tessera::ui::layout::LayoutViewport
@@ -3207,11 +3211,12 @@ struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::FillRoundedR
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::FillRoundedRingOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::GradientRefOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCacheConfig
-struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCacheSignature
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCacheStats
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintCounts
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecord
+struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecordCounts
+struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PaintRecordTail
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PushClipOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PushLayerOp
 struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::PushTransformOp
@@ -3219,8 +3224,11 @@ struct include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::RetainLayerO
 alias include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::GradientPayload
 function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::extend_paint_clip_hash
 function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::replay_paint_ops
-function include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::same_paint_signature
-constant include/tessera/ui/paint/paint_cache.hpp tessera::ui::paint::kPaintClipHashSeed
+
+header include/tessera/ui/paint/paint_cache_signature.hpp
+struct include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::PaintCacheSignature
+function include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::same_paint_signature
+constant include/tessera/ui/paint/paint_cache_signature.hpp tessera::ui::paint::kPaintClipHashSeed
 
 header include/tessera/ui/paint/paint_pass.hpp
 class include/tessera/ui/paint/paint_pass.hpp tessera::ui::paint::NodePaintHook
@@ -3606,6 +3614,8 @@ header include/tessera/ui/scene/paint_data.hpp
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::LinearGradient
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::LinearGradientStop
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintData
+struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataRareBlock
+struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintDataTextBlock
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintImageStyle
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintSpan
 struct include/tessera/ui/scene/paint_data.hpp tessera::ui::PaintTextStyle
@@ -4065,6 +4075,7 @@ class include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorIn
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::AttributeView
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorKeyHash
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorMatch
+struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleLinks
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SymbolBucketMap

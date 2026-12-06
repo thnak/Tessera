@@ -121,8 +121,8 @@ struct Scene {
         PaintData payload;
         payload.text = "Damage redraw keeps the previous frame";
         payload.wrap = PaintWrap::Wrap;
-        payload.text_style.font_size = 14.0f;
-        payload.text_style.color = rgba8(226, 232, 240);
+        payload.text_style_mut().font_size = 14.0f;
+        payload.text_style_mut().color = rgba8(226, 232, 240);
         text->set_paint_data(std::move(payload));
     }
 
@@ -130,8 +130,8 @@ struct Scene {
         PaintData payload;
         payload.text = std::move(value);
         payload.wrap = PaintWrap::Wrap;
-        payload.text_style.font_size = 14.0f;
-        payload.text_style.color = rgba8(226, 232, 240);
+        payload.text_style_mut().font_size = 14.0f;
+        payload.text_style_mut().color = rgba8(226, 232, 240);
         text->set_paint_data(std::move(payload));
     }
 

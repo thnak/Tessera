@@ -246,7 +246,7 @@ bool emit_structured_sources(CppWriter& writer, const ir::Node& node, const std:
         }
     }
     writer.line("    " + paint + "_sources.count = " + std::to_string(total) + ";");
-    writer.line("    " + paint + ".image.sources = " + paint + "_sources;");
+    writer.line("    " + paint + ".image_mut().sources = " + paint + "_sources;");
     writer.line("}");
     return true;
 }
@@ -357,7 +357,7 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
             writer.line("    " + paint + "_sources.group_sizes[0] = " + escape_string(*sizes_text) +
                         ";");
         }
-        writer.line("    " + paint + ".image.sources = " + paint + "_sources;");
+        writer.line("    " + paint + ".image_mut().sources = " + paint + "_sources;");
         writer.line("}");
         if (const std::optional<std::string_view> fallback_src =
                 literal_text_of(prop_of(node, "src"));
@@ -366,13 +366,13 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
             if (!normalize_src(*fallback_src, normalized, error)) {
                 return false;
             }
-            writer.line(paint + ".image.asset = " + escape_string(normalized) + ";");
+            writer.line(paint + ".image_mut().asset = " + escape_string(normalized) + ";");
         }
     } else {
-        writer.line(paint + ".image.asset = " + escape_string(asset) + ";");
+        writer.line(paint + ".image_mut().asset = " + escape_string(asset) + ";");
     }
     if (decode_original) {
-        writer.line(paint + ".image.decode_original = true;");
+        writer.line(paint + ".image_mut().decode_original = true;");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
     return true;

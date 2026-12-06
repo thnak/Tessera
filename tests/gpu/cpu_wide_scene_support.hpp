@@ -118,7 +118,7 @@ inline PaintData gradient_payload(float angle_degrees,
         gradient.stops[index++] = stop;
     }
     PaintData data;
-    data.gradient = gradient;
+    data.gradient_mut() = gradient;
     return data;
 }
 
@@ -140,7 +140,7 @@ inline PaintData radial_payload(float center_x, float center_y, float radius_x, 
         gradient.stops[index++] = stop;
     }
     PaintData data;
-    data.gradient = gradient;
+    data.gradient_mut() = gradient;
     return data;
 }
 
@@ -161,7 +161,7 @@ inline PaintData conic_payload(float center_x, float center_y, float from_angle_
         gradient.stops[index++] = stop;
     }
     PaintData data;
-    data.gradient = gradient;
+    data.gradient_mut() = gradient;
     return data;
 }
 // Scene colours. Opaque fills round-trip every byte exactly through `CpuCanvas::blend`.

@@ -112,7 +112,7 @@ bool test_per_node_record_stores_push_and_flag() {
         return false;
     }
     LayerSink replayed;
-    replay_paint_ops(record.ops, record.gradients, replayed);
+    replay_paint_ops(record.ops, record.gradients(), replayed);
     return expect((replayed.log == std::vector<std::string>{"push", "fill"}),
                   "a replay pushes the layer; the pass closes it after the children") &&
            expect(same(replayed.last, kLayer), "the replayed layer is the recorded one");
@@ -130,7 +130,7 @@ bool test_subtree_record_stores_explicit_pop() {
         return false;
     }
     LayerSink replayed;
-    replay_paint_ops(record.ops, record.gradients, replayed);
+    replay_paint_ops(record.ops, record.gradients(), replayed);
     return expect((replayed.log == std::vector<std::string>{"push", "fill", "pop"}),
                   "a subtree replay is balanced");
 }

@@ -240,11 +240,11 @@ bool subtree_list_replays_the_mask() {
               expect(live.log == want, "the live target saw the mask once");
 
     LogSink capable(true, true);
-    replay_paint_ops(record.ops, record.gradients, capable);
+    replay_paint_ops(record.ops, record.gradients(), capable);
     ok = expect(capable.log == want, "a capable sink replays the recorded mask") && ok;
 
     LogSink refusing(true, false);
-    replay_paint_ops(record.ops, record.gradients, refusing);
+    replay_paint_ops(record.ops, record.gradients(), refusing);
     const Log skipped{"push(100)", "fill(100)", "mask?", "pop"};
     ok = expect(refusing.log == skipped,
                 "a refusing sink skips the mask draws and stays balanced") &&
@@ -265,7 +265,7 @@ bool recorder_gates_a_refused_mask() {
     // The target never saw the gradient, but the record kept it for a later capable sink.
     const Log forwarded{"push(100)", "mask?", "pop"};
     LogSink capable(true, true);
-    replay_paint_ops(record.ops, record.gradients, capable);
+    replay_paint_ops(record.ops, record.gradients(), capable);
     return expect(refusing.log == forwarded, "a refused mask forwards no mask draws") &&
            expect(capable.log.size() == 5 && capable.log[2].rfind("grad", 0) == 0,
                   "but the record still holds them");

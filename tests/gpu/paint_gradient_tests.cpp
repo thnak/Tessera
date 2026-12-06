@@ -87,11 +87,11 @@ ComputedStyle gradient_style(float radius) {
 PaintData gradient_payload() {
     PaintData data;
     data.text = "";
-    data.gradient = tessera::ui::LinearGradient{};
-    data.gradient->angle_degrees = 180.0f; // top -> bottom
-    data.gradient->stop_count = 2;
-    data.gradient->stops[0] = LinearGradientStop{0.0f, rgba8(0, 0, 255)};
-    data.gradient->stops[1] = LinearGradientStop{1.0f, rgba8(255, 0, 0)};
+    data.gradient_mut() = tessera::ui::LinearGradient{};
+    data.gradient_mut()->angle_degrees = 180.0f; // top -> bottom
+    data.gradient_mut()->stop_count = 2;
+    data.gradient_mut()->stops[0] = LinearGradientStop{0.0f, rgba8(0, 0, 255)};
+    data.gradient_mut()->stops[1] = LinearGradientStop{1.0f, rgba8(255, 0, 0)};
     return data;
 }
 

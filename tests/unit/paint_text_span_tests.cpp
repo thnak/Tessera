@@ -126,7 +126,7 @@ Scene make_scene(bool link_role = false) {
     PaintData payload;
     payload.kind = tessera::ui::PaintKind::Text;
     payload.text = "By continuing you agree to the Terms";
-    payload.spans = {PaintSpan{3, 0, 31}, PaintSpan{4, 31, 36}};
+    payload.spans_mut() = {PaintSpan{3, 0, 31}, PaintSpan{4, 31, 36}};
     scene.text->set_paint_data(std::move(payload));
     auto first = std::make_unique<Node>(3);
     scene.first_span = first.get();
@@ -228,7 +228,7 @@ void test_italic_and_wrap() {
     PaintData payload = *scene.text->paint_data();
     payload.wrap = PaintWrap::Wrap;
     payload.text = "one two three four";
-    payload.spans = {PaintSpan{3, 0, 3}, PaintSpan{4, 4, 7}};
+    payload.spans_mut() = {PaintSpan{3, 0, 3}, PaintSpan{4, 4, 7}};
     scene.text->set_paint_data(std::move(payload));
     scene.styles.set(3,
                      styled({{"font-size", "16"}, {"font-style", "italic"}, {"color", "#ff0000"}}));

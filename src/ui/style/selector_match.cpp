@@ -21,7 +21,7 @@ bool has_class(const StyleNode& node, Symbol name) {
 
 // Every name of a `::part(<ident>+)` argument must be present on the element (stylesheet-v1 6.3).
 bool has_all_part_names(const PseudoClass& pseudo, const StyleNode& node) {
-    if (node.part.empty()) {
+    if (node.part_list == ClassList::None) {
         return false;
     }
     for (std::size_t index = 0;; ++index) {
@@ -29,14 +29,14 @@ bool has_all_part_names(const PseudoClass& pseudo, const StyleNode& node) {
         if (name.empty()) {
             return index != 0;
         }
-        if (!has_part_name(node.part, name)) {
+        if (!has_part_name(node.part_text(), name)) {
             return false;
         }
     }
 }
 
 const AttributeView* find_attribute(const StyleNode& node, std::string_view name) {
-    for (const AttributeView& attribute : node.attributes) {
+    for (const AttributeView& attribute : node.attributes()) {
         if (attribute.name == name) {
             return &attribute;
         }
@@ -194,7 +194,7 @@ int child_index(const StyleNode& node) {
     if (node.parent == nullptr) {
         return -1;
     }
-    const auto& siblings = node.parent->children;
+    const auto& siblings = node.parent->children();
     for (std::size_t i = 0; i < siblings.size(); ++i) {
         if (siblings[i] == &node) {
             return static_cast<int>(i) + 1;
@@ -207,7 +207,7 @@ bool is_first_of_type(const StyleNode& node) {
     if (node.parent == nullptr) {
         return false;
     }
-    for (const StyleNode* sibling : node.parent->children) {
+    for (const StyleNode* sibling : node.parent->children()) {
         if (sibling == &node) {
             return true;
         }
@@ -223,7 +223,7 @@ bool is_last_of_type(const StyleNode& node) {
         return false;
     }
     bool seen = false;
-    for (const StyleNode* sibling : node.parent->children) {
+    for (const StyleNode* sibling : node.parent->children()) {
         if (sibling == &node) {
             seen = true;
         } else if (seen && sibling->tag == node.tag) {
@@ -286,18 +286,18 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
         return node.parent == nullptr;
     }
     if (pseudo.name == "empty") {
-        return node.children.empty() && !node.has_text;
+        return node.children().empty() && !node.has_text;
     }
     if (pseudo.name == "first-child") {
-        return node.parent != nullptr && !node.parent->children.empty() &&
-               node.parent->children.front() == &node;
+        return node.parent != nullptr && !node.parent->children().empty() &&
+               node.parent->children().front() == &node;
     }
     if (pseudo.name == "last-child") {
-        return node.parent != nullptr && !node.parent->children.empty() &&
-               node.parent->children.back() == &node;
+        return node.parent != nullptr && !node.parent->children().empty() &&
+               node.parent->children().back() == &node;
     }
     if (pseudo.name == "only-child") {
-        return node.parent != nullptr && node.parent->children.size() == 1;
+        return node.parent != nullptr && node.parent->children().size() == 1;
     }
     if (pseudo.name == "first-of-type") {
         return is_first_of_type(node);
@@ -313,7 +313,7 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
         }
         int index = child_index(node);
         if (pseudo.name == "nth-last-child") {
-            index = static_cast<int>(node.parent->children.size()) - index + 1;
+            index = static_cast<int>(node.parent->children().size()) - index + 1;
         }
         return matches_nth(a, b, index);
     }
@@ -434,7 +434,7 @@ bool match_at(const ComplexSelector& selector, std::size_t index, const StyleNod
         return false;
     }
 
-    const auto& siblings = node.parent->children;
+    const auto& siblings = node.parent->children();
     const auto position = std::find(siblings.begin(), siblings.end(), &node);
     if (position == siblings.end()) {
         return false;

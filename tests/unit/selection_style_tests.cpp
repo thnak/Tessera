@@ -61,12 +61,12 @@ std::vector<Color> paint_selected(const std::string& css) {
     root.set_bounds({0, 0, 200, 40});
     PaintData data;
     data.text = "abcde";
-    data.text_style.font_size = 16.0f;
+    data.text_style_mut().font_size = 16.0f;
     TextDecoration decoration;
     decoration.caret_byte_offset = 3;
     decoration.selection_begin = 1;
     decoration.selection_end = 3;
-    data.decoration = decoration;
+    data.decoration_mut() = decoration;
     root.set_paint_data(std::move(data));
     SceneStyleTree tree(root);
     SceneStyleProvider styles(sheet, tree);

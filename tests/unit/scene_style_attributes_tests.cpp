@@ -48,7 +48,7 @@ int main() {
     if (view != nullptr) {
         bool role = false;
         bool level = false;
-        for (const style::AttributeView& attribute : view->attributes) {
+        for (const style::AttributeView& attribute : view->attributes()) {
             role |= attribute.name == "role" && attribute.value == "heading";
             level |= attribute.name == "aria-level" && attribute.value == "2";
         }
@@ -56,7 +56,7 @@ int main() {
         ok &= expect(level, "aria-level is an attribute");
     }
     const style::StyleNode* none = tree.view(*plain_ptr);
-    ok &= expect(none != nullptr && none->attributes.empty(),
+    ok &= expect(none != nullptr && none->attributes().empty(),
                  "a node with no role or aria has no attributes");
 
     // A selector on the attribute matches the heading and not the plain text.

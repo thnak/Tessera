@@ -273,8 +273,8 @@ namespace icon_demo {
       node_2->set_automation_id(287860623327048437ull);
       tessera::ui::PaintData paint_node_2;
       paint_node_2.kind = tessera::ui::PaintKind::Vector;
-      paint_node_2.vector.asset = "vector/IconGlyph/287860623327048437.svg";
-      paint_node_2.vector.tint_current_color = true;
+      paint_node_2.vector_mut().asset = "vector/IconGlyph/287860623327048437.svg";
+      paint_node_2.vector_mut().tint_current_color = true;
       node_2->set_paint_data(std::move(paint_node_2));
       this->branch_2_owned_ = std::move(node_2);
       // node::3
@@ -284,8 +284,8 @@ namespace icon_demo {
       node_3->set_automation_id(6299661606168202800ull);
       tessera::ui::PaintData paint_node_3;
       paint_node_3.kind = tessera::ui::PaintKind::Vector;
-      paint_node_3.vector.asset = "vector/IconGlyph/6299661606168202800.svg";
-      paint_node_3.vector.tint_current_color = true;
+      paint_node_3.vector_mut().asset = "vector/IconGlyph/6299661606168202800.svg";
+      paint_node_3.vector_mut().tint_current_color = true;
       node_3->set_paint_data(std::move(paint_node_3));
       this->branch_3_owned_ = std::move(node_3);
       // node::4
@@ -295,8 +295,8 @@ namespace icon_demo {
       node_4->set_automation_id(4340353396989181490ull);
       tessera::ui::PaintData paint_node_4;
       paint_node_4.kind = tessera::ui::PaintKind::Vector;
-      paint_node_4.vector.asset = "vector/IconGlyph/4340353396989181490.svg";
-      paint_node_4.vector.tint_current_color = true;
+      paint_node_4.vector_mut().asset = "vector/IconGlyph/4340353396989181490.svg";
+      paint_node_4.vector_mut().tint_current_color = true;
       node_4->set_paint_data(std::move(paint_node_4));
       this->branch_4_owned_ = std::move(node_4);
       // node::5
@@ -306,8 +306,8 @@ namespace icon_demo {
       node_5->set_automation_id(11947162040741191197ull);
       tessera::ui::PaintData paint_node_5;
       paint_node_5.kind = tessera::ui::PaintKind::Vector;
-      paint_node_5.vector.asset = "vector/IconGlyph/11947162040741191197.svg";
-      paint_node_5.vector.tint_current_color = true;
+      paint_node_5.vector_mut().asset = "vector/IconGlyph/11947162040741191197.svg";
+      paint_node_5.vector_mut().tint_current_color = true;
       node_5->set_paint_data(std::move(paint_node_5));
       this->branch_5_owned_ = std::move(node_5);
       // node::6
@@ -317,8 +317,8 @@ namespace icon_demo {
       node_6->set_automation_id(2851854934422388597ull);
       tessera::ui::PaintData paint_node_6;
       paint_node_6.kind = tessera::ui::PaintKind::Vector;
-      paint_node_6.vector.asset = "vector/IconGlyph/2851854934422388597.svg";
-      paint_node_6.vector.tint_current_color = true;
+      paint_node_6.vector_mut().asset = "vector/IconGlyph/2851854934422388597.svg";
+      paint_node_6.vector_mut().tint_current_color = true;
       node_6->set_paint_data(std::move(paint_node_6));
       this->branch_6_owned_ = std::move(node_6);
       // node::7
@@ -328,8 +328,8 @@ namespace icon_demo {
       node_7->set_automation_id(16721193897728421420ull);
       tessera::ui::PaintData paint_node_7;
       paint_node_7.kind = tessera::ui::PaintKind::Vector;
-      paint_node_7.vector.asset = "vector/IconGlyph/16721193897728421420.svg";
-      paint_node_7.vector.tint_current_color = true;
+      paint_node_7.vector_mut().asset = "vector/IconGlyph/16721193897728421420.svg";
+      paint_node_7.vector_mut().tint_current_color = true;
       node_7->set_paint_data(std::move(paint_node_7));
       this->branch_7_owned_ = std::move(node_7);
       // node::8
@@ -339,8 +339,8 @@ namespace icon_demo {
       node_8->set_automation_id(6589341616743794399ull);
       tessera::ui::PaintData paint_node_8;
       paint_node_8.kind = tessera::ui::PaintKind::Vector;
-      paint_node_8.vector.asset = "vector/IconGlyph/6589341616743794399.svg";
-      paint_node_8.vector.tint_current_color = true;
+      paint_node_8.vector_mut().asset = "vector/IconGlyph/6589341616743794399.svg";
+      paint_node_8.vector_mut().tint_current_color = true;
       node_8->set_paint_data(std::move(paint_node_8));
       this->branch_8_owned_ = std::move(node_8);
       // node::9
@@ -350,8 +350,8 @@ namespace icon_demo {
       node_9->set_automation_id(5522887031857481662ull);
       tessera::ui::PaintData paint_node_9;
       paint_node_9.kind = tessera::ui::PaintKind::Vector;
-      paint_node_9.vector.asset = "vector/IconGlyph/5522887031857481662.svg";
-      paint_node_9.vector.tint_current_color = true;
+      paint_node_9.vector_mut().asset = "vector/IconGlyph/5522887031857481662.svg";
+      paint_node_9.vector_mut().tint_current_color = true;
       node_9->set_paint_data(std::move(paint_node_9));
       this->branch_9_owned_ = std::move(node_9);
       // node::10
@@ -361,8 +361,8 @@ namespace icon_demo {
       node_10->set_automation_id(14338809915511903822ull);
       tessera::ui::PaintData paint_node_10;
       paint_node_10.kind = tessera::ui::PaintKind::Vector;
-      paint_node_10.vector.asset = "vector/IconGlyph/14338809915511903822.svg";
-      paint_node_10.vector.tint_current_color = true;
+      paint_node_10.vector_mut().asset = "vector/IconGlyph/14338809915511903822.svg";
+      paint_node_10.vector_mut().tint_current_color = true;
       node_10->set_paint_data(std::move(paint_node_10));
       this->branch_10_owned_ = std::move(node_10);
       // node::11
@@ -372,8 +372,8 @@ namespace icon_demo {
       node_11->set_automation_id(3301105740381922028ull);
       tessera::ui::PaintData paint_node_11;
       paint_node_11.kind = tessera::ui::PaintKind::Vector;
-      paint_node_11.vector.asset = "vector/IconGlyph/3301105740381922028.svg";
-      paint_node_11.vector.tint_current_color = true;
+      paint_node_11.vector_mut().asset = "vector/IconGlyph/3301105740381922028.svg";
+      paint_node_11.vector_mut().tint_current_color = true;
       node_11->set_paint_data(std::move(paint_node_11));
       this->branch_11_owned_ = std::move(node_11);
       // node::12
@@ -383,8 +383,8 @@ namespace icon_demo {
       node_12->set_automation_id(9244173713681347149ull);
       tessera::ui::PaintData paint_node_12;
       paint_node_12.kind = tessera::ui::PaintKind::Vector;
-      paint_node_12.vector.asset = "vector/IconGlyph/9244173713681347149.svg";
-      paint_node_12.vector.tint_current_color = true;
+      paint_node_12.vector_mut().asset = "vector/IconGlyph/9244173713681347149.svg";
+      paint_node_12.vector_mut().tint_current_color = true;
       node_12->set_paint_data(std::move(paint_node_12));
       this->branch_12_owned_ = std::move(node_12);
       parent.add_child(std::move(node_1));

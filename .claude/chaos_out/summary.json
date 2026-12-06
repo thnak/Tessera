@@ -1,0 +1,13 @@
+{
+    "seed":  29,
+    "mode":  "mixed",
+    "seconds":  170,
+    "bursts":  20,
+    "artifacts":  0,
+    "midSamples":  275,
+    "transientArtifacts":  25,
+    "alive":  true,
+    "events":  [
+
+               ]
+}

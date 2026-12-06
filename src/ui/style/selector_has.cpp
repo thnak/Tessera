@@ -25,7 +25,7 @@ bool subtree_matches(const SelectorList& list, const StyleNode& node) {
     if (matches(list, node)) {
         return true;
     }
-    for (const StyleNode* child : node.children) {
+    for (const StyleNode* child : node.children()) {
         if (child != nullptr && subtree_matches(list, *child)) {
             return true;
         }
@@ -37,7 +37,7 @@ bool match_has(const PseudoClass& pseudo, const StyleNode& node) {
     if (pseudo.nested == nullptr) {
         return false;
     }
-    for (const StyleNode* child : node.children) {
+    for (const StyleNode* child : node.children()) {
         if (child != nullptr && subtree_matches(*pseudo.nested, *child)) {
             return true;
         }
@@ -47,7 +47,7 @@ bool match_has(const PseudoClass& pseudo, const StyleNode& node) {
     }
     // Following siblings, and their descendants: a relative selector is anchored at the node, so a
     // sibling that matches the argument makes `:has()` true.
-    const auto& siblings = node.parent->children;
+    const auto& siblings = node.parent->children();
     const auto position = std::find(siblings.begin(), siblings.end(), &node);
     if (position == siblings.end()) {
         return false;

@@ -214,15 +214,15 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
             pass.cache->note_miss();
         } else if (const PaintRecord* record =
                        promote ? nullptr : pass.cache->find(*signature, node.paint_data())) {
-            const PaintCounts counts = record->counts;
+            const PaintCounts counts = record->counts();
             const bool pushed_clip = record->pushed_clip;
             const bool pushed_layer = record->pushed_layer;
-            const RoundedClip clip = record->clip;
+            const RoundedClip clip = record->clip();
             // The record carries the effective opacity its ops were folded with, so the child walk
             // composites at the same product without resolving this node's style again.
             child_scope.opacity = record->effective_opacity;
             child_scope.in_layer = scope.in_layer || record->pushed_layer;
-            replay_paint_ops(record->ops, record->gradients, sink);
+            replay_paint_ops(record->ops, record->gradients(), sink);
             const detail::ClipScope child_clip =
                 pushed_clip ? detail::pushed_clip_scope(clip_scope, clip) : clip_scope;
             paint_children(node, context, pass, interpolated, painted_world, stats,
@@ -411,9 +411,9 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     // can be committed before the child walk (a child insert may evict this very entry).
     if (recording.has_value()) {
         PaintRecord record = recording->finish();
-        record.counts = detail::paint_counts_since(stats, before);
+        record.set_counts(detail::paint_counts_since(stats, before));
         record.pushed_clip = pushed_clip;
-        record.clip = pushed_clip_value;
+        record.set_clip(pushed_clip_value);
         record.effective_opacity = effective_opacity;
         pass.cache->insert(std::move(*signature), node.paint_data(), std::move(record));
         signature.reset();

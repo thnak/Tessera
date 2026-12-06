@@ -17,21 +17,25 @@ namespace tessera::ui::layout::detail {
 YGSize retained_measure_text(YGNodeConstRef node, float width, YGMeasureMode width_mode,
                              float height, YGMeasureMode height_mode) {
     auto* retained = static_cast<RetainedNode*>(YGNodeGetContext(node));
-    if (retained == nullptr || retained->owner == nullptr || retained->owner->cache == nullptr) {
+    if (retained == nullptr || retained->aux->walk.owner == nullptr ||
+        retained->aux->walk.owner->cache == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_text_box(retained->text, retained->text_style, *retained->owner->cache, width,
-                            width_mode, height, height_mode);
+    return measure_text_box(retained->aux->text.text, retained->aux->style.text_style,
+                            *retained->aux->walk.owner->cache, width, width_mode, height,
+                            height_mode);
 }
 
 YGSize retained_measure_grid(YGNodeConstRef node, float width, YGMeasureMode width_mode,
                              float height, YGMeasureMode height_mode) {
     auto* retained = static_cast<RetainedNode*>(YGNodeGetContext(node));
-    if (retained == nullptr || retained->owner == nullptr || retained->grid_input == nullptr) {
+    if (retained == nullptr || retained->aux->walk.owner == nullptr ||
+        retained->aux->lists.grid_input == nullptr) {
         return YGSize{0.0f, 0.0f};
     }
-    return measure_grid_box(*retained->grid_input, retained->owner->viewport,
-                            *retained->owner->cache, width, width_mode, height, height_mode);
+    return measure_grid_box(*retained->aux->lists.grid_input, retained->aux->walk.owner->viewport,
+                            *retained->aux->walk.owner->cache, width, width_mode, height,
+                            height_mode);
 }
 
 } // namespace tessera::ui::layout::detail

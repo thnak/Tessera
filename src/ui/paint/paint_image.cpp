@@ -20,7 +20,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     if (!data.has_value() || data->kind != PaintKind::Image) {
         return;
     }
-    const PaintImageStyle& payload = data->image;
+    const PaintImageStyle& payload = data->image();
     const bool responsive = resolved != nullptr && resolved_count > 0;
     // A single-source node needs a non-empty, bounded asset name; a responsive node validates each
     // candidate in the selector below (an empty `src` is skipped).

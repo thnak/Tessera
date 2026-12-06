@@ -63,8 +63,8 @@ rhi::Rect mapped_aabb(const rhi::Mat3& matrix, const rhi::Rect& rect) {
 // style, a decoration paints a caret past the measured line, `max_lines` truncation is measured
 // with the full text, and a font override re-measures with metrics layout never saw.
 bool text_payload_is_plain(const PaintData& data) {
-    return data.spans.empty() && !data.decoration.has_value() && data.max_lines == 0 &&
-           data.text_style.font_size <= 0.0f && data.text_style.font_weight <= 0;
+    return data.spans().empty() && !data.decoration().has_value() && data.max_lines == 0 &&
+           data.text_style().font_size <= 0.0f && data.text_style().font_weight <= 0;
 }
 
 // True when this node's own paint is bounded by its box. Text is the one payload that can leave it:
@@ -76,8 +76,8 @@ bool own_paint_is_bounded(const Node& node) {
         return true;
     }
     const bool paints_content =
-        !data->text.empty() || !data->spans.empty() ||
-        (data->decoration.has_value() && data->decoration->composition_active);
+        !data->text.empty() || !data->spans().empty() ||
+        (data->decoration().has_value() && data->decoration()->composition_active);
     if (!paints_content) {
         return true;
     }

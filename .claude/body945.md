@@ -1,0 +1,16 @@
+## Summary
+- **#684 (WebGPU compute, RHI 1.22):** the WebGPU backend now implements compute: pipelines resolved from the WGSL registry by the new `ComputePipelineDesc::shader_id`, storage buffers at group 0 bindings 0..n-1, push constants as a dynamic-offset uniform at binding 8, `dispatch`/`dispatch_indirect`, `compute_barrier` (ends the compute pass), `copy_buffer`, and `compute_capabilities` from the device limits. **Verified on a real GPU:** `webgpu_compute_conformance` (a WGSL twin of the Vulkan conformance kernels) runs under Node through Dawn's `webgpu` bindings on D3D12 (NVIDIA RTX 4060, `scripts/webgpu_compute_conformance.mjs`) and matches the indirect arguments, all 16 atomic histogram bins and the 200 prefix sums exactly, with no validation errors. The `wasm-webgpu` preset now builds it, so CI compile-checks it (CI cannot run it: no WebGPU in plain Node). Built with JSPI because ASYNCIFY cannot be mixed with the lane's wasm exceptions. Metal compute is not done (no Apple toolchain here), so #684 stays open.
+- **#689:** measured the GPU downscale instead of building it. A 4K upload alone costs 5.4-5.8 ms against a 12.3 ms CPU downscale, so a GPU port gains about 2x at 1080p and nothing at 540p, holds 31.6 MiB per decode and changes the cache key. The CPU loop is now SSE2/AVX2/AVX512BW with runtime dispatch (CPUID + XGETBV), a portable fallback and a 64-bit loop for boxes over 65536 texels, byte-identical to the nested loop (`image_downscale_isa`, 76 cases per set). 4K to 540p: 7.1 ms portable, 3.9 ms AVX512; 4K to 1080p: 12.3 ms before, 11.5 ms after (the output stage dominates there). NEON intrinsics are not written; aarch64 runs the portable loop.
+- **#686 step 1:** `glyph_raster_measure` (a program, not a test) and `docs/design/text-gpu-raster.md`. Miss cost is flat at about 28 us per glyph up to 256 px, a scale step costs 11-13 ms on the UI thread, scrolling uploads nothing once resident.
+
+Not closing #689, #686 or #684: the GPU downscale and GPU glyph prototype were deliberately not built (numbers in the docs), and Metal compute is open.
+
+## Verification
+- `python scripts/gates.py --quiet`: 15/15 (`versioning-baseline.txt` updated for RHI 1.22); `clang-format` clean
+- Full host ctest: 870 of 872 pass. The two failures are `a11y_uia_bridge_lifecycle` (a flake: passes on rerun) and `gradient_gpu` (one case, a repeating conic ramp, 54/255 against the CPU twin on the RTX 4060). Neither touches the code in this PR (a Vulkan gradient shader numeric on hardware; the PR changes WebGPU files and a defaulted RHI field), but I did not rebuild a clean `main` to prove `gradient_gpu` already fails there.
+- `wasm-webgpu` preset (emsdk 7.0.0): `tessera_webgpu`, `webgpu_wasm_smoke` (runs under Node) and `webgpu_compute_conformance` build with `-Werror`; the conformance program passes on D3D12 through Dawn.
+- Not run: `gates.py --wgsl` (no naga installed); Dawn compiled the WGSL at run time instead.
+
+Closes #689 (resolved by option A, the CPU SIMD route; the GPU port was rejected on numbers, docs/design/performance.md section 9.x).
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)

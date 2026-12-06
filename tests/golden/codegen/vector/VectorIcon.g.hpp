@@ -79,7 +79,7 @@ namespace vicon {
       node_2->set_aria("aria-label", "Logo");
       tessera::ui::PaintData paint_node_2;
       paint_node_2.kind = tessera::ui::PaintKind::Vector;
-      paint_node_2.vector.asset = "vector/VectorIcon/2.svg";
+      paint_node_2.vector_mut().asset = "vector/VectorIcon/2.svg";
       node_2->set_paint_data(std::move(paint_node_2));
       node_1->add_child(std::move(node_2));
       // node::3
@@ -87,7 +87,7 @@ namespace vicon {
       node_3->set_element_kind("Path");
       tessera::ui::PaintData paint_node_3;
       paint_node_3.kind = tessera::ui::PaintKind::Vector;
-      paint_node_3.vector.asset = "vector/VectorIcon/3.svg";
+      paint_node_3.vector_mut().asset = "vector/VectorIcon/3.svg";
       node_3->set_paint_data(std::move(paint_node_3));
       node_1->add_child(std::move(node_3));
       parent.add_child(std::move(node_1));

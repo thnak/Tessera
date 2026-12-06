@@ -156,7 +156,7 @@ styled(std::initializer_list<std::pair<const char*, const char*>> values) {
 void set_vector_node(Node& node, std::string_view asset) {
     PaintData data;
     data.kind = PaintKind::Vector;
-    data.vector.asset = asset;
+    data.vector_mut().asset = asset;
     node.set_paint_data(std::move(data));
 }
 

@@ -240,10 +240,10 @@ void test_emitted_payload_lines() {
     for (const std::string_view snippet :
          {"tessera::ui::PaintData paint_node_2;",
           "paint_node_2.kind = tessera::ui::PaintKind::Vector;",
-          "paint_node_2.vector.asset = \"vector/VectorIcon/2.svg\";",
+          "paint_node_2.vector_mut().asset = \"vector/VectorIcon/2.svg\";",
           "node_2->set_paint_data(std::move(paint_node_2));",
           "paint_node_3.kind = tessera::ui::PaintKind::Vector;",
-          "paint_node_3.vector.asset = \"vector/VectorIcon/3.svg\";"}) {
+          "paint_node_3.vector_mut().asset = \"vector/VectorIcon/3.svg\";"}) {
         check(contains(source->text, snippet),
               std::string("the emitted payload contains: ") + std::string(snippet));
     }
@@ -423,7 +423,7 @@ void test_runtime_payload() {
     check(data.has_value(), "the explicit `Path` carries a paint payload");
     if (data.has_value()) {
         check(data->kind == ui::PaintKind::Vector, "the payload kind is Vector");
-        check_eq(std::string(data->vector.asset), "vector/VectorIcon/2.svg",
+        check_eq(std::string(data->vector().asset), "vector/VectorIcon/2.svg",
                  "the payload names the synthesized asset");
     }
     bool labelled = false;
@@ -439,7 +439,7 @@ void test_runtime_payload() {
     check(default_data.has_value() && default_data->kind == ui::PaintKind::Vector,
           "the defaults-only `Path` carries a Vector payload");
     if (default_data.has_value()) {
-        check_eq(std::string(default_data->vector.asset), "vector/VectorIcon/3.svg",
+        check_eq(std::string(default_data->vector().asset), "vector/VectorIcon/3.svg",
                  "the defaults-only payload names its own asset");
     }
 

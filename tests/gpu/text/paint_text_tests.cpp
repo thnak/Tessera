@@ -141,7 +141,7 @@ int main(int argc, char** argv) {
                      static_cast<float>(kTextRectW), static_cast<float>(kTextRectH)});
     PaintData data;
     data.text = "Tessera";
-    data.text_style.font_size = 24.0f;
+    data.text_style_mut().font_size = 24.0f;
     root.set_paint_data(std::move(data));
 
     Node wrapped_root(2);
@@ -149,7 +149,7 @@ int main(int argc, char** argv) {
     PaintData wrapped_data;
     wrapped_data.text = "The quick brown fox jumps over the lazy dog near the river bank at dawn";
     wrapped_data.wrap = tessera::ui::PaintWrap::Wrap;
-    wrapped_data.text_style.font_size = 16.0f;
+    wrapped_data.text_style_mut().font_size = 16.0f;
     wrapped_root.set_paint_data(std::move(wrapped_data));
     styles.set(2, styled({{"background-color", "black"},
                           {"color", "white"},
@@ -281,7 +281,7 @@ int main(int argc, char** argv) {
     centered_data.text = paragraph;
     centered_data.wrap = tessera::ui::PaintWrap::Wrap;
     centered_data.text_align = tessera::ui::PaintTextAlign::Center;
-    centered_data.text_style.font_size = 16.0f;
+    centered_data.text_style_mut().font_size = 16.0f;
     centered.set_paint_data(std::move(centered_data));
     styles.set(3, styled({{"background-color", "black"},
                           {"color", "white"},

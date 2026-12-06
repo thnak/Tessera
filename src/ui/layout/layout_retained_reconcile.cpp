@@ -32,7 +32,7 @@ void forget_subtree(RetainedTreeState& state, RetainedNode* retained) {
 // pass still holds (two moves in one frame can even invert an ancestry the retained tree
 // remembers).
 bool adopted_this_pass(const RetainedTreeState& state, const RetainedNode* retained) {
-    if (retained->visited == state.pass) {
+    if (retained->aux->walk.visited == state.pass) {
         return true;
     }
     for (const RetainedNode* child : retained->children) {
@@ -57,14 +57,14 @@ void reconcile_in_bulk(RetainedTreeState& state, RetainedNode& retained,
     ++state.bulk_reconciles;
     const std::uint64_t epoch = ++state.bulk_epoch;
     for (RetainedNode* child : retained.children) {
-        child->bulk_mark = epoch;
+        child->aux->walk.bulk_mark = epoch;
     }
     for (RetainedNode* child : dropped) {
-        child->bulk_mark = 0; // leaving: not a surviving child
+        child->aux->walk.bulk_mark = 0; // leaving: not a surviving child
     }
     state.yoga_added.clear();
-    for (RetainedNode* want : retained.desired) {
-        if (want->bulk_mark == epoch) {
+    for (RetainedNode* want : retained.aux->lists.desired) {
+        if (want->aux->walk.bulk_mark == epoch) {
             continue;
         }
         if (YGNodeGetOwner(want->node) != nullptr) {
@@ -79,11 +79,12 @@ void reconcile_in_bulk(RetainedTreeState& state, RetainedNode& retained,
     bool reordered = false;
     {
         std::size_t at = 0;
-        for (RetainedNode* want : retained.desired) {
-            if (want->bulk_mark != epoch) {
+        for (RetainedNode* want : retained.aux->lists.desired) {
+            if (want->aux->walk.bulk_mark != epoch) {
                 continue;
             }
-            while (at < retained.children.size() && retained.children[at]->bulk_mark != epoch) {
+            while (at < retained.children.size() &&
+                   retained.children[at]->aux->walk.bulk_mark != epoch) {
                 ++at;
             }
             if (at >= retained.children.size() || retained.children[at] != want) {
@@ -98,14 +99,15 @@ void reconcile_in_bulk(RetainedTreeState& state, RetainedNode& retained,
         state.yoga_dropped.push_back(child->node);
     }
     state.yoga_children.clear();
-    for (RetainedNode* want : retained.desired) {
+    for (RetainedNode* want : retained.aux->lists.desired) {
         state.yoga_children.push_back(want->node);
     }
     YGNodeSpliceChildren(retained.node, state.yoga_dropped.data(), state.yoga_dropped.size(),
                          state.yoga_added.data(), state.yoga_added.size(),
                          state.yoga_children.data(), state.yoga_children.size());
-    retained.children.assign(retained.desired.begin(), retained.desired.end());
-    for (RetainedNode* want : retained.desired) {
+    retained.children.assign(retained.aux->lists.desired.begin(),
+                             retained.aux->lists.desired.end());
+    for (RetainedNode* want : retained.aux->lists.desired) {
         want->parent = &retained;
     }
     for (RetainedNode* child : dropped) {
@@ -132,21 +134,22 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
     YGNodeRef node = retained.node;
     // A steady frame keeps every child in place. Checking that first is one pass; everything below
     // is only for a container whose list moved.
-    if (retained.children == retained.desired) {
+    if (retained.children == retained.aux->lists.desired) {
         return;
     }
     // Which current children are not wanted any more. `desired_slot` answers "is this child in
     // `desired`" without a scan: the removal pass used to search `desired` for every existing
     // child, which is quadratic in a container with thousands of children (a filter over a
     // 30 000-row list spent about 13 percent of the UI thread there).
-    for (std::size_t i = 0; i < retained.desired.size(); ++i) {
-        retained.desired[i]->desired_slot = static_cast<std::uint32_t>(i);
+    for (std::size_t i = 0; i < retained.aux->lists.desired.size(); ++i) {
+        retained.aux->lists.desired[i]->aux->walk.desired_slot = static_cast<std::uint32_t>(i);
     }
     std::vector<RetainedNode*>& dropped = state.dropped_scratch;
     dropped.clear();
     for (RetainedNode* child : retained.children) {
-        const std::uint32_t slot = child->desired_slot;
-        if (slot >= retained.desired.size() || retained.desired[slot] != child) {
+        const std::uint32_t slot = child->aux->walk.desired_slot;
+        if (slot >= retained.aux->lists.desired.size() ||
+            retained.aux->lists.desired[slot] != child) {
             dropped.push_back(child);
         }
     }
@@ -159,7 +162,7 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
         }
     }
     const std::size_t kept = retained.children.size() - dropped.size();
-    const std::size_t added = retained.desired.size() - kept;
+    const std::size_t added = retained.aux->lists.desired.size() - kept;
     std::size_t edits = 0;
     bool bulk = dropped.size() + added >= kBulkReconcileChanges;
     // Inserting and removing children is spliced into the box list; reordering the ones that stay
@@ -172,8 +175,8 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
                 std::find(retained.children.begin(), retained.children.end(), child));
             destroy_subtree(state, child);
         }
-        for (std::size_t i = 0; i < retained.desired.size(); ++i) {
-            RetainedNode* want = retained.desired[i];
+        for (std::size_t i = 0; i < retained.aux->lists.desired.size(); ++i) {
+            RetainedNode* want = retained.aux->lists.desired[i];
             if (i < retained.children.size() && retained.children[i] == want) {
                 continue;
             }
@@ -214,9 +217,9 @@ void reconcile_children(RetainedTreeState& state, RetainedNode& retained) {
     if (reordered) {
         ++state.structure_epoch;
     }
-    retained.shape_changed = true;
+    retained.aux->walk.shape_changed = true;
     for (RetainedNode* up = &retained; up != nullptr; up = up->parent) {
-        up->shape_below = true;
+        up->aux->walk.shape_below = true;
     }
 }
 

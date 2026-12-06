@@ -162,9 +162,9 @@ void run_paint(const std::string& text, const TextDecoration& value, PaintSink& 
     PaintData data;
     data.kind = PaintKind::Text;
     data.text = text;
-    data.text_style.font_size = kFontSize;
-    data.text_style.color = kWhite;
-    data.decoration = value;
+    data.text_style_mut().font_size = kFontSize;
+    data.text_style_mut().color = kWhite;
+    data.decoration_mut() = value;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;

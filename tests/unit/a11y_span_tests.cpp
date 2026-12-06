@@ -17,7 +17,7 @@ bool span_entry() {
     text.set_element_kind("Text");
     text.set_bounds({10, 20, 280, 20});
     tessera::ui::PaintData payload = text_payload("By continuing you agree to the Terms");
-    payload.spans = {tessera::ui::PaintSpan{3, 31, 36}};
+    payload.spans_mut() = {tessera::ui::PaintSpan{3, 31, 36}};
     text.set_paint_data(std::move(payload));
     Node& link = child(text, 3);
     link.set_element_kind("Text");

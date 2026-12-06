@@ -74,8 +74,8 @@ LayoutInput text_leaf(std::uint64_t id, std::string text, bool wrap, const char*
                       const char* height) {
     LayoutInput leaf;
     leaf.id = id;
-    leaf.text = std::move(text);
-    leaf.text_wrap = wrap;
+    leaf.set_text(std::move(text));
+    leaf.set_text_wrap(wrap);
     leaf.style = style({{"width", width},
                         {"height", height},
                         {"box-sizing", "border-box"},

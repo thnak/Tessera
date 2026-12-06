@@ -29,7 +29,7 @@ void collect_grid_items(const RetainedNode& retained, float x, float y,
     };
     const float left = inset(YGEdgeLeft);
     const float top = inset(YGEdgeTop);
-    if (retained.grid_input == nullptr) {
+    if (retained.aux->lists.grid_input == nullptr) {
         return;
     }
     GridContentBox content;
@@ -40,8 +40,8 @@ void collect_grid_items(const RetainedNode& retained, float x, float y,
     float out_width = 0.0f;
     float out_height = 0.0f;
     TableCaptions captions;
-    run_grid(*retained.grid_input, state.viewport, content, *state.cache, x + left, y + top,
-             &result.boxes, out_width, out_height, &captions);
+    run_grid(*retained.aux->lists.grid_input, state.viewport, content, *state.cache, x + left,
+             y + top, &result.boxes, out_width, out_height, &captions);
     shrink_to_table_box(result.boxes[box_index], captions);
 }
 
@@ -53,7 +53,7 @@ namespace {
 // changed, and clears the flag (the documented protocol).
 void refresh_box(const RetainedNode& retained) {
     YGNodeRef node = retained.node;
-    if (retained.box_valid && !YGNodeGetHasNewLayout(node)) {
+    if (retained.aux->box.box_valid && !YGNodeGetHasNewLayout(node)) {
         return;
     }
     const auto inset = [node](YGEdge edge) {
@@ -63,41 +63,44 @@ void refresh_box(const RetainedNode& retained) {
     // has no layout yet, and Yoga reports it as NaN where a from-scratch tree zeroes it: read it as
     // zero, so both paths hand the scene the same box.
     const auto defined = [](float value) { return std::isnan(value) ? 0.0f : value; };
-    retained.box_left = defined(YGNodeLayoutGetLeft(node));
-    retained.box_top = defined(YGNodeLayoutGetTop(node));
-    retained.box_width = defined(YGNodeLayoutGetWidth(node));
-    retained.box_height = defined(YGNodeLayoutGetHeight(node));
-    retained.box_insets = LayoutInsets{defined(inset(YGEdgeLeft)), defined(inset(YGEdgeTop)),
-                                       defined(inset(YGEdgeRight)), defined(inset(YGEdgeBottom))};
-    retained.box_valid = true;
+    retained.aux->box.box_left = defined(YGNodeLayoutGetLeft(node));
+    retained.aux->box.box_top = defined(YGNodeLayoutGetTop(node));
+    retained.aux->box.box_width = defined(YGNodeLayoutGetWidth(node));
+    retained.aux->box.box_height = defined(YGNodeLayoutGetHeight(node));
+    retained.aux->box.box_insets =
+        LayoutInsets{defined(inset(YGEdgeLeft)), defined(inset(YGEdgeTop)),
+                     defined(inset(YGEdgeRight)), defined(inset(YGEdgeBottom))};
+    retained.aux->box.box_valid = true;
     YGNodeSetHasNewLayout(node, false);
 }
 
 // The box of `retained` at absolute (x, y), with its text-fit fact (memoised on the node).
 LayoutBox make_box(const RetainedNode& retained, float x, float y, const RetainedTreeState& state) {
-    LayoutBox box{retained.id, rhi::Rect{x, y, retained.box_width, retained.box_height},
-                  retained.box_insets};
+    LayoutBox box{retained.id,
+                  rhi::Rect{x, y, retained.aux->box.box_width, retained.aux->box.box_height},
+                  retained.aux->box.box_insets};
     const std::uint64_t generation = state.cache->generation();
-    if (retained.fit_valid && retained.fit_generation == generation &&
-        retained.fit_width == box.bounds.width && retained.fit_height == box.bounds.height) {
-        box.text_fit = retained.fit_result;
+    if (retained.aux->box.fit_valid && retained.aux->box.fit_generation == generation &&
+        retained.aux->box.fit_width == box.bounds.width &&
+        retained.aux->box.fit_height == box.bounds.height) {
+        box.text_fit = retained.aux->box.fit_result;
         return box;
     }
     TextFitInputs inputs;
-    inputs.text = retained.text;
-    inputs.style = &retained.text_style;
-    inputs.text_wrap = retained.text_wrap;
-    inputs.display_none = retained.display_none;
-    inputs.pad_left = retained.pad_left;
-    inputs.pad_top = retained.pad_top;
-    inputs.pad_right = retained.pad_right;
-    inputs.pad_bottom = retained.pad_bottom;
+    inputs.text = retained.aux->text.text;
+    inputs.style = &retained.aux->style.text_style;
+    inputs.text_wrap = retained.aux->walk.text_wrap;
+    inputs.display_none = retained.aux->walk.display_none;
+    inputs.pad_left = retained.aux->text.pad_left;
+    inputs.pad_top = retained.aux->text.pad_top;
+    inputs.pad_right = retained.aux->text.pad_right;
+    inputs.pad_bottom = retained.aux->text.pad_bottom;
     box.text_fit = measure_text_fit(inputs, box.bounds, *state.cache);
-    retained.fit_valid = true;
-    retained.fit_result = box.text_fit;
-    retained.fit_width = box.bounds.width;
-    retained.fit_height = box.bounds.height;
-    retained.fit_generation = generation;
+    retained.aux->box.fit_valid = true;
+    retained.aux->box.fit_result = box.text_fit;
+    retained.aux->box.fit_width = box.bounds.width;
+    retained.aux->box.fit_height = box.bounds.height;
+    retained.aux->box.fit_generation = generation;
     return box;
 }
 
@@ -113,8 +116,8 @@ void collect_retained_boxes(const RetainedNode& retained, float parent_x, float 
                             const RetainedTreeState& state, LayoutResult& result,
                             std::size_t parent_index) {
     refresh_box(retained);
-    const float x = parent_x + retained.box_left;
-    const float y = parent_y + retained.box_top;
+    const float x = parent_x + retained.aux->box.box_left;
+    const float y = parent_y + retained.aux->box.box_top;
     const LayoutBox box = make_box(retained, x, y, state);
     // Grid items are appended by the grid engine without a count of their own: one box each.
     result.subtree_boxes.resize(result.boxes.size(), 1);
@@ -123,7 +126,7 @@ void collect_retained_boxes(const RetainedNode& retained, float parent_x, float 
     result.subtree_boxes.push_back(1);
     retained.first_box = static_cast<std::uint32_t>(box_index - parent_index);
 
-    if (retained.grid) {
+    if (retained.aux->walk.grid) {
         collect_grid_items(retained, x, y, state, result, box_index);
     } else {
         // `children` is already in layout order, so the Yoga child index and the retained child
@@ -135,8 +138,8 @@ void collect_retained_boxes(const RetainedNode& retained, float parent_x, float 
     result.subtree_boxes.resize(result.boxes.size(), 1);
     retained.box_count = static_cast<std::uint32_t>(result.boxes.size() - box_index);
     result.subtree_boxes[box_index] = retained.box_count;
-    retained.shape_changed = false;
-    retained.shape_below = false;
+    retained.aux->walk.shape_changed = false;
+    retained.aux->walk.shape_below = false;
     YGNodeClearDescendantTouched(retained.node);
 }
 
@@ -166,16 +169,16 @@ bool rebuild_into(const RetainedNode& retained, float parent_x, float parent_y,
                   const RetainedTreeState& state, LayoutResult& result, std::size_t index,
                   LayoutResult& out, std::size_t final_base) {
     YGNodeRef node = retained.node;
-    const bool own = !retained.box_valid || YGNodeGetHasNewLayout(node);
+    const bool own = !retained.aux->box.box_valid || YGNodeGetHasNewLayout(node);
     const bool below = YGNodeGetDescendantTouched(node);
     refresh_box(retained);
-    const float x = parent_x + retained.box_left;
-    const float y = parent_y + retained.box_top;
+    const float x = parent_x + retained.aux->box.box_left;
+    const float y = parent_y + retained.aux->box.box_top;
     if (index >= result.boxes.size() || result.boxes[index].id != retained.id) {
         return false;
     }
     const bool moved = result.boxes[index].bounds.x != x || result.boxes[index].bounds.y != y;
-    if (retained.grid) {
+    if (retained.aux->walk.grid) {
         // A grid's items come from the grid engine over its whole subtree: patching them means
         // re-running it, so only an untouched grid is kept, and only as it was.
         if (own || below || moved) {
@@ -220,7 +223,7 @@ bool rebuild_into(const RetainedNode& retained, float parent_x, float parent_y,
             return false; // the order the boxes were built in is not this order
         }
         const std::size_t old_count = child->box_count;
-        if (child->shape_below) {
+        if (child->aux->walk.shape_below) {
             if (!rebuild_into(*child, x, y, state, result, current, out, final_base)) {
                 return false;
             }
@@ -248,8 +251,8 @@ bool rebuild_into(const RetainedNode& retained, float parent_x, float parent_y,
     }
     retained.box_count = static_cast<std::uint32_t>(out.boxes.size() - self_at);
     out.subtree_boxes[self_at] = retained.box_count;
-    retained.shape_changed = false;
-    retained.shape_below = false;
+    retained.aux->walk.shape_changed = false;
+    retained.aux->walk.shape_below = false;
     YGNodeClearDescendantTouched(node);
     return true;
 }
@@ -280,7 +283,7 @@ bool update_children(const RetainedNode& retained, float x, float y, const Retai
 bool update_retained_boxes(const RetainedNode& retained, float parent_x, float parent_y,
                            const RetainedTreeState& state, LayoutResult& result,
                            std::size_t index) {
-    if (retained.shape_below && !retained.grid) {
+    if (retained.aux->walk.shape_below && !retained.aux->walk.grid) {
         // Something below gained or lost a child: rebuild this range on the side and splice once.
         const std::size_t old_count = retained.box_count;
         LayoutResult& out = state.fragment_range;
@@ -308,11 +311,11 @@ bool update_retained_boxes(const RetainedNode& retained, float parent_x, float p
         return true;
     }
     YGNodeRef node = retained.node;
-    const bool own = !retained.box_valid || YGNodeGetHasNewLayout(node);
+    const bool own = !retained.aux->box.box_valid || YGNodeGetHasNewLayout(node);
     const bool below = YGNodeGetDescendantTouched(node);
     refresh_box(retained);
-    const float x = parent_x + retained.box_left;
-    const float y = parent_y + retained.box_top;
+    const float x = parent_x + retained.aux->box.box_left;
+    const float y = parent_y + retained.aux->box.box_top;
     if (index >= result.boxes.size() || result.boxes[index].id != retained.id) {
         return false;
     }
@@ -323,21 +326,21 @@ bool update_retained_boxes(const RetainedNode& retained, float parent_x, float p
         slot = fresh;
         result.changed.push_back(static_cast<std::uint32_t>(index));
     }
-    if (retained.grid) {
+    if (retained.aux->walk.grid) {
         // A grid container's items come from the grid engine over its whole subtree; patching them
         // in place would mean re-running it, so a grid that moved or was laid out again is a full
         // walk. One Yoga left alone has its items exactly as they were.
         return !own && !below && !moved;
     }
-    if (!below && !moved && !retained.shape_below) {
+    if (!below && !moved && !retained.aux->walk.shape_below) {
         return true; // nothing below was laid out, moved or gained or lost a child
     }
     if (!update_children(retained, x, y, state, result, index)) {
         return false;
     }
     YGNodeClearDescendantTouched(node);
-    retained.shape_changed = false;
-    retained.shape_below = false;
+    retained.aux->walk.shape_changed = false;
+    retained.aux->walk.shape_below = false;
     return true;
 }
 

@@ -249,7 +249,7 @@ int main() {
     text.text = "Hello";
     field.set_paint_data(text);
     const Rect plain = tessera::ui::layout::node_damage_rect(field);
-    text.decoration = tessera::ui::TextDecoration{};
+    text.decoration_mut() = tessera::ui::TextDecoration{};
     field.set_paint_data(text);
     const Rect edited = tessera::ui::layout::node_damage_rect(field);
     if (!expect(rect_is(plain, 10, 10, 40, 20), "plain text damages its box") ||

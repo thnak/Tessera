@@ -62,7 +62,7 @@ LayoutInput text_layout(std::string_view text) {
     LayoutInput child;
     child.id = 2;
     child.style = text_style();
-    child.text = std::string(text);
+    child.set_text(std::string(text));
     root.children.push_back(std::move(child));
     return root;
 }

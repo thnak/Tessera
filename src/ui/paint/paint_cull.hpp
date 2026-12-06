@@ -99,8 +99,8 @@ inline bool reaches_cull(const Node& node, const rhi::Mat3& painted_world, const
 // ever shortens a line, so it cannot make paint exceed the content box. `clip` paints the laid-out
 // line verbatim, which is exactly the geometry the measure bounds.
 inline bool text_payload_is_plain(const PaintData& data) {
-    return data.spans.empty() && !data.decoration.has_value() && data.max_lines == 0 &&
-           data.text_style.font_size <= 0.0f && data.text_style.font_weight <= 0;
+    return data.spans().empty() && !data.decoration().has_value() && data.max_lines == 0 &&
+           data.text_style().font_size <= 0.0f && data.text_style().font_weight <= 0;
 }
 
 // True when everything the node paints for itself is inside the reach: box visuals (background,
@@ -126,8 +126,8 @@ inline bool own_emission_bounded(const Node& node, const rhi::Rect& rect) {
         return true;
     }
     const bool paints_content =
-        !data->text.empty() || !data->spans.empty() ||
-        (data->decoration.has_value() && data->decoration->composition_active);
+        !data->text.empty() || !data->spans().empty() ||
+        (data->decoration().has_value() && data->decoration()->composition_active);
     if (!paints_content) {
         return true;
     }

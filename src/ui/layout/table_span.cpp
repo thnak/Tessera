@@ -19,6 +19,7 @@ constexpr int kMaxRowSpan = 127;
 int parse_span(std::string_view text, int fallback, int max_span) {
     int value = 0;
     const char* end = text.data() + text.size();
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
     const auto [stop, error] = std::from_chars(text.data(), end, value);
     if (error != std::errc{} || stop != end || value < 0) {
         return fallback;
@@ -29,14 +30,14 @@ int parse_span(std::string_view text, int fallback, int max_span) {
 } // namespace
 
 void apply_table_spans(LayoutInput& input, const Node& node) {
-    input.col_span = 1;
-    input.row_span = 1;
+    input.set_col_span(1);
+    input.set_row_span(1);
     for (const Node::AriaAttribute& aria : node.aria_attributes()) {
         if (aria.name == "aria-colspan") {
-            const int span = parse_span(aria.value, 1, kMaxColSpan);
-            input.col_span = static_cast<std::uint32_t>(span < 1 ? 1 : span);
+            const int col = parse_span(aria.value, 1, kMaxColSpan);
+            input.set_col_span(static_cast<std::uint32_t>(col < 1 ? 1 : col));
         } else if (aria.name == "aria-rowspan") {
-            input.row_span = static_cast<std::uint32_t>(parse_span(aria.value, 1, kMaxRowSpan));
+            input.set_row_span(static_cast<std::uint32_t>(parse_span(aria.value, 1, kMaxRowSpan)));
         }
     }
 }

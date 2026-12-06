@@ -3,7 +3,7 @@
 // The paint cache's per-op size budget (issue #731). `PaintOp` was 2376 bytes because every draw
 // payload sat inline, and the cache charges `ops.capacity() * sizeof(PaintOp)` against a 2 MiB
 // budget, so the flat shape held 104 of the configured 256 entries. The payload is now a
-// `std::variant` and the three gradient shapes live in `PaintRecord::gradients`.
+// `std::variant` and the three gradient shapes live in `PaintRecordTail::gradients`.
 //
 // These are `static_assert`s, not runtime checks: a size regression is a build failure, the same
 // rule `node.hpp` applies to `kNodeSizeBudget`. The numbers are also pinned as `enforce` rows in
@@ -23,13 +23,14 @@ namespace {
 // The op must stay small enough that a record of a few ops fits the cache budget many times over.
 // 128 leaves headroom for one more payload field without a redesign; the measured value is 104.
 constexpr std::size_t kPaintOpSizeBudget = 128;
-// The record carries the op vector, the gradient side table, the clip and the counts.
-constexpr std::size_t kPaintRecordSizeBudget = 192;
+// The record is one cache line: the op vector and flags, plus pointers to the gradient/clip and
+// count groups, which are allocated only when a record has them.
+constexpr std::size_t kPaintRecordSizeBudget = 64;
 // The budget is for a 24-byte `std::vector`; MSVC's Debug stdlib makes it 32 (issue #900), and the
-// record holds two (`ops`, `gradients`), so the limit widens by exactly that and by no more. A
+// record holds one (`ops`), so the limit widens by exactly that and by no more. A
 // real growth still fails: it moves the record without moving a vector.
 constexpr std::size_t kShippingVectorBytes = 24;
-constexpr std::size_t kPaintRecordVectors = 2;
+constexpr std::size_t kPaintRecordVectors = 1;
 constexpr std::size_t kPaintRecordSizeLimit =
     kPaintRecordSizeBudget +
     kPaintRecordVectors * (sizeof(std::vector<int>) - kShippingVectorBytes);

@@ -261,7 +261,7 @@ bool subtree_list_replays_the_chain() {
     recorder.pop_layer();
     const PaintRecord record = recorder.finish();
     LogSink replayed(true);
-    replay_paint_ops(record.ops, record.gradients, replayed);
+    replay_paint_ops(record.ops, record.gradients(), replayed);
     return expect(live.log == replayed.log && live.log[0] == "push(100;shadow:200,0,150,0,0,0,100)",
                   "a replayed layer carries the recorded chain");
 }

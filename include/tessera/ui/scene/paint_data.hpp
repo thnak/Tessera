@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
@@ -273,6 +274,38 @@ struct PaintSpan {
 // The run table lives in the parent's paint payload; the cap keeps Text nodes allocation-bounded.
 inline constexpr std::size_t kMaxPaintSpans = 16;
 
+// What only some text nodes carry: the resolved text style and the inline spans, in one cache-line
+// group. A default-styled text with no spans never allocates it.
+struct alignas(64) PaintDataTextBlock {
+    PaintTextStyle text_style;
+    // Inline spans of this text (empty for ordinary text). Ordered by `begin`; the ranges cover the
+    // non-empty parts of `text`. Each entry names the child scene node that carries the run style.
+    std::vector<PaintSpan> spans;
+
+    bool operator==(const PaintDataTextBlock&) const = default;
+};
+
+// What only a vector, an image, a decorated text or a gradient background carries, one group per
+// payload so each is a cache line (or two) of its own. A plain text never allocates it.
+struct PaintDataRareBlock {
+    // Vector payload; only painted when kind == PaintKind::Vector.
+    alignas(64) PaintVectorStyle vector;
+    // Image payload; only painted when kind == PaintKind::Image.
+    alignas(64) PaintImageStyle image;
+    // Optional caret/selection decoration (paint-only; the caller derives offsets from the edit
+    // model). Absent keeps the previous output byte-identical.
+    alignas(64) BoxedOptional<TextDecoration> decoration;
+    // Optional gradient background, painted where the background would be (node box, rounded by
+    // border-radius) under content/text/vector/image draws. Absent keeps the solid
+    // background-color behavior. One payload with a shape tag: a node paints one background image.
+    BoxedOptional<LinearGradient> gradient;
+
+    bool operator==(const PaintDataRareBlock&) const = default;
+};
+
+// The paint payload of a node: the kind and the text with the fields a text always has in a
+// 64-byte core, and the rest behind two copy-on-copy pointers that stay null until a non-default
+// value is stored. Readers answer the default without allocating; `..._mut()` creates the block.
 struct PaintData {
     static constexpr std::size_t kMaxTextBytes = 4096;
     // Embedded asset names are short by construction; longer names are ignored by the paint pass
@@ -280,59 +313,86 @@ struct PaintData {
     static constexpr std::size_t kMaxAssetBytes = 256;
 
     PaintKind kind = PaintKind::Text;
-    // UTF-8 text. Empty text paints nothing (the node's background/borders still paint).
-    std::string text;
-    PaintTextStyle text_style;
     // Wrap opt-in: NoWrap keeps the single-line behavior (V1 default). Wrap uses the content box
     // (border box minus padding) as the wrap width through the shared text-line-box layout.
     PaintWrap wrap = PaintWrap::NoWrap;
+    // nullopt uses computed `text-align` (falling back to Start); an explicit value overrides it.
+    std::optional<PaintTextAlign> text_align;
     // Maximum emitted lines; 0 means unlimited. Truncation is deterministic (whole computed lines,
     // no ellipsis).
     std::uint32_t max_lines = 0;
-    // nullopt uses computed `text-align` (falling back to Start); an explicit value overrides it.
-    std::optional<PaintTextAlign> text_align;
-    // Optional caret/selection decoration (paint-only; the caller derives offsets from the edit
-    // model). Absent keeps the previous output byte-identical.
-    BoxedOptional<TextDecoration> decoration;
-    // Vector payload; only painted when kind == PaintKind::Vector.
-    PaintVectorStyle vector;
-    // Image payload; only painted when kind == PaintKind::Image.
-    PaintImageStyle image;
-    // Optional gradient background, painted where the background would be (node box, rounded by
-    // border-radius) under content/text/vector/image draws. Absent keeps the solid
-    // background-color behavior. One payload with a shape tag: a node paints one background image.
-    BoxedOptional<LinearGradient> gradient;
-    // Inline spans of this text (empty for ordinary text). Ordered by `begin`; the ranges cover the
-    // non-empty parts of `text`. Each entry names the child scene node that carries the run style.
-    std::vector<PaintSpan> spans;
+    // UTF-8 text. Empty text paints nothing (the node's background/borders still paint).
+    std::string text;
 
+    [[nodiscard]] const PaintTextStyle& text_style() const {
+        static const PaintTextStyle kNone;
+        return text_block_ ? text_block_.get()->text_style : kNone;
+    }
+    [[nodiscard]] PaintTextStyle& text_style_mut() {
+        return text_block_.ensure().text_style;
+    }
+    [[nodiscard]] const std::vector<PaintSpan>& spans() const {
+        static const std::vector<PaintSpan> kNone;
+        return text_block_ ? text_block_.get()->spans : kNone;
+    }
+    [[nodiscard]] std::vector<PaintSpan>& spans_mut() {
+        return text_block_.ensure().spans;
+    }
+    [[nodiscard]] const PaintVectorStyle& vector() const {
+        static const PaintVectorStyle kNone;
+        return rare_ ? rare_.get()->vector : kNone;
+    }
+    [[nodiscard]] PaintVectorStyle& vector_mut() {
+        return rare_.ensure().vector;
+    }
+    [[nodiscard]] const PaintImageStyle& image() const {
+        static const PaintImageStyle kNone;
+        return rare_ ? rare_.get()->image : kNone;
+    }
+    [[nodiscard]] PaintImageStyle& image_mut() {
+        return rare_.ensure().image;
+    }
+    [[nodiscard]] const BoxedOptional<TextDecoration>& decoration() const {
+        static const BoxedOptional<TextDecoration> kNone;
+        return rare_ ? rare_.get()->decoration : kNone;
+    }
+    [[nodiscard]] BoxedOptional<TextDecoration>& decoration_mut() {
+        return rare_.ensure().decoration;
+    }
+    [[nodiscard]] const BoxedOptional<LinearGradient>& gradient() const {
+        static const BoxedOptional<LinearGradient> kNone;
+        return rare_ ? rare_.get()->gradient : kNone;
+    }
+    [[nodiscard]] BoxedOptional<LinearGradient>& gradient_mut() {
+        return rare_.ensure().gradient;
+    }
     [[nodiscard]] bool empty() const {
         if (kind == PaintKind::Vector) {
-            return vector.asset.empty() || vector.asset.size() > kMaxAssetBytes;
+            return vector().asset.empty() || vector().asset.size() > kMaxAssetBytes;
         }
         if (kind == PaintKind::Image) {
             // A responsive image (#1299) may carry only a candidate list and no `asset`: the paint
             // pass selects from `sources`, so an image with any candidate is not empty. Without
             // this a `srcSet`-only node reports empty and a consumer that keys on `empty()` treats
             // a painted node as having no content.
-            if (image.sources.has_value() && !image.sources->empty()) {
+            if (image().sources.has_value() && !image().sources->empty()) {
                 return false;
             }
-            return image.asset.empty() || image.asset.size() > kMaxAssetBytes;
+            return image().asset.empty() || image().asset.size() > kMaxAssetBytes;
         }
-        return text.empty() && spans.empty();
+        return text.empty() && spans().empty();
     }
 
     // True when `node_id` is one of this payload's inline span child nodes; the paint pass skips
     // those children and paints their runs as part of this node instead.
     [[nodiscard]] bool has_span(std::uint64_t node_id) const {
-        return std::any_of(spans.begin(), spans.end(),
+        return std::any_of(spans().begin(), spans().end(),
                            [node_id](const PaintSpan& span) { return span.node_id == node_id; });
     }
 
     // The span containing `offset`, or nullptr when the byte belongs to no attributed run.
     [[nodiscard]] const PaintSpan* span_at(std::size_t offset) const {
-        for (const PaintSpan& span : spans) {
+        for (const PaintSpan& span : spans()) {
             if (offset >= span.begin && offset < span.end) {
                 return &span;
             }
@@ -340,7 +400,17 @@ struct PaintData {
         return nullptr;
     }
 
-    bool operator==(const PaintData&) const = default;
+    bool operator==(const PaintData& other) const {
+        return kind == other.kind && wrap == other.wrap && text_align == other.text_align &&
+               max_lines == other.max_lines && text == other.text &&
+               text_style() == other.text_style() && spans() == other.spans() &&
+               vector() == other.vector() && image() == other.image() &&
+               decoration() == other.decoration() && gradient() == other.gradient();
+    }
+
+private:
+    tessera::detail::CopyPtr<PaintDataTextBlock> text_block_;
+    tessera::detail::CopyPtr<PaintDataRareBlock> rare_;
 };
 
 } // namespace tessera::ui

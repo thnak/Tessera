@@ -88,7 +88,7 @@ struct Tree {
         node.set_tag(tag);
         node.set_alias_tag(alias);
         node.parent = &parent;
-        parent.children.push_back(&node);
+        parent.children().push_back(&node);
         return node;
     }
 };

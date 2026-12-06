@@ -95,8 +95,8 @@ PaintData payload(std::string text, PaintWrap wrap = PaintWrap::NoWrap) {
     PaintData data;
     data.text = std::move(text);
     data.wrap = wrap;
-    data.text_style.font_size = 16.0f;
-    data.text_style.color = tessera::rendering::rhi::rgba8(255, 255, 255);
+    data.text_style_mut().font_size = 16.0f;
+    data.text_style_mut().color = tessera::rendering::rhi::rgba8(255, 255, 255);
     return data;
 }
 
@@ -137,7 +137,7 @@ bool test_pure_rtl_order_and_caret() {
     PaintData decorated = payload(hebrew);
     TextDecoration decoration;
     decoration.caret_byte_offset = 0; // logical start of an RTL line = visual right edge
-    decorated.decoration = decoration;
+    decorated.decoration_mut() = decoration;
     node.set_paint_data(std::move(decorated));
     RecordingSink caret_sink;
     paint_scene(node, styles, caret_sink);
@@ -173,7 +173,7 @@ bool test_mixed_ltr_rtl_runs() {
     decoration.caret_byte_offset = 4; // join: right-biased affinity -> end of the LTR run
     decoration.selection_begin = 2;
     decoration.selection_end = 6;
-    decorated.decoration = decoration;
+    decorated.decoration_mut() = decoration;
     node.set_paint_data(std::move(decorated));
     RecordingSink join_sink;
     paint_scene(node, styles, join_sink);

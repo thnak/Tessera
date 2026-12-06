@@ -208,7 +208,7 @@ bool test_inline_spans_get_shadows() {
     styles.set(1, styled({{"text-shadow", "1px 1px black"}, {"font-size", "16px"}}));
     PaintData data;
     data.text = "plain bold";
-    data.spans.push_back(tessera::ui::PaintSpan{2, 6, 10});
+    data.spans_mut().push_back(tessera::ui::PaintSpan{2, 6, 10});
     root.set_paint_data(std::move(data));
     auto span = std::make_unique<Node>(2);
     span->set_bounds({0, 0, 40, 20});

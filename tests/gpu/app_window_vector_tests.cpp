@@ -89,9 +89,9 @@ bool expect(bool condition, const char* message) {
 void set_vector(Node& node, std::uint32_t size) {
     PaintData data;
     data.kind = PaintKind::Vector;
-    data.vector.asset = "icon.svg";
-    data.vector.raster_width = size;
-    data.vector.raster_height = size;
+    data.vector_mut().asset = "icon.svg";
+    data.vector_mut().raster_width = size;
+    data.vector_mut().raster_height = size;
     node.set_paint_data(std::move(data));
 }
 

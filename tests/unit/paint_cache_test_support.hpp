@@ -343,8 +343,8 @@ inline void build_rich_scene(Node& root, CountingStyles& styles) {
     vector_owner->set_transform(Mat3::rotation(0.35f));
     PaintData vector;
     vector.kind = PaintKind::Vector;
-    vector.vector.asset = "icon";
-    vector.vector.tint = rgba8(255, 255, 255);
+    vector.vector_mut().asset = "icon";
+    vector.vector_mut().tint = rgba8(255, 255, 255);
     vector_owner->set_paint_data(std::move(vector));
     root.add_child(std::move(vector_owner));
     styles.set(3, styled({{"background-color", "#00ff00"}}));
@@ -353,13 +353,13 @@ inline void build_rich_scene(Node& root, CountingStyles& styles) {
     clip_owner->set_bounds({10.0f, 70.0f, 200.0f, 80.0f});
     PaintData image;
     image.kind = PaintKind::Image;
-    image.image.asset = "photo";
-    image.image.raster_width = 32;
-    image.gradient = LinearGradient{};
-    image.gradient->angle_degrees = 90.0f;
-    image.gradient->stop_count = 2;
-    image.gradient->stops[0] = LinearGradientStop{0.0f, rgba8(0, 0, 255)};
-    image.gradient->stops[1] = LinearGradientStop{1.0f, rgba8(255, 255, 0)};
+    image.image_mut().asset = "photo";
+    image.image_mut().raster_width = 32;
+    image.gradient_mut() = LinearGradient{};
+    image.gradient_mut()->angle_degrees = 90.0f;
+    image.gradient_mut()->stop_count = 2;
+    image.gradient_mut()->stops[0] = LinearGradientStop{0.0f, rgba8(0, 0, 255)};
+    image.gradient_mut()->stops[1] = LinearGradientStop{1.0f, rgba8(255, 255, 0)};
     clip_owner->set_paint_data(std::move(image));
     Node& clip_node = root.add_child(std::move(clip_owner));
     styles.set(4, styled({{"background-color", "#0000ff"},

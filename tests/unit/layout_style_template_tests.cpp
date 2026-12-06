@@ -46,7 +46,7 @@ LayoutInput node(std::uint64_t id, const ComputedStyle& computed,
     result.id = id;
     result.style = computed; // a copy shares the storage, which is what the pass keys on
     result.children = std::move(children);
-    result.text = std::move(text);
+    result.set_text(std::move(text));
     return result;
 }
 

@@ -297,11 +297,11 @@ void PaintCache::Recorder::draw_backdrop(const BackdropDraw& draw) {
 PaintRecord PaintCache::Recorder::finish() {
     PaintRecord record;
     record.ops = std::move(ops_);
-    record.gradients = std::move(gradients_);
+    record.gradients_mut() = std::move(gradients_);
     record.pushed_transform = pushed_transform_;
     record.pushed_clip = pushed_clip_;
     record.pushed_layer = pushed_layer_;
-    record.clip = clip_;
+    record.set_clip(clip_);
     return record;
 }
 

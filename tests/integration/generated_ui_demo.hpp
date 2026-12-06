@@ -257,8 +257,8 @@ struct Fixture {
         input.style = styles.compute(node);
         const auto& paint = node.paint_data();
         if (paint && paint->kind == tessera::ui::PaintKind::Text) {
-            input.text = paint->text;
-            input.text_wrap = paint->wrap == tessera::ui::PaintWrap::Wrap;
+            input.set_text(paint->text);
+            input.set_text_wrap(paint->wrap == tessera::ui::PaintWrap::Wrap);
         }
         for (const auto& child : node.children()) {
             input.children.push_back(build_layout_input(*child));
@@ -468,7 +468,7 @@ inline void publish_decoration(Node& input, const tessera::ui::text::EditBuffer&
     decoration.selection_begin = buffer.selection_start();
     decoration.selection_end = buffer.selection_end();
     decoration.caret_visible = true;
-    data.decoration = decoration;
+    data.decoration_mut() = decoration;
     input.set_paint_data(std::move(data));
 }
 
@@ -477,7 +477,7 @@ inline void publish_caret_decoration(Node& input, std::size_t caret_byte_offset)
     tessera::ui::TextDecoration decoration;
     decoration.caret_byte_offset = caret_byte_offset;
     decoration.caret_visible = true;
-    data.decoration = decoration;
+    data.decoration_mut() = decoration;
     input.set_paint_data(std::move(data));
 }
 } // namespace generated_ui_demo

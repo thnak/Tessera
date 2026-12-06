@@ -18,7 +18,7 @@ void paint_vector_content(const Node& node, const style::ComputedStyle& style,
     if (!data.has_value() || data->kind != PaintKind::Vector) {
         return;
     }
-    const PaintVectorStyle& payload = data->vector;
+    const PaintVectorStyle& payload = data->vector();
     // Names longer than the cap are ignored (truncation would silently paint a different asset).
     if (payload.asset.empty() || payload.asset.size() > PaintData::kMaxAssetBytes) {
         return;

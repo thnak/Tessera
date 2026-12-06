@@ -116,7 +116,7 @@ LayoutResult layout_label(const LayoutEngine& engine, const Case& test) {
     const std::string padding = std::to_string(static_cast<int>(test.padding));
     LayoutInput label;
     label.id = 2;
-    label.text = test.text;
+    label.set_text(test.text);
     // The longhands are what the Yoga adapter reads; the cascade expands `border-width` into them.
     label.style = style({{"border-left-width", "1px"},
                          {"border-right-width", "1px"},

@@ -51,8 +51,8 @@ LayoutInput node(std::uint64_t id, Props values, std::vector<LayoutInput> childr
 }
 
 LayoutInput with_spans(LayoutInput input, std::uint16_t columns, std::uint16_t rows) {
-    input.col_span = columns;
-    input.row_span = rows;
+    input.set_col_span(columns);
+    input.set_row_span(rows);
     return input;
 }
 
@@ -457,9 +457,9 @@ bool signature_covers_spans() {
     const LayoutViewport viewport{400.0f, 300.0f};
     LayoutInput one = node(1, {{"display", "table-cell"}});
     LayoutInput two = one;
-    two.col_span = 2;
+    two.set_col_span(2);
     LayoutInput three = one;
-    three.row_span = 0;
+    three.set_row_span(0);
     const std::uint64_t base = tessera::ui::layout::layout_signature(one, viewport);
     return expect(base != tessera::ui::layout::layout_signature(two, viewport),
                   "colspan changes the layout signature") &&

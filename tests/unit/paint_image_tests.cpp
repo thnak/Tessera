@@ -141,7 +141,7 @@ public:
 [[nodiscard]] PaintData image_paint(std::string_view asset) {
     PaintData data;
     data.kind = PaintKind::Image;
-    data.image.asset = asset;
+    data.image_mut().asset = asset;
     return data;
 }
 
@@ -151,11 +151,11 @@ bool emission_order_and_payload() {
     Node& window = root.add_child(std::make_unique<Node>(2));
     window.set_bounds({10.0f, 20.0f, 120.0f, 80.0f});
     PaintData data = image_paint("images/checker.png");
-    data.image.raster_width = 96;
-    data.image.raster_height = 48;
-    data.image.scale = 2.0f;
-    data.image.tint = rhi::Color{1.0f, 0.5f, 0.25f, 0.5f};
-    data.image.opacity = 0.5f;
+    data.image_mut().raster_width = 96;
+    data.image_mut().raster_height = 48;
+    data.image_mut().scale = 2.0f;
+    data.image_mut().tint = rhi::Color{1.0f, 0.5f, 0.25f, 0.5f};
+    data.image_mut().opacity = 0.5f;
     window.set_paint_data(std::move(data));
     Node& child = window.add_child(std::make_unique<Node>(3));
     child.set_bounds({0.0f, 0.0f, 20.0f, 20.0f});
@@ -205,7 +205,7 @@ bool precedence_one_kind() {
 
     PaintData image_kind = image_paint("images/checker.png");
     image_kind.text = "ignored";
-    image_kind.vector.asset = "icons/ignored.svg";
+    image_kind.vector_mut().asset = "icons/ignored.svg";
     node.set_paint_data(std::move(image_kind));
     RecordingSink image_sink;
     paint_scene(node, styles, image_sink);
@@ -214,8 +214,8 @@ bool precedence_one_kind() {
 
     PaintData vector_kind;
     vector_kind.kind = PaintKind::Vector;
-    vector_kind.vector.asset = "icons/a.svg";
-    vector_kind.image.asset = "images/checker.png";
+    vector_kind.vector_mut().asset = "icons/a.svg";
+    vector_kind.image_mut().asset = "images/checker.png";
     node.set_paint_data(std::move(vector_kind));
     RecordingSink vector_sink;
     paint_scene(node, styles, vector_sink);
@@ -259,7 +259,7 @@ bool clipping_and_skips() {
                 "over-long asset names are ignored") &&
          ok;
     PaintData zero_opacity = image_paint("images/checker.png");
-    zero_opacity.image.opacity = 0.0f;
+    zero_opacity.image_mut().opacity = 0.0f;
     ok = expect(no_image(std::move(zero_opacity), ComputedStyle{}),
                 "zero payload opacity paints nothing") &&
          ok;

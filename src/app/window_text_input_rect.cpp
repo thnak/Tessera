@@ -24,12 +24,12 @@ focused_caret_rect(const ui::Node* focused, ui::paint::StyleProvider& styles,
         return std::nullopt;
     }
     const std::optional<ui::PaintData>& data = focused->paint_data();
-    if (!data || data->kind != ui::PaintKind::Text || !data->decoration) {
+    if (!data || data->kind != ui::PaintKind::Text || !data->decoration()) {
         return std::nullopt;
     }
     const auto box =
         ui::paint::text_field_caret_box(*focused, styles.resolve(*focused), focused->world_bounds(),
-                                        anchor_offset(*data->decoration), metrics, device_scale);
+                                        anchor_offset(*data->decoration()), metrics, device_scale);
     if (!box) {
         return std::nullopt;
     }
@@ -45,14 +45,14 @@ bool sync_text_input_rect(hal::Window& window, const ui::Node* focused,
         return false;
     }
     const std::optional<ui::PaintData>& data = focused->paint_data();
-    if (!data || data->kind != ui::PaintKind::Text || !data->decoration) {
+    if (!data || data->kind != ui::PaintKind::Text || !data->decoration()) {
         state.valid = false;
         return false;
     }
     const auto bounds = focused->world_bounds();
     TextInputRectState key;
     key.node = focused;
-    key.caret_byte_offset = anchor_offset(*data->decoration);
+    key.caret_byte_offset = anchor_offset(*data->decoration());
     key.text_size = data->text.size();
     key.x = bounds.x;
     key.y = bounds.y;

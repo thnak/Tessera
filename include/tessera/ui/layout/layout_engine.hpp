@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/text/size_runs.hpp"
@@ -32,24 +33,22 @@ enum class TextFit : std::uint8_t {
     Overflows,
 };
 
-struct LayoutInput {
-    std::uint64_t id = 0;
-    style::ComputedStyle style;
-    std::vector<LayoutInput> children;
+// What only some nodes carry: a Text's characters and their inline size runs, the wrap opt-in and
+// the list-marker indent, and a table cell's spans. `LayoutInput` is a per-node record held for
+// every node of the scene and its size is one cache line (`sizeof_layout_input`), so these sit
+// behind one pointer a plain View never allocates.
+struct LayoutInputExtras {
     std::string text;
+    // Font-size runs of the inline spans of this Text (docs/design/inline-size-runs.md): the same
+    // table paint hands the measurer, so a shrunk `sub`/`sup`/`small` is measured as it is drawn.
+    text::TextSizeRunsId text_runs{};
     // Paint's wrap opt-in (`PaintData::wrap == PaintWrap::Wrap`). Layout does not use it for its
     // own boxes - Yoga's measure callback decides those - but the text-fit fact must use the very
     // wrap decision paint will, so the caller forwards it here. It is part of the layout-input
     // signature because it changes the fact, which is part of the layout result.
-    //
-    // `text_wrap`, the inline-marker indent and the two table spans share one 32-bit word:
-    // `LayoutInput` is a per-node record held for every node of the scene and its size is budgeted
-    // (`sizeof_layout_input`).
     std::uint32_t text_wrap : 1 = 0;
     // Width of the first-line box a `list-style-position: inside` marker takes at the start of this
-    // Text (TextStyle::first_line_indent, docs/design/list-style-inside.md); zero for any other
-    // text.
-    // Stored in sixteenths of a px (`text_indent_px`) so the input stays inside its size budget;
+    // Text (TextStyle::first_line_indent, docs/design/list-style-inside.md), in sixteenths of a px;
     // `inside_marker` already rounds the box up to that grid, so layout and paint agree exactly.
     std::uint32_t text_indent_q : 16 = 0;
     // The `colspan`/`rowspan` of a table cell and the `span` of a `col`/`colgroup` (ARIA
@@ -58,17 +57,90 @@ struct LayoutInput {
     // Larger authored values clamp. Part of the layout signature.
     std::uint32_t col_span : 8 = 1;
     std::uint32_t row_span : 7 = 1;
-    [[nodiscard]] float text_indent_px() const {
-        return static_cast<float>(text_indent_q) / 16.0f;
+};
+
+struct LayoutInput {
+    LayoutInput() = default;
+    LayoutInput(std::uint64_t id_value, style::ComputedStyle style_value,
+                std::vector<LayoutInput> child_inputs, std::string text_value = {})
+        : id(id_value),
+          style(std::move(style_value)),
+          children(std::move(child_inputs)) {
+        set_text(std::move(text_value));
     }
-    // Font-size runs of the inline spans of this Text (docs/design/inline-size-runs.md): the same
-    // table paint hands the measurer, so a shrunk `sub`/`sup`/`small` is measured as it is drawn.
-    text::TextSizeRunsId text_runs{};
+
+    std::uint64_t id = 0;
+    style::ComputedStyle style;
+    std::vector<LayoutInput> children;
     // The signature of this subtree as the last pass that visited it computed it (zero: never).
     // A caller that retains the input between passes keeps it so an unchanged subtree can be
     // skipped (`LayoutSignatureBuilder::reuse`). It is derived data and is not part of the input's
     // meaning; `layout_signature` ignores it.
     std::uint64_t subtree_signature = 0;
+
+    // Readers answer the default for a node with no extras and never allocate; a writer of a
+    // non-default value creates them.
+    [[nodiscard]] const std::string& text() const {
+        static const std::string kNone;
+        return extras_ ? extras_.get()->text : kNone;
+    }
+    [[nodiscard]] text::TextSizeRunsId text_runs() const {
+        return extras_ ? extras_.get()->text_runs : text::TextSizeRunsId{};
+    }
+    [[nodiscard]] bool text_wrap() const {
+        return extras_ && extras_.get()->text_wrap != 0;
+    }
+    [[nodiscard]] std::uint32_t text_indent_q() const {
+        return extras_ ? extras_.get()->text_indent_q : 0;
+    }
+    [[nodiscard]] float text_indent_px() const {
+        return static_cast<float>(text_indent_q()) / 16.0f;
+    }
+    [[nodiscard]] std::uint32_t col_span() const {
+        return extras_ ? extras_.get()->col_span : 1;
+    }
+    [[nodiscard]] std::uint32_t row_span() const {
+        return extras_ ? extras_.get()->row_span : 1;
+    }
+    void set_text(std::string value) {
+        if (value.empty() && !extras_) {
+            return;
+        }
+        extras_.ensure().text = std::move(value);
+    }
+    void set_text_runs(text::TextSizeRunsId runs) {
+        if (runs == text::TextSizeRunsId{} && !extras_) {
+            return;
+        }
+        extras_.ensure().text_runs = runs;
+    }
+    void set_text_wrap(bool wrap) {
+        if (!wrap && !extras_) {
+            return;
+        }
+        extras_.ensure().text_wrap = wrap ? 1U : 0U;
+    }
+    void set_text_indent_q(std::uint32_t quantized) {
+        if (quantized == 0 && !extras_) {
+            return;
+        }
+        extras_.ensure().text_indent_q = quantized;
+    }
+    void set_col_span(std::uint32_t span) {
+        if (span == 1 && !extras_) {
+            return;
+        }
+        extras_.ensure().col_span = span;
+    }
+    void set_row_span(std::uint32_t span) {
+        if (span == 1 && !extras_) {
+            return;
+        }
+        extras_.ensure().row_span = span;
+    }
+
+private:
+    tessera::detail::CopyPtr<LayoutInputExtras> extras_;
 };
 
 struct LayoutViewport {

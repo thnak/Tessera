@@ -38,10 +38,10 @@ void set_caret(ui::Node& field, std::string text, std::size_t caret) {
     ui::PaintData data;
     data.kind = ui::PaintKind::Text;
     data.text = std::move(text);
-    data.text_style.font_size = 16.0F;
+    data.text_style_mut().font_size = 16.0F;
     ui::TextDecoration decoration;
     decoration.caret_byte_offset = caret;
-    data.decoration = decoration;
+    data.decoration_mut() = decoration;
     field.set_paint_data(std::move(data));
 }
 
@@ -94,10 +94,10 @@ int main() {
     // While composing, the anchor is the preedit start, not the caret after the preedit.
     {
         ui::PaintData data = *field.paint_data();
-        data.decoration->composition_active = true;
-        data.decoration->preedit_begin = 0;
-        data.decoration->preedit_end = 0;
-        data.decoration->preedit_text = "xin";
+        data.decoration_mut()->composition_active = true;
+        data.decoration_mut()->preedit_begin = 0;
+        data.decoration_mut()->preedit_end = 0;
+        data.decoration_mut()->preedit_text = "xin";
         field.set_paint_data(std::move(data));
         const std::optional<hal::TextInputRect> composing =
             app::detail::focused_caret_rect(&field, styles, nullptr, 1.0F);

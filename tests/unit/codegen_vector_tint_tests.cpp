@@ -63,10 +63,10 @@ int main() {
     if (result) {
         const codegen::GeneratedFile* source = find_file(*result, "VectorIcon.g.hpp");
         check(source != nullptr &&
-                  contains(source->text, "paint_node_2.vector.tint_current_color = true;"),
+                  contains(source->text, "paint_node_2.vector_mut().tint_current_color = true;"),
               "the payload tints with the node color");
         check(source != nullptr &&
-                  !contains(source->text, "paint_node_3.vector.tint_current_color"),
+                  !contains(source->text, "paint_node_3.vector_mut().tint_current_color"),
               "a literal-color Path does not tint");
     }
 

@@ -89,7 +89,7 @@ int main() {
     check(vectors.size() == 4, "the glyphs draw four vector paths");
     for (ui::Node* path : vectors) {
         const ui::PaintData& data = *path->paint_data();
-        check(data.vector.tint_current_color && !data.vector.tint.has_value(),
+        check(data.vector().tint_current_color && !data.vector().tint.has_value(),
               "an icon path tints with the node color, with no per-icon color");
     }
     if (icons.size() != 3 || buttons.size() != 1) {

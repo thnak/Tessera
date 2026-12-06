@@ -40,7 +40,7 @@ void check_value(const style::ComputedStyle& computed, std::string_view property
 
 void attach(style::StyleNode& parent, style::StyleNode& child) {
     child.parent = &parent;
-    parent.children.push_back(&child);
+    parent.children().push_back(&child);
 }
 
 // The cascade resolves a theme token for a descendant and a shorthand expands to longhands before

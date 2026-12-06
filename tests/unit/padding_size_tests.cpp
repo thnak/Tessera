@@ -49,11 +49,12 @@ constexpr std::size_t kOverlayPlacementBytes = 40;
 // sizes rather than on a `#if defined(_LIBCPP_VERSION)` constant keeps the check exact if a stdlib
 // changes again.
 #if INTPTR_MAX == INT64_MAX
-constexpr std::size_t kPaintDataBase64 = 240;
+constexpr std::size_t kPaintDataBase64 = 56;
 constexpr std::size_t kShippingStringBytes64 = 32;
 constexpr std::size_t kShippingVectorBytes64 = 24;
 constexpr std::ptrdiff_t kPaintDataStrings = 1;
-constexpr std::ptrdiff_t kPaintDataVectors = 1;
+// `spans` moved out of the core (PaintDataTextBlock), so no vector is inline any more.
+constexpr std::ptrdiff_t kPaintDataVectors = 0;
 constexpr std::size_t kPaintDataExpected = static_cast<std::size_t>(
     static_cast<std::ptrdiff_t>(kPaintDataBase64) +
     kPaintDataStrings * (static_cast<std::ptrdiff_t>(sizeof(std::string)) -
@@ -72,10 +73,12 @@ static_assert(sizeof(ui::OverlayPlacement) == kOverlayPlacementBytes,
 // and on a 32-bit target (wasm32) the pointers inside the moving members shrink too, so the
 // members-only delta no longer equals the change in the total.
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(ui::PaintData) == kPaintDataExpected,
-              "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
-              "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration; "
-              "232 -> 240 boxes the responsive image sources (#1299))");
+static_assert(
+    sizeof(ui::PaintData) == kPaintDataExpected,
+    "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
+    "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration; "
+    "232 -> 240 boxes the responsive image sources (#1299); 240 -> 56 moves the text style, spans, "
+    "vector, image, decoration and gradient behind two lazily allocated blocks)");
 #endif
 
 } // namespace

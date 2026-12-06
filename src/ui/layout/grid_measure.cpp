@@ -25,7 +25,7 @@ float item_min_content_width(const GridItemLayouter& layouter, const LayoutInput
     // the min-content width. A container at zero width reports just its insets (its text
     // overflows), so its min-content is how far its laid-out descendants reach, capped by the
     // max-content width (a fixed width, or size containment, stays what it is).
-    if (!item.text.empty() && item.children.empty()) {
+    if (!item.text().empty() && item.children.empty()) {
         return layouter.layout(item, 0.0f, -1.0f, nullptr).width;
     }
     if (item.children.empty() || definite_width) {

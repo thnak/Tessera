@@ -57,7 +57,7 @@ LayoutInput text_node(std::uint64_t id, std::string text, ComputedStyle extra = 
     result.style = std::move(extra);
     result.style.set("font-size", "16px");
     result.style.set("line-height", "20px");
-    result.text = std::move(text);
+    result.set_text(std::move(text));
     return result;
 }
 

@@ -168,7 +168,7 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         if (!context.span_paint.empty() && child.kind == ir::NodeKind::Text &&
             child_index < context.span_ranges.size()) {
             const auto& [begin, end] = context.span_ranges[child_index];
-            writer.line(context.span_paint + ".spans.push_back(tessera::ui::PaintSpan{" +
+            writer.line(context.span_paint + ".spans_mut().push_back(tessera::ui::PaintSpan{" +
                         "static_cast<std::uint64_t>(" + child_variable + "->id()), " +
                         std::to_string(begin) + "u, " + std::to_string(end) + "u});");
         }

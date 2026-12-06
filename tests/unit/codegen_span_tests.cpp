@@ -87,7 +87,7 @@ void test_spanned_text_codegen() {
     check(text.find("\"Hello Terms\"") != std::string::npos,
           "the parent paint text is the concatenation of the span texts");
     // One PaintSpan per child, pushed while the child nodes are created and set afterwards.
-    const std::size_t first_span = text.find(".spans.push_back(tessera::ui::PaintSpan{");
+    const std::size_t first_span = text.find(".spans_mut().push_back(tessera::ui::PaintSpan{");
     check(first_span != std::string::npos, "the span table is emitted");
     check(first_span != std::string::npos &&
               text.find(", 0u, 6u});", first_span) != std::string::npos,
@@ -95,8 +95,9 @@ void test_spanned_text_codegen() {
     check(first_span != std::string::npos &&
               text.find(", 6u, 11u});", first_span) != std::string::npos,
           "the range of the second span is emitted");
-    check(first_span != std::string::npos && text.find(".spans.push_back(tessera::ui::PaintSpan{",
-                                                       first_span + 1) != std::string::npos,
+    check(first_span != std::string::npos &&
+              text.find(".spans_mut().push_back(tessera::ui::PaintSpan{", first_span + 1) !=
+                  std::string::npos,
           "one entry per span");
     // The id is read before add_child moves the child pointer away: a read after it dereferenced a
     // null unique_ptr and crashed the first native build that used a span (issue #1006).
@@ -112,7 +113,7 @@ void test_spanned_text_codegen() {
     check(text.find("->set_inline_style(\"font-weight\", \"700\");") != std::string::npos,
           "the span style is emitted on its own child node");
     // The paint payload is set after the children exist, so the ids are readable.
-    const std::size_t paint = text.find(".spans.push_back");
+    const std::size_t paint = text.find(".spans_mut().push_back");
     const std::size_t set = paint == std::string::npos
                                 ? std::string::npos
                                 : text.find("->set_paint_data(std::move(paint_", paint);

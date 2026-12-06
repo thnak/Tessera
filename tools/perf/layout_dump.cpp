@@ -157,13 +157,11 @@ int main() {
     FIELD(ui::style::StyleNode, tag);
     FIELD(ui::style::StyleNode, id);
     FIELD(ui::style::StyleNode, classes);
-    FIELD(ui::style::StyleNode, attributes);
-    FIELD(ui::style::StyleNode, children);
+    FIELD(ui::style::StyleNode, links_);
     FIELD(ui::style::StyleNode, parent);
     FIELD(ui::style::StyleNode, host);
     FIELD(ui::style::StyleNode, state);
     TYPE(ui::style::SceneStyleTree::Entry);
-    FIELD(ui::style::SceneStyleTree::Entry, node);
     FIELD(ui::style::SceneStyleTree::Entry, view);
     TYPE(ui::style::SceneStyleTree::ContainerRef);
 
@@ -187,7 +185,6 @@ int main() {
     FIELD(ui::layout::LayoutInput, id);
     FIELD(ui::layout::LayoutInput, style);
     FIELD(ui::layout::LayoutInput, children);
-    FIELD(ui::layout::LayoutInput, text);
     TYPE(ui::layout::LayoutBox);
     FIELD(ui::layout::LayoutBox, id);
     FIELD(ui::layout::LayoutBox, bounds);
@@ -197,15 +194,23 @@ int main() {
     TYPE(ui::layout::detail::RetainedNode);
     FIELD(ui::layout::detail::RetainedNode, node);
     FIELD(ui::layout::detail::RetainedNode, id);
-    FIELD(ui::layout::detail::RetainedNode, owner);
-    FIELD(ui::layout::detail::RetainedNode, style_digest);
-    FIELD(ui::layout::detail::RetainedNode, text);
-    FIELD(ui::layout::detail::RetainedNode, text_style);
-    FIELD(ui::layout::detail::RetainedNode, box_valid);
-    FIELD(ui::layout::detail::RetainedNode, box_left);
+    FIELD(ui::layout::detail::RetainedNode, children);
+    FIELD(ui::layout::detail::RetainedNode, parent);
+    FIELD(ui::layout::detail::RetainedNode, first_box);
+    FIELD(ui::layout::detail::RetainedNode, aux);
+    TYPE(ui::layout::detail::RetainedWalk);
+    TYPE(ui::layout::detail::RetainedBox);
+    TYPE(ui::layout::detail::RetainedText);
+    TYPE(ui::layout::detail::RetainedStyle);
+    TYPE(ui::layout::detail::RetainedLists);
 
     std::puts("\n## paint and accessibility");
     TYPE(ui::PaintData);
+    FIELD(ui::PaintData, kind);
+    FIELD(ui::PaintData, text);
+    FIELD(ui::PaintData, wrap);
+    FIELD(ui::PaintData, max_lines);
+    FIELD(ui::PaintData, text_align);
     TYPE(ui::paint::PaintRecord);
     TYPE(ui::paint::PaintCache::Entry);
     TYPE(ui::a11y::A11yNode);

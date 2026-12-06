@@ -123,8 +123,8 @@ std::size_t SubtreePaintCache::entry_bytes(const std::optional<PaintData>& paylo
     bytes += record.gradients.capacity() * sizeof(GradientPayload);
     if (payload.has_value()) {
         bytes += payload->text.capacity();
-        if (payload->decoration.has_value()) {
-            bytes += payload->decoration->preedit_text.capacity();
+        if (payload->decoration().has_value()) {
+            bytes += payload->decoration()->preedit_text.capacity();
         }
     }
     for (const PaintOp& op : record.ops) {

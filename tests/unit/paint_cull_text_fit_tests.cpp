@@ -246,7 +246,7 @@ bool test_a_span_payload_is_not_culled() {
     // not cover. Layout still reports `Fits` for the plain text, so this is the paint-side guard.
     const Painted result =
         paint_text_case({{250.0f, 250.0f, 120.0f, 24.0f}, "hi", false, true},
-                        [](PaintData& data) { data.spans.push_back(PaintSpan{99, 0, 2}); });
+                        [](PaintData& data) { data.spans_mut().push_back(PaintSpan{99, 0, 2}); });
     return expect(result.stats.culled_nodes == 0, "a spanned payload is not culled") &&
            expect(text_draws(result.calls) > 0, "the spanned runs are emitted");
 }
@@ -256,9 +256,9 @@ bool test_an_active_decoration_is_not_culled() {
     // measured text at all; the caret/selection path also paints the line verbatim.
     const Painted result =
         paint_text_case({{250.0f, 250.0f, 120.0f, 24.0f}, "hi", false, true}, [](PaintData& data) {
-            data.decoration = TextDecoration{};
-            data.decoration->composition_active = true;
-            data.decoration->preedit_text = "uncommitted bytes that are not in text";
+            data.decoration_mut() = TextDecoration{};
+            data.decoration_mut()->composition_active = true;
+            data.decoration_mut()->preedit_text = "uncommitted bytes that are not in text";
         });
     return expect(result.stats.culled_nodes == 0, "a decorated payload is not culled") &&
            expect(text_draws(result.calls) > 0, "the decorated runs are emitted");
@@ -270,7 +270,7 @@ bool test_an_inactive_caret_is_also_refused() {
     // one.
     const Painted result =
         paint_text_case({{250.0f, 250.0f, 120.0f, 24.0f}, "hi", false, true},
-                        [](PaintData& data) { data.decoration = TextDecoration{}; });
+                        [](PaintData& data) { data.decoration_mut() = TextDecoration{}; });
     return expect(result.stats.culled_nodes == 0, "a caret/selection payload is not culled");
 }
 
@@ -287,14 +287,14 @@ bool test_a_font_size_override_is_not_culled() {
     // the computed size proves nothing about the override.
     const Painted result =
         paint_text_case({{250.0f, 250.0f, 120.0f, 24.0f}, "hi", false, true},
-                        [](PaintData& data) { data.text_style.font_size = 64.0f; });
+                        [](PaintData& data) { data.text_style_mut().font_size = 64.0f; });
     return expect(result.stats.culled_nodes == 0, "a font-size override is not culled");
 }
 
 bool test_a_font_weight_override_is_not_culled() {
     const Painted result =
         paint_text_case({{250.0f, 250.0f, 120.0f, 24.0f}, "hi", false, true},
-                        [](PaintData& data) { data.text_style.font_weight = 700; });
+                        [](PaintData& data) { data.text_style_mut().font_weight = 700; });
     return expect(result.stats.culled_nodes == 0, "a font-weight override is not culled");
 }
 
