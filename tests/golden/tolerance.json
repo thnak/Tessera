@@ -63,7 +63,8 @@
           "tolerance": 8,
           "max_mismatch": 0.02,
           "ssim": 0.99,
-          "delta_e": 2.0
+          "delta_e": 2.0,
+          "interior_tolerance": 1
         },
         "vulkan_vs_lavapipe": {
           "tolerance": 8,

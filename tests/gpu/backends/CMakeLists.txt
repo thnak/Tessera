@@ -57,6 +57,10 @@ if (TARGET tessera_rhi_vulkan)
     target_link_libraries(tessera_gpu_parity PUBLIC tessera_rhi_vulkan)
     target_compile_definitions(tessera_gpu_parity PUBLIC TESSERA_TEST_HAS_VULKAN)
 endif()
+if (TARGET tessera_rhi_metal)
+    target_link_libraries(tessera_gpu_parity PUBLIC tessera_rhi_metal)
+    target_compile_definitions(tessera_gpu_parity PUBLIC TESSERA_TEST_HAS_METAL)
+endif()
 if (TARGET tessera_rhi_d3d12)
     target_link_libraries(tessera_gpu_parity PUBLIC tessera_rhi_d3d12)
     target_compile_definitions(tessera_gpu_parity PUBLIC TESSERA_TEST_HAS_D3D12)
@@ -101,6 +105,22 @@ add_test(NAME gpu_backend_parity
     COMMAND gpu_backend_parity --out-dir "${TESSERA_PARITY_OUT_DIR}")
 set_tests_properties(gpu_backend_parity PROPERTIES
     DEPENDS gpu_backend_parity_reference
+    SKIP_REGULAR_EXPRESSION "gpu_backend_parity: skipped")
+
+# The committed reference set (tests/golden/gpu/parity/reference) is what hosts without lavapipe, the
+# macOS Metal lane, compare against. This entry fails when lavapipe no longer renders exactly those
+# images, so the set cannot drift from the reference driver. Regenerate with
+#   gpu_backend_parity --write-reference --out-dir <dir>   (then copy <dir>/reference over the set)
+set(TESSERA_PARITY_COMMITTED_REFERENCE
+    "${PROJECT_SOURCE_DIR}/tests/golden/gpu/parity/reference")
+add_test(NAME gpu_backend_parity_committed_reference
+    COMMAND gpu_backend_parity --out-dir "${TESSERA_PARITY_OUT_DIR}/committed"
+        --reference-dir "${TESSERA_PARITY_COMMITTED_REFERENCE}")
+if (TESSERA_LAVAPIPE_ICD)
+    set_tests_properties(gpu_backend_parity_committed_reference PROPERTIES
+        ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_LAVAPIPE_ICD}")
+endif()
+set_tests_properties(gpu_backend_parity_committed_reference PROPERTIES
     SKIP_REGULAR_EXPRESSION "gpu_backend_parity: skipped")
 
 add_executable(perceptual_metric_tests

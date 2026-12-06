@@ -62,6 +62,11 @@ DEFAULT_DELTA_E = 0.0
 TOP_LEVEL_KEYS = {"schema", "defaults", "tests"}
 ENTRY_KEYS = {"tolerance", "max_mismatch", "pairs"}
 PAIR_KEYS = {"tolerance", "max_mismatch", "ssim", "delta_e"}
+# Optional pair keys and their default. `interior_tolerance` is the per-channel delta tolerated
+# anywhere, not only on edges: a backend whose fixed-point blend rounds one level away from the
+# reference (Metal) lists it; every other pair keeps 0, which is exact.
+OPTIONAL_PAIR_KEYS = {"interior_tolerance"}
+DEFAULT_INTERIOR_TOLERANCE = 0
 PAIR_NAME_CHARACTERS = frozenset("abcdefghijklmnopqrstuvwxyz0123456789_")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -73,6 +78,7 @@ EXACT_PAIR: dict[str, Any] = {
     "max_mismatch": DEFAULT_MAX_MISMATCH,
     "ssim": DEFAULT_SSIM,
     "delta_e": DEFAULT_DELTA_E,
+    "interior_tolerance": DEFAULT_INTERIOR_TOLERANCE,
 }
 
 
@@ -149,7 +155,7 @@ def _validate_pair_name(name: Any, where: str) -> str:
 def _validate_pair(entry: Any, where: str) -> dict[str, Any]:
     if not isinstance(entry, dict):
         raise ToleranceError(f"{where}: expected an object")
-    unknown = set(entry) - PAIR_KEYS
+    unknown = set(entry) - PAIR_KEYS - OPTIONAL_PAIR_KEYS
     if unknown:
         raise ToleranceError(f"{where}: unknown key(s): {', '.join(sorted(unknown))}")
     missing = PAIR_KEYS - set(entry)
@@ -160,6 +166,10 @@ def _validate_pair(entry: Any, where: str) -> dict[str, Any]:
         "max_mismatch": _validate_max_mismatch(entry["max_mismatch"], f"{where}.max_mismatch"),
         "ssim": _validate_ssim(entry["ssim"], f"{where}.ssim"),
         "delta_e": _validate_delta_e(entry["delta_e"], f"{where}.delta_e"),
+        "interior_tolerance": _validate_tolerance(
+            entry.get("interior_tolerance", DEFAULT_INTERIOR_TOLERANCE),
+            f"{where}.interior_tolerance",
+        ),
     }
 
 
@@ -340,7 +350,8 @@ def pairs_header(document: dict[str, Any], name: str) -> str:
             f'.edge_tolerance = {int(resolved["tolerance"])}, '
             f'.max_mismatch = {format_cpp_float(resolved["max_mismatch"])}, '
             f'.min_ssim = {format_cpp_float(resolved["ssim"])}, '
-            f'.max_delta_e = {format_cpp_float(resolved["delta_e"])}}},'
+            f'.max_delta_e = {format_cpp_float(resolved["delta_e"])}, '
+            f'.interior_tolerance = {int(resolved["interior_tolerance"])}}},'
         )
     body = "\n".join(rows)
     if body:

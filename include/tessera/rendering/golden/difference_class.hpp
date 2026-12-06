@@ -48,6 +48,9 @@ struct DifferenceCounts {
     std::size_t mismatched = 0;
     std::size_t edge_rounding = 0;
     std::size_t structural = 0;
+    // Pixels, on an edge or not, that differ by no more than `interior_tolerance`. Counted as
+    // neither edge rounding nor structural, and bounded by the tolerance itself, not a ratio.
+    std::size_t interior_rounding = 0;
 
     [[nodiscard]] double mismatch_ratio() const noexcept;
     [[nodiscard]] double edge_ratio() const noexcept;
@@ -59,6 +62,11 @@ struct DifferenceClassOptions {
     // tests/golden/tolerance.json resolves to 0, which means "any difference is structural" and
     // therefore exact.
     std::uint32_t edge_tolerance = 0;
+    // Largest per-channel delta that is tolerated anywhere, edges included. A backend whose blend
+    // rounds one level from the reference differs by that in every blended interior pixel; a
+    // listed pair says so here, and any larger delta in a flat region stays structural. 0 (the
+    // default) keeps the interior exact.
+    std::uint32_t interior_tolerance = 0;
     // Chebyshev radius around a gradient pixel that still counts as "on an edge".
     std::uint32_t edge_radius = 2;
     // Minimum luma step to a 4-neighbour that makes a pixel a gradient pixel.

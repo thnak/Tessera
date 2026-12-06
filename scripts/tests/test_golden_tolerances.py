@@ -145,6 +145,9 @@ class GoldenToleranceTests(unittest.TestCase):
         positions = [header.index(f'"{pair}"') for pair in PAIR_NAMES]
         self.assertEqual(positions, sorted(positions))
         self.assertIn(".edge_tolerance = 8", header)
+        # Every pair carries the interior tolerance; only Metal relaxes it (one level).
+        self.assertEqual(header.count(".interior_tolerance = 0"), 3)
+        self.assertEqual(header.count(".interior_tolerance = 1"), 1)
         self.assertIn(".min_ssim = 0.99", header)
         self.assertIn("kParityPairTolerances = {{\n", header)
         self.assertIn("}};\n", header)
@@ -362,6 +365,12 @@ class GoldenToleranceTests(unittest.TestCase):
             "pair name without marker": with_pair("vulkan_lavapipe", pair),
             "ssim above one": with_pair("vulkan_vs_lavapipe", {**pair, "ssim": 1.5}),
             "negative delta e": with_pair("vulkan_vs_lavapipe", {**pair, "delta_e": -1.0}),
+            "negative interior tolerance": with_pair(
+                "vulkan_vs_lavapipe", {**pair, "interior_tolerance": -1}
+            ),
+            "fractional interior tolerance": with_pair(
+                "vulkan_vs_lavapipe", {**pair, "interior_tolerance": 0.5}
+            ),
             "pairs in defaults": {
                 **base,
                 "defaults": {
