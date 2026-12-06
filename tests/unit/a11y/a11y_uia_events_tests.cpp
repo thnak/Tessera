@@ -187,8 +187,8 @@ bool diff_reports_text_properties() {
     A11yNode field = make_node(Role::TextField, "Email", "a");
     link_children(root, {1});
     const A11ySnapshot previous = with_ids({root, field});
-    a11y_uia_test::set_text(field.name, "E-mail");
-    a11y_uia_test::set_text(field.value, "ab");
+    a11y_uia_test::set_text(field.name_mut(), "E-mail");
+    a11y_uia_test::set_text(field.value_mut(), "ab");
     const A11ySnapshot next = with_ids({root, field});
 
     UiaEventQueue queue;
@@ -292,7 +292,7 @@ bool diff_is_deterministic() {
     A11yNode field = make_node(Role::TextField, "Email", "a");
     link_children(root, {1});
     const A11ySnapshot previous = with_ids({root, field});
-    a11y_uia_test::set_text(field.name, "E-mail");
+    a11y_uia_test::set_text(field.name_mut(), "E-mail");
     field.states = State::Disabled;
     field.bounds = tessera::rendering::rhi::Rect{1.0f, 2.0f, 3.0f, 4.0f};
     const A11ySnapshot next = with_ids({root, field});

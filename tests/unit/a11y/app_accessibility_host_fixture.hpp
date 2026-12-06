@@ -79,16 +79,16 @@ inline void build_button_tree(A11ySnapshot& out, std::uint64_t button_id = 42) {
     A11yNode root;
     root.id = 1;
     root.role = Role::Generic;
-    set_text(root.name, "Root");
+    set_text(root.name_mut(), "Root");
     root.child_count = 1;
-    root.children[0] = 1;
+    root.children_mut()[0] = 1;
 
     A11yNode button;
     button.id = button_id;
     button.role = Role::Button;
     button.states = tessera::ui::a11y::State::Focusable;
     button.actions = Action::Press | Action::Focus;
-    set_text(button.name, "Save");
+    set_text(button.name_mut(), "Save");
     out.nodes = {root, button};
 }
 

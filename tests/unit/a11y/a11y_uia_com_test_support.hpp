@@ -43,7 +43,7 @@ inline A11ySnapshot scene() {
     button.automation_id = 7;
     A11yNode field = box(Role::TextField, "Email", 10.0F, 60.0F, 200.0F, 28.0F);
     field.actions = Action::SetValue | Action::Focus;
-    a11y_uia_test::set_text(field.value, "hello");
+    a11y_uia_test::set_text(field.value_mut(), "hello");
     A11yNode list = box(Role::List, "Rows", 0.0F, 100.0F, 800.0F, 200.0F);
     A11yNode item = box(Role::ListItem, "Row 1", 0.0F, 100.0F, 800.0F, 40.0F);
     item.actions = Action::Press;

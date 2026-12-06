@@ -67,8 +67,8 @@ void WindowAccessibility::build_tree(hal::Window& window, ui::a11y::A11ySnapshot
     ui::a11y::A11yNode root;
     root.id = 1;
     root.role = ui::a11y::Role::Generic;
-    set_text(root.name, "Tessera windowed POC");
-    set_text(root.description, "Batched 2D rendering demo window");
+    set_text(root.name_mut(), "Tessera windowed POC");
+    set_text(root.description_mut(), "Batched 2D rendering demo window");
     root.bounds = {0.0F, 0.0F, static_cast<float>(metrics.logical_width),
                    static_cast<float>(metrics.logical_height)};
     snapshot.nodes.push_back(root);

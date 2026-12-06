@@ -52,7 +52,7 @@ bool at(const A11ySnapshot& snapshot, NodeId id, int row, int column, int row_sp
     if (!expect(index != kInvalidIndex, what)) {
         return false;
     }
-    const auto& cell = snapshot.nodes[index].table;
+    const auto& cell = snapshot.nodes[index].table();
     if (cell.is_cell && cell.row == row && cell.column == column && cell.row_span == row_span &&
         cell.column_span == column_span) {
         return true;
@@ -78,7 +78,7 @@ bool placement_and_queries() {
     // A rowspan of 5 clamps to the two rows left in its group; the colspan header pushes nothing
     // right because it is the last cell of its row.
     const bool placed =
-        expect(table_node.table.row_count == 3 && table_node.table.column_count == 3,
+        expect(table_node.table().row_count == 3 && table_node.table().column_count == 3,
                "a 3 by 3 grid") &&
         at(snapshot, 5, 0, 0, 1, 1, "th A") && at(snapshot, 6, 0, 1, 1, 2, "th B spans 2") &&
         at(snapshot, 9, 1, 0, 2, 1, "td rowspan clamps to the group") &&
@@ -89,7 +89,7 @@ bool placement_and_queries() {
         return false;
     }
     const A11yIndex orphan = find_by_node_id(snapshot, 20);
-    if (!expect(orphan != kInvalidIndex && !snapshot.nodes[orphan].table.is_cell,
+    if (!expect(orphan != kInvalidIndex && !snapshot.nodes[orphan].table().is_cell,
                 "a td outside a table is not a table cell")) {
         return false;
     }

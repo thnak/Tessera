@@ -78,7 +78,7 @@ InterfaceSet atspi_interfaces(const A11yNode& node, bool is_root) {
     interfaces.text = detail::role_traits(node.role).textual && !atspi_text(node).empty();
     interfaces.value = atspi_value(node).has_value;
     interfaces.table = node.role == Role::Table;
-    interfaces.table_cell = node.table.is_cell;
+    interfaces.table_cell = node.table().is_cell;
     return interfaces;
 }
 

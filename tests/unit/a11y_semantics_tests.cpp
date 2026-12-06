@@ -129,10 +129,10 @@ bool preorder_and_children() {
         return false;
     }
     if (!expect(snapshot.nodes[0].child_count == 3, "root has three children") ||
-        !expect(snapshot.nodes[0].children[0] == 1 && snapshot.nodes[0].children[1] == 3 &&
-                    snapshot.nodes[0].children[2] == 5,
+        !expect(snapshot.nodes[0].children()[0] == 1 && snapshot.nodes[0].children()[1] == 3 &&
+                    snapshot.nodes[0].children()[2] == 5,
                 "root children indices") ||
-        !expect(snapshot.nodes[1].child_count == 1 && snapshot.nodes[1].children[0] == 2,
+        !expect(snapshot.nodes[1].child_count == 1 && snapshot.nodes[1].children()[0] == 2,
                 "child a links its grandchild")) {
         return false;
     }
@@ -243,7 +243,7 @@ bool combined_scroll_focus_metadata() {
            expect(tessera::ui::a11y::has_state(button_node.states, State::Focused),
                   "focused flag") &&
            expect(button_node.bounds.y == 80.0f, "bounds include the scroll offset") &&
-           expect(scroll_node.child_count == 1 && scroll_node.children[0] == 2, "child link");
+           expect(scroll_node.child_count == 1 && scroll_node.children()[0] == 2, "child link");
 }
 // A collection item's position reaches the snapshot (accessibility spec section 5).
 //
@@ -285,17 +285,17 @@ bool collection_position_from_source() {
     if (!expect(found != nullptr && plain != nullptr, "both nodes are in the snapshot")) {
         return false;
     }
-    if (!expect(found->collection.set_size == 40, "the recognised node carries the set size")) {
+    if (!expect(found->collection().set_size == 40, "the recognised node carries the set size")) {
         return false;
     }
-    if (!expect(found->collection.pos_in_set == 3, "and its 1-based position")) {
+    if (!expect(found->collection().pos_in_set == 3, "and its 1-based position")) {
         return false;
     }
-    if (!expect(plain->collection.set_size == 0,
+    if (!expect(plain->collection().set_size == 0,
                 "a node the source did not recognise keeps the default")) {
         return false;
     }
-    return expect(plain->collection.pos_in_set == 1,
+    return expect(plain->collection().pos_in_set == 1,
                   "with the 1-based default, not a 0 that would print as `0 of 0`");
 }
 
@@ -326,9 +326,9 @@ bool collection_position_from_aria() {
     if (!expect(found != nullptr && unparsed != nullptr, "both nodes are in the snapshot")) {
         return false;
     }
-    return expect(found->collection.set_size == 3000 && found->collection.pos_in_set == 1203,
+    return expect(found->collection().set_size == 3000 && found->collection().pos_in_set == 1203,
                   "a row reports its place in the whole list") &&
-           expect(unparsed->collection.set_size == 0, "a value that is not a number is ignored");
+           expect(unparsed->collection().set_size == 0, "a value that is not a number is ignored");
 }
 
 } // namespace a11y_test

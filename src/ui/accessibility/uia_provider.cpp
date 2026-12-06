@@ -88,7 +88,7 @@ std::uint16_t UiaProvider::index_in_parent(A11yIndex index) const {
     }
     const A11yNode& node = snapshot_.nodes[parent];
     for (std::uint16_t child = 0; child < node.child_count; ++child) {
-        if (node.children[child] == index) {
+        if (node.children()[child] == index) {
             return child;
         }
     }
@@ -126,16 +126,16 @@ std::expected<UiaElementInfo, UiaError> UiaProvider::element(A11yIndex index) co
     info.parent = parent_of(index);
     info.control_type = control_type_for(source->role);
     info.patterns = patterns_for(*source);
-    info.name = source->name;
-    info.value = source->value;
-    info.description = source->description;
+    info.name = source->name();
+    info.value = source->value();
+    info.description = source->description();
     info.bounds = source->bounds;
     info.automation_id = source->automation_id;
     info.index_in_parent = index_in_parent(index);
     info.enabled = !has_state(source->states, State::Disabled);
     info.focused = has_state(source->states, State::Focused);
     info.selected = has_state(source->states, State::Selected);
-    info.table = source->table;
+    info.table = source->table();
     return info;
 }
 
@@ -164,7 +164,7 @@ std::expected<A11yIndex, UiaError> UiaProvider::child_at(A11yIndex index,
     if (child >= source->child_count) {
         return std::unexpected(UiaError::UnknownNode);
     }
-    return source->children[child];
+    return source->children()[child];
 }
 
 std::expected<A11yIndex, UiaError> UiaProvider::focused() const {
@@ -265,7 +265,7 @@ void UiaProvider::rebuild_parents() {
     for (std::size_t index = 0; index < snapshot_.nodes.size(); ++index) {
         const A11yNode& node = snapshot_.nodes[index];
         for (std::uint16_t child = 0; child < node.child_count; ++child) {
-            const A11yIndex target = node.children[child];
+            const A11yIndex target = node.children()[child];
             if (static_cast<std::size_t>(target) < snapshot_.nodes.size()) {
                 parents_[target] = static_cast<A11yIndex>(index);
             }

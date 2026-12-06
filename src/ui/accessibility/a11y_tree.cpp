@@ -270,7 +270,7 @@ private:
             visit(*child, child_clip, depth + 1);
             if (out_.nodes.size() > before) {
                 A11yNode& parent = out_.nodes[index];
-                parent.children[parent.child_count] = static_cast<A11yIndex>(before);
+                parent.children_mut()[parent.child_count] = static_cast<A11yIndex>(before);
                 ++parent.child_count;
             }
         }
@@ -295,17 +295,17 @@ private:
         if (collection_position_) {
             if (const std::optional<CollectionPosition> position =
                     collection_position_(node.id())) {
-                entry.collection = *position;
+                entry.collection_mut() = *position;
             }
         }
         // The author's (or a windowed list's) own `aria-setsize`/`aria-posinset` is the fallback
         // when no source claimed the node, so a windowed row reports its place in the whole list.
-        if (entry.collection.set_size == 0) {
+        if (entry.collection().set_size == 0) {
             const std::size_t set_size = aria_count(node, "aria-setsize");
             if (set_size != 0) {
-                entry.collection.set_size = set_size;
+                entry.collection_mut().set_size = set_size;
                 const std::size_t pos = aria_count(node, "aria-posinset");
-                entry.collection.pos_in_set = pos != 0 ? pos : 1;
+                entry.collection_mut().pos_in_set = pos != 0 ? pos : 1;
             }
         }
         if (detail::is_cell_role(role)) {
@@ -313,9 +313,9 @@ private:
                                     aria_value(node, "aria-rowspan"));
         }
         entry.bounds = bounds;
-        store_text(entry.name, resolve_name(node, role), stats_.truncated_text);
-        store_text(entry.value, resolve_value(node, role), stats_.truncated_text);
-        store_text(entry.description, resolve_description(node), stats_.truncated_text);
+        store_text(entry.name_mut(), resolve_name(node, role), stats_.truncated_text);
+        store_text(entry.value_mut(), resolve_value(node, role), stats_.truncated_text);
+        store_text(entry.description_mut(), resolve_description(node), stats_.truncated_text);
     }
 
     // aria-label > aria-labelledby (first resolvable id in this tree) > D9 text > placeholder > id.
@@ -428,15 +428,15 @@ private:
 } // namespace
 
 std::string_view name_of(const A11yNode& node) {
-    return std::string_view(node.name.data());
+    return std::string_view(node.name().data());
 }
 
 std::string_view value_of(const A11yNode& node) {
-    return std::string_view(node.value.data());
+    return std::string_view(node.value().data());
 }
 
 std::string_view description_of(const A11yNode& node) {
-    return std::string_view(node.description.data());
+    return std::string_view(node.description().data());
 }
 
 BuildStats build_a11y_tree(Node& root, StyleProvider& styles, A11ySnapshot& out,

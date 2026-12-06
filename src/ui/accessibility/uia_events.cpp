@@ -41,8 +41,8 @@ bool children_equal(const A11yNode& lhs, const A11yNode& rhs) {
     if (lhs.child_count != rhs.child_count) {
         return false;
     }
-    return std::equal(lhs.children.begin(), lhs.children.begin() + lhs.child_count,
-                      rhs.children.begin());
+    return std::equal(lhs.children().begin(), lhs.children().begin() + lhs.child_count,
+                      rhs.children().begin());
 }
 
 // Same children, different order: UIA can express that as Reordered instead of Invalidated.
@@ -51,9 +51,10 @@ bool children_same_set(const A11yNode& lhs, const A11yNode& rhs) {
         return false;
     }
     for (std::uint16_t index = 0; index < lhs.child_count; ++index) {
-        const A11yIndex child = lhs.children[index];
-        const bool found = std::find(rhs.children.begin(), rhs.children.begin() + rhs.child_count,
-                                     child) != rhs.children.begin() + rhs.child_count;
+        const A11yIndex child = lhs.children()[index];
+        const bool found =
+            std::find(rhs.children().begin(), rhs.children().begin() + rhs.child_count, child) !=
+            rhs.children().begin() + rhs.child_count;
         if (!found) {
             return false;
         }

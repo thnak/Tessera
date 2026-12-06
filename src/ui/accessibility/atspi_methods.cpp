@@ -61,7 +61,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         MessageWriter& writer = start_reply(call.header, "a(so)");
         writer.write_array('(', [&node, this](MessageWriter& array) {
             for (std::uint16_t child = 0; child < node.child_count; ++child) {
-                write_reference(array, node.children[child]);
+                write_reference(array, node.children()[child]);
             }
         });
     } else if (member == "GetChildAtIndex") {
@@ -74,7 +74,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         if (child < 0 || child >= static_cast<std::int32_t>(node.child_count)) {
             write_reference(writer, kInvalidIndex);
         } else {
-            write_reference(writer, node.children[child]);
+            write_reference(writer, node.children()[child]);
         }
     } else if (member == "GetParent") {
         write_reference(start_reply(call.header, "(so)"), parent_of(index));
@@ -84,7 +84,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         if (parent != kInvalidIndex) {
             const A11yNode& parent_node = snapshot_.nodes[parent];
             for (std::uint16_t child = 0; child < parent_node.child_count; ++child) {
-                if (parent_node.children[child] == index) {
+                if (parent_node.children()[child] == index) {
                     position = child;
                     break;
                 }

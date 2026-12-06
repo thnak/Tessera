@@ -18,11 +18,11 @@ namespace {
 constexpr std::size_t kMaxHeaderRefs = 16;
 
 std::int32_t index_at(const A11yNode& table, std::int32_t row, std::int32_t column) {
-    if (row < 0 || column < 0 || row >= table.table.row_count ||
-        column >= table.table.column_count) {
+    if (row < 0 || column < 0 || row >= table.table().row_count ||
+        column >= table.table().column_count) {
         return -1;
     }
-    return row * table.table.column_count + column;
+    return row * table.table().column_count + column;
 }
 
 } // namespace
@@ -38,9 +38,9 @@ bool AtspiBridge::write_table_property(MessageWriter& writer, A11yIndex index,
             return false;
         }
         if (property == "NRows") {
-            write_int(node.table.row_count);
+            write_int(node.table().row_count);
         } else if (property == "NColumns") {
-            write_int(node.table.column_count);
+            write_int(node.table().column_count);
         } else if (property == "NSelectedRows" || property == "NSelectedColumns") {
             write_int(0);
         } else if (property == "Caption" || property == "Summary") {
@@ -55,14 +55,14 @@ bool AtspiBridge::write_table_property(MessageWriter& writer, A11yIndex index,
         return false;
     }
     if (property == "ColumnSpan") {
-        write_int(node.table.column_span);
+        write_int(node.table().column_span);
     } else if (property == "RowSpan") {
-        write_int(node.table.row_span);
+        write_int(node.table().row_span);
     } else if (property == "Position") {
         writer.write_variant("(ii)", [&node](MessageWriter& value) {
             value.begin_struct();
-            value.write_int32(node.table.row);
-            value.write_int32(node.table.column);
+            value.write_int32(node.table().row);
+            value.write_int32(node.table().column);
             value.end_struct();
         });
     } else if (property == "Table") {
@@ -88,7 +88,8 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
         write_reference(start_reply(call.header, "(so)"), kInvalidIndex);
     } else if (member == "GetNRows" || member == "GetNColumns") {
         start_reply(call.header, "i")
-            .write_int32(member == "GetNRows" ? table.table.row_count : table.table.column_count);
+            .write_int32(member == "GetNRows" ? table.table().row_count
+                                              : table.table().column_count);
     } else if (member == "GetAccessibleAt" || member == "GetIndexAt" ||
                member == "GetRowExtentAt" || member == "GetColumnExtentAt" ||
                member == "IsSelected") {
@@ -109,8 +110,8 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
         } else {
             const std::int32_t extent = cell == kInvalidIndex ? 0
                                         : member == "GetRowExtentAt"
-                                            ? snapshot_.nodes[cell].table.row_span
-                                            : snapshot_.nodes[cell].table.column_span;
+                                            ? snapshot_.nodes[cell].table().row_span
+                                            : snapshot_.nodes[cell].table().column_span;
             start_reply(call.header, "i").write_int32(extent);
         }
     } else if (member == "GetRowAtIndex" || member == "GetColumnAtIndex" ||
@@ -119,9 +120,9 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
         if (reader.failed()) {
             return reply_invalid_args(call.header, call.body, out);
         }
-        const std::int32_t columns = table.table.column_count;
+        const std::int32_t columns = table.table().column_count;
         const bool valid =
-            columns > 0 && position >= 0 && position < columns * table.table.row_count;
+            columns > 0 && position >= 0 && position < columns * table.table().row_count;
         const std::int32_t row = valid ? position / columns : -1;
         const std::int32_t column = valid ? position % columns : -1;
         if (member == "GetRowAtIndex") {
@@ -132,10 +133,11 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
             const A11yIndex cell = table_cell_at(snapshot_, index, row, column);
             MessageWriter& writer = start_reply(call.header, "biiiib");
             writer.write_bool(cell != kInvalidIndex);
-            writer.write_int32(cell == kInvalidIndex ? -1 : snapshot_.nodes[cell].table.row);
-            writer.write_int32(cell == kInvalidIndex ? -1 : snapshot_.nodes[cell].table.column);
-            writer.write_int32(cell == kInvalidIndex ? 0 : snapshot_.nodes[cell].table.row_span);
-            writer.write_int32(cell == kInvalidIndex ? 0 : snapshot_.nodes[cell].table.column_span);
+            writer.write_int32(cell == kInvalidIndex ? -1 : snapshot_.nodes[cell].table().row);
+            writer.write_int32(cell == kInvalidIndex ? -1 : snapshot_.nodes[cell].table().column);
+            writer.write_int32(cell == kInvalidIndex ? 0 : snapshot_.nodes[cell].table().row_span);
+            writer.write_int32(cell == kInvalidIndex ? 0
+                                                     : snapshot_.nodes[cell].table().column_span);
             writer.write_bool(cell != kInvalidIndex &&
                               has_state(snapshot_.nodes[cell].states, State::Selected));
         }
@@ -158,7 +160,7 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
                           kInvalidIndex, headers);
         A11yIndex found = kInvalidIndex;
         for (std::size_t i = 0; i < count && found == kInvalidIndex; ++i) {
-            const TablePosition& at = snapshot_.nodes[headers[i]].table;
+            const TablePosition& at = snapshot_.nodes[headers[i]].table();
             const int lo = column_axis ? at.column : at.row;
             const int span = column_axis ? at.column_span : at.row_span;
             if (line >= lo && line < lo + span) {
@@ -188,7 +190,7 @@ bool AtspiBridge::handle_table_cell(const ParsedMessage& call, A11yIndex index,
     if (!is_table_cell(snapshot_, index)) {
         return false;
     }
-    const TablePosition& at = snapshot_.nodes[index].table;
+    const TablePosition& at = snapshot_.nodes[index].table();
     const std::string& member = call.header.member;
     if (member == "GetRowColumnSpan") {
         MessageWriter& writer = start_reply(call.header, "biiii");

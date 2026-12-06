@@ -44,8 +44,8 @@ using tessera::ui::a11y::to_string;
 A11yNode make_node(Role role, std::string_view name, std::string_view value = {}) {
     A11yNode node;
     node.role = role;
-    std::copy(name.begin(), name.end(), node.name.begin());
-    std::copy(value.begin(), value.end(), node.value.begin());
+    std::copy(name.begin(), name.end(), node.name_mut().begin());
+    std::copy(value.begin(), value.end(), node.value_mut().begin());
     node.bounds = Rect{10.0f, 20.0f, 30.0f, 40.0f};
     return node;
 }

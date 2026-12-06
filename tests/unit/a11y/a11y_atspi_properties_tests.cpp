@@ -72,9 +72,9 @@ A11ySnapshot make_snapshot() {
     A11yNode node;
     node.id = 1;
     node.role = Role::Slider;
-    set_node_text(node.name, "volume");
-    set_node_text(node.description, "output level");
-    set_node_text(node.value, "40");
+    set_node_text(node.name_mut(), "volume");
+    set_node_text(node.description_mut(), "output level");
+    set_node_text(node.value_mut(), "40");
     snapshot.nodes.push_back(node);
     return snapshot;
 }

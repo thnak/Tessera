@@ -287,7 +287,7 @@ A11yIndex AtspiBridge::parent_of(A11yIndex index) const {
     for (std::size_t candidate = 0; candidate < snapshot_.nodes.size(); ++candidate) {
         const A11yNode& node = snapshot_.nodes[candidate];
         for (std::uint16_t child = 0; child < node.child_count; ++child) {
-            if (node.children[child] == index) {
+            if (node.children()[child] == index) {
                 return static_cast<A11yIndex>(candidate);
             }
         }

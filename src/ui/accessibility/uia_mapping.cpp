@@ -83,7 +83,7 @@ UiaPatterns patterns_for(const A11yNode& node) {
     if (node.role == Role::Table) {
         patterns = patterns | UiaPatterns::Grid | UiaPatterns::Table;
     }
-    if (node.table.is_cell) {
+    if (node.table().is_cell) {
         patterns = patterns | UiaPatterns::GridItem | UiaPatterns::TableItem;
     }
     return patterns;
