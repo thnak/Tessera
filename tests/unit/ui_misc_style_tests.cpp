@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
-// The CSS UI / Images / Will Change properties of issue #1311: `outline` and its shorthand,
-// `caret-color`, `accent-color`, `scrollbar-width`, `scrollbar-color`, `will-change`, `resize`,
-// `appearance`, `object-fit` and `object-position`. Grammar, expansion, inheritance and
-// `@supports` all answer from one validator.
+// The CSS UI / Images / Will Change / anchor-position properties of issue #1311: `outline` and its
+// shorthand, `caret-color`, `accent-color`, `scrollbar-width`, `scrollbar-color`, `will-change`,
+// `resize`, `appearance`, `object-fit`, `object-position`, `touch-action`, `anchor-name` and
+// `position-anchor`. Grammar, expansion, inheritance and `@supports` all answer from one validator.
 
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/style/outline_values.hpp"
@@ -105,6 +105,13 @@ int main() {
               accepts("object-position", "left 10px top 5px") &&
               !accepts("object-position", "nowhere!"),
           "object-position");
+    check(accepts("anchor-name", "none") && accepts("anchor-name", "--foo") &&
+              accepts("anchor-name", "--a, --b") && !accepts("anchor-name", "--") &&
+              !accepts("anchor-name", "foo") && !accepts("anchor-name", "none, --a"),
+          "anchor-name");
+    check(accepts("position-anchor", "auto") && accepts("position-anchor", "--foo") &&
+              !accepts("position-anchor", "--") && !accepts("position-anchor", "foo"),
+          "position-anchor");
 
     // The shorthand always writes the three longhands and resets the omitted ones.
     {
@@ -149,7 +156,8 @@ int main() {
           "caret-color, accent-color and scrollbar-color inherit");
     check(!info("outline-color")->inherited && !info("will-change")->inherited &&
               !info("resize")->inherited && !info("object-fit")->inherited &&
-              !info("scrollbar-width")->inherited && !info("touch-action")->inherited,
+              !info("scrollbar-width")->inherited && !info("touch-action")->inherited &&
+              !info("anchor-name")->inherited && !info("position-anchor")->inherited,
           "the others do not");
     check(is_inherited_property("caret-color") && is_inherited_property("accent-color") &&
               is_inherited_property("scrollbar-color") && !is_inherited_property("outline-color"),
@@ -168,6 +176,9 @@ int main() {
           "@supports will-change and scrollbar-width");
     check(supported("(touch-action: pan-y)") && !supported("(touch-action: pan-zoom)"),
           "@supports touch-action");
+    check(supported("(anchor-name: --x)") && !supported("(anchor-name: foo)") &&
+              supported("(position-anchor: --x)") && !supported("(position-anchor: foo)"),
+          "@supports anchor-name and position-anchor");
 
     if (failures != 0) {
         return 1;

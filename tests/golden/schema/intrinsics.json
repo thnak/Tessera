@@ -4074,6 +4074,16 @@
       "name": "left"
     },
     {
+      "kind": "keyword",
+      "name": "anchor-name",
+      "note": "none or comma-separated --dashed idents"
+    },
+    {
+      "kind": "keyword",
+      "name": "position-anchor",
+      "note": "auto or a --dashed ident"
+    },
+    {
       "kind": "length",
       "name": "margin-top"
     },
