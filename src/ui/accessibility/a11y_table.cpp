@@ -28,6 +28,7 @@ constexpr std::size_t kMaxColumns = 256;
 int parse_span(std::string_view text, int fallback, int max_span) {
     int value = 0;
     const char* end = text.data() + text.size();
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
     const auto [stop, error] = std::from_chars(text.data(), end, value);
     if (text.empty() || error != std::errc{} || stop != end || value < 0) {
         return fallback;
