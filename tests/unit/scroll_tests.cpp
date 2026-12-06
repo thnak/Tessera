@@ -332,7 +332,7 @@ bool paint_offset_and_clip() {
     RecordingSink sink;
     const PaintStats stats = paint_scene(root, styles, sink);
     if (!expect(stats.clips == 1, "scroll container pushes a clip") ||
-        !expect(sink.ops.size() == 4, "background, clip, child, pop") ||
+        !expect(sink.ops.size() == 5, "background, clip, child, thumb, pop") ||
         !expect(sink.ops[0].kind == RecordedOp::Kind::Rect &&
                     rect_is(sink.ops[0].rect, 0, 0, 100, 100),
                 "container background painted at its own box") ||
@@ -342,7 +342,13 @@ bool paint_offset_and_clip() {
         !expect(sink.ops[2].kind == RecordedOp::Kind::Rect &&
                     rect_is(sink.ops[2].rect, 0, 0, 20, 20),
                 "child is offset by -scroll") ||
-        !expect(sink.ops[3].kind == RecordedOp::Kind::PopClip, "clip popped after children") ||
+        // The scroll above showed the overlay thumb: over the children, inside the clip, at its own
+        // place in the box (not offset by the scroll), 8 px wide and 100*100/300 tall.
+        !expect(sink.ops[3].kind == RecordedOp::Kind::Rect &&
+                    rect_is(sink.ops[3].rect, 90, 0.2f * (100.0f - 100.0f * 100.0f / 300.0f), 8,
+                            100.0f * 100.0f / 300.0f),
+                "the thumb is painted over the children, not scrolled with them") ||
+        !expect(sink.ops[4].kind == RecordedOp::Kind::PopClip, "clip popped after the thumb") ||
         !expect(sink.depth == 0 && sink.max_depth == 1, "balanced clip nesting")) {
         return false;
     }
