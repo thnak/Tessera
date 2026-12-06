@@ -117,7 +117,7 @@ void build_scene(ui::Node& root, StubStyles& styles, bool images_as_fills) {
             if (!images_as_fills) {
                 ui::PaintData data;
                 data.kind = ui::PaintKind::Image;
-                data.image.asset = "images/checker.png";
+                data.image_mut().asset = "images/checker.png";
                 node.set_paint_data(std::move(data));
             }
             styles.set(node.id(), styled({{"background-color", "#1E293B"}}));

@@ -67,7 +67,7 @@ std::optional<std::vector<std::uint8_t>> capture(std::string_view asset,
     image.set_element_kind("Image");
     PaintData data;
     data.kind = PaintKind::Image;
-    data.image.asset = asset;
+    data.image_mut().asset = asset;
     image.set_paint_data(std::move(data));
 
     tessera::app::CaptureOptions shot;

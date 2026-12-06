@@ -77,7 +77,7 @@ build_cpu_vector_screen(rendering::software::CpuCanvas& canvas,
         node.set_bounds({x, y, size, size});
         ui::PaintData data;
         data.kind = ui::PaintKind::Vector;
-        data.vector.asset = asset;
+        data.vector_mut().asset = asset;
         node.set_paint_data(std::move(data));
         return node;
     };
@@ -88,8 +88,8 @@ build_cpu_vector_screen(rendering::software::CpuCanvas& canvas,
     ui::Node& tinted = add_icon(7, 16, 120, 32, "icons/icon_shapes.svg");
     {
         ui::PaintData data = *tinted.paint_data();
-        data.vector.tint = rhi::rgba8(255, 128, 96, 255);
-        data.vector.opacity = 0.5f;
+        data.vector_mut().tint = rhi::rgba8(255, 128, 96, 255);
+        data.vector_mut().opacity = 0.5f;
         tinted.set_paint_data(std::move(data));
     }
     // Missing asset: paints nothing; the background behind it stays visible.
@@ -98,7 +98,7 @@ build_cpu_vector_screen(rendering::software::CpuCanvas& canvas,
     {
         ui::PaintData data;
         data.kind = ui::PaintKind::Vector;
-        data.vector.asset = "icons/missing.svg";
+        data.vector_mut().asset = "icons/missing.svg";
         missing.set_paint_data(std::move(data));
     }
 
@@ -118,7 +118,7 @@ build_cpu_vector_screen(rendering::software::CpuCanvas& canvas,
     {
         ui::PaintData data;
         data.kind = ui::PaintKind::Vector;
-        data.vector.asset = "icons/icon_shapes.svg";
+        data.vector_mut().asset = "icons/icon_shapes.svg";
         overflowing.set_paint_data(std::move(data));
     }
     styles.set(10, cpu_style({}));

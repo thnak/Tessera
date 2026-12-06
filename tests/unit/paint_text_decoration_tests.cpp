@@ -141,7 +141,7 @@ PaintData text_payload(std::string text, PaintWrap wrap = PaintWrap::NoWrap) {
     PaintData data;
     data.text = std::move(text);
     data.wrap = wrap;
-    data.text_style.font_size = 16.0f;
+    data.text_style_mut().font_size = 16.0f;
     return data;
 }
 
@@ -168,7 +168,7 @@ struct ExpectedLine {
 std::vector<ExpectedLine> expected_lines(const PaintData& data, float content_x, float content_y,
                                          float content_width, bool wrap, PaintTextAlign align) {
     TextStyle style;
-    style.font_size = data.text_style.font_size;
+    style.font_size = data.text_style().font_size;
     const FontMetrics metrics = StubFontMetricsProvider{}.metrics(style);
     tessera::ui::text::TextConstraints constraints;
     constraints.wrap = wrap;
@@ -201,7 +201,7 @@ bool test_no_wrap_caret_positions() {
     bool ok = true;
     for (const std::size_t offset : {std::size_t{0}, std::size_t{2}, std::size_t{5}}) {
         PaintData data = text_payload("abcde");
-        data.decoration = decoration(offset);
+        data.decoration_mut() = decoration(offset);
         node.set_paint_data(std::move(data));
         RecordingSink sink;
         paint_scene(node, styles, sink);
@@ -229,7 +229,7 @@ bool test_selection_rect_and_z_order() {
     StubStyles styles;
     styles.set(1, decoration_style());
     PaintData data = text_payload("abcdef");
-    data.decoration = decoration(4, 1, 4);
+    data.decoration_mut() = decoration(4, 1, 4);
     node.set_paint_data(std::move(data));
 
     RecordingSink sink;
@@ -259,23 +259,23 @@ bool test_collapsed_and_blink() {
     styles.set(1, decoration_style());
 
     PaintData collapsed = text_payload("abc");
-    collapsed.decoration = decoration(1, 1, 1);
+    collapsed.decoration_mut() = decoration(1, 1, 1);
     node.set_paint_data(std::move(collapsed));
     RecordingSink sink;
     paint_scene(node, styles, sink);
     bool ok = expect(sink.count(EventKind::Fill) == 1, "collapsed selection paints only the caret");
 
     PaintData hidden = text_payload("abc");
-    hidden.decoration = decoration(1);
-    hidden.decoration->blink_phase = 0.2f;
+    hidden.decoration_mut() = decoration(1);
+    hidden.decoration_mut()->blink_phase = 0.2f;
     node.set_paint_data(std::move(hidden));
     RecordingSink blink;
     paint_scene(node, styles, blink);
     ok = expect(blink.count(EventKind::Fill) == 0, "blink phase below 0.5 hides the caret") && ok;
 
     PaintData invisible = text_payload("abc");
-    invisible.decoration = decoration(1);
-    invisible.decoration->caret_visible = false;
+    invisible.decoration_mut() = decoration(1);
+    invisible.decoration_mut()->caret_visible = false;
     node.set_paint_data(std::move(invisible));
     RecordingSink no_caret;
     paint_scene(node, styles, no_caret);
@@ -289,7 +289,7 @@ bool test_multi_line_selection() {
     StubStyles styles;
     styles.set(1, decoration_style());
     PaintData data = text_payload("one two three four five six", PaintWrap::Wrap);
-    data.decoration = decoration(8, 0, 27);
+    data.decoration_mut() = decoration(8, 0, 27);
     node.set_paint_data(std::move(data));
 
     RecordingSink sink;
@@ -329,7 +329,7 @@ bool test_newline_and_end_mapping() {
     bool ok = true;
     for (const std::size_t offset : {std::size_t{2}, std::size_t{3}}) {
         PaintData data = text_payload("ab\ncd", PaintWrap::Wrap);
-        data.decoration = decoration(offset, 0, 5);
+        data.decoration_mut() = decoration(offset, 0, 5);
         node.set_paint_data(std::move(data));
         RecordingSink sink;
         paint_scene(node, styles, sink);
@@ -354,7 +354,7 @@ bool test_width_colour_and_opacity() {
     StubStyles styles;
     styles.set(1, styled({{"font-size", "16px"}, {"color", "white"}, {"opacity", "0.5"}}));
     PaintData data = text_payload("abcdef");
-    data.decoration = decoration(1, 2, 4);
+    data.decoration_mut() = decoration(1, 2, 4);
     node.set_paint_data(std::move(data));
 
     RecordingSink one;
@@ -378,7 +378,7 @@ bool test_clip_interaction() {
     Node& text_node = root.add_child(std::move(child));
     text_node.set_bounds({4, 4, 60, 20});
     PaintData data = text_payload("abcdef");
-    data.decoration = decoration(2, 1, 4);
+    data.decoration_mut() = decoration(2, 1, 4);
     text_node.set_paint_data(std::move(data));
 
     StubStyles styles;
@@ -400,7 +400,7 @@ bool test_damage_replay() {
     Node root(1);
     root.set_bounds({0, 0, 64, 120});
     PaintData data = text_payload("one two three four five six", PaintWrap::Wrap);
-    data.decoration = decoration(8, 0, 22);
+    data.decoration_mut() = decoration(8, 0, 22);
     root.set_paint_data(std::move(data));
     StubStyles styles;
     styles.set(1, decoration_style());
@@ -436,7 +436,7 @@ bool test_empty_text() {
     StubStyles styles;
     styles.set(1, decoration_style());
     PaintData data = text_payload("");
-    data.decoration = decoration(0, 0, 0);
+    data.decoration_mut() = decoration(0, 0, 0);
     node.set_paint_data(std::move(data));
     RecordingSink sink;
     paint_scene(node, styles, sink);
@@ -451,7 +451,7 @@ bool test_computed_text_align() {
     StubStyles styles;
     styles.set(1, styled({{"font-size", "16px"}, {"color", "white"}, {"text-align", "right"}}));
     PaintData data = text_payload("abcde");
-    data.decoration = decoration(5);
+    data.decoration_mut() = decoration(5);
     node.set_paint_data(std::move(data));
     RecordingSink sink;
     paint_scene(node, styles, sink);

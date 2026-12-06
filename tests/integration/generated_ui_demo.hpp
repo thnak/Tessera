@@ -468,7 +468,7 @@ inline void publish_decoration(Node& input, const tessera::ui::text::EditBuffer&
     decoration.selection_begin = buffer.selection_start();
     decoration.selection_end = buffer.selection_end();
     decoration.caret_visible = true;
-    data.decoration = decoration;
+    data.decoration_mut() = decoration;
     input.set_paint_data(std::move(data));
 }
 
@@ -477,7 +477,7 @@ inline void publish_caret_decoration(Node& input, std::size_t caret_byte_offset)
     tessera::ui::TextDecoration decoration;
     decoration.caret_byte_offset = caret_byte_offset;
     decoration.caret_visible = true;
-    data.decoration = decoration;
+    data.decoration_mut() = decoration;
     input.set_paint_data(std::move(data));
 }
 } // namespace generated_ui_demo

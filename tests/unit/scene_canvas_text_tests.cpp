@@ -115,8 +115,8 @@ void test_typing_reaches_the_handler() {
     const ui::Node* field = field_of(session);
     const auto painted = field != nullptr ? field->paint_data() : std::nullopt;
     expect(painted.has_value() && painted->text == "abc", "the field paints its value");
-    expect(painted.has_value() && painted->decoration.has_value() &&
-               painted->decoration->caret_byte_offset == 3 && painted->decoration->caret_visible,
+    expect(painted.has_value() && painted->decoration().has_value() &&
+               painted->decoration()->caret_byte_offset == 3 && painted->decoration()->caret_visible,
            "the caret is published into the paint data");
 
     CanvasHarness canvas;
@@ -192,8 +192,8 @@ void test_composition() {
     expect(name_state(session) == "a", "a preedit is not committed: no onChange, no state");
     const ui::Node* field = field_of(session);
     const auto preedit = field != nullptr ? field->paint_data() : std::nullopt;
-    expect(preedit.has_value() && preedit->decoration.has_value() &&
-               preedit->decoration->composition_active && preedit->decoration->preedit_text == "ni",
+    expect(preedit.has_value() && preedit->decoration().has_value() &&
+               preedit->decoration()->composition_active && preedit->decoration()->preedit_text == "ni",
            "the preedit is published for paint");
 
     // Win32 and the browser commit the final string as committed text, which closes the

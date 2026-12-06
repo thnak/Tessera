@@ -30,51 +30,51 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
                BackgroundLayerCache* const cache,
                std::optional<style::BackgroundLayerList>& storage) {
     const auto& data = node.paint_data();
-    if (data && data->gradient) {
+    if (data && data->gradient()) {
         style::BackgroundLayerList& list = storage.emplace();
         // A payload may carry more stops than the value grammar allows (a caller can set any
         // count); the layer list is fixed-size, so clamp here rather than write past its array.
         // Its offsets are clamped to 0..1 as the payload contract says; only a stylesheet value
         // may place a stop outside the line.
-        const std::size_t stops = std::min(data->gradient->stop_count, style::kMaxGradientStops);
+        const std::size_t stops = std::min(data->gradient()->stop_count, style::kMaxGradientStops);
         style::BackgroundLayer& layer = list.layers[0];
-        const bool conic = data->gradient->shape == GradientShape::Conic;
+        const bool conic = data->gradient()->shape == GradientShape::Conic;
         layer.kind = conic                         ? style::BackgroundLayerKind::ConicGradient
-                     : data->gradient->is_radial() ? style::BackgroundLayerKind::RadialGradient
+                     : data->gradient()->is_radial() ? style::BackgroundLayerKind::RadialGradient
                                                    : style::BackgroundLayerKind::LinearGradient;
         layer.gradient.kind = conic                         ? GradientValue::Kind::Conic
-                              : data->gradient->is_radial() ? GradientValue::Kind::Radial
+                              : data->gradient()->is_radial() ? GradientValue::Kind::Radial
                                                             : GradientValue::Kind::Linear;
-        layer.gradient.repeating = data->gradient->repeating;
+        layer.gradient.repeating = data->gradient()->repeating;
         // The three shapes share one union slot (issue #731), so each branch constructs the member
         // it writes: a union member's default member initializers do not run when it is not the one
         // the constructor activated.
         if (conic) {
             style::ConicGradientValue value{};
-            value.from_angle_degrees = data->gradient->from_angle_degrees;
-            value.position.x = data->gradient->radial.center_x;
-            value.position.y = data->gradient->radial.center_y;
+            value.from_angle_degrees = data->gradient()->from_angle_degrees;
+            value.position.x = data->gradient()->radial.center_x;
+            value.position.y = data->gradient()->radial.center_y;
             value.stop_count = stops;
             for (std::size_t index = 0; index < stops; ++index) {
-                const LinearGradientStop& stop = data->gradient->stops[index];
+                const LinearGradientStop& stop = data->gradient()->stops[index];
                 value.stops[index].offset = std::clamp(stop.offset, 0.0f, 1.0f);
                 value.stops[index].color =
                     style::ColorRgba{stop.color.r, stop.color.g, stop.color.b, stop.color.a};
             }
             layer.gradient.conic = value;
-        } else if (data->gradient->is_radial()) {
+        } else if (data->gradient()->is_radial()) {
             style::RadialGradientValue radial{};
             radial.size = style::RadialSize::Explicit;
             radial.shape = style::RadialShape::Ellipse;
             // The payload's geometry is a fraction of the box, so it is resolved here; the
             // stylesheet's explicit radii are already px and are used as they are.
-            radial.radius_x = data->gradient->radial.radius_x * rect.width;
-            radial.radius_y = data->gradient->radial.radius_y * rect.height;
-            radial.position.x = data->gradient->radial.center_x;
-            radial.position.y = data->gradient->radial.center_y;
+            radial.radius_x = data->gradient()->radial.radius_x * rect.width;
+            radial.radius_y = data->gradient()->radial.radius_y * rect.height;
+            radial.position.x = data->gradient()->radial.center_x;
+            radial.position.y = data->gradient()->radial.center_y;
             radial.stop_count = stops;
             for (std::size_t index = 0; index < stops; ++index) {
-                const LinearGradientStop& stop = data->gradient->stops[index];
+                const LinearGradientStop& stop = data->gradient()->stops[index];
                 radial.stops[index].offset = std::clamp(stop.offset, 0.0f, 1.0f);
                 radial.stops[index].color =
                     style::ColorRgba{stop.color.r, stop.color.g, stop.color.b, stop.color.a};
@@ -82,10 +82,10 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
             layer.gradient.radial = radial;
         } else {
             style::LinearGradientValue linear{};
-            linear.angle_degrees = data->gradient->angle_degrees;
+            linear.angle_degrees = data->gradient()->angle_degrees;
             linear.stop_count = stops;
             for (std::size_t index = 0; index < stops; ++index) {
-                const LinearGradientStop& stop = data->gradient->stops[index];
+                const LinearGradientStop& stop = data->gradient()->stops[index];
                 linear.stops[index].offset = std::clamp(stop.offset, 0.0f, 1.0f);
                 linear.stops[index].color =
                     style::ColorRgba{stop.color.r, stop.color.g, stop.color.b, stop.color.a};

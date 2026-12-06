@@ -461,9 +461,9 @@ bool emit_vector_paint(CppWriter& writer, const ir::Node& node, std::string_view
     const std::string paint = "paint_" + std::string(variable);
     writer.line("tessera::ui::PaintData " + paint + ";");
     writer.line(paint + ".kind = tessera::ui::PaintKind::Vector;");
-    writer.line(paint + ".vector.asset = \"" + payload.asset_name + "\";");
+    writer.line(paint + ".vector_mut().asset = \"" + payload.asset_name + "\";");
     if (payload.tint_current_color) {
-        writer.line(paint + ".vector.tint_current_color = true;");
+        writer.line(paint + ".vector_mut().tint_current_color = true;");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
     return true;

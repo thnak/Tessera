@@ -3,7 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
-#include "tessera/ui/layout/copy_ptr.hpp"
+#include "tessera/detail/copy_ptr.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 
@@ -140,7 +140,7 @@ struct LayoutInput {
     }
 
 private:
-    CopyPtr<LayoutInputExtras> extras_;
+    tessera::detail::CopyPtr<LayoutInputExtras> extras_;
 };
 
 struct LayoutViewport {

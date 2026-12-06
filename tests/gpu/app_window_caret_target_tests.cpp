@@ -93,7 +93,7 @@ WindowMetrics snapshot(WindowHost& host, bool focused, bool occluded) {
 // The decoration the runtime last published into the field's paint data.
 const tessera::ui::TextDecoration* published(Node& field) {
     const std::optional<PaintData>& data = field.paint_data();
-    return data.has_value() && data->decoration.has_value() ? &*data->decoration : nullptr;
+    return data.has_value() && data->decoration().has_value() ? &*data->decoration() : nullptr;
 }
 
 } // namespace

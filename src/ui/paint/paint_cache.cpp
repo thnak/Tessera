@@ -71,8 +71,8 @@ std::size_t owned_string_bytes(const std::optional<PaintData>& payload) {
         return 0;
     }
     std::size_t bytes = payload->text.capacity();
-    if (payload->decoration.has_value()) {
-        bytes += payload->decoration->preedit_text.capacity();
+    if (payload->decoration().has_value()) {
+        bytes += payload->decoration()->preedit_text.capacity();
     }
     return bytes;
 }

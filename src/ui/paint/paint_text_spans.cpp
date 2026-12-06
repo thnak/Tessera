@@ -105,7 +105,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
                         PaintTextAlign align, std::uint32_t max_lines, const PaintContext& context,
                         PaintSink& sink, PaintStats& stats) {
     const auto& data = node.paint_data();
-    if (!data || data->kind != PaintKind::Text || data->spans.empty()) {
+    if (!data || data->kind != PaintKind::Text || data->spans().empty()) {
         return;
     }
 
@@ -113,7 +113,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
     // the parent, so a span without a color declaration keeps painting the parent color; its metric
     // fields are deliberately ignored (the spec rule that keeps the parent's measurement exact).
     SpanRunStyle styles[kMaxPaintSpans];
-    const std::size_t span_count = std::min(data->spans.size(), kMaxPaintSpans);
+    const std::size_t span_count = std::min(data->spans().size(), kMaxPaintSpans);
     // The size the layout pass measured the paragraph at: the node's computed font size, not a
     // PaintData override, so both passes derive the same span ratios.
     float computed_size = base_style.font_size;
@@ -122,7 +122,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
     }
     std::vector<text::SpanFontSize> sizes;
     for (std::size_t index = 0; index < span_count; ++index) {
-        const PaintSpan& span = data->spans[index];
+        const PaintSpan& span = data->spans()[index];
         SpanRunStyle& run = styles[index];
         run.font_size = base_style.font_size;
         run.begin = span.begin;
@@ -194,7 +194,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
         while (cursor.next(segment)) {
             const auto emit_slice = [&](std::string_view painted, std::size_t source_begin,
                                         float width, bool collapsed) {
-                const std::size_t index = span_index_at(data->spans, source_begin);
+                const std::size_t index = span_index_at(data->spans(), source_begin);
                 const SpanRunStyle& span_style =
                     index < span_count ? styles[index] : SpanRunStyle{};
                 TextDraw draw;
@@ -235,13 +235,13 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
             }
             std::size_t position = segment.source_begin;
             while (position < segment.source_end) {
-                const std::size_t index = span_index_at(data->spans, position);
+                const std::size_t index = span_index_at(data->spans(), position);
                 std::size_t slice_end = segment.source_end;
                 if (index < span_count) {
-                    slice_end = std::min(slice_end, data->spans[index].end);
+                    slice_end = std::min(slice_end, data->spans()[index].end);
                 } else {
                     // Unattributed bytes end at the next span start (or the segment end).
-                    for (const PaintSpan& span : data->spans) {
+                    for (const PaintSpan& span : data->spans()) {
                         if (span.begin > position) {
                             slice_end = std::min(slice_end, span.begin);
                             break;
@@ -286,7 +286,7 @@ void paint_spanned_text(const Node& node, const text::TextStyle& base_style,
             continue;
         }
         for (const auto& child : node.live_children()) {
-            if (child->id() != data->spans[index].node_id) {
+            if (child->id() != data->spans()[index].node_id) {
                 continue;
             }
             if (child->has_event_binding(EventType::Click) || !child->role().empty()) {

@@ -5,7 +5,7 @@
 #include <memory>
 #include <utility>
 
-namespace tessera::ui::layout {
+namespace tessera::detail {
 
 // An owning pointer with value semantics: copying copies the pointee. It lets a record keep a
 // rarely used payload behind eight bytes (a null pointer for the common case) without losing the
@@ -48,4 +48,4 @@ private:
     std::unique_ptr<T> pointee_;
 };
 
-} // namespace tessera::ui::layout
+} // namespace tessera::detail

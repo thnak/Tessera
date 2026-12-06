@@ -20,8 +20,8 @@ namespace tessera::compiler::codegen::internal {
 //
 //   tessera::ui::PaintData paint_node_N;
 //   paint_node_N.kind = tessera::ui::PaintKind::Image;
-//   paint_node_N.image.asset = "<src>";
-//   paint_node_N.image.decode_original = true;   // only for decodeSize="original"
+//   paint_node_N.image_mut().asset = "<src>";
+//   paint_node_N.image_mut().decode_original = true;   // only for decodeSize="original"
 //   node_N->set_paint_data(std::move(paint_node_N));
 //
 // `fit="contain"` (the default) is the content-box draw the sink already performs, so it emits

@@ -31,7 +31,7 @@ rendering::rhi::Rect node_damage_rect(const Node& node) {
     // its reach is the node's damage: a blink or an edit then repaints only this node, and a
     // partial frame cannot leave a caret column behind (ADR-083 follow-up 11).
     const std::optional<PaintData>& data = node.paint_data();
-    const float caret = data && data->kind == PaintKind::Text && data->decoration ? 2.0f : 0.0f;
+    const float caret = data && data->kind == PaintKind::Text && data->decoration() ? 2.0f : 0.0f;
     if (outsets.left <= 0.0f && outsets.top <= 0.0f && outsets.right <= 0.0f &&
         outsets.bottom <= 0.0f && caret <= 0.0f) {
         return bounds;

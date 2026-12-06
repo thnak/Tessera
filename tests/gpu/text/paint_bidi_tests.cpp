@@ -162,13 +162,13 @@ int main(int argc, char** argv) {
     text->set_bounds({8, 8, 200, 72});
     PaintData payload;
     payload.text = "\xD7\x90\xD7\x91\xD7\x92\xD7\x93\xD7\x94\xD7\x95"; // Hebrew
-    payload.text_style.font_size = 28.0f;
-    payload.text_style.color = rgba8(255, 255, 255);
+    payload.text_style_mut().font_size = 28.0f;
+    payload.text_style_mut().color = rgba8(255, 255, 255);
     TextDecoration decoration;
     decoration.caret_byte_offset = 0;
     decoration.selection_begin = 0;
     decoration.selection_end = 4;
-    payload.decoration = decoration;
+    payload.decoration_mut() = decoration;
     text->set_paint_data(std::move(payload));
 
     StubStyles styles;

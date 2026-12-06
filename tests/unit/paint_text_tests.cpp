@@ -176,9 +176,9 @@ bool test_style_precedence_and_opacity() {
                           {"opacity", "0.5"}}));
     PaintData data;
     data.text = "Hi";
-    data.text_style.font_size = 33.0f;
-    data.text_style.font_weight = 300;
-    data.text_style.color = rgba8(255, 0, 0, 255);
+    data.text_style_mut().font_size = 33.0f;
+    data.text_style_mut().font_weight = 300;
+    data.text_style_mut().color = rgba8(255, 0, 0, 255);
     root.set_paint_data(std::move(data));
 
     RecordingSink sink;

@@ -112,11 +112,11 @@ void TextInputRuntime::publish_decoration() {
     // whole payload so an unchanged buffer still costs no dirty mark.
     const std::string_view value = buffer.text();
     const bool text_changed = data->text != value;
-    if (!text_changed && data->decoration == decoration) {
+    if (!text_changed && data->decoration() == decoration) {
         return;
     }
     data->text.assign(value);
-    data->decoration = std::move(decoration);
+    data->decoration_mut() = std::move(decoration);
     target_->set_paint_data(std::move(*data));
 }
 

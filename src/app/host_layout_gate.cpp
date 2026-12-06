@@ -130,12 +130,12 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
             input.set_text_indent_q(static_cast<std::uint16_t>(std::lround(marker->width * 16.0f)));
         }
     }
-    if (text_payload && !paint->spans.empty()) {
+    if (text_payload && !paint->spans().empty()) {
         // A span may shrink inside its paragraph (`sub`, `sup`, `small`): the measure must see
         // the runs paint will draw (docs/design/inline-size-runs.md).
         std::vector<ui::text::SpanFontSize> sizes;
-        sizes.reserve(paint->spans.size());
-        for (const ui::PaintSpan& span : paint->spans) {
+        sizes.reserve(paint->spans().size());
+        for (const ui::PaintSpan& span : paint->spans()) {
             for (const auto& child : node.live_children()) {
                 if (child->id() != span.node_id) {
                     continue;

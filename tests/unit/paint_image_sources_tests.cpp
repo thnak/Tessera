@@ -95,7 +95,7 @@ bool responsive_selection_by_device_scale() {
     sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@1x.png", 1.0f, 0, "", true};
     sources.candidates[1] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, "", true};
     sources.count = 2;
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;
@@ -138,7 +138,7 @@ bool media_query_selects_by_breakpoint() {
     sources.candidates[1] =
         tessera::ui::paint::ImageSourceCandidate{"narrow.png", 1.0f, 0, "", true};
     sources.count = 2;
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;
@@ -191,7 +191,7 @@ bool media_change_invalidates_the_record() {
     sources.candidates[1] =
         tessera::ui::paint::ImageSourceCandidate{"narrow.png", 1.0f, 0, "", true};
     sources.count = 2;
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;
@@ -247,7 +247,7 @@ bool sizes_sets_the_w_measure() {
         tessera::ui::paint::ImageSourceCandidate{"b-800.png", 0.0f, 800, "", true};
     sources.count = 2;
     sources.group_sizes[0] = "400px";
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;
@@ -261,7 +261,7 @@ bool sizes_sets_the_w_measure() {
 
     // The same node with no `sizes`: the 200 px box is the measure, so 400w is density 2.
     PaintData unsized_data = *node.paint_data();
-    unsized_data.image.sources->group_sizes[0] = "";
+    unsized_data.image_mut().sources->group_sizes[0] = "";
     node.set_paint_data(std::move(unsized_data));
     RecordingSink unsized;
     paint_scene(node, styles, unsized, context);
@@ -294,7 +294,7 @@ bool sizes_change_invalidates_the_record() {
         tessera::ui::paint::ImageSourceCandidate{"b-800.png", 0.0f, 800, "", true};
     sources.count = 2;
     sources.group_sizes[0] = "200px";
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
     node.clear_dirty(tessera::ui::Dirty::All);
 
@@ -314,7 +314,7 @@ bool sizes_change_invalidates_the_record() {
 
     // Change only `sizes`; the box, DPR and viewport are unchanged.
     PaintData changed_data = *node.paint_data();
-    changed_data.image.sources->group_sizes[0] = "400px";
+    changed_data.image_mut().sources->group_sizes[0] = "400px";
     node.set_paint_data(std::move(changed_data));
     node.clear_dirty(tessera::ui::Dirty::All);
     RecordingSink after;
@@ -350,7 +350,7 @@ bool picture_groups_select_first_match() {
     sources.candidates[1] =
         tessera::ui::paint::ImageSourceCandidate{"fallback-1x.png", 1.0f, 0, "", true, 1};
     sources.count = 2;
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;
@@ -389,7 +389,7 @@ bool picture_group_sizes_are_per_group() {
     sources.count = 2;
     sources.group_sizes[0] = "200px";
     sources.group_sizes[1] = "400px";
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     StubStyles styles;

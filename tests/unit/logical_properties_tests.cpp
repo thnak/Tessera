@@ -362,8 +362,8 @@ bool test_text_align_mirrors() {
         data.text = "abcde";
         // The decoration path lays out aligned line boxes; the plain fast path paints the whole
         // content box as one run and therefore does not expose alignment.
-        data.decoration = TextDecoration{};
-        data.decoration->caret_byte_offset = 5;
+        data.decoration_mut() = TextDecoration{};
+        data.decoration_mut()->caret_byte_offset = 5;
         node.set_paint_data(std::move(data));
         StubStyles styles;
         styles.set(1, styled({{"direction", direction},

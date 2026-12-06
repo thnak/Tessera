@@ -331,7 +331,7 @@ bool paint_spans() {
     text->set_bounds({0.0f, 0.0f, 300.0f, 30.0f});
     PaintData data;
     data.text = "ab cd ef";
-    data.spans = {PaintSpan{3, 3, 5}, PaintSpan{4, 6, 8}};
+    data.spans_mut() = {PaintSpan{3, 3, 5}, PaintSpan{4, 6, 8}};
     text->set_paint_data(data);
     auto first = std::make_unique<Node>(3);
     first->set_element_kind("Text");

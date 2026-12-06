@@ -66,7 +66,7 @@ build_cpu_image_screen(rendering::software::CpuCanvas& canvas,
         node.set_bounds({x, y, w, h});
         ui::PaintData data;
         data.kind = ui::PaintKind::Image;
-        data.image.asset = asset;
+        data.image_mut().asset = asset;
         node.set_paint_data(std::move(data));
         return node;
     };
@@ -76,8 +76,8 @@ build_cpu_image_screen(rendering::software::CpuCanvas& canvas,
     ui::Node& tinted = add_image(6, 16, 120, 32, 32, "images/checker.png");
     {
         ui::PaintData data = *tinted.paint_data();
-        data.image.tint = rhi::rgba8(255, 128, 96, 255);
-        data.image.opacity = 0.5f;
+        data.image_mut().tint = rhi::rgba8(255, 128, 96, 255);
+        data.image_mut().opacity = 0.5f;
         tinted.set_paint_data(std::move(data));
     }
     // Missing asset: paints nothing; the background behind it stays visible.
@@ -99,7 +99,7 @@ build_cpu_image_screen(rendering::software::CpuCanvas& canvas,
     {
         ui::PaintData data;
         data.kind = ui::PaintKind::Image;
-        data.image.asset = "images/checker.png";
+        data.image_mut().asset = "images/checker.png";
         overflowing.set_paint_data(std::move(data));
     }
     styles.set(9, cpu_style({}));

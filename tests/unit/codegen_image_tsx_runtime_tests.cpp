@@ -92,11 +92,11 @@ void test_generated_img_selects_by_sizes() {
     }
     const auto& payload = *image.paint_data();
     check(payload.kind == PaintKind::Image, "the payload kind is Image");
-    check(payload.image.sources.has_value(), "the payload carries a candidate list");
-    if (!payload.image.sources.has_value()) {
+    check(payload.image().sources.has_value(), "the payload carries a candidate list");
+    if (!payload.image().sources.has_value()) {
         return;
     }
-    const paint::ResponseSources& sources = *payload.image.sources;
+    const paint::ResponseSources& sources = *payload.image().sources;
     check(sources.count == 2, "both srcSet candidates are emitted");
     check(sources.group_sizes[0] == "(min-width: 800px) 50vw, 100vw",
           "the sizes text reaches the payload");

@@ -1289,23 +1289,23 @@ void build_cpu_text_screen(tessera::rendering::software::CpuCanvas& canvas,
 
     tessera::ui::PaintData title_data;
     title_data.text = options.text;
-    title_data.text_style.font_size = options.text_size;
-    title_data.text_style.color = text_color;
+    title_data.text_style_mut().font_size = options.text_size;
+    title_data.text_style_mut().color = text_color;
     title.set_paint_data(std::move(title_data));
 
     tessera::ui::PaintData left_data;
     left_data.text = "The quick brown fox jumps over the lazy dog near the river bank at dawn";
     left_data.wrap = tessera::ui::PaintWrap::Wrap;
     left_data.max_lines = 5;
-    left_data.text_style.font_size = 13.0f;
-    left_data.text_style.color = muted;
+    left_data.text_style_mut().font_size = 13.0f;
+    left_data.text_style_mut().color = muted;
     // Caret + selection decoration is part of the deterministic CPU text golden.
     tessera::ui::TextDecoration left_decoration;
     left_decoration.caret_byte_offset = 12;
     left_decoration.selection_begin = 0;
     left_decoration.selection_end = 12;
     left_decoration.blink_phase = 1.0f;
-    left_data.decoration = left_decoration;
+    left_data.decoration_mut() = left_decoration;
     left_text.set_paint_data(std::move(left_data));
 
     tessera::ui::PaintData right_data;
@@ -1313,8 +1313,8 @@ void build_cpu_text_screen(tessera::rendering::software::CpuCanvas& canvas,
     right_data.wrap = tessera::ui::PaintWrap::Wrap;
     right_data.max_lines = 5;
     right_data.text_align = tessera::ui::PaintTextAlign::Center;
-    right_data.text_style.font_size = 13.0f;
-    right_data.text_style.color = green;
+    right_data.text_style_mut().font_size = 13.0f;
+    right_data.text_style_mut().color = green;
     right_text.set_paint_data(std::move(right_data));
 
     canvas.clear(background);

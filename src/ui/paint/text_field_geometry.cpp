@@ -42,11 +42,11 @@ std::optional<FieldGeometry> resolve(const Node& node, const style::ComputedStyl
     FieldGeometry geometry;
     geometry.data = &*data;
     geometry.style = text::text_style_from(style);
-    if (data->text_style.font_size > 0.0f) {
-        geometry.style.font_size = data->text_style.font_size;
+    if (data->text_style().font_size > 0.0f) {
+        geometry.style.font_size = data->text_style().font_size;
     }
-    if (data->text_style.font_weight > 0) {
-        geometry.style.font_weight = data->text_style.font_weight;
+    if (data->text_style().font_weight > 0) {
+        geometry.style.font_weight = data->text_style().font_weight;
     }
     const float left = detail::length_value(style, "padding-left").value_or(0.0f);
     const float right = detail::length_value(style, "padding-right").value_or(0.0f);

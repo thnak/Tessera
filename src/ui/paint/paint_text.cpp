@@ -65,7 +65,7 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         // An active IME preedit must render even when the committed text is empty (there is no
         // glyph run to borrow a line box from): synthesize the same line box the text layout would
         // produce, using the metrics source (paint still does not shape or lay out the preedit).
-        if (!data.decoration || !data.decoration->composition_active) {
+        if (!data.decoration() || !data.decoration()->composition_active) {
             return;
         }
         const text::FontMetrics fallback = metrics_source->metrics(text_style);
@@ -94,7 +94,7 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         line_top += line.height;
     }
 
-    const TextDecoration& decoration = *data.decoration;
+    const TextDecoration& decoration = *data.decoration();
     std::size_t selection_begin = std::min(decoration.selection_begin, text.size());
     std::size_t selection_end = std::min(decoration.selection_end, text.size());
     if (selection_begin > selection_end) {
@@ -262,7 +262,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
     // Empty text normally paints nothing, but an active IME preedit still renders at the caret.
-    if (data->text.empty() && !(data->decoration && data->decoration->composition_active)) {
+    if (data->text.empty() && !(data->decoration() && data->decoration()->composition_active)) {
         return;
     }
     if (rect.width <= 0.0f || rect.height <= 0.0f) {
@@ -273,11 +273,11 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     }
 
     text::TextStyle text_style = text::text_style_from(style);
-    if (data->text_style.font_size > 0.0f) {
-        text_style.font_size = data->text_style.font_size;
+    if (data->text_style().font_size > 0.0f) {
+        text_style.font_size = data->text_style().font_size;
     }
-    if (data->text_style.font_weight > 0) {
-        text_style.font_weight = data->text_style.font_weight;
+    if (data->text_style().font_weight > 0) {
+        text_style.font_weight = data->text_style().font_weight;
     }
 
     const ParsedPaintStyle& parsed_style = detail::parsed_paint_style(style);
@@ -290,7 +290,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     const float content_x = rect.x + padding_left;
     float content_y = rect.y + padding_top;
 
-    rhi::Color color = data->text_style.color.value_or(detail::current_color(style));
+    rhi::Color color = data->text_style().color.value_or(detail::current_color(style));
     color.a *= opacity;
     if (content_width <= 0.0f || content_height <= 0.0f || color.a <= 0.0f ||
         text_style.font_size <= 0.0f) {
@@ -303,7 +303,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     // `list-style-position: inside`: the first Text of the item reserves the marker's box at the
     // start of its first line (docs/design/list-style-inside.md) before anything is measured.
     std::optional<InsideMarker> inside_marker_box;
-    if (context.styles != nullptr && !data->decoration) {
+    if (context.styles != nullptr && !data->decoration()) {
         inside_marker_box = inside_marker(node, *context.styles, &marker_advance, metrics_source);
         if (inside_marker_box) {
             text_style.first_line_indent = inside_marker_box->width;
@@ -357,17 +357,17 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
                             line_top + line.baseline, sink);
         }
     };
-    if (!data->spans.empty() && !data->decoration) {
+    if (!data->spans().empty() && !data->decoration()) {
         // Inline spans: one measured paragraph, per-span painted runs (issue #229).
         paint_spanned_text(node, text_style, {content_x, content_y, content_width, content_height},
                            color, rules, opacity, wrap, text_align, data->max_lines, context, sink,
                            stats);
         return;
     }
-    if (data->decoration) {
+    if (data->decoration()) {
         paint_text_decoration(
             *data, {content_x, content_y, content_width, content_height}, text_style, color,
-            selection_fill(data->decoration->has_selection(), node, style, context, color, opacity),
+            selection_fill(data->decoration()->has_selection(), node, style, context, color, opacity),
             caret_fill(style, color, opacity), wrap, text_align, sink, stats, context);
         return;
     }

@@ -186,7 +186,7 @@ public:
 [[nodiscard]] PaintData vector_paint(std::string_view asset) {
     PaintData data;
     data.kind = PaintKind::Vector;
-    data.vector.asset = asset;
+    data.vector_mut().asset = asset;
     return data;
 }
 
@@ -196,11 +196,11 @@ bool emission_order_and_payload() {
     Node& window = root.add_child(std::make_unique<Node>(2));
     window.set_bounds({10.0f, 20.0f, 120.0f, 80.0f});
     PaintData data = vector_paint("icons/icon.svg");
-    data.vector.raster_width = 96;
-    data.vector.raster_height = 48;
-    data.vector.scale = 2.0f;
-    data.vector.tint = Color{1.0f, 0.5f, 0.25f, 0.5f};
-    data.vector.opacity = 0.5f;
+    data.vector_mut().raster_width = 96;
+    data.vector_mut().raster_height = 48;
+    data.vector_mut().scale = 2.0f;
+    data.vector_mut().tint = Color{1.0f, 0.5f, 0.25f, 0.5f};
+    data.vector_mut().opacity = 0.5f;
     window.set_paint_data(std::move(data));
     Node& child = window.add_child(std::make_unique<Node>(3));
     child.set_bounds({0.0f, 0.0f, 20.0f, 20.0f});
@@ -264,7 +264,7 @@ bool precedence_one_kind() {
     PaintData text_kind;
     text_kind.kind = PaintKind::Text;
     text_kind.text = "hello";
-    text_kind.vector.asset = "icons/a.svg";
+    text_kind.vector_mut().asset = "icons/a.svg";
     root.set_paint_data(std::move(text_kind));
     RecordingSink text_sink;
     paint_scene(root, styles, text_sink);
@@ -312,7 +312,7 @@ bool clipping_and_skips() {
                 "over-long asset names are ignored, never truncated") &&
          ok;
     PaintData zero_opacity = vector_paint("icons/a.svg");
-    zero_opacity.vector.opacity = 0.0f;
+    zero_opacity.vector_mut().opacity = 0.0f;
     ok = expect(no_vector(std::move(zero_opacity), ComputedStyle{}),
                 "zero payload opacity paints nothing") &&
          ok;

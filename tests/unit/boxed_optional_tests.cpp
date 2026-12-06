@@ -58,14 +58,14 @@ int main() {
 
     // The payload the box exists for: a text node's PaintData no longer carries a gradient inline.
     tessera::ui::PaintData data;
-    data.gradient = tessera::ui::LinearGradient{};
+    data.gradient_mut() = tessera::ui::LinearGradient{};
     tessera::ui::PaintData other = data;
-    if (!expect(data == other && other.gradient.has_value(), "PaintData copies and compares") ||
+    if (!expect(data == other && other.gradient().has_value(), "PaintData copies and compares") ||
         !expect(sizeof(tessera::ui::PaintData) < 300, "PaintData stays small")) {
         return 6;
     }
-    other.gradient->stop_count = 2;
-    if (!expect(!(data == other) && data.gradient->stop_count == 0,
+    other.gradient_mut()->stop_count = 2;
+    if (!expect(!(data == other) && data.gradient()->stop_count == 0,
                 "PaintData copies are independent")) {
         return 7;
     }
@@ -80,9 +80,9 @@ int main() {
     tessera::ui::paint::ResponseSources sources;
     sources.candidates[0] = tessera::ui::paint::ImageSourceCandidate{"a@2x.png", 2.0f, 0, "", true};
     sources.count = 1;
-    responsive.image.sources = sources;
+    responsive.image_mut().sources = sources;
     if (!expect(!responsive.empty(), "a srcSet-only image is not empty") ||
-        !expect(!responsive.image.sources->empty() && responsive.image.sources->count == 1,
+        !expect(!responsive.image().sources->empty() && responsive.image().sources->count == 1,
                 "the candidate list round-trips through the box")) {
         return 9;
     }

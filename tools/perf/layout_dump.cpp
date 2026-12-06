@@ -206,6 +206,11 @@ int main() {
 
     std::puts("\n## paint and accessibility");
     TYPE(ui::PaintData);
+    FIELD(ui::PaintData, kind);
+    FIELD(ui::PaintData, text);
+    FIELD(ui::PaintData, wrap);
+    FIELD(ui::PaintData, max_lines);
+    FIELD(ui::PaintData, text_align);
     TYPE(ui::paint::PaintRecord);
     TYPE(ui::paint::PaintCache::Entry);
     TYPE(ui::a11y::A11yNode);

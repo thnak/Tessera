@@ -136,7 +136,7 @@ Node& SceneBuilder::image(Node& parent, const char* class_name, std::string_view
     Node& result = node(parent, "Image", class_name);
     ui::PaintData data;
     data.kind = ui::PaintKind::Image;
-    data.image.asset = asset;
+    data.image_mut().asset = asset;
     result.set_paint_data(std::move(data));
     return result;
 }

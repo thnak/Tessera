@@ -62,10 +62,10 @@ resolve_image_sources(const Node& node, ImageMediaQueryCache* cache,
         width = 0.0f;
     }
     const auto& data = node.paint_data();
-    if (!data.has_value() || data->kind != PaintKind::Image || !data->image.sources.has_value()) {
+    if (!data.has_value() || data->kind != PaintKind::Image || !data->image().sources.has_value()) {
         return std::nullopt;
     }
-    const paint::ResponseSources& list = *data->image.sources;
+    const paint::ResponseSources& list = *data->image().sources;
     if (list.empty()) {
         return std::nullopt;
     }

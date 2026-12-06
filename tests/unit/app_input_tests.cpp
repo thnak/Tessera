@@ -238,7 +238,7 @@ TextInput { width: 180px; height: 28px; background-color: #0f172a; }
                 "the controlled TextInput paints the typed value")) {
         return 7;
     }
-    auto decoration = input->paint_data()->decoration;
+    auto decoration = input->paint_data()->decoration();
     if (!expect(decoration.has_value(), "the focused field carries caret decoration") ||
         !expect(decoration->caret_byte_offset == 3, "the caret sits after the typed text") ||
         !expect(decoration->caret_visible, "the caret is visible while focused") ||
@@ -255,7 +255,7 @@ TextInput { width: 180px; height: 28px; background-color: #0f172a; }
     (void)pump.queue().push(shift_left);
     (void)pump.pump(root, loop);
     (void)host.begin_frame(1.0 / 60.0);
-    decoration = input->paint_data()->decoration;
+    decoration = input->paint_data()->decoration();
     if (!expect(decoration.has_value() && decoration->has_selection(),
                 "shift+left publishes a selection") ||
         !expect(decoration->selection_begin == 2 && decoration->selection_end == 3,

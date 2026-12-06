@@ -152,7 +152,7 @@ styled(std::initializer_list<std::pair<const char*, const char*>> values) {
 [[nodiscard]] PaintData image_payload(std::string_view asset) {
     PaintData data;
     data.kind = PaintKind::Image;
-    data.image.asset = asset;
+    data.image_mut().asset = asset;
     return data;
 }
 
@@ -244,8 +244,8 @@ bool vulkan_image_readback() {
     scene.add_image(3, 88.0f, static_cast<float>(kNodeY), static_cast<float>(kNodeSize),
                     "images/checker.png");
     PaintData tinted_data = image_payload("images/checker.png");
-    tinted_data.image.tint = tessera::rendering::rhi::rgba8(255, 128, 96, 255);
-    tinted_data.image.opacity = 0.5f;
+    tinted_data.image_mut().tint = tessera::rendering::rhi::rgba8(255, 128, 96, 255);
+    tinted_data.image_mut().opacity = 0.5f;
     Node& tinted = scene.add_image(4, 8.0f, 88.0f, 32.0f, "images/checker.png");
     tinted.set_paint_data(std::move(tinted_data));
     scene.add_image(5, 88.0f, 88.0f, 32.0f, "images/missing.png");
@@ -319,7 +319,7 @@ bool responsive_fallback_readback() {
     sources.candidates[1] =
         tessera::ui::paint::ImageSourceCandidate{"images/checker.png", 1.0f, 0, "", true};
     sources.count = 2;
-    data.image.sources = sources;
+    data.image_mut().sources = sources;
     node.set_paint_data(std::move(data));
 
     const std::vector<std::uint8_t> pixels =
