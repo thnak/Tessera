@@ -95,8 +95,9 @@ void test_spanned_text_codegen() {
     check(first_span != std::string::npos &&
               text.find(", 6u, 11u});", first_span) != std::string::npos,
           "the range of the second span is emitted");
-    check(first_span != std::string::npos && text.find(".spans_mut().push_back(tessera::ui::PaintSpan{",
-                                                       first_span + 1) != std::string::npos,
+    check(first_span != std::string::npos &&
+              text.find(".spans_mut().push_back(tessera::ui::PaintSpan{", first_span + 1) !=
+                  std::string::npos,
           "one entry per span");
     // The id is read before add_child moves the child pointer away: a read after it dereferenced a
     // null unique_ptr and crashed the first native build that used a span (issue #1006).

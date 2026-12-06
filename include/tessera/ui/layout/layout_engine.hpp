@@ -2,8 +2,8 @@
 
 #pragma once
 
-#include "tessera/rendering/rhi/types.hpp"
 #include "tessera/detail/copy_ptr.hpp"
+#include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/text/size_runs.hpp"
 

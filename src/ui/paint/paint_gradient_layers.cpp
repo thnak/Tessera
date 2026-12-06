@@ -39,12 +39,12 @@ resolve_layers(const Node& node, const style::ComputedStyle& style, const rhi::R
         const std::size_t stops = std::min(data->gradient()->stop_count, style::kMaxGradientStops);
         style::BackgroundLayer& layer = list.layers[0];
         const bool conic = data->gradient()->shape == GradientShape::Conic;
-        layer.kind = conic                         ? style::BackgroundLayerKind::ConicGradient
+        layer.kind = conic                           ? style::BackgroundLayerKind::ConicGradient
                      : data->gradient()->is_radial() ? style::BackgroundLayerKind::RadialGradient
-                                                   : style::BackgroundLayerKind::LinearGradient;
-        layer.gradient.kind = conic                         ? GradientValue::Kind::Conic
+                                                     : style::BackgroundLayerKind::LinearGradient;
+        layer.gradient.kind = conic                           ? GradientValue::Kind::Conic
                               : data->gradient()->is_radial() ? GradientValue::Kind::Radial
-                                                            : GradientValue::Kind::Linear;
+                                                              : GradientValue::Kind::Linear;
         layer.gradient.repeating = data->gradient()->repeating;
         // The three shapes share one union slot (issue #731), so each branch constructs the member
         // it writes: a union member's default member initializers do not run when it is not the one

@@ -367,7 +367,8 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     if (data->decoration()) {
         paint_text_decoration(
             *data, {content_x, content_y, content_width, content_height}, text_style, color,
-            selection_fill(data->decoration()->has_selection(), node, style, context, color, opacity),
+            selection_fill(data->decoration()->has_selection(), node, style, context, color,
+                           opacity),
             caret_fill(style, color, opacity), wrap, text_align, sink, stats, context);
         return;
     }

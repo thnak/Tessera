@@ -73,11 +73,12 @@ static_assert(sizeof(ui::OverlayPlacement) == kOverlayPlacementBytes,
 // and on a 32-bit target (wasm32) the pointers inside the moving members shrink too, so the
 // members-only delta no longer equals the change in the total.
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(ui::PaintData) == kPaintDataExpected,
-              "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
-              "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration; "
-              "232 -> 240 boxes the responsive image sources (#1299); 240 -> 56 moves the text style, spans, "
-              "vector, image, decoration and gradient behind two lazily allocated blocks)");
+static_assert(
+    sizeof(ui::PaintData) == kPaintDataExpected,
+    "sizeof(PaintData) regressed (issue #731: LinearGradient reordered; 528 -> 520 is "
+    "issue #734, the enum base types; 520 -> 232 boxes the gradient and the decoration; "
+    "232 -> 240 boxes the responsive image sources (#1299); 240 -> 56 moves the text style, spans, "
+    "vector, image, decoration and gradient behind two lazily allocated blocks)");
 #endif
 
 } // namespace
