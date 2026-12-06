@@ -37,9 +37,17 @@ struct RecordCost {
 [[nodiscard]] std::vector<LoweringWarning>
 large_record_warnings(std::span<const ir::RecordType> table);
 
-// `existing` followed by the cost warnings of `table`: the one call the project pass makes, so the
-// pass itself (module_lowering.cpp, at its size baseline) does not grow with each cost code.
+// True when a record of this cost is over either limit.
+[[nodiscard]] bool is_large(const RecordCost& cost);
+
+// One warning (TESSERA_IR_LARGE_PROP_BY_VALUE) per prop or state slot of a component whose type is
+// a large record (optional<Record> included; list<Record> is a vector header, so it is not by
+// value). The span is the component's: a prop and a state slot carry none of their own in the IR.
+[[nodiscard]] std::vector<LoweringWarning> large_by_value_warnings(const LoweredModule& module);
+
+// `existing` followed by every cost warning of `module`: the one call the project pass makes, so
+// the pass itself (module_lowering.cpp, at its size baseline) does not grow with each cost code.
 [[nodiscard]] std::vector<LoweringWarning> cost_warnings(std::vector<LoweringWarning> existing,
-                                                         std::span<const ir::RecordType> table);
+                                                         const LoweredModule& module);
 
 } // namespace tessera::compiler::lowering::internal

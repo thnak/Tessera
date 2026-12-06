@@ -45,7 +45,8 @@ void test_wide_record_warns() {
     if (!result) {
         return;
     }
-    check_eq(warning_codes(result), "TESSERA_IR_LARGE_RECORD;", "a wide record warns once");
+    check_eq(warning_codes(result), "TESSERA_IR_LARGE_RECORD;TESSERA_IR_LARGE_PROP_BY_VALUE;",
+             "a wide record warns once, and its by-value prop warns too");
     const lowering::LoweringWarning& warning = result->warnings.front();
     check(warning.diagnostic.severity == jsx::Severity::Warning, "it is a warning");
     check_eq(warning.file, "ui/wide.tsx", "the warning names the declaring file");
@@ -67,7 +68,8 @@ void test_heavy_record_warns_by_bytes() {
     const lowering::ModuleLoweringResult result = project.lower("heavy");
     check(result.has_value(), first_message(result));
     if (result) {
-        check_eq(warning_codes(result), "TESSERA_IR_LARGE_RECORD;", "a heavy record warns");
+        check_eq(warning_codes(result), "TESSERA_IR_LARGE_RECORD;TESSERA_IR_LARGE_PROP_BY_VALUE;",
+                 "a heavy record warns, and so does the prop that holds it");
     }
 }
 
@@ -100,6 +102,71 @@ void test_deterministic() {
     }
 }
 
+std::string heavy_record() {
+    return "type Heavy = { a: string; b: string; c: string; d: string; e: string; f: string; "
+           "g: string; h: string; i: string; };\n";
+}
+
+void test_by_value_prop_message() {
+    Project project;
+    project.add(parse_file("ui/heavy.tsx", heavy_record() + component_using("Heavy", "a")));
+    const lowering::ModuleLoweringResult result = project.lower("heavy");
+    check(result.has_value(), first_message(result));
+    if (!result || result->warnings.size() != 2) {
+        check(false, "two warnings: the record and the prop");
+        return;
+    }
+    const lowering::LoweringWarning& warning = result->warnings[1];
+    check(warning.diagnostic.severity == jsx::Severity::Warning, "it is a warning");
+    check(warning.diagnostic.message.find("prop `item` of component `Row`") != std::string::npos,
+          "names the prop and the component: " + warning.diagnostic.message);
+    check(warning.diagnostic.message.find("record `Heavy`") != std::string::npos,
+          "names the record");
+    check_eq(warning.file, "ui/heavy.tsx", "the warning names the component's file");
+}
+
+void test_list_and_small_props_are_silent() {
+    // list<Heavy> is a vector header (24 bytes) in the prop; only the record itself warns. A small
+    // record held by value is silent.
+    const std::string text =
+        heavy_record() + "type Tiny = { a: string; };\n" +
+        "export function Rows({ items, tiny }: { items: Heavy[]; tiny: Tiny }) {\n"
+        "  return <Text>{tiny.a}</Text>;\n}\n";
+    Project project;
+    project.add(parse_file("ui/rows.tsx", text));
+    const lowering::ModuleLoweringResult result = project.lower("rows");
+    check(result.has_value(), first_message(result));
+    if (result) {
+        check_eq(warning_codes(result), "TESSERA_IR_LARGE_RECORD;",
+                 "only the record warns: a list prop and a small by-value prop are silent");
+    }
+}
+
+void test_optional_prop_and_state_slot() {
+    const std::string text = heavy_record() +
+                             "export function Panel({ item }: { item?: Heavy }) {\n"
+                             "  const [draft, setDraft] = useState<Heavy>({ a: \"\", b: \"\", c: "
+                             "\"\", d: \"\", e: \"\", f: \"\", "
+                             "g: \"\", h: \"\", i: \"\" });\n"
+                             "  return <Text>{draft.a}</Text>;\n}\n";
+    Project project;
+    project.add(parse_file("ui/panel.tsx", text));
+    const lowering::ModuleLoweringResult result = project.lower("panel");
+    check(result.has_value(), first_message(result));
+    if (result) {
+        check_eq(warning_codes(result),
+                 "TESSERA_IR_LARGE_RECORD;TESSERA_IR_LARGE_PROP_BY_VALUE;"
+                 "TESSERA_IR_LARGE_PROP_BY_VALUE;",
+                 "the record, the optional prop and the state slot");
+        bool state_named = false;
+        for (const lowering::LoweringWarning& warning : result->warnings) {
+            state_named = state_named || warning.diagnostic.message.find("state slot `draft`") !=
+                                             std::string::npos;
+        }
+        check(state_named, "one warning names the state slot");
+    }
+}
+
 } // namespace
 
 int main() {
@@ -107,6 +174,9 @@ int main() {
     test_heavy_record_warns_by_bytes();
     test_small_and_nested_records();
     test_deterministic();
+    test_by_value_prop_message();
+    test_list_and_small_props_are_silent();
+    test_optional_prop_and_state_slot();
     if (failures == 0) {
         std::cout << "lowering large record tests passed\n";
     }
