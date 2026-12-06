@@ -153,8 +153,18 @@ bool enter_behavior() {
     multi.set_multiline(true);
     multi.set_text("ab");
     Event multi_enter = key_event(tessera::ui::key::kEnter);
-    return expect(multi.handle_event(multi_enter), "multiline enter consumed") &&
-           expect(multi.buffer().text() == "ab\n", "multiline enter inserts a newline");
+    if (!expect(multi.handle_event(multi_enter), "multiline enter consumed") ||
+        !expect(multi.buffer().text() == "ab\n", "multiline enter inserts a newline")) {
+        return false;
+    }
+    // Shift+Enter is the same newline chord (issue #1275): the key map ignores Shift for Enter
+    // unless a row forbids it, and a multiline field must insert the break, not swallow the chord.
+    EditController shift_multi;
+    shift_multi.set_multiline(true);
+    shift_multi.set_text("ab");
+    Event shift_enter = key_event(tessera::ui::key::kEnter, Modifier::Shift);
+    return expect(shift_multi.handle_event(shift_enter), "multiline shift+enter consumed") &&
+           expect(shift_multi.buffer().text() == "ab\n", "multiline shift+enter inserts a newline");
 }
 
 bool composition_commit() {
