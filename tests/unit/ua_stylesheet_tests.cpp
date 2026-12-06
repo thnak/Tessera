@@ -121,13 +121,30 @@ int main() {
     const style::ComputedStyle paragraph = compute_for("Text", "", {{"role", "paragraph"}});
     ok &= value_is(paragraph, "margin-top", "1em");
 
-    // A link is blue and underlined; a list has Chrome's margin and start padding.
+    // A link is blue and underlined. A real `ul`/`ol` (matched through the tag the alias keeps)
+    // keeps Chrome's margin and 40px start padding; the `role="list"` attribute alone does not, so
+    // a hand-written `<View role="list">` and a `VirtualList`/`VirtualGrid` root stay bare
+    // (issue #1252).
     const style::ComputedStyle link = compute_for("Text", "", {{"role", "link"}});
     ok &= value_is(link, "color", "#0000ee");
     ok &= value_is(link, "text-decoration-line", "underline");
+    const style::ComputedStyle unordered = compute_for("View", "", {}, false, "ul");
+    ok &= value_is(unordered, "padding-left", "40px");
+    ok &= value_is(unordered, "margin-top", "1em");
+    const style::ComputedStyle ordered = compute_for("View", "", {}, false, "ol");
+    ok &= value_is(ordered, "padding-left", "40px");
+    ok &= value_is(ordered, "margin-top", "1em");
+    // A `role="list"` View that is not a browser list: no indent and no list margin.
     const style::ComputedStyle list = compute_for("View", "", {{"role", "list"}});
-    ok &= value_is(list, "padding-left", "40px");
-    ok &= value_is(list, "margin-top", "1em");
+    ok &= value_is(list, "padding-left", "0");
+    ok &= value_is(list, "margin-top", "0");
+    // A virtual collection root carries `role="list"` (elements_data.hpp) but its element kind is
+    // `VirtualList`/`VirtualGrid`, not `ul`/`ol`, so it must not take the indent either.
+    const style::ComputedStyle virtual_list = compute_for("VirtualList", "", {{"role", "list"}});
+    ok &= value_is(virtual_list, "padding-left", "0");
+    ok &= value_is(virtual_list, "margin-top", "0");
+    const style::ComputedStyle virtual_grid = compute_for("VirtualGrid", "", {{"role", "list"}});
+    ok &= value_is(virtual_grid, "padding-left", "0");
 
     // Group A tags (issue #541) match through the tag the alias keeps: a block `pre`, the
     // `blockquote` indent and the `hr` rule. A plain Text or View is untouched.
