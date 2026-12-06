@@ -770,6 +770,16 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_compile_definitions(codegen_record_equality_tests PRIVATE
         TESSERA_CODEGEN_RECORD_GOLDEN_DIR="${_tessera_codegen_record_golden_dir}")
+
+    # Issue #1392: the TESSERA_IR_LARGE_RECORD byte estimate against the real sizeof of the
+    # generated aggregates (libstdc++ only; lowering links no codegen, so this is where the two meet).
+    add_executable(codegen_record_sizeof_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_record_sizeof_tests.cpp)
+    target_link_libraries(codegen_record_sizeof_tests PRIVATE tessera_codegen tessera_lowering tessera_ir)
+    target_include_directories(codegen_record_sizeof_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit
+        ${PROJECT_SOURCE_DIR}/src/compiler/lowering/src)
+    add_test(NAME codegen_record_sizeof COMMAND codegen_record_sizeof_tests)
     add_test(NAME codegen_record_equality COMMAND codegen_record_equality_tests)
 
     # The behavior: an equal record schedules nothing, a field change re-runs only the binding that
