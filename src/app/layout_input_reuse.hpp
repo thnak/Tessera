@@ -25,6 +25,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <unordered_set>
+#include <vector>
 
 namespace tessera::ui {
 class Node;
@@ -44,6 +45,16 @@ struct LayoutInputReuse {
     bool built_this_frame = false;
     // The scene shape the input was built for (`scene_structure_epoch`).
     std::uint64_t structure_epoch = 0;
+
+    // Input dirt that a frame cleared without the layout pass seeing it (a frame that only
+    // repainted): the nodes to rebuild whole (`pending_roots`) or alone (the rest of
+    // `pending_path`, which is closed upward like `path`) at the next pass, instead of rebuilding
+    // the whole input. Pointers are only compared, never dereferenced, so a node destroyed since
+    // is harmless: a pointer reused by a new node costs one extra rebuild.
+    // Vectors that keep their capacity, so a frame that only repaints allocates nothing here.
+    static constexpr std::size_t kMaxPending = 512;
+    std::vector<const ui::Node*> pending_roots;
+    std::vector<const ui::Node*> pending_path;
 
     // Per pass. `force_all` rebuilds every node. Otherwise `roots` are the restyled subtrees to
     // rebuild whole and `path` holds their ancestors, which are visited so the pass reaches them.
