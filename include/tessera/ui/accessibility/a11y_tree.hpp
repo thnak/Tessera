@@ -51,7 +51,10 @@ enum class Role : std::uint8_t {
     Progress,
     List,
     ListItem,
+    ListBox, // `listbox`: the popup of a Selector/DropdownMenu (ARIA `listbox`)
+    Option,  // `option`: one row of a listbox (ARIA `option`)
     Tab,
+    TabList, // `tablist`: the container of a tab set (ARIA `tablist`)
     TabPanel,
     Dialog,
     AlertDialog, // a dialog that demands a choice (ARIA `alertdialog`); see Dialog
@@ -61,6 +64,7 @@ enum class Role : std::uint8_t {
     Tooltip,
     Alert,
     Paragraph,    // a block of text (`p`); the user-agent sheet gives it a margin
+    Group,        // `group`/`radiogroup`: a labelled grouping container
     Status,       // a polite live region such as the LiveCapsule; announced by its name
     Table,        // `table`: a grid of rows and cells (docs/design/table-layout.md section 6)
     Row,          // `tr`
