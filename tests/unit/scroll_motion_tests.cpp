@@ -49,13 +49,15 @@ bool curve_and_limit() {
     // Pulling 24 raw px past the end gives limit * raw / (raw + limit) = 12 px.
     const ScrollRemainder left = scroll_continuous(node, 0.0f, 24.0f, true);
     if (!expect(left.dy == 0.0f, "the stretch consumes the pull") ||
-        !expect(near(node.scroll_motion().stretch[1], 12.0f), "visual = limit * raw / (raw + limit)") ||
+        !expect(near(node.scroll_motion().stretch[1], 12.0f),
+                "visual = limit * raw / (raw + limit)") ||
         !expect(node.scroll_motion().idle < 0.0f, "a held pointer has no release yet")) {
         return false;
     }
     // A huge pull never passes the limit.
     (void)scroll_continuous(node, 0.0f, 100000.0f, true);
-    return expect(node.scroll_motion().stretch[1] < 24.0f && node.scroll_motion().stretch[1] > 23.0f,
+    return expect(node.scroll_motion().stretch[1] < 24.0f &&
+                      node.scroll_motion().stretch[1] > 23.0f,
                   "the stretch approaches the limit and never reaches it");
 }
 
@@ -140,7 +142,8 @@ bool trackpad_release() {
     (void)scroll_to(node, 0.0f, 800.0f);
     (void)apply_wheel_scroll_continuous(node, 0.0f, 0.9f); // 36 px of fractional wheel past the end
     const float pulled = node.scroll_motion().stretch[1];
-    if (!expect(pulled > 0.0f && node.scroll_motion().idle == 0.0f, "a fractional wheel stretches")) {
+    if (!expect(pulled > 0.0f && node.scroll_motion().idle == 0.0f,
+                "a fractional wheel stretches")) {
         return false;
     }
     // 60 ms of quiet: still held (the pad may send more).
@@ -180,7 +183,8 @@ bool release_velocity_window() {
         return false;
     }
     // Only the samples inside the window count.
-    std::array<PanSample, 3> old_then_fast{{{0.0, 0.0f, 0.0f}, {0.95, 0.0f, 0.0f}, {1.0, 0.0f, 100.0f}}};
+    std::array<PanSample, 3> old_then_fast{
+        {{0.0, 0.0f, 0.0f}, {0.95, 0.0f, 0.0f}, {1.0, 0.0f, 100.0f}}};
     const PanVelocity windowed = pan_release_velocity(old_then_fast, 1.0);
     if (!expect(near(windowed.y, 2000.0f, 1.0f), "samples older than 100 ms are ignored")) {
         return false;

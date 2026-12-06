@@ -31,10 +31,10 @@ struct ScrollbarLook {
 };
 
 // The state of a scroller that is overscrolled or flung (interaction-defaults-v1 sections 7.1 and
-// 7.3). `stretch` is the visual overscroll in px per axis (positive past the end edge, negative past
-// the start edge, 0 at rest), `spring` its velocity, `fling` the content's scroll velocity in px/s
-// and `idle` the seconds since a pulling input last moved the edge: negative while a pointer holds
-// it (no release yet), otherwise the clock of the trackpad's 90 ms release.
+// 7.3). `stretch` is the visual overscroll in px per axis (positive past the end edge, negative
+// past the start edge, 0 at rest), `spring` its velocity, `fling` the content's scroll velocity in
+// px/s and `idle` the seconds since a pulling input last moved the edge: negative while a pointer
+// holds it (no release yet), otherwise the clock of the trackpad's 90 ms release.
 struct ScrollMotion {
     float stretch[2] = {0.0f, 0.0f};
     float spring[2] = {0.0f, 0.0f};
@@ -42,8 +42,8 @@ struct ScrollMotion {
     float idle = 0.0f;
 
     [[nodiscard]] bool at_rest() const {
-        return stretch[0] == 0.0f && stretch[1] == 0.0f && spring[0] == 0.0f &&
-               spring[1] == 0.0f && fling[0] == 0.0f && fling[1] == 0.0f;
+        return stretch[0] == 0.0f && stretch[1] == 0.0f && spring[0] == 0.0f && spring[1] == 0.0f &&
+               fling[0] == 0.0f && fling[1] == 0.0f;
     }
     [[nodiscard]] friend bool operator==(const ScrollMotion&, const ScrollMotion&) = default;
 };

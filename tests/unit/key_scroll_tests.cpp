@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: MIT
 //
 // Keyboard scrolling (issue #1402, docs/specs/interaction-defaults-v1.md section 7.2): arrows move
-// one wheel step, Page Up / Down 90% of the scrollport, Home / End jump to the edge; the container is
-// the focused node's, else the hovered one; a consumed key, a modifier, a non-scrolling axis and a
-// `contain` edge all leave the offset alone. Deterministic: scripted events, a fixed dt.
+// one wheel step, Page Up / Down 90% of the scrollport, Home / End jump to the edge; the container
+// is the focused node's, else the hovered one; a consumed key, a modifier, a non-scrolling axis and
+// a `contain` edge all leave the offset alone. Deterministic: scripted events, a fixed dt.
 
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/key_code.hpp"

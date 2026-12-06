@@ -3493,6 +3493,10 @@ class include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputRouter
 struct include/tessera/ui/scene/input_dispatch.hpp tessera::ui::InputDispatchResult
 function include/tessera/ui/scene/input_dispatch.hpp tessera::ui::dispatch_input
 
+header include/tessera/ui/scene/key_scroll.hpp
+function include/tessera/ui/scene/key_scroll.hpp tessera::ui::apply_key_scroll
+function include/tessera/ui/scene/key_scroll.hpp tessera::ui::is_scroll_key
+
 header include/tessera/ui/scene/list_diagnostics.hpp
 alias include/tessera/ui/scene/list_diagnostics.hpp tessera::ui::ListKeyDiagnosticHook
 function include/tessera/ui/scene/list_diagnostics.hpp tessera::ui::list_duplicate_key
@@ -3590,6 +3594,7 @@ class include/tessera/ui/scene/node_placement.hpp tessera::ui::NodePlacement
 
 header include/tessera/ui/scene/node_scroll.hpp
 class include/tessera/ui/scene/node_scroll.hpp tessera::ui::NodeScroll
+function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_activity_epoch
 function include/tessera/ui/scene/node_scroll.hpp tessera::ui::scroll_offset_epoch
 
 header include/tessera/ui/scene/node_scroll_api.hpp
@@ -3598,6 +3603,12 @@ class include/tessera/ui/scene/node_scroll_api.hpp tessera::ui::NodeScrollApi
 alias include/tessera/ui/scene/node_scroll_api.hpp tessera::ui::rhi
 
 header include/tessera/ui/scene/node_scroll_api_inl.hpp
+
+header include/tessera/ui/scene/node_scroll_fx.hpp
+class include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::NodeScrollFx
+struct include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::ScrollMotion
+struct include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::ScrollbarLook
+enum include/tessera/ui/scene/node_scroll_fx.hpp tessera::ui::ScrollbarWidth
 
 header include/tessera/ui/scene/node_scroll_style.hpp
 class include/tessera/ui/scene/node_scroll_style.hpp tessera::ui::NodeScrollStyle
@@ -3656,23 +3667,60 @@ constant include/tessera/ui/scene/scroll.hpp tessera::ui::kSmoothScrollTimeConst
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothCap
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothTimeConstant
 
+header include/tessera/ui/scene/scroll_motion.hpp
+struct include/tessera/ui/scene/scroll_motion.hpp tessera::ui::PanSample
+struct include/tessera/ui/scene/scroll_motion.hpp tessera::ui::PanVelocity
+struct include/tessera/ui/scene/scroll_motion.hpp tessera::ui::ScrollRemainder
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::advance_scroll_motion
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::advance_scroll_motions
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::apply_wheel_scroll_continuous
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::flinging
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::overscroll_allowed
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::overscroll_limit
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::pan_release_velocity
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::release_overscroll
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::scroll_continuous
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::start_fling
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::stop_fling
+function include/tessera/ui/scene/scroll_motion.hpp tessera::ui::stop_fling_chain
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingDecayPerMs
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingEdgeMaxSpeed
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingEdgeShare
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingMaxSpeed
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingMinSpeed
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingStaleSeconds
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kFlingWindowSeconds
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollDamping
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollMaxPx
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollMaxRatio
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollRestPx
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollRestSpeed
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kOverscrollStiffness
+constant include/tessera/ui/scene/scroll_motion.hpp tessera::ui::kPadReleaseSeconds
+
 header include/tessera/ui/scene/scrollbar.hpp
+struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarActivity
 struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarGeometry
 enum include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarAxis
 alias include/tessera/ui/scene/scrollbar.hpp tessera::ui::rhi
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::advance_scrollbar
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::advance_scrollbars
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::advance_scrollbars_activity
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::has_scrollbar
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::hold_scrollbar
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::reveal_scrollbar
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scroll_scrollbar_page
 function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scrollbar_geometry
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scrollbar_hit_width
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scrollbar_thumb_width
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarFade
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarHitWidth
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarHold
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarInset
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarMinThumb
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarPageFraction
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThinHitWidth
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThinThumbWidth
 constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThumbWidth
 
 header include/tessera/ui/scene/state_snapshot.hpp

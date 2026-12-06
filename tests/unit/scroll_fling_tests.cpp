@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
-// Touch drag, release and fling through InputPump (issue #1403, docs/specs/interaction-defaults-v1.md
-// sections 7.1 and 7.3): a drag past an edge stretches it, the release springs it back, a quick flick
-// flies with the last 100 ms of velocity and slows by 0.998^ms, a stale release does not fling, and a
-// new press catches the fling. The paint of the stretch is checked at the end. Deterministic: scripted
-// timestamps and a fixed dt.
+// Touch drag, release and fling through InputPump (issue #1403,
+// docs/specs/interaction-defaults-v1.md sections 7.1 and 7.3): a drag past an edge stretches it,
+// the release springs it back, a quick flick flies with the last 100 ms of velocity and slows by
+// 0.998^ms, a stale release does not fling, and a new press catches the fling. The paint of the
+// stretch is checked at the end. Deterministic: scripted timestamps and a fixed dt.
 
 #include "tessera/runtime/clock.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
@@ -170,7 +170,8 @@ bool a_press_catches_the_fling() {
     }
     const float at = c->scroll_y();
     harness.feed(scene.root, touch(InputEventType::PointerDown, 50.0f, 2.0));
-    return expect(!flinging(*c) && c->scroll_y() == at, "a new press stops the fling without a jump");
+    return expect(!flinging(*c) && c->scroll_y() == at,
+                  "a new press stops the fling without a jump");
 }
 
 bool stretch_is_painted() {

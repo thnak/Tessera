@@ -52,7 +52,8 @@ struct Harness {
     double last_frame = 0.0;
 
     Harness(Node& root, tessera::ui::style::CompiledStyleSheet sheet)
-        : loop(clock, config(timers)), host(root, std::move(sheet), loop, host_config()) {}
+        : loop(clock, config(timers)),
+          host(root, std::move(sheet), loop, host_config()) {}
 
     static tessera::runtime::RuntimeLoopConfig config(tessera::runtime::TimerQueue& timers) {
         tessera::runtime::RuntimeLoopConfig cfg;
@@ -207,7 +208,8 @@ int main() {
     for (int i = 0; i < 200; ++i) {
         fade_after_fling += h.step() ? 1 : 0;
     }
-    if (!expect(fade_after_fling <= 14, "after the fling only the thumb's fade remains, then the loop parks")) {
+    if (!expect(fade_after_fling <= 14,
+                "after the fling only the thumb's fade remains, then the loop parks")) {
         return 8;
     }
     std::size_t quiet = 0;

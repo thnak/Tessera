@@ -19,17 +19,18 @@ inline constexpr float kOverscrollMaxRatio = 0.12f; // of the viewport, per axis
 inline constexpr float kOverscrollMaxPx = 64.0f;    // hard cap
 inline constexpr float kOverscrollStiffness = 220.0f;
 inline constexpr float kOverscrollDamping = 26.0f;
-inline constexpr float kOverscrollRestPx = 0.5f;      // the spring stops below these two
+inline constexpr float kOverscrollRestPx = 0.5f; // the spring stops below these two
 inline constexpr float kOverscrollRestSpeed = 5.0f;
-inline constexpr float kPadReleaseSeconds = 0.09f; // a trackpad that stops sending releases the edge
+inline constexpr float kPadReleaseSeconds =
+    0.09f; // a trackpad that stops sending releases the edge
 
 // Fling (section 7.3).
-inline constexpr float kFlingWindowSeconds = 0.1f; // samples used for the release velocity
-inline constexpr float kFlingStaleSeconds = 0.08f; // a newest sample older than this: no fling
-inline constexpr float kFlingMaxSpeed = 8000.0f;   // px/s
-inline constexpr float kFlingMinSpeed = 20.0f;     // below this the fling stops
-inline constexpr float kFlingDecayPerMs = 0.998f;  // v *= 0.998 ^ dt_ms
-inline constexpr float kFlingEdgeShare = 0.2f;     // handed to the spring at an edge ...
+inline constexpr float kFlingWindowSeconds = 0.1f;   // samples used for the release velocity
+inline constexpr float kFlingStaleSeconds = 0.08f;   // a newest sample older than this: no fling
+inline constexpr float kFlingMaxSpeed = 8000.0f;     // px/s
+inline constexpr float kFlingMinSpeed = 20.0f;       // below this the fling stops
+inline constexpr float kFlingDecayPerMs = 0.998f;    // v *= 0.998 ^ dt_ms
+inline constexpr float kFlingEdgeShare = 0.2f;       // handed to the spring at an edge ...
 inline constexpr float kFlingEdgeMaxSpeed = 1500.0f; // ... but never more than this
 
 // The most the content may be pulled past an edge on an axis whose viewport is `viewport` px.
@@ -49,7 +50,8 @@ struct ScrollRemainder {
     float dx = 0.0f;
     float dy = 0.0f;
 };
-ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold, bool allow_pull = true);
+ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold,
+                                  bool allow_pull = true);
 
 // The wheel's continuous path: 1:1 deltas through the chain of containers (apply_wheel_scroll's
 // rule), the last container taking the stretch. Returns true when an offset or a stretch moved.
@@ -77,8 +79,8 @@ struct PanVelocity {
     float x = 0.0f;
     float y = 0.0f;
 };
-// Pointer velocity at `release_t` from `samples` (oldest first): those within kFlingWindowSeconds of
-// the newest, zero when the newest is older than kFlingStaleSeconds at the release or fewer than
+// Pointer velocity at `release_t` from `samples` (oldest first): those within kFlingWindowSeconds
+// of the newest, zero when the newest is older than kFlingStaleSeconds at the release or fewer than
 // two remain. The caller negates it for the content (content follows the pointer).
 [[nodiscard]] PanVelocity pan_release_velocity(std::span<const PanSample> samples,
                                                double release_t);

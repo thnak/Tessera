@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/key_code.hpp"
-#include "tessera/ui/scene/key_scroll.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/key_scroll.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll_motion.hpp"
 #include "text_input_dispatch.hpp"
@@ -197,7 +197,8 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
         // the one under the pointer (interaction-defaults-v1 section 7.2). A focus-group move, a
         // fired accelerator or a handler that consumed the key all keep it for themselves.
         if (type == EventType::KeyDown && !consumed && !prevent_default && !result.focus_moved &&
-            result.accelerator_fired == kInvalidBindingId && is_scroll_key(input.key, input.modifiers)) {
+            result.accelerator_fired == kInvalidBindingId &&
+            is_scroll_key(input.key, input.modifiers)) {
             Node* start = focus_manager_.focused();
             if (start == nullptr) {
                 start = hovered();

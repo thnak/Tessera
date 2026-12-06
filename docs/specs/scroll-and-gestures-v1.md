@@ -153,7 +153,9 @@ pan release, snap/sticky, virtualization, automatic style-to-scene scrollport in
 `Scroll` element (`apply_layout` sets its content size to the extent of its children; ADR-087). Nested
 chaining and the scroll style properties are implemented (section 4 and the bullets above), and so are
 notched-wheel smoothing and the overlay scrollbar (thumb paint, hover pin, thumb drag, track paging;
-[`interaction-defaults-v1.md`](interaction-defaults-v1.md) sections 7.2 and 7.4, #1274).
+[`interaction-defaults-v1.md`](interaction-defaults-v1.md) sections 7.2 and 7.4, #1274); keyboard scrolling
+(#1402), fling, the stretch and the trackpad release (#1403), the thumb's hold as a timer wake (#1404) and
+`scrollbar-width` / `scrollbar-color` (#1405) are implemented too.
 
 ## 3. Physics
 
@@ -161,7 +163,7 @@ notched-wheel smoothing and the overlay scrollbar (thumb paint, hover pin, thumb
 |---|---|
 | Wheel (notch) | discrete steps, smoothed with a bounded exponential approach, coalesced by tick; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.2 |
 | Trackpad (continuous wheel) | pixel deltas applied 1:1, OS inertia accepted, stretch at the edge (section 7.1 there) |
-| Touch/pen drag | 1:1 after the drag threshold until release; fling is a later slice |
+| Touch/pen drag | 1:1 after the drag threshold until release, then a fling (section 7.3 there); a quick flick that the arena claims as a swipe pans and flings the same way |
 | Keyboard | line/page/home/end; focus-aware |
 | Gamepad | not specified for V1 (no decision yet); normalized axis with deadzone |
 | Scrollbar | thumb drag, track click, min thumb size |
@@ -491,7 +493,7 @@ Gap-closure decisions:
 
 - Exact per-platform physics profiles and accessibility "reduce motion" tuning (no decision yet).
 - Momentum handoff between nested native/custom surfaces.
-- Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); only the thumb painting is unimplemented (#1274).
+- Scrollbar timing and overlay-vs-gutter are decided once for every platform (hold 800 ms, fade 150 ms, overlay; [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7.4); the thumb, its hold timer and its style properties are implemented (#1274, #1404, #1405).
 - Pull-to-refresh/custom overscroll effects (library, not core).
 - Scroll anchoring heuristics for virtualized lists.
 - Pinch/rotate for content vs custom-element content.

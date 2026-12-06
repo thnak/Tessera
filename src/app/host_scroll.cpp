@@ -7,7 +7,6 @@
 // loop in a test) the host falls back to staying awake until the thumb is gone.
 
 #include "host_impl.hpp"
-
 #include "tessera/runtime/timer_queue.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/scroll.hpp"
@@ -49,8 +48,9 @@ void AppHost::Impl::step_scroll(double dt) {
         hold_timer.reset();
     }
     if (moving > 0 || bars.fading > 0) {
-        loop.request_frame(); // a move or a fade ticks every frame: a frame request, which the driver's
-        // post-frame clear of the render-dirty latch does not drop
+        // A move or a fade ticks every frame. A frame request, not a render-dirty mark: the
+        // drivers clear that latch after each frame they run.
+        loop.request_frame();
         return;
     }
     if (bars.holding == 0) {
@@ -64,9 +64,9 @@ void AppHost::Impl::step_scroll(double dt) {
         return;
     }
     runtime::RuntimeLoop* const owner = &loop;
-    hold_timer = timers->schedule_one_shot(
-        loop.now_seconds() + static_cast<double>(bars.next_hold) + kHoldWakeSlack,
-        [owner] { owner->request_frame(); });
+    hold_timer = timers->schedule_one_shot(loop.now_seconds() +
+                                               static_cast<double>(bars.next_hold) + kHoldWakeSlack,
+                                           [owner] { owner->request_frame(); });
     if (!hold_timer.has_value()) {
         loop.request_frame(); // a full timer queue degrades to ticking, never to a stuck thumb
     }

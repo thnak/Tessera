@@ -115,7 +115,8 @@ ScrollRemainder scroll_continuous(Node& node, float dx, float dy, bool hold, boo
         (void)scroll_to(node, offset[0], offset[1]);
     }
     if (pulled) {
-        motion.idle = hold ? -1.0f : 0.0f; // the pointer holds the edge, or the pad's clock restarts
+        motion.idle =
+            hold ? -1.0f : 0.0f; // the pointer holds the edge, or the pad's clock restarts
     }
     if (!(motion == before)) {
         node.set_scroll_motion(motion);
@@ -226,7 +227,8 @@ namespace {
 
 // Integrates the fling of one node; returns whether any axis is still flying.
 bool step_fling(Node& node, ScrollMotion& motion, double dt) {
-    const float decay = static_cast<float>(std::pow(static_cast<double>(kFlingDecayPerMs), dt * 1000.0));
+    const float decay =
+        static_cast<float>(std::pow(static_cast<double>(kFlingDecayPerMs), dt * 1000.0));
     float offset[2] = {node.scroll_x(), node.scroll_y()};
     bool flying = false;
     for (int axis = 0; axis < 2; ++axis) {
@@ -244,10 +246,11 @@ bool step_fling(Node& node, ScrollMotion& motion, double dt) {
         const float landed = std::clamp(desired, 0.0f, view.max_offset);
         offset[axis] = landed;
         if (landed != desired) {
-            // An edge: hand a share of the speed to the spring (when the edge may stretch) and stop.
+            // An edge: hand a share of the speed to the spring (when the edge may stretch) and
+            // stop.
             if (overscroll_allowed(node) && view.max_offset > 0.0f) {
-                motion.spring[axis] = sign_of(v) * std::min(kFlingEdgeShare * std::abs(v),
-                                                            kFlingEdgeMaxSpeed);
+                motion.spring[axis] =
+                    sign_of(v) * std::min(kFlingEdgeShare * std::abs(v), kFlingEdgeMaxSpeed);
                 motion.idle = 1.0f;
             }
             v = 0.0f;
@@ -281,10 +284,12 @@ bool step_spring(Node& node, ScrollMotion& motion, double dt) {
         if (x == 0.0f && v == 0.0f) {
             continue;
         }
-        const float limit = overscroll_limit(axis == 0 ? scrollport_width(node) : scrollport_height(node));
+        const float limit =
+            overscroll_limit(axis == 0 ? scrollport_width(node) : scrollport_height(node));
         double remaining = dt;
         while (remaining > 0.0) {
-            const float h = static_cast<float>(std::min(remaining, static_cast<double>(kSpringStep)));
+            const float h =
+                static_cast<float>(std::min(remaining, static_cast<double>(kSpringStep)));
             const float a = -kOverscrollStiffness * x - kOverscrollDamping * v;
             v += a * h;
             x += v * h;
@@ -309,7 +314,8 @@ bool advance_scroll_motion(Node& node, double dt, bool reduced_motion) {
         return false;
     }
     if (reduced_motion) {
-        node.set_scroll_motion(ScrollMotion{}); // every overscroll effect is off, a fling just stops
+        node.set_scroll_motion(
+            ScrollMotion{}); // every overscroll effect is off, a fling just stops
         return false;
     }
     if (!std::isfinite(dt) || dt <= 0.0) {

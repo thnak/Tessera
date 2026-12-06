@@ -172,8 +172,8 @@ void InputPump::apply_gesture_pan(Node& root) {
             slot->last_dx = event.dx;
             slot->last_dy = event.dy;
             // Gesture dx/dy are cumulative from the press point, so scroll by the increment.
-            // Content follows the pointer, hence the opposite sign. The offset clamps every move; what
-            // the pointer pulls past an edge stretches it (when the container allows), and the
+            // Content follows the pointer, hence the opposite sign. The offset clamps every move;
+            // what the pointer pulls past an edge stretches it (when the container allows), and the
             // claim is kept (no chaining in this slice).
             record_pan_sample(*slot, event);
             (void)scroll_continuous(*container, -step_x, -step_y, true);
@@ -216,7 +216,8 @@ void InputPump::apply_gesture_pan(Node& root) {
 
 void InputPump::release_pan(Node& container, const PanSlot& slot, double release_t) {
     // Content follows the pointer, so its velocity is the pointer's, negated.
-    const PanVelocity pointer = pan_release_velocity({slot.samples.data(), slot.sample_count}, release_t);
+    const PanVelocity pointer =
+        pan_release_velocity({slot.samples.data(), slot.sample_count}, release_t);
     const float vx = -pointer.x;
     const float vy = -pointer.y;
     const ScrollMotion motion = container.scroll_motion();
@@ -228,7 +229,8 @@ void InputPump::release_pan(Node& container, const PanSlot& slot, double release
                        ? std::clamp(v, -kFlingEdgeMaxSpeed, kFlingEdgeMaxSpeed)
                        : 0.0f;
         };
-        release_overscroll(container, outward(motion.stretch[0], vx), outward(motion.stretch[1], vy));
+        release_overscroll(container, outward(motion.stretch[0], vx),
+                           outward(motion.stretch[1], vy));
         return;
     }
     (void)start_fling(container, vx, vy);

@@ -6,8 +6,8 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 
 // The content transform of a scroll container at paint time: the scroll offset, plus the visual
-// overscroll (docs/specs/interaction-defaults-v1.md section 7.1, animation-v1.md section 7). Internal
-// to the paint library. Not installed.
+// overscroll (docs/specs/interaction-defaults-v1.md section 7.1, animation-v1.md section 7).
+// Internal to the paint library. Not installed.
 namespace tessera::ui::paint::detail {
 
 namespace rhi = tessera::rendering::rhi;
