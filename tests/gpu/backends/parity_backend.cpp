@@ -9,6 +9,11 @@
 #include "tessera/rendering/gpu/shader_ids.hpp"
 #include "tessera/rendering/gpu/vertex2d.hpp"
 #endif
+#if defined(TESSERA_TEST_HAS_METAL)
+#include "tessera/rendering/metal/metal_device.hpp"
+#include "tessera/rendering/metal/metal_pipeline_desc.hpp"
+#include "tessera/rendering/metal/metal_shader_registry.hpp"
+#endif
 #if defined(TESSERA_TEST_HAS_VULKAN)
 #include "tessera/rendering/vulkan/batched2d_pipeline.hpp"
 #include "tessera/rendering/vulkan/vulkan_device.hpp"
@@ -136,6 +141,32 @@ OpenedArm open_webgpu() {
 #endif
 }
 
+OpenedArm open_metal() {
+    OpenedArm opened;
+    opened.arm = Arm::Metal;
+    opened.name = "metal";
+#if defined(TESSERA_TEST_HAS_METAL)
+    if (!metal::has_msl_shaders()) {
+        return unavailable(Arm::Metal, "the MSL table is empty (TESSERA_SHADER_CROSS=OFF)");
+    }
+    rhi::DeviceDesc desc;
+    desc.backend = rhi::Backend::Metal;
+    try {
+        opened.device = metal::create_metal_device(desc);
+    } catch (const std::exception&) {
+        opened.device.reset();
+        return unavailable(Arm::Metal, "no Metal device could be created");
+    }
+    if (opened.device == nullptr || opened.device->backend() != rhi::Backend::Metal) {
+        opened.device.reset();
+        return unavailable(Arm::Metal, "the Metal backend did not return a Metal device");
+    }
+#else
+    return unavailable(Arm::Metal, "the Metal backend is not part of this build");
+#endif
+    return opened;
+}
+
 OpenedArm open_d3d12() {
     OpenedArm opened;
     opened.arm = Arm::D3D12;
@@ -195,7 +226,7 @@ OpenedArm open_arm(Arm arm) {
     case Arm::WebGpu:
         return open_webgpu();
     case Arm::Metal:
-        return unavailable(Arm::Metal, "the Metal backend is not implemented yet (ADR-053)");
+        return open_metal();
     case Arm::D3D12:
         return open_d3d12();
     }
@@ -244,6 +275,12 @@ rhi::PipelineDesc pipeline_for(const OpenedArm& arm) {
     if ((arm.arm == Arm::Vulkan || arm.arm == Arm::Lavapipe) && arm.device != nullptr &&
         arm.device->backend() == rhi::Backend::Vulkan) {
         return vulkan::batched2d_pipeline_desc();
+    }
+#endif
+#if defined(TESSERA_TEST_HAS_METAL)
+    if (arm.arm == Arm::Metal && arm.device != nullptr &&
+        arm.device->backend() == rhi::Backend::Metal) {
+        return metal::batched2d_pipeline_desc();
     }
 #endif
 #if defined(TESSERA_TEST_HAS_D3D12)
