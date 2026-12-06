@@ -1166,6 +1166,14 @@ if (TARGET tessera_rhi_metal)
     target_link_libraries(texture_array_metal_tests PRIVATE tessera_gpu tessera_rhi_metal)
     add_test(NAME texture_array_metal COMMAND texture_array_metal_tests)
     set_tests_properties(texture_array_metal PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
+
+    # RHI 1.17 copy_buffer_to_texture on Metal, read back through the pipeline (staging and storage
+    # sources, pitch and offset, ordering, misuse). The Vulkan twin is buffer_texture_copy.
+    add_executable(buffer_texture_copy_metal_tests
+        batched2d/buffer_texture_copy_metal_tests.cpp)
+    target_link_libraries(buffer_texture_copy_metal_tests PRIVATE tessera_gpu tessera_rhi_metal)
+    add_test(NAME buffer_texture_copy_metal COMMAND buffer_texture_copy_metal_tests)
+    set_tests_properties(buffer_texture_copy_metal PROPERTIES SKIP_REGULAR_EXPRESSION "skipped")
 endif()
 
 if (WIN32 AND TARGET tessera_rhi_vulkan)
