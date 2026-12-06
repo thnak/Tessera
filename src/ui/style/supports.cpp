@@ -120,6 +120,10 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "text-align") {
         return keyword_in(normalized, {"start", "end", "left", "right", "center", "justify"});
     }
+    if (property == "text-align-last") {
+        return keyword_in(normalized,
+                          {"auto", "start", "end", "left", "right", "center", "justify"});
+    }
     if (property == "text-decoration") {
         return !expand_text_decoration_shorthand(
                     Declaration{"text-decoration", normalized, false, 0})

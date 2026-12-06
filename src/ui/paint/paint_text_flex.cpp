@@ -60,6 +60,38 @@ PaintTextAlign computed_text_align(const style::ComputedStyle& style) {
     return physical_end ? PaintTextAlign::End : PaintTextAlign::Start;
 }
 
+std::optional<PaintTextAlign> computed_text_align_last(const style::ComputedStyle& style) {
+    const std::string token = keyword_value(style, "text-align-last");
+    if (token.empty() || token == "auto") {
+        return std::nullopt;
+    }
+    // The same keywords as `text-align`, resolved the same way (logical start/end mirror under
+    // RTL). `justify` is not a V1 line effect, so it falls back to the start, like `text-align`.
+    if (token == "center") {
+        return PaintTextAlign::Center;
+    }
+    if (token == "right") {
+        return PaintTextAlign::End;
+    }
+    if (token == "left") {
+        return PaintTextAlign::Start;
+    }
+    const bool rtl = keyword_value(style, "direction") == "rtl";
+    return (token == "end") != rtl ? PaintTextAlign::End : PaintTextAlign::Start;
+}
+
+float aligned_line_x(PaintTextAlign align, float content_left, float content_width,
+                     float line_width) {
+    float x = content_left;
+    if (align == PaintTextAlign::Center) {
+        x += (content_width - line_width) * 0.5f;
+    } else if (align == PaintTextAlign::End) {
+        x += content_width - line_width;
+    }
+    // A line wider than its box overflows from the start edge, as a browser's does.
+    return x < content_left ? content_left : x;
+}
+
 FlexTextCentering flex_text_centering(ElementKind element_kind, const style::ComputedStyle& style) {
     FlexTextCentering result;
     if (element_kind != ElementKind::Text ||

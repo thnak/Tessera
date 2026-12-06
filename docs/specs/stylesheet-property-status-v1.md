@@ -188,6 +188,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `font-variant-position` | applied | same path as `font-variant-caps`; `font_features` |
 | `font-variant-alternates` | applied | `font_variant_alternates.cpp` grammar (functions at most once, name arguments valid but unresolved); `font_features` |
 | `text-align` | applied | `paint_text.cpp` line start offset; `paint_text_decoration` |
+| `text-align-last` | applied | `auto` (initial) keeps the last line at `text-align`; `start`/`end`/`left`/`right`/`center` move the last line only. Layout and line breaking are unchanged, so the caret and IME box follow the same offset (`paint_text.cpp`, `paint_text_flex.cpp`); `paint_text_wrap` |
 | `text-transform` | applied | `text_measure.cpp` `parse_text_transform`; `text_transform` |
 | `white-space` | applied | `text_measure.cpp` `parse_white_space`; `text_measure` |
 | `text-overflow` | applied | `text_measure.cpp` `parse_text_overflow` → `paint_text_runs.cpp` emits the fitted prefix plus `…`; `property_effects` |
@@ -439,6 +440,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `font-variant-position` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `font-variant-alternates` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-align` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `text-align-last` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-transform` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `white-space` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `text-overflow` | discrete | - | CSS discrete: keyword flips at 50% | - |

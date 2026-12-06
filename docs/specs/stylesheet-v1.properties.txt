@@ -182,6 +182,7 @@ longhand font-variant-east-asian typography
 longhand font-variant-position typography
 longhand font-variant-alternates typography
 longhand text-align typography
+longhand text-align-last typography
 longhand text-transform typography
 longhand white-space typography
 longhand text-overflow typography

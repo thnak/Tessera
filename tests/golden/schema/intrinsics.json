@@ -4454,6 +4454,10 @@
     },
     {
       "kind": "keyword",
+      "name": "text-align-last"
+    },
+    {
+      "kind": "keyword",
       "name": "text-transform"
     },
     {

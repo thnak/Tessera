@@ -3508,6 +3508,15 @@ target_link_libraries(paint_text_wrap_tests PRIVATE tessera_paint tessera_frame 
 
 add_test(NAME paint_text_wrap COMMAND paint_text_wrap_tests)
 
+# Issue #1310: `text-align` and `text-align-last` line origins (split from paint_text_wrap when it
+# reached the 500-line limit).
+add_executable(paint_text_align_tests
+    paint_text_align_tests.cpp)
+
+target_link_libraries(paint_text_align_tests PRIVATE tessera_paint tessera_scene tessera_text)
+
+add_test(NAME paint_text_align COMMAND paint_text_align_tests)
+
 add_executable(cpu_canvas_tests
     cpu_canvas_tests.cpp)
 
