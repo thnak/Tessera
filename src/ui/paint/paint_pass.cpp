@@ -14,6 +14,7 @@
 #include "paint_outline.hpp"
 #include "paint_payloads.hpp"
 #include "paint_properties.hpp"
+#include "paint_scrollbar.hpp"
 #include "paint_shadow.hpp"
 #include "paint_text.hpp"
 #include "paint_text_shadow.hpp"
@@ -425,6 +426,11 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
         paint_node(child, styles, sink, stats, context, painted_frame, child_scope, child_clip,
                    pass);
     });
+    // The scrollbar is an overlay: over the children, inside the scroll clip, not scrolled with
+    // them.
+    if (scroll_clips) {
+        detail::paint_scrollbars(node, rect, effective_opacity, sink, stats);
+    }
     if (pushed_clip) {
         sink.pop_clip();
     }

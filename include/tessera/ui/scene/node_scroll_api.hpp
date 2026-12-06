@@ -54,11 +54,21 @@ public:
     [[nodiscard]] OverscrollBehavior overscroll_behavior() const;
     void set_overscroll_effect(OverscrollEffect effect);
     [[nodiscard]] OverscrollEffect overscroll_effect() const;
-    void set_scroll_animation_target(float x, float y);
+    // Defaults are the programmatic scroll's constants (scroll.hpp); a wheel move passes its own.
+    void set_scroll_animation_target(float x, float y, float time_constant = 0.1f,
+                                     float budget = 0.0f);
     void clear_scroll_animation();
     [[nodiscard]] bool scroll_animation_active() const;
     [[nodiscard]] float scroll_animation_target_x() const;
     [[nodiscard]] float scroll_animation_target_y() const;
+    [[nodiscard]] float scroll_animation_time_constant() const;
+    [[nodiscard]] float scroll_animation_budget() const;
+    // Overlay scrollbar state (scrollbar.hpp owns the policy). A change of the opacity marks
+    // Paint|Render; the hold countdown and the held flag are bookkeeping only.
+    void set_scrollbar_state(float alpha, float hold, bool held);
+    [[nodiscard]] float scrollbar_alpha() const;
+    [[nodiscard]] float scrollbar_hold() const;
+    [[nodiscard]] bool scrollbar_held() const;
 
 protected:
     NodeScrollApi() = default;

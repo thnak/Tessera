@@ -484,6 +484,15 @@ target_link_libraries(app_host_repaint_tests PRIVATE tessera_app tessera_runtime
 
 add_test(NAME app_host_repaint COMMAND app_host_repaint_tests)
 
+# Notched-wheel smoothing and the overlay scrollbar through the host's frame (issue #1274): the move
+# and the thumb's hold and fade keep the loop awake, then it returns to zero frames. Headless.
+add_executable(app_host_scroll_tests
+    app_host_scroll_tests.cpp)
+
+target_link_libraries(app_host_scroll_tests PRIVATE tessera_app tessera_runtime)
+
+add_test(NAME app_host_scroll COMMAND app_host_scroll_tests)
+
 # The incremental style and layout paths against a from-scratch pass, over seeded random insert,
 # remove, move, class and inline-style changes (AppHost::verify_incremental). Headless.
 add_executable(structure_fuzz_tests

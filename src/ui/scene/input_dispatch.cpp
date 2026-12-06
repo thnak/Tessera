@@ -222,13 +222,16 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
     }
 
     if (input.type == InputEventType::Wheel) {
-        return dispatch_wheel(root, input);
+        return dispatch_wheel(root, input, wheel_smoothing_);
     }
 
     if (!pointer_event_type(input.type, type)) {
         return result;
     }
     result.type = type;
+    if (dispatch_scrollbar_pointer(root, input)) {
+        return result;
+    }
 
     if (input.type == InputEventType::PointerDown) {
         // The first press while no pointer is captured becomes the primary pointer; it drives the
