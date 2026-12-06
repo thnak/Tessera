@@ -4,6 +4,7 @@
 // plus mount/update_effects/unmount, and the ref-target assignment the generated build() performs.
 
 #include "codegen_internal.hpp"
+#include "emit_controlled.hpp"
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_observables.hpp"
@@ -218,7 +219,8 @@ bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::
 bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
                     const std::vector<const ir::Binding*>& bindings,
                     const std::vector<ComponentInstance>& instances, const DynamicPlan& plan,
-                    CppWriter& writer, std::string& error) {
+                    const std::vector<ControlledInput>& controlled_inputs, CppWriter& writer,
+                    std::string& error) {
     const bool item_instances = plan_has_item_instances(plan);
     // A lazy branch joins the owner's lifecycle when it is built, so the owner keeps its flags.
     const bool owner_flags = item_instances || plan.has_lazy_branches();
@@ -293,6 +295,13 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         writer.line("mounted_ = false;");
         item_calls("unmount", true);
     };
+    // A controlled field's runtime registers itself on its node (issue #1273); unmount drops the
+    // reverse pointer so a node that outlives the component never names a destroyed runtime.
+    const auto detach_text_inputs = [&]() {
+        for (const ControlledInput& input : controlled_inputs) {
+            writer.line("this->" + input.runtime_member + ".detach();");
+        }
+    };
     if (component.effects.empty()) {
         writer.line("");
         if (static_instances.empty() && !item_instances && !uses_observables(component)) {
@@ -300,7 +309,13 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
             writer.line("");
             writer.line("void " + component.name + "::update_effects() {}");
             writer.line("");
-            writer.line("void " + component.name + "::unmount() {}");
+            if (controlled_inputs.empty()) {
+                writer.line("void " + component.name + "::unmount() {}");
+            } else {
+                writer.open("void " + component.name + "::unmount()");
+                detach_text_inputs();
+                writer.close("");
+            }
             writer.line("");
             hand_update();
             writer.open("void " + component.name + "::flush_update()");
@@ -324,6 +339,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         emit_observable_unmount(writer, component);
         unmount_items();
         instance_calls("unmount", true);
+        detach_text_inputs();
         clear_context();
         writer.close("");
         writer.line("");
@@ -428,6 +444,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     }
     unmount_items();
     instance_calls("unmount", true);
+    detach_text_inputs();
     clear_context();
     writer.close("");
     writer.line("");

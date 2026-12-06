@@ -25,6 +25,9 @@ header include/tessera/app/bench_report.hpp
 function include/tessera/app/bench_report.hpp tessera::app::format_bench_json
 function include/tessera/app/bench_report.hpp tessera::app::write_bench_report
 
+header include/tessera/app/caret_seam.hpp
+class include/tessera/app/caret_seam.hpp tessera::app::CaretSeam
+
 header include/tessera/app/frame_guard.hpp
 class include/tessera/app/frame_guard.hpp tessera::app::BusyRetryBudget
 class include/tessera/app/frame_guard.hpp tessera::app::FrameFailureGuard

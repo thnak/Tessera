@@ -163,7 +163,10 @@ namespace forward {
     template <class Self>
     inline void ForwardCounterBase<Self>::update_effects() {}
     template <class Self>
-    inline void ForwardCounterBase<Self>::unmount() {}
+    inline void ForwardCounterBase<Self>::unmount() {
+      using namespace ForwardCounter_detail;
+      this->input_3_runtime_.detach();
+    }
     template <class Self>
     inline void ForwardCounterBase<Self>::update() {
       using namespace ForwardCounter_detail;

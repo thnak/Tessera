@@ -43,7 +43,16 @@ bool TextInputRuntime::handle_event(const Event& event) {
 }
 
 void TextInputRuntime::attach(Node* node) {
+    // Keep the node's reverse pointer in step so the app-layer caret seam can find this runtime by
+    // walking the tree (issue #1273); clear the old node's first, so a moved field is not claimed
+    // by two nodes.
+    if (target_ != nullptr && target_ != node && target_->text_runtime() == this) {
+        target_->set_text_runtime(nullptr);
+    }
     target_ = node;
+    if (target_ != nullptr) {
+        target_->set_text_runtime(this);
+    }
     // Attaching must not replay edits that happened before the bind: start from the current count.
     seen_committed_edits_ = controller_->committed_edit_count();
 }
