@@ -373,6 +373,31 @@ void test_style_property_kinds() {
              "{\"kind\":\"literal\",\"value\":\"#fff\"}", "backgroundColor becomes kebab-case");
 }
 
+// A `<dashed-ident>` custom property key is a passthrough (subset 10.3): it is not a style table
+// row, its name is kept verbatim (CSS custom idents are case-sensitive), and a number value stays
+// a bare number because the using property adds the unit.
+void test_style_custom_property_keys() {
+    const auto fixture = parse(
+        component("  const [h, setH] = useState<string>(\"1\");\n",
+                  "<View style={{ \"--control-height\": \"40px\", \"--gap\": 8, \"--pad-x\": h, "
+                  "backgroundColor: \"red\" }} />"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "custom property keys lower: " + describe_errors(*fixture, result));
+    if (!result) {
+        return;
+    }
+    const ir::Node& root = result->component.root;
+    check_eq(expr_text(root.style.at("--control-height").get()),
+             "{\"kind\":\"literal\",\"value\":\"40px\"}", "a custom property keeps its name");
+    check_eq(expr_text(root.style.at("--gap").get()), "{\"kind\":\"literal\",\"value\":8}",
+             "a custom property number is not px-suffixed");
+    check_eq(expr_text(root.style.at("--pad-x").get()), "{\"kind\":\"ref\",\"id\":\"state::h\"}",
+             "a custom property value may be an expression");
+    check_eq(expr_text(root.style.at("background-color").get()),
+             "{\"kind\":\"literal\",\"value\":\"red\"}",
+             "a table longhand in the same object still works");
+}
+
 // Issue #272: the schema style table was frozen at 73 rows while the registry grew, so keys the
 // engine accepts in a stylesheet were rejected in a JSX inline `style` object. These are the keys
 // that used to be missing, one per group the registry grew (paint, grid, scroll, interaction,
@@ -431,6 +456,7 @@ int main() {
     test_leaf_and_scroll_elements();
     test_spread_object_literal();
     test_style_property_kinds();
+    test_style_custom_property_keys();
     test_style_rows_that_used_to_be_missing();
     return finish("lowering nodes tests");
 }

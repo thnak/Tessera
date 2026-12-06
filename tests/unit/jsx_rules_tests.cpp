@@ -71,6 +71,15 @@ void test_style_rules() {
         check_eq(codes(parse_jsx_element(source)), "TESSERA_JSX_SUBSET_STYLE_DYNAMIC;", source);
     }
     check_eq(codes(parse_jsx_element("<A styles={s}/>")), "", "only the `style` attribute");
+    // Subset 10.3: a `--dashed-ident` custom property key is a quoted key, the one legal string
+    // key in `style`; a malformed dashed name is still rejected (the analyzer gate is the only
+    // place a malformed key is reachable, since the lowering sees only accepted keys).
+    check_eq(codes(parse_jsx_element("<A style={{ \"--control-height\": \"40px\" }}/>")), "",
+             "a dashed custom property key is accepted");
+    for (const char* source : {"<A style={{ \"--\": 1 }}/>", "<A style={{ \"--a b\": 1 }}/>",
+                               "<A style={{ \"-x\": 1 }}/>"}) {
+        check_eq(codes(parse_jsx_element(source)), "TESSERA_JSX_SUBSET_STYLE_DYNAMIC;", source);
+    }
 }
 
 void test_spread_rules() {
