@@ -229,7 +229,7 @@ void test_many_invalid_custom_properties() {
 
     const style::CompiledStyleSheet sheet = style::compile_stylesheet(source);
     style::StyleNode root;
-    root.tag = "root";
+    root.set_tag("root");
     const style::ComputedStyle computed = sheet.compute(root, nullptr);
 
     for (int i = 0; i < kBad; ++i) {
