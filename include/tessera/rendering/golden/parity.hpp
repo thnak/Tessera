@@ -26,6 +26,9 @@ struct ParityTolerance {
     double min_ssim = 1.0;
     // Ceiling for the mean CIE76 deltaE; 0.0 means "identical".
     double max_delta_e = 0.0;
+    // Largest per-channel delta tolerated anywhere in the image, not only on an edge (see
+    // DifferenceClassOptions::interior_tolerance). 0 keeps the interior exact.
+    std::uint32_t interior_tolerance = 0;
 };
 
 // The exact policy an unlisted pair resolves to.

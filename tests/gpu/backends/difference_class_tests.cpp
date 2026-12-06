@@ -151,6 +151,47 @@ bool test_edge_rounding_is_classified() {
     return ok;
 }
 
+// A blend that rounds one level from the reference moves every blended interior pixel by one. With
+// an interior tolerance of 1 that is neither structural nor edge rounding; a two-level move in the
+// same flat region stays structural, and the default (0) keeps the interior exact.
+bool test_interior_tolerance() {
+    std::vector<std::uint8_t> expected = make_image();
+    fill_rect(expected, 4, 4, 12, 12, Rgba{kForeground, kForeground, kForeground});
+
+    std::vector<std::uint8_t> one_level = expected;
+    for (std::uint32_t y = 8; y < 12; ++y) {
+        for (std::uint32_t x = 8; x < 12; ++x) {
+            shift_pixel(one_level, x, y, -1);
+        }
+    }
+    DifferenceClassOptions options;
+    options.interior_tolerance = 1;
+    const DifferenceReport tolerated = classify(one_level, expected, options);
+    bool ok = expect(tolerated.counts.interior_rounding == 16 && tolerated.counts.structural == 0 &&
+                         tolerated.counts.edge_rounding == 0,
+                     "a one-level interior difference is interior rounding under tolerance 1");
+    ok = expect(tolerated.worst_class == DifferenceClass::None,
+                "interior rounding names no worst region") &&
+         ok;
+
+    std::vector<std::uint8_t> two_level = expected;
+    for (std::uint32_t y = 8; y < 12; ++y) {
+        for (std::uint32_t x = 8; x < 12; ++x) {
+            shift_pixel(two_level, x, y, -2);
+        }
+    }
+    const DifferenceReport beyond = classify(two_level, expected, options);
+    ok = expect(beyond.counts.structural == 16 && beyond.counts.interior_rounding == 0,
+                "a two-level interior difference stays structural under tolerance 1") &&
+         ok;
+
+    const DifferenceReport exact = classify(one_level, expected);
+    ok = expect(exact.counts.structural == 16 && exact.counts.interior_rounding == 0,
+                "with no interior tolerance a one-level interior difference is structural") &&
+         ok;
+    return ok;
+}
+
 bool test_wrong_color_in_flat_region_is_structural() {
     std::vector<std::uint8_t> expected = make_image();
     fill_rect(expected, 4, 4, 12, 12, Rgba{kForeground, kForeground, kForeground});
@@ -235,6 +276,7 @@ int main() {
     ok = test_identical() && ok;
     ok = test_shifted_quad_is_structural() && ok;
     ok = test_edge_rounding_is_classified() && ok;
+    ok = test_interior_tolerance() && ok;
     ok = test_wrong_color_in_flat_region_is_structural() && ok;
     ok = test_missing_draw_is_structural() && ok;
     ok = test_worst_region_tie_break_is_deterministic() && ok;

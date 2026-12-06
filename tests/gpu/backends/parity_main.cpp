@@ -53,6 +53,11 @@ struct Options {
     // The arm the others are compared with. Lavapipe is the reference (ADR-009); "vulkan" lets a
     // developer machine without lavapipe compare a new backend against its own Vulkan device.
     Arm reference = Arm::Lavapipe;
+    // Reference images rendered elsewhere (a committed set). Without it the references are the ones
+    // this run's --write-reference wrote under <out-dir>/reference. A host with no lavapipe (the
+    // macOS Metal lane) compares against this set; a host with lavapipe also checks that the set
+    // still equals what lavapipe renders, so it cannot drift from the reference driver.
+    std::filesystem::path reference_dir;
 };
 
 void print_usage(std::ostream& out) {
@@ -61,6 +66,7 @@ void print_usage(std::ostream& out) {
            "  --write-reference  render the lavapipe reference images (needs the lvp ICD)\n"
            "  --reference-arm    lavapipe (default) or vulkan: the arm the others are compared "
            "with\n"
+           "  --reference-dir    reference PNGs to compare against (default <out-dir>/reference)\n"
            "  --help             print this text\n";
 }
 
@@ -87,6 +93,14 @@ bool parse_options(int argc, char** argv, Options& options) {
                 std::cerr << "gpu_backend_parity: --reference-arm is lavapipe or vulkan\n";
                 return false;
             }
+            continue;
+        }
+        if (argument == "--reference-dir") {
+            if (index + 1 >= argc) {
+                std::cerr << "gpu_backend_parity: --reference-dir needs a path\n";
+                return false;
+            }
+            options.reference_dir = argv[++index];
             continue;
         }
         if (argument == "--out-dir") {
@@ -193,7 +207,8 @@ int run_reference(const Options& options) {
 
 int run_compare(const Options& options) {
     const std::filesystem::path actual_root = options.out_dir / "actual";
-    const std::filesystem::path reference_dir = options.out_dir / "reference";
+    const std::filesystem::path reference_dir =
+        options.reference_dir.empty() ? options.out_dir / "reference" : options.reference_dir;
     const std::filesystem::path diff_root = options.out_dir / "diff";
     std::error_code error;
     std::filesystem::create_directories(actual_root, error);
@@ -329,7 +344,7 @@ int run_compare(const Options& options) {
 
     std::vector<RgbaImage> reference_images;
     bool reference_ready = false;
-    if (reference_run == nullptr) {
+    if (reference_run == nullptr && options.reference_dir.empty()) {
         std::cout << "gpu_backend_parity: comparison skipped (no lavapipe reference backend)\n";
     } else {
         const std::vector<std::filesystem::path> paths = scene_png_paths(reference_dir);
@@ -351,6 +366,21 @@ int run_compare(const Options& options) {
                 return 2;
             }
             reference_images.push_back(*decoded);
+        }
+    }
+
+    // A committed reference set must still be what the reference driver renders: compare it with
+    // this run's own reference arm, so the set cannot drift unnoticed.
+    if (reference_ready && reference_run != nullptr && !options.reference_dir.empty()) {
+        for (std::size_t index = 0; index < reference_images.size(); ++index) {
+            const RenderedScene& rendered = reference_run->scenes[index];
+            if (reference_images[index].rgba != rendered.rgba) {
+                report.passed = false;
+                std::cout << "gpu_backend_parity: FAIL committed reference '"
+                          << parity_scenes()[index].name << "' differs from what "
+                          << arm_name(options.reference) << " renders; regenerate with "
+                          << "--write-reference\n";
+            }
         }
     }
 
