@@ -391,13 +391,20 @@ void resolve_variables(ComputedStyle& style, const ComputedStyle* parent,
         }
     }
 
+    // Apply every new value first, then remove every absent property in one sweep: a per-property
+    // `erase` is a vector erase in the middle, quadratic for a theme with thousands of invalid
+    // custom properties. A name occurs at most once across `updates` (a property lives in either
+    // the ordinary or the custom delta, and each is walked once), so the set/erase order cannot
+    // matter; doing the sets first also leaves the queued removals pointing at the final storage.
+    std::vector<std::string> removals;
     for (Update& update : updates) {
         if (update.value) {
             style.set(std::move(update.property), std::move(*update.value));
         } else {
-            style.erase(update.property);
+            removals.push_back(std::move(update.property));
         }
     }
+    style.erase_all(std::move(removals));
 
     detail::resolve_color_functions(style, parent, color_context, diagnostics);
     style.mark_custom_properties_resolved();

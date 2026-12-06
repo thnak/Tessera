@@ -116,6 +116,12 @@ public:
     // followed by a doubling that leaves as many empty slots as the delta had entries.
     void reserve_for_set(std::size_t count);
     void erase(std::string_view property);
+    // Removes every one of `properties` this style holds itself, sweeping each delta once instead
+    // of an `erase` (a vector erase in the middle) per property. A batch that matches nothing
+    // leaves the shared storage untouched, exactly as single `erase` calls would. The removals all
+    // happen together, after any `set` the caller has already made; a name in both is not a
+    // supported mix.
+    void erase_all(std::vector<std::string> properties);
 
     // The effective value: the entry this style holds itself, else the registry default it was
     // computed against. A pointer stays valid while any holder of the style lives.
