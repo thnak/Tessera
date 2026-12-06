@@ -149,7 +149,7 @@ jobs:
         run: >
           cmake --build build/metal --parallel 4
           --target metal_mapping_tests metal_shader_registry_tests retire_queue_tests
-          gpu_conformance
+          gpu_conformance metal_window_probe
 
       - name: Tests (Metal mapping, MSL table, retire queue)
         run: >
