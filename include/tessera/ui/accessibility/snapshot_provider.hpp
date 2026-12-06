@@ -46,6 +46,9 @@ struct ProviderAnswer {
     bool selected = false;
     bool checkable = false;
     bool checked = false;
+    // The value failed validation (`aria-invalid`), which each platform exposes as its own
+    // invalid/content-invalid flag rather than as an ARIA attribute.
+    bool content_invalid = false;
     bool editable = false;
     bool scrollable = false;
     bool focused = false;

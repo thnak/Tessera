@@ -202,6 +202,7 @@ A11yNodeInfo describe(const ui::a11y::A11yNode& node) noexcept {
     out.checkable =
         node.role == Role::Checkbox || node.role == Role::Radio || node.role == Role::Switch;
     out.checked = out.checkable && tessera::ui::a11y::has_state(node.states, State::Checked);
+    out.content_invalid = tessera::ui::a11y::has_state(node.states, State::Invalid);
     out.editable = node.role == Role::TextField;
     out.scrollable = tessera::ui::a11y::has_action(node.actions, Action::Scroll);
     out.actions = actions_for(node.actions);
@@ -228,6 +229,7 @@ A11yNodeInfo describe_node(const ui::a11y::ProviderAnswer& answer) noexcept {
     out.selected = answer.selected;
     out.checkable = answer.checkable;
     out.checked = answer.checked;
+    out.content_invalid = answer.content_invalid;
     out.editable = answer.editable;
     out.scrollable = answer.scrollable;
     out.actions = actions_for(answer.actions);

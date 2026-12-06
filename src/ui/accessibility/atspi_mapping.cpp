@@ -57,6 +57,9 @@ StateSet atspi_states(const A11yNode& node) {
         set_bit(states, AtspiState::Expandable);
         set_bit(states, AtspiState::Expanded);
     }
+    if (has_state(node.states, State::Invalid)) {
+        set_bit(states, AtspiState::Invalid);
+    }
     if (detail::role_traits(node.role).editable) {
         set_bit(states, AtspiState::Editable);
     }

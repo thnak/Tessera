@@ -127,6 +127,13 @@ State states_for(Role /*role*/, bool focusable, bool focused, bool disabled, con
     if (!current.empty() && !detail::equal_ci(current, "false")) {
         states = states | State::Current;
     }
+    // `aria-invalid` is `true`, `grammar` or `spelling` in an error state and `false` otherwise
+    // (WAI-ARIA 1.2 section 6.6.2); a missing value is not invalid.
+    const std::string_view invalid = detail::trim(aria_value(node, "aria-invalid"));
+    if (detail::equal_ci(invalid, "true") || detail::equal_ci(invalid, "grammar") ||
+        detail::equal_ci(invalid, "spelling")) {
+        states = states | State::Invalid;
+    }
     return states;
 }
 

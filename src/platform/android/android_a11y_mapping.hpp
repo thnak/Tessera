@@ -83,6 +83,8 @@ struct A11yNodeInfo {
     bool selected = false;
     bool checkable = false;
     bool checked = false;
+    // `AccessibilityNodeInfo.setContentInvalid`: the value failed validation (`aria-invalid`).
+    bool content_invalid = false;
     bool editable = false;
     bool scrollable = false;
     // The platform's action ids the node supports. A list, not a bit set: see `A11yActionList`.

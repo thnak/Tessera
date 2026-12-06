@@ -232,7 +232,6 @@ Gap-closure decisions (ids G-n are gaps and Q-n are open questions, listed in [`
 - High-contrast token coverage in the component library.
 - Switch/voice control and text navigation by word/line (after V1; no release assigned).
 - Screen-reader automation on mobile (deferred until the mobile backend exists, Big Step F).
-
 ## 12. Implemented subset: deterministic semantics snapshot
 
 `include/tessera/ui/accessibility/a11y_tree.hpp` + `src/ui/accessibility/a11y_tree.cpp` (library
@@ -321,7 +320,8 @@ States:
 | disabled | `PseudoState::Disabled` or `aria-disabled="true"` |
 | selected | `aria-selected="true"` |
 | checked | `PseudoState::Checked` or `aria-checked` true/`mixed` (mixed is exposed as checked; no tri-state yet) |
-| expanded, current | `aria-expanded="true"`; `aria-current` set and not `"false"` (`State::Current`; the UIA, AT-SPI and Android bridges do not map it yet) |
+| expanded, current | `aria-expanded="true"`; `aria-current` set and not `"false"` (`State::Current`; no bridge maps it yet) |
+| invalid | `aria-invalid` is `true`/`grammar`/`spelling` (`State::Invalid`); AT-SPI `STATE_INVALID`, Android `setContentInvalid` (no UIA property) |
 
 Actions (mask only; no invocation):
 
@@ -332,8 +332,7 @@ Actions (mask only; no invocation):
 | set value | not disabled and role is textbox/slider |
 | scroll | not disabled and `scrollable_x()`/`scrollable_y()` |
 
-Disabled clears press/set-value/scroll. Actions are validated/executed by a later bridge slice
-(epochs, UI-thread dispatch).
+Disabled clears press/set-value/scroll. Actions are validated/executed by a later bridge slice.
 
 Determinism and tests: the builder reads no clock/random state and allocates only each node's payload block after
 the snapshot `reserve`, so two builds of the same scene are identical. Coverage in

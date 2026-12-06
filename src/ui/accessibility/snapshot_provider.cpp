@@ -170,6 +170,7 @@ bool SnapshotProvider::describe(int virtual_id, ProviderAnswer& out) const {
     out.checkable =
         node.role == Role::Checkbox || node.role == Role::Radio || node.role == Role::Switch;
     out.checked = out.checkable && has_state(node.states, State::Checked);
+    out.content_invalid = has_state(node.states, State::Invalid);
     out.editable = node.role == Role::TextField;
     out.scrollable = has_action(node.actions, Action::Scroll);
     out.focused = has_state(node.states, State::Focused);
