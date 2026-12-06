@@ -63,6 +63,10 @@ const char* class_name_for(Role role) noexcept {
         return "android.view.ViewGroup";
     case Role::Dialog:
         return "android.app.Dialog";
+    case Role::AlertDialog:
+        // A confirm dialog is an `AlertDialog`; the accessibility role name is what a screen
+        // reader announces, and that comes from the ARIA role, not the widget class.
+        return "android.app.AlertDialog";
     case Role::Menu:
         return "android.widget.PopupMenu";
     case Role::MenuItem:
