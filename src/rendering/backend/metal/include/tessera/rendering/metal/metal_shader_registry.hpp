@@ -51,6 +51,10 @@ struct MslProgram {
     // block is always buffer(0).
     std::uint32_t fragment_push_constant_index = 0;
     std::uint32_t fragment_storage_buffer_index = kNoMslBuffer;
+    // The length of the fragment stage's `array<texture2d<float>, N>` (and its sampler array) at
+    // texture(0)/sampler(0), or 0 for a program with the single texture/sampler pair. It is the
+    // capacity `Device::texture_array_capacity()` reports.
+    std::uint32_t fragment_texture_array_size = 0;
     // A compute program: one kernel and the facts MSL cannot declare. The threadgroup size is
     // chosen by the host at dispatch in Metal (there is no `local_size` in MSL), so the registry
     // records the size the kernel was written for. The storage buffers are `buffer(0..n-1)` and the

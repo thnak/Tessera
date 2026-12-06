@@ -66,6 +66,8 @@ set(TESSERA_METAL_HAS_MSL FALSE)
 if (TESSERA_SHADER_CROSS)
     tessera_embed_msl(batched2d vert TESSERA_MSL_BATCHED2D_VERT)
     tessera_embed_msl(batched2d frag TESSERA_MSL_BATCHED2D_FRAG)
+    tessera_embed_msl(batched2d_array vert TESSERA_MSL_BATCHED2D_ARRAY_VERT)
+    tessera_embed_msl(batched2d_array frag TESSERA_MSL_BATCHED2D_ARRAY_FRAG)
     tessera_embed_msl(glass_blur vert TESSERA_MSL_GLASS_BLUR_VERT)
     tessera_embed_msl(glass_blur frag TESSERA_MSL_GLASS_BLUR_FRAG)
     tessera_embed_msl(storage_probe vert TESSERA_MSL_STORAGE_PROBE_VERT)
@@ -76,6 +78,8 @@ if (TESSERA_SHADER_CROSS)
     set(TESSERA_METAL_MSL_SOURCES
         ${TESSERA_MSL_BATCHED2D_VERT}
         ${TESSERA_MSL_BATCHED2D_FRAG}
+        ${TESSERA_MSL_BATCHED2D_ARRAY_VERT}
+        ${TESSERA_MSL_BATCHED2D_ARRAY_FRAG}
         ${TESSERA_MSL_GLASS_BLUR_VERT}
         ${TESSERA_MSL_GLASS_BLUR_FRAG}
         ${TESSERA_MSL_STORAGE_PROBE_VERT}
@@ -106,6 +110,7 @@ if (TESSERA_METAL_HAS_MSL)
     # they exist.
     add_dependencies(tessera_metal_mapping
         tessera_shader_cross_batched2d
+        tessera_shader_cross_batched2d_array
         tessera_shader_cross_glass_blur
         tessera_shader_cross_storage_probe)
 endif()
@@ -126,7 +131,8 @@ if (TESSERA_BUILD_METAL)
         src/metal_command_list.mm
         src/metal_compute.mm
         src/metal_pipeline.mm
-        src/metal_swapchain.mm)
+        src/metal_swapchain.mm
+        src/metal_texture_bind.mm)
 
     target_include_directories(tessera_rhi_metal
         PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
@@ -140,6 +146,7 @@ if (TESSERA_BUILD_METAL)
         src/metal_compute.mm
         src/metal_pipeline.mm
         src/metal_swapchain.mm
+        src/metal_texture_bind.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
     target_compile_options(tessera_rhi_metal PRIVATE "-fobjc-arc")
 

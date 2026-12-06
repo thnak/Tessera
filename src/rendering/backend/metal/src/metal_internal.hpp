@@ -12,6 +12,7 @@
 #include "tessera/rendering/rhi/device.hpp"
 
 #import <Metal/Metal.h>
+#include <array>
 #include <cstdint>
 #include <memory>
 
@@ -21,6 +22,9 @@ namespace tessera::rendering::metal {
 // push-constant block at buffer(0), and the argument table is shared by buffers and bytes, so the
 // stream lives at the top of the table (Metal allows 31 slots) instead of colliding with it.
 inline constexpr std::uint32_t kVertexStreamIndex = 30;
+
+// Builds the eight sampler states MetalDevice::sampler indexes (metal_texture_array.mm).
+std::array<id<MTLSamplerState>, 8> make_samplers(id<MTLDevice> device);
 
 // The device, as the command-list, pipeline and swapchain translation units see it. The definition
 // lives in metal_device.mm; this declaration is the seam between them, so each file can stay one
@@ -49,6 +53,16 @@ public:
                                              std::uint32_t sample_count) const override;
     [[nodiscard]] bool supports_dual_source_blend() const override;
     [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat format) const override;
+    // RHI 1.7: the length of the batched2d_array program's texture and sampler arrays, or 0 when
+    // the MSL table does not hold that program (no cross-compiled shaders). Honest by construction:
+    // a device never reports an array no registered shader can index.
+    [[nodiscard]] std::uint32_t texture_array_capacity() const override;
+    // The sampler state a texture or sampled target is read with. All eight combinations are
+    // created with the device (a texture or a bind then allocates nothing), and the key is the
+    // same one Vulkan builds its per-texture sampler from: filter, address mode, and whether the
+    // texture has a mip chain.
+    [[nodiscard]] id<MTLSamplerState> sampler(rhi::Filter filter, rhi::AddressMode address,
+                                              bool mip_chain) const;
     // RHI 1.16/1.18 compute (issue #946): a kernel from the MSL registry, run by a compute encoder
     // in the same command buffer as the render passes. Limits come from the device, never from the
     // backend name (compute.md section 2).
@@ -113,6 +127,7 @@ private:
     std::unique_ptr<rhi::CompletionSource> completion_;
     rhi::RetireQueue retire_;
     rhi::DeviceStatus status_ = rhi::DeviceStatus::Ready;
+    std::array<id<MTLSamplerState>, 8> samplers_{};
 };
 
 // The Metal objects behind an RHI handle. A command list casts to these; the RHI contract says
@@ -143,8 +158,8 @@ private:
 
 class MetalTexture final : public rhi::Texture {
 public:
-    MetalTexture(id<MTLTexture> texture, rhi::Extent2D extent, rhi::TextureFormat format,
-                 std::uint32_t levels);
+    MetalTexture(id<MTLTexture> texture, id<MTLSamplerState> sampler, rhi::Extent2D extent,
+                 rhi::TextureFormat format, std::uint32_t levels);
 
     [[nodiscard]] rhi::Extent2D extent() const override;
     [[nodiscard]] rhi::TextureFormat format() const override;
@@ -156,9 +171,13 @@ public:
     [[nodiscard]] id<MTLTexture> handle() const {
         return texture_;
     }
+    [[nodiscard]] id<MTLSamplerState> sampler() const {
+        return sampler_;
+    }
 
 private:
     id<MTLTexture> texture_;
+    id<MTLSamplerState> sampler_;
     rhi::Extent2D extent_;
     rhi::TextureFormat format_;
     std::uint32_t levels_;
@@ -207,7 +226,8 @@ class MetalPipeline final : public rhi::Pipeline {
 public:
     MetalPipeline(id<MTLRenderPipelineState> state, std::uint32_t sample_count,
                   std::uint32_t push_constant_size, std::uint32_t fragment_push_constant_index,
-                  std::uint32_t fragment_storage_buffer_index, bool uses_vertex_stream);
+                  std::uint32_t fragment_storage_buffer_index, bool uses_vertex_stream,
+                  std::uint32_t texture_array_size);
 
     [[nodiscard]] std::uint32_t sample_count() const override;
     // True when the program's MSL declares the read-only storage buffer and the descriptor asked
@@ -233,9 +253,14 @@ public:
     [[nodiscard]] std::uint32_t push_constant_size() const {
         return push_constant_size_;
     }
+    // The length of the program's texture array, or 0 for the single texture/sampler pair.
+    [[nodiscard]] std::uint32_t texture_array_size() const {
+        return texture_array_size_;
+    }
 
 private:
     id<MTLRenderPipelineState> state_;
+    std::uint32_t texture_array_size_;
     std::uint32_t sample_count_;
     std::uint32_t push_constant_size_;
     std::uint32_t fragment_push_constant_index_;

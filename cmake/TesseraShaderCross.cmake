@@ -48,11 +48,17 @@ foreach (tool SPIRV_VAL SPIRV_OPT SPIRV_CROSS DXC NAGA)
 endforeach()
 
 # tessera_cross_compile_shader(<shader_id> SOURCE_DIR <dir> VERTEX <file> FRAGMENT <file>
-#                              [AUTHORED_WGSL <file>])
+#                              [AUTHORED_WGSL <file>] [DEFINES <name>...] [MSL_ONLY])
+# DEFINES adds -D<name[=value]> to the portable glslc run; MSL_ONLY stops at MSL (no HLSL or WGSL), for a
+# variant only Metal consumes (the batched2d texture-array program).
 # Writes <build>/shaders/cross/<shader_id>/<shader_id>.<vert|frag>.{portable.spv,metal,hlsl,wgsl}
 # and adds the target tessera_shader_cross_<shader_id> to ALL.
 function(tessera_cross_compile_shader shader_id)
-    cmake_parse_arguments(ARG "" "SOURCE_DIR;VERTEX;FRAGMENT;AUTHORED_WGSL" "" ${ARGN})
+    cmake_parse_arguments(ARG "MSL_ONLY" "SOURCE_DIR;VERTEX;FRAGMENT;AUTHORED_WGSL" "DEFINES" ${ARGN})
+    set(define_flags)
+    foreach (define ${ARG_DEFINES})
+        list(APPEND define_flags -D${define})
+    endforeach()
     set(out_dir ${PROJECT_BINARY_DIR}/shaders/cross/${shader_id})
     file(MAKE_DIRECTORY ${out_dir})
     set(outputs)
@@ -69,7 +75,7 @@ function(tessera_cross_compile_shader shader_id)
 
         add_custom_command(OUTPUT ${base}.portable.spv
             COMMAND tessera_shader_manifest_check ${TESSERA_SHADER_MANIFEST}
-            COMMAND ${TESSERA_CROSS_GLSLC} --target-env=vulkan1.3 -DTESSERA_SHADER_PORTABLE=1
+            COMMAND ${TESSERA_CROSS_GLSLC} --target-env=vulkan1.3 -DTESSERA_SHADER_PORTABLE=1 ${define_flags}
                     ${source} -o ${base}.portable.spv
             DEPENDS ${source} ${TESSERA_SHADER_MANIFEST}
             COMMENT "validate shader manifest; glslc (portable) ${shader_id}.${stage}"
@@ -80,7 +86,15 @@ function(tessera_cross_compile_shader shader_id)
                 COMMAND ${TESSERA_SPIRV_VAL} --target-env vulkan1.3 ${base}.portable.spv)
         endif()
 
-        if (TESSERA_SPIRV_CROSS)
+        if (TESSERA_SPIRV_CROSS AND ARG_MSL_ONLY)
+            add_custom_command(OUTPUT ${base}.metal
+                COMMAND ${TESSERA_SPIRV_CROSS} ${base}.portable.spv --msl --msl-version 20100
+                        --flip-vert-y --output ${base}.metal
+                DEPENDS ${base}.portable.spv
+                COMMENT "spirv-cross ${shader_id}.${stage} -> MSL"
+                VERBATIM)
+            list(APPEND outputs ${base}.metal)
+        elseif (TESSERA_SPIRV_CROSS)
             add_custom_command(OUTPUT ${base}.metal ${base}.hlsl
                 COMMAND ${TESSERA_SPIRV_CROSS} ${base}.portable.spv --msl --msl-version 20100
                         --flip-vert-y --output ${base}.metal
@@ -97,7 +111,7 @@ function(tessera_cross_compile_shader shader_id)
             endif()
         endif()
 
-        if (TESSERA_NAGA AND TESSERA_SPIRV_OPT)
+        if (TESSERA_NAGA AND TESSERA_SPIRV_OPT AND NOT ARG_MSL_ONLY)
             add_custom_command(OUTPUT ${base}.wgsl
                 COMMAND ${TESSERA_SPIRV_OPT} -O ${base}.portable.spv -o ${base}.opt.spv
                 COMMAND ${TESSERA_NAGA} ${base}.opt.spv ${base}.wgsl
