@@ -207,6 +207,17 @@ void NodeScrollApi::set_scrollbar_state(float alpha, float hold, bool held) {
     }
 }
 
+void NodeScrollApi::set_scrollbar_look(const ScrollbarLook& look) {
+    Node& self = node();
+    if (!self.write_slot<NodeScrollFx>([&](NodeScrollFx& fx) { return fx.set_look(look); })) {
+        return;
+    }
+    // The thumb repaints whenever it is on screen; one that is hidden has nothing to redraw.
+    if (self.peek<NodeScroll>().scrollbar_alpha() > 0.0f) {
+        self.mark_dirty(Dirty::Paint | Dirty::Render);
+    }
+}
+
 void NodeScrollApi::clear_scroll_animation() {
     Node& self = node();
     self.hints_.set_scroll_animation_active(false);

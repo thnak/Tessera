@@ -18,13 +18,19 @@ namespace rhi = tessera::rendering::rhi;
 
 enum class ScrollbarAxis : unsigned char { Vertical, Horizontal };
 
-inline constexpr float kScrollbarThumbWidth = 8.0f;   // visible thumb thickness
-inline constexpr float kScrollbarHitWidth = 24.0f;    // pointer hit target across the track
+inline constexpr float kScrollbarThumbWidth = 8.0f;     // visible thumb thickness
+inline constexpr float kScrollbarHitWidth = 24.0f;      // pointer hit target across the track
+inline constexpr float kScrollbarThinThumbWidth = 4.0f; // `scrollbar-width: thin`
+inline constexpr float kScrollbarThinHitWidth = 16.0f;
 inline constexpr float kScrollbarMinThumb = 24.0f;    // shortest thumb
 inline constexpr float kScrollbarInset = 2.0f;        // gap between the thumb and the box edge
 inline constexpr float kScrollbarHold = 0.8f;         // seconds fully shown after the last activity
 inline constexpr float kScrollbarFade = 0.15f;        // seconds to fade out
 inline constexpr float kScrollbarPageFraction = 0.9f; // a track click moves this share of a page
+
+// Thumb thickness and hit-target width of a node's `scrollbar-width` (`none` has neither: 0).
+[[nodiscard]] float scrollbar_thumb_width(const Node& node);
+[[nodiscard]] float scrollbar_hit_width(const Node& node);
 
 // The thumb and the track's hit target of one axis, in the node's border-box space (origin at the
 // node's top-left), or nullopt when that axis has nothing to scroll (not scrollable, or the content

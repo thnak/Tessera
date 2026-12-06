@@ -72,4 +72,9 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_pointer_tests.cpp)
     target_link_libraries(scrollbar_pointer_tests PRIVATE tessera_scene)
     add_test(NAME scrollbar_pointer COMMAND scrollbar_pointer_tests)
+
+    add_executable(scrollbar_look_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_look_tests.cpp)
+    target_link_libraries(scrollbar_look_tests PRIVATE tessera_paint tessera_style tessera_scene)
+    add_test(NAME scrollbar_look COMMAND scrollbar_look_tests)
 endif()
