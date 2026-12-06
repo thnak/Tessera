@@ -173,11 +173,16 @@ private:
     }
 
     void resolve_in(Node& node) {
-        const auto first =
-            std::lower_bound(entries_->begin(), entries_->end(), node.id(),
-                             [](const auto& entry, NodeId key) { return entry.first < key; });
-        for (auto entry = first; entry != entries_->end() && entry->first == node.id(); ++entry) {
-            entry->second = &node;
+        const NodeId id = node.id();
+        // The entries are sorted, so an id outside [front, back] matches none: most nodes of a
+        // scene are not among the few ids a stage asks for, and this skips their binary search.
+        if (id >= entries_->front().first && id <= entries_->back().first) {
+            const auto first =
+                std::lower_bound(entries_->begin(), entries_->end(), id,
+                                 [](const auto& entry, NodeId key) { return entry.first < key; });
+            for (auto entry = first; entry != entries_->end() && entry->first == id; ++entry) {
+                entry->second = &node;
+            }
         }
         for (const auto& child : node.children()) {
             resolve_in(*child);
