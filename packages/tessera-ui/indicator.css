@@ -1,0 +1,51 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Indicator look (ADR-064 item 3): the small mark inside a control's box. A check is a rotated
+   two-stroke tick, a dot a filled circle, a dash a short bar; the "on" colour is the accent's
+   `on-accent` fill, so a control that paints its box with `--accent` shows a readable mark. Theme
+   tokens only. Part names are public API. */
+
+.tind {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  color: var(--on-accent);
+}
+
+/* The tick is two borders of a square rotated 45 degrees, which keeps it crisp at small sizes and
+   needs no icon asset. */
+.tind-check {
+  width: 4px;
+  height: 7px;
+  margin-top: -2px;
+  border-right-width: 2px;
+  border-right-style: solid;
+  border-bottom-width: 2px;
+  border-bottom-style: solid;
+  border-right-color: currentColor;
+  border-bottom-color: currentColor;
+  transform: rotate(45deg);
+}
+
+.tind-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: currentColor;
+}
+
+.tind-dash {
+  width: 8px;
+  height: 2px;
+  background-color: currentColor;
+}
+
+/* The "off" mark is not drawn at all; the colour still resolves for a theme that wants a faint
+   ghost, so `tind-off` is a class rather than an omission. */
+.tind-off {
+  color: transparent;
+}

@@ -4686,6 +4686,10 @@ prop packages/tessera-ui/IconButton.tsx IconButton.onPress
 prop packages/tessera-ui/IconButton.tsx IconButton.size
 prop packages/tessera-ui/IconButton.tsx IconButton.variant
 
+component packages/tessera-ui/Indicator.tsx Indicator
+prop packages/tessera-ui/Indicator.tsx Indicator.on
+prop packages/tessera-ui/Indicator.tsx Indicator.shape
+
 component packages/tessera-ui/LineChart.tsx LineChart
 prop packages/tessera-ui/LineChart.tsx LineChart.id
 prop packages/tessera-ui/LineChart.tsx LineChart.label

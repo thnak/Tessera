@@ -4148,6 +4148,17 @@ target_compile_definitions(library_capsule_status_tests PRIVATE
     TESSERA_CAPSULE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/live-capsule.css")
 add_test(NAME library_capsule_status COMMAND library_capsule_status_tests)
 
+# ADR-064 tier 3 (docs/specs/components/Indicator.md): Indicator lowers, gets identity, validates
+# and generates, and indicator.css styles every class the component can set.
+add_executable(library_indicator_tests
+    library_indicator_tests.cpp)
+target_link_libraries(library_indicator_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_indicator_tests PRIVATE
+    TESSERA_INDICATOR_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Indicator.tsx"
+    TESSERA_INDICATOR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/indicator.css")
+add_test(NAME library_indicator COMMAND library_indicator_tests)
+
 # Issue #240: the Switch, Checkbox and Radio stylesheets compile, read only theme tokens and name no
 # color literal.
 add_executable(library_controls_style_tests
