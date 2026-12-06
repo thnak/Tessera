@@ -101,6 +101,34 @@ template<typename T>
     return text.starts_with(prefix);
 }
 
+// `length(text)`: the number of Unicode code points, saturating at the `int` maximum. A UTF-8
+// continuation byte (`10xxxxxx`) never starts a code point, so the count is one per
+// non-continuation byte. The IR evaluator counts the same way, so the two agree byte for byte.
+[[nodiscard]] inline std::int32_t length_of(std::string_view text) {
+    std::int64_t count = 0;
+    for (const char c : text) {
+        count += (static_cast<unsigned char>(c) & 0xC0U) != 0x80U ? 1 : 0;
+    }
+    return static_cast<std::int32_t>(
+        std::min<std::int64_t>(count, std::numeric_limits<std::int32_t>::max()));
+}
+
+// `length(list)`: the element count, saturating at the `int` maximum like the string form.
+template<typename T> [[nodiscard]] std::int32_t length_of(const std::vector<T>& list) {
+    return static_cast<std::int32_t>(std::min<std::int64_t>(
+        static_cast<std::int64_t>(list.size()), std::numeric_limits<std::int32_t>::max()));
+}
+
+// The exact-match overloads that keep a `std::string` and a `const char*` literal from being
+// ambiguous between the two forms above. Both measure the same way a view does.
+[[nodiscard]] inline std::int32_t length_of(const std::string& text) {
+    return length_of(std::string_view(text));
+}
+
+[[nodiscard]] inline std::int32_t length_of(const char* text) {
+    return length_of(std::string_view(text));
+}
+
 [[nodiscard]] inline std::string string_slice(const std::string& text, std::int64_t start) {
     const std::vector<std::int32_t> bounds = slice_bounds(
         start, static_cast<std::int64_t>(text.size()), static_cast<std::int64_t>(text.size()));
