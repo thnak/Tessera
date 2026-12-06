@@ -23,7 +23,7 @@ verified_by: []
 | Behavior | The trigger opens a `menu` popup; an Item activation runs its action and closes; one tab stop, roving focus | FR1 to FR9 |
 | Accessibility | `button` trigger named by `label`, `menu` popup, `menuitem` rows, focus returns to the trigger | AR1 to AR6 |
 | Overlay | One non-modal overlay-layer entry anchored to the trigger; Escape, outside press and blur dismiss | section 7 |
-| Theming | Two targets (`trigger`, `popup`); the rows delegate to Item | section 6 |
+| Theming | Two targets (`trigger`, `indicator`); the rows delegate to Item, and `popup` is a reachability gap | section 6 |
 | Compatibility | The trigger is never a second tab stop; a closed value is never removed in a minor release | AV1 |
 
 ## 2. Intent and ownership
