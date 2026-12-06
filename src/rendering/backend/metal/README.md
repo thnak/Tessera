@@ -89,9 +89,17 @@ everywhere else, rather than a silently wrong pixel format at run time.
 
 ## Known gaps
 
-- **No frame has been presented to a window.** The conformance suite exercises the RHI contract on a
-  headless device; it does not open a window or check pixels. The swapchain path is compiled and
-  unit-reachable but has not run a real frame.
+- **Frames have been presented only in a guest.** `tools/poc/metal_window_probe` opens an NSWindow
+  and presents frames through the swapchain in three modes: `clear`, `triangle` (the
+  `storage_probe` program, which exercises a pipeline, a storage buffer and a draw) and `blit`
+  (`blit_target` into the swapchain image). In a macOS 26.7 x86-64 guest whose GPU is reims-vgpu
+  (Metal translated to Vulkan, not Apple hardware) each mode presented every frame with no error,
+  device Ready, and the window's centre pixel, read from outside through WSM's frame dump, matched
+  what was drawn. The tool reads no pixels itself and needs a window server, so it is not a ctest
+  entry. The conformance suite still opens no window and checks no pixels.
+- `blit_target` into a swapchain image is untried on a real Metal driver: the layer is created with
+  `framebufferOnly = YES`, which Metal does not allow as a blit destination. The guest raised no
+  error, but the device reports no copy-present support, so the frame path should never take it.
 - The design note's **verify** items are still open: the bounded `waitUntilSignaledValue:` floor on
   macOS 13 / iOS 16, an errored command buffer reliably running its completed handler, and a frame
   slot and drawable not deadlocking when their counts differ.
@@ -114,8 +122,7 @@ everywhere else, rather than a silently wrong pixel format at run time.
 - A swapchain image used to be a second concrete `RenderTarget` type that the command list downcast
   to `MetalRenderTarget`, and it was presented with a direct `[drawable present]` after commit.
   Both are fixed (the image is a `MetalRenderTarget` carrying its drawable; the command buffer
-  encodes `presentDrawable:` before commit), but neither has run a real frame yet: that is the
-  first thing to check on a Mac.
+  encodes `presentDrawable:` before commit). The probe exercised that path.
 - GPU timestamps are not implemented, so `timestamp_capability()` reports the CPU fallback and the
   conformance suite skips its timestamp round-trip check.
 

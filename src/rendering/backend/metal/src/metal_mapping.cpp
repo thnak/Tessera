@@ -84,9 +84,17 @@ StorageMode buffer_storage_mode(rhi::BufferUsage usage) {
 }
 
 StorageMode texture_storage_mode() {
-    // Textures and render targets are GPU-only; uploads go through a staging buffer and a blit
-    // encoder, so the texture itself never needs CPU access (section 4.1).
+    // Render targets are GPU-only: readback is a blit into a buffer, so the image itself never
+    // needs CPU access (section 4.1).
     return StorageMode::Private;
+}
+
+StorageMode upload_texture_storage_mode(bool unified_memory) {
+    // `MetalTexture` is written with `replaceRegion:`, which needs CPU access, so these cannot be
+    // Private. Shared is the CPU-visible mode on unified memory (Apple silicon); a discrete GPU
+    // rejects a Shared texture (`MTLStorageModeShared not allowed for textures`), so it gets
+    // Managed, which `replaceRegion:` keeps in sync without `didModifyRange:`.
+    return unified_memory ? StorageMode::Shared : StorageMode::Managed;
 }
 
 bool buffer_is_cpu_visible(rhi::BufferUsage usage) {
