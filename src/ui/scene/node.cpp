@@ -10,6 +10,7 @@
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/scene/structure_journal.hpp"
+#include "tessera/ui/scene/style_mark_log.hpp"
 #include "wide_table.hpp"
 
 #include <atomic>
@@ -26,6 +27,8 @@ namespace {
 // destroyed without a `remove_child`. Kept apart because the structure epoch gates layout and style
 // tree reuse, which a throwaway node being destroyed must not disturb.
 std::atomic<std::uint64_t> g_identity_epoch{0};
+
+thread_local std::vector<const Node*>* g_style_mark_log = nullptr;
 
 // The journal's head is the structure epoch, so recording the change is what bumps it.
 void note_structure_change(const Node& parent, const Node& child, std::size_t index,
@@ -263,9 +266,16 @@ void Node::unpark() {
     }
 }
 
+std::vector<const Node*>* set_style_mark_log(std::vector<const Node*>* log) noexcept {
+    return std::exchange(g_style_mark_log, log);
+}
+
 void Node::mark_dirty(Dirty flags) {
     if (flags == Dirty::Clean) {
         return;
+    }
+    if (g_style_mark_log != nullptr && (flags & Dirty::Style) != Dirty::Clean) {
+        g_style_mark_log->push_back(this);
     }
 
     const Dirty summary_before = subtree_dirty_;

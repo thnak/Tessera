@@ -98,6 +98,11 @@ public:
     // place, such as the root's width and height on a window resize). Recorded in `restyled_nodes`,
     // not `restyled_roots`, so a caller never treats the descendants as restyled.
     void restyle_node(const Node& node);
+    // `restyle_subtree` for the topmost of `marked`: the nodes a second round of the same frame
+    // got `Dirty::Style` on (see style_mark_log.hpp), where the first round already restyled the
+    // rest. A pointer the tree no longer holds is skipped without being read. Valid only while the
+    // scene's shape is unchanged or reconciled.
+    void restyle_marked(const std::vector<const Node*>& marked);
     // How many nodes had their style computed (not read from the memo) since the last call, for the
     // perf counters. Resets on read.
     [[nodiscard]] std::uint64_t take_resolved() noexcept {
@@ -205,6 +210,9 @@ private:
     const ComputedStyle& resolve_slot(const CompiledStyleSheet& sheet, std::size_t slot);
     std::uint64_t structure_epoch_ = 0;
     std::uint64_t resolved_ = 0;
+    // Scratch for `restyle_marked`; they keep their capacity between rounds.
+    std::vector<const Node*> marked_scratch_;
+    std::vector<const Node*> marked_roots_;
     ContainerSizeFn container_size_ = nullptr;
     void* container_context_ = nullptr;
 };

@@ -90,6 +90,14 @@ struct AppHost::Impl {
     // A window resize rewrote the root's size in place and the selector tree is kept: the next
     // `prepare_style_tree` restyles the root node alone (see `apply_size`).
     bool root_restyle_pending_ = false;
+    // Nodes marked `Dirty::Style` since the last restyle of this frame (style_mark_log.hpp). A
+    // later round of the same frame restyles these instead of every Style-dirty node, because the
+    // flag stays set until `end_frame` and the earlier round already restyled that part.
+    // `style_marks_valid_` is true once a round has consumed the dirt and the log is recording.
+    std::vector<const ui::Node*> style_marks_;
+    bool style_marks_valid_ = false;
+    // True while `layout_frame` has the log installed.
+    bool style_marks_active_ = false;
     // Set by `prepare_style_tree`: the scene's shape moved since the selector tree was captured, so
     // the layout input, the retained layout and the bridges are behind even when the tree itself
     // was brought up to date by a reconcile.
