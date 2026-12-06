@@ -7,6 +7,7 @@
 #include "tessera/ui/gesture_recognizers.hpp"
 #include "tessera/ui/input.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
+#include "tessera/ui/scene/scroll_motion.hpp"
 
 #include <array>
 #include <cstddef>
@@ -163,7 +164,14 @@ private:
         float last_dx = 0.0f;
         float last_dy = 0.0f;
         bool active = false;
+        // The last few drag positions, oldest first, for the release velocity of a fling
+        // (interaction-defaults-v1 section 7.3). A full ring drops its oldest sample.
+        std::array<PanSample, 8> samples{};
+        std::size_t sample_count = 0;
     };
+    static void record_pan_sample(PanSlot& slot, const GestureEvent& event);
+    // The release of a drag: a spring-back at a stretched edge, otherwise a fling.
+    static void release_pan(Node& container, const PanSlot& slot, double release_t);
 
     void deliver_gestures();
     // Applies the current arena event batch to the scroll model (see the class comment). Runs in

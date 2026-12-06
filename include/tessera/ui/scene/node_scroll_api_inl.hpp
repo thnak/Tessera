@@ -80,5 +80,11 @@ inline float NodeScrollApi::scrollbar_hold() const {
 inline bool NodeScrollApi::scrollbar_held() const {
     return node().peek<NodeScroll>().scrollbar_held();
 }
+inline ScrollMotion NodeScrollApi::scroll_motion() const {
+    return node().peek<NodeScrollFx>().motion();
+}
+inline ScrollbarLook NodeScrollApi::scrollbar_look() const {
+    return node().peek<NodeScrollFx>().look();
+}
 
 } // namespace tessera::ui

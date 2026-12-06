@@ -21,11 +21,40 @@ float thumb_length(float viewport, float content) {
 
 } // namespace
 
+float scrollbar_thumb_width(const Node& node) {
+    switch (node.scrollbar_look().width) {
+    case ScrollbarWidth::None:
+        return 0.0f;
+    case ScrollbarWidth::Thin:
+        return kScrollbarThinThumbWidth;
+    case ScrollbarWidth::Auto:
+        break;
+    }
+    return kScrollbarThumbWidth;
+}
+
+float scrollbar_hit_width(const Node& node) {
+    switch (node.scrollbar_look().width) {
+    case ScrollbarWidth::None:
+        return 0.0f;
+    case ScrollbarWidth::Thin:
+        return kScrollbarThinHitWidth;
+    case ScrollbarWidth::Auto:
+        break;
+    }
+    return kScrollbarHitWidth;
+}
+
 std::optional<ScrollbarGeometry> scrollbar_geometry(const Node& node, ScrollbarAxis axis) {
     const bool vertical = axis == ScrollbarAxis::Vertical;
     if (!(vertical ? node.scrollable_y() : node.scrollable_x())) {
         return std::nullopt;
     }
+    const float thumb_width = scrollbar_thumb_width(node);
+    if (!(thumb_width > 0.0f)) {
+        return std::nullopt; // scrollbar-width: none
+    }
+    const float hit_width = scrollbar_hit_width(node);
     const float max = vertical ? max_scroll_y(node) : max_scroll_x(node);
     const float viewport = vertical ? scrollport_height(node) : scrollport_width(node);
     const float content = vertical ? node.content_height() : node.content_width();
@@ -43,17 +72,19 @@ std::optional<ScrollbarGeometry> scrollbar_geometry(const Node& node, ScrollbarA
     const float port_height = scrollport_height(node);
     ScrollbarGeometry geometry;
     if (vertical) {
+        // The inline end: the right edge, or the left one in an RTL box.
+        const bool rtl = node.scrollbar_look().rtl;
         const float right = port_left + port_width;
-        geometry.thumb = {right - kScrollbarInset - kScrollbarThumbWidth, port_top + along,
-                          kScrollbarThumbWidth, length};
-        geometry.track_hit = {right - kScrollbarHitWidth, port_top, kScrollbarHitWidth,
+        const float thumb_x =
+            rtl ? port_left + kScrollbarInset : right - kScrollbarInset - thumb_width;
+        geometry.thumb = {thumb_x, port_top + along, thumb_width, length};
+        geometry.track_hit = {rtl ? port_left : right - hit_width, port_top, hit_width,
                               port_height};
     } else {
         const float bottom = port_top + port_height;
-        geometry.thumb = {port_left + along, bottom - kScrollbarInset - kScrollbarThumbWidth,
-                          length, kScrollbarThumbWidth};
-        geometry.track_hit = {port_left, bottom - kScrollbarHitWidth, port_width,
-                              kScrollbarHitWidth};
+        geometry.thumb = {port_left + along, bottom - kScrollbarInset - thumb_width, length,
+                          thumb_width};
+        geometry.track_hit = {port_left, bottom - hit_width, port_width, hit_width};
     }
     return geometry;
 }
@@ -147,6 +178,33 @@ std::size_t advance_scrollbars(Node& root, double dt, bool reduced_motion) {
         active += advance_scrollbars(*child, dt, reduced_motion);
     }
     return active;
+}
+
+namespace {
+
+void advance_activity(Node& node, double dt, bool reduced_motion, ScrollbarActivity& activity) {
+    if (advance_scrollbar(node, dt, reduced_motion)) {
+        const float hold = node.scrollbar_hold();
+        if (node.scrollbar_held()) {
+            ++activity.pinned;
+        } else if (hold > 0.0f) {
+            activity.next_hold = activity.holding == 0 ? hold : std::min(activity.next_hold, hold);
+            ++activity.holding;
+        } else {
+            ++activity.fading;
+        }
+    }
+    for (const auto& child : node.children()) {
+        advance_activity(*child, dt, reduced_motion, activity);
+    }
+}
+
+} // namespace
+
+ScrollbarActivity advance_scrollbars_activity(Node& root, double dt, bool reduced_motion) {
+    ScrollbarActivity activity;
+    advance_activity(root, dt, reduced_motion, activity);
+    return activity;
 }
 
 } // namespace tessera::ui

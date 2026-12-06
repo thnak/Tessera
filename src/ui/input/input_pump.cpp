@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/input_pump.hpp"
+#include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
 
+#include <algorithm>
 #include <stdexcept>
 
 namespace tessera::ui {
@@ -103,9 +105,19 @@ void InputPump::deliver_gestures() {
     }
 }
 
+void InputPump::record_pan_sample(PanSlot& slot, const GestureEvent& event) {
+    if (slot.sample_count == slot.samples.size()) {
+        std::copy(slot.samples.begin() + 1, slot.samples.end(), slot.samples.begin());
+        --slot.sample_count;
+    }
+    slot.samples[slot.sample_count++] = {event.timestamp_s, event.dx, event.dy};
+}
+
 void InputPump::apply_gesture_pan(Node& root) {
     for (const GestureEvent& event : gesture_arena_.events()) {
-        if (event.kind != GestureKind::Drag) {
+        // A fast drag is claimed as a swipe and carries the same cumulative deltas, so both pan:
+        // without this a quick flick would scroll nothing and could never fling.
+        if (event.kind != GestureKind::Drag && event.kind != GestureKind::Swipe) {
             continue;
         }
         PanSlot* slot = nullptr;
@@ -136,7 +148,13 @@ void InputPump::apply_gesture_pan(Node& root) {
             // Only a press over a scroll container turns the drag into scroll. The arena claims the
             // drag regardless (it has no scene knowledge), so a non-scrollable press still reaches
             // pointer handlers and the gesture callback; only the scroll side is declined.
-            slot->active = scroll_target_for_id(root, event.target_id) != nullptr;
+            slot->sample_count = 0;
+            record_pan_sample(*slot, event);
+            Node* const pressed = scroll_target_for_id(root, event.target_id);
+            slot->active = pressed != nullptr;
+            if (pressed != nullptr) {
+                stop_fling(*pressed); // a new touch catches a fling where it is
+            }
             break;
         }
         case GesturePhase::Changed: {
@@ -154,10 +172,11 @@ void InputPump::apply_gesture_pan(Node& root) {
             slot->last_dx = event.dx;
             slot->last_dy = event.dy;
             // Gesture dx/dy are cumulative from the press point, so scroll by the increment.
-            // Content follows the pointer, hence the opposite sign. scroll_by clamps every move; at
-            // an edge the claim is kept and the excess delta is discarded (no chaining in this
-            // slice).
-            scroll_by(*container, -step_x, -step_y);
+            // Content follows the pointer, hence the opposite sign. The offset clamps every move;
+            // what the pointer pulls past an edge stretches it (when the container allows), and the
+            // claim is kept (no chaining in this slice).
+            record_pan_sample(*slot, event);
+            (void)scroll_continuous(*container, -step_x, -step_y, true);
             break;
         }
         case GesturePhase::Ended: {
@@ -166,9 +185,12 @@ void InputPump::apply_gesture_pan(Node& root) {
             }
             if (slot->active) {
                 // Apply the tail of the drag (the pointer may have moved since the last move
-                // event), then release the slot. Momentum/fling is a later slice.
+                // event), then let go: a stretched edge springs back, anything else flings with
+                // the velocity of the last 100 ms (interaction-defaults-v1 section 7.3).
                 if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
-                    scroll_by(*container, -(event.dx - slot->last_dx), -(event.dy - slot->last_dy));
+                    (void)scroll_continuous(*container, -(event.dx - slot->last_dx),
+                                            -(event.dy - slot->last_dy), true);
+                    release_pan(*container, *slot, event.timestamp_s);
                 }
             }
             slot->active = false;
@@ -178,7 +200,10 @@ void InputPump::apply_gesture_pan(Node& root) {
         }
         case GesturePhase::Canceled: {
             if (slot != nullptr) {
-                // Cancellation stops immediately; the remaining displacement is dropped.
+                // Cancellation stops the scroll; a stretched edge still springs back.
+                if (Node* const container = scroll_target_for_id(root, slot->target_id)) {
+                    release_overscroll(*container);
+                }
                 slot->active = false;
                 slot->pointer_id = 0;
                 slot->target_id = 0;
@@ -187,6 +212,28 @@ void InputPump::apply_gesture_pan(Node& root) {
         }
         }
     }
+}
+
+void InputPump::release_pan(Node& container, const PanSlot& slot, double release_t) {
+    // Content follows the pointer, so its velocity is the pointer's, negated.
+    const PanVelocity pointer =
+        pan_release_velocity({slot.samples.data(), slot.sample_count}, release_t);
+    const float vx = -pointer.x;
+    const float vy = -pointer.y;
+    const ScrollMotion motion = container.scroll_motion();
+    if (motion.stretch[0] != 0.0f || motion.stretch[1] != 0.0f) {
+        // Beyond an edge there is no fling: the spring takes the part of the release velocity that
+        // points further out, within the edge hand-off cap.
+        const auto outward = [](float stretch, float v) {
+            return stretch != 0.0f && (v < 0.0f) == (stretch < 0.0f)
+                       ? std::clamp(v, -kFlingEdgeMaxSpeed, kFlingEdgeMaxSpeed)
+                       : 0.0f;
+        };
+        release_overscroll(container, outward(motion.stretch[0], vx),
+                           outward(motion.stretch[1], vy));
+        return;
+    }
+    (void)start_fling(container, vx, vy);
 }
 
 void InputPump::clear_pan_slots() {

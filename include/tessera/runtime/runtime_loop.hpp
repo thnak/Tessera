@@ -100,6 +100,11 @@ public:
     // timer. This is the join ADR-050 section 5 item 2 specifies, and it is a pure query: calling
     // it neither fires a timer nor advances time.
     [[nodiscard]] double next_timer_wait_seconds() const;
+    // The loop's clock instant, so a caller can turn "in N seconds" into the absolute deadline a
+    // `TimerQueue` takes without owning a second reference to the clock.
+    [[nodiscard]] double now_seconds() const {
+        return clock_->now_seconds();
+    }
 
 private:
     Clock* clock_ = nullptr;

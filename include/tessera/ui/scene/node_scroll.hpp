@@ -28,6 +28,12 @@ namespace tessera::ui {
 // possible scroll. A change in another window only costs the other consumer one extra pass.
 [[nodiscard]] std::uint64_t scroll_offset_epoch() noexcept;
 
+// Counts every event that can start scroll motion or a scrollbar fade: a smooth-scroll target set,
+// a thumb shown or pinned. The frame loop walks the tree to step those only while something is
+// active or this value moved since its last walk, so a settled scene costs no per-frame scene walk.
+// Stepping a motion or a fade down never raises it.
+[[nodiscard]] std::uint64_t scroll_activity_epoch() noexcept;
+
 class NodeScroll {
 public:
     void set_content_size(float width, float height);

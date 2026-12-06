@@ -39,6 +39,8 @@ add_library(tessera_scene STATIC
     update_scheduler.cpp
     volume_dispatch.cpp
     wheel_dispatch.cpp
+    key_scroll.cpp
+    scroll_motion.cpp
     windowing_probe.cpp)
 
 target_include_directories(tessera_scene PUBLIC
@@ -72,4 +74,24 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_pointer_tests.cpp)
     target_link_libraries(scrollbar_pointer_tests PRIVATE tessera_scene)
     add_test(NAME scrollbar_pointer COMMAND scrollbar_pointer_tests)
+
+    add_executable(scroll_motion_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_motion_tests.cpp)
+    target_link_libraries(scroll_motion_tests PRIVATE tessera_scene)
+    add_test(NAME scroll_motion COMMAND scroll_motion_tests)
+
+    add_executable(scroll_fling_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_fling_tests.cpp)
+    target_link_libraries(scroll_fling_tests PRIVATE tessera_input_pump tessera_paint tessera_style tessera_scene)
+    add_test(NAME scroll_fling COMMAND scroll_fling_tests)
+
+    add_executable(key_scroll_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/key_scroll_tests.cpp)
+    target_link_libraries(key_scroll_tests PRIVATE tessera_scene)
+    add_test(NAME key_scroll COMMAND key_scroll_tests)
+
+    add_executable(scrollbar_look_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_look_tests.cpp)
+    target_link_libraries(scrollbar_look_tests PRIVATE tessera_paint tessera_style tessera_scene)
+    add_test(NAME scrollbar_look COMMAND scrollbar_look_tests)
 endif()

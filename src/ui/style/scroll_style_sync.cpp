@@ -6,12 +6,14 @@
 
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/color.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 #include "tessera/ui/style/scroll_style_sync.hpp"
 
 #include <algorithm>
 #include <cctype>
+#include <sstream>
 #include <string>
 #include <string_view>
 
@@ -65,6 +67,44 @@ OverscrollEffect overscroll_effect_value(const ComputedStyle& style) {
     return OverscrollEffect::Platform;
 }
 
+// `scrollbar-width` and `scrollbar-color` (thumb, then track) and the inline direction. An invalid
+// or `auto` colour keeps the engine's neutral thumb; the property validator has already rejected a
+// malformed value, so a failure here only means a form it does not model (a function with spaces).
+ScrollbarLook scrollbar_look_value(const ComputedStyle& style) {
+    ScrollbarLook look;
+    const std::string width = keyword(style, "scrollbar-width");
+    if (width == "thin") {
+        look.width = ScrollbarWidth::Thin;
+    } else if (width == "none") {
+        look.width = ScrollbarWidth::None;
+    }
+    look.rtl = keyword(style, "direction") == "rtl";
+    const std::string colors = keyword(style, "scrollbar-color");
+    if (colors.empty() || colors == "auto") {
+        return look;
+    }
+    std::istringstream words(colors);
+    std::string thumb;
+    std::string track;
+    words >> thumb >> track;
+    const ColorParseResult thumb_color = parse_color(thumb);
+    const ColorParseResult track_color = parse_color(track);
+    if (thumb_color.ok && track_color.ok) {
+        look.has_thumb = true;
+        look.thumb[0] = thumb_color.color.r;
+        look.thumb[1] = thumb_color.color.g;
+        look.thumb[2] = thumb_color.color.b;
+        look.thumb[3] = thumb_color.color.a;
+        // A fully transparent track is the CSS way to say "no track".
+        look.has_track = track_color.color.a > 0.0f;
+        look.track[0] = track_color.color.r;
+        look.track[1] = track_color.color.g;
+        look.track[2] = track_color.color.b;
+        look.track[3] = track_color.color.a;
+    }
+    return look;
+}
+
 } // namespace
 
 bool apply_scroll_style(Node& node, const ComputedStyle& style) {
@@ -82,6 +122,11 @@ bool apply_scroll_style(Node& node, const ComputedStyle& style) {
     const OverscrollEffect effect = overscroll_effect_value(style);
     if (effect != node.overscroll_effect()) {
         node.set_overscroll_effect(effect);
+        changed = true;
+    }
+    const ScrollbarLook look = scrollbar_look_value(style);
+    if (!(look == node.scrollbar_look())) {
+        node.set_scrollbar_look(look);
         changed = true;
     }
     return changed;

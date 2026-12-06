@@ -2,6 +2,7 @@
 
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scroll_motion.hpp"
 #include "wheel_dispatch.hpp"
 
 namespace tessera::ui {
@@ -46,6 +47,10 @@ InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input, bool smo
         // converted from platform wheel units to logical pixels.
         if (smooth_notches && is_notch_wheel(event.scroll_x, event.scroll_y)) {
             apply_wheel_scroll_smooth(*target, event.scroll_x, event.scroll_y);
+        } else if (smooth_notches) {
+            // A precision touchpad's fractional deltas apply 1:1, and its edge stretches
+            // (interaction-defaults-v1 sections 7.1 and 7.2).
+            apply_wheel_scroll_continuous(*target, event.scroll_x, event.scroll_y);
         } else {
             apply_wheel_scroll(*target, event.scroll_x, event.scroll_y);
         }

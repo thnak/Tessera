@@ -185,8 +185,11 @@ The mode is selected by the `overscroll-effect` CSS property
 not inherited, with the initial request `stretch` for touch, pen and trackpad and `none` for a notched wheel (decided 2026-12-05 and 2026-12-06, [`interaction-defaults-v1.md`](interaction-defaults-v1.md) section 7; the registry still reads `platform` until the #1325 implementation slice) (the values are exactly the `OverscrollEffect`
 enumerators above, and there is no `auto` keyword). The scene stores the request and the scroll
 controller derives whether the edge may animate (`contain`/`none` `overscroll-behavior` and
-`overscroll-effect: none` suppress it); painting the stretch/bounce/glow state is the remaining
-implementation slice of this section, and the controller today clamps the offset either way.
+`overscroll-effect: none` suppress it); `stretch` and `bounce` are painted (#1403, `ScrollMotion` in the scene node and `paint_overscroll.cpp`):
+`stretch` scales the content about the pulled edge (the edge stays put and the content grows toward the
+pointer, so "around the opposite edge" below means the content on the far side moves while the pulled
+edge is the pivot), `bounce` shifts it; `glow` is accepted and paints nothing yet. The controller
+clamps the offset either way.
 
 Drag beyond an edge:
 

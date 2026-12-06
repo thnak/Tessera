@@ -98,6 +98,14 @@ through runtime configuration, never read from the OS. A row without a test is *
   arrived for `pad_release_ms` = 90 ms the spring returns to zero.
 - Override: `overscroll-effect` and `overscroll-behavior` per container. Reduced motion turns every
   effect off.
+- **Implemented (#1403)**: `scroll_motion.hpp` (`scroll_continuous`, the spring, `apply_wheel_scroll_continuous`),
+  the content transform of `paint_overscroll.cpp`, and the pan integration in `InputPump`. A drag or a
+  fractional wheel delta past an edge first unwinds an opposing stretch, then moves the offset, then
+  stretches; only the last container of a scroll chain stretches. The content is scaled about the pulled
+  edge (past the end the end edge stays put and the content grows toward the pointer; `bounce` shifts it
+  instead), clipped to the scrollport; the box, its clip and the scrollbar are not transformed. Hit
+  testing keeps the unstretched geometry (the stretch is at most 12% and only lasts while an edge is
+  pulled or springing back). `glow` is accepted and behaves as `none`. Reduced motion drops every effect.
 - **Not verified on hardware**: the trackpad row was chosen by rule (the same behavior as touch on
   every platform), not by feel. Check it on a machine with a precision touchpad and change only the
   table entry if it feels wrong.
@@ -107,8 +115,11 @@ through runtime configuration, never read from the OS. A row without a test is *
 Implemented (#1274): `apply_wheel_scroll_smooth`, enabled by `AppHost::attach_input_router` (a headless
 router stays immediate). The HAL does not carry a separate wheel kind yet, so a delta whose non-zero
 components are whole notches is `notch` and anything fractional is `continuous`
-(`is_notch_wheel`). Keyboard scrolling is **not implemented** (no engine path moves a container on
-an arrow or Page key yet); the rule below is the target.
+(`is_notch_wheel`). Keyboard scrolling is implemented (#1402,
+`key_scroll.hpp`): an unconsumed arrow, Page, Home or End key without a modifier scrolls the focused
+node's container, else the one under the pointer; a text field, a focus group and a fired accelerator take
+the key first, and a container at its edge hands the key on only while `overscroll-behavior` chains.
+Home and End jump (they do not ease).
 
 | Row | Tessera default | Override |
 |---|---|---|
@@ -133,6 +144,10 @@ frame loop and the loop idles at rest.
 - A fling that reaches an edge hands `min(20% of v, 1500 px/s)` to the overscroll spring (7.1) and
   stops; with `none` or reduced motion it just stops.
 - A new pointer down cancels a fling without a jump. A drag below the slop of section 3 is a tap.
+- Implemented (#1403): `start_fling` / `advance_scroll_motion` / `pan_release_velocity`. Beyond an
+  edge there is no fling: the spring takes the part of the release velocity that points further out,
+  capped at the hand-off speed. A drag fast enough to be claimed as a swipe pans and flings like a slower
+  one. The fling and the spring tick the host's frame loop and nothing else.
 
 ### 7.4 Scrollbar
 
@@ -147,13 +162,20 @@ Touch scrolls by dragging the content and never meets the track.
   logical length, not the realized rows (ADR-087).
 - Visibility: the thumb appears on scroll, when the pointer is over the container, and while it is
   dragged; it stays `scrollbar_hold_ms` = 800 ms after the last activity, then fades out over
-  `scrollbar_fade_ms` = 150 ms. After the fade the window returns to zero presents. Today the host keeps the loop awake (a frame
-  with no damage presents nothing) while a thumb is shown; making the hold a timer wake source
-  (`TimerQueue`) instead of a per-frame tick is a follow-up of #1274. Reduced motion hides it with no fade.
+  `scrollbar_fade_ms` = 150 ms. After the fade the window returns to zero presents. The hold is a timer wake source (#1404): the window
+  device owns a `TimerQueue` on its loop, `AppHost` schedules one wake for the end of the hold, and only the
+  150 ms fade ticks frames; a thumb the pointer pins needs nothing until the pointer moves. The per-frame
+  scene walk runs only while something moves or `scroll_activity_epoch` changed. Reduced motion hides the
+  thumb with no fade.
 - Interaction: drag the thumb (pointer capture); a click on the track moves one page (90% of the
   viewport); no thumb and no hit target when the content fits.
-- Style: `scrollbar-gutter` is implemented; `scrollbar-width` and `scrollbar-color` are part of #1311.
-  The library `ScrollableArea` (#1280) adds parts and tokens on top of this engine behavior.
+- Style (#1405): `scrollbar-gutter`, `scrollbar-width` (`auto` 8 px thumb in a 24 px hit target, `thin` 4 px in
+  16 px, `none` no thumb and no hit target) and `scrollbar-color` (thumb, then track; a track with alpha
+  paints a lane behind the thumb) are implemented, and `direction: rtl` puts the vertical thumb on the left.
+  A pointer holding the thumb (hover over the track, drag) makes it 45% denser. Without `scrollbar-color`
+  the thumb is the neutral grey; the library `ScrollableArea` (#1280) styles it from the Instrument tokens
+  (#1152) through `scrollbar-color`. The scroll style properties reach nodes through the scene style sync, so a
+  window honours them, not only a test that calls `sync_scroll_style`.
 
 ### 7.5 Tests
 
@@ -162,9 +184,16 @@ cap, reduced motion, chaining against the target, the router switch), `scrollbar
 hold-then-fade timeline, pointer pin, reduced motion, the painted thumb) and `scrollbar_pointer`
 (hover pin, thumb drag with capture, track click paging, hidden thumb, touch and other buttons).
 
-**Not implemented yet:** fling decay and edge hand-off (7.3), the stretch paint and the trackpad
-release after 90 ms (7.1), keyboard scrolling (7.2), and a golden for a visible thumb and a
-stretched edge ([#1312](https://github.com/thnak/Tessera/issues/1312) format).
+Implemented (#1402, #1403, #1404, #1405): `key_scroll`, `scroll_motion` (resistance, unwind, spring,
+trackpad release, release velocity, decay, edge hand-off, nested chains), `scroll_fling` (touch drag
+and flick through `InputPump`, the stale release, the catching press, the stretch paint),
+`scrollbar_look` (width, colour, RTL), `app_host_scroll_timer` (the parked hold, the fling and the
+spring in the host loop).
+
+**Not implemented yet:** a golden for a visible thumb and a stretched edge
+([#1312](https://github.com/thnak/Tessera/issues/1312) format; a capture that scrolls shows the thumb until
+it fades, so fixtures need to decide whether to hide it), glyph scaling inside a stretched box (boxes
+stretch, text keeps its size), and `glow`.
 
 ### 7.6 Not decided here
 

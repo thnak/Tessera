@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/scene/node_scroll_fx.hpp"
 #include "tessera/ui/scene/node_types.hpp"
 
 // Scroll surface of `ui::Node` (docs/specs/scroll-and-gestures-v1.md section 1; god-type audit
@@ -69,6 +70,15 @@ public:
     [[nodiscard]] float scrollbar_alpha() const;
     [[nodiscard]] float scrollbar_hold() const;
     [[nodiscard]] bool scrollbar_held() const;
+    // The resolved `scrollbar-width` / `scrollbar-color` / direction. A change repaints the node
+    // when it has a thumb to show; the default look on a node that never styled one stores nothing.
+    void set_scrollbar_look(const ScrollbarLook& look);
+    [[nodiscard]] ScrollbarLook scrollbar_look() const;
+    // Overscroll and fling state (scroll_motion.hpp owns the policy). A change of the visual
+    // overscroll marks Paint|Render; any non-rest state raises the scroll activity epoch so the
+    // frame loop starts stepping it. A rest state on a node that never moved stores nothing.
+    void set_scroll_motion(const ScrollMotion& motion);
+    [[nodiscard]] ScrollMotion scroll_motion() const;
 
 protected:
     NodeScrollApi() = default;

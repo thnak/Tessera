@@ -26,6 +26,7 @@ WindowDevice::WindowDevice(const WindowDeviceOptions& options)
         return;
     }
     loop_ = std::make_unique<runtime::RuntimeLoop>(clock_);
+    loop_->set_timer_queue(&timers_);
     recovery_ = std::make_unique<runtime::DeviceRecoveryController>(*device_);
     loop_->set_device_recovery(recovery_.get());
 }

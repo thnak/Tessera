@@ -12,6 +12,7 @@
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/paint/scene_style_sync.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/scroll_style_sync.hpp"
 #include "tessera/ui/style/transform.hpp"
 
 #include <algorithm>
@@ -99,6 +100,10 @@ SubtreeLayers sync_node(Node& node, StyleProvider& styles, const rendering::gpu:
         node.set_filter_subtree(layers.filter);
         return layers;
     }
+
+    // The scroll runtime inputs (`scroll-behavior`, `overscroll-*`, `scrollbar-*`, direction) reach
+    // the node here, so a window honours them, not only the tests that call the sync directly.
+    (void)style::apply_scroll_style(node, style);
 
     const int z_index = z_index_value(style);
     if (z_index != node.z_index()) {

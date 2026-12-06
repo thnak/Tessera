@@ -36,6 +36,7 @@
 #include "tessera/runtime/frame_pacer.hpp"
 #include "tessera/runtime/runtime_loop.hpp"
 #include "tessera/runtime/steady_clock.hpp"
+#include "tessera/runtime/timer_queue.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
 
 #include <cstddef>
@@ -321,6 +322,10 @@ public:
 
 private:
     std::unique_ptr<rhi::Device> device_;
+    // The loop's timer wake source (ADR-050 section 5 item 2): a host schedules a one-shot for the
+    // end of a scrollbar hold instead of ticking a frame per tick. Declared before the loop, which
+    // borrows it, so it is destroyed after it.
+    runtime::TimerQueue timers_;
     std::unique_ptr<runtime::RuntimeLoop> loop_;
     runtime::FramePacer pacer_;
     std::unique_ptr<runtime::DeviceRecoveryController> recovery_;

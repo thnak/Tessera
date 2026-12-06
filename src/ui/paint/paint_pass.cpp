@@ -12,6 +12,7 @@
 #include "paint_list_marker.hpp"
 #include "paint_node_parts.hpp"
 #include "paint_outline.hpp"
+#include "paint_overscroll.hpp"
 #include "paint_payloads.hpp"
 #include "paint_properties.hpp"
 #include "paint_scrollbar.hpp"
@@ -85,14 +86,13 @@ void paint_node_body(const Node& node, StyleProvider& styles, PaintSink& sink, P
     const rhi::Rect rect = paint_rect(node, painted_frame, interpolated, painted_world);
 
     PaintScope child_scope;
-    child_scope.interpolated = interpolated;
+    child_scope.interpolated = interpolated || detail::overscrolled(node);
     child_scope.opacity = scope.opacity;
     child_scope.in_layer = scope.in_layer;
     child_scope.owner = &node;
     // A view-overridden descendant composes from this matrix, so it is set for every node: identity
     // put the first animated transform under an untransformed ancestor at the origin (#1068).
-    child_scope.content_world =
-        painted_world * rhi::Mat3::translation(-node.scroll_x(), -node.scroll_y());
+    child_scope.content_world = painted_world * detail::scroll_content_matrix(node);
 
     // Paint-pass culling (PaintContext::cull; issue #487, dirty-rendering.md section 6.8): the
     // reach test is style-free, and a node painted in its own transform frame is never culled (its
