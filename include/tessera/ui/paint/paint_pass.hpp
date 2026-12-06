@@ -94,6 +94,7 @@ struct PaintStats {
     std::size_t text_shadows = 0;
     std::size_t transforms = 0; // nodes painted in their own transformed frame
     std::size_t backdrops = 0;  // glass backdrop draws emitted
+    std::size_t scrollbars = 0; // overlay scrollbar thumbs emitted
     // Paint-pass culling (issue #487): nodes whose own emission could not reach the cull rect and
     // was skipped, and of those, how many were clipping parents whose whole subtree was skipped.
     // Both are zero for an unculled paint.

@@ -63,6 +63,12 @@ public:
     [[nodiscard]] float scroll_animation_target_y() const;
     [[nodiscard]] float scroll_animation_time_constant() const;
     [[nodiscard]] float scroll_animation_budget() const;
+    // Overlay scrollbar state (scrollbar.hpp owns the policy). A change of the opacity marks
+    // Paint|Render; the hold countdown and the held flag are bookkeeping only.
+    void set_scrollbar_state(float alpha, float hold, bool held);
+    [[nodiscard]] float scrollbar_alpha() const;
+    [[nodiscard]] float scrollbar_hold() const;
+    [[nodiscard]] bool scrollbar_held() const;
 
 protected:
     NodeScrollApi() = default;

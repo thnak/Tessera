@@ -87,6 +87,12 @@ void NodeScroll::set_animation_target(float x, float y, float time_constant, flo
     animation_budget_ = std::isfinite(budget) && budget > 0.0f ? budget : 0.0f;
 }
 
+void NodeScroll::set_scrollbar(float alpha, float hold, bool held) {
+    bar_alpha_ = std::isfinite(alpha) ? std::clamp(alpha, 0.0f, 1.0f) : 0.0f;
+    bar_hold_ = std::isfinite(hold) ? std::max(0.0f, hold) : 0.0f;
+    bar_held_ = held;
+}
+
 void NodeScroll::clear_animation() {
     animation_target_x_ = scroll_x_;
     animation_target_y_ = scroll_y_;
@@ -189,6 +195,16 @@ rhi::Mat3 NodeScrollApi::content_transform() const {
     const Node& self = node();
     return self.world_transform() *
            rhi::Mat3::translation(-self.scroll_x_offset(), -self.scroll_y_offset());
+}
+
+void NodeScrollApi::set_scrollbar_state(float alpha, float hold, bool held) {
+    Node& self = node();
+    const float before = self.peek<NodeScroll>().scrollbar_alpha();
+    self.slot<NodeScroll>().set_scrollbar(alpha, hold, held);
+    // Only the thumb's opacity is visible; the countdown and the held flag repaint nothing.
+    if (self.peek<NodeScroll>().scrollbar_alpha() != before) {
+        self.mark_dirty(Dirty::Paint | Dirty::Render);
+    }
 }
 
 void NodeScrollApi::clear_scroll_animation() {

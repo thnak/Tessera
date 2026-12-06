@@ -3656,6 +3656,24 @@ constant include/tessera/ui/scene/scroll.hpp tessera::ui::kSmoothScrollTimeConst
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothCap
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothTimeConstant
 
+header include/tessera/ui/scene/scrollbar.hpp
+struct include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarGeometry
+enum include/tessera/ui/scene/scrollbar.hpp tessera::ui::ScrollbarAxis
+alias include/tessera/ui/scene/scrollbar.hpp tessera::ui::rhi
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::advance_scrollbar
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::advance_scrollbars
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::has_scrollbar
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::hold_scrollbar
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::reveal_scrollbar
+function include/tessera/ui/scene/scrollbar.hpp tessera::ui::scrollbar_geometry
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarFade
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarHitWidth
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarHold
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarInset
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarMinThumb
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarPageFraction
+constant include/tessera/ui/scene/scrollbar.hpp tessera::ui::kScrollbarThumbWidth
+
 header include/tessera/ui/scene/state_snapshot.hpp
 struct include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateCell
 alias include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateScalar

@@ -103,8 +103,24 @@ public:
         return animation_budget_;
     }
 
+    // Overlay scrollbar state (interaction-defaults-v1 section 7.4): the thumb's opacity (1 shown,
+    // 0 hidden), the seconds it stays fully shown before it fades, and whether the pointer holds it
+    // (over the track or dragging the thumb), which suspends the countdown. `scrollbar.cpp` owns
+    // the policy; this is only the storage.
+    void set_scrollbar(float alpha, float hold, bool held);
+    [[nodiscard]] float scrollbar_alpha() const {
+        return bar_alpha_;
+    }
+    [[nodiscard]] float scrollbar_hold() const {
+        return bar_hold_;
+    }
+    [[nodiscard]] bool scrollbar_held() const {
+        return bar_held_;
+    }
+
 private:
-    // Twelve floats, no trailing byte: see the header comment (48 of the slot's 64 bytes).
+    // Fourteen floats and one flag (60 of the slot's 64 bytes); see the header comment for why the
+    // flag is not a separate field on the node.
     // `static_assert` in node.hpp pins the sizeof(ui::Node) consequence.
     float content_width_ = 0.0f;
     float content_height_ = 0.0f;
@@ -118,6 +134,9 @@ private:
     float animation_target_y_ = 0.0f;
     float animation_tau_ = 0.1f;
     float animation_budget_ = 0.0f;
+    float bar_alpha_ = 0.0f;
+    float bar_hold_ = 0.0f;
+    bool bar_held_ = false;
 };
 
 } // namespace tessera::ui

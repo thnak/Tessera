@@ -3,6 +3,7 @@
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scrollbar.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -151,6 +152,8 @@ bool scroll_to(Node& node, float x, float y) {
     // after clamping, so a request that only clamps emits nothing (set_scroll_offset returned
     // false above).
     emit_scroll_event(node, node.scroll_x() - before_x, node.scroll_y() - before_y);
+    // Every applied move shows the thumb and restarts its hold countdown.
+    reveal_scrollbar(node);
     return true;
 }
 

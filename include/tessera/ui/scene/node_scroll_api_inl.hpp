@@ -71,5 +71,14 @@ inline float NodeScrollApi::scroll_animation_time_constant() const {
 inline float NodeScrollApi::scroll_animation_budget() const {
     return node().peek<NodeScroll>().animation_budget();
 }
+inline float NodeScrollApi::scrollbar_alpha() const {
+    return node().peek<NodeScroll>().scrollbar_alpha();
+}
+inline float NodeScrollApi::scrollbar_hold() const {
+    return node().peek<NodeScroll>().scrollbar_hold();
+}
+inline bool NodeScrollApi::scrollbar_held() const {
+    return node().peek<NodeScroll>().scrollbar_held();
+}
 
 } // namespace tessera::ui

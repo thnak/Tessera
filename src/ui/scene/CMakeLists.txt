@@ -33,6 +33,7 @@ add_library(tessera_scene STATIC
     input_router_state.cpp
     scroll.cpp
     scroll_animation.cpp
+    scrollbar.cpp
     text_input_dispatch.cpp
     update_scheduler.cpp
     volume_dispatch.cpp
@@ -60,4 +61,9 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_wheel_smooth_tests.cpp)
     target_link_libraries(scroll_wheel_smooth_tests PRIVATE tessera_scene)
     add_test(NAME scroll_wheel_smooth COMMAND scroll_wheel_smooth_tests)
+
+    add_executable(scrollbar_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scrollbar_tests.cpp)
+    target_link_libraries(scrollbar_tests PRIVATE tessera_paint tessera_style tessera_scene)
+    add_test(NAME scrollbar COMMAND scrollbar_tests)
 endif()
