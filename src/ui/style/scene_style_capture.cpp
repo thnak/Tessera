@@ -58,13 +58,12 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
         view.attributes.push_back(AttributeView{aria.name, aria.value});
     }
 
-    // The class views point into this entry's own copy of the class string, one string for all the
-    // tokens (a token per `std::string` plus a vector of them was most of the allocations of
-    // capturing a node). The entry sits in a deque, so it never moves and the views stay valid, and
-    // the copy is complete before any view is taken. Two passes over the string - count, then
-    // slice - size `classes` exactly instead of growing it token by token.
-    entry.class_storage.assign(node.class_name());
-    const std::string_view classes_text = entry.class_storage;
+    // The class views slice the node's own class string: element metadata is borrowed by contract
+    // (scene-graph.md section 5), so it outlives this tree, exactly as the aria views above rely
+    // on. A change to it marks `Dirty::Style`, which re-runs this fill before any view is read. Two
+    // passes over the string - count, then slice - size `classes` exactly instead of growing it
+    // token by token, and no per-node copy of the string is made.
+    const std::string_view classes_text = node.class_name();
     const auto is_space = [](char c) { return std::isspace(static_cast<unsigned char>(c)) != 0; };
     std::size_t token_count = 0;
     for (std::size_t i = 0; i < classes_text.size();) {

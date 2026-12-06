@@ -166,9 +166,6 @@ private:
     struct Entry {
         const Node* node = nullptr;
         StyleNode view;
-        // Backing storage of the class names `view.classes` points at: a copy of the node's class
-        // string, which the views slice.
-        std::string class_storage;
     };
 
     void build(const Node& node, StyleNode* parent);

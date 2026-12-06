@@ -165,7 +165,6 @@ int main() {
     TYPE(ui::style::SceneStyleTree::Entry);
     FIELD(ui::style::SceneStyleTree::Entry, node);
     FIELD(ui::style::SceneStyleTree::Entry, view);
-    FIELD(ui::style::SceneStyleTree::Entry, class_storage);
     TYPE(ui::style::SceneStyleTree::ContainerRef);
 
     std::puts("\n## per-node tables of the whole-tree passes");
