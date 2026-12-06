@@ -225,7 +225,7 @@ void publish_root(Harness& harness) {
     tessera::ui::a11y::A11yNode node;
     node.id = 1;
     node.role = tessera::ui::a11y::Role::Generic;
-    set_node_text(node.name, "root");
+    set_node_text(node.name_mut(), "root");
     snapshot.nodes.push_back(node);
     harness.bridge.publish(snapshot);
 }

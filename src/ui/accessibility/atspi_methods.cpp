@@ -21,6 +21,7 @@ bool AtspiBridge::reply_invalid_args(const MessageHeader& call,
                                      std::span<const std::uint8_t> /*body*/,
                                      std::vector<std::uint8_t>& out) {
     start_error(call, kInvalidArgs, "invalid arguments");
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -61,7 +62,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         MessageWriter& writer = start_reply(call.header, "a(so)");
         writer.write_array('(', [&node, this](MessageWriter& array) {
             for (std::uint16_t child = 0; child < node.child_count; ++child) {
-                write_reference(array, node.children[child]);
+                write_reference(array, node.children()[child]);
             }
         });
     } else if (member == "GetChildAtIndex") {
@@ -74,7 +75,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         if (child < 0 || child >= static_cast<std::int32_t>(node.child_count)) {
             write_reference(writer, kInvalidIndex);
         } else {
-            write_reference(writer, node.children[child]);
+            write_reference(writer, node.children()[child]);
         }
     } else if (member == "GetParent") {
         write_reference(start_reply(call.header, "(so)"), parent_of(index));
@@ -84,7 +85,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
         if (parent != kInvalidIndex) {
             const A11yNode& parent_node = snapshot_.nodes[parent];
             for (std::uint16_t child = 0; child < parent_node.child_count; ++child) {
-                if (parent_node.children[child] == index) {
+                if (parent_node.children()[child] == index) {
                     position = child;
                     break;
                 }
@@ -117,6 +118,7 @@ bool AtspiBridge::handle_accessible(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -140,6 +142,7 @@ bool AtspiBridge::handle_application(const ParsedMessage& call, std::vector<std:
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -190,6 +193,7 @@ bool AtspiBridge::handle_action(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -241,6 +245,7 @@ bool AtspiBridge::handle_component(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -290,6 +295,7 @@ bool AtspiBridge::handle_text(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -320,6 +326,7 @@ bool AtspiBridge::handle_value(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }

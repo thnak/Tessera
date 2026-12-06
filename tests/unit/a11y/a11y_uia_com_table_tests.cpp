@@ -22,16 +22,16 @@ using tessera::ui::a11y::UiaBridge;
 A11ySnapshot table_scene() {
     A11yNode root = box(Role::Generic, "Root", 0.0F, 0.0F, 400.0F, 200.0F);
     A11yNode table = box(Role::Table, "Grid", 0.0F, 0.0F, 400.0F, 100.0F);
-    table.table.row_count = 2;
-    table.table.column_count = 2;
+    table.table_mut().row_count = 2;
+    table.table_mut().column_count = 2;
     A11yNode head_row = box(Role::Row, "", 0.0F, 0.0F, 400.0F, 50.0F);
     A11yNode data_row = box(Role::Row, "", 0.0F, 50.0F, 400.0F, 50.0F);
     const auto cell = [](Role role, const char* text, int row, int column, int column_span) {
         A11yNode node = box(role, text, 0.0F, 0.0F, 100.0F, 50.0F);
-        node.table.is_cell = true;
-        node.table.row = static_cast<std::uint16_t>(row);
-        node.table.column = static_cast<std::uint16_t>(column);
-        node.table.column_span = static_cast<std::uint16_t>(column_span);
+        node.table_mut().is_cell = true;
+        node.table_mut().row = static_cast<std::uint16_t>(row);
+        node.table_mut().column = static_cast<std::uint16_t>(column);
+        node.table_mut().column_span = static_cast<std::uint16_t>(column_span);
         return node;
     };
     A11yNode name = cell(Role::ColumnHeader, "Name", 0, 0, 1);

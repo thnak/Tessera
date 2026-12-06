@@ -38,8 +38,8 @@ HRESULT STDMETHODCALLTYPE UiaComProvider::GetItem(int row, int column,
                 return static_cast<HRESULT>(UIA_E_NOTSUPPORTED);
             }
             const A11yNode& table = provider.snapshot().nodes[index_];
-            if (row < 0 || column < 0 || row >= table.table.row_count ||
-                column >= table.table.column_count) {
+            if (row < 0 || column < 0 || row >= table.table().row_count ||
+                column >= table.table().column_count) {
                 return E_INVALIDARG;
             }
             cell = table_cell_at(provider.snapshot(), index_, row, column);

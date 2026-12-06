@@ -57,8 +57,8 @@ make_node(tessera::ui::a11y::Role role, std::string_view name = {}, std::string_
     using namespace tessera::ui::a11y;
     A11yNode node;
     node.role = role;
-    set_text(node.name, name);
-    set_text(node.value, value);
+    set_text(node.name_mut(), name);
+    set_text(node.value_mut(), value);
     return node;
 }
 
@@ -69,7 +69,7 @@ inline void link_children(tessera::ui::a11y::A11yNode& parent,
         if (index >= tessera::ui::a11y::kMaxChildren) {
             break;
         }
-        parent.children[index++] = child;
+        parent.children_mut()[index++] = child;
     }
     parent.child_count = static_cast<std::uint16_t>(index);
 }

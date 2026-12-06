@@ -36,8 +36,8 @@ using tessera::ui::a11y::State;
 inline A11yNode make_node(Role role, std::string_view name, std::string_view value, Rect bounds) {
     A11yNode node;
     node.role = role;
-    std::copy(name.begin(), name.end(), node.name.begin());
-    std::copy(value.begin(), value.end(), node.value.begin());
+    std::copy(name.begin(), name.end(), node.name_mut().begin());
+    std::copy(value.begin(), value.end(), node.value_mut().begin());
     node.bounds = bounds;
     return node;
 }
@@ -49,9 +49,9 @@ inline A11ySnapshot make_snapshot() {
     A11yNode root = make_node(Role::Generic, "Root", "", Rect{0.0f, 0.0f, 200.0f, 100.0f});
     root.id = 1;
     root.child_count = 3;
-    root.children[0] = 1;
-    root.children[1] = 2;
-    root.children[2] = 3;
+    root.children_mut()[0] = 1;
+    root.children_mut()[1] = 2;
+    root.children_mut()[2] = 3;
 
     A11yNode button = make_node(Role::Button, "Close", "", Rect{10.0f, 10.0f, 20.0f, 20.0f});
     button.id = 2;

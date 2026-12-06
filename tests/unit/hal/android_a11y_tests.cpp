@@ -37,12 +37,12 @@ A11yNode node_of(Role role) {
 // Fills `name`/`value` with short ASCII strings, which is what the snapshot carries.
 void set_text(A11yNode& node, const char* name, const char* value = "") {
     std::size_t i = 0;
-    for (; name[i] != '\0' && i < node.name.size(); ++i) {
-        node.name[i] = name[i];
+    for (; name[i] != '\0' && i < node.name().size(); ++i) {
+        node.name_mut()[i] = name[i];
     }
     i = 0;
-    for (; value[i] != '\0' && i < node.value.size(); ++i) {
-        node.value[i] = value[i];
+    for (; value[i] != '\0' && i < node.value().size(); ++i) {
+        node.value_mut()[i] = value[i];
     }
 }
 
@@ -239,8 +239,8 @@ int main() {
     // screen reader say "3 of 40" (accessibility spec section 5).
     {
         A11yNode item = node_of(Role::ListItem);
-        item.collection.set_size = 40;
-        item.collection.pos_in_set = 3;
+        item.collection_mut().set_size = 40;
+        item.collection_mut().pos_in_set = 3;
         const android::A11yNodeInfo described = android::describe(item);
         check(described.is_collection_item, "a node in a collection is a collection item");
         check(described.pos_in_set == 3, "and reports its 1-based position");

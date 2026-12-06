@@ -197,7 +197,7 @@ std::size_t SnapshotProvider::children_of(int virtual_id, std::span<int> out) co
         for (std::size_t index = 0; index < node_count_; ++index) {
             const A11yNode& node = nodes_.nodes[index];
             for (std::size_t child = 0; child < node.child_count; ++child) {
-                const std::size_t target = node.children[child];
+                const std::size_t target = node.children()[child];
                 if (target < node_count_) {
                     is_child[target] = true;
                 }
@@ -217,7 +217,7 @@ std::size_t SnapshotProvider::children_of(int virtual_id, std::span<int> out) co
     }
     const A11yNode& node = nodes_.nodes[index];
     for (std::size_t child = 0; child < node.child_count && written < out.size(); ++child) {
-        const std::size_t target = node.children[child];
+        const std::size_t target = node.children()[child];
         if (target < node_count_) {
             out[written] = virtual_id_of_index_[target];
             ++written;

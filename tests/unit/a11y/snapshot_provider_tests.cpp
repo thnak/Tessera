@@ -43,7 +43,7 @@ A11yNode make_node(tessera::ui::NodeId id, a11y::Role role, const char* name = "
     node.id = id;
     node.role = role;
     if (name[0] != '\0') {
-        set_text(node.name, name);
+        set_text(node.name_mut(), name);
     }
     return node;
 }
@@ -53,8 +53,8 @@ A11ySnapshot three_nodes() {
     A11ySnapshot snapshot;
     snapshot.nodes.resize(3);
     snapshot.nodes[0] = make_node(100, a11y::Role::Generic, "root");
-    snapshot.nodes[0].children[0] = 1;
-    snapshot.nodes[0].children[1] = 2;
+    snapshot.nodes[0].children_mut()[0] = 1;
+    snapshot.nodes[0].children_mut()[1] = 2;
     snapshot.nodes[0].child_count = 2;
     snapshot.nodes[1] = make_node(101, a11y::Role::Button, "Save");
     snapshot.nodes[2] = make_node(102, a11y::Role::TextField, "Email");
@@ -121,8 +121,8 @@ int main() {
         A11ySnapshot reordered;
         reordered.nodes.resize(3);
         reordered.nodes[0] = make_node(100, a11y::Role::Generic, "root");
-        reordered.nodes[0].children[0] = 2;
-        reordered.nodes[0].children[1] = 1;
+        reordered.nodes[0].children_mut()[0] = 2;
+        reordered.nodes[0].children_mut()[1] = 1;
         reordered.nodes[0].child_count = 2;
         reordered.nodes[1] = make_node(102, a11y::Role::TextField, "Email");
         reordered.nodes[2] = make_node(101, a11y::Role::Button, "Save");
@@ -157,7 +157,7 @@ int main() {
         A11ySnapshot snapshot;
         snapshot.nodes.resize(1);
         A11yNode field = make_node(200, a11y::Role::TextField, "Email");
-        set_text(field.value, "me@example.com");
+        set_text(field.value_mut(), "me@example.com");
         snapshot.nodes[0] = field;
         provider.publish(snapshot);
 

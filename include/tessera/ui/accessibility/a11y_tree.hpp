@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/style/cascade.hpp"
@@ -170,19 +171,70 @@ struct A11yNode {
     // The node is a live region when this is not `Off`; `collect_live_announcements` turns a change
     // of its name or value into an announcement.
     Live live = Live::Off;
-    // Set for a node that is one item of a collection; the default is "not one".
-    CollectionPosition collection{};
-    // The table counts or the cell position; see `TablePosition`.
-    TablePosition table{};
-    std::array<char, kMaxTextBytes> name{};
-    std::array<char, kMaxTextBytes> value{};
-    std::array<char, kMaxTextBytes> description{};
-    // World bounds in logical pixels (the scene's world_bounds AABB).
-    rendering::rhi::Rect bounds{};
-    std::array<A11yIndex, kMaxChildren> children{};
     std::uint16_t child_count = 0;
     bool children_truncated = false;
+    // World bounds in logical pixels (the scene's world_bounds AABB).
+    rendering::rhi::Rect bounds{};
+
+    // Everything bounded and bulky (text, child links, collection/table position) lives in one
+    // block allocated on first write, so the node itself is a single cache line and a node that
+    // carries none of it (a bare generic box) allocates nothing. Reads of an absent block give the
+    // default value. Copying a node copies the block.
+    [[nodiscard]] const CollectionPosition& collection() const {
+        return payload_ ? payload_.get()->collection : empty().collection;
+    }
+    [[nodiscard]] CollectionPosition& collection_mut() {
+        return payload_.ensure().collection;
+    }
+    // The table counts or the cell position; see `TablePosition`.
+    [[nodiscard]] const TablePosition& table() const {
+        return payload_ ? payload_.get()->table : empty().table;
+    }
+    [[nodiscard]] TablePosition& table_mut() {
+        return payload_.ensure().table;
+    }
+    [[nodiscard]] const std::array<char, kMaxTextBytes>& name() const {
+        return payload_ ? payload_.get()->name : empty().name;
+    }
+    [[nodiscard]] std::array<char, kMaxTextBytes>& name_mut() {
+        return payload_.ensure().name;
+    }
+    [[nodiscard]] const std::array<char, kMaxTextBytes>& value() const {
+        return payload_ ? payload_.get()->value : empty().value;
+    }
+    [[nodiscard]] std::array<char, kMaxTextBytes>& value_mut() {
+        return payload_.ensure().value;
+    }
+    [[nodiscard]] const std::array<char, kMaxTextBytes>& description() const {
+        return payload_ ? payload_.get()->description : empty().description;
+    }
+    [[nodiscard]] std::array<char, kMaxTextBytes>& description_mut() {
+        return payload_.ensure().description;
+    }
+    [[nodiscard]] const std::array<A11yIndex, kMaxChildren>& children() const {
+        return payload_ ? payload_.get()->children : empty().children;
+    }
+    [[nodiscard]] std::array<A11yIndex, kMaxChildren>& children_mut() {
+        return payload_.ensure().children;
+    }
+
+private:
+    struct Payload {
+        CollectionPosition collection{};
+        TablePosition table{};
+        std::array<char, kMaxTextBytes> name{};
+        std::array<char, kMaxTextBytes> value{};
+        std::array<char, kMaxTextBytes> description{};
+        std::array<A11yIndex, kMaxChildren> children{};
+    };
+    static const Payload& empty() {
+        static const Payload kEmpty;
+        return kEmpty;
+    }
+
+    tessera::detail::CopyPtr<Payload> payload_;
 };
+static_assert(sizeof(A11yNode) <= 64);
 
 // Stable views over the inline bounded text.
 [[nodiscard]] std::string_view name_of(const A11yNode& node);

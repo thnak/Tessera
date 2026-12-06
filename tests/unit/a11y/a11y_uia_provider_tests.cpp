@@ -52,7 +52,7 @@ tessera::ui::a11y::A11ySnapshot scene() {
     item.states = State::Selected;
     A11yNode field = element(Role::TextField, "Email", 10.0F, 420.0F, 200.0F, 28.0F);
     field.actions = Action::SetValue | Action::Focus;
-    set_text(field.value, "a@b");
+    set_text(field.value_mut(), "a@b");
     link_children(root, {1, 2, 4});
     link_children(list, {3});
     return snapshot_of({root, button, list, item, field});

@@ -28,6 +28,7 @@ constexpr std::size_t kMaxColumns = 256;
 int parse_span(std::string_view text, int fallback, int max_span) {
     int value = 0;
     const char* end = text.data() + text.size();
+    // NOLINTNEXTLINE(bugprone-suspicious-stringview-data-usage)
     const auto [stop, error] = std::from_chars(text.data(), end, value);
     if (text.empty() || error != std::errc{} || stop != end || value < 0) {
         return fallback;
@@ -46,10 +47,10 @@ void for_each_row(const std::vector<A11yNode>& nodes, std::size_t table, Fn&& fn
     const A11yNode& root = nodes[table];
     int group = 0;
     for (std::uint16_t i = 0; i < root.child_count; ++i) {
-        const A11yIndex child = root.children[i];
+        const A11yIndex child = root.children()[i];
         if (nodes[child].role == Role::RowGroup) {
             for (std::uint16_t j = 0; j < nodes[child].child_count; ++j) {
-                const A11yIndex row = nodes[child].children[j];
+                const A11yIndex row = nodes[child].children()[j];
                 if (is_row(nodes[row])) {
                     fn(row, group);
                 }
@@ -65,8 +66,8 @@ template<typename Fn>
 void for_each_cell(const std::vector<A11yNode>& nodes, std::size_t table, Fn&& fn) {
     for_each_row(nodes, table, [&](A11yIndex row, int) {
         for (std::uint16_t c = 0; c < nodes[row].child_count; ++c) {
-            const A11yIndex cell = nodes[row].children[c];
-            if (nodes[cell].table.is_cell) {
+            const A11yIndex cell = nodes[row].children()[c];
+            if (nodes[cell].table().is_cell) {
                 fn(cell);
             }
         }
@@ -77,7 +78,7 @@ A11yIndex parent_in(const A11ySnapshot& snapshot, A11yIndex index) {
     for (std::size_t i = 0; i < snapshot.nodes.size(); ++i) {
         const A11yNode& node = snapshot.nodes[i];
         for (std::uint16_t c = 0; c < node.child_count; ++c) {
-            if (node.children[c] == index) {
+            if (node.children()[c] == index) {
                 return static_cast<A11yIndex>(i);
             }
         }
@@ -94,12 +95,12 @@ bool is_cell_role(Role role) {
 }
 
 void init_cell_spans(A11yNode& node, std::string_view colspan, std::string_view rowspan) {
-    node.table.column_span = static_cast<std::uint16_t>(parse_span(colspan, 1, kMaxColSpan));
-    if (node.table.column_span < 1) {
-        node.table.column_span = 1;
+    node.table_mut().column_span = static_cast<std::uint16_t>(parse_span(colspan, 1, kMaxColSpan));
+    if (node.table().column_span < 1) {
+        node.table_mut().column_span = 1;
     }
     const int rows = parse_span(rowspan, 1, kMaxRowSpan);
-    node.table.row_span = rows == 0 ? kRowSpanToGroupEnd : static_cast<std::uint16_t>(rows);
+    node.table_mut().row_span = rows == 0 ? kRowSpanToGroupEnd : static_cast<std::uint16_t>(rows);
 }
 
 void place_table(std::vector<A11yNode>& nodes, std::size_t table_index) {
@@ -140,7 +141,7 @@ void place_table(std::vector<A11yNode>& nodes, std::size_t table_index) {
         std::size_t column = 0;
         const A11yNode& row_node = nodes[rows[r]];
         for (std::uint16_t c = 0; c < row_node.child_count; ++c) {
-            A11yNode& cell = nodes[row_node.children[c]];
+            A11yNode& cell = nodes[row_node.children()[c]];
             if (!is_cell_role(cell.role)) {
                 continue;
             }
@@ -151,32 +152,32 @@ void place_table(std::vector<A11yNode>& nodes, std::size_t table_index) {
                 break;
             }
             const int wanted =
-                cell.table.row_span == kRowSpanToGroupEnd ? available : cell.table.row_span;
+                cell.table().row_span == kRowSpanToGroupEnd ? available : cell.table().row_span;
             const int row_span = std::min(wanted, available);
             const std::size_t column_span =
-                std::min<std::size_t>(cell.table.column_span, kMaxColumns - column);
+                std::min<std::size_t>(cell.table().column_span, kMaxColumns - column);
             for (int dr = 0; dr < row_span; ++dr) {
                 for (std::size_t dc = 0; dc < column_span; ++dc) {
                     used[r + static_cast<std::size_t>(dr)].set(column + dc);
                 }
             }
-            cell.table.row = static_cast<std::uint16_t>(r);
-            cell.table.column = static_cast<std::uint16_t>(column);
-            cell.table.row_span = static_cast<std::uint16_t>(row_span);
-            cell.table.column_span = static_cast<std::uint16_t>(column_span);
-            cell.table.is_cell = true;
+            cell.table_mut().row = static_cast<std::uint16_t>(r);
+            cell.table_mut().column = static_cast<std::uint16_t>(column);
+            cell.table_mut().row_span = static_cast<std::uint16_t>(row_span);
+            cell.table_mut().column_span = static_cast<std::uint16_t>(column_span);
+            cell.table_mut().is_cell = true;
             column += column_span;
             widest = std::max(widest, column);
         }
     }
-    nodes[table_index].table.row_count = static_cast<std::uint16_t>(row_count);
-    nodes[table_index].table.column_count = static_cast<std::uint16_t>(widest);
+    nodes[table_index].table_mut().row_count = static_cast<std::uint16_t>(row_count);
+    nodes[table_index].table_mut().column_count = static_cast<std::uint16_t>(widest);
 }
 
 void clear_unplaced_cells(std::vector<A11yNode>& nodes) {
     for (A11yNode& node : nodes) {
-        if (is_cell_role(node.role) && !node.table.is_cell) {
-            node.table = TablePosition{};
+        if (is_cell_role(node.role) && !node.table().is_cell) {
+            node.table_mut() = TablePosition{};
         }
     }
 }
@@ -188,7 +189,7 @@ bool is_table(const A11ySnapshot& snapshot, A11yIndex index) {
 }
 
 bool is_table_cell(const A11ySnapshot& snapshot, A11yIndex index) {
-    return index < snapshot.nodes.size() && snapshot.nodes[index].table.is_cell;
+    return index < snapshot.nodes.size() && snapshot.nodes[index].table().is_cell;
 }
 
 A11yIndex containing_table(const A11ySnapshot& snapshot, A11yIndex index) {
@@ -212,7 +213,7 @@ A11yIndex table_cell_at(const A11ySnapshot& snapshot, A11yIndex table, int row, 
     }
     A11yIndex found = kInvalidIndex;
     for_each_cell(snapshot.nodes, table, [&](A11yIndex cell) {
-        const TablePosition& at = snapshot.nodes[cell].table;
+        const TablePosition& at = snapshot.nodes[cell].table();
         if (found == kInvalidIndex && row >= at.row && row < at.row + at.row_span &&
             column >= at.column && column < at.column + at.column_span) {
             found = cell;
@@ -227,7 +228,7 @@ std::size_t table_headers(const A11ySnapshot& snapshot, A11yIndex table, HeaderA
         return 0;
     }
     const bool filtered = is_table_cell(snapshot, item);
-    const TablePosition wanted = filtered ? snapshot.nodes[item].table : TablePosition{};
+    const TablePosition wanted = filtered ? snapshot.nodes[item].table() : TablePosition{};
     const Role role = axis == HeaderAxis::Column ? Role::ColumnHeader : Role::RowHeader;
     std::size_t count = 0;
     for_each_cell(snapshot.nodes, table, [&](A11yIndex cell) {
@@ -236,9 +237,9 @@ std::size_t table_headers(const A11ySnapshot& snapshot, A11yIndex table, HeaderA
             return;
         }
         if (filtered) {
-            const int lo = axis == HeaderAxis::Column ? node.table.column : node.table.row;
+            const int lo = axis == HeaderAxis::Column ? node.table().column : node.table().row;
             const int span =
-                axis == HeaderAxis::Column ? node.table.column_span : node.table.row_span;
+                axis == HeaderAxis::Column ? node.table().column_span : node.table().row_span;
             const int want_lo = axis == HeaderAxis::Column ? wanted.column : wanted.row;
             const int want_span = axis == HeaderAxis::Column ? wanted.column_span : wanted.row_span;
             if (lo + span <= want_lo || want_lo + want_span <= lo) {

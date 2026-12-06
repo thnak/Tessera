@@ -216,8 +216,7 @@ int main() {
     TYPE(ui::a11y::A11yNode);
     FIELD(ui::a11y::A11yNode, id);
     FIELD(ui::a11y::A11yNode, role);
-    FIELD(ui::a11y::A11yNode, name);
+    FIELD(ui::a11y::A11yNode, child_count);
     FIELD(ui::a11y::A11yNode, bounds);
-    FIELD(ui::a11y::A11yNode, children);
     return 0;
 }

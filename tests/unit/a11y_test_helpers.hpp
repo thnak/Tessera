@@ -91,7 +91,7 @@ inline bool same_node(const A11yNode& lhs, const A11yNode& rhs) {
            lhs.states == rhs.states && lhs.actions == rhs.actions && name_of(lhs) == name_of(rhs) &&
            value_of(lhs) == value_of(rhs) && lhs.bounds.x == rhs.bounds.x &&
            lhs.bounds.y == rhs.bounds.y && lhs.bounds.width == rhs.bounds.width &&
-           lhs.bounds.height == rhs.bounds.height && lhs.children == rhs.children &&
+           lhs.bounds.height == rhs.bounds.height && lhs.children() == rhs.children() &&
            lhs.child_count == rhs.child_count && lhs.children_truncated == rhs.children_truncated;
 }
 
