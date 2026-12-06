@@ -27,8 +27,16 @@ namespace {
 // MTLStorageMode enum (0, 1, 2). A texture descriptor takes the options form through
 // `resourceOptions`; casting the bits into `storageMode` hands Metal an invalid value that it reads
 // as Shared, which is legal on Apple silicon but rejected for textures on a discrete GPU.
+[[nodiscard]] MTLResourceOptions options_of(StorageMode mode) {
+    return static_cast<MTLResourceOptions>(static_cast<std::uint32_t>(mode));
+}
+
 [[nodiscard]] MTLResourceOptions texture_resource_options() {
-    return static_cast<MTLResourceOptions>(static_cast<std::uint32_t>(texture_storage_mode()));
+    return options_of(texture_storage_mode());
+}
+
+[[nodiscard]] MTLResourceOptions upload_texture_resource_options(id<MTLDevice> device) {
+    return options_of(upload_texture_storage_mode(device.hasUnifiedMemory));
 }
 
 } // namespace
@@ -322,7 +330,7 @@ std::unique_ptr<rhi::Texture> MetalDevice::create_texture(const rhi::TextureDesc
     descriptor.height = desc.extent.height;
     descriptor.mipmapLevelCount = desc.levels;
     descriptor.sampleCount = 1;
-    descriptor.resourceOptions = texture_resource_options();
+    descriptor.resourceOptions = upload_texture_resource_options(device_);
     descriptor.usage = MTLTextureUsageShaderRead;
     if (desc.levels > 1) {
         // The chain is built at creation from the uploaded base level, so the texture is also a
