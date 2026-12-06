@@ -242,6 +242,13 @@ MetalRenderTarget::MetalRenderTarget(id<MTLTexture> color, id<MTLTexture> resolv
       filter_(filter),
       address_(address) {}
 
+MetalRenderTarget::MetalRenderTarget(id<MTLDrawable> drawable, id<MTLTexture> texture,
+                                     rhi::Extent2D extent, rhi::TextureFormat format)
+    : MetalRenderTarget(texture, nil, extent, format, 1, true, rhi::Filter::Linear,
+                        rhi::AddressMode::ClampToEdge) {
+    drawable_ = drawable;
+}
+
 rhi::Extent2D MetalRenderTarget::extent() const {
     return extent_;
 }

@@ -198,6 +198,11 @@ public:
     MetalRenderTarget(id<MTLTexture> color, id<MTLTexture> resolve, rhi::Extent2D extent,
                       rhi::TextureFormat format, std::uint32_t sample_count, bool presentable,
                       rhi::Filter filter, rhi::AddressMode address);
+    // A swapchain image: the drawable's texture, presentable, one sample. It is the same type as an
+    // offscreen target on purpose: the command list downcasts every RenderTarget it is given, so a
+    // second concrete type would be read through the wrong layout.
+    MetalRenderTarget(id<MTLDrawable> drawable, id<MTLTexture> texture, rhi::Extent2D extent,
+                      rhi::TextureFormat format);
 
     [[nodiscard]] rhi::Extent2D extent() const override;
     [[nodiscard]] rhi::TextureFormat format() const override;
@@ -214,10 +219,24 @@ public:
     [[nodiscard]] id<MTLTexture> readable() const {
         return resolve_ != nil ? resolve_ : color_;
     }
+    // The drawable behind a swapchain image, nil for an offscreen target.
+    [[nodiscard]] id<MTLDrawable> drawable() const {
+        return drawable_;
+    }
+    // Set when a command buffer carries `presentDrawable:` for this image, so the swapchain's
+    // present() does not present it a second time (metal-backend.md section 5).
+    [[nodiscard]] bool present_encoded() const {
+        return present_encoded_;
+    }
+    void mark_present_encoded() const {
+        present_encoded_ = true;
+    }
 
 private:
     id<MTLTexture> color_;
     id<MTLTexture> resolve_;
+    id<MTLDrawable> drawable_ = nil;
+    mutable bool present_encoded_ = false;
     rhi::Extent2D extent_;
     rhi::TextureFormat format_;
     std::uint32_t sample_count_;
