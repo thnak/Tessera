@@ -19,6 +19,7 @@ set(_gallery_controls
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/RadioGroup.tsx)
 set(_gallery_display
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Badge.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/StatusDot.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Divider.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Card.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Avatar.tsx
@@ -196,7 +197,7 @@ add_custom_command(
             ${_gallery_widget_srcs}
             ${_gallery_gen}/src/SettingsPage.tsx
             ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx ${_gallery_gen}/src/Spacer.tsx
-            ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
+            ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/StatusDot.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
             ${_gallery_gen}/src/ChartsPage.tsx ${_gallery_gen}/src/AreaChart.tsx ${_gallery_gen}/src/BarChart.tsx
             ${_gallery_gen}/src/DonutChart.tsx ${_gallery_gen}/src/PieChart.tsx
             ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
@@ -236,6 +237,7 @@ if (EMSCRIPTEN)
         textfield.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/textfield.css
         list.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/list.css
         badge.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/badge.css
+        status-dot.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css
         divider.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/divider.css
         card.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/card.css
         avatar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/avatar.css
