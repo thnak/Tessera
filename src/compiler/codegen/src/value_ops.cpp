@@ -158,6 +158,12 @@ std::optional<TextValueType> infer_type(const ir::Expr& expr, const ir::Componen
             infer_type(*expr.operands[0], component, records, locals);
         const std::optional<TextValueType> right =
             infer_type(*expr.operands[1], component, records, locals);
+        // `+` with a string on either side is concatenation and yields a string (ir-v1-expr.md
+        // section 4.1, issue #1250); the emitted C++ concatenates then. Every other operator stays
+        // numeric, with a string operand rejected.
+        if (expr.op == "+" && (left == TextValueType::String || right == TextValueType::String)) {
+            return TextValueType::String;
+        }
         if (!left || !right || *left == TextValueType::String || *right == TextValueType::String ||
             *left == TextValueType::Bool || *right == TextValueType::Bool) {
             return std::nullopt;

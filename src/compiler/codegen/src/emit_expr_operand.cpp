@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: MIT
+
+// Operand typing for expression emission (issue #1250). `+` concatenates when either operand is a
+// string, and the emitter needs to know that without re-deriving the declared types; one predicate
+// lives here so `emit_expr.cpp` keeps its line budget for the emitters themselves.
+
+#include "value_ops.hpp"
+
+#include <string>
+#include <string_view>
+#include <utility>
+#include <variant>
+
+namespace tessera::compiler::codegen::internal {
+
+// True when `expr` is a string in generated C++, for the `+` concatenation case (issue #1250): a
+// string literal, a template or catalog message (both already `std::string`), or a reference whose
+// declared text family is `String`. Anything else may be a number, and `+` there is arithmetic.
+bool string_operand(const ir::Expr& expr, const ir::Component& component,
+                    const LocalBindings& locals) {
+    if (expr.kind == ir::ExprKind::Literal) {
+        return std::get_if<std::string>(&expr.literal) != nullptr;
+    }
+    if (expr.kind == ir::ExprKind::Template || expr.kind == ir::ExprKind::Message) {
+        return true;
+    }
+    if (expr.kind != ir::ExprKind::Ref) {
+        return false;
+    }
+    for (const LocalBinding& local : locals) {
+        if (local.name == expr.id) {
+            return local.ir_type == "string" || local.ir_type == "color";
+        }
+    }
+    // A component cell (`state::`, `prop::`, `anim::`, `env::`, a record member). The declared
+    // family covers the base and the record member path; no record table is needed for the cell's
+    // own type, which is what a concatenated prop is.
+    return declared_text_type(component, {}, expr.id) == TextValueType::String;
+}
+
+} // namespace tessera::compiler::codegen::internal

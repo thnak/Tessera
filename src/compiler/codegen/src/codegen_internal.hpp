@@ -104,6 +104,12 @@ struct ExprEmission {
 [[nodiscard]] ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                                      const LocalBindings& locals = {});
 
+// True when `expr` is a string in generated C++, for the `+` concatenation rule (issue #1250): a
+// string literal, a template or catalog message, or a reference whose declared text family is
+// `String`. Defined in `emit_expr_operand.cpp`.
+[[nodiscard]] bool string_operand(const ir::Expr& expr, const ir::Component& component,
+                                  const LocalBindings& locals);
+
 // The id (`obs::<name>`) of the component's locale-epoch observable (the `epoch_changed` member of
 // `tessera::appfw::LocaleService`, bound by the i18n shim), or empty. A catalog message depends on
 // it. Defined in emit_message.cpp.
