@@ -235,13 +235,13 @@ int test_user_select() {
                                                ".text { user-select: text; }"
                                                ".ratio { aspect-ratio: 2 / 1; }");
     StyleNode none_view;
-    none_view.tag = "div";
-    none_view.classes = {"none"};
+    none_view.set_tag("div");
+    none_view.set_classes({"none"});
     const ComputedStyle none_style = sheet.compute(none_view, nullptr);
 
     StyleNode text_view;
-    text_view.tag = "div";
-    text_view.classes = {"text"};
+    text_view.set_tag("div");
+    text_view.set_classes({"text"});
     text_view.parent = &none_view;
     const ComputedStyle text_style = sheet.compute(text_view, &none_style);
     if (!expect(none_style.find("user-select") != nullptr, "none parent resolves none") ||
@@ -251,7 +251,7 @@ int test_user_select() {
     }
 
     StyleNode plain_view;
-    plain_view.tag = "div";
+    plain_view.set_tag("div");
     plain_view.parent = &none_view;
     const ComputedStyle plain_style = sheet.compute(plain_view, &none_style);
     if (!expect(value_is(plain_style, "user-select", "none"), "user-select inherits none")) {
@@ -259,11 +259,11 @@ int test_user_select() {
     }
 
     StyleNode ratio_view;
-    ratio_view.tag = "div";
-    ratio_view.classes = {"ratio"};
+    ratio_view.set_tag("div");
+    ratio_view.set_classes({"ratio"});
     const ComputedStyle ratio_style = sheet.compute(ratio_view, nullptr);
     StyleNode plain_ratio_view;
-    plain_ratio_view.tag = "div";
+    plain_ratio_view.set_tag("div");
     plain_ratio_view.parent = &ratio_view;
     const ComputedStyle plain_ratio_style = sheet.compute(plain_ratio_view, &ratio_style);
     if (!expect(value_is(ratio_style, "aspect-ratio", "2 / 1"), "aspect-ratio parses") ||
@@ -379,18 +379,18 @@ int test_cursor() {
     const auto sheet = tessera::ui::style::compile_stylesheet(".pointer { cursor: pointer; }"
                                                               ".auto { cursor: auto; }");
     StyleNode parent_view;
-    parent_view.tag = "div";
-    parent_view.classes = {"pointer"};
+    parent_view.set_tag("div");
+    parent_view.set_classes({"pointer"});
     const ComputedStyle parent_style = sheet.compute(parent_view, nullptr);
 
     StyleNode child_view;
-    child_view.tag = "div";
+    child_view.set_tag("div");
     child_view.parent = &parent_view;
     const ComputedStyle child_style = sheet.compute(child_view, &parent_style);
 
     StyleNode reset_view;
-    reset_view.tag = "div";
-    reset_view.classes = {"auto"};
+    reset_view.set_tag("div");
+    reset_view.set_classes({"auto"});
     reset_view.parent = &parent_view;
     const ComputedStyle reset_style = sheet.compute(reset_view, &parent_style);
 

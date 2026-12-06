@@ -14,6 +14,7 @@ using tessera::ui::style::parse_selector_list;
 using tessera::ui::style::SelectorParseResult;
 using tessera::ui::style::Specificity;
 using tessera::ui::style::specificity;
+using tessera::ui::style::symbols;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -39,7 +40,7 @@ int main() {
         !expect(complex.combinators.size() == 1, "one combinator") ||
         !expect(complex.combinators[0] == Combinator::Child, "child combinator") ||
         !expect(complex.compounds[0].classes.size() == 1, "first class") ||
-        !expect(complex.compounds[0].classes[0] == "card", "card class") ||
+        !expect(symbols().name(complex.compounds[0].classes[0]) == "card", "card class") ||
         !expect(complex.compounds[0].pseudos.size() == 1, "hover pseudo") ||
         !expect(complex.compounds[0].pseudos[0].name == "hover", "hover name") ||
         !expect(complex.compounds[1].classes.size() == 1, "second class") ||
@@ -52,7 +53,7 @@ int main() {
         !expect(parsed.list.selectors[0].compounds.size() == 2, "descendant compounds") ||
         !expect(parsed.list.selectors[0].combinators[0] == Combinator::Descendant,
                 "descendant combinator") ||
-        !expect(parsed.list.selectors[0].compounds[0].id == "main", "id") ||
+        !expect(symbols().name(parsed.list.selectors[0].compounds[0].id) == "main", "id") ||
         !expect(parsed.list.selectors[0].compounds[1].attributes.size() == 1, "attribute") ||
         !expect(parsed.list.selectors[0].compounds[1].attributes[0].name == "data-role",
                 "attribute name") ||
@@ -66,7 +67,7 @@ int main() {
 
     parsed = parse_selector_list("button#save.primary::before");
     if (!expect(parsed.ok, "parse type id class pseudo-element") ||
-        !expect(parsed.list.selectors[0].compounds[0].tag == "button", "type") ||
+        !expect(symbols().name(parsed.list.selectors[0].compounds[0].tag) == "button", "type") ||
         !expect(parsed.list.selectors[0].compounds[0].pseudos[0].pseudo_element,
                 "pseudo-element") ||
         !expect(spec(specificity(parsed.list), 1, 1, 2), "pseudo-element specificity")) {
@@ -131,7 +132,8 @@ int main() {
 
     parsed = parse_selector_list("*");
     if (!expect(parsed.ok, "parse universal") ||
-        !expect(parsed.list.selectors[0].compounds[0].tag.empty(), "universal tag") ||
+        !expect(parsed.list.selectors[0].compounds[0].tag == tessera::ui::style::Symbol::None,
+                "universal tag") ||
         !expect(spec(specificity(parsed.list), 0, 0, 0), "universal specificity")) {
         return 12;
     }

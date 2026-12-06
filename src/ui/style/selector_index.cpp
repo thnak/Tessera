@@ -49,11 +49,11 @@ void SelectorIndex::add_entry(Entry entry) {
     if (part_index != subject.pseudos.size()) {
         part_index_[std::string(part_name_at(subject.pseudos[part_index].argument, 0))].push_back(
             index);
-    } else if (!subject.id.empty()) {
+    } else if (subject.id != Symbol::None) {
         id_index_[subject.id].push_back(index);
     } else if (!subject.classes.empty()) {
         class_index_[subject.classes.front()].push_back(index);
-    } else if (!subject.tag.empty()) {
+    } else if (subject.tag != Symbol::None) {
         tag_index_[subject.tag].push_back(index);
     } else {
         universal_index_.push_back(index);
@@ -83,7 +83,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
         }
     };
 
-    if (!node.id.empty()) {
+    if (node.id != Symbol::None) {
         const auto found = id_index_.find(node.id);
         if (found != id_index_.end()) {
             for (const std::size_t index : found->second) {
@@ -91,7 +91,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
             }
         }
     }
-    for (const std::string_view name : node.classes) {
+    for (const Symbol name : node.classes) {
         const auto found = class_index_.find(name);
         if (found != class_index_.end()) {
             for (const std::size_t index : found->second) {
@@ -111,7 +111,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
             }
         }
     }
-    if (!node.tag.empty()) {
+    if (node.tag != Symbol::None) {
         const auto found = tag_index_.find(node.tag);
         if (found != tag_index_.end()) {
             for (const std::size_t index : found->second) {
@@ -119,7 +119,7 @@ void SelectorIndex::match(const StyleNode& node, std::vector<SelectorMatch>& out
             }
         }
     }
-    if (!node.alias_tag.empty() && node.alias_tag != node.tag) {
+    if (node.alias_tag != Symbol::None && node.alias_tag != node.tag) {
         const auto found = tag_index_.find(node.alias_tag);
         if (found != tag_index_.end()) {
             for (const std::size_t index : found->second) {

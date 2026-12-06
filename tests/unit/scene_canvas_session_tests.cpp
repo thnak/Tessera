@@ -319,8 +319,8 @@ export function Card(): Node {
     bool defines_scoped = false;
     for (const ui::style::SelectorIndex::Entry& entry : session.sheet().index().entries()) {
         for (const ui::style::CompoundSelector& compound : entry.selector.compounds) {
-            for (const std::string& declared : compound.classes) {
-                if (declared == "card_0b82a5") {
+            for (const ui::style::Symbol declared : compound.classes) {
+                if (ui::style::symbols().name(declared) == "card_0b82a5") {
                     defines_scoped = true;
                 }
             }

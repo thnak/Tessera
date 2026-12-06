@@ -47,12 +47,12 @@ void attach(style::StyleNode& parent, style::StyleNode& child) {
 // substitution, so `padding: var(--gap)` reaches all four sides.
 void test_cascade_and_inheritance() {
     style::StyleNode root;
-    root.tag = "root";
-    root.id = "app";
+    root.set_tag("root");
+    root.set_id("app");
     style::StyleNode card;
-    card.tag = "view";
-    card.id = "card";
-    card.classes = {"card"};
+    card.set_tag("view");
+    card.set_id("card");
+    card.set_classes({"card"});
     attach(root, card);
 
     const style::CompiledStyleSheet sheet =

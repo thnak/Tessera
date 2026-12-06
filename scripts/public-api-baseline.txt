@@ -4061,6 +4061,7 @@ struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorK
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorMatch
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
+alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SymbolBucketMap
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_pseudo_element
@@ -4118,6 +4119,7 @@ function include/tessera/ui/style/supports.hpp tessera::ui::style::parse_support
 header include/tessera/ui/style/symbol.hpp
 class include/tessera/ui/style/symbol.hpp tessera::ui::style::SymbolTable
 enum include/tessera/ui/style/symbol.hpp tessera::ui::style::Symbol
+function include/tessera/ui/style/symbol.hpp tessera::ui::style::symbols
 
 header include/tessera/ui/style/sync_memo.hpp
 class include/tessera/ui/style/sync_memo.hpp tessera::ui::style::SyncMemo

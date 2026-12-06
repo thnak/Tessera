@@ -107,10 +107,11 @@ std::vector<StyleDiagnostic> check_part_selectors(const PreparedStyleSheet& prep
             }
             const CompoundSelector& subject = selector.compounds.back();
             const std::size_t part_index = part_pseudo_index(subject);
-            if (part_index == subject.pseudos.size() || subject.tag.empty()) {
+            if (part_index == subject.pseudos.size() || subject.tag == Symbol::None) {
                 continue;
             }
-            const ComponentParts* declared = parts.find(subject.tag);
+            const std::string_view tag = symbols().name(subject.tag);
+            const ComponentParts* declared = parts.find(tag);
             if (declared == nullptr) {
                 continue; // an app component (or `*`): no published part contract to check
             }
@@ -120,17 +121,17 @@ std::vector<StyleDiagnostic> check_part_selectors(const PreparedStyleSheet& prep
                 if (name.empty()) {
                     break;
                 }
-                if (parts.declares_part(subject.tag, name)) {
+                if (parts.declares_part(tag, name)) {
                     continue;
                 }
-                std::string message = undeclared_part_message(subject.tag, name, *declared);
+                std::string message = undeclared_part_message(tag, name, *declared);
                 if (std::find(reported.begin(), reported.end(), message) != reported.end()) {
                     continue;
                 }
                 StyleDiagnostic diagnostic;
                 diagnostic.kind = StyleDiagnosticKind::UndeclaredPart;
                 diagnostic.offset = rule_offset(item.declarations);
-                diagnostic.property = std::string(subject.tag);
+                diagnostic.property = std::string(tag);
                 diagnostic.message = std::move(message);
                 diagnostics.push_back(std::move(diagnostic));
                 reported.push_back(diagnostics.back().message);

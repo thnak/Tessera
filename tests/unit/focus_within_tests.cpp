@@ -108,15 +108,15 @@ bool parse_and_specificity() {
 
 bool matcher_on_nodes() {
     StyleNode parent;
-    parent.tag = "div";
+    parent.set_tag("div");
     StyleNode child;
-    child.tag = "input";
+    child.set_tag("input");
     child.parent = &parent;
     parent.children.push_back(&child);
     child.state = PseudoState::Focus | PseudoState::FocusWithin;
     parent.state = PseudoState::FocusWithin;
     StyleNode other;
-    other.tag = "div";
+    other.set_tag("div");
     return expect(matches_text("div:focus-within", parent), "ancestor matches") &&
            expect(matches_text("input:focus-within", child), "the focused node matches itself") &&
            expect(!matches_text("div:focus-within", other), "unrelated node does not match") &&

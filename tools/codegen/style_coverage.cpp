@@ -75,15 +75,15 @@ const Verdict kFalse{RuleClass::StaticFalse, {}};
 
 Verdict match_compound(const style::CompoundSelector& compound, const Element& element) {
     Verdict result;
-    if (!compound.tag.empty() && compound.tag != "*") {
+    if (compound.tag != style::Symbol::None) {
         // The engine matches a tag selector against the node kind's name and against the HTML alias
         // the element was written with (`div`, `span`), which lowering keeps in `props["tag"]`.
-        const std::string wanted = lower(compound.tag);
+        const std::string wanted = lower(style::symbols().name(compound.tag));
         if (wanted != element.tag && wanted != element.alias) {
             return kFalse;
         }
     }
-    if (!compound.id.empty()) {
+    if (compound.id != style::Symbol::None) {
         return {RuleClass::Dynamic, "id selector"};
     }
     if (!compound.attributes.empty()) {
@@ -93,7 +93,8 @@ Verdict match_compound(const style::CompoundSelector& compound, const Element& e
         if (!element.classes_static) {
             return {RuleClass::Dynamic, "dynamic className"};
         }
-        for (const std::string& wanted : compound.classes) {
+        for (const style::Symbol symbol : compound.classes) {
+            const std::string wanted(style::symbols().name(symbol));
             if (std::find(element.classes.begin(), element.classes.end(), wanted) ==
                 element.classes.end()) {
                 return kFalse;

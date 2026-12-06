@@ -4256,6 +4256,13 @@ add_executable(symbol_table_tests
 target_link_libraries(symbol_table_tests PRIVATE tessera_style)
 add_test(NAME symbol_table COMMAND symbol_table_tests)
 
+# Selector matching on symbols (ADR-086 slice 3): the symbol matcher and the indexed match agree with
+# a plain string comparison over a grid of views and selectors, including a spilled class list.
+add_executable(symbol_match_tests
+    symbol_match_tests.cpp)
+target_link_libraries(symbol_match_tests PRIVATE tessera_style)
+add_test(NAME symbol_match COMMAND symbol_match_tests)
+
 # Selection over static text (issue #279, follow-up of #217): each `user-select` value, the
 # ancestor-inherited case, the shapes a drag produces, and the rule that a copy never includes
 # `none` text. Appended, so no existing entry moves.

@@ -50,11 +50,11 @@ SelectorList read_selector_list(Reader& in, int depth);
 
 CompoundSelector read_compound(Reader& in, int depth) {
     CompoundSelector compound;
-    compound.tag = in.str();
-    compound.id = in.str();
+    compound.tag = symbols().intern(in.str());
+    compound.id = symbols().intern(in.str());
     const std::size_t classes = in.count();
     for (std::size_t i = 0; i < classes && !in.failed(); ++i) {
-        compound.classes.push_back(in.str());
+        compound.classes.push_back(symbols().intern(in.str()));
     }
     const std::size_t attributes = in.count();
     for (std::size_t i = 0; i < attributes && !in.failed(); ++i) {

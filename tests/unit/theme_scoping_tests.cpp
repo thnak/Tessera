@@ -58,15 +58,15 @@ struct Tree {
     StyleNode sibling;
 
     Tree() {
-        root.tag = "root";
-        card.tag = "div";
-        card.classes = {"card"};
-        title.tag = "span";
-        title.classes = {"title"};
-        icon.tag = "svg";
-        icon.classes = {"icon"};
-        sibling.tag = "div";
-        sibling.classes = {"sibling"};
+        root.set_tag("root");
+        card.set_tag("div");
+        card.set_classes({"card"});
+        title.set_tag("span");
+        title.set_classes({"title"});
+        icon.set_tag("svg");
+        icon.set_classes({"icon"});
+        sibling.set_tag("div");
+        sibling.set_classes({"sibling"});
         attach(root, card);
         attach(card, title);
         attach(card, icon);
@@ -161,8 +161,8 @@ bool scope_applies() {
     // A `.title` outside the region does not get the rule: the sibling is not a `.title`, so give
     // it the class to prove the scope, not the selector, is what excludes it.
     StyleNode outside_title;
-    outside_title.tag = "span";
-    outside_title.classes = {"title"};
+    outside_title.set_tag("span");
+    outside_title.set_classes({"title"});
     attach(tree.root, outside_title);
     ok = expect(is_initial_color(sheet.compute(outside_title, nullptr)),
                 "a matching node outside the region does not get the rule") &&
@@ -196,15 +196,15 @@ bool scope_end() {
 
     // root > card > stop > title: the title is below the end element, so it is outside the scope.
     StyleNode root;
-    root.tag = "root";
+    root.set_tag("root");
     StyleNode card;
-    card.tag = "div";
-    card.classes = {"card"};
+    card.set_tag("div");
+    card.set_classes({"card"});
     StyleNode stop;
-    stop.tag = "div";
-    stop.classes = {"stop"};
+    stop.set_tag("div");
+    stop.set_classes({"stop"});
     StyleNode title;
-    title.tag = "span";
+    title.set_tag("span");
     attach(root, card);
     attach(card, stop);
     attach(stop, title);
@@ -214,7 +214,7 @@ bool scope_end() {
 
     // A span directly under the card is inside.
     StyleNode direct;
-    direct.tag = "span";
+    direct.set_tag("span");
     attach(card, direct);
     const ComputedStyle inside = sheet.compute(direct, nullptr);
     ok = expect(inside.find("color") != nullptr, "a node above the end element is inside") && ok;

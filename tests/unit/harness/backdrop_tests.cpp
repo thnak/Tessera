@@ -96,8 +96,8 @@ std::string computed_background(const MediaContext& media) {
         "@media (window-backdrop: none) { .surface { background-color: #202020; } }";
     const auto sheet = compile_stylesheet(kCss, Origin::Author, PropertyRegistry{}, media);
     StyleNode node;
-    node.tag = "div";
-    node.classes = {"surface"};
+    node.set_tag("div");
+    node.set_classes({"surface"});
     const ComputedStyle style = sheet.compute(node, nullptr);
     const auto background = style.find("background-color");
     return background != nullptr ? std::string(*background) : std::string();

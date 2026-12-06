@@ -185,8 +185,8 @@ int test_diagnostics() {
         return 8;
     }
     StyleNode view;
-    view.tag = "div";
-    view.classes = {"d"};
+    view.set_tag("div");
+    view.set_classes({"d"});
     const ComputedStyle style = supported.compute(view, nullptr);
     const auto value = style.find("cursor");
     if (!expect(value != nullptr && *value == "pointer", "the computed cursor is the keyword")) {

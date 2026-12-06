@@ -50,11 +50,11 @@ style::ComputedStyle compute_for(std::string_view tag, std::string_view author,
     const std::span<const style::StylesheetSource> used(sources.data(), author.empty() ? 1 : 2);
     const style::CompiledStyleSheet sheet(used);
     style::StyleNode root;
-    root.tag = "Root";
+    root.set_tag("Root");
     style::StyleNode node;
-    node.tag = tag; // a view: the callers pass string literals
+    node.set_tag(tag); // a view: the callers pass string literals
     node.component_host = component_host;
-    node.alias_tag = alias_tag;
+    node.set_alias_tag(alias_tag);
     node.state = state;
     node.attributes = std::move(attributes);
     node.parent = &root;

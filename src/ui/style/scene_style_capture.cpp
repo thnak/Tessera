@@ -30,9 +30,10 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
     // can name it (`Button::part(label)`, stylesheet-v1 section 6.3).
     const std::string_view component = node.component_name();
     view.component_host = !component.empty();
-    view.tag = view.component_host ? component : node.element_kind();
-    view.alias_tag = node.element_tag();
-    view.id = node.element_id();
+    SymbolTable& table = symbols();
+    view.tag = table.intern(view.component_host ? component : node.element_kind());
+    view.alias_tag = table.intern(node.element_tag());
+    view.id = table.intern(node.element_id());
     view.part = node.part();
     view.state = node.pseudo_state();
     // The `::part()` boundary is the nearest ancestor component instance; precomputed so matching
@@ -89,7 +90,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
             ++i;
         }
         if (i > begin) {
-            view.classes.push_back(classes_text.substr(begin, i - begin));
+            view.classes.push_back(table.intern(classes_text.substr(begin, i - begin)));
         }
     }
     view.parent = parent;
