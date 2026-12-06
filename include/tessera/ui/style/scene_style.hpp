@@ -5,7 +5,10 @@
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
+#include "tessera/ui/style/restyle_log.hpp"
+#include "tessera/ui/style/slot_table.hpp"
 #include "tessera/ui/style/stable_vector.hpp"
+#include "tessera/ui/style/style_memo.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -15,101 +18,6 @@
 #include <vector>
 
 namespace tessera::ui::style {
-
-// Node address to slot, open addressing with linear probing and backward-shift deletion (no
-// tombstones). The style tree asks it for a slot every time a walk skips or jumps, which paint's
-// culled walk does for every node it visits; a node-based `std::unordered_map` there cost a cache
-// miss per lookup and an allocation per insert. Slots are never `kNone`.
-class SlotIndex {
-public:
-    static constexpr std::size_t kNone = static_cast<std::size_t>(-1);
-
-    void reserve(std::size_t entries) {
-        std::size_t capacity = 16;
-        while (capacity < entries * 2) {
-            capacity *= 2;
-        }
-        if (capacity > cells_.size()) {
-            rehash(capacity);
-        }
-    }
-    // Inserts, or overwrites the slot of a key that is already present.
-    void set(const Node* key, std::size_t slot) {
-        if ((count_ + 1) * 2 > cells_.size()) {
-            rehash(cells_.empty() ? 16 : cells_.size() * 2);
-        }
-        const std::size_t mask = cells_.size() - 1;
-        std::size_t at = home(key);
-        while (cells_[at].key != nullptr && cells_[at].key != key) {
-            at = (at + 1) & mask;
-        }
-        count_ += cells_[at].key == nullptr ? 1 : 0;
-        cells_[at] = Cell{key, slot};
-    }
-    [[nodiscard]] std::size_t get(const Node* key) const {
-        if (cells_.empty()) {
-            return kNone;
-        }
-        const std::size_t mask = cells_.size() - 1;
-        for (std::size_t at = home(key); cells_[at].key != nullptr; at = (at + 1) & mask) {
-            if (cells_[at].key == key) {
-                return cells_[at].value;
-            }
-        }
-        return kNone;
-    }
-    // Removes `key` only while it still maps to `slot`: an address can have been reused.
-    void erase_if(const Node* key, std::size_t slot) {
-        if (cells_.empty()) {
-            return;
-        }
-        const std::size_t mask = cells_.size() - 1;
-        std::size_t hole = home(key);
-        while (cells_[hole].key != nullptr && cells_[hole].key != key) {
-            hole = (hole + 1) & mask;
-        }
-        if (cells_[hole].key == nullptr || cells_[hole].value != slot) {
-            return;
-        }
-        // Shift later members of the probe run back over the hole so lookups never need a marker.
-        for (std::size_t next = (hole + 1) & mask; cells_[next].key != nullptr;
-             next = (next + 1) & mask) {
-            const std::size_t ideal = home(cells_[next].key);
-            const bool movable =
-                hole <= next ? (ideal <= hole || ideal > next) : (ideal <= hole && ideal > next);
-            if (movable) {
-                cells_[hole] = cells_[next];
-                hole = next;
-            }
-        }
-        cells_[hole] = Cell{};
-        --count_;
-    }
-
-private:
-    struct Cell {
-        const Node* key = nullptr;
-        std::size_t value = 0;
-    };
-    [[nodiscard]] std::size_t home(const Node* key) const {
-        const std::uint64_t mixed =
-            (static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(key)) >> 4) *
-            0x9E3779B97F4A7C15ull;
-        return static_cast<std::size_t>(mixed >> 32) & (cells_.size() - 1);
-    }
-    void rehash(std::size_t capacity) {
-        std::vector<Cell> old = std::move(cells_);
-        cells_.assign(capacity, Cell{});
-        count_ = 0;
-        for (const Cell& cell : old) {
-            if (cell.key != nullptr) {
-                set(cell.key, cell.value);
-            }
-        }
-    }
-    std::vector<Cell> cells_;
-    std::size_t count_ = 0;
-};
 
 // Materializes selector-matching views for a scene subtree so the stylesheet engine can evaluate
 // scene nodes without owning them. The view exposes tree structure, pseudo-state, and the element
@@ -133,13 +41,7 @@ public:
     // Writes the content-box width and height of `container`; returns false when it has none.
     using ContainerSizeFn = bool (*)(void* context, const Node& container, ContainerSize& out);
 
-    // One query container in an ancestor chain, nearest last. The memo keeps the chain per slot so
-    // a `@container` rule resolves without walking the ancestors again (issue #693).
-    struct ContainerRef {
-        const Node* node = nullptr;
-        bool block_axis = false;
-        std::string names; // whitespace-separated `container-name` list
-    };
+    using ContainerRef = style::ContainerRef;
 
     explicit SceneStyleTree(const Node& root);
 
@@ -205,9 +107,7 @@ public:
     // Forgets the restyled nodes recorded so far. Call it before a restyle round, so the answer
     // below describes that round only.
     void clear_restyled() {
-        restyled_.clear();
-        restyled_roots_.clear();
-        restyled_nodes_.clear();
+        restyle_log_.clear();
     }
 
     // True when the restyle since `clear_restyled` changed a layout-affecting property on any node
@@ -232,10 +132,10 @@ public:
     // Empty when the tree was rebuilt rather than patched: a rebuild recomputes every node, so
     // there is no "unchanged" set to skip.
     [[nodiscard]] const std::vector<const Node*>& restyled_nodes() const {
-        return restyled_nodes_;
+        return restyle_log_.nodes();
     }
     [[nodiscard]] const std::vector<const Node*>& restyled_roots() const {
-        return restyled_roots_;
+        return restyle_log_.roots();
     }
     [[nodiscard]] std::uint64_t built_for_structure_epoch() const {
         return structure_epoch_;
@@ -259,16 +159,13 @@ public:
     // True when retired slots outnumber live ones enough that a rebuild is cheaper than carrying
     // them.
     [[nodiscard]] bool needs_rebuild() const noexcept {
-        return dead_slots_ > 1024 && dead_slots_ > live_slots();
+        return slots_.dead_count() > 1024 && slots_.dead_count() > slots_.live_count();
     }
 
 private:
     struct Entry {
         const Node* node = nullptr;
         StyleNode view;
-        // Backing storage of the class names `view.classes` points at: a copy of the node's class
-        // string, which the views slice.
-        std::string class_storage;
     };
 
     void build(const Node& node, StyleNode* parent);
@@ -283,9 +180,6 @@ private:
     // retired node may already be freed.
     void retire_subtree(std::size_t slot);
     void drop_style(std::size_t slot);
-    [[nodiscard]] std::size_t live_slots() const noexcept {
-        return slot_nodes_.size() - dead_slots_;
-    }
     void fill_view(Entry& entry, const Node& node, StyleNode* parent);
     void refresh(const Node& node, StyleNode* parent);
     // Re-reads one node's view and drops its memo; returns its entry (null when not captured).
@@ -296,62 +190,17 @@ private:
                                  const ComputedStyle& computed);
 
     bool memo_active_ = false;
-    // Computed styles (inline declarations included), one slot per `entries_` element: a dense
-    // array in traversal order instead of a node-keyed hash map (issue #735, slice G). `resolve`
-    // hands out references into it, so it never moves an element: it only appends (`reconcile`).
-    StableVector<ComputedStyle, 256> memo_;
-    // Whether `memo_[i]` holds a style for `entries_[i]`. A separate byte array, so the hit path
-    // reads one byte per node instead of the entry's view.
-    std::vector<std::uint8_t> memoised_;
-    // The query-container chain of each slot, nearest last, so a `@container` rule resolves without
-    // walking the ancestors again (issue #693). Sized lazily, on the first `resolve` of a sheet
-    // that actually has container queries: a sheet without them pays nothing, which is the common
-    // case.
-    std::vector<std::vector<ContainerRef>> containers_;
-    // The registry's initial style for a node outside the captured tree. Every such node resolves
-    // to the same value, so one slot serves them all; `begin_memo(false)` drops it with the rest.
-    std::optional<ComputedStyle> outside_style_;
-    // Nodes whose memoised style `restyle_subtree` dropped in this round, with the layout digest
-    // their style had before the drop. `restyled_layout_changed` compares each against the style
-    // the restyle produced.
-    struct RestyledEntry {
-        const Node* node = nullptr;
-        std::uint64_t digest = 0;
-    };
-    std::vector<RestyledEntry> restyled_;
-    // The topmost nodes `restyle_subtree` was called on this round (see `restyled_roots`).
-    std::vector<const Node*> restyled_roots_;
-    // The nodes `restyle_node` was called on this round: restyled alone, descendants untouched.
-    std::vector<const Node*> restyled_nodes_;
+    // Computed styles (inline declarations included) and container chains, one slot per `entries_`
+    // element (issue #735, slice G).
+    StyleMemo memo_;
+    // What this restyle round touched (see `clear_restyled`).
+    RestyleLog restyle_log_;
     // Chunks of 128 rather than a deque's 512 bytes: the captured entry is ~200 bytes, so a deque
     // allocated once per two nodes.
     StableVector<Entry, 128> entries_;
-    // Node to slot, for callers that are not a pre-order walk (restyle, view lookups). Built on
-    // first use from `slot_nodes_`: a whole-scene resolve never needs it (the cursor answers the
-    // walk and `parent_slot_` answers the parent), and inserting every node into a hash map at
-    // build time was a quarter of the style stage's samples on the cold frame.
-    mutable SlotIndex index_;
-    mutable bool index_built_ = false;
-    // The slot of each slot's parent, or kNoSlot for the root of the captured tree.
-    std::vector<std::size_t> parent_slot_;
-    // Per slot: the serial of the node it was captured for (an address can be reused, a serial
-    // cannot), whether it is live, the slots of its captured children in order, and a scratch mark
-    // for reconcile.
-    std::vector<std::uint32_t> slot_serial_;
-    std::vector<std::uint8_t> live_;
-    std::vector<std::vector<std::uint32_t>> child_slots_;
-    std::vector<std::uint32_t> mark_;
-    std::uint32_t mark_generation_ = 0;
-    std::size_t dead_slots_ = 0;
-    // The node of each slot, in the same traversal order, and the slot a pre-order walk is expected
-    // to ask for next. `resolve` is called for every node of a whole-scene walk in tree order, so
-    // checking `slot_nodes_[cursor_]` first answers it with one comparison against a contiguous
-    // array, and the node-keyed hash lookup is only paid when the walk skips or jumps.
-    std::vector<const Node*> slot_nodes_;
-    std::size_t cursor_ = 0;
-    static constexpr std::size_t kNoSlot = static_cast<std::size_t>(-1);
-    [[nodiscard]] std::size_t slot_of(const Node& node) const;
-    [[nodiscard]] std::size_t find_slot(const Node* node) const;
+    // The structure of the captured subtree; every per-slot array above is indexed by its numbers.
+    SlotTable slots_;
+    static constexpr std::size_t kNoSlot = SlotTable::kNone;
     const ComputedStyle& resolve_slot(const CompiledStyleSheet& sheet, std::size_t slot);
     std::uint64_t structure_epoch_ = 0;
     std::uint64_t resolved_ = 0;

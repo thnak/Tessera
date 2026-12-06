@@ -267,46 +267,6 @@ bool AppHost::Impl::root_is_rtl() const {
     return direction != nullptr && *direction == "rtl";
 }
 
-bool AppHost::handle_overlay_input(const ui::InputEvent& event) {
-    Impl& state = *impl_;
-    if (event.type == ui::InputEventType::BackRequested) {
-        return state.handle_back_request();
-    }
-    if (!state.overlay_host) {
-        return false;
-    }
-    ui::OverlayHost& overlays = *state.overlay_host;
-    switch (event.type) {
-    case ui::InputEventType::KeyDown:
-        if (event.key == ui::key::kEscape && overlays.handle_escape()) {
-            state.escape_swallowed = true;
-            state.loop.mark_render_dirty();
-            return true;
-        }
-        return false;
-    case ui::InputEventType::KeyUp:
-        // The release that belongs to a consumed press must not reach a focused control alone.
-        if (event.key == ui::key::kEscape && state.escape_swallowed) {
-            state.escape_swallowed = false;
-            return true;
-        }
-        return false;
-    case ui::InputEventType::PointerDown:
-        // The press still reaches whatever is under it; only the overlays close.
-        if (overlays.handle_pointer_down(event.x, event.y) > 0) {
-            state.loop.mark_render_dirty();
-        }
-        return false;
-    case ui::InputEventType::Blur:
-        if (overlays.close_transient() > 0) {
-            state.loop.mark_render_dirty();
-        }
-        return false;
-    default:
-        return false;
-    }
-}
-
 AppHost::AppHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, runtime::RuntimeLoop& loop,
                  HostConfig config)
     : impl_(nullptr) {
@@ -439,33 +399,6 @@ void AppHost::end_frame() {
     impl_->dirty.clear(impl_->root, ui::Dirty::All);
 }
 
-void AppHost::observe_frame_time_ms(double frame_time_ms) {
-    observe_frame_time_sample(frame_time_ms, std::nullopt);
-}
-
-void AppHost::observe_frame_time_sample(double cpu_frame_time_ms,
-                                        std::optional<double> gpu_frame_time_ms) {
-    // The stage owns the selection rule, the recording and both application rules (see
-    // quality_stage.hpp); the host only hands it one observed frame.
-    (void)impl_->quality.observe(cpu_frame_time_ms, gpu_frame_time_ms);
-}
-
-const runtime::AdaptiveQualitySample& AppHost::adaptive_quality() const {
-    return impl_->quality.decision();
-}
-
-const runtime::FrameDiagnostics& AppHost::frame_diagnostics() const {
-    return impl_->frame_diagnostics;
-}
-
-const ui::paint::PaintCacheStats& AppHost::paint_cache_stats() const {
-    return impl_->pipeline->paint_cache_stats();
-}
-
-ui::paint::LayerPromotionStats AppHost::layer_promotion_stats() const {
-    return impl_->pipeline->layer_promotion_stats();
-}
-
 // The whole size change lives in host_viewport.cpp: the media context is part of it now (issue
 // #436), and the rule that separates "re-resolve the cascade" from "re-lay out" is worth reading in
 // one place rather than at the bottom of this file.
@@ -497,35 +430,6 @@ void AppHost::set_window_metrics(const hal::WindowMetrics& metrics) {
     state.loop.mark_render_dirty();
 }
 
-ui::OverlayHost& AppHost::overlays() {
-    if (!impl_->overlay_host) {
-        impl_->overlay_host = std::make_unique<ui::OverlayHost>(impl_->root);
-        impl_->overlay_host->set_focus_manager(impl_->focus_manager);
-    }
-    return *impl_->overlay_host;
-}
-
-void AppHost::attach_focus_manager(ui::FocusManager& focus) {
-    impl_->focus_manager = &focus;
-    if (impl_->overlay_host) {
-        impl_->overlay_host->set_focus_manager(&focus);
-    }
-}
-
-ui::OverlayHandle AppHost::open_overlay(ui::OverlaySpec spec) {
-    const ui::OverlayHandle handle = overlays().open(std::move(spec));
-    impl_->loop.mark_render_dirty();
-    return handle;
-}
-
-bool AppHost::close_overlay(ui::OverlayHandle handle) {
-    const bool closed = overlays().close(handle);
-    if (closed) {
-        impl_->loop.mark_render_dirty();
-    }
-    return closed;
-}
-
 void AppHost::register_embedded_stylesheets(std::span<const ui::style::EmbeddedStylesheet> sheets) {
     impl_->register_embedded_stylesheets(sheets);
 }
@@ -555,26 +459,6 @@ bool AppHost::reduced_motion() const {
 
 // `AppHost::media_context` lives in host_viewport.cpp, beside the one writer of the snapshot.
 
-std::uint64_t AppHost::cascade_generation() const {
-    return impl_->cascade_generation;
-}
-
-bool AppHost::frame_due() const {
-    return impl_->pipeline->frame_due();
-}
-
-ui::layout::LayoutObserverSet& AppHost::layout_observers() {
-    return impl_->settle.observers();
-}
-
-const ui::layout::SettleTotals& AppHost::layout_settle_totals() const {
-    return impl_->settle.totals();
-}
-
-const ui::frame::FrameRender& AppHost::last_render() const {
-    return impl_->last_render;
-}
-
 ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
                                            ui::paint::PaintContext context) {
     const ui::frame::InterpolationPaintView animated = impl_->pipeline->interpolation_view();
@@ -595,54 +479,6 @@ ui::paint::PaintStats AppHost::paint_scene(ui::paint::PaintSink& sink,
     context.media = impl_->media_context;
     impl_->pipeline->set_media_context(impl_->media_context);
     return ui::paint::paint_scene(impl_->root, *impl_->provider, sink, context);
-}
-
-std::optional<rendering::rhi::Color> AppHost::canvas_color() const {
-    return impl_->canvas_color;
-}
-
-ui::paint::StyleProvider& AppHost::styles() {
-    return *impl_->provider;
-}
-
-ui::layout::LayoutEngine& AppHost::layout_engine() {
-    return impl_->engine;
-}
-
-std::size_t AppHost::layout_runs() const {
-    return impl_->layout_scheduler.layout_runs();
-}
-
-std::size_t AppHost::layout_cache_hits() const {
-    return impl_->layout_scheduler.cache_hits();
-}
-
-std::size_t AppHost::layout_gate_hits() const {
-    return impl_->layout_gate_hits;
-}
-
-ui::animation::AnimationRuntime& AppHost::animations() {
-    return impl_->animations;
-}
-
-ui::animation::SpringRuntime& AppHost::springs() {
-    return impl_->pipeline->springs();
-}
-
-float AppHost::width() const {
-    return impl_->config.width;
-}
-
-float AppHost::height() const {
-    return impl_->config.height;
-}
-
-float AppHost::dpi_scale() const {
-    return impl_->config.dpi_scale;
-}
-
-rendering::rhi::Extent2D AppHost::target_extent() const {
-    return impl_->damage->target();
 }
 
 } // namespace tessera::app

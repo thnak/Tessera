@@ -4015,6 +4015,9 @@ function include/tessera/ui/style/pseudo_state.hpp tessera::ui::style::operator_
 function include/tessera/ui/style/pseudo_state.hpp tessera::ui::style::operator_pipe
 function include/tessera/ui/style/pseudo_state.hpp tessera::ui::style::operator_tilde
 
+header include/tessera/ui/style/restyle_log.hpp
+class include/tessera/ui/style/restyle_log.hpp tessera::ui::style::RestyleLog
+
 header include/tessera/ui/style/safe_area_style.hpp
 struct include/tessera/ui/style/safe_area_style.hpp tessera::ui::style::SafeAreaSpec
 function include/tessera/ui/style/safe_area_style.hpp tessera::ui::style::apply_safe_area
@@ -4024,7 +4027,6 @@ function include/tessera/ui/style/safe_area_style.hpp tessera::ui::style::read_s
 
 header include/tessera/ui/style/scene_style.hpp
 class include/tessera/ui/style/scene_style.hpp tessera::ui::style::SceneStyleTree
-class include/tessera/ui/style/scene_style.hpp tessera::ui::style::SlotIndex
 
 header include/tessera/ui/style/scroll_style_sync.hpp
 class include/tessera/ui/style/scroll_style_sync.hpp tessera::ui::style::CompiledStyleSheet
@@ -4063,6 +4065,12 @@ function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_pseudo_element
 
+header include/tessera/ui/style/slot_index.hpp
+class include/tessera/ui/style/slot_index.hpp tessera::ui::style::SlotIndex
+
+header include/tessera/ui/style/slot_table.hpp
+class include/tessera/ui/style/slot_table.hpp tessera::ui::style::SlotTable
+
 header include/tessera/ui/style/stable_vector.hpp
 class include/tessera/ui/style/stable_vector.hpp tessera::ui::style::StableVector
 
@@ -4083,6 +4091,10 @@ function include/tessera/ui/style/style_environment.hpp tessera::ui::style::stan
 
 header include/tessera/ui/style/style_interner.hpp
 class include/tessera/ui/style/style_interner.hpp tessera::ui::style::StyleInterner
+
+header include/tessera/ui/style/style_memo.hpp
+class include/tessera/ui/style/style_memo.hpp tessera::ui::style::StyleMemo
+struct include/tessera/ui/style/style_memo.hpp tessera::ui::style::ContainerRef
 
 header include/tessera/ui/style/style_value.hpp
 class include/tessera/ui/style/style_value.hpp tessera::ui::style::StyleValue
