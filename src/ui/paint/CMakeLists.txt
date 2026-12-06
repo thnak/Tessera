@@ -27,6 +27,7 @@ add_library(tessera_paint STATIC
     paint_text_flex.cpp
     paint_text_metrics.cpp
     paint_outline.cpp
+    paint_overscroll.cpp
     paint_scrollbar.cpp
     paint_selection.cpp
     paint_text_rules.cpp

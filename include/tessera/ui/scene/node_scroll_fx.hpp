@@ -30,6 +30,24 @@ struct ScrollbarLook {
     [[nodiscard]] friend bool operator==(const ScrollbarLook&, const ScrollbarLook&) = default;
 };
 
+// The state of a scroller that is overscrolled or flung (interaction-defaults-v1 sections 7.1 and
+// 7.3). `stretch` is the visual overscroll in px per axis (positive past the end edge, negative past
+// the start edge, 0 at rest), `spring` its velocity, `fling` the content's scroll velocity in px/s
+// and `idle` the seconds since a pulling input last moved the edge: negative while a pointer holds
+// it (no release yet), otherwise the clock of the trackpad's 90 ms release.
+struct ScrollMotion {
+    float stretch[2] = {0.0f, 0.0f};
+    float spring[2] = {0.0f, 0.0f};
+    float fling[2] = {0.0f, 0.0f};
+    float idle = 0.0f;
+
+    [[nodiscard]] bool at_rest() const {
+        return stretch[0] == 0.0f && stretch[1] == 0.0f && spring[0] == 0.0f &&
+               spring[1] == 0.0f && fling[0] == 0.0f && fling[1] == 0.0f;
+    }
+    [[nodiscard]] friend bool operator==(const ScrollMotion&, const ScrollMotion&) = default;
+};
+
 class NodeScrollFx {
 public:
     // True when the stored look changed.
@@ -43,9 +61,21 @@ public:
     [[nodiscard]] const ScrollbarLook& look() const {
         return look_;
     }
+    // True when the stored motion changed.
+    bool set_motion(const ScrollMotion& motion) {
+        if (motion == motion_) {
+            return false;
+        }
+        motion_ = motion;
+        return true;
+    }
+    [[nodiscard]] const ScrollMotion& motion() const {
+        return motion_;
+    }
 
 private:
     ScrollbarLook look_;
+    ScrollMotion motion_;
 };
 
 static_assert(sizeof(NodeScrollFx) <= 64, "the effects slot is one cache line");

@@ -13,6 +13,8 @@
 #include "tessera/ui/paint/paint_sink.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 
 #include <cstddef>
@@ -184,6 +186,36 @@ int main() {
     if (!expect(after == 0, "after the fade the loop parks again") ||
         !expect(h.timers.size() == 0, "and no timer is left")) {
         return 6;
+    }
+
+    // A fling and the edge spring it hands off to tick frames, then the loop parks again. The fling
+    // is started the way a release does, with no input event: the activity epoch alone wakes the
+    // scroll walk.
+    (void)tessera::ui::scroll_to(scroller, 0.0f, 600.0f);
+    (void)tessera::ui::start_fling(scroller, 0.0f, 3000.0f);
+    h.loop.request_frame();
+    std::size_t fling_frames = 0;
+    for (int i = 0; i < 200; ++i) {
+        fling_frames += h.step() ? 1 : 0;
+    }
+    if (!expect(scroller.scroll_y() > 790.0f, "the fling carries the offset to the end") ||
+        !expect(fling_frames >= 10, "a fling ticks frames") ||
+        !expect(scroller.scroll_motion().at_rest(), "the spring settles")) {
+        return 7;
+    }
+    std::size_t fade_after_fling = 0;
+    for (int i = 0; i < 200; ++i) {
+        fade_after_fling += h.step() ? 1 : 0;
+    }
+    if (!expect(fade_after_fling <= 14, "after the fling only the thumb's fade remains, then the loop parks")) {
+        return 8;
+    }
+    std::size_t quiet = 0;
+    for (int i = 0; i < 120; ++i) {
+        quiet += h.step() ? 1 : 0;
+    }
+    if (!expect(quiet == 0, "and then nothing ticks")) {
+        return 9;
     }
     std::cout << "app_host_scroll_timer: ok\n";
     return 0;

@@ -11,6 +11,7 @@
 #include "tessera/runtime/timer_queue.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scroll_motion.hpp"
 #include "tessera/ui/scene/scrollbar.hpp"
 
 #include <algorithm>
@@ -35,7 +36,9 @@ void AppHost::Impl::step_scroll(double dt) {
     // also gives that frame something to paint. A walk that follows an active one (a move, a fade,
     // or the hold timer's wake) carries the real elapsed time.
     const double step = scroll_active ? dt : std::min(dt, kNominalFrame);
-    const std::size_t moving = ui::advance_scroll_animations(root, step, reduced_motion);
+    // Smooth moves, flings and the overscroll spring all keep the loop ticking while they run.
+    const std::size_t moving = ui::advance_scroll_animations(root, step, reduced_motion) +
+                               ui::advance_scroll_motions(root, step, reduced_motion);
     const ui::ScrollbarActivity bars = ui::advance_scrollbars_activity(root, step, reduced_motion);
     scroll_active = moving > 0 || bars.active() > 0;
     scroll_activity_seen = ui::scroll_activity_epoch();

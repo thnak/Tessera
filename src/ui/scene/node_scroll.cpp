@@ -230,6 +230,21 @@ void NodeScrollApi::set_scrollbar_look(const ScrollbarLook& look) {
     }
 }
 
+void NodeScrollApi::set_scroll_motion(const ScrollMotion& motion) {
+    Node& self = node();
+    const float before_x = self.peek<NodeScrollFx>().motion().stretch[0];
+    const float before_y = self.peek<NodeScrollFx>().motion().stretch[1];
+    if (!self.write_slot<NodeScrollFx>([&](NodeScrollFx& fx) { return fx.set_motion(motion); })) {
+        return;
+    }
+    if (!motion.at_rest()) {
+        g_scroll_activity_epoch.fetch_add(1, std::memory_order_relaxed);
+    }
+    if (motion.stretch[0] != before_x || motion.stretch[1] != before_y) {
+        self.mark_dirty(Dirty::Paint | Dirty::Render);
+    }
+}
+
 void NodeScrollApi::clear_scroll_animation() {
     Node& self = node();
     self.hints_.set_scroll_animation_active(false);

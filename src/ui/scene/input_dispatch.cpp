@@ -4,6 +4,7 @@
 #include "tessera/ui/scene/key_scroll.hpp"
 #include "tessera/ui/scene/input_dispatch.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/scroll_motion.hpp"
 #include "text_input_dispatch.hpp"
 #include "volume_dispatch.hpp"
 #include "wheel_dispatch.hpp"
@@ -267,6 +268,7 @@ InputDispatchResult InputRouter::dispatch(Node& root, const InputEvent& input) {
             }
             return result;
         }
+        stop_fling_chain(*target); // a press catches a fling where it is
         if (primary) {
             set_active(target);
         }
