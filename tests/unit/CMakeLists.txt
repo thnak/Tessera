@@ -4233,6 +4233,17 @@ target_compile_definitions(library_text_field_readonly_tests PRIVATE
     TESSERA_TEXT_AREA_FIELD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/TextAreaField.tsx"
     TESSERA_TEXTFIELD_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/textfield.css")
 add_test(NAME library_text_field_readonly COMMAND library_text_field_readonly_tests)
+# ADR-047 (issue #1246): the single-line `TextField` forwards its payload-free `onSubmit` to the
+# `TextInput`, which codegen wires to the editor's Enter dispatch; the multi-line `TextAreaField`
+# does not offer it (Enter inserts a newline). Both lower as projects (they keep `useState`).
+add_executable(library_text_field_submit_tests
+    library_text_field_submit_tests.cpp)
+target_link_libraries(library_text_field_submit_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_text_field_submit_tests PRIVATE
+    TESSERA_TEXT_FIELD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/TextField.tsx"
+    TESSERA_TEXT_AREA_FIELD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/TextAreaField.tsx")
+add_test(NAME library_text_field_submit COMMAND library_text_field_submit_tests)
 
 # ADR-064 tier 1 (docs/specs/components/{Kbd,Code}.md): two label-in-a-box primitives lower, get
 # identity, validate and generate, and their sheets use the mono face.

@@ -185,8 +185,11 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   `TextInput` and `TextArea` are reserved by the schema, so the library components are `TextField` and
   `TextAreaField`.
 - Contract: a required accessible `label`, `defaultValue`, `helper`, `error`, `required`, `disabled`,
-  `rows` (TextAreaField) and a payload-free `onChange`. The field keeps its text in its own state,
-  because a string is not a callback payload ([#1091](https://github.com/thnak/Tessera/issues/1091)).
+  `rows` (TextAreaField) and a payload-free `onChange`. `TextField` also forwards a payload-free
+  `onSubmit`, dispatched on Enter (issue #1246): the field is single-line, so Enter submits rather
+  than inserting a line break, and the editor's last free event slot carries it. The field keeps its
+  text in its own state, because a string is not a callback payload
+  ([#1091](https://github.com/thnak/Tessera/issues/1091)).
   A disabled field is `aria-disabled`, so the runtime skips it. A non-empty `error` is rendered as text
   below the field and turns the border to the danger color.
 - Not composed on `Field`: its required `onValidate` payload prop cannot be supplied outside a `Form`
@@ -196,8 +199,9 @@ keyboard click synthesis added here (role-driven) extends to them with one more 
   ([#1090](https://github.com/thnak/Tessera/issues/1090)): the generated editor now applies `readOnly`
   (see [text-editing-v1.md](../specs/text-editing-v1.md) section 12.1), but `placeholder` is still not
   painted, and a controlled field has one free event slot (six go to the text runtime, one to
-  `TextChange`), so `onFocus`, `onBlur` and `onSubmit` are still not forwarded by the library
-  components and the focus ring is `:focus-visible` on the input.
+  `TextChange`), so `onFocus` and `onBlur` are still not forwarded by the library components
+  (`onSubmit` now uses that last slot on the single-line `TextField`) and the focus ring is
+  `:focus-visible` on the input.
 - `List` is a named `list`, `ListItem` a `listitem` with a visual `selected` highlight (an accent edge
   and a raised surface). It is not a control and has no roving focus or virtualization: those wait for
   ScrollView ([#214](https://github.com/thnak/Tessera/issues/214)) and the listbox model of Select.

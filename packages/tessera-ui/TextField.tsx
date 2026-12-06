@@ -6,9 +6,10 @@
 // value in its own state (starting at `defaultValue`) and reports each committed edit through the
 // payload-free `onChange`; a string is not a scalar callback payload in V1 (component-model-v1.md
 // section 3), so a caller that needs the text binds a `bind::` member.
-// A text field has one free event slot (the runtime takes six of a node's eight and the change
-// handler one), so focus, blur and submit are not forwarded; the focus ring is the stylesheet's
-// `:focus-visible`.
+// `onSubmit` (Enter, issue #1246) is forwarded as the payload-free callback the component takes;
+// the field is single-line, so Enter submits rather than inserting a line break. Focus and blur are
+// not forwarded (the focus ring is the stylesheet's `:focus-visible`) and the field has one free
+// event slot, which `onSubmit` uses.
 //
 // Why it does not compose `Field`: `Field` requires an `onValidate` payload callback that only a
 // surrounding `Form` can satisfy, so the same label, helper and error structure is restated here
@@ -35,6 +36,7 @@ export type TextFieldProps = {
   disabled?: boolean;
   readOnly?: boolean;
   onChange?: () => void;
+  onSubmit?: () => void;
 };
 
 export function TextField({
@@ -47,6 +49,7 @@ export function TextField({
   disabled = false,
   readOnly = false,
   onChange,
+  onSubmit,
 }: TextFieldProps) {
   const [value, setValue] = useState<string>(defaultValue);
   return (
@@ -65,6 +68,7 @@ export function TextField({
           setValue(e.value);
           onChange();
         }}
+        onSubmit={onSubmit}
       />
       {helper !== "" && <Text part="field-status" className="ttf-help">{helper}</Text>}
       {error !== "" && <Text part="field-status" className="ttf-error">{error}</Text>}
