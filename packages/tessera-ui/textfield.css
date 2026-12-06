@@ -91,3 +91,9 @@
 .ttf-disabled {
   opacity: 0.4;
 }
+
+.ttf-readonly .ttf-input,
+.ttf-readonly .ttf-area {
+  background-color: var(--surface-sunken);
+  color: var(--on-surface-muted);
+}
