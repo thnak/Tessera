@@ -61,11 +61,10 @@ public:
     // A restyle that keeps its entries (the incremental path) still hits the pointer test.
     [[nodiscard]] const style::ComputedStyle& resolve(const Node& node) override {
         const style::ComputedStyle& next = inner_.resolve(node);
-        const auto next_opacity = next.find("opacity");
         const auto found = previous_.find(node.id());
         if (found == previous_.end()) {
-            previous_.emplace(
-                node.id(), Baseline{next.identity(), next, generation_, next_opacity != nullptr});
+            previous_.emplace(node.id(), Baseline{next.identity(), next, generation_,
+                                                  next.find("opacity") != nullptr});
             ++visited_;
             return next;
         }
@@ -80,8 +79,9 @@ public:
         // and an identical computed style must plan no redraw, so compare before calling it a
         // change. `equals` compares the deltas, not the ~100-entry merged view.
         if (!found->second.style.equals(next)) {
-            // `opacity` composites the whole subtree (paint-pass.md section 14.1).
-            const bool opacity_present = next_opacity != nullptr;
+            // `opacity` composites the whole subtree (paint-pass.md section 14.1). Looked up only
+            // here: the steady-state pointer test above never needed it.
+            const bool opacity_present = next.find("opacity") != nullptr;
             changed_.emplace_back(node.id(), opacity_present && found->second.opacity_present);
             found->second.opacity_present = opacity_present;
         }

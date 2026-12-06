@@ -116,8 +116,13 @@ struct Dormancy::Walk {
             ++result.woken;
             woke = true;
         }
-        if (auto found = self.entries_.find(&node); found != self.entries_.end()) {
-            found->second.seen = self.pass_;
+        // Only a parked node's entry is read (`shape_style`), so only its `seen` needs refreshing;
+        // a lookup for every other node was a hash probe per node of the scene on every pass. A
+        // stale entry of a woken node expires with the others.
+        if (node.parked()) {
+            if (auto found = self.entries_.find(&node); found != self.entries_.end()) {
+                found->second.seen = self.pass_;
+            }
         }
         if (woke || !recurse) {
             return; // the woken children have no layout yet; the next round visits them
