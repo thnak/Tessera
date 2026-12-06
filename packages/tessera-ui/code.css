@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Code look (ADR-064 item 3, docs/specs/components/Code.md): an inline code span in the mono
+   font on a sunken surface, with a small padding and the inner radius, so it reads as code without
+   a border that would break the line. Theme tokens only. Part name `tcode` is public API. */
+
+.tcode {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+  color: var(--on-surface);
+}
+
+.tcode-text {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}

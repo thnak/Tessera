@@ -4640,6 +4640,9 @@ prop packages/tessera-ui/Chip.tsx Chip.removable
 prop packages/tessera-ui/Chip.tsx Chip.removeLabel
 prop packages/tessera-ui/Chip.tsx Chip.selected
 
+component packages/tessera-ui/Code.tsx Code
+prop packages/tessera-ui/Code.tsx Code.label
+
 component packages/tessera-ui/Details.tsx Details
 prop packages/tessera-ui/Details.tsx Details.children
 prop packages/tessera-ui/Details.tsx Details.defaultOpen
@@ -4698,6 +4701,9 @@ prop packages/tessera-ui/IconButton.tsx IconButton.variant
 component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
+
+component packages/tessera-ui/Kbd.tsx Kbd
+prop packages/tessera-ui/Kbd.tsx Kbd.label
 
 component packages/tessera-ui/LineChart.tsx LineChart
 prop packages/tessera-ui/LineChart.tsx LineChart.id
