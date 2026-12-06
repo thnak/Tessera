@@ -4190,6 +4190,17 @@ target_compile_definitions(library_checkbox_list_tests PRIVATE
     TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
 add_test(NAME library_checkbox_list COMMAND library_checkbox_list_tests)
 
+# ADR-064 tier 1 (docs/specs/components/ScrollableArea.md): the wrapper over the `Scroll` intrinsic
+# lowers, gets identity, validates and generates, exposes a `content` part, and its sheet styles it.
+add_executable(library_scrollable_area_tests
+    library_scrollable_area_tests.cpp)
+target_link_libraries(library_scrollable_area_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_scrollable_area_tests PRIVATE
+    TESSERA_SCROLLABLE_AREA_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/ScrollableArea.tsx"
+    TESSERA_SCROLLABLE_AREA_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/scrollable-area.css")
+add_test(NAME library_scrollable_area COMMAND library_scrollable_area_tests)
+
 # Issue #240: the Switch, Checkbox and Radio stylesheets compile, read only theme tokens and name no
 # color literal.
 add_executable(library_controls_style_tests
