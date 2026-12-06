@@ -185,6 +185,16 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                                     right.text + "))",
                                 {}};
         }
+        if (expr.op == "+") {
+            // `+` on two strings concatenates (ir-v1-expr.md section 4.1, issue #1250). The two
+            // operands may be typed differently (`a + " " + b` nests a string and a literal), so a
+            // string on either side makes the whole expression text.
+            const bool left_text = string_operand(*expr.operands[0], component, locals);
+            const bool right_text = string_operand(*expr.operands[1], component, locals);
+            if (left_text || right_text) {
+                return ExprEmission{"(" + left.text + " + " + right.text + ")", {}};
+            }
+        }
         return ExprEmission{"(" + left.text + " " + expr.op + " " + right.text + ")", {}};
     }
     case ir::ExprKind::Unary: {
