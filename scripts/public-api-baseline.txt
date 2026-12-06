@@ -4975,6 +4975,7 @@ prop packages/tessera-ui/TextField.tsx TextField.error
 prop packages/tessera-ui/TextField.tsx TextField.helper
 prop packages/tessera-ui/TextField.tsx TextField.label
 prop packages/tessera-ui/TextField.tsx TextField.onChange
+prop packages/tessera-ui/TextField.tsx TextField.onSubmit
 prop packages/tessera-ui/TextField.tsx TextField.placeholder
 prop packages/tessera-ui/TextField.tsx TextField.readOnly
 prop packages/tessera-ui/TextField.tsx TextField.required
