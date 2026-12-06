@@ -63,9 +63,8 @@ public:
         const style::ComputedStyle& next = inner_.resolve(node);
         const auto found = previous_.find(node.id());
         if (found == previous_.end()) {
-            previous_.emplace(node.id(),
-                              Baseline{next.identity(), next, generation_,
-                                       next.find("opacity") != nullptr});
+            previous_.emplace(node.id(), Baseline{next.identity(), next, generation_,
+                                                  next.find("opacity") != nullptr});
             ++visited_;
             return next;
         }
