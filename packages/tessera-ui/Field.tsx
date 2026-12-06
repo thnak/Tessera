@@ -36,9 +36,14 @@ export type FieldProps = {
 };
 
 // The tree is the hand-written one, in the same pre-order: the `field` container, then the label,
-// the value and the error text, then the caller's widget at the Slot. The defaults are on every
-// record that may be omitted, including the ones this tree does not read: they are the component's
-// prop contract, not local values.
+// the status (the current value and the error text) and the caller's widget at the Slot. The
+// defaults are on every record that may be omitted, including the ones this tree does not read:
+// they are the component's prop contract, not local values.
+//
+// ADR-064 tier 4 names `FieldLabel` and `FieldStatus` as parts of their own. They are the two
+// `Text` parts below, each exposed to the theme through `::part()`: the label is `field-label`,
+// the status block (the value and the error, which a theme may style together or separately) is
+// `field-status`. `part` is a space-separated literal list and is API (stylesheet-v1 section 6.3).
 export function Field({
   name = "",
   label = "",
@@ -53,9 +58,9 @@ export function Field({
 }: FieldProps) {
   return (
     <View className="field">
-      <Text>{label}</Text>
-      <Text>{value}</Text>
-      <Text>{error}</Text>
+      <Text part="field-label">{label}</Text>
+      <Text part="field-status">{value}</Text>
+      <Text part="field-status">{error}</Text>
       {children}
     </View>
   );

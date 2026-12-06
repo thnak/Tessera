@@ -177,16 +177,19 @@ namespace demo {
       // node::2
       auto node_2 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(16603166749855439579ull + node_id_base_));
       node_2->set_element_kind("Text");
+      node_2->set_part("field-label");
       this->text_node_2_ = node_2.get();
       node_1->add_child(std::move(node_2));
       // node::3
       auto node_3 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(7351904718123816501ull + node_id_base_));
       node_3->set_element_kind("Text");
+      node_3->set_part("field-status");
       this->text_node_3_ = node_3.get();
       node_1->add_child(std::move(node_3));
       // node::4
       auto node_4 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(3781542426697379738ull + node_id_base_));
       node_4->set_element_kind("Text");
+      node_4->set_part("field-status");
       this->text_node_4_ = node_4.get();
       node_1->add_child(std::move(node_4));
       // node::5 (the caller's slot content attaches here)
