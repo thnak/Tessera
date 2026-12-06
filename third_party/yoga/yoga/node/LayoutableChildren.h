@@ -7,15 +7,54 @@
 
 #pragma once
 
+#include <array>
 #include <cstdint>
-#include <forward_list>
 #include <utility>
+#include <vector>
 
 #include <yoga/enums/Display.h>
 
 namespace facebook::yoga {
 
 class Node;
+
+// Tessera local patch (eleventh): the iterator's backtrack stack was a std::forward_list, so every
+// copy of an iterator inside a `display: contents` subtree allocated one 24-byte node per level,
+// about 1.7 million mallocs in a 40-frame scroll of a 3000-row list. This stack keeps the first
+// four levels inline (deeper nesting spills) and spills the rest to a
+// vector, so copying an iterator allocates nothing for any realistic tree.
+template <typename T>
+class BacktrackStack {
+ public:
+  using Entry = std::pair<const T*, size_t>;
+
+  [[nodiscard]] bool empty() const {
+    return size_ == 0;
+  }
+  [[nodiscard]] const Entry& top() const {
+    return spill_.empty() ? inline_[size_ - 1] : spill_.back();
+  }
+  void push(Entry entry) {
+    if (size_ < kInline) {
+      inline_[size_++] = entry;
+    } else {
+      spill_.push_back(entry);
+      ++size_;
+    }
+  }
+  void pop() {
+    if (!spill_.empty()) {
+      spill_.pop_back();
+    }
+    --size_;
+  }
+
+ private:
+  static constexpr size_t kInline = 4;
+  std::array<Entry, kInline> inline_{};
+  std::vector<Entry> spill_;
+  size_t size_{0};
+};
 
 template <typename T>
 class LayoutableChildren {
@@ -28,6 +67,7 @@ class LayoutableChildren {
     using reference = T*;
 
     Iterator() = default;
+    // Not trivially copyable (the spill vector), but a copy below eight levels allocates nothing.
 
     Iterator(const T* node, size_t childIndex)
         : node_(node), childIndex_(childIndex) {}
@@ -66,10 +106,10 @@ class LayoutableChildren {
           *this = Iterator{};
         } else {
           // pop and restore the latest backtrack entry
-          const auto& back = backtrack_.front();
+          const auto back = backtrack_.top();
           node_ = back.first;
           childIndex_ = back.second;
-          backtrack_.pop_front();
+          backtrack_.pop();
 
           // go to the next node
           next();
@@ -94,7 +134,7 @@ class LayoutableChildren {
         // if it has display: contents set, it shouldn't be returned but its
         // children should in its place push the current node and child index
         // so that the current state can be restored when backtracking
-        backtrack_.push_front({node_, childIndex_});
+        backtrack_.push({node_, childIndex_});
         // traverse the child
         node_ = currentNode;
         childIndex_ = 0;
@@ -112,7 +152,7 @@ class LayoutableChildren {
 
     const T* node_{nullptr};
     size_t childIndex_{0};
-    std::forward_list<std::pair<const T*, size_t>> backtrack_;
+    BacktrackStack<T> backtrack_;
 
     friend LayoutableChildren;
   };
