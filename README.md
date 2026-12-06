@@ -54,7 +54,7 @@ masks) are in the same tree.
 ## What V1 will ship
 
 V1 targets **Windows and Linux** (owner decision, 2026-11-13). Scope and acceptance criteria live in the
-eight [GitHub milestones](https://github.com/thnak/Tessera/milestones); this is the promise in plain words.
+nine V1 [GitHub milestones](https://github.com/thnak/Tessera/milestones); this is the promise in plain words.
 
 | # | Milestone | What you get |
 |---|---|---|
@@ -62,7 +62,8 @@ eight [GitHub milestones](https://github.com/thnak/Tessera/milestones); this is 
 | M2 | Compiler and animation | JSX/TSX to native C++ with `useState`, `useEffect`, `useRef` and animated values that keep your hand-written C++ across regeneration; CSS animation and transition events |
 | M3 | Backends and shader chain | Versioned RHI, `shader_id` registry, one GLSL source for every backend, a backend conformance suite, support tiers, a guide to writing a backend, and `backdrop-filter` glass ([`glass-v1.md`](docs/specs/glass-v1.md)) |
 | M4 | Design-time preview | The same engine in the browser (see Design time below) |
-| M5 | Application framework | `Application` and window lifecycle, services (`useService<T>()`), task scopes and timers, `Observable<T>`, native render surfaces, storage, multiple windows, tray apps, and the first bundled components (library stages 0 and 1) |
+| M5 | Application framework | `Application` and window lifecycle, services (`useService<T>()`), task scopes and timers, `Observable<T>`, native render surfaces, storage, multiple windows, tray apps |
+| M5b | Component library | The first bundled components (library stages 0 and 1, see below): controls, inputs, layout, overlays and dialogs, feedback, `Image` and `List`, and the Settings starter template |
 | M6 | Data-heavy UI | Zero-allocation chart series, retained/immediate hybrid nodes with damage rects, frame-budget metrics, a streaming dashboard under sustained load |
 | M7 | Platform breadth and accessibility | Windows and Linux complete: window, input, IME, lifecycle, full-screen, cursor, translucent windows (Mica, Acrylic, compositor blur); UIA and AT-SPI accessibility |
 | M8 | Release readiness | Packaging, updates, crash capture with symbolication, security review, versioning policy for RHI, IR and project config, `i18n`, navigation and networking modules, release CI lanes |

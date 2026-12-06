@@ -1159,6 +1159,10 @@ command palette / quick open / context menus, notifications, and the flexlayout 
 ### V1-M5 Application framework ([milestone 5](https://github.com/thnak/Tessera/milestone/5))
 ADR-050 is Accepted (roadmap AF1-AF8); start with AF1.
 
+The component library (library stages 0 and 1, `tessera-ui`) was split out of this milestone into
+[V1-M5b Component library](https://github.com/thnak/Tessera/milestone/10); new library issues go
+there, application-framework issues stay here.
+
 - [x] #173: AF1: `ServiceContext` + `Service` state machine, ordered async start/stop, deadlines — new
       `tessera_appfw_core`, tests under `ManualClock`/`ManualExecutor`.
 - [x] #174: AF2: `TaskScope` + `RuntimeLoop` timer wake source — timers in order; idle parks. Evidence:
