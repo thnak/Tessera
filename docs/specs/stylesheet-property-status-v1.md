@@ -217,6 +217,7 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `will-change` | parsed only | `auto` or a comma-separated property list; layer promotion is decided by the engine's own policy (`layer_promotion.cpp`), which a hint must not override, so the hint is accepted and ignored; `ui_misc_style` |
 | `resize` | parsed only | `none`, `both`, `horizontal`, `vertical`, `block` or `inline`; no node has a user resize handle; `ui_misc_style` |
 | `appearance` | parsed only | `auto`, `none` or a CSS compat keyword; Tessera widgets are drawn by the engine, so every value looks the same (no OS-native control to switch off); `ui_misc_style` |
+| `touch-action` | parsed only | `auto`, `none`, `manipulation` or a `pan-*`/`pinch-zoom` combination; the gesture recognizers (`scroll-and-gestures-v1.md`) decide pan/pinch from the pointer stream and do not yet consult a per-node hint, so the value is accepted and ignored. Becoming applied means threading the computed `touch-action` into the recognizer that claims a drag/pinch on a node; `ui_misc_style` |
 
 ## 6. Scrolling
 
@@ -489,6 +490,7 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `will-change` | no | - | Not animatable in CSS either | - |
 | `resize` | no | - | Not animatable in CSS either | - |
 | `appearance` | discrete | - | CSS discrete: keyword flips at 50% | - |
+| `touch-action` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `object-fit` | discrete | - | CSS discrete: keyword flips at 50% | - |
 | `object-position` | no | - | CSS interpolates the position pair; the multi-token value fails the numeric parse and flips | - |
 

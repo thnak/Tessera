@@ -288,3 +288,4 @@ longhand resize interaction
 longhand appearance interaction
 longhand object-fit interaction
 longhand object-position interaction
+longhand touch-action interaction

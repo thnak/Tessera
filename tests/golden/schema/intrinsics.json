@@ -4747,6 +4747,11 @@
     },
     {
       "kind": "keyword",
+      "name": "touch-action",
+      "note": "auto, none, manipulation or pan-*/pinch-zoom"
+    },
+    {
+      "kind": "keyword",
       "name": "object-fit"
     },
     {
