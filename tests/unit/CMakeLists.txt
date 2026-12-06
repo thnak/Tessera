@@ -4175,6 +4175,18 @@ target_compile_definitions(library_indicator_tests PRIVATE
     TESSERA_INDICATOR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/indicator.css")
 add_test(NAME library_indicator COMMAND library_indicator_tests)
 
+# ADR-064 tier 3 (docs/specs/components/{PasswordInput,SearchInput}.md): the two field variants,
+# stateful, so they lower as projects; `secure` and `inputMode` are their distinguishing props.
+add_executable(library_text_variants_tests
+    library_text_variants_tests.cpp)
+target_link_libraries(library_text_variants_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_text_variants_tests PRIVATE
+    TESSERA_PASSWORD_INPUT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/PasswordInput.tsx"
+    TESSERA_SEARCH_INPUT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/SearchInput.tsx"
+    TESSERA_TEXTFIELD_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/textfield.css")
+add_test(NAME library_text_variants COMMAND library_text_variants_tests)
+
 # ADR-064 tier 1 (docs/specs/components/{Kbd,Code}.md): two label-in-a-box primitives lower, get
 # identity, validate and generate, and their sheets use the mono face.
 add_executable(library_kbd_code_tests
