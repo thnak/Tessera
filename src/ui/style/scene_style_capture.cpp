@@ -8,6 +8,7 @@
 #include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/style/scene_style.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <span>
 #include <string>
@@ -216,6 +217,34 @@ void SceneStyleTree::restyle_subtree(const Node& node) {
     restyle_log_.record_root(node);
     const std::size_t parent = node.parent() == nullptr ? kNoSlot : slots_.find(node.parent());
     refresh(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
+}
+
+void SceneStyleTree::restyle_marked(const std::vector<const Node*>& marked) {
+    marked_scratch_.clear();
+    for (const Node* node : marked) {
+        const std::size_t slot = slots_.find(node);
+        if (slot != kNoSlot && slots_.live(slot)) {
+            marked_scratch_.push_back(node);
+        }
+    }
+    std::sort(marked_scratch_.begin(), marked_scratch_.end());
+    marked_scratch_.erase(std::unique(marked_scratch_.begin(), marked_scratch_.end()),
+                          marked_scratch_.end());
+    // Topmost only: a marked node restyles its whole subtree, and an ancestor in the set already
+    // covers it. Skipped nodes are collected first so the set is not read while it shrinks.
+    marked_roots_.clear();
+    for (const Node* node : marked_scratch_) {
+        bool covered = false;
+        for (const Node* up = node->parent(); up != nullptr && !covered; up = up->parent()) {
+            covered = std::binary_search(marked_scratch_.begin(), marked_scratch_.end(), up);
+        }
+        if (!covered) {
+            marked_roots_.push_back(node);
+        }
+    }
+    for (const Node* node : marked_roots_) {
+        restyle_subtree(*node);
+    }
 }
 
 void SceneStyleTree::restyle_node(const Node& node) {

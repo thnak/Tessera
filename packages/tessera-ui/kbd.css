@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Kbd look (ADR-064 item 3, docs/specs/components/Kbd.md): a small key cap in the mono font on a
+   sunken surface with a 1 px border, so it reads as a physical key without relying on colour. Theme
+   tokens only. Part name `tkbd` is public API. */
+
+.tkbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0 var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+  color: var(--on-surface-muted);
+}
+
+.tkbd-key {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  white-space: nowrap;
+}

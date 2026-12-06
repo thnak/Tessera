@@ -7,6 +7,7 @@
 #include "host_impl.hpp"
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node_scroll.hpp"
+#include "tessera/ui/scene/style_mark_log.hpp"
 
 namespace tessera::app {
 
@@ -114,6 +115,26 @@ void AppHost::Impl::settle_layout() {
 }
 
 void AppHost::Impl::layout_frame(HostFrame& frame, bool geometry_work) {
+    // Record the nodes marked Style from here on, so that once a round has restyled the dirty part,
+    // a later round of this frame restyles only what was marked since (see `style_marks_`).
+    struct MarkLog {
+        Impl& impl;
+        std::vector<const ui::Node*>* previous;
+        explicit MarkLog(Impl& i)
+            : impl(i),
+              previous(ui::set_style_mark_log(&i.style_marks_)) {
+            impl.style_marks_active_ = true;
+            impl.style_marks_.clear();
+            impl.style_marks_valid_ = false;
+        }
+        MarkLog(const MarkLog&) = delete;
+        MarkLog& operator=(const MarkLog&) = delete;
+        ~MarkLog() {
+            ui::set_style_mark_log(previous);
+            impl.style_marks_active_ = false;
+            impl.style_marks_valid_ = false;
+        }
+    } mark_log{*this};
     const auto restyle_and_layout_once = [this, &frame] {
         restyle_and_layout(frame.tick, frame.sync, frame.style_rebuilt);
         frame.layout = last_applied;

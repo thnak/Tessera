@@ -21,6 +21,7 @@
 // Deterministic: no clock, no GPU, no font.
 
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/style_mark_log.hpp"
 #include "tessera/ui/style/compiled_stylesheet.hpp"
 #include "tessera/ui/style/container_query.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
@@ -175,6 +176,49 @@ void test_restyled_layout_changed() {
           "the restyle record is consumed by the first answer");
 }
 
+// A second restyle round of one frame restyles the nodes marked since the first
+// (style_mark_log.hpp), not every Style-dirty node. `restyle_marked` keeps the topmost of them, and
+// a pointer to a node that left the scene is skipped without being read.
+void test_restyle_marked() {
+    Scene scene;
+    const auto sheet = compile_stylesheet(kSheet);
+    SceneStyleTree tree(*scene.root);
+    tree.begin_memo();
+    (void)tree.resolve(sheet, *scene.card);
+    (void)tree.resolve(sheet, *scene.label);
+    tree.end_memo();
+
+    std::vector<const Node*> marks;
+    std::vector<const Node*>* previous = tessera::ui::set_style_mark_log(&marks);
+    check(scene.card->set_inline_style("background-color", "green"), "the card edit is accepted");
+    check(scene.label->set_inline_style("color", "blue"), "the label edit is accepted");
+    tessera::ui::set_style_mark_log(previous);
+    check(marks.size() == 2, "each Style mark is logged once");
+
+    // A node that was marked and then destroyed must not be dereferenced.
+    const Node* gone = nullptr;
+    {
+        Node& temp = scene.root->add_child(std::make_unique<Node>(9));
+        gone = &temp;
+        (void)scene.root->remove_child(temp);
+    }
+    marks.push_back(gone);
+
+    tree.clear_restyled();
+    tree.begin_memo(true);
+    tree.restyle_marked(marks);
+    check(tree.restyled_roots().size() == 1 && tree.restyled_roots().front() == scene.card,
+          "the card covers the label, so only the card is a restyle root");
+    check(value_of(tree.resolve(sheet, *scene.card), "background-color") == "green",
+          "the marked card is restyled");
+    check(value_of(tree.resolve(sheet, *scene.label), "color") == "blue",
+          "the label below it is restyled with it");
+    tree.end_memo();
+
+    check(tessera::ui::set_style_mark_log(nullptr) == nullptr,
+          "removing the log leaves none installed");
+}
+
 // A node outside the captured tree has no slot, so it resolves to the registry's initial style -
 // the same answer the un-memoised `compute` gives.
 void test_outside_tree() {
@@ -282,6 +326,7 @@ int main() {
     test_reference_stability();
     test_keep_entries();
     test_restyled_layout_changed();
+    test_restyle_marked();
     test_outside_tree();
     test_container_source_bypasses_memo();
     if (failures != 0) {
