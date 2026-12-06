@@ -200,9 +200,8 @@ expression position it is rejected loudly. Rejected loudly with `TESSERA_CODEGEN
 record-field references (`prop::row.x`, `event.value`), `%` (int vs float remainder needs slice
 4), text templates with substitutions, `formatNumber`, `env::` references, record-typed fields,
 `CustomElement` nodes and `environment` hooks. `length(x)` and string `+` are not (#1250):
-`length_of` counts code points or elements; `+` with a string operand concatenates. `Component`,
-`VirtualList`/`VirtualGrid` and `Slot` nodes are emitted by their own paths (see the composition and
-virtual-collection paragraphs).
+`length_of` counts code points or elements, `+` concatenates. `Component`, `VirtualList`/
+`VirtualGrid` and `Slot` nodes are emitted by their own paths (see the composition notes).
 
 Scene APIs in use, in the documented per-node emission order: `set_element_kind`,
 `set_element_id`, `set_class_name`, `set_automation_id`, `set_role`, `set_aria` (`aria-*` in name
