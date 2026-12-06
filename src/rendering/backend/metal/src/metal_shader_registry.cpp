@@ -32,6 +32,9 @@ constexpr char kStorageProbeVertMsl[] =
 constexpr char kStorageProbeFragMsl[] =
 #include "storage_probe_frag_msl.inc"
     ;
+constexpr char kComputeConformanceMsl[] =
+#include "compute_conformance_comp_msl.inc"
+    ;
 
 #endif
 
@@ -54,13 +57,27 @@ struct Entry {
 // has only the push-constant block (buffer(0)); the probe has only its storage buffer (buffer(0)).
 // metal_shader_registry_tests checks each against the MSL text, so a tool upgrade that renumbers
 // them fails a test instead of binding the wrong buffer.
-constexpr std::array<Entry, 3> kEntries{{
+constexpr std::array<Entry, 4> kEntries{{
     {gpu::kBatched2dShaderId,
      MslProgram{kBatched2dVertMsl, kBatched2dFragMsl, "main0", "main0", 1, 0}},
     {gpu::kGlassBlurShaderId,
      MslProgram{kGlassBlurVertMsl, kGlassBlurFragMsl, "main0", "main0", 0, kNoMslBuffer}},
     {kStorageProbeShaderId,
      MslProgram{kStorageProbeVertMsl, kStorageProbeFragMsl, "main0", "main0", 0, 0}},
+    // A hand-written compute kernel: no render stages, buffers at 0 and 1, the push block at 2, and
+    // a 256 x 1 x 1 threadgroup (the registry test pins the text to these).
+    {kComputeConformanceShaderId, MslProgram{{},
+                                             {},
+                                             "main0",
+                                             "main0",
+                                             0,
+                                             kNoMslBuffer,
+                                             kComputeConformanceMsl,
+                                             "compute_conformance_main",
+                                             2,
+                                             256,
+                                             1,
+                                             1}},
 }};
 
 #else

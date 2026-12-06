@@ -40,7 +40,9 @@ bool check_table_matches_the_build() {
                       "an empty table resolves nothing");
     }
     return expect(!ids.empty(), "a populated table reports its ids") &&
-           expect(ids.size() == 3, "the table holds batched2d, glass_blur and the storage probe");
+           expect(
+               ids.size() == 4,
+               "the table holds batched2d, glass_blur, the storage probe and the compute kernels");
 }
 
 bool check_known_ids_resolve() {
@@ -122,6 +124,40 @@ bool check_buffer_slots_match_the_msl() {
                   "the probe's records buffer is at its recorded slot");
 }
 
+// A compute program has one kernel, no render stages, and the facts MSL cannot declare. The text is
+// pinned to the recorded buffer slots and threadgroup size, as the render programs are, so editing
+// the kernel without the registry (or the reverse) fails here and not as a wrong dispatch.
+bool check_compute_program() {
+    if (!metal::has_msl_shaders()) {
+        return true;
+    }
+    const metal::MslProgram* program = metal::find_msl_program(metal::kComputeConformanceShaderId);
+    if (!expect(program != nullptr, "the compute conformance program resolves")) {
+        return false;
+    }
+    const std::string_view source = program->compute_source;
+    return expect(!source.empty(), "the compute program has a kernel") &&
+           expect(program->vertex_source.empty() && program->fragment_source.empty(),
+                  "a compute program has no render stages") &&
+           expect(source.find("metal_stdlib") != std::string_view::npos,
+                  "the compute source includes metal_stdlib") &&
+           expect(source.find("kernel void " + std::string(program->compute_entry)) !=
+                      std::string_view::npos,
+                  "the recorded entry is a kernel in the source") &&
+           expect(declares_slot(source, "out_buf", 0) ||
+                      source.find("* out_buf [[buffer(0)]]") != std::string_view::npos,
+                  "the output buffer is buffer(0)") &&
+           expect(source.find("* in_buf [[buffer(1)]]") != std::string_view::npos,
+                  "the input buffer is buffer(1)") &&
+           expect(program->compute_push_constant_index != metal::kNoMslBuffer &&
+                      declares_slot(source, "pc", program->compute_push_constant_index),
+                  "the push block is at its recorded slot") &&
+           expect(program->compute_local_size_x == 256 && program->compute_local_size_y == 1 &&
+                      program->compute_local_size_z == 1 &&
+                      source.find("threadgroup uint scan[256]") != std::string_view::npos,
+                  "the recorded threadgroup size matches the kernel's 256-entry scan");
+}
+
 bool check_lcd_id_is_absent() {
     // batched2d_lcd is Vulkan-only by contract (its manifest entry has no WebGPU source and the
     // cross step does not build it), so Metal must not resolve it. A pipeline asking for it has to
@@ -135,7 +171,7 @@ bool check_lcd_id_is_absent() {
 int main() {
     if (!check_unknown_id_is_null() || !check_table_matches_the_build() ||
         !check_known_ids_resolve() || !check_buffer_slots_match_the_msl() ||
-        !check_lcd_id_is_absent()) {
+        !check_compute_program() || !check_lcd_id_is_absent()) {
         return 1;
     }
     return 0;

@@ -1149,6 +1149,17 @@ if (TARGET tessera_rhi_vulkan)
     set_tests_properties(vulkan_async_submit PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 endif()
 
+# Metal compute (issue #946): the same kernels and exact results as compute_conformance, from the
+# hand-written MSL twin. Skips with a named reason without a Metal device or the MSL table.
+if (TARGET tessera_rhi_metal)
+    add_executable(compute_conformance_metal_tests
+        rhi/compute_conformance_metal_tests.cpp)
+    target_link_libraries(compute_conformance_metal_tests PRIVATE tessera_rhi_metal)
+    add_test(NAME compute_conformance_metal COMMAND compute_conformance_metal_tests)
+    set_tests_properties(compute_conformance_metal PROPERTIES
+        SKIP_REGULAR_EXPRESSION "compute_conformance_metal: skipped")
+endif()
+
 if (WIN32 AND TARGET tessera_rhi_vulkan)
     add_executable(vulkan_swapchain_tests
         vulkan/vulkan_swapchain_tests.cpp)

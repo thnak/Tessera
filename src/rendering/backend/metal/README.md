@@ -106,6 +106,7 @@ everywhere else, rather than a silently wrong pixel format at run time.
 - The MSL is compiled with `newLibraryWithSource:` at pipeline creation. That is once per pipeline,
   not per frame, and the source is a build-time artifact - but a precompiled metallib would remove
   the cost entirely and needs the Metal toolchain on the build host.
+- **Compute** (issue #946) is implemented: `supports_compute()` is true, kernels are MSL registered in `metal_shader_registry` and run by `compute_conformance_metal` (indirect dispatch, buffer atomics, shared-memory scan; passes in the WSM guest). The only kernel is the conformance one, hand-written in `shaders/compute_conformance.metal`; production compute shaders would be cross-compiled like the render ones. In the WSM guest that test's process faults at exit after printing `ok` (not seen with render-only runs); the hosted macOS job is the arbiter. `copy_buffer` and `copy_buffer_to_texture` are blits; `copy_buffer_to_texture` has no pixel readback test on Metal yet.
 - `supports_dual_source_blend()` reports **false** until the pipeline path proves the second
   fragment output per device. The documented fallback is grayscale coverage, so a caller is correct
   either way; reporting true without the proof would produce an undefined blend.

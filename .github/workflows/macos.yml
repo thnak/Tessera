@@ -149,7 +149,7 @@ jobs:
         run: >
           cmake --build build/metal --parallel 4
           --target metal_mapping_tests metal_shader_registry_tests retire_queue_tests
-          gpu_conformance metal_window_probe
+          gpu_conformance compute_conformance_metal_tests metal_window_probe
 
       - name: Tests (Metal mapping, MSL table, retire queue)
         run: >
@@ -162,6 +162,11 @@ jobs:
       # the hosted runner) is distinguishable from one that ran and passed.
       - name: Conformance (Metal)
         run: ctest --test-dir build/metal --output-on-failure -V -R gpu_conformance_metal
+
+      # Compute kernels (issue #946): an indirect dispatch, buffer atomics and a shared-memory scan
+      # with exact expected output. Skips with a named reason without a Metal device.
+      - name: Compute conformance (Metal)
+        run: ctest --test-dir build/metal --output-on-failure -V -R compute_conformance_metal
 
       - name: ccache statistics
         run: ccache --show-stats

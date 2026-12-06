@@ -48,6 +48,7 @@ every compute call throws `std::runtime_error`. Capabilities are never inferred 
 |---|---|
 | Vulkan | Implemented: `vulkan_compute.cpp`; limits probed once at device creation. |
 | Null | `create_null_device` answers no compute (so `GpuPathRasterizer::supported` keeps its CPU route). `create_null_compute_device` answers true with a fixed capability set, validates like Vulkan and records every call in `NullCommandStats` (`command_order`, `dispatches`, counters); `copy_buffer` moves the bytes. |
+| Metal | Implemented (issue #946): `metal_compute.mm`; pipelines from the MSL registry (`MslProgram::compute_*`), the kernel hand-written in `backend/metal/shaders/compute_conformance.metal` because MSL declares neither the threadgroup size nor the push-block slot. Storage buffers are `[[buffer(0..n-1)]]`, the push block is `setBytes` at the recorded index. Run by `compute_conformance_metal`. |
 | WebGPU | Implemented (RHI 1.22): `webgpu_compute.cpp`; pipelines from the WGSL registry, see below. Verified against a real device through Dawn (section 4). |
 | Metal | Open: MSL entry. Defaults until then. |
 

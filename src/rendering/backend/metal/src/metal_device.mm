@@ -425,6 +425,26 @@ bool MetalDevice::supports_sample_count(rhi::TextureFormat /*format*/,
     return [device_ supportsTextureSampleCount:sample_count] == YES;
 }
 
+rhi::ComputeCapabilities MetalDevice::compute_capabilities() const {
+    rhi::ComputeCapabilities caps;
+    const MTLSize group = device_.maxThreadsPerThreadgroup;
+    caps.max_workgroup_size_x = static_cast<std::uint32_t>(group.width);
+    caps.max_workgroup_size_y = static_cast<std::uint32_t>(group.height);
+    caps.max_workgroup_size_z = static_cast<std::uint32_t>(group.depth);
+    // Metal reports the per-dimension bound for the device and the total per pipeline
+    // (`maxTotalThreadsPerThreadgroup`, checked in create_compute_pipeline). On every GPU the
+    // total equals the x bound, so that is the device-level answer.
+    caps.max_workgroup_invocations = static_cast<std::uint32_t>(group.width);
+    // `dispatch` validates 65535 per axis on every backend, so a shader sized from this is accepted.
+    caps.max_workgroup_count = 65535;
+    caps.max_shared_memory_bytes = static_cast<std::uint32_t>(device_.maxThreadgroupMemoryLength);
+    // The execution width is per pipeline, not per device, so no subgroup size is promised.
+    caps.subgroup_size = 0;
+    caps.indirect_dispatch = true;
+    caps.buffer_atomics = true;
+    return caps;
+}
+
 bool MetalDevice::supports_dual_source_blend() const {
     // Dual-source blending needs the second fragment output, which the MSL translation emits only
     // when the shader declares it. Until the pipeline path proves it per device, report false so a

@@ -49,6 +49,19 @@ public:
                                              std::uint32_t sample_count) const override;
     [[nodiscard]] bool supports_dual_source_blend() const override;
     [[nodiscard]] bool supports_texture_mipmaps(rhi::TextureFormat format) const override;
+    // RHI 1.16/1.18 compute (issue #946): a kernel from the MSL registry, run by a compute encoder
+    // in the same command buffer as the render passes. Limits come from the device, never from the
+    // backend name (compute.md section 2).
+    [[nodiscard]] bool supports_compute() const override {
+        return true;
+    }
+    [[nodiscard]] rhi::ComputeCapabilities compute_capabilities() const override;
+    std::unique_ptr<rhi::ComputePipeline>
+    create_compute_pipeline(const rhi::ComputePipelineDesc& desc) override;
+    // RHI 1.17 (ADR-072): `copy_buffer_to_texture` is a blit.
+    [[nodiscard]] bool supports_buffer_texture_copy() const override {
+        return true;
+    }
     // A read-only storage buffer is a `[[buffer(n)]]` argument of the fragment function, which
     // every Metal device has (ADR-068 slice 2, docs/design/gpu/metal-backend.md section 4.2). The
     // pipeline-side requirement is that the program's MSL declares it; create_pipeline refuses a
@@ -149,6 +162,43 @@ private:
     rhi::Extent2D extent_;
     rhi::TextureFormat format_;
     std::uint32_t levels_;
+};
+
+// A compute pipeline: the Metal state object and the registry facts a dispatch needs, because MSL
+// declares neither the threadgroup size nor which `[[buffer(n)]]` holds the push block.
+class MetalComputePipeline final : public rhi::ComputePipeline {
+public:
+    MetalComputePipeline(id<MTLComputePipelineState> state, std::uint32_t storage_buffer_count,
+                         std::uint32_t push_constant_size, std::uint32_t push_constant_index,
+                         MTLSize threads_per_threadgroup)
+        : state_(state),
+          storage_buffer_count_(storage_buffer_count),
+          push_constant_size_(push_constant_size),
+          push_constant_index_(push_constant_index),
+          threads_per_threadgroup_(threads_per_threadgroup) {}
+
+    [[nodiscard]] std::uint32_t storage_buffer_count() const override {
+        return storage_buffer_count_;
+    }
+    [[nodiscard]] id<MTLComputePipelineState> state() const {
+        return state_;
+    }
+    [[nodiscard]] std::uint32_t push_constant_size() const {
+        return push_constant_size_;
+    }
+    [[nodiscard]] std::uint32_t push_constant_index() const {
+        return push_constant_index_;
+    }
+    [[nodiscard]] MTLSize threads_per_threadgroup() const {
+        return threads_per_threadgroup_;
+    }
+
+private:
+    id<MTLComputePipelineState> state_;
+    std::uint32_t storage_buffer_count_;
+    std::uint32_t push_constant_size_;
+    std::uint32_t push_constant_index_;
+    MTLSize threads_per_threadgroup_;
 };
 
 // The pipeline a command list binds. Created by metal_pipeline.mm; the command list reads the

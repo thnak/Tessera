@@ -45,6 +45,22 @@ function(tessera_embed_msl shader_id stage out_var)
     set(${out_var} ${output} PARENT_SCOPE)
 endfunction()
 
+# Embeds one hand-written, in-tree MSL file the same way. No cross-compile target produces it, so
+# the custom command depends on the file itself.
+function(tessera_embed_msl_file shader_id stage source out_var)
+    set(output ${TESSERA_METAL_MSL_GEN_DIR}/${shader_id}_${stage}_msl.inc)
+    add_custom_command(
+        OUTPUT ${output}
+        COMMAND ${CMAKE_COMMAND}
+                -DMSL_SOURCE=${source}
+                -DMSL_OUTPUT=${output}
+                -P ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_msl.cmake
+        DEPENDS ${source} ${CMAKE_CURRENT_SOURCE_DIR}/cmake/embed_msl.cmake
+        COMMENT "embed MSL ${shader_id}.${stage}"
+        VERBATIM)
+    set(${out_var} ${output} PARENT_SCOPE)
+endfunction()
+
 set(TESSERA_METAL_MSL_SOURCES)
 set(TESSERA_METAL_HAS_MSL FALSE)
 if (TESSERA_SHADER_CROSS)
@@ -54,13 +70,17 @@ if (TESSERA_SHADER_CROSS)
     tessera_embed_msl(glass_blur frag TESSERA_MSL_GLASS_BLUR_FRAG)
     tessera_embed_msl(storage_probe vert TESSERA_MSL_STORAGE_PROBE_VERT)
     tessera_embed_msl(storage_probe frag TESSERA_MSL_STORAGE_PROBE_FRAG)
+    tessera_embed_msl_file(compute_conformance comp
+        ${CMAKE_CURRENT_SOURCE_DIR}/shaders/compute_conformance.metal
+        TESSERA_MSL_COMPUTE_CONFORMANCE)
     set(TESSERA_METAL_MSL_SOURCES
         ${TESSERA_MSL_BATCHED2D_VERT}
         ${TESSERA_MSL_BATCHED2D_FRAG}
         ${TESSERA_MSL_GLASS_BLUR_VERT}
         ${TESSERA_MSL_GLASS_BLUR_FRAG}
         ${TESSERA_MSL_STORAGE_PROBE_VERT}
-        ${TESSERA_MSL_STORAGE_PROBE_FRAG})
+        ${TESSERA_MSL_STORAGE_PROBE_FRAG}
+        ${TESSERA_MSL_COMPUTE_CONFORMANCE})
     set(TESSERA_METAL_HAS_MSL TRUE)
     message(STATUS "Metal: MSL shader table embedded from ${TESSERA_METAL_MSL_DIR}")
 else()
@@ -104,6 +124,7 @@ if (TESSERA_BUILD_METAL)
     add_library(tessera_rhi_metal STATIC
         src/metal_device.mm
         src/metal_command_list.mm
+        src/metal_compute.mm
         src/metal_pipeline.mm
         src/metal_swapchain.mm)
 
@@ -116,6 +137,7 @@ if (TESSERA_BUILD_METAL)
     set_source_files_properties(
         src/metal_device.mm
         src/metal_command_list.mm
+        src/metal_compute.mm
         src/metal_pipeline.mm
         src/metal_swapchain.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
