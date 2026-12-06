@@ -18,8 +18,8 @@
 // Accessibility: one `textbox` named by `label`, with `aria-required`. A disabled field takes no
 // focus and no input (`disabled` and `aria-disabled`, which makes the runtime skip it). A non-empty
 // `error` shows the message below the field in the danger color; the color is never the only signal
-// because the message text itself is rendered. `readOnly` is not offered: the generated editor does
-// not wire it yet (#1090).
+// because the message text itself is rendered. `readOnly` (issue #1090) is the editor's read-only
+// flag: the field takes focus and can be selected and copied, but no edit is committed.
 
 import { TextChangeEvent, useState } from "tessera";
 
@@ -31,6 +31,7 @@ export type TextAreaFieldProps = {
   error?: string;
   required?: boolean;
   disabled?: boolean;
+  readOnly?: boolean;
   onChange?: () => void;
   rows?: int;
 };
@@ -43,12 +44,13 @@ export function TextAreaField({
   error = "",
   required = false,
   disabled = false,
+  readOnly = false,
   onChange,
   rows = 3,
 }: TextAreaFieldProps) {
   const [value, setValue] = useState<string>(defaultValue);
   return (
-    <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"}`}>
+    <View className={`ttf ${error !== "" ? "ttf-invalid" : "ttf-valid"} ${disabled ? "ttf-disabled" : "ttf-enabled"} ${readOnly ? "ttf-readonly" : "ttf-editable"}`}>
       <Text part="field-label" className="ttf-label">{label}</Text>
       <TextArea
         className="ttf-area"
@@ -58,6 +60,7 @@ export function TextAreaField({
         value={value}
         placeholder={placeholder}
         disabled={disabled}
+        readOnly={readOnly}
         aria-disabled={disabled}
         onChange={(e: TextChangeEvent) => {
           setValue(e.value);
