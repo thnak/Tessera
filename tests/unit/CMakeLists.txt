@@ -3133,6 +3133,19 @@ target_compile_definitions(library_tsx_parity_tests PRIVATE
 
 add_test(NAME library_tsx_parity COMMAND library_tsx_parity_tests)
 
+# The build-time IR writer's expression encoder (issue #1378): each `ir::make_*` constructor has its
+# own arity, and a mismatch is only caught when the generated unit is compiled. This pins the
+# emitted argument shape per expression kind.
+add_executable(library_emit_tests
+    library_emit_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+
+target_include_directories(library_emit_tests PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+target_link_libraries(library_emit_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+add_test(NAME library_emit COMMAND library_emit_tests)
+
 add_executable(paint_pass_tests
     paint_pass_tests.cpp)
 

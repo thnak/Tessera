@@ -231,6 +231,14 @@ Specified in [`live-capsule-v1`](../specs/live-capsule-v1.md); this section is t
   result with the embedded IR (stamped identity excluded), including spans, defaults and text-run
   shape. It is the staleness guard: editing a TSX source without rebuilding the embedded data fails
   the suite, as does regenerating it from a changed source.
+- **Prop expressions (issue #1378).** The writer re-spells each IR expression as the `ir::make_*`
+  call that rebuilds it, and each constructor has its own arity: `make_binary`/`make_unary`/
+  `make_conditional` take one `ExprPtr` per operand while `make_call`/`make_array` take a container.
+  A top-level conditional prop (`aria-invalid={error !== ""}` on a `Text`) is the case that exposed
+  a shape which compiled nowhere; `tests/unit/library_emit_tests.cpp` pins the emitted argument
+  shape per expression kind, so the mismatch is caught without compiling the generated unit. A
+  rejected expression now also reaches the caller with its reason (the node emitter used to leave it
+  on an internal field, producing an empty diagnostic).
 - **Parts (ADR-064 tier 4).** `Field` exposes its two text parts to a theme through `::part()`
   ([`component-parts-v1.md`](../specs/component-parts-v1.md)): the label is `field-label`, and the
   value and error texts are `field-status` (a theme may style both together, or distinguish the
