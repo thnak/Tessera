@@ -87,7 +87,7 @@ public:
     // `time_constant` is the exponential approach's tau in seconds; `budget` is the seconds left
     // before the move must end (0 = no bound), which is how a wheel move finishes within its cap
     // however far it was asked to travel (interaction-defaults-v1 section 7.2).
-    void set_animation_target(float x, float y, float time_constant, float budget);
+    void set_animation_target(float x, float y, float time_constant = 0.1f, float budget = 0.0f);
     // Resets the stored target to the current offset; the owner clears its own active flag.
     void clear_animation();
     [[nodiscard]] float animation_target_x() const {
