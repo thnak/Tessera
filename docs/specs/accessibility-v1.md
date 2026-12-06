@@ -292,7 +292,7 @@ Name precedence:
 Text-field exception (documented): for `textbox` and `slider` roles the D9 text is the control's
 *value*, so it is exposed as `value` and only used as a last-resort name after placeholder/id.
 `value` is D9 text for text fields and `aria-valuetext`/`aria-valuenow` for slider/progress;
-`description` is `aria-description`.
+`description` is `aria-description`, else the text of the node `aria-describedby` names (resolved like `aria-labelledby`).
 
 Hidden/ignored rules (evaluated in this order; "subtree" means the node and its descendants are not
 emitted and the BuildStats counter is incremented):
