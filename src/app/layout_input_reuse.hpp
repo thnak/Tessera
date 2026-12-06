@@ -20,6 +20,7 @@
 
 #pragma once
 
+#include "tessera/ui/dirty.hpp"
 #include "tessera/ui/dormancy.hpp"
 
 #include <cstddef>
@@ -32,6 +33,10 @@ class Node;
 }
 
 namespace tessera::app {
+
+// The dirt that can change a layout input: its style, its layout flags, or the text and wrap its
+// paint payload carries.
+inline constexpr ui::Dirty kInputDirt = ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint;
 
 struct LayoutInputReuse {
     // Shapes the style of a parked node (ADR-087); null when nothing is parked.
@@ -64,5 +69,10 @@ struct LayoutInputReuse {
     std::unordered_set<const ui::Node*> roots;
     std::unordered_set<const ui::Node*> path;
 };
+
+// Records, below `node`, the nodes that carry input dirt of their own into `reuse.pending_*`, for a
+// frame that cleared the flags without a layout pass. False when there are too many to be worth
+// tracking, which makes the caller rebuild the whole input instead.
+bool remember_input_dirt(const ui::Node& node, LayoutInputReuse& reuse);
 
 } // namespace tessera::app
