@@ -29,6 +29,11 @@ TESSERA_STYLE_PROPERTY(AccentColor, "accent-color", "auto", true)
 TESSERA_STYLE_PROPERTY(AlignContent, "align-content", "normal", false)
 TESSERA_STYLE_PROPERTY(AlignItems, "align-items", "stretch", false)
 TESSERA_STYLE_PROPERTY(AlignSelf, "align-self", "auto", false)
+// Anchor positioning (CSS Position 4, issue #1311): a name on the anchor and a name on the
+// positioned box. Neither moves or paints anything alone; `anchor()`, `anchor-size()` and
+// `position-area` are not registered, so nothing resolves a named anchor yet. Parsed and computed
+// only, the same status as `will-change`.
+TESSERA_STYLE_PROPERTY(AnchorName, "anchor-name", "none", false)
 TESSERA_STYLE_PROPERTY(Animation, "animation", "", false)
 TESSERA_STYLE_PROPERTY(AnimationComposition, "animation-composition", "", false)
 TESSERA_STYLE_PROPERTY(AnimationDelay, "animation-delay", "", false)
@@ -187,6 +192,7 @@ TESSERA_STYLE_PROPERTY(PaddingTop, "padding-top", "0", false)
 // Interaction (issue #247): inherited; the scene reads both through sync_interaction_style.
 TESSERA_STYLE_PROPERTY(PointerEvents, "pointer-events", "auto", true)
 TESSERA_STYLE_PROPERTY(Position, "position", "static", false)
+TESSERA_STYLE_PROPERTY(PositionAnchor, "position-anchor", "auto", false)
 TESSERA_STYLE_PROPERTY(Resize, "resize", "none", false)
 TESSERA_STYLE_PROPERTY(Right, "right", "auto", false)
 // CSS Transforms 2 individual transform properties (issue #1308); composed in scene_style_sync.
