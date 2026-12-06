@@ -30,6 +30,7 @@
 #include "tessera/ui/text/size_runs.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 #include <vector>
@@ -37,10 +38,6 @@
 namespace tessera::app {
 
 namespace {
-
-// The dirt that can change a layout input: its style, its layout flags, or the text and wrap its
-// paint payload carries.
-constexpr ui::Dirty kInputDirt = ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint;
 
 // A retained input that this pass may keep as it is: it was built for this node, nothing under the
 // node is dirty, and no restyle root is on or above it.
@@ -257,6 +254,8 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
         ui::perf::bump(ui::perf::Counter::LayoutInputForceAll);
     }
     if (!reuse.force_all) {
+        reuse.roots.insert(reuse.pending_roots.begin(), reuse.pending_roots.end());
+        reuse.path.insert(reuse.pending_path.begin(), reuse.pending_path.end());
         for (const ui::Node* restyled : tree->restyled_roots()) {
             reuse.roots.insert(restyled);
             for (const ui::Node* up = restyled->parent();
@@ -285,6 +284,8 @@ void AppHost::Impl::run_layout_pass(ui::paint::StyleProvider& styles, bool incre
                           false, measurer);
     }
     ui::perf::bump(ui::perf::Counter::LayoutInputNodes, signature.entered());
+    reuse.pending_roots.clear();
+    reuse.pending_path.clear();
     reuse.stale = false;
     reuse.built_this_frame = true;
     reuse.structure_epoch = ui::scene_structure_epoch();
@@ -329,9 +330,14 @@ bool AppHost::Impl::scoped_sync_allowed(bool incremental) const {
 
 void AppHost::Impl::note_frame_end() {
     // The flags are about to be cleared. If dirt the layout input never saw goes with them, the
-    // retained input is behind the scene and the next pass must rebuild it whole.
+    // retained input is behind the scene: remember which nodes carry it so the next pass rebuilds
+    // just those, or rebuild whole when there are too many to track.
     if (!input_reuse.built_this_frame && ui::has_any(root.subtree_dirty(), kInputDirt)) {
-        input_reuse.stale = true;
+        if (!remember_input_dirt(root, input_reuse)) {
+            input_reuse.stale = true;
+            input_reuse.pending_roots.clear();
+            input_reuse.pending_path.clear();
+        }
     }
     input_reuse.built_this_frame = false;
 }

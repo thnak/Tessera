@@ -20,17 +20,23 @@
 
 #pragma once
 
+#include "tessera/ui/dirty.hpp"
 #include "tessera/ui/dormancy.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <unordered_set>
+#include <vector>
 
 namespace tessera::ui {
 class Node;
 }
 
 namespace tessera::app {
+
+// The dirt that can change a layout input: its style, its layout flags, or the text and wrap its
+// paint payload carries.
+inline constexpr ui::Dirty kInputDirt = ui::Dirty::Style | ui::Dirty::Layout | ui::Dirty::Paint;
 
 struct LayoutInputReuse {
     // Shapes the style of a parked node (ADR-087); null when nothing is parked.
@@ -45,6 +51,16 @@ struct LayoutInputReuse {
     // The scene shape the input was built for (`scene_structure_epoch`).
     std::uint64_t structure_epoch = 0;
 
+    // Input dirt that a frame cleared without the layout pass seeing it (a frame that only
+    // repainted): the nodes to rebuild whole (`pending_roots`) or alone (the rest of
+    // `pending_path`, which is closed upward like `path`) at the next pass, instead of rebuilding
+    // the whole input. Pointers are only compared, never dereferenced, so a node destroyed since
+    // is harmless: a pointer reused by a new node costs one extra rebuild.
+    // Vectors that keep their capacity, so a frame that only repaints allocates nothing here.
+    static constexpr std::size_t kMaxPending = 512;
+    std::vector<const ui::Node*> pending_roots;
+    std::vector<const ui::Node*> pending_path;
+
     // Per pass. `force_all` rebuilds every node. Otherwise `roots` are the restyled subtrees to
     // rebuild whole and `path` holds their ancestors, which are visited so the pass reaches them.
     // `path` is closed upward (a member's parent is a member), so a pass only asks about the
@@ -53,5 +69,10 @@ struct LayoutInputReuse {
     std::unordered_set<const ui::Node*> roots;
     std::unordered_set<const ui::Node*> path;
 };
+
+// Records, below `node`, the nodes that carry input dirt of their own into `reuse.pending_*`, for a
+// frame that cleared the flags without a layout pass. False when there are too many to be worth
+// tracking, which makes the caller rebuild the whole input instead.
+bool remember_input_dirt(const ui::Node& node, LayoutInputReuse& reuse);
 
 } // namespace tessera::app
