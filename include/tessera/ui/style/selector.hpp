@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "tessera/ui/style/symbol.hpp"
+
 #include <compare>
 #include <cstddef>
 #include <cstdint>
@@ -60,10 +62,13 @@ struct PseudoClass {
     bool pseudo_element = false;
 };
 
+// The type, id and class names are symbols (ADR-086): the parser interns them once, and matching
+// compares integers. `tag` is `Symbol::None` for the universal selector. `symbols().name(...)`
+// recovers the text for printing and serialisation.
 struct CompoundSelector {
-    std::string tag;
-    std::string id;
-    std::vector<std::string> classes;
+    Symbol tag = Symbol::None;
+    Symbol id = Symbol::None;
+    std::vector<Symbol> classes;
     std::vector<AttributeSelector> attributes;
     std::vector<PseudoClass> pseudos;
 };

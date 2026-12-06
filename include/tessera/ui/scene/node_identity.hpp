@@ -7,7 +7,9 @@
 #include "tessera/ui/scene/node_metadata.hpp"
 #include "tessera/ui/scene/node_paint_extent.hpp"
 #include "tessera/ui/scene/node_types.hpp"
+#include "tessera/ui/style/class_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
+#include "tessera/ui/style/symbol.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -36,12 +38,18 @@ namespace tessera::ui {
 
 class NodeNames {
 public:
-    [[nodiscard]] std::string_view element_id() const {
+    // The id is a symbol (ADR-086 slice 4): selector capture copies four bytes instead of interning
+    // text, and the node no longer borrows the caller's storage for it. The table is append-only,
+    // so a node that takes many distinct ids grows it; ids are meant to be few and stable.
+    [[nodiscard]] style::Symbol element_id_symbol() const {
         return element_id_;
+    }
+    [[nodiscard]] std::string_view element_id() const {
+        return style::symbols().name(element_id_);
     }
     // `id` and `className` are selector inputs: setting or clearing them re-resolves the node.
     Dirty set_element_id(std::string_view id) {
-        const std::string_view next = bounded_text(id, kMaxMetadataBytes);
+        const style::Symbol next = style::symbols().intern(bounded_text(id, kMaxMetadataBytes));
         if (next == element_id_) {
             return Dirty::Clean;
         }
@@ -49,35 +57,41 @@ public:
         return Dirty::Style;
     }
     Dirty clear_element_id() {
-        if (element_id_.empty()) {
+        if (element_id_ == style::Symbol::None) {
             return Dirty::Clean;
         }
-        element_id_ = {};
+        element_id_ = style::Symbol::None;
         return Dirty::Style;
     }
 
+    // The class attribute is an interned list (ADR-086 slice 4): the node holds a four-byte handle,
+    // and the tokens were split into symbols once, when this exact text was first seen.
+    [[nodiscard]] style::ClassList class_list() const {
+        return class_list_;
+    }
     [[nodiscard]] std::string_view class_name() const {
-        return class_name_;
+        return style::class_lists().text(class_list_);
     }
     Dirty set_class_name(std::string_view class_name) {
-        const std::string_view next = bounded_text(class_name, kMaxMetadataBytes);
-        if (next == class_name_) {
+        const style::ClassList next =
+            style::class_lists().intern(bounded_text(class_name, kMaxMetadataBytes));
+        if (next == class_list_) {
             return Dirty::Clean;
         }
-        class_name_ = next;
+        class_list_ = next;
         return Dirty::Style;
     }
     Dirty clear_class_name() {
-        if (class_name_.empty()) {
+        if (class_list_ == style::ClassList::None) {
             return Dirty::Clean;
         }
-        class_name_ = {};
+        class_list_ = style::ClassList::None;
         return Dirty::Style;
     }
 
 private:
-    std::string_view element_id_;
-    std::string_view class_name_;
+    style::ClassList class_list_ = style::ClassList::None;
+    style::Symbol element_id_ = style::Symbol::None;
 };
 
 struct NodeIdentity {
@@ -91,12 +105,13 @@ struct NodeIdentity {
     std::uint8_t slots = 0;
 };
 
-// A slot never exceeds one line. On a 64-bit target it fills it exactly; a 32-bit target (wasm) has
-// smaller pointers and views, so the slot is smaller, which is harmless because the block places
-// every slot at a multiple of 64 bytes regardless of its size.
+// A slot never exceeds one line. The element id and the class list became four-byte handles
+// (ADR-086 slice 4), which frees twenty-four bytes on a 64-bit target: the slot is 40 bytes there.
+// The block places every slot at a multiple of 64 bytes regardless of its size, so the spare bytes
+// cost nothing and the rest of the layout is unchanged.
 static_assert(sizeof(NodeIdentity) <= 64, "the identity slot fits one cache line");
 #if INTPTR_MAX == INT64_MAX
-static_assert(sizeof(NodeIdentity) == 64, "the identity slot is exactly one cache line");
+static_assert(sizeof(NodeIdentity) == 40, "the identity slot leaves 24 bytes of its line free");
 #endif
 
 struct NodeDecor {

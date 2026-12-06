@@ -85,8 +85,8 @@ struct Tree {
     style::StyleNode& add(style::StyleNode& parent, std::string_view tag, std::string_view alias) {
         nodes.push_back(std::make_unique<style::StyleNode>());
         style::StyleNode& node = *nodes.back();
-        node.tag = tag;
-        node.alias_tag = alias;
+        node.set_tag(tag);
+        node.set_alias_tag(alias);
         node.parent = &parent;
         parent.children.push_back(&node);
         return node;
@@ -128,7 +128,7 @@ void test_cascade() {
         const Sheets sheets("Text { list-style: square }", false);
         expect(sheets.authored.diagnostics.empty(), "a valid shorthand has no diagnostic");
         Tree tree;
-        tree.root.tag = "Root";
+        tree.root.set_tag("Root");
         style::StyleNode& list = tree.add(tree.root, "Text", "");
         style::StyleNode& item = tree.add(list, "Other", "");
         const style::ComputedStyle computed = compute(sheets, list);
@@ -141,7 +141,7 @@ void test_cascade() {
         // A shorthand resets the longhand it omits: `outside` alone returns the type to disc.
         const Sheets sheets("Text { list-style-type: square } Text { list-style: outside }", false);
         Tree tree;
-        tree.root.tag = "Root";
+        tree.root.set_tag("Root");
         style::StyleNode& node = tree.add(tree.root, "Text", "");
         expect(value_of(compute(sheets, node), "list-style-type") == "disc",
                "an omitted type resets to disc");
@@ -149,13 +149,13 @@ void test_cascade() {
     {
         const Sheets sheets("Text { list-style: none }", false);
         Tree tree;
-        tree.root.tag = "Root";
+        tree.root.set_tag("Root");
         style::StyleNode& node = tree.add(tree.root, "Text", "");
         expect(value_of(compute(sheets, node), "list-style-type") == "none", "none");
     }
     {
         Tree tree;
-        tree.root.tag = "Root";
+        tree.root.set_tag("Root");
         const Sheets bare("", false);
         style::StyleNode& node = tree.add(tree.root, "Text", "");
         expect(value_of(compute(bare, node), "list-style-type") == "none",
@@ -167,7 +167,7 @@ void test_cascade() {
         const Sheets sheets("Text { list-style: square inside }", false);
         expect(sheets.authored.diagnostics.empty(), "inside is a valid position");
         Tree tree;
-        tree.root.tag = "Root";
+        tree.root.set_tag("Root");
         style::StyleNode& node = tree.add(tree.root, "Text", "");
         const style::ComputedStyle computed = compute(sheets, node);
         expect(value_of(computed, "list-style-type") == "square", "the type beside inside");
@@ -191,7 +191,7 @@ void test_cascade() {
         const Sheets sheets(source, false);
         expect(!sheets.authored.diagnostics.empty(), std::string("diagnostic for ") + source);
         Tree tree;
-        tree.root.tag = "Root";
+        tree.root.set_tag("Root");
         style::StyleNode& node = tree.add(tree.root, "Text", "");
         expect(value_of(compute(sheets, node), "list-style-type") == "none",
                std::string("a rejected declaration changes nothing: ") + source);
@@ -206,7 +206,7 @@ void test_supports() {
         "@supports (list-style: lower-roman) { View { list-style-type: lower-roman } }\n",
         false);
     Tree tree;
-    tree.root.tag = "Root";
+    tree.root.set_tag("Root");
     style::StyleNode& text = tree.add(tree.root, "Text", "");
     style::StyleNode& view = tree.add(tree.root, "View", "");
     expect(value_of(compute(sheets, text), "list-style-type") == "decimal",
@@ -232,7 +232,7 @@ void test_invalidation_domain() {
 void test_user_agent_defaults() {
     const Sheets sheets("", true);
     Tree tree;
-    tree.root.tag = "Root";
+    tree.root.set_tag("Root");
     style::StyleNode& outer = tree.add(tree.root, "View", "ul");
     style::StyleNode& item = tree.add(outer, "View", "li");
     style::StyleNode& nested = tree.add(item, "View", "ul");

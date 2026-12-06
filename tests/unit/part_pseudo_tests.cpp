@@ -81,7 +81,8 @@ bool parsing() {
         ok;
     ok = expect(pseudo != nullptr && pseudo->pseudo_element, "`::part` is a pseudo-element") && ok;
     ok = expect(!simple.list.selectors.empty() &&
-                    simple.list.selectors.front().compounds.front().tag == "Button",
+                    tessera::ui::style::symbols().name(
+                        simple.list.selectors.front().compounds.front().tag) == "Button",
                 "the host-side type selector is kept") &&
          ok;
 
@@ -93,7 +94,7 @@ bool parsing() {
         styled_compound = styled.list.selectors.front().compounds.front();
     }
     ok = expect(styled.ok && styled_compound.classes.size() == 1 &&
-                    styled_compound.classes.front() == "cls",
+                    tessera::ui::style::symbols().name(styled_compound.classes.front()) == "cls",
                 "a host-side class parses") &&
          ok;
     ok = expect(styled_compound.pseudos.size() == 2 && styled_compound.pseudos[0].name == "part" &&
@@ -167,21 +168,21 @@ void attach(StyleNode& parent, StyleNode& child) {
 }
 
 void build(Scene& scene) {
-    scene.page.tag = "View";
-    scene.page.classes = {"page"};
-    scene.host.tag = "Card";
+    scene.page.set_tag("View");
+    scene.page.set_classes({"page"});
+    scene.host.set_tag("Card");
     scene.host.component_host = true;
-    scene.host.classes = {"card"};
-    scene.card_root.tag = "View";
-    scene.label.tag = "Text";
+    scene.host.set_classes({"card"});
+    scene.card_root.set_tag("View");
+    scene.label.set_tag("Text");
     scene.label.part = "label";
-    scene.nested.tag = "Card";
+    scene.nested.set_tag("Card");
     scene.nested.component_host = true;
-    scene.nested.classes = {"other"};
-    scene.nested_root.tag = "View";
-    scene.nested_label.tag = "Text";
+    scene.nested.set_classes({"other"});
+    scene.nested_root.set_tag("View");
+    scene.nested_label.set_tag("Text");
     scene.nested_label.part = "label";
-    scene.loose.tag = "Text";
+    scene.loose.set_tag("Text");
     scene.loose.part = "loose";
 
     attach(scene.page, scene.host);
@@ -405,7 +406,7 @@ bool supports_queries() {
         @supports selector(::part(2x)) { .part { color: blue; } }
     )");
     StyleNode node;
-    node.classes = {"part"};
+    node.set_classes({"part"});
     const ComputedStyle style = gated.compute(node, nullptr);
     const auto color = style.find("color");
     ok = expect(color != nullptr && *color == "red", "the supported block applies") && ok;
@@ -437,7 +438,9 @@ bool blob_round_trip() {
                "the complex selector survives") &&
         ok;
     const auto& compound = selectors.selectors.front().compounds.front();
-    ok = expect(compound.tag == "Card", "the host-side type survives") && ok;
+    ok = expect(tessera::ui::style::symbols().name(compound.tag) == "Card",
+                "the host-side type survives") &&
+         ok;
     ok = expect(compound.pseudos.size() == 2 && compound.pseudos[0].name == "part" &&
                     compound.pseudos[0].pseudo_element &&
                     compound.pseudos[0].argument == "label active",

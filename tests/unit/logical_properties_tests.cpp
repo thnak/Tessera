@@ -282,11 +282,11 @@ bool test_computed_style() {
     const auto sheet = compile_stylesheet(
         ".app { direction: rtl; margin-inline-start: 5px; } .item { width: 1px; }");
     StyleNode root;
-    root.tag = "div";
-    root.classes = {"app"};
+    root.set_tag("div");
+    root.set_classes({"app"});
     StyleNode child;
-    child.tag = "div";
-    child.classes = {"item"};
+    child.set_tag("div");
+    child.set_classes({"item"});
     const PropertyRegistry registry;
     const ComputedStyle root_style = sheet.compute(root, nullptr);
     const ComputedStyle child_style = sheet.compute(child, &root_style);

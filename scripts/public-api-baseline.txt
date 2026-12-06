@@ -3725,6 +3725,11 @@ function include/tessera/ui/style/cascade.hpp tessera::ui::style::resolve_font_s
 function include/tessera/ui/style/cascade.hpp tessera::ui::style::resolve_variables
 constant include/tessera/ui/style/cascade.hpp tessera::ui::style::kUnlayeredLayer
 
+header include/tessera/ui/style/class_list.hpp
+class include/tessera/ui/style/class_list.hpp tessera::ui::style::ClassListTable
+enum include/tessera/ui/style/class_list.hpp tessera::ui::style::ClassList
+function include/tessera/ui/style/class_list.hpp tessera::ui::style::class_lists
+
 header include/tessera/ui/style/color.hpp
 struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorContext
 struct include/tessera/ui/style/color.hpp tessera::ui::style::ColorParseResult
@@ -4061,6 +4066,7 @@ struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorK
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorMatch
 struct include/tessera/ui/style/selector_match.hpp tessera::ui::style::StyleNode
 alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SelectorBucketMap
+alias include/tessera/ui/style/selector_match.hpp tessera::ui::style::SymbolBucketMap
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_has
 function include/tessera/ui/style/selector_match.hpp tessera::ui::style::matches_pseudo_element
@@ -4114,6 +4120,11 @@ struct include/tessera/ui/style/supports.hpp tessera::ui::style::SupportsParseRe
 enum include/tessera/ui/style/supports.hpp tessera::ui::style::SupportsKind
 function include/tessera/ui/style/supports.hpp tessera::ui::style::evaluate_supports
 function include/tessera/ui/style/supports.hpp tessera::ui::style::parse_supports_condition
+
+header include/tessera/ui/style/symbol.hpp
+class include/tessera/ui/style/symbol.hpp tessera::ui::style::SymbolTable
+enum include/tessera/ui/style/symbol.hpp tessera::ui::style::Symbol
+function include/tessera/ui/style/symbol.hpp tessera::ui::style::symbols
 
 header include/tessera/ui/style/sync_memo.hpp
 class include/tessera/ui/style/sync_memo.hpp tessera::ui::style::SyncMemo

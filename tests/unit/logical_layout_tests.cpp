@@ -83,9 +83,9 @@ public:
     ComputedStyle style(const ComputedStyle* parent,
                         std::initializer_list<const char*> classes) const {
         StyleNode node;
-        node.tag = "div";
+        node.set_tag("div");
         for (const char* name : classes) {
-            node.classes.emplace_back(name);
+            node.add_class(name);
         }
         return compiled_.compute(node, parent);
     }

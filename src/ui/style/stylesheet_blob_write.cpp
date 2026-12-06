@@ -23,11 +23,13 @@ void write_declarations(Writer& out, const std::vector<Declaration>& declaration
 void write_selector_list(Writer& out, const SelectorList& list);
 
 void write_compound(Writer& out, const CompoundSelector& compound) {
-    out.str(compound.tag);
-    out.str(compound.id);
+    // The blob still stores the names as text: it is a file format, and a symbol is only an index
+    // into this process's table (ADR-086 slice 2 would add a symbol section).
+    out.str(std::string(symbols().name(compound.tag)));
+    out.str(std::string(symbols().name(compound.id)));
     out.count(compound.classes.size());
-    for (const std::string& name : compound.classes) {
-        out.str(name);
+    for (const Symbol name : compound.classes) {
+        out.str(std::string(symbols().name(name)));
     }
     out.count(compound.attributes.size());
     for (const AttributeSelector& attribute : compound.attributes) {

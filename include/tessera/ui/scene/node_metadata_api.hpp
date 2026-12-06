@@ -32,6 +32,8 @@ public:
     void set_element_id(std::string_view id);
     void clear_element_id();
     [[nodiscard]] std::string_view element_id() const;
+    [[nodiscard]] style::Symbol element_id_symbol() const;
+    [[nodiscard]] style::ClassList class_list() const;
     void set_class_name(std::string_view class_name);
     void clear_class_name();
     [[nodiscard]] std::string_view class_name() const;

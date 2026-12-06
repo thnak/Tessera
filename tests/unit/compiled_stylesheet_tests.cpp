@@ -39,16 +39,16 @@ bool value_is(const ComputedStyle& style, const char* property, std::string_view
 
 int main() {
     StyleNode root;
-    root.tag = "root";
+    root.set_tag("root");
 
     StyleNode button;
-    button.tag = "button";
-    button.id = "save";
-    button.classes = {"card"};
+    button.set_tag("button");
+    button.set_id("save");
+    button.set_classes({"card"});
 
     StyleNode title;
-    title.tag = "span";
-    title.classes = {"title"};
+    title.set_tag("span");
+    title.set_classes({"title"});
 
     attach(root, button);
     attach(button, title);
@@ -258,8 +258,8 @@ button { padding: 1px; }
     // --- 1. Two app sheets: the later sheet wins an otherwise equal key ------------------------
     {
         StyleNode probe;
-        probe.tag = "div";
-        probe.classes = {"x"};
+        probe.set_tag("div");
+        probe.set_classes({"x"});
 
         const PreparedStyleSheet red = prepare_stylesheet(".x { color: red; }");
         const PreparedStyleSheet blue = prepare_stylesheet(".x { color: blue; }");
@@ -288,8 +288,8 @@ button { padding: 1px; }
     // --- 2. Layers beat specificity: library CSS in @layer tessera-ui ---------------------------
     {
         StyleNode probe;
-        probe.tag = "div";
-        probe.classes = {"x", "y"};
+        probe.set_tag("div");
+        probe.set_classes({"x", "y"});
 
         const PreparedStyleSheet app = prepare_stylesheet(".x { color: green; }");
         const PreparedStyleSheet library = prepare_stylesheet("div.x.y { color: red; }");
@@ -361,8 +361,8 @@ button { padding: 1px; }
     // --- 4. Import-graph order: three sheets apply in exactly the given order -------------------
     {
         StyleNode probe;
-        probe.tag = "div";
-        probe.classes = {"x"};
+        probe.set_tag("div");
+        probe.set_classes({"x"});
 
         const PreparedStyleSheet first = prepare_stylesheet(".x { width: 1px; color: red; }");
         const PreparedStyleSheet second = prepare_stylesheet(".x { width: 2px; color: green; }");
@@ -395,8 +395,8 @@ button { padding: 1px; }
         ".card { border-radius: 8px; } #save { border-radius: 1px 2px 3px 4px; }", Origin::Author);
     const ComputedStyle uniform_radius = radius.compute(title, nullptr);
     StyleNode plain_card;
-    plain_card.tag = "div";
-    plain_card.classes = {"card"};
+    plain_card.set_tag("div");
+    plain_card.set_classes({"card"});
     const ComputedStyle card_radius = radius.compute(plain_card, nullptr);
     const ComputedStyle button_radius = radius.compute(button, nullptr);
     if (!expect(value_is(card_radius, "border-top-left-radius", "8px") &&

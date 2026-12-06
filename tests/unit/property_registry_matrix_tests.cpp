@@ -398,8 +398,8 @@ bool check_supports_pipeline() {
         @supports (animation: none) { .a { width: 10px; } }
     )");
     StyleNode node;
-    node.tag = "div";
-    node.classes = {"a"};
+    node.set_tag("div");
+    node.set_classes({"a"});
     const ComputedStyle style = sheet.compute(node, nullptr);
     const auto value_is = [&style](const char* property, std::string_view expected) {
         const auto value = style.find(property);

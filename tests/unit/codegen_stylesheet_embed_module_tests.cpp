@@ -129,7 +129,9 @@ std::vector<std::string> blob_classes(std::span<const std::uint8_t> bytes) {
         }
         for (const style::ComplexSelector& complex : item.selectors.selectors) {
             for (const style::CompoundSelector& compound : complex.compounds) {
-                names.insert(names.end(), compound.classes.begin(), compound.classes.end());
+                for (const style::Symbol name : compound.classes) {
+                    names.emplace_back(style::symbols().name(name));
+                }
             }
         }
     }

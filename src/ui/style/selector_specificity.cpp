@@ -10,10 +10,10 @@ namespace tessera::ui::style {
 
 Specificity specificity(const CompoundSelector& selector) {
     Specificity result;
-    if (!selector.tag.empty()) {
+    if (selector.tag != Symbol::None) {
         ++result.types;
     }
-    if (!selector.id.empty()) {
+    if (selector.id != Symbol::None) {
         ++result.ids;
     }
     result.classes += static_cast<std::uint32_t>(selector.classes.size());

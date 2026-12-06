@@ -155,7 +155,7 @@ bool test_parse_time_validity() {
 bool test_sheet_reads_env_through_compiled_sheet() {
     CompiledStyleSheet sheet{parse_stylesheet("a { padding-top: env(safe-area-inset-top, 1px); }")};
     StyleNode node;
-    node.tag = "a";
+    node.set_tag("a");
     const ComputedStyle before = sheet.compute(node, nullptr);
     sheet.set_environment(
         std::make_shared<const StyleEnvironment>(standard_environment(phone_inputs())));

@@ -240,7 +240,7 @@ private:
         bool saw_pseudo_element = false;
 
         if (!at_end() && peek().type == TokenType::Ident) {
-            compound.tag = std::string(take().value);
+            compound.tag = symbols().intern(take().value);
             any = true;
         } else if (!at_end() && is_delim(peek(), '*')) {
             take();
@@ -257,12 +257,12 @@ private:
                 if (at_end() || peek().type != TokenType::Ident) {
                     return false;
                 }
-                compound.classes.emplace_back(take().value);
+                compound.classes.push_back(symbols().intern(take().value));
                 any = true;
                 continue;
             }
             if (peek().type == TokenType::Hash) {
-                compound.id = std::string(take().value);
+                compound.id = symbols().intern(take().value);
                 any = true;
                 continue;
             }

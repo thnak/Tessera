@@ -23,6 +23,7 @@ using tessera::ui::style::compile_stylesheet;
 using tessera::ui::style::ComputedStyle;
 using tessera::ui::style::PseudoState;
 using tessera::ui::style::SceneStyleTree;
+using tessera::ui::style::symbols;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -72,10 +73,11 @@ Text { font-size: 14px; }
     const auto* label_view = tree.view(label);
     if (!expect(button_view != nullptr, "button has a style view") ||
         !expect(label_view != nullptr, "label has a style view") ||
-        !expect(button_view->tag == "Button", "tag comes from element_kind") ||
-        !expect(button_view->id == "go", "id comes from element_id") ||
+        !expect(symbols().name(button_view->tag) == "Button", "tag comes from element_kind") ||
+        !expect(symbols().name(button_view->id) == "go", "id comes from element_id") ||
         !expect(button_view->classes.size() == 2, "class_name splits on runs of whitespace") ||
-        !expect(button_view->classes[0] == "primary" && button_view->classes[1] == "wide",
+        !expect(symbols().name(button_view->classes[0]) == "primary" &&
+                    symbols().name(button_view->classes[1]) == "wide",
                 "class tokens are in source order") ||
         !expect(!button_view->has_text, "Button has no text payload") ||
         !expect(label_view->has_text, "Text payload sets has_text") ||
@@ -137,7 +139,8 @@ Text { font-size: 14px; }
         const auto* wide_view = second.view(wide);
         if (!expect(wide_view != nullptr && wide_view->classes.size() == 12,
                     "twelve class tokens") ||
-            !expect(wide_view->classes.front() == "a" && wide_view->classes.back() == "l",
+            !expect(symbols().name(wide_view->classes.front()) == "a" &&
+                        symbols().name(wide_view->classes.back()) == "l",
                     "tokens keep their storage after later inserts")) {
             return 5;
         }

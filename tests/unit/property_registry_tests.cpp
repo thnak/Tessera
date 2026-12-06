@@ -226,8 +226,8 @@ int main() {
     }
 
     StyleNode card;
-    card.tag = "div";
-    card.classes = {"card"};
+    card.set_tag("div");
+    card.set_classes({"card"});
     const auto compiled = compile_stylesheet(".card { margin: 4px; unknown-prop: 1; }");
     if (!expect(compiled.rules().size() == 1, "compiled rule") ||
         !expect(compiled.index().size() == 1, "compiled index") ||

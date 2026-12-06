@@ -69,16 +69,14 @@ void append_pseudo(std::string& out, const PseudoClass& pseudo) {
 
 void append_compound(std::string& out, const CompoundSelector& compound) {
     std::string text;
-    if (!compound.tag.empty()) {
-        text += compound.tag;
-    }
-    if (!compound.id.empty()) {
+    text += symbols().name(compound.tag);
+    if (compound.id != Symbol::None) {
         text.push_back('#');
-        text += compound.id;
+        text += symbols().name(compound.id);
     }
-    for (const std::string& name : compound.classes) {
+    for (const Symbol name : compound.classes) {
         text.push_back('.');
-        text += name;
+        text += symbols().name(name);
     }
     for (const AttributeSelector& attribute : compound.attributes) {
         append_attribute(text, attribute);

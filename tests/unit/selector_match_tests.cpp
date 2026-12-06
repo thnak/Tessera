@@ -97,40 +97,40 @@ const SelectorMatch* find_match(const std::vector<SelectorMatch>& matches, std::
 
 int main() {
     StyleNode root;
-    root.tag = "root";
-    root.id = "app";
+    root.set_tag("root");
+    root.set_id("app");
 
     StyleNode button;
-    button.tag = "button";
-    button.id = "save";
-    button.classes = {"primary", "big"};
+    button.set_tag("button");
+    button.set_id("save");
+    button.set_classes({"primary", "big"});
     button.attributes = {{"type", "button"}, {"class", "primary big"}};
     button.state = PseudoState::Hover | PseudoState::Focus | PseudoState::FocusVisible;
 
     StyleNode card;
-    card.tag = "div";
-    card.id = "main";
-    card.classes = {"card"};
+    card.set_tag("div");
+    card.set_id("main");
+    card.set_classes({"card"});
     card.attributes = {{"data-role", "tab"},
                        {"lang", "en-US"},
                        {"href", "https://example.com/file.pdf"},
                        {"title", "hello world"}};
 
     StyleNode title;
-    title.tag = "span";
-    title.classes = {"title"};
+    title.set_tag("span");
+    title.set_classes({"title"});
 
     StyleNode input;
-    input.tag = "input";
-    input.classes = {"field"};
+    input.set_tag("input");
+    input.set_classes({"field"});
     input.attributes = {{"disabled", ""}};
     input.state = PseudoState::Disabled | PseudoState::Required;
 
     StyleNode empty;
-    empty.tag = "i";
+    empty.set_tag("i");
 
     StyleNode text;
-    text.tag = "p";
+    text.set_tag("p");
     text.has_text = true;
 
     attach(root, button);

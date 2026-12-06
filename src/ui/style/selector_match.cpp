@@ -15,7 +15,7 @@ namespace tessera::ui::style {
 using tessera::detail::lower;
 namespace {
 
-bool has_class(const StyleNode& node, std::string_view name) {
+bool has_class(const StyleNode& node, Symbol name) {
     return std::find(node.classes.begin(), node.classes.end(), name) != node.classes.end();
 }
 
@@ -331,13 +331,13 @@ bool match_pseudo(const PseudoClass& pseudo, const StyleNode& node) {
 // `part_index` is the position of `::part()` in `selector.pseudos`.
 bool matches_host_side(const CompoundSelector& selector, const StyleNode& host,
                        std::size_t part_index) {
-    if (!selector.tag.empty() && selector.tag != host.tag) {
+    if (selector.tag != Symbol::None && selector.tag != host.tag) {
         return false;
     }
-    if (!selector.id.empty() && selector.id != host.id) {
+    if (selector.id != Symbol::None && selector.id != host.id) {
         return false;
     }
-    for (const std::string& name : selector.classes) {
+    for (const Symbol name : selector.classes) {
         if (!has_class(host, name)) {
             return false;
         }
@@ -376,13 +376,14 @@ bool matches_compound(const CompoundSelector& selector, const StyleNode& node,
         return true;
     }
 
-    if (!selector.tag.empty() && selector.tag != node.tag && selector.tag != node.alias_tag) {
+    if (selector.tag != Symbol::None && selector.tag != node.tag &&
+        selector.tag != node.alias_tag) {
         return false;
     }
-    if (!selector.id.empty() && selector.id != node.id) {
+    if (selector.id != Symbol::None && selector.id != node.id) {
         return false;
     }
-    for (const std::string& name : selector.classes) {
+    for (const Symbol name : selector.classes) {
         if (!has_class(node, name)) {
             return false;
         }

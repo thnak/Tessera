@@ -5,9 +5,11 @@
 #include "tessera/ui/style/inline_list.hpp"
 #include "tessera/ui/style/pseudo_state.hpp"
 #include "tessera/ui/style/selector.hpp"
+#include "tessera/ui/style/symbol.hpp"
 
 #include <cstddef>
 #include <functional>
+#include <initializer_list>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -19,15 +21,19 @@ struct AttributeView {
     std::string_view value;
 };
 
+// The names a selector can match by (tag, alias tag, id, classes) are symbols (ADR-086), interned
+// when the view is captured, so a match compares integers. `part` stays text: it is a list read
+// by `::part()` and is not on the hot path.
 struct StyleNode {
-    std::string_view tag;
+    Symbol tag = Symbol::None;
     // The HTML tag an alias was written as (`h1`); a type selector matches it as well as `tag`.
-    std::string_view alias_tag;
-    std::string_view id;
+    Symbol alias_tag = Symbol::None;
+    Symbol id = Symbol::None;
     // Whitespace-separated `part` attribute names: the styling API an element exposes to its host
     // (stylesheet-v1 section 6.3). Empty for an element that is no part.
     std::string_view part;
-    InlineList<std::string_view, 3> classes;
+    // Eight symbols are 32 bytes, so a node with up to eight classes never allocates for them.
+    InlineList<Symbol, 8> classes;
     std::vector<AttributeView> attributes;
     std::vector<StyleNode*> children;
     StyleNode* parent = nullptr;
@@ -39,6 +45,27 @@ struct StyleNode {
     // True when this node is itself a component instance host (its `tag` is the component name).
     bool component_host = false;
     bool has_text = false;
+
+    // Interning setters for code that builds a view by hand (tests, tools). The scene capture
+    // interns the same way.
+    void set_tag(std::string_view name) {
+        tag = symbols().intern(name);
+    }
+    void set_alias_tag(std::string_view name) {
+        alias_tag = symbols().intern(name);
+    }
+    void set_id(std::string_view name) {
+        id = symbols().intern(name);
+    }
+    void add_class(std::string_view name) {
+        classes.push_back(symbols().intern(name));
+    }
+    void set_classes(std::initializer_list<std::string_view> names) {
+        classes.clear();
+        for (const std::string_view name : names) {
+            add_class(name);
+        }
+    }
 };
 
 struct SelectorMatch {
@@ -61,9 +88,9 @@ bool matches(const SelectorList& selectors, const StyleNode& node);
 // the one selector form that looks *down*, so its walk and its cost bound live together.
 [[nodiscard]] bool matches_has(const PseudoClass& pseudo, const StyleNode& node);
 
-// Hashing a string_view with the same function as the std::string keys lets the index be probed
-// with the node's own views: a lookup per class, tag and id of every node used to copy each name
-// into a temporary std::string first.
+// Keys the `::part()` bucket, the one index that still hashes text: a part list holds several
+// names, so it is not a symbol. A `string_view` hashes with the same function as the `std::string`
+// keys, so the node's own view probes it without a copy.
 struct SelectorKeyHash {
     using is_transparent = void;
     [[nodiscard]] std::size_t operator()(std::string_view key) const noexcept {
@@ -72,6 +99,8 @@ struct SelectorKeyHash {
 };
 using SelectorBucketMap =
     std::unordered_map<std::string, std::vector<std::size_t>, SelectorKeyHash, std::equal_to<>>;
+// The id, class and tag buckets are keyed by symbol: a probe is an integer hash, not a string hash.
+using SymbolBucketMap = std::unordered_map<Symbol, std::vector<std::size_t>>;
 
 class SelectorIndex {
 public:
@@ -110,9 +139,9 @@ private:
     void add_entry(Entry entry);
 
     std::vector<Entry> entries_;
-    SelectorBucketMap id_index_;
-    SelectorBucketMap class_index_;
-    SelectorBucketMap tag_index_;
+    SymbolBucketMap id_index_;
+    SymbolBucketMap class_index_;
+    SymbolBucketMap tag_index_;
     // Selectors whose subject compound carries `::part()`: bucketed by the first part name, because
     // the compound's tag/class/id belong to the host and can never be read off the part element.
     SelectorBucketMap part_index_;

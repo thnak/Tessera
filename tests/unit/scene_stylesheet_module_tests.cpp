@@ -121,8 +121,8 @@ std::string computed(const cli::PreparedScene& scene, const ui::Node& node,
 bool sheet_defines_class(const style::CompiledStyleSheet& sheet, std::string_view name) {
     for (const style::SelectorIndex::Entry& entry : sheet.index().entries()) {
         for (const style::CompoundSelector& compound : entry.selector.compounds) {
-            for (const std::string& declared : compound.classes) {
-                if (std::string_view(declared) == name) {
+            for (const style::Symbol declared : compound.classes) {
+                if (style::symbols().name(declared) == name) {
                     return true;
                 }
             }

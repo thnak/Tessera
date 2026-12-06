@@ -35,8 +35,10 @@ std::string value_of(const ComputedStyle& style, const char* name) {
 
 StyleNode node(const char* tag, std::vector<std::string_view> classes, StyleNode* parent) {
     StyleNode result;
-    result.tag = tag;
-    result.classes = std::move(classes);
+    result.set_tag(tag);
+    for (const std::string_view name : classes) {
+        result.add_class(name);
+    }
     result.parent = parent;
     return result;
 }
