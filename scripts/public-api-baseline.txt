@@ -4870,6 +4870,7 @@ prop packages/tessera-ui/SearchInput.tsx SearchInput.placeholder
 prop packages/tessera-ui/SearchInput.tsx SearchInput.required
 part packages/tessera-ui/SearchInput.tsx SearchInput::field-label
 part packages/tessera-ui/SearchInput.tsx SearchInput::field-status
+
 component packages/tessera-ui/SegmentedControl.tsx SegmentedControl
 prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.disabled
 prop packages/tessera-ui/SegmentedControl.tsx SegmentedControl.label
