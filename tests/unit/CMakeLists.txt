@@ -4175,6 +4175,19 @@ target_compile_definitions(library_indicator_tests PRIVATE
     TESSERA_INDICATOR_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/indicator.css")
 add_test(NAME library_indicator COMMAND library_indicator_tests)
 
+# ADR-064 tier 1 (docs/specs/components/{Kbd,Code}.md): two label-in-a-box primitives lower, get
+# identity, validate and generate, and their sheets use the mono face.
+add_executable(library_kbd_code_tests
+    library_kbd_code_tests.cpp)
+target_link_libraries(library_kbd_code_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_kbd_code_tests PRIVATE
+    TESSERA_KBD_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Kbd.tsx"
+    TESSERA_CODE_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Code.tsx"
+    TESSERA_KBD_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/kbd.css"
+    TESSERA_CODE_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/code.css")
+add_test(NAME library_kbd_code COMMAND library_kbd_code_tests)
+
 # ADR-064 tier 1 (docs/specs/components/StatusDot.md): StatusDot lowers, gets identity, validates
 # and generates, and status-dot.css styles every class the component can set.
 add_executable(library_status_dot_tests
