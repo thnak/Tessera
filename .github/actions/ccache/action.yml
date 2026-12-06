@@ -1,18 +1,22 @@
 # SPDX-License-Identifier: MIT
 
-name: ccache (one-day cache)
+name: ccache (rolling cache)
 description: >
   Installs ccache and restores/saves its directory. The key carries the UTC date, so a cache is
-  only ever reused on the day it was written; the codebase changes fast and an older cache would
-  mostly miss anyway. cache-cleanup.yml deletes caches older than 24 hours.
+  written once per day and reused by every later run that day (any branch). cache-cleanup.yml
+  keeps roughly the last three days so a multi-day branch still hits on day 2 and 3 instead of
+  starting cold at every UTC midnight; it also caps the number of compiler-cache entries so the
+  three days fit the repository's 10 GB cache pool.
 
 inputs:
   name:
     description: Job-specific cache name (separate caches per platform/toolchain)
     required: true
   max-size:
-    description: ccache size limit
-    default: 400M
+    description: ccache size limit (the on-disk cap; the saved actions/cache entry is this or less)
+    # A full 5,000-step Release build of the tree compiles ~2,400 TUs into a few hundred MB of
+    # object-cache; 400M evicted the cold end mid-run and the next run re-hit or re-built it.
+    default: 1G
 
 runs:
   using: composite
@@ -44,15 +48,17 @@ runs:
         echo "CMAKE_C_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
         echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
 
-    # The unique per-commit key makes every successful run save a fresh entry; the restore prefix
-    # stops at today's date, so yesterday's entries are never picked up.
+    # The unique per-commit key makes every successful run save a fresh entry. The restore falls
+    # back to the newest entry for this job **with no date prefix**: on a branch pushed across a
+    # UTC midnight (the common multi-day case) it still restores yesterday's objects, which are the
+    # same sources for any file the branch did not touch. cache-cleanup.yml bounds retention.
     - name: Restore ccache
       uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
       with:
         path: ${{ runner.temp }}/ccache
         key: ccache-${{ inputs.name }}-${{ steps.config.outputs.date }}-${{ github.sha }}
         restore-keys: |
-          ccache-${{ inputs.name }}-${{ steps.config.outputs.date }}-
+          ccache-${{ inputs.name }}-
 
     - name: Reset ccache statistics
       shell: bash

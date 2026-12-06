@@ -2,8 +2,10 @@
 
 name: Cache cleanup
 
-# Compiler caches are only useful on the day they were written (the key carries the date), so
-# remove anything older than 24 hours instead of waiting for GitHub's 7-day eviction.
+# Compiler caches are reused across a few days so a multi-day branch still hits (the restore key no
+# longer carries the date; see .github/actions/ccache/action.yml). Bound them so they fit the
+# repository's 10 GB cache pool: keep the last ~3 days by age, and cap the number of compiler-cache
+# entries outright (oldest first) so many branch/day keys cannot crowd out one another.
 on:
   schedule:
     - cron: "17 */6 * * *"
@@ -17,16 +19,31 @@ jobs:
   cleanup:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      # Compiler caches older than this are deleted. 72h covers a branch worked over a weekend
+      # while staying inside the cache pool.
+      CCACHE_MAX_AGE_HOURS: "72"
+      # Hard cap on the number of ccache-* entries kept, newest kept. The size default is 1 GB each
+      # and up to ~8 platform/workflow keys can exist; a handful of days is the 10 GB budget.
+      CCACHE_MAX_ENTRIES: "12"
     steps:
-      - name: Delete caches older than 24 hours
+      - name: Delete stale and excess compiler caches
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          cutoff="$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)"
+          cutoff="$(date -u -d "$CCACHE_MAX_AGE_HOURS hours ago" +%Y-%m-%dT%H:%M:%SZ)"
           gh cache list --limit 1000 --json id,createdAt,key \
             --jq ".[] | select(.createdAt < \"$cutoff\") | \"\(.id) \(.key)\"" |
           while read -r id key; do
-            echo "deleting $key"
+            echo "deleting by age: $key"
+            gh cache delete "$id"
+          done
+          # Now cap the count: list compiler caches newest first and delete everything past the cap.
+          gh cache list --limit 1000 --json id,createdAt,key \
+            --jq '[.[] | select(.key | startswith("ccache-"))] | sort_by(.createdAt) | reverse | .['"$CCACHE_MAX_ENTRIES"':] | .[] | "\(.id) \(.key)"' |
+          while read -r id key; do
+            [ -z "$id" ] && continue
+            echo "deleting over cap: $key"
             gh cache delete "$id"
           done
