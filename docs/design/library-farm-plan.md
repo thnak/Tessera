@@ -41,6 +41,10 @@ A component whose parity page cannot reach the structure threshold is not "almos
 either an engine gap (file it against the engine) or a component bug. Both are findings, and both
 are worth more than a component that merely renders.
 
+**Status:** the `foundations` page exists (`tools/parity/foundations.html`, `--page foundations`,
+520x420): Heading levels 1 to 3, Divider, Stack as row and column, VisuallyHidden and Badge. Its
+first run is **structure difference 0.06 %** (pixel difference 1.98 %), well under the 0.5 % gate.
+
 ## 3. Phase order
 
 Ordered by dependency, not by catalog order. Counts are stage-1 components still missing (38) plus
