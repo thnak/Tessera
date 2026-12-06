@@ -15,7 +15,7 @@
 //   * the scroll configuration - the scrollable axes and the resolved `scroll-behavior` /
 //     `overscroll-*` enums - which is `NodeScrollStyle`, one byte on the node's first cache line.
 //
-// Keeping those two out is what holds the type to ten floats. The flags byte used to live here,
+// Keeping those two out is what holds the type to twelve floats. The flags byte used to live here,
 // which made this type 44 bytes with 3 bytes of tail padding, and that padding alone pushed
 // `ui::Node` from 320 to 328 - the exact growth `kNodeSizeBudget` and the `sizeof_node` budget row
 // exist to catch. The clamp therefore takes the two scrollable axes as arguments instead of reading
@@ -84,7 +84,10 @@ public:
     // the fixed-step advance; the target is a plain offset so retargeting never jumps. Whether a
     // target is active is one bit of `NodeHints` (`scroll_animation_active`), not a separate field
     // here: a bool would be the same padding problem as the flags byte above.
-    void set_animation_target(float x, float y);
+    // `time_constant` is the exponential approach's tau in seconds; `budget` is the seconds left
+    // before the move must end (0 = no bound), which is how a wheel move finishes within its cap
+    // however far it was asked to travel (interaction-defaults-v1 section 7.2).
+    void set_animation_target(float x, float y, float time_constant, float budget);
     // Resets the stored target to the current offset; the owner clears its own active flag.
     void clear_animation();
     [[nodiscard]] float animation_target_x() const {
@@ -93,10 +96,16 @@ public:
     [[nodiscard]] float animation_target_y() const {
         return animation_target_y_;
     }
+    [[nodiscard]] float animation_time_constant() const {
+        return animation_tau_;
+    }
+    [[nodiscard]] float animation_budget() const {
+        return animation_budget_;
+    }
 
 private:
-    // Ten floats, no trailing byte: see the header comment. `static_assert` in node.hpp pins the
-    // sizeof(ui::Node) consequence.
+    // Twelve floats, no trailing byte: see the header comment (48 of the slot's 64 bytes).
+    // `static_assert` in node.hpp pins the sizeof(ui::Node) consequence.
     float content_width_ = 0.0f;
     float content_height_ = 0.0f;
     float scroll_x_ = 0.0f;
@@ -107,6 +116,8 @@ private:
     float scrollport_bottom_ = 0.0f;
     float animation_target_x_ = 0.0f;
     float animation_target_y_ = 0.0f;
+    float animation_tau_ = 0.1f;
+    float animation_budget_ = 0.0f;
 };
 
 } // namespace tessera::ui

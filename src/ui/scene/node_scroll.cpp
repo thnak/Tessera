@@ -80,14 +80,18 @@ bool NodeScroll::set_scroll_offset(float x, float y, float box_width, float box_
     return true;
 }
 
-void NodeScroll::set_animation_target(float x, float y) {
+void NodeScroll::set_animation_target(float x, float y, float time_constant, float budget) {
     animation_target_x_ = std::isfinite(x) ? x : 0.0f;
     animation_target_y_ = std::isfinite(y) ? y : 0.0f;
+    animation_tau_ = std::isfinite(time_constant) && time_constant > 0.0f ? time_constant : 0.1f;
+    animation_budget_ = std::isfinite(budget) && budget > 0.0f ? budget : 0.0f;
 }
 
 void NodeScroll::clear_animation() {
     animation_target_x_ = scroll_x_;
     animation_target_y_ = scroll_y_;
+    animation_tau_ = 0.1f;
+    animation_budget_ = 0.0f;
 }
 
 // --- Node forwarders ------------------------------------------------------------------------
@@ -174,9 +178,10 @@ void NodeScrollApi::set_overscroll_effect(OverscrollEffect effect) {
     node().scroll_style_.set_overscroll_effect(effect);
 }
 
-void NodeScrollApi::set_scroll_animation_target(float x, float y) {
+void NodeScrollApi::set_scroll_animation_target(float x, float y, float time_constant,
+                                                float budget) {
     Node& self = node();
-    self.slot<NodeScroll>().set_animation_target(x, y);
+    self.slot<NodeScroll>().set_animation_target(x, y, time_constant, budget);
     self.hints_.set_scroll_animation_active(true);
 }
 

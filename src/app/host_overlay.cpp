@@ -6,6 +6,7 @@
 #include "host_impl.hpp"
 #include "tessera/app/host.hpp"
 #include "tessera/ui/key_code.hpp"
+#include "tessera/ui/scene/input_dispatch.hpp"
 
 #include <utility>
 
@@ -64,6 +65,11 @@ void AppHost::attach_focus_manager(ui::FocusManager& focus) {
     if (impl_->overlay_host) {
         impl_->overlay_host->set_focus_manager(&focus);
     }
+}
+
+void AppHost::attach_input_router(ui::InputRouter& router) {
+    attach_focus_manager(router.focus_manager());
+    router.set_wheel_smoothing(true);
 }
 
 ui::OverlayHandle AppHost::open_overlay(ui::OverlaySpec spec) {

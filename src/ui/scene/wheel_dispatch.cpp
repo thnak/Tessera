@@ -27,7 +27,7 @@ Event make_wheel_event(const InputEvent& input) {
 
 } // namespace
 
-InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input) {
+InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input, bool smooth_notches) {
     InputDispatchResult result;
     result.type = EventType::Wheel;
 
@@ -44,7 +44,11 @@ InputDispatchResult dispatch_wheel(Node& root, const InputEvent& input) {
         // Default action: the innermost scroll container consumes the wheel and the remainder
         // chains outward while each container's `overscroll-behavior` allows it. The deltas are
         // converted from platform wheel units to logical pixels.
-        apply_wheel_scroll(*target, event.scroll_x, event.scroll_y);
+        if (smooth_notches && is_notch_wheel(event.scroll_x, event.scroll_y)) {
+            apply_wheel_scroll_smooth(*target, event.scroll_x, event.scroll_y);
+        } else {
+            apply_wheel_scroll(*target, event.scroll_x, event.scroll_y);
+        }
     }
     return result;
 }

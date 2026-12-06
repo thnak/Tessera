@@ -36,6 +36,7 @@ constant include/tessera/app/frame_times.hpp tessera::app::kBenchWarmupFrames
 
 header include/tessera/app/host.hpp
 class include/tessera/app/host.hpp tessera::app::AppHost
+class include/tessera/app/host.hpp tessera::ui::InputRouter
 class include/tessera/app/host.hpp tessera::ui::text::TextMeasurer
 struct include/tessera/app/host.hpp tessera::app::AdaptiveQualityPolicy
 struct include/tessera/app/host.hpp tessera::app::HostConfig
@@ -3635,6 +3636,8 @@ function include/tessera/ui/scene/scroll.hpp tessera::ui::advance_scroll_animati
 function include/tessera/ui/scene/scroll.hpp tessera::ui::allow_chain
 function include/tessera/ui/scene/scroll.hpp tessera::ui::animates_overscroll
 function include/tessera/ui/scene/scroll.hpp tessera::ui::apply_wheel_scroll
+function include/tessera/ui/scene/scroll.hpp tessera::ui::apply_wheel_scroll_smooth
+function include/tessera/ui/scene/scroll.hpp tessera::ui::is_notch_wheel
 function include/tessera/ui/scene/scroll.hpp tessera::ui::max_scroll_x
 function include/tessera/ui/scene/scroll.hpp tessera::ui::max_scroll_y
 function include/tessera/ui/scene/scroll.hpp tessera::ui::scroll_by
@@ -3650,6 +3653,8 @@ constant include/tessera/ui/scene/scroll.hpp tessera::ui::kOverlayScrollbarWidth
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kPixelsPerWheelUnit
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kSmoothScrollEpsilon
 constant include/tessera/ui/scene/scroll.hpp tessera::ui::kSmoothScrollTimeConstant
+constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothCap
+constant include/tessera/ui/scene/scroll.hpp tessera::ui::kWheelSmoothTimeConstant
 
 header include/tessera/ui/scene/state_snapshot.hpp
 struct include/tessera/ui/scene/state_snapshot.hpp tessera::ui::StateCell

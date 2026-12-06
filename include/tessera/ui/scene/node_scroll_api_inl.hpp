@@ -65,5 +65,11 @@ inline float NodeScrollApi::scroll_animation_target_x() const {
 inline float NodeScrollApi::scroll_animation_target_y() const {
     return node().peek<NodeScroll>().animation_target_y();
 }
+inline float NodeScrollApi::scroll_animation_time_constant() const {
+    return node().peek<NodeScroll>().animation_time_constant();
+}
+inline float NodeScrollApi::scroll_animation_budget() const {
+    return node().peek<NodeScroll>().animation_budget();
+}
 
 } // namespace tessera::ui

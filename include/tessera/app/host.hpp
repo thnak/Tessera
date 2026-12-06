@@ -37,6 +37,10 @@
 #include <string_view>
 #include <vector>
 
+namespace tessera::ui {
+class InputRouter;
+}
+
 namespace tessera::ui::text {
 class TextMeasurer;
 }
@@ -192,6 +196,10 @@ public:
     // Lends the window's focus manager (borrowed; must outlive the host) so overlays that ask for
     // initial focus and restore (OverlayFocus::Content) can reach it. Without one they do nothing.
     void attach_focus_manager(ui::FocusManager& focus);
+    // Lends the window's input router: attach_focus_manager for its focus manager, and turns on
+    // notched-wheel smoothing, because this host ticks the frame loop that eases the move
+    // (docs/specs/interaction-defaults-v1.md section 7.2). A router nobody ticks stays immediate.
+    void attach_input_router(ui::InputRouter& router);
     ui::OverlayHandle open_overlay(ui::OverlaySpec spec);
     bool close_overlay(ui::OverlayHandle handle);
     // The overlay side of the input path: Escape dismisses the topmost dismissible overlay and is

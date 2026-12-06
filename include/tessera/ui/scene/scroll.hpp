@@ -29,6 +29,12 @@ inline constexpr float kOverlayScrollbarWidth = 8.0f;
 inline constexpr float kSmoothScrollTimeConstant = 0.1f;
 inline constexpr float kSmoothScrollEpsilon = 0.5f;
 
+// Notched wheel smoothing (docs/specs/interaction-defaults-v1.md section 7.2): each notch moves the
+// clamped target by one step and the offset approaches it with this tau; the move must end within
+// kWheelSmoothCap seconds of the last notch (the animation's budget), however far the target is.
+inline constexpr float kWheelSmoothTimeConstant = 0.06f;
+inline constexpr float kWheelSmoothCap = 0.3f;
+
 // Scrollport extent per axis: `max(0, bounds - insets)`.
 [[nodiscard]] float scrollport_width(const Node& node);
 [[nodiscard]] float scrollport_height(const Node& node);
@@ -67,6 +73,20 @@ bool scroll_by(Node& node, float dx, float dy);
 // (the derived `allow_chain`); `contain` and `none` drop the remainder at that edge. Each applied
 // move emits its own Scroll event to the container that moved.
 bool apply_wheel_scroll(Node& target, float wheel_x, float wheel_y);
+
+// True when a wheel delta is a discrete notch: at least one component is non-zero and every
+// non-zero component is a whole number of notches. Precision touchpads and high-resolution wheels
+// report fractional notches, which are a continuous input (interaction-defaults-v1 section 7). The
+// HAL does not carry a separate kind yet, so the delta itself is the classification.
+[[nodiscard]] bool is_notch_wheel(float wheel_x, float wheel_y);
+
+// The smoothed form of apply_wheel_scroll for a notch: instead of jumping, each container moves its
+// smooth-scroll target by what it can consume (the target accumulates over several notches and
+// never jumps back) and the frame loop's advance_scroll_animations eases the offset there.
+// Chaining follows the same rule as apply_wheel_scroll, measured against the target. With
+// `reduced_motion` the move is immediate. Returns true when a target or an offset changed.
+bool apply_wheel_scroll_smooth(Node& target, float wheel_x, float wheel_y,
+                               bool reduced_motion = false);
 
 // True when `node` may pass an unconsumed delta to its outer scroll container: derived from
 // `overscroll-behavior` (`auto`), not from a separate scroll-chain property.

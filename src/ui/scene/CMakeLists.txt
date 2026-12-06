@@ -55,4 +55,9 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/scroll_properties_tests.cpp)
     target_link_libraries(scroll_properties_tests PRIVATE tessera_layout tessera_style)
     add_test(NAME scroll_properties COMMAND scroll_properties_tests)
+
+    add_executable(scroll_wheel_smooth_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/scroll_wheel_smooth_tests.cpp)
+    target_link_libraries(scroll_wheel_smooth_tests PRIVATE tessera_scene)
+    add_test(NAME scroll_wheel_smooth COMMAND scroll_wheel_smooth_tests)
 endif()

@@ -69,12 +69,19 @@ bool advance_scroll_animation(Node& node, double dt, bool reduced_motion) {
     if (!std::isfinite(dt) || dt <= 0.0) {
         return true;
     }
-    node.set_scroll_animation_target(target_x, target_y);
-    const float factor = std::exp(-static_cast<float>(dt) / kSmoothScrollTimeConstant);
+    const float tau = node.scroll_animation_time_constant();
+    // A bounded move (a wheel move) spends its budget each step and snaps when it runs out, so the
+    // move ends within the cap whatever the distance; an unbounded one (budget 0) only settles.
+    const float budget = node.scroll_animation_budget();
+    const bool bounded = budget > 0.0f;
+    const float budget_left = budget - static_cast<float>(dt);
+    node.set_scroll_animation_target(target_x, target_y, tau, bounded ? budget_left : 0.0f);
+    const float factor = std::exp(-static_cast<float>(dt) / tau);
     float next_x = target_x + (node.scroll_x() - target_x) * factor;
     float next_y = target_y + (node.scroll_y() - target_y) * factor;
-    const bool settled = std::abs(target_x - next_x) <= kSmoothScrollEpsilon &&
-                         std::abs(target_y - next_y) <= kSmoothScrollEpsilon;
+    const bool settled =
+        (bounded && budget_left <= 0.0f) || (std::abs(target_x - next_x) <= kSmoothScrollEpsilon &&
+                                             std::abs(target_y - next_y) <= kSmoothScrollEpsilon);
     if (settled) {
         next_x = target_x;
         next_y = target_y;
@@ -83,6 +90,54 @@ bool advance_scroll_animation(Node& node, double dt, bool reduced_motion) {
     // scroll_to clamps again and emits exactly one Scroll event for the applied move.
     (void)scroll_to(node, next_x, next_y);
     return !settled;
+}
+
+bool is_notch_wheel(float wheel_x, float wheel_y) {
+    const auto whole = [](float value) {
+        return std::isfinite(value) && value == std::trunc(value);
+    };
+    return (wheel_x != 0.0f || wheel_y != 0.0f) && whole(wheel_x) && whole(wheel_y);
+}
+
+bool apply_wheel_scroll_smooth(Node& target, float wheel_x, float wheel_y, bool reduced_motion) {
+    Node* container = scroll_target(target);
+    if (container == nullptr) {
+        return false;
+    }
+    float dx = finite(wheel_x) * kPixelsPerWheelUnit;
+    float dy = finite(wheel_y) * kPixelsPerWheelUnit;
+    bool changed = false;
+    while (container != nullptr) {
+        // Measure against where the container is heading, so a second notch during a move extends
+        // the target instead of restarting from the current offset.
+        const bool moving = container->scroll_animation_active();
+        const float base_x =
+            moving ? container->scroll_animation_target_x() : container->scroll_x();
+        const float base_y =
+            moving ? container->scroll_animation_target_y() : container->scroll_y();
+        const float next_x = clamped_x(*container, base_x + dx);
+        const float next_y = clamped_y(*container, base_y + dy);
+        const float consumed_x = next_x - base_x;
+        const float consumed_y = next_y - base_y;
+        if (consumed_x != 0.0f || consumed_y != 0.0f) {
+            if (reduced_motion) {
+                container->clear_scroll_animation();
+                changed = scroll_to(*container, next_x, next_y) || changed;
+            } else {
+                container->set_scroll_animation_target(next_x, next_y, kWheelSmoothTimeConstant,
+                                                       kWheelSmoothCap);
+                changed = true;
+            }
+        }
+        dx -= consumed_x;
+        dy -= consumed_y;
+        if (!allow_chain(*container) || (dx == 0.0f && dy == 0.0f)) {
+            break;
+        }
+        Node* const parent = container->parent();
+        container = parent == nullptr ? nullptr : scroll_target(*parent);
+    }
+    return changed;
 }
 
 std::size_t advance_scroll_animations(Node& root, double dt, bool reduced_motion) {

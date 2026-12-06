@@ -128,6 +128,17 @@ public:
     InputDispatchResult dispatch(Node& root, const InputEvent& input);
     void reset();
 
+    // Smooths the default action of a notched wheel (docs/specs/interaction-defaults-v1.md section
+    // 7.2). Off by default so a dispatcher nobody ticks (a headless script, a unit test) still
+    // moves the offset on the event; a window turns it on and ticks `advance_scroll_animations`
+    // each frame. App state like the accelerators: it survives `reset()`.
+    void set_wheel_smoothing(bool on) {
+        wheel_smoothing_ = on;
+    }
+    [[nodiscard]] bool wheel_smoothing() const {
+        return wheel_smoothing_;
+    }
+
     // Accessibility Invoke/Press (and any programmatic activation): dispatches a Click with
     // `ClickSource::Accessibility` to `target` under `root`. False when nothing was dispatched.
     bool invoke(Node& root, Node& target);
@@ -228,6 +239,7 @@ private:
     std::size_t capture_count_ = 0;
     FocusManager focus_manager_;
     KeyBindingRegistry accelerators_;
+    bool wheel_smoothing_ = false;
     ClickSynthesizer clicks_;
     LinkHandler link_handler_;
     // Set while a label's forwarded click runs, so a label that names itself, or a control whose
