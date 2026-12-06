@@ -190,10 +190,15 @@ and flick through `InputPump`, the stale release, the catching press, the stretc
 `scrollbar_look` (width, colour, RTL), `app_host_scroll_timer` (the parked hold, the fling and the
 spring in the host loop).
 
-**Not implemented yet:** a golden for a visible thumb and a stretched edge
-([#1312](https://github.com/thnak/Tessera/issues/1312) format; a capture that scrolls shows the thumb until
-it fades, so fixtures need to decide whether to hide it), glyph scaling inside a stretched box (boxes
-stretch, text keeps its size), and `glow`.
+A lavapipe golden (#1405, `scrollbar_golden`, `tests/golden/gpu/scrollbar/scrollbar.png`, one contact sheet of three
+cells) pins the default thumb, `scrollbar-width: thin` with `scrollbar-color` and a stretched end edge; the
+test skips without a Vulkan device and is registered on the lavapipe lane only. A capture that scrolls shows
+the thumb until it fades, so a fixture that does not want it simply does not scroll.
+
+**Not implemented yet:** glyph scaling inside a stretched box (boxes stretch, text keeps its size), `glow`,
+and the thumb colours from the theme's scrollbar tokens: the `--scrollbar-thumb-*` tokens that
+`scrollable-area.css` names do not exist in any theme yet, so adding them is a theme-version decision
+(theme-versions-v1.md), after which `ScrollableArea` sets `scrollbar-color` from them.
 
 ### 7.6 Not decided here
 
