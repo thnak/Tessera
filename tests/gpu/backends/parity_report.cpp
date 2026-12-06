@@ -87,7 +87,9 @@ void append_pair(std::string& out, const PairReport& pair) {
     out += ",\"counts\":{\"pixels\":" + std::to_string(comparison.differences.counts.pixels) +
            ",\"mismatched\":" + std::to_string(comparison.differences.counts.mismatched) +
            ",\"edge_rounding\":" + std::to_string(comparison.differences.counts.edge_rounding) +
-           ",\"structural\":" + std::to_string(comparison.differences.counts.structural) + "},";
+           ",\"structural\":" + std::to_string(comparison.differences.counts.structural) +
+           ",\"interior_rounding\":" +
+           std::to_string(comparison.differences.counts.interior_rounding) + "},";
     append_worst_region(out, comparison.differences);
 
     out += ",\"artifacts\":{\"actual\":";

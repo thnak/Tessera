@@ -37,9 +37,9 @@ batched2d_pipeline_desc(rhi::TextureFormat color_format = rhi::TextureFormat::R8
 }
 
 // The descriptor-indexing variant; `Device::texture_array_capacity()` is non-zero when it exists.
-[[nodiscard]] inline rhi::PipelineDesc batched2d_array_pipeline_desc(
-    rhi::TextureFormat color_format = rhi::TextureFormat::R8G8B8A8Unorm,
-    std::uint32_t sample_count = 1) {
+[[nodiscard]] inline rhi::PipelineDesc
+batched2d_array_pipeline_desc(rhi::TextureFormat color_format = rhi::TextureFormat::R8G8B8A8Unorm,
+                              std::uint32_t sample_count = 1) {
     return batched2d_pipeline_desc(color_format, sample_count, true);
 }
 

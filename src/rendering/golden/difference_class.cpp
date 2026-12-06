@@ -162,7 +162,11 @@ DifferenceReport classify_differences(ImageSize actual_size,
                 near_gradient(expected_size, expected_gradient, x, y, options.edge_radius);
             BlockCounts& counts =
                 blocks[static_cast<std::size_t>(y / block) * blocks_x + (x / block)];
-            if (max_delta <= options.edge_tolerance && on_edge) {
+            if (max_delta <= options.interior_tolerance) {
+                // Tolerated anywhere, edges included: a blend that rounds one level away moves
+                // the pixels beside an edge by the same level.
+                ++report.counts.interior_rounding;
+            } else if (max_delta <= options.edge_tolerance && on_edge) {
                 ++report.counts.edge_rounding;
                 ++counts.edge_rounding;
             } else {

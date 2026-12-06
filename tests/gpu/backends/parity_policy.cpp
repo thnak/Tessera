@@ -24,6 +24,7 @@ PairComparison compare_pair(std::string_view scene, std::string_view candidate,
 
     golden::DifferenceClassOptions options;
     options.edge_tolerance = comparison.tolerance.edge_tolerance;
+    options.interior_tolerance = comparison.tolerance.interior_tolerance;
     comparison.differences =
         golden::classify_differences(size, actual_pixels, size, expected_pixels, options);
     comparison.ssim = golden::compute_ssim(size, actual_pixels, size, expected_pixels);

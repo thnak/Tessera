@@ -308,8 +308,13 @@ a test entry, gains an optional `pairs` object keyed by `<candidate>_vs_<referen
 `tolerance` is the per-channel allowance that may also be classified as edge rounding,
 `max_mismatch` is the fraction of pixels that may be edge rounding, `ssim` the mean-SSIM floor and
 `delta_e` the mean-deltaE ceiling. A pair that is not listed is **exact**: tolerance 0,
-max_mismatch 0.0, ssim 1.0, delta_e 0.0. The `metal_vs_lavapipe` pair is listed as the policy the
-Metal backend (ADR-053) will be held to. Schema 2 accepts schema 1 documents and entries unchanged
+max_mismatch 0.0, ssim 1.0, delta_e 0.0. A pair may add an optional `interior_tolerance` (an
+integer, default 0): the per-channel delta tolerated anywhere, edges included, counted as
+`interior_rounding` and never against `max_mismatch`; any larger delta in a flat region is still
+structural. Only `metal_vs_lavapipe` sets it (to 1): Metal's fixed-point blend rounds one level
+from lavapipe's in every blended interior pixel (the same 1541 pixels of `alpha_blend` on the
+hosted Apple GPU and in the WSM guest), where the other backends match exactly. The
+`metal_vs_lavapipe` pair is the policy the Metal backend (ADR-053) is held to. Schema 2 accepts schema 1 documents and entries unchanged
 (they simply have no `pairs`); a schema 1 document that carries `pairs` is rejected. CMake reads
 the file at configure time (through `scripts/golden_tolerances.py`), turns the pair table into
 `parity_tolerances.hpp`, and a malformed file fails the configure step instead of silently
