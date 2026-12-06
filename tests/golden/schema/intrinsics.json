@@ -4510,6 +4510,11 @@
     },
     {
       "kind": "length",
+      "name": "text-underline-offset",
+      "note": "auto or a length; a percentage is not supported"
+    },
+    {
+      "kind": "length",
       "name": "vertical-align",
       "note": "baseline, sub, super, a length, or on a table cell middle, top, bottom"
     },
