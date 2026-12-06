@@ -7,6 +7,7 @@
 #include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/structure_epoch.hpp"
+#include "tessera/ui/scene/style_mark_log.hpp"
 
 #include <utility>
 
@@ -40,6 +41,9 @@ void AppHost::Impl::rebuild_style_tree() {
 }
 
 bool AppHost::Impl::prepare_style_tree() {
+    // Rows detached and reinserted so far kept their style; from here the tree is brought up to
+    // date.
+    ui::forget_detached_children();
     const bool root_restyle = std::exchange(root_restyle_pending_, false);
     const bool populated = style_tree_populated && tree != nullptr;
     // Whether the scene's shape moved since the tree was captured. The layout gates read this, not

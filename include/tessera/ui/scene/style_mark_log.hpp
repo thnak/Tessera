@@ -22,4 +22,9 @@ class Node;
 // Installs `log` (null removes it); returns the log that was installed before.
 std::vector<const Node*>* set_style_mark_log(std::vector<const Node*>* log) noexcept;
 
+// Forgets which children were detached from which parent. A style pass calls it: a child that
+// returns to its old parent before the next pass keeps its style (`Node::insert_child` leaves out
+// Dirty::Style for it), and after a pass the ancestors it left may have been restyled without it.
+void forget_detached_children() noexcept;
+
 } // namespace tessera::ui

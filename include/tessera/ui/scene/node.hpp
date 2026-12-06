@@ -158,6 +158,9 @@ public:
     [[nodiscard]] std::unique_ptr<Node> remove_child(const Node& child);
 
     void mark_dirty(Dirty flags);
+    // What `add_child`/`insert_child` mark on `child`: everything, except Style for a child that
+    // was detached from this same parent since the last style pass (a reorder).
+    [[nodiscard]] Dirty dirt_on_insert(const Node& child) const;
     void clear_dirty(Dirty flags);
     // Marks `flags` on this node and every descendant (pre-order, allocation-free). Needed when an
     // ancestor's own state composites the whole subtree: a changed `opacity` fades every child, so
