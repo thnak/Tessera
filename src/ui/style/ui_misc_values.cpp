@@ -104,10 +104,10 @@ bool will_change_valid(std::string_view value) {
     });
 }
 
-constexpr std::array<std::string_view, 11> kProperties = {
+constexpr std::array<std::string_view, 12> kProperties = {
     "outline",         "outline-width", "outline-style", "outline-color",
     "outline-offset",  "caret-color",   "accent-color",  "scrollbar-width",
-    "scrollbar-color", "will-change",   "resize"};
+    "scrollbar-color", "will-change",   "resize",        "touch-action"};
 constexpr std::array<std::string_view, 3> kMore = {"appearance", "object-fit", "object-position"};
 
 } // namespace
@@ -153,6 +153,22 @@ bool ui_misc_value_valid(std::string_view property, std::string_view value) {
     if (property == "resize") {
         return one_of(lowered, {"none", "both", "horizontal", "vertical", "block", "inline"});
     }
+    if (property == "touch-action") {
+        // One of the keywords or a `pan-*`/`pinch-zoom` combination (space separated). `auto`,
+        // `none` and `manipulation` are the only single-keyword forms CSS allows alone; the rest
+        // combine `pan-x`, `pan-y`, `pan-left`/`-right`/`-up`/`-down` and `pinch-zoom`.
+        if (one_of(lowered, {"auto", "none", "manipulation"})) {
+            return true;
+        }
+        const std::vector<std::string> parts = words(lowered);
+        if (parts.empty()) {
+            return false;
+        }
+        return std::all_of(parts.begin(), parts.end(), [](const std::string& part) {
+            return one_of(part, {"pan-x", "pan-y", "pan-left", "pan-right", "pan-up", "pan-down",
+                                 "pinch-zoom"});
+        });
+    }
     if (property == "appearance") {
         return one_of(lowered,
                       {"auto", "none", "textfield", "menulist-button", "button", "checkbox",
@@ -186,6 +202,9 @@ const char* ui_misc_message(std::string_view property) noexcept {
     }
     if (property == "resize") {
         return "resize takes one of none, both, horizontal, vertical, block or inline";
+    }
+    if (property == "touch-action") {
+        return "touch-action takes auto, none, manipulation or a pan-*/pinch-zoom combination";
     }
     if (property == "appearance") {
         return "appearance takes auto, none or a CSS compat keyword";

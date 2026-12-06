@@ -230,6 +230,7 @@ constexpr StyleProperty kStyleProperties[] = {
     {"will-change", StyleKind::List, "a comma-separated property name list"},
     {"resize", StyleKind::Keyword, ""},
     {"appearance", StyleKind::Keyword, ""},
+    {"touch-action", StyleKind::Keyword, "auto, none, manipulation or pan-*/pinch-zoom"},
     {"object-fit", StyleKind::Keyword, ""},
     {"object-position", StyleKind::Keyword, "one to four position keywords or lengths"},
 
@@ -284,7 +285,7 @@ constexpr bool style_rows_are_valid(std::span<const StyleProperty> list) {
 // The registry of src/ui/style/property_registry.cpp (the physical table, `logical_properties.cpp`
 // and `property_registry_extra.cpp`) lists 139 longhands; the `schema_style_registry` test in that
 // module checks that this table and the registry agree name for name and kind for grammar.
-static_assert(std::size(kStyleProperties) == 198, "the style table has one row per longhand");
+static_assert(std::size(kStyleProperties) == 199, "the style table has one row per longhand");
 static_assert(style_rows_are_valid(kStyleProperties), "style rows are unique and named");
 
 } // namespace

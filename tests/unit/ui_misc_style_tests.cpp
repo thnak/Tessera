@@ -90,6 +90,11 @@ int main() {
               !accepts("will-change", "none") && !accepts("will-change", "auto, transform"),
           "will-change");
     check(accepts("resize", "both") && !accepts("resize", "diagonal"), "resize");
+    check(accepts("touch-action", "auto") && accepts("touch-action", "none") &&
+              accepts("touch-action", "manipulation") &&
+              accepts("touch-action", "pan-y pinch-zoom") && !accepts("touch-action", "pan-zoom") &&
+              !accepts("touch-action", "auto pan-x"),
+          "touch-action");
     check(accepts("appearance", "none") && accepts("appearance", "button") &&
               !accepts("appearance", "fancy"),
           "appearance");
@@ -144,7 +149,7 @@ int main() {
           "caret-color, accent-color and scrollbar-color inherit");
     check(!info("outline-color")->inherited && !info("will-change")->inherited &&
               !info("resize")->inherited && !info("object-fit")->inherited &&
-              !info("scrollbar-width")->inherited,
+              !info("scrollbar-width")->inherited && !info("touch-action")->inherited,
           "the others do not");
     check(is_inherited_property("caret-color") && is_inherited_property("accent-color") &&
               is_inherited_property("scrollbar-color") && !is_inherited_property("outline-color"),
@@ -161,6 +166,8 @@ int main() {
           "@supports object-fit");
     check(supported("(will-change: transform)") && supported("(scrollbar-width: none)"),
           "@supports will-change and scrollbar-width");
+    check(supported("(touch-action: pan-y)") && !supported("(touch-action: pan-zoom)"),
+          "@supports touch-action");
 
     if (failures != 0) {
         return 1;
