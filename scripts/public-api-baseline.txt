@@ -4739,6 +4739,11 @@ prop packages/tessera-ui/Form.tsx Form.initial
 prop packages/tessera-ui/Form.tsx Form.onSubmit
 prop packages/tessera-ui/Form.tsx Form.validate
 
+component packages/tessera-ui/Grid.tsx Grid
+prop packages/tessera-ui/Grid.tsx Grid.children
+prop packages/tessera-ui/Grid.tsx Grid.columns
+prop packages/tessera-ui/Grid.tsx Grid.gap
+
 component packages/tessera-ui/Heading.tsx Heading
 prop packages/tessera-ui/Heading.tsx Heading.children
 prop packages/tessera-ui/Heading.tsx Heading.level
@@ -4797,6 +4802,21 @@ prop packages/tessera-ui/Meter.tsx Meter.max
 prop packages/tessera-ui/Meter.tsx Meter.min
 prop packages/tessera-ui/Meter.tsx Meter.optimum
 prop packages/tessera-ui/Meter.tsx Meter.value
+
+component packages/tessera-ui/NumberInput.tsx NumberInput
+prop packages/tessera-ui/NumberInput.tsx NumberInput.defaultValue
+prop packages/tessera-ui/NumberInput.tsx NumberInput.disabled
+prop packages/tessera-ui/NumberInput.tsx NumberInput.error
+prop packages/tessera-ui/NumberInput.tsx NumberInput.helper
+prop packages/tessera-ui/NumberInput.tsx NumberInput.label
+prop packages/tessera-ui/NumberInput.tsx NumberInput.max
+prop packages/tessera-ui/NumberInput.tsx NumberInput.min
+prop packages/tessera-ui/NumberInput.tsx NumberInput.onChange
+prop packages/tessera-ui/NumberInput.tsx NumberInput.placeholder
+prop packages/tessera-ui/NumberInput.tsx NumberInput.required
+prop packages/tessera-ui/NumberInput.tsx NumberInput.step
+part packages/tessera-ui/NumberInput.tsx NumberInput::field-label
+part packages/tessera-ui/NumberInput.tsx NumberInput::field-status
 
 component packages/tessera-ui/PasswordInput.tsx PasswordInput
 prop packages/tessera-ui/PasswordInput.tsx PasswordInput.defaultValue
