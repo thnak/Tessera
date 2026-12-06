@@ -46,6 +46,7 @@ struct WebAppDriver::Impl {
     hal::web::WebHost& web;
     ui::Node& root;
     runtime::ManualClock clock;
+    std::pair<WebAppDriver::FrameTickHook, void*> frame_tick_hook{};
     runtime::RuntimeLoop loop{clock};
     ui::InputPump pump;
     std::unique_ptr<WebGpuStack> gpu;
@@ -170,6 +171,9 @@ hal::web::WebFrameResult WebAppDriver::run_frame(double now_seconds) {
         s.follow_metrics();
     }
     s.drain_input();
+    if (s.frame_tick_hook.first != nullptr) {
+        s.frame_tick_hook.first(s.frame_tick_hook.second, s.clock.now_seconds());
+    }
 
     hal::web::WebFrameResult result;
     const runtime::RuntimeTick tick = s.loop.tick();
@@ -220,6 +224,10 @@ ui::InputRouter& WebAppDriver::input_router() {
 
 void WebAppDriver::set_input_hook(InputHook hook, void* user) {
     impl_->pump.set_post_dispatch(hook, user);
+}
+
+void WebAppDriver::set_frame_tick_hook(FrameTickHook hook, void* user) {
+    impl_->frame_tick_hook = {hook, user};
 }
 
 } // namespace tessera::app

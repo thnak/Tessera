@@ -341,13 +341,10 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
     }
     writer.close("");
     writer.line("");
-    // The scene-driven refresh: after an input dispatch the interaction state moved while the
-    // component's options did not, so the outputs are recomputed without consulting the hash
-    // (behavior-hooks-v1.md section 8, the `refresh` trigger).
+    // Scene-driven refresh (behavior-hooks-v1.md section 8): recompute outputs, skip the hash.
     writer.open("void " + component.name + "::refresh_behaviors()");
-    // The outputs are read by the component's own bindings, so a refresh that moved one marks the
-    // component dirty and asks the scheduler for an update (a no-op while detached): without it a
-    // class bound to `press.pressed` would never repaint after an input dispatch.
+    // A refresh that moved an output marks the component dirty and schedules an update (a no-op
+    // while detached): without it a class bound to `press.pressed` would not repaint on dispatch.
     std::vector<std::string> output_reads;
     for (const ir::Behavior& behavior : component.behaviors) {
         if (model_backed_behavior(behavior)) {
@@ -478,6 +475,22 @@ bool emit_behavior_wiring(CppWriter& writer, const ir::Component& component,
         if (!model_backed_behavior(component.behaviors[index])) {
             writer.line("this->" + behavior_member(component.behaviors[index]) + ".detach();");
         }
+    }
+    writer.close("");
+    writer.line("");
+    // The deadline seam (behavior-hooks-v1.md section 8, `tick`; #1376).
+    writer.open("void " + component.name + "::tick_behaviors(double now_s)");
+    for (const ir::Behavior& behavior : component.behaviors) {
+        if (model_backed_behavior(behavior)) {
+            continue;
+        }
+        writer.line("this->" + behavior_member(behavior) + ".tick(now_s);");
+    }
+    for (const ComponentInstance* instance : forwarded) {
+        writer.line(instance_member(instance->ordinal) + ".tick_behaviors(now_s);");
+    }
+    if (item_behaviors) {
+        emit_item_instance_calls(writer, plan, "tick_behaviors", "now_s", false, &instances);
     }
     writer.close("");
     writer.line("");

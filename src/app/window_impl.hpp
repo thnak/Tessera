@@ -167,6 +167,8 @@ struct WindowHost::Impl {
     void pump_input();
     std::pair<WindowHost::FrameHook, void*> frame_hook{}; // set_frame_hook (#1225)
     void call_frame_hook(); // window.cpp: after input dispatch in every driver path
+    std::pair<WindowHost::FrameTickHook, void*> frame_tick_hook{}; // #1376
+
     // Recomputes `paused_` from the lifecycle flags and the latest metrics; a pause -> resume edge
     // latches a full repaint so nothing on screen can be stale.
     void update_pause_state();
@@ -268,14 +270,12 @@ struct WindowHost::Impl {
         const runtime::Clock* source = options.clock;
         return source != nullptr ? source->now_seconds() : runtime::SteadyClock{}.now_seconds();
     }
-    // One iteration's caret tick: called after the pause guard and before the frame decision of
-    // both pump_once() and run(). Inactive (unfocused) blinks are not ticked at all, so they
-    // request nothing and the loop stays idle. A visibility flip requests exactly one frame.
-    void tick_caret();
+    void tick_caret(); // once per iteration, after the pause guard, before the frame decision
     // Pushes the blink result into `caret_target` (a no-op without one). Called from every path
     // that can change the blink state, including the inactive one: a field that just lost focus
     // must stop painting a caret, and the decoration is the only thing paint reads.
     void sync_caret_target();
+    void call_frame_tick_hook(double now_s); // the per-frame behavior deadline hook (#1376)
     // Focus/editability/selection policy input; false stops ticking and requests nothing.
     void set_caret_active(bool active);
 

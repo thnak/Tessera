@@ -117,13 +117,13 @@ namespace livelist {
       void mount();
       void update_effects();
       void unmount();
-      // ADR-064 item 7: attach every behavior hook of this component. Call once
-      // after build(), when every target ref holds its node.
+      // ADR-064 item 7: attach after build(), when every ref holds its node.
       void attach_behaviors(tessera::ui::InputRouter& router);
-      // Recompute the behavior outputs from the scene's interaction state. Call
-      // after an input dispatch; it does not consult the options hash.
+      // Recompute outputs from the interaction state, after a dispatch; no hash.
       void refresh_behaviors();
-      // Detach every behavior in reverse declaration order. Idempotent.
+      // Drive every deadline once per frame (a Toast timer; #1376). Free with none.
+      void tick_behaviors(double now_s);
+      // Detach in reverse declaration order. Idempotent.
       void detach_behaviors();
       // Run the callback option bound to a fired accelerator binding (pass
       // InputDispatchResult::accelerator_fired after a dispatch), here or in a
@@ -863,6 +863,18 @@ namespace livelist {
       }
       behavior_router_ = nullptr;
       child_5_.detach_behaviors();
+    }
+    template <class Self>
+    inline void LiveListBase<Self>::tick_behaviors(double now_s) {
+      using namespace LiveList_detail;
+      child_5_.tick_behaviors(now_s);
+      for (std::size_t tessera_item = 0; tessera_item < list_4_items_.size(); ++tessera_item) {
+        auto& tessera_slot = list_4_items_[tessera_item];
+        if (tessera_slot.child_4 == nullptr) {
+          continue;
+        }
+        tessera_slot.child_4->tick_behaviors(now_s);
+      }
     }
   }
 }

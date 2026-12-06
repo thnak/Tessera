@@ -34,10 +34,12 @@ public:
           component_(&component) {
         ui::attach_behaviors_of(component, host.input_router());
         host.set_input_hook(&HostBehaviorBinding::on_input, this);
+        host.set_frame_tick_hook(&HostBehaviorBinding::on_frame_tick, this);
     }
 
     ~HostBehaviorBinding() {
         host_->set_input_hook(nullptr, nullptr);
+        host_->set_frame_tick_hook(nullptr, nullptr);
         ui::detach_behaviors_of(*component_);
     }
 
@@ -56,6 +58,13 @@ private:
             (void)ui::dispatch_behavior_accelerator_of(*self.component_, id);
         }
         ui::refresh_behaviors_of(*self.component_);
+    }
+
+    // Called by the host once per frame with its runtime clock (issue #1376): a behavior whose
+    // output expires (a Toast timer, the clipboard "Copied" reset) advances here. No-op for a
+    // component whose behaviors have no deadline.
+    static void on_frame_tick(void* user, double now_s) {
+        ui::tick_behaviors_of(*static_cast<HostBehaviorBinding*>(user)->component_, now_s);
     }
 
     Host* host_;

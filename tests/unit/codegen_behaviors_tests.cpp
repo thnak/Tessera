@@ -169,6 +169,12 @@ void test_generated_surface() {
     check(contains(header, "beh_press_.refresh("), "refresh recomputes without the options hash");
     // The detach pass.
     check(contains(header, "beh_press_.detach();"), "detach releases the engine behavior");
+    // The deadline seam (#1376): the owner drives a behavior with a deadline once per frame, so a
+    // Toast timer or the clipboard "Copied" reset advances in a running app.
+    check(contains(header, "void tick_behaviors(double now_s);"),
+          "the owner drives deadlines through tick_behaviors");
+    check(contains(header, "beh_press_.tick(now_s);"),
+          "tick_behaviors forwards the frame clock to every behavior");
     // One read accessor per output, which is what a lowered `press.pressed` reads.
     check(contains(header, "beh_press_pressed() const"), "an output has a read accessor");
     check(contains(header, "beh_press_hovered() const"), "every output has a read accessor");
