@@ -42,6 +42,8 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `right` | applied | `layout_style.cpp` `apply_position`; `layout` |
 | `bottom` | applied | `layout_style.cpp` `apply_position`; `layout` |
 | `left` | applied | `layout_style.cpp` `apply_position`; `layout` |
+| `anchor-name` | parsed only | `none` or a comma-separated list of `--` dashed idents; no code resolves a named anchor. `anchor()`, `anchor-size()`, `position-area` and the anchor-positioning step are not implemented (`stylesheet-v1.md` section 11 lists anchor positioning as Later), so naming an anchor moves no box and paints nothing. Becomes applied when the positioning pass resolves an `anchor-name` on an ancestor; `ui_misc_style` |
+| `position-anchor` | parsed only | `auto` or a `--` dashed ident; it selects the default anchor for the inset `anchor()` functions, which are not registered, so nothing reads it yet. Becomes applied with the same anchor-positioning pass; `ui_misc_style` |
 | `margin-top` | applied | `layout_style.cpp` `apply_margin`; `layout` |
 | `margin-right` | applied | `layout_style.cpp` `apply_margin`; `layout` |
 | `margin-bottom` | applied | `layout_style.cpp` `apply_margin`; `layout` |
@@ -308,6 +310,8 @@ the Kind really interpolates in `sample_keyframes` (a mid-point differs from bot
 | `right` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
 | `bottom` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
 | `left` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
+| `anchor-name` | discrete | - | CSS discrete: the ident list flips at 50% | - |
+| `position-anchor` | discrete | - | CSS discrete: keyword/ident flips at 50% | - |
 | `margin-top` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
 | `margin-right` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |
 | `margin-bottom` | interpolated | `length` | CSS `<length-percentage>`: same-unit values interpolate linearly; mixed units (`px` to `%`) or `auto`/`calc()` flip at 50% (CSS interpolates through `calc()`) | `animation_tests` |

@@ -102,6 +102,8 @@ longhand top positioning
 longhand right positioning
 longhand bottom positioning
 longhand left positioning
+longhand anchor-name positioning
+longhand position-anchor positioning
 shorthand inset positioning
 
 # Paint: colors, borders, shadows, opacity, stacking and the glass backdrop. The Paint row names

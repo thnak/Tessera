@@ -59,6 +59,12 @@ bool is_ident(const std::string& word) {
            });
 }
 
+// A CSS `<dashed-ident>`: an ident that begins with `--`, at least three characters so the bare
+// `--` is not one. Case-sensitive (CSS custom idents are), so it is checked on the original text.
+bool is_dashed_ident(const std::string& word) {
+    return word.size() > 2 && word.starts_with("--") && is_ident(word);
+}
+
 // A length, a percentage, or a bare zero: a number followed by letters or `%`.
 bool is_length_percentage(const std::string& word) {
     char* end = nullptr;
@@ -109,12 +115,16 @@ constexpr std::array<std::string_view, 12> kProperties = {
     "outline-offset",  "caret-color",   "accent-color",  "scrollbar-width",
     "scrollbar-color", "will-change",   "resize",        "touch-action"};
 constexpr std::array<std::string_view, 3> kMore = {"appearance", "object-fit", "object-position"};
+// Anchor positioning names (issue #1311): parsed and computed only until the positioning pass
+// resolves a named anchor.
+constexpr std::array<std::string_view, 2> kAnchor = {"anchor-name", "position-anchor"};
 
 } // namespace
 
 bool is_ui_misc_property(std::string_view property) noexcept {
     return std::find(kProperties.begin(), kProperties.end(), property) != kProperties.end() ||
-           std::find(kMore.begin(), kMore.end(), property) != kMore.end();
+           std::find(kMore.begin(), kMore.end(), property) != kMore.end() ||
+           std::find(kAnchor.begin(), kAnchor.end(), property) != kAnchor.end();
 }
 
 bool ui_misc_value_valid(std::string_view property, std::string_view value) {
@@ -178,6 +188,46 @@ bool ui_misc_value_valid(std::string_view property, std::string_view value) {
     if (property == "object-fit") {
         return one_of(lowered, {"fill", "contain", "cover", "none", "scale-down"});
     }
+    if (property == "anchor-name") {
+        // `none` or a comma-separated list of `--` dashed idents. Checked on the original text
+        // (not lowered): dashed idents are case-sensitive. A trailing/empty entry is invalid.
+        if (lowered == "none") {
+            return true;
+        }
+        bool any = false;
+        std::size_t begin = 0;
+        while (begin <= text.size()) {
+            const std::size_t comma = text.find(',', begin);
+            const std::size_t end = comma == std::string::npos ? text.size() : comma;
+            std::string entry(text.substr(begin, end - begin));
+            const std::size_t first = entry.find_first_not_of(" \t");
+            const std::size_t last = entry.find_last_not_of(" \t");
+            if (first == std::string::npos) {
+                return false;
+            }
+            entry = entry.substr(first, last - first + 1);
+            if (!is_dashed_ident(entry)) {
+                return false;
+            }
+            any = true;
+            if (comma == std::string::npos) {
+                break;
+            }
+            begin = comma + 1;
+        }
+        return any;
+    }
+    if (property == "position-anchor") {
+        // `auto` or a single `--` dashed ident, case-sensitive (original text).
+        const std::string trimmed(text);
+        const std::size_t first = trimmed.find_first_not_of(" \t");
+        const std::size_t last = trimmed.find_last_not_of(" \t");
+        if (first == std::string::npos) {
+            return false;
+        }
+        const std::string anchor = trimmed.substr(first, last - first + 1);
+        return anchor == "auto" || is_dashed_ident(anchor);
+    }
     return object_position_valid(words(lowered));
 }
 
@@ -211,6 +261,12 @@ const char* ui_misc_message(std::string_view property) noexcept {
     }
     if (property == "object-fit") {
         return "object-fit takes one of fill, contain, cover, none or scale-down";
+    }
+    if (property == "anchor-name") {
+        return "anchor-name takes none or a comma-separated list of --dashed idents";
+    }
+    if (property == "position-anchor") {
+        return "position-anchor takes auto or a --dashed ident";
     }
     return "object-position takes one to four of left, right, top, bottom, center or a "
            "length/percentage";
