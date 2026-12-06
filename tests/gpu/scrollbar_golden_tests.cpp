@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: MIT
 //
 // Lavapipe golden of the overlay scrollbar and the overscroll stretch (issue #1405,
-// docs/specs/interaction-defaults-v1.md sections 7.1 and 7.4): three 120 x 120 cells of one scroller
-// over five colour bands, tiled into one PNG so a failing cell names the scene.
+// docs/specs/interaction-defaults-v1.md sections 7.1 and 7.4): three 120 x 120 cells of one
+// scroller over five colour bands, tiled into one PNG so a failing cell names the scene.
 //
 //   0  the default thumb, half way down a scroll
 //   1  `scrollbar-width: thin` with `scrollbar-color` (thumb and track)
 //   2  the end edge pulled 40 px past the end: the bands stretch about the bottom edge
 //
-// Each cell is captured through AppHost + Batched2DSink on Vulkan; `prepare` scrolls after the first
-// layout, which shows the thumb (a capture that scrolls shows it until it fades). Goldens come from
-// lavapipe only: regenerate with `--update-goldens` on the reference host. Without a Vulkan device
-// the test prints "scrollbar-golden: skipped".
+// Each cell is captured through AppHost + Batched2DSink on Vulkan; `prepare` scrolls after the
+// first layout, which shows the thumb (a capture that scrolls shows it until it fades). Goldens
+// come from lavapipe only: regenerate with `--update-goldens` on the reference host. Without a
+// Vulkan device the test prints "scrollbar-golden: skipped".
 
 #include "tessera/app/window.hpp"
 #include "tessera/rendering/golden/image_diff.hpp"
@@ -71,7 +71,8 @@ struct Scene {
         auto owner = std::make_unique<Node>(next_id++);
         owner->set_element_kind("Scroll");
         owner->set_class_name(scroller_classes);
-        const std::array<const char*, 5> bands{"#ef4444", "#f59e0b", "#22c55e", "#3b82f6", "#a855f7"};
+        const std::array<const char*, 5> bands{"#ef4444", "#f59e0b", "#22c55e", "#3b82f6",
+                                               "#a855f7"};
         for (const char* color : bands) {
             auto band = std::make_unique<Node>(next_id++);
             band->set_element_kind("View");
@@ -90,15 +91,15 @@ struct Scene {
     tessera::ui::NodeId next_id = 2;
 };
 
-std::vector<std::uint8_t> capture(const char* classes,
-                                  const std::function<void(Node&)>& scroll, bool& available) {
+std::vector<std::uint8_t> capture(const char* classes, const std::function<void(Node&)>& scroll,
+                                  bool& available) {
     Scene scene(classes);
     tessera::app::CaptureOptions options;
     options.width = kCell;
     options.height = kCell;
     options.font_path = TESSERA_TEST_FONT;
-    const auto frame = tessera::app::capture_frame(scene.root, sheet(), options,
-                                                   [&] { scroll(*scene.scroller); });
+    const auto frame =
+        tessera::app::capture_frame(scene.root, sheet(), options, [&] { scroll(*scene.scroller); });
     available = frame.has_value();
     return frame ? frame->rgba : std::vector<std::uint8_t>{};
 }
@@ -112,9 +113,9 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
     if (update_goldens) {
         std::error_code error;
         std::filesystem::create_directories(baseline.parent_path(), error);
-        const int wrote = stbi_write_png(baseline.string().c_str(), static_cast<int>(width),
-                                         static_cast<int>(kCell), 4, pixels.data(),
-                                         static_cast<int>(width) * 4);
+        const int wrote =
+            stbi_write_png(baseline.string().c_str(), static_cast<int>(width),
+                           static_cast<int>(kCell), 4, pixels.data(), static_cast<int>(width) * 4);
         std::cout << "scrollbar-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
@@ -137,7 +138,8 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
             bool same = true;
             for (std::uint32_t y = 0; y < kCell && same; ++y) {
                 for (std::uint32_t x = 0; x < kCell && same; ++x) {
-                    const std::size_t at = (static_cast<std::size_t>(y) * width + cell * kCell + x) * 4;
+                    const std::size_t at =
+                        (static_cast<std::size_t>(y) * width + cell * kCell + x) * 4;
                     same = at + 3 < expected.size() &&
                            std::equal(pixels.begin() + static_cast<std::ptrdiff_t>(at),
                                       pixels.begin() + static_cast<std::ptrdiff_t>(at) + 4,
@@ -186,8 +188,8 @@ int main(int argc, char** argv) {
             std::copy(pixels.begin() + static_cast<std::ptrdiff_t>(y) * kCell * 4,
                       pixels.begin() + static_cast<std::ptrdiff_t>(y + 1) * kCell * 4,
                       sheet_pixels.begin() +
-                          static_cast<std::ptrdiff_t>((static_cast<std::size_t>(y) * kCells + cell) *
-                                                      kCell * 4));
+                          static_cast<std::ptrdiff_t>(
+                              (static_cast<std::size_t>(y) * kCells + cell) * kCell * 4));
         }
     }
     return check_golden("scrollbar", sheet_pixels) ? 0 : 1;
