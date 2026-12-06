@@ -4269,6 +4269,20 @@ target_compile_definitions(library_scrollable_area_tests PRIVATE
     TESSERA_SCROLLABLE_AREA_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/scrollable-area.css")
 add_test(NAME library_scrollable_area COMMAND library_scrollable_area_tests)
 
+# ADR-064 (docs/specs/components/{Grid,NumberInput}.md): Grid is presentational and pinned through
+# the ordinary lowering path (its root carries the inline track template); NumberInput keeps state
+# and handlers, so it lowers as a project.
+add_executable(library_number_grid_tests
+    library_number_grid_tests.cpp)
+target_link_libraries(library_number_grid_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_number_grid_tests PRIVATE
+    TESSERA_GRID_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Grid.tsx"
+    TESSERA_NUMBER_INPUT_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/NumberInput.tsx"
+    TESSERA_GRID_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/grid.css"
+    TESSERA_NUMBER_INPUT_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/number-input.css")
+add_test(NAME library_number_grid COMMAND library_number_grid_tests)
+
 # Issue #240: the Switch, Checkbox and Radio stylesheets compile, read only theme tokens and name no
 # color literal.
 add_executable(library_controls_style_tests
