@@ -170,7 +170,14 @@ The build must be fast to rerun after a small edit.
 4. **No unity builds by default.** Unity reduces first-build time but destroys incremental
    caching and hides missing includes.
 5. **Compiler cache.** `TESSERA_USE_COMPILER_CACHE=ON` auto-detects `sccache`/`ccache` and sets
-   `CMAKE_CXX_COMPILER_LAUNCHER`. CI uses the same launcher.
+   `CMAKE_CXX_COMPILER_LAUNCHER`. CI uses the same launcher. Two checkouts of the repository (git
+   worktrees, or a lane directory beside the main one) do **not** share entries by default, because
+   ccache folds the absolute source path into the hash. Pass
+   `-DTESSERA_SHARE_COMPILER_CACHE_ACROSS_CHECKOUTS=ON` to set ccache's `base_dir` to that
+   checkout's root and make a lane's object a hit for the object the main checkout already built;
+   a clean `build/` then builds in seconds instead of minutes. It is opt-in because it makes
+   `__FILE__` relative: a test that finds a fixture through `__FILE__` must locate it another way
+   (authoritative: `cmake/CompilerCache.cmake`).
 6. **Ninja** for local and CI builds (`CMakePresets.json`).
 7. **No `-march=native` in default presets**; it makes cache entries non-portable. Keep it in a
    dedicated local perf preset only.
