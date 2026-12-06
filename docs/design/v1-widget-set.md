@@ -225,6 +225,8 @@ by name may exist under another one.
 | 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState | Dialog, AlertDialog, Toast (#1248, #1052), Table, Layout, Section |
 
 Beyond the catalogue: Avatar, Chip, Meter, Range, Skeleton, Sparkline, Details, SafeArea, Spacer and the
-chart set. Component specs under `docs/specs/components/` exist for Button and Icon only. The twelve core
-behavior hooks have specs and are closed (#624-#635); the hooks that need an engine feature
-(`useAnimator`, `useScrollableArea`, ...) are not started.
+chart set. Component specs under `docs/specs/components/` exist for Button, Icon, and (draft, ahead of
+their implementation) Item, Selector, DropdownMenu, Dialog, AlertDialog and Toast — the design contract a
+component is tested against once it lands. The twelve core behavior hooks have specs and are closed
+(#624-#635); the hooks that need an engine feature (`useAnimator`, `useScrollableArea`, ...) are not
+started.
