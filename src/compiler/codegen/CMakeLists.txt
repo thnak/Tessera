@@ -73,7 +73,8 @@ add_library(tessera_codegen STATIC
     src/emit_virtual_scroll.cpp
     src/emit_window.cpp
     src/interpolation.cpp
-    src/value_ops.cpp)
+    src/value_ops.cpp
+    src/text_type_declared.cpp)
 
 target_include_directories(tessera_codegen
     PUBLIC

@@ -336,8 +336,22 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             {"abs", "std::abs"},     {"floor", "std::floor"}, {"ceil", "std::ceil"},
             {"round", "std::round"},
         };
-        if (expr.id == "length" || expr.id == "formatNumber") {
-            return fail("`" + expr.id + "` needs the string/format runtime, deferred");
+        if (expr.id == "formatNumber") {
+            return fail("`formatNumber` needs the string/format runtime, deferred");
+        }
+        // `length` (issue #1250): a string counts code points, a list its elements; both forms are
+        // `tessera::ui::length_of` in `list_ops.hpp`, which the header include walk admits. The
+        // receiver's declared type picks the instantiation, so a `string` prop and a `list<T>`
+        // state go to different overloads without naming the type here.
+        if (expr.id == "length") {
+            if (expr.operands.size() != 1 || !expr.operands[0]) {
+                return fail("`length` takes one argument");
+            }
+            ExprEmission receiver = emit_expr(*expr.operands[0], component, locals);
+            if (!receiver.error.empty()) {
+                return receiver;
+            }
+            return ExprEmission{"tessera::ui::length_of(" + receiver.text + ")", {}};
         }
         // ADR-066 item 3: the total string methods, emitted as the same helpers the evaluator uses
         // so the two agree byte for byte. Each takes its receiver as the first argument.

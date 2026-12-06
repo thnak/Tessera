@@ -16,6 +16,9 @@ namespace {
 // listed once.
 constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "startsWith",
                                          "slice", "toFixed",
+                                         // Issue #1250: `length` emits
+                                         // `tessera::ui::length_of` from the same header.
+                                         "length",
                                          // Issue #803: the strict parses emit
                                          // `tessera::ui::parse_number_or` from the same header.
                                          "parseIntOr", "parseFloatOr"};
