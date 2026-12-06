@@ -56,6 +56,6 @@ rich text with inline spans is clamped but its last line gets no ellipsis (that 
 
 `hyphens: auto` needs a hyphenation dictionary and a soft-hyphen break opportunity; the property is
 registered and validated and `manual` is what the UAX #14 hyphen already does (parsed only).
-`text-justify`, `text-align-last`, `line-break`, `font-stretch` selection, `font-variation-settings`,
+`text-justify`, `line-break`, `font-stretch` selection, `font-variation-settings`,
 `font-family` fallback selection and `writing-mode` (vertical layout is out of scope, `text.md`
 section 12) are unchanged.

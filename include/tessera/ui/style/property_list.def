@@ -221,6 +221,8 @@ TESSERA_STYLE_PROPERTY(ScrollbarGutter, "scrollbar-gutter", "auto", false)
 TESSERA_STYLE_PROPERTY(ScrollbarWidth, "scrollbar-width", "auto", false)
 TESSERA_STYLE_PROPERTY(TableLayout, "table-layout", "auto", false)
 TESSERA_STYLE_PROPERTY(TextAlign, "text-align", "start", true)
+// `auto` leaves the last line at `text-align`; an explicit value moves it (no justify in V1).
+TESSERA_STYLE_PROPERTY(TextAlignLast, "text-align-last", "auto", true)
 TESSERA_STYLE_PROPERTY(TextDecorationColor, "text-decoration-color", "currentColor", true)
 // Decorations propagate to descendants in CSS; the engine models that as inheritance
 // (docs/design/text-decoration.md section 3).

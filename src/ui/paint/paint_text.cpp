@@ -47,8 +47,9 @@ float marker_advance(std::string_view text, const text::TextStyle& style, const 
 void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
                            const text::TextStyle& text_style, const rhi::Color& color,
                            const rhi::Color& selection_color, const rhi::Color& caret_color,
-                           bool wrap, PaintTextAlign align, PaintSink& sink, PaintStats& stats,
-                           const PaintContext& context) {
+                           bool wrap, PaintTextAlign align,
+                           const std::optional<PaintTextAlign>& last_align, PaintSink& sink,
+                           PaintStats& stats, const PaintContext& context) {
     const std::string& text = data.text;
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
@@ -83,14 +84,12 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
     std::vector<LineGeometry> lines;
     lines.reserve(local_layout.lines.size());
     float line_top = content.y;
-    for (const text::TextLine& line : local_layout.lines) {
-        float line_x = content.x;
-        if (align == PaintTextAlign::Center) {
-            line_x += (content.width - line.width) * 0.5f;
-        } else if (align == PaintTextAlign::End) {
-            line_x += content.width - line.width;
-        }
-        lines.push_back(LineGeometry{line, std::max(content.x, line_x), line_top});
+    for (std::size_t index = 0; index < local_layout.lines.size(); ++index) {
+        const text::TextLine& line = local_layout.lines[index];
+        const PaintTextAlign this_align =
+            line_align(align, last_align, index, local_layout.lines.size());
+        const float line_x = aligned_line_x(this_align, content.x, content.width, line.width);
+        lines.push_back(LineGeometry{line, line_x, line_top});
         line_top += line.height;
     }
 
@@ -315,6 +314,10 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
     const FlexTextCentering flex = flex_text_centering(node.element_kind(), style);
     PaintTextAlign text_align = data->text_align.value_or(computed_text_align(style));
     text_align = flex.horizontal ? PaintTextAlign::Center : text_align;
+    // `text-align-last` acts on the last line only, so it is separate from `text_align` above; a
+    // flex-centred leaf ignores both, as its own centring wins.
+    const std::optional<PaintTextAlign> last_align =
+        flex.horizontal ? std::nullopt : computed_text_align_last(style);
     if (((node.element_kind() == ElementKind::TextInput ||
           node.element_kind() == ElementKind::Button) &&
          !wrap) ||
@@ -369,7 +372,7 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
             *data, {content_x, content_y, content_width, content_height}, text_style, color,
             selection_fill(data->decoration()->has_selection(), node, style, context, color,
                            opacity),
-            caret_fill(style, color, opacity), wrap, text_align, sink, stats, context);
+            caret_fill(style, color, opacity), wrap, text_align, last_align, sink, stats, context);
         return;
     }
     if (!wrap) {
@@ -469,16 +472,12 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         layout = &local_layout;
     }
 
-    const PaintTextAlign align = text_align;
     float line_top = content_y;
-    for (const text::TextLine& line : layout->lines) {
-        float line_x = content_x;
-        if (align == PaintTextAlign::Center) {
-            line_x += (content_width - line.width) * 0.5f;
-        } else if (align == PaintTextAlign::End) {
-            line_x += content_width - line.width;
-        }
-        line_x = std::max(content_x, line_x);
+    const std::size_t line_count = layout->lines.size();
+    for (std::size_t index = 0; index < line_count; ++index) {
+        const text::TextLine& line = layout->lines[index];
+        const PaintTextAlign align = line_align(text_align, last_align, index, line_count);
+        const float line_x = aligned_line_x(align, content_x, content_width, line.width);
         emit_line_runs(line, data->text, text_style, *metrics_source, line_x, line_top,
                        std::max(0.0f, content_x + content_width - line_x), color, sink, stats);
         paint_rules(line, line_x, std::max(0.0f, content_x + content_width - line_x), line_top);

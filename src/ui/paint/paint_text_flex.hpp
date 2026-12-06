@@ -8,6 +8,8 @@
 #include "tessera/ui/style/cascade.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 
+#include <cstddef>
+#include <optional>
 #include <string_view>
 
 namespace tessera::ui {
@@ -33,6 +35,27 @@ struct FlexTextCentering {
 // The resolved horizontal alignment of a text node's lines (`text-align`, logical keywords mirrored
 // under RTL).
 [[nodiscard]] PaintTextAlign computed_text_align(const style::ComputedStyle& style);
+
+// The alignment of a paragraph's LAST line when `text-align: justify` is requested: no line is
+// stretched in V1, so every line is already start-aligned (a browser's `justify` falls back the
+// same way for its last line). `text-align-last: auto` (the initial value) returns nullopt so the
+// first line keeps the ordinary alignment; an explicit value applies to the last line only.
+[[nodiscard]] std::optional<PaintTextAlign>
+computed_text_align_last(const style::ComputedStyle& style);
+
+// The x origin of one painted line: the content box's left edge, advanced by the free space the
+// line's alignment asks for. Layout's line breaking is never affected; only paint, caret and IME
+// geometry read it, so all three agree on where a line starts.
+[[nodiscard]] float aligned_line_x(PaintTextAlign align, float content_left, float content_width,
+                                   float line_width);
+
+// The alignment one line paints with: the paragraph alignment except for the last of `line_count`
+// lines, which uses `last` when the caller resolved one.
+[[nodiscard]] inline PaintTextAlign line_align(PaintTextAlign align,
+                                               const std::optional<PaintTextAlign>& last,
+                                               std::size_t index, std::size_t line_count) {
+    return last.has_value() && line_count > 0 && index + 1 == line_count ? *last : align;
+}
 
 [[nodiscard]] FlexTextCentering flex_text_centering(ElementKind element_kind,
                                                     const style::ComputedStyle& style);
