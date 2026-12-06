@@ -217,16 +217,17 @@ by name may exist under another one.
 | Tier | Built | Not built |
 |---|---|---|
 | 0 infrastructure | VisuallyHidden; theme scope ([theme-scoping.md](theme-scoping.md)); `useFocusTrap` | Layer host for library overlays, size context |
-| 1 primitives | Heading, Icon, Stack, Divider, Spinner, Badge, Card, Link (Text is a built-in tag) | ScrollableArea (scroll bar, #1274, #1280), StatusDot (CapsuleStatus is the nearest) |
+| 1 primitives | Heading, Icon, Stack, Divider, Spinner, Badge, StatusDot, ScrollableArea, Card, Link (Text is a built-in tag) | Kbd, Code (in flight, #1414); `useScrollableArea` (the hook, not the component) |
 | 2 overlay base | none | Tooltip, Popover (#1059, #305) |
-| 3 controls | Button, IconButton, Checkbox, RadioGroup/RadioOptions, Switch, ProgressBar | Indicator, CheckboxList |
+| 3 controls | Button, IconButton, Indicator, Checkbox, CheckboxList, RadioGroup/RadioOptions, Switch, ProgressBar | |
 | 4 field stack | Field, TextField, TextAreaField, Form | FieldLabel, FieldStatus as parts of their own (the `field-label`/`field-status` `::part()` names are on `Field`, `TextField` and `TextAreaField`) |
 | 5 collections | List, ListItem | Selector (#1035), DropdownMenu |
 | 6 composites | Tabs/Tab/TabPanel, Banner, EmptyState | Dialog, AlertDialog, Toast (#1248, #1052), Table, Layout, Section |
 
 Beyond the catalogue: Avatar, Chip, Meter, Range, Skeleton, Sparkline, Details, SafeArea, Spacer and the
-chart set. Component specs under `docs/specs/components/` exist for Button, Icon, and (draft, ahead of
-their implementation) Item, Selector, DropdownMenu, Dialog, AlertDialog and Toast — the design contract a
-component is tested against once it lands. The twelve core behavior hooks have specs and are closed
+chart set. Component specs under `docs/specs/components/` exist for the built components (Button, Icon,
+StatusDot, Indicator, CheckboxList) plus draft ones ahead of their implementation (Item, Selector,
+DropdownMenu, Dialog, AlertDialog, Toast, Lottie) — the design contract a component is tested against
+once it lands. The twelve core behavior hooks have specs and are closed
 (#624-#635); the hooks that need an engine feature (`useAnimator`, `useScrollableArea`, ...) are not
 started.
