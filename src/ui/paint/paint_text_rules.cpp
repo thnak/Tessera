@@ -35,6 +35,7 @@ TextRuleStyle resolve_text_rules(const style::ComputedStyle& computed,
     TextRuleStyle rules;
     rules.lines = text_style.decoration_lines;
     rules.thickness = text_style.decoration_thickness;
+    rules.underline_offset = text_style.decoration_underline_offset;
     rules.color = text_color;
     if (rules.lines == 0) {
         return rules;
@@ -74,7 +75,14 @@ void emit_text_rules(const TextRuleStyle& rules, const text::FontMetrics& metric
         draw(baseline_y - font_size * kStrikeHeightEm - thickness * 0.5f);
     }
     if ((rules.lines & style::kDecorationUnderline) != 0) {
-        draw(baseline_y + std::max(1.0f, metrics.descent * kUnderlineDescentFraction));
+        // `text-underline-offset` moves the rule below the baseline from where the font puts it; a
+        // negative offset pulls it up (overlapping the descenders), as in CSS. `auto` keeps the
+        // font-derived position, which is the same "at least one pixel below the baseline" rule.
+        const float font_offset = std::max(1.0f, metrics.descent * kUnderlineDescentFraction);
+        const float offset = rules.underline_offset == style::kUnderlineOffsetAuto
+                                 ? font_offset
+                                 : font_offset + rules.underline_offset;
+        draw(baseline_y + offset);
     }
 }
 

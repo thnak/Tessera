@@ -34,6 +34,16 @@ inline constexpr std::uint8_t kDecorationLineThrough = 4;
 // The thickness in px, or 0 when it is `auto`/`from-font`/invalid (the painter derives it).
 [[nodiscard]] float text_decoration_thickness(std::string_view value, float font_size);
 
+// `auto | <length>` (a px/em/rem length, negative allowed). `auto` means the distance the browser
+// derives from the font's metrics, which `kUnderlineOffsetAuto` marks; a percentage depends on the
+// font's own underline position and is rejected.
+inline constexpr float kUnderlineOffsetAuto = -1.0e9f;
+[[nodiscard]] bool is_supported_text_underline_offset(std::string_view value);
+
+// The offset in px below the baseline: the parsed length, or `kUnderlineOffsetAuto` for
+// `auto`/invalid (the painter falls back to the font-derived position).
+[[nodiscard]] float text_underline_offset(std::string_view value, float font_size);
+
 // `baseline | sub | super | <length>`. `top`, `middle`, `bottom`, `text-top`, `text-bottom` and
 // percentages depend on line-box geometry the engine does not model, so they are rejected.
 [[nodiscard]] bool is_supported_vertical_align(std::string_view value);

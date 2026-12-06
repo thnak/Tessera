@@ -118,6 +118,12 @@ const char* text_decoration_value_error(std::string_view property, std::string_v
                    ? nullptr
                    : "text-decoration-thickness takes auto, from-font or a px/em/rem length";
     }
+    if (property == "text-underline-offset") {
+        return is_supported_text_underline_offset(value)
+                   ? nullptr
+                   : "text-underline-offset takes auto or a px/em/rem length (negative allowed); a "
+                     "percentage is not supported";
+    }
     if (property == "vertical-align") {
         // The CSS-wide keywords stay: the user-agent sheet's cells take their row's value with
         // `inherit` (docs/design/table-layout.md section 3).
@@ -190,7 +196,8 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         }
         return true;
     }
-    if (property.starts_with("text-decoration-") || property == "vertical-align") {
+    if (property.starts_with("text-decoration-") || property == "vertical-align" ||
+        property == "text-underline-offset") {
         // A `var()` reference is substituted after this check; judge the resolved text then.
         if (detail::has_substitution_function(value)) {
             return true;

@@ -4224,16 +4224,19 @@ class include/tessera/ui/style/sync_memo.hpp tessera::ui::style::SyncMemo
 header include/tessera/ui/style/text_decoration.hpp
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_style
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::is_supported_text_decoration_thickness
+function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::is_supported_text_underline_offset
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::is_supported_vertical_align
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::parse_decoration_length
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::parse_text_decoration_line
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::text_decoration_thickness
+function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::text_underline_offset
 function include/tessera/ui/style/text_decoration.hpp tessera::ui::style::vertical_align_shift
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kDecorationLineThrough
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kDecorationOverline
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kDecorationUnderline
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kSubShiftEm
 constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kSuperShiftEm
+constant include/tessera/ui/style/text_decoration.hpp tessera::ui::style::kUnderlineOffsetAuto
 
 header include/tessera/ui/style/theme_asset.hpp
 struct include/tessera/ui/style/theme_asset.hpp tessera::ui::style::EmbeddedTheme

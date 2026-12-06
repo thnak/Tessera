@@ -126,6 +126,19 @@ float text_decoration_thickness(std::string_view value, float font_size) {
     return parse_decoration_length(value, font_size).value_or(0.0f);
 }
 
+bool is_supported_text_underline_offset(std::string_view value) {
+    const std::string token = lower_trimmed(value);
+    return token == "auto" || parse_signed_length(token, 16.0f).has_value();
+}
+
+float text_underline_offset(std::string_view value, float font_size) {
+    const std::string token = lower_trimmed(value);
+    if (token == "auto") {
+        return kUnderlineOffsetAuto;
+    }
+    return parse_signed_length(token, font_size).value_or(kUnderlineOffsetAuto);
+}
+
 bool is_supported_vertical_align(std::string_view value) {
     const std::string token = lower_trimmed(value);
     // `top`, `middle` and `bottom` place the content of a table cell in its row (layout_style.cpp,

@@ -195,6 +195,7 @@ longhand text-decoration-line typography
 longhand text-decoration-style typography
 longhand text-decoration-color typography
 longhand text-decoration-thickness typography
+longhand text-underline-offset typography
 longhand vertical-align typography
 longhand border-collapse box-model
 longhand border-spacing box-model

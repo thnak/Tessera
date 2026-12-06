@@ -151,6 +151,9 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "text-decoration-thickness") {
         return is_supported_text_decoration_thickness(normalized);
     }
+    if (property == "text-underline-offset") {
+        return is_supported_text_underline_offset(normalized);
+    }
     if (property == "vertical-align") {
         return is_supported_vertical_align(normalized);
     }

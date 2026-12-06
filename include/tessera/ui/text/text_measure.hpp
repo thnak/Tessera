@@ -154,9 +154,12 @@ struct TextStyle {
     //   * decoration_lines: `style::kDecoration*` bits of `text-decoration-line` (0 = none).
     //   * decoration_thickness: px from `text-decoration-thickness`, 0 = derive from the font size.
     //   * baseline_shift: px from `vertical-align`, positive raises the painted run.
+    //   * decoration_underline_offset: px below the baseline from `text-underline-offset`, or
+    //     `style::kUnderlineOffsetAuto` for `auto`, which derives it from the font's descent.
     std::uint8_t decoration_lines = 0;
     float decoration_thickness = 0.0f;
     float baseline_shift = 0.0f;
+    float decoration_underline_offset = -1.0e9f;
 };
 
 struct TextConstraints {
