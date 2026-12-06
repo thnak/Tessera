@@ -181,6 +181,7 @@ bool AtspiBridge::handle_table(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
@@ -214,6 +215,7 @@ bool AtspiBridge::handle_table_cell(const ParsedMessage& call, A11yIndex index,
     } else {
         return false;
     }
+    // NOLINTNEXTLINE(bugprone-unused-return-value)
     (void)finish_reply(out);
     return true;
 }
