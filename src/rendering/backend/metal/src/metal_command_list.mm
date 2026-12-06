@@ -95,6 +95,8 @@ private:
     // first one starts the buffer (docs/guides/writing-a-backend.md section 3).
     void ensure_command_buffer();
     void encode_signal_and_commit();
+    // Remembers a swapchain image this list wrote, so the buffer presents it before commit.
+    void note_presentable(const MetalRenderTarget& target);
 
     MetalDevice& device_;
     id<MTLCommandBuffer> command_buffer_ = nil;
@@ -106,6 +108,8 @@ private:
     std::uint32_t pass_sample_count_ = 1;
     bool in_pass_ = false;
     bool submitted_ = false;
+    // The swapchain image a pass or blit of this list wrote; presented by the buffer at commit.
+    const MetalRenderTarget* present_target_ = nullptr;
     std::uint64_t completion_value_ = 0;
     // The push-constant block, uploaded as a uniform buffer at binding 0 (MSL has no push
     // constants; the portable shader branch reads a std140 uniform instead).
@@ -197,6 +201,7 @@ void MetalCommandList::begin_render_pass(const rhi::RenderTarget& target,
     ensure_command_buffer();
 
     const MetalRenderTarget& concrete = as_target(target);
+    note_presentable(concrete);
     MTLRenderPassDescriptor* pass = [MTLRenderPassDescriptor renderPassDescriptor];
     MTLRenderPassColorAttachmentDescriptor* color = pass.colorAttachments[0];
     color.texture = concrete.attachment();
@@ -461,6 +466,7 @@ void MetalCommandList::blit_target(const rhi::RenderTarget& source,
 
     ensure_command_buffer();
     end_encoder();
+    note_presentable(as_target(destination));
     id<MTLBlitCommandEncoder> blit = [command_buffer_ blitCommandEncoder];
     if (blit == nil) {
         throw std::runtime_error("metal: blitCommandEncoder failed");
@@ -502,8 +508,19 @@ void MetalCommandList::encode_signal_and_commit() {
       }
       device->publish_completed(value);
     }];
+    if (present_target_ != nullptr) {
+        // Encoded before commit, so the drawable is shown only once the GPU has finished writing it.
+        [command_buffer_ presentDrawable:present_target_->drawable()];
+        present_target_->mark_present_encoded();
+    }
     [command_buffer_ commit];
     submitted_ = true;
+}
+
+void MetalCommandList::note_presentable(const MetalRenderTarget& target) {
+    if (target.drawable() != nil) {
+        present_target_ = &target;
+    }
 }
 
 void MetalCommandList::submit() {

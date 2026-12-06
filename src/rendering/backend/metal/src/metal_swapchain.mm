@@ -27,39 +27,6 @@
 #endif
 
 namespace tessera::rendering::metal {
-namespace {
-
-// The swapchain image as an RHI render target. It wraps a drawable's texture, which changes every
-// acquire, so the target is rebuilt per acquired image rather than cached.
-class MetalSwapchainTarget final : public rhi::RenderTarget {
-public:
-    MetalSwapchainTarget(id<MTLTexture> texture, rhi::Extent2D extent, rhi::TextureFormat format)
-        : texture_(texture), extent_(extent), format_(format) {}
-
-    [[nodiscard]] rhi::Extent2D extent() const override {
-        return extent_;
-    }
-    [[nodiscard]] rhi::TextureFormat format() const override {
-        return format_;
-    }
-    [[nodiscard]] bool presentable() const override {
-        return true;
-    }
-    [[nodiscard]] id<MTLTexture> attachment() const {
-        return texture_;
-    }
-    [[nodiscard]] id<MTLTexture> readable() const {
-        return texture_;
-    }
-
-private:
-    id<MTLTexture> texture_;
-    rhi::Extent2D extent_;
-    rhi::TextureFormat format_;
-};
-
-} // namespace
-
 class MetalSwapchain final : public rhi::Swapchain {
 public:
     MetalSwapchain(CAMetalLayer* layer, const rhi::SwapchainDesc& desc)
@@ -100,7 +67,7 @@ private:
     // The drawable currently held, and the target wrapping it. One drawable at a time: the RHI
     // acquires, renders and presents within a frame.
     id<CAMetalDrawable> drawable_ = nil;
-    std::unique_ptr<MetalSwapchainTarget> target_;
+    std::unique_ptr<MetalRenderTarget> target_;
     std::uint32_t acquired_index_ = 0;
     bool acquired_ = false;
 };
@@ -128,7 +95,8 @@ std::expected<std::uint32_t, rhi::SwapchainError> MetalSwapchain::acquire_next_i
         (void)timeout_ms;
         return std::unexpected(rhi::SwapchainError::Timeout);
     }
-    target_ = std::make_unique<MetalSwapchainTarget>(drawable_.texture, extent_, desc_.format);
+    target_ = std::make_unique<MetalRenderTarget>(drawable_, drawable_.texture, extent_,
+                                                  desc_.format);
     acquired_ = true;
     acquired_index_ = 0;
     return acquired_index_;
@@ -138,10 +106,12 @@ std::expected<void, rhi::SwapchainError> MetalSwapchain::present(std::uint32_t i
     if (!acquired_ || image != acquired_index_) {
         return std::unexpected(rhi::SwapchainError::OutOfDate);
     }
-    // Present is encoded on the frame's command buffer by the caller's submission; this releases
-    // the drawable so the compositor can show it. `presentDrawable:` on a committed buffer is the
-    // Metal idiom, and the RHI's present is the point where the drawable stops being ours.
-    if (drawable_ != nil) {
+    // The frame's command buffer already carries `presentDrawable:` when a pass or blit wrote this
+    // image (MetalCommandList), so the compositor shows it only after the GPU finishes. Calling
+    // `present` here as well would present it twice, and on an already committed buffer it can show
+    // an image the GPU has not finished. Only an image nothing was recorded against falls through
+    // to a direct present, so the drawable is still handed back.
+    if (drawable_ != nil && !(target_ != nullptr && target_->present_encoded())) {
         [drawable_ present];
     }
     drawable_ = nil;

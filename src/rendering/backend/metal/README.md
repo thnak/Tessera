@@ -111,9 +111,11 @@ everywhere else, rather than a silently wrong pixel format at run time.
 - Mip-chain generation is not implemented: `supports_texture_mipmaps()` reports **false**, so a
   caller samples the single level, which is the documented correct fallback. Flip it to true in the
   same change that records the downsample passes.
-- `metal_swapchain.mm` calls `present` on the drawable directly; the design note says present should
-  be encoded on the frame's command buffer via `presentDrawable:`. Likely needs rework once a real
-  frame runs.
+- A swapchain image used to be a second concrete `RenderTarget` type that the command list downcast
+  to `MetalRenderTarget`, and it was presented with a direct `[drawable present]` after commit.
+  Both are fixed (the image is a `MetalRenderTarget` carrying its drawable; the command buffer
+  encodes `presentDrawable:` before commit), but neither has run a real frame yet: that is the
+  first thing to check on a Mac.
 - GPU timestamps are not implemented, so `timestamp_capability()` reports the CPU fallback and the
   conformance suite skips its timestamp round-trip check.
 
