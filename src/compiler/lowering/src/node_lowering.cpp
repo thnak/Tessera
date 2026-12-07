@@ -56,6 +56,65 @@ bool check_focusable_semantics(NodeState& state, const jsx::JsxNode& element,
     return true;
 }
 
+// True when a whitespace-separated class list holds a token of the reserved `tsr-` prefix
+// (ADR-059 section 2): that prefix names the tag classes the analysis adds, not author classes.
+bool has_reserved_class(std::string_view list) {
+    std::size_t at = 0;
+    while (at < list.size()) {
+        while (at < list.size() && (list[at] == ' ' || list[at] == '\t' || list[at] == '\n')) {
+            ++at;
+        }
+        const std::size_t begin = at;
+        while (at < list.size() && list[at] != ' ' && list[at] != '\t' && list[at] != '\n') {
+            ++at;
+        }
+        if (list.substr(begin, at - begin).starts_with("tsr-")) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// ADR-059 section 2 (issue #1211): a node resolved from a lowercase HTML tag carries the reserved
+// class `tsr-<tag>`, first in its list, so a stylesheet can target the tag the way a browser's
+// user-agent sheet does. A literal list is extended at compile time; a dynamic one is prefixed by a
+// string concatenation, so the class is present whatever the expression yields.
+void add_reserved_tag_class(const ElementInfo& info, ir::Node& node) {
+    if (info.alias_tag.empty() || info.row == nullptr || !info.row->accepts_class_name) {
+        return;
+    }
+    const std::string reserved = "tsr-" + std::string(info.alias_tag);
+    const auto found = node.props.find("className");
+    if (found == node.props.end() || !found->second) {
+        node.props["className"] = ir::make_literal(reserved);
+        return;
+    }
+    if (found->second->kind == ir::ExprKind::Literal) {
+        if (const auto* text = std::get_if<std::string>(&found->second->literal)) {
+            found->second = ir::make_literal(text->empty() ? reserved : reserved + " " + *text);
+            return;
+        }
+    }
+    found->second = ir::make_binary("+", ir::make_literal(reserved + " "), std::move(found->second));
+}
+
+// An author `className` literal may not use the reserved `tsr-` prefix.
+bool check_reserved_class(NodeState& state, const ir::Node& node, jsx::Span span) {
+    const auto found = node.props.find("className");
+    if (found == node.props.end() || !found->second ||
+        found->second->kind != ir::ExprKind::Literal) {
+        return true;
+    }
+    const auto* text = std::get_if<std::string>(&found->second->literal);
+    if (text == nullptr || !has_reserved_class(*text)) {
+        return true;
+    }
+    fail_node(state, "TESSERA_JSX_RESERVED_CLASS",
+              "the `tsr-` class prefix is reserved for the classes the compiler adds to HTML tags",
+              span, "rename the class; `.tsr-<tag>` may be written in a stylesheet to target a tag");
+    return false;
+}
+
 // Alias defaults inside a Text span (issue #229): injected props (`a` -> role=link) and the
 // injected run style (`b` -> font-weight: 700). Explicit attributes and inline style declarations
 // win, so a default is only added when the slot is still empty.
@@ -63,6 +122,7 @@ void apply_alias_defaults(const ElementInfo& info, ir::Node& node) {
     if (!info.alias_tag.empty() && node.props.find("tag") == node.props.end()) {
         node.props.emplace("tag", ir::make_literal(std::string(info.alias_tag)));
     }
+    add_reserved_tag_class(info, node);
     for (const schema::AliasInject& inject : info.inject) {
         const std::string name(inject.name);
         if (node.props.find(name) == node.props.end()) {
@@ -185,6 +245,9 @@ std::optional<ir::Node> make_node(NodeState& state, const jsx::JsxNode& element)
         return node;
     }
     if (!lower_attributes(state, element, *info, node)) {
+        return std::nullopt;
+    }
+    if (!check_reserved_class(state, node, element.span)) {
         return std::nullopt;
     }
     apply_alias_defaults(*info, node);

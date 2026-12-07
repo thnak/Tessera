@@ -200,6 +200,47 @@ void test_alias_outside_span() {
 // Issue #592: the parser accepts every lowercase tag, so TESSERA_JSX_SUBSET_HTML_TAG now comes from
 // the lowering alias lookup (schema_bridge.cpp): a tag in neither the element nor the alias table
 // gets the generic alternative, a section-5 row gets its own Alternative text.
+// ADR-059 section 2 (issue #1211): a tag-resolved node carries `tsr-<tag>`; an intrinsic does not.
+void test_reserved_tag_class() {
+    const auto fixture = parse(component(
+        "", "<View><h1>t</h1><p className=\"lead\">x</p><Text className=\"plain\">y</Text></View>",
+        "props: P"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "tag nodes lower: " + describe_errors(*fixture, result));
+    if (!result || result->component.root.children.size() != 3) {
+        check(false, "three children");
+        return;
+    }
+    const ir::Node& root = result->component.root;
+    check_eq(expr_text(root.children[0].props.at("className").get()),
+             "{\"kind\":\"literal\",\"value\":\"tsr-h1\"}", "h1 gets the reserved class");
+    check_eq(expr_text(root.children[1].props.at("className").get()),
+             "{\"kind\":\"literal\",\"value\":\"tsr-p lead\"}",
+             "the reserved class comes before the author class");
+    check_eq(expr_text(root.children[2].props.at("className").get()),
+             "{\"kind\":\"literal\",\"value\":\"plain\"}", "an intrinsic gets no reserved class");
+
+    const auto dynamic = parse(component("  const [on, setOn] = useState<bool>(false);\n",
+                                         "<div className={on ? \"a\" : \"b\"}>x</div>", "props: P"));
+    const auto dynamic_result = lower(*dynamic);
+    check(dynamic_result.has_value(),
+          "a dynamic className lowers: " + describe_errors(*dynamic, dynamic_result));
+    if (dynamic_result) {
+        const std::string text =
+            expr_text(dynamic_result->component.root.props.at("className").get());
+        check(text.find("tsr-div ") != std::string::npos && text.find("\"+\"") != std::string::npos,
+              "a dynamic className is prefixed by concatenation: " + text);
+    }
+
+    const auto author = parse(component("", "<div className=\"x tsr-h1\">x</div>", "props: P"));
+    const auto author_result = lower(*author);
+    check(!author_result.has_value(), "an author tsr- class is refused");
+    if (!author_result && !author_result.error().empty()) {
+        check_eq(std::string(author_result.error().front().code), "TESSERA_JSX_RESERVED_CLASS",
+                 "the reserved-class code");
+    }
+}
+
 void test_unmapped_tag_diagnostic() {
     const auto unknown = parse(component("", "<foo/>", "props: P"));
     const auto unknown_result = lower(*unknown);
@@ -481,6 +522,7 @@ int main() {
     test_intrinsic_text_span();
     test_rejections();
     test_alias_outside_span();
+    test_reserved_tag_class();
     test_unmapped_tag_diagnostic();
     test_alias_tag_conformance();
     return finish("lowering_inline_span");

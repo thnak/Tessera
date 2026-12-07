@@ -411,8 +411,22 @@ bool determinism() {
 
 } // namespace
 
+bool reserved_tag_class() {
+    ModuleScan scan;
+    bool ok = scan_ok("ui/Card.module.css", ".tsr-h1 { margin: 0; } .tsr-h1 .card { color: red; }", scan);
+    ok = expect(scan.rewritten == ".tsr-h1 { margin: 0; } .tsr-h1 ." +
+                                      scoped_name("card", scan.hash) + " { color: red; }",
+                "the reserved tsr- class keeps its spelling") &&
+         ok;
+    ok = expect(scan.classes.size() == 1 && scan.classes[0].local == "card",
+                "a reserved class is not a module export") &&
+         ok;
+    return ok;
+}
+
 int main() {
     bool ok = hash_vectors();
+    ok = reserved_tag_class() && ok;
     ok = simple_rename() && ok;
     ok = selector_versus_value() && ok;
     ok = global_wrapper() && ok;
