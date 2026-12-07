@@ -8,6 +8,7 @@
 // item allocates nothing and touches no node.
 
 #include "emit_dynamic.hpp"
+#include "emit_item_captures.hpp"
 #include "emit_props.hpp"
 #include "emit_virtual.hpp"
 #include "interpolation.hpp"
@@ -23,7 +24,7 @@ namespace tessera::compiler::codegen::internal {
 bool emit_apply_item(CppWriter& writer, const ir::Component& component,
                      std::span<const ir::RecordType> records, const DynamicPlan& plan,
                      const ListTemplate& list, const std::vector<ComponentInstance>& instances,
-                     std::string& error) {
+                     const std::vector<EventAdapter>& adapters, std::string& error) {
     const std::string ordinal = std::to_string(list.ordinal);
     const std::string table = item_table_prefix(list);
     writer.open("void " + component.name + "::apply_item_" + ordinal +
@@ -32,6 +33,12 @@ bool emit_apply_item(CppWriter& writer, const ir::Component& component,
     writer.line("(void)" + list.item + ";");
     writer.line("(void)tessera_index;");
     const LocalBindings locals = list_locals(list, "static_cast<int>(tessera_index)");
+    // Issue #1199: refresh the item-scoped scene-event adapter values from this item's current
+    // loop values before anything else, so a click after a reorder sees the row's new item.
+    if (!emit_item_capture_apply(writer, list, table + "_items_[tessera_slot]", adapters, locals,
+                                 error)) {
+        return false;
+    }
     // Per-item child sets next: a branch attaches/detaches inside the item, at its source position.
     for (const DynamicGroup& group : plan.groups) {
         if (group.template_ordinal != list.ordinal) {

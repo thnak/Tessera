@@ -125,6 +125,10 @@ void emit_scroll_flags(NodeEmitContext& context);
 // dynamic text slot apply_state() paints.
 [[nodiscard]] bool emit_paint_payload(NodeEmitContext& context);
 
+// Issue #1199: inside a list-item builder, creates and binds this node's item-scoped scene-event
+// adapter (a context the item record owns). A no-op outside a template or on a node with none.
+void emit_node_event_capture_bindings(NodeEmitContext& context);
+
 // The image paint payload of an `Image` node.
 [[nodiscard]] bool emit_image_paint_group(NodeEmitContext& context);
 

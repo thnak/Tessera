@@ -212,7 +212,8 @@ void PreviewSession::rebuild() {
         return;
     }
     for (const SceneBuildResult::SceneEventHandler& handler : built.handlers) {
-        bind_handler(handler.automation_id, handler.event, handler.handler, handler.frame);
+        bind_handler(handler.automation_id, handler.event, handler.handler, handler.frame,
+                     handler.captures);
     }
 
     // Before layout: an override can move a box, so the pass must see it.
@@ -383,7 +384,8 @@ bool PreviewSession::relayout_at(float width, float height, float dpi_scale,
     return true;
 }
 void PreviewSession::run_handler(const std::string& handler_id,
-                                 const std::vector<ir::Action>* actions, std::size_t frame) {
+                                 const std::vector<ir::Action>* actions, std::size_t frame,
+                                 const std::vector<std::pair<std::string, eval::Value>>* captures) {
     if (actions == nullptr) {
         unrun_.push_back(handler_id);
         return;
@@ -392,7 +394,13 @@ void PreviewSession::run_handler(const std::string& handler_id,
         ran_.push_back(handler_id);
         return;
     }
-    if (!run_actions(frame, *actions)) {
+    bool ran = false;
+    if (captures == nullptr || captures->empty()) {
+        ran = run_actions(frame, *actions);
+    } else {
+        ran = run_captured_actions(frame, *actions, *captures);
+    }
+    if (!ran) {
         unrun_.push_back(handler_id);
         return;
     }
@@ -433,7 +441,8 @@ bool PreviewSession::dispatch(const PreviewInput& input) {
         if (!slot->reached) {
             continue;
         }
-        run_handler(slot->handler_id, slot->can_run ? slot->actions : nullptr, slot->frame);
+        run_handler(slot->handler_id, slot->can_run ? slot->actions : nullptr, slot->frame,
+                    &slot->captures);
     }
     const bool accelerated = run_behavior_accelerator(result.accelerator_fired);
     if (dirty_) {

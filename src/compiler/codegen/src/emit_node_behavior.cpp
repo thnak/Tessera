@@ -8,6 +8,7 @@
 
 #include "emit_controlled.hpp"
 #include "emit_image.hpp"
+#include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_node_groups.hpp"
 #include "emit_vector.hpp"
@@ -72,6 +73,12 @@ bool emit_event_bindings(NodeEmitContext& context) {
             emit_size_observation_binding(context.writer, context.variable, *adapter);
             continue;
         }
+        if (adapter->item_capture) {
+            // Issue #1199: the node's context is its item record's adapter object (created and
+            // bound by emit_item_capture_build at the end of this node's own emission), not the
+            // component.
+            continue;
+        }
         context.writer.line(context.variable + "->bind_event(" + adapter->event_type + ", &" +
                             adapter->function + ", this);");
     }
@@ -81,6 +88,18 @@ bool emit_event_bindings(NodeEmitContext& context) {
 void emit_controlled_input_wiring(NodeEmitContext& context) {
     if (context.controlled_input != nullptr) {
         emit_controlled_wiring(context.writer, context.variable, *context.controlled_input);
+    }
+}
+
+void emit_node_event_capture_bindings(NodeEmitContext& context) {
+    if (context.state.item_out.empty() || context.state.capture_adapters == nullptr) {
+        return;
+    }
+    std::string error;
+    if (!emit_item_capture_build(context.writer, context.ordinal, context.variable,
+                                 context.state.item_out, *context.state.capture_adapters,
+                                 *context.state.locals, error)) {
+        context.error = error;
     }
 }
 

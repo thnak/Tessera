@@ -115,6 +115,27 @@ inline constexpr std::string_view kShownBranch = R"(export function Shown(): Nod
 }
 )";
 
+// A repeated child whose template node binds a *scene* `onClick` that reads the loop item and index
+// (issue #1199): a click on a row's `View` records that row's item and index. The `role="radio"`
+// makes each row addressable in the snapshot by kind.
+inline constexpr std::string_view kSceneEvent = R"(export function Pick(): Node {
+  const [rows, setRows] = useState<string[]>(["alpha", "beta", "gamma"]);
+  const [last, setLast] = useState<string>("none");
+  const [at, setAt] = useState<int>(0);
+  return (
+    <View>
+      {rows.map((row, i) => (
+        <View key={i} role="radio" onClick={() => { setLast(row); setAt(i + 1); }}>
+          <Text>{row}</Text>
+        </View>
+      ))}
+      <Text>{last}</Text>
+      <Text>{at}</Text>
+    </View>
+  );
+}
+)";
+
 // Every non-empty text payload in document order: what a page would paint.
 inline std::vector<std::string> texts(const automation::UiSnapshot& snapshot) {
     std::vector<std::string> out;

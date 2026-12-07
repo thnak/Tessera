@@ -55,6 +55,7 @@ add_library(tessera_codegen STATIC
     src/emit_image.cpp
     src/form_binding.cpp
     src/emit_header.cpp
+    src/emit_item_captures.cpp
     src/emit_item_props.cpp
     src/emit_lifecycle.cpp
     src/emit_item_instances.cpp
@@ -1223,6 +1224,47 @@ if (TESSERA_BUILD_TESTS)
                 target_link_libraries(codegen_list_callback_tests PRIVATE tessera_scene tessera_virtual)
                 target_compile_features(codegen_list_callback_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_list_callback COMMAND codegen_list_callback_tests)
+
+                # #1199: a scene `onClick` on a list-template node whose handler reads the loop
+                # item and index, end to end through a generated parent.
+                add_executable(codegen_list_scene_event_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_scene_event_emit.cpp)
+                target_include_directories(codegen_list_scene_event_emit PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_list_scene_event_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                set(_tessera_list_scene_event_dir
+                    ${CMAKE_CURRENT_BINARY_DIR}/codegen_list_scene_event)
+                # The codegen-level test compiles the fixture itself; the runtime test links the
+                # generated header.
+                add_executable(codegen_list_scene_event_emit_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_scene_event_emit_tests.cpp)
+                target_include_directories(codegen_list_scene_event_emit_tests PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_list_scene_event_emit_tests PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                target_compile_features(codegen_list_scene_event_emit_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_list_scene_event_emit
+                    COMMAND codegen_list_scene_event_emit_tests)
+                add_custom_command(
+                    OUTPUT ${_tessera_list_scene_event_dir}/Host.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory
+                            ${_tessera_list_scene_event_dir}
+                    COMMAND codegen_list_scene_event_emit ${_tessera_list_scene_event_dir}
+                    DEPENDS codegen_list_scene_event_emit
+                    VERBATIM)
+                add_executable(codegen_list_scene_event_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_scene_event_tests.cpp
+                    ${_tessera_list_scene_event_dir}/Host.g.hpp)
+                target_include_directories(codegen_list_scene_event_tests PRIVATE
+                    ${_tessera_list_scene_event_dir}
+                    ${_tessera_codegen_base_dev_dir}/list_scene_event)
+                target_link_libraries(codegen_list_scene_event_tests PRIVATE
+                    tessera_scene tessera_virtual)
+                target_compile_features(codegen_list_scene_event_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_list_scene_event COMMAND codegen_list_scene_event_tests)
 
                 # #1067/#1069: the real library Range, controlled and uncontrolled, through a
                 # generated parent.

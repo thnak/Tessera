@@ -12,6 +12,7 @@
 #include "emit_events.hpp"
 #include "emit_forms.hpp"
 #include "emit_handler_captures.hpp"
+#include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_observables.hpp"
 #include "emit_props.hpp"
@@ -212,7 +213,12 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     writer.open("namespace " + ns);
     writer.open("namespace gen");
     writer.line("// " + component.id + " (" + component.name + ").");
-    emit_dynamic_item_structs(writer, plan, instances);
+    // Issue #1199: emits the item structs and fills the capture table used below.
+    HandlerCaptureTable capture_table;
+    if (!emit_dynamic_item_structs_with_captures(writer, component, bindings, controlled_inputs,
+                                                 plan, instances, capture_table, error)) {
+        return false;
+    }
     writer.open("struct " + component.name);
     writer.line(
         "// Added to every NodeId this component builds. The owner sets it before build() so each");
@@ -226,8 +232,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         }
         std::optional<std::string> type = cpp_type(prop.type, module.types);
         if (!type) {
-            // A record-typed prop is a callback prop: it is bound through the node's events and
-            // stored as a generated callable (docs/specs/component-model-v1.md section 3).
+            // A record-typed prop is a callback prop, stored as a generated callable.
             const std::string callback = callback_prop_type(prop.type);
             if (!callback.empty()) {
                 type = callback;
@@ -457,16 +462,15 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!emit_schedule_declarations(writer, module, component, error)) {
         return false;
     }
-    // `environment` hook values (docs/specs/jsx-subset-v1.md section 7.1, issue #692): the fields
-    // and the host-facing setters. Emitted only for a component that reads one, so every other
-    // component's base is byte-identical.
+    // `environment` hook values (jsx-subset-v1 7.1, #692): fields and host-facing setters, only
+    // for a component that reads one, so every other base stays byte-identical.
     emit_environment_declarations(writer, component, module);
     emit_snapshot_declaration(writer);
     if (observes) {
         std::vector<EventAdapter> observed;
         unsigned ordinal = 0;
         if (!collect_event_adapters(component.root, component, bindings, controlled_inputs, ordinal,
-                                    observed, error)) {
+                                    observed, error, &plan)) {
             return false;
         }
         emit_size_observation_declarations(writer, component, module, observed);
@@ -475,12 +479,8 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         emit_dynamic_declarations(writer, plan);
     }
     emit_pending_declarations(writer, component, plan);
-    HandlerCaptureTable handler_captures;
-    if (!collect_handler_captures(component, plan, handler_captures, error)) {
-        return false;
-    }
     for (const ir::Handler& handler : component.handlers) {
-        const std::optional<PayloadParams> params = handler_params(handler, handler_captures);
+        const std::optional<PayloadParams> params = handler_params(handler, capture_table);
         if (!params) {
             return fail(error, "handler `" + handler.id + "` has an unsupported payload record");
         }

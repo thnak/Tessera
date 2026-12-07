@@ -12,6 +12,7 @@
 //                                     (reuse/insert/remove), then runs the per-item content pass.
 
 #include "emit_dynamic.hpp"
+#include "emit_item_captures.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
 #include "emit_virtual.hpp"
@@ -86,6 +87,9 @@ bool emit_build_item(CppWriter& writer, const ir::Component& component, const ir
     state.metadata_out = "tessera_out.meta_nodes";
     state.module = &module;
     state.instances = &instances;
+    // Issue #1199: an item-scoped scene-event adapter of this template is created in the record
+    // (`tessera_out`) as its node is emitted.
+    state.capture_adapters = &adapters;
     // The item record owns the template's conditional branch slots, dynamic group parents and
     // per-item component instances (docs/design/compiler-node-state.md sections 3 and 4).
     state.item_out = "tessera_out";
@@ -370,11 +374,13 @@ bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                              dynamic_metadata, controlled_inputs, instances, error)) {
             return false;
         }
-        if (!emit_apply_item(writer, component, module.types, plan, list, instances, error)) {
+        if (!emit_apply_item(writer, component, module.types, plan, list, instances, adapters,
+                             error)) {
             return false;
         }
         if (list.is_virtual) {
-            if (!emit_apply_virtual(writer, component, module.types, list, instances, error)) {
+            if (!emit_apply_virtual(writer, component, module.types, list, instances, adapters,
+                                    error)) {
                 return false;
             }
             emit_update_virtual_geometry(writer, component, list);

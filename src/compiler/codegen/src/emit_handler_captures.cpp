@@ -31,17 +31,8 @@ bool collect_node(const ir::Component& component, const ListTemplate& list, cons
             continue;
         }
         std::vector<HandlerCapture> captures;
-        for (const std::string& name : handler->captures) {
-            if (name == list.item) {
-                captures.push_back({name, list.element_type, list.element_cpp, false});
-            } else if (!list.index.empty() && name == list.index) {
-                captures.push_back({name, "int", "int", true});
-            } else {
-                error = "TESSERA_CODEGEN_UNSUPPORTED: handler `" + handler->id + "` reads `" +
-                        name + "`, which the list template of `" + list.node->id +
-                        "` does not declare";
-                return false;
-            }
+        if (!resolve_handler_captures(*handler, list, captures, error)) {
+            return false;
         }
         table[handler->id] = std::move(captures);
     }
@@ -54,6 +45,23 @@ bool collect_node(const ir::Component& component, const ListTemplate& list, cons
 }
 
 } // namespace
+
+bool resolve_handler_captures(const ir::Handler& handler, const ListTemplate& list,
+                              std::vector<HandlerCapture>& out, std::string& error) {
+    out.clear();
+    for (const std::string& name : handler.captures) {
+        if (name == list.item) {
+            out.push_back({name, list.element_type, list.element_cpp, false});
+        } else if (!list.index.empty() && name == list.index) {
+            out.push_back({name, "int", "int", true});
+        } else {
+            error = "TESSERA_CODEGEN_UNSUPPORTED: handler `" + handler.id + "` reads `" + name +
+                    "`, which the list template of `" + list.node->id + "` does not declare";
+            return false;
+        }
+    }
+    return true;
+}
 
 bool collect_handler_captures(const ir::Component& component, const DynamicPlan& plan,
                               HandlerCaptureTable& table, std::string& error) {

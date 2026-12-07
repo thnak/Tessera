@@ -40,6 +40,9 @@ struct PreviewSession::HandlerSlot {
     std::size_t frame = 0; // the component frame the handler belongs to (0 is the root)
     const std::vector<ir::Param>* params = nullptr;
     const std::vector<ir::Action>* actions = nullptr;
+    // Issue #1199: the loop names the handler reads and their values at build time (the item and
+    // index of the row the node was built for). Bound in the frame scope while the body runs.
+    std::vector<std::pair<std::string, eval::Value>> captures;
     bool can_run = false;
     // Set by the scene callback: this dispatch reached the handler. Consumed (and cleared) by
     // `dispatch()`, which runs the body after the router has finished walking the tree.
