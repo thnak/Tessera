@@ -14,6 +14,7 @@
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
+#include "tessera/ui/style/theme_asset.hpp"
 
 #include <cstdlib>
 #include <fstream>
@@ -205,6 +206,16 @@ class NotesApp final : public testing::TestApp {
   public:
     explicit NotesApp(float width = 900.0f, float height = 620.0f)
         : testing::TestApp(config(width, height)) {
+        // The real app installs the Instrument theme before it builds (main.cpp configure_theme);
+        // without it the cascade has the built-in default only, whose tokens the sample's CSS does
+        // not define, so every `var(--space-*)`/`var(--control-height-*)` is unresolved. A layout
+        // assertion over those tokens (issue #1278) needs the real theme here too.
+        if (const auto asset = tessera::ui::style::parse_theme_asset(
+                read_text("packages/tessera-ui/themes/instrument.theme.json"));
+            asset) {
+            host().register_embedded_theme(tessera::ui::style::serialize_theme_asset(*asset));
+            (void)host().set_theme("instrument-light");
+        }
         notes::AppRootConfig root_config;
         // A clock that moves a minute per call, so a saved note's stamp is predictable and orders.
         root_config.now = [tick = 0]() mutable {
