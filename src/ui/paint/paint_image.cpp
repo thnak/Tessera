@@ -44,14 +44,15 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     draw.raster_height = payload.raster_height;
     draw.scale = payload.scale;
     draw.decode_original = payload.decode_original;
-    // CSS `object-fit` on the node (issue #1311) wins over the `Image fit=` prop, which is the
-    // fallback: a stylesheet author styling `img { object-fit: cover }` expects that to hold, and
-    // the prop's default (the same `contain` as the CSS initial's *effect* for the intrinsic) is
-    // what an un-declared property leaves. `parse_object_fit` maps the keyword; an absent or
-    // unparsable value keeps the payload's fit.
+    // CSS `object-fit` (issue #1311) wins over the `Image fit=` prop only when the property is
+    // actually *declared*: `find` returns the registry's initial (`fill`) for a node that never set
+    // it, and treating that as a declaration would override every prop. `contains` tells the two
+    // apart. The prop is then the fallback, so an `Image fit="cover"` with no stylesheet rule keeps
+    // its cover. `parse_object_fit` maps the keyword; an unparsable declared value keeps the prop.
     draw.fit = payload.fit;
-    if (const auto object_fit = style.find("object-fit"); object_fit != nullptr) {
-        if (const std::optional<paint::ImageFit> parsed = parse_object_fit(*object_fit)) {
+    if (style.contains("object-fit")) {
+        if (const std::optional<paint::ImageFit> parsed =
+                parse_object_fit(*style.find("object-fit"))) {
             draw.fit = *parsed;
         }
     }
