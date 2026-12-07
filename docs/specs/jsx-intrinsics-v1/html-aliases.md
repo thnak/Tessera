@@ -152,7 +152,7 @@ to attributes that exist on no intrinsic (`class`, `accessKey`, ...).
 
 | Attribute | Result |
 |---|---|
-| `href` | a non-empty string literal of at most 2048 bytes (`kMaxShellUrlBytes`; the `aria-href` pair is the one aria value with that cap, every other pair keeps 128, and a longer href is `TESSERA_IR_UNSUPPORTED`, never truncated), renamed `aria-href`. A node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
+| `href` | a non-empty string literal of at most 2048 bytes (`kMaxShellUrlBytes`; the `aria-href` pair is the one aria value with that cap, every other pair keeps 128, and a longer literal is `TESSERA_IR_UNSUPPORTED`, never truncated) or an expression (`href={url}`, state, a prop or a template), renamed `aria-href`. An expression rides the dynamic metadata table like `aria-label={x}`: the generated component owns the string and re-applies it when it changes, and a value is kept whole up to `kMaxAriaHrefBytes` (2048). A node is also a Tab stop (`tabIndex={0}`) unless the author wrote one. Enter or a click follows it; Space does not |
 | `target` | `"_self"` and `"_blank"` are accepted and dropped (an external URL always opens through the shell service); any other value is `HTML_ATTR` |
 | `rel` | `noopener`, `noreferrer`, `noopener noreferrer`, `nofollow`, `external` are accepted and dropped; any other value is `HTML_ATTR` |
 | `download` | `HTML_ATTR` |
@@ -180,7 +180,7 @@ As a child of `Text`, `a` is an inline span: the injected `role="link"` plus `on
 clickable, accessible link. `href` and `htmlFor` on a span are accepted: a span is a child scene node with its own run bounds, so a click on the run
 resolves to it and the default action walks up from there. `href` becomes `aria-href` without a Tab stop (a span has
 no focus order, so a keyboard user reaches the link through the accessibility click, not Tab), and `htmlFor` forwards to
-the control as on a node. A dynamic `href={url}` stays refused (tracked in the dynamic-href follow-up).
+the control as on a node. A dynamic `href={url}` works on a span as on a node (issue #1151).
 
 ### 3.6 Inline spans (`span`, `b`, `strong`, `i`, `em`, `code`, `a`, `u`, `s`, `small`, `mark`, `kbd`, `sub`, `sup`, `abbr`, `cite`, `q`, `br` inside `Text`)
 
