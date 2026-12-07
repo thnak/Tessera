@@ -10,6 +10,7 @@
 namespace tessera::schema::internal::data {
 inline constexpr EventRow kViewEvents[] = {
     {"onClick", "ClickEvent", ""},
+    {"onDoubleClick", "ClickEvent", "the second click on this node within 500 ms and 8 px; follows that click"},
     {"onPointerDown", "PointerEvent", ""},
     {"onPointerUp", "PointerEvent", ""},
     {"onPointerMove", "PointerEvent", ""},
@@ -79,6 +80,7 @@ inline constexpr PropRow kViewProps[] = {
 
 inline constexpr EventRow kButtonEvents[] = {
     {"onClick", "ClickEvent", ""},
+    {"onDoubleClick", "ClickEvent", "the second click on this node within 500 ms and 8 px; follows that click"},
     {"onPointerDown", "PointerEvent", ""},
     {"onPointerUp", "PointerEvent", ""},
     {"onPointerMove", "PointerEvent", ""},

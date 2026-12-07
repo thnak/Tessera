@@ -14,6 +14,7 @@ inline constexpr EventRow kScrollEvents[] = {
     // the container that owns the rows can react to the press without an extra wrapper (issue
     // #1244). It is a pointer-only event; a Scroll is not focusable, so no keyboard activation.
     {"onClick", "ClickEvent", ""},
+    {"onDoubleClick", "ClickEvent", "the second click on this node within 500 ms and 8 px; follows that click"},
     {"onPointerDown", "PointerEvent", ""},
     {"onPointerUp", "PointerEvent", ""},
     {"onPointerMove", "PointerEvent", ""},

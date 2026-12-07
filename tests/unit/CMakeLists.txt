@@ -422,6 +422,13 @@ target_link_libraries(click_synthesis_tests PRIVATE tessera_scene)
 
 add_test(NAME click_synthesis COMMAND click_synthesis_tests)
 
+add_executable(double_click_tests
+    double_click_tests.cpp)
+
+target_link_libraries(double_click_tests PRIVATE tessera_scene)
+
+add_test(NAME double_click COMMAND double_click_tests)
+
 add_executable(focus_tests
     focus_tests.cpp)
 
