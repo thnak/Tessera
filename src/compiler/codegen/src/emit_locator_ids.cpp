@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "emit_locator_ids.hpp"
-
 #include "emit_node_support.hpp"
 
 #include <cstddef>
@@ -91,7 +90,8 @@ public:
 
 private:
     std::set<std::string> used_;
-    std::map<std::string, std::size_t> unnamed_; // per kind, so adding a Button never renames a Text
+    std::map<std::string, std::size_t>
+        unnamed_; // per kind, so adding a Button never renames a Text
 
     std::string unique_name(const ir::Node& node) {
         const std::string kind = snake(ir::node_kind_name(node.kind));

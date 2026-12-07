@@ -25,6 +25,7 @@
 namespace {
 
 namespace codegen = tessera::compiler::codegen;
+namespace ir = tessera::compiler::ir;
 using tessera::test::codegen_sample::make_sample_module;
 
 int failures = 0;
@@ -93,13 +94,16 @@ void test_shape() {
 void test_locator_ids() {
     auto module = make_sample_module();
     ir::Component& sample = module.components.front();
-    sample.root.children[0].automation_id = "1004"; // Button "Go"
+    sample.root.children[0].automation_id = "1004";             // Button "Go"
     sample.root.children[0].children[0].automation_id = "1005"; // dynamic-text Text
     sample.root.children[1].automation_id = "1006";             // a second Button, no name
     sample.root.children[2].automation_id = "1007";             // TextInput
-    ir::Node twin = sample.root.children[0];
-    twin.children.clear();
-    twin.automation_id = "1008"; // "Go" again: collides with the first
+    ir::Node twin; // "Go" again: collides with the first
+    twin.kind = ir::NodeKind::Button;
+    twin.id = "node::9";
+    twin.ui_id = "9";
+    twin.props.emplace("label", ir::make_literal(std::string("Go")));
+    twin.automation_id = "1008";
     sample.root.children.push_back(std::move(twin));
     const auto result = codegen::generate(module, {}, std::nullopt);
     check(result.has_value() && !result->empty(), "the locator module generates");
@@ -107,7 +111,8 @@ void test_locator_ids() {
         return;
     }
     const std::string& text = result->front().text;
-    check(contains(text, "namespace Sample_ids {"), "the ids namespace is named after the component");
+    check(contains(text, "namespace Sample_ids {"),
+          "the ids namespace is named after the component");
     check(contains(text, "inline constexpr std::uint64_t go_button = 1004ull;"),
           "a name + kind constant");
     check(contains(text, "inline constexpr std::uint64_t text_1 = 1005ull;"),
