@@ -3617,6 +3617,14 @@ target_link_libraries(paint_text_decoration_tests PRIVATE
     tessera_paint tessera_frame tessera_runtime)
 
 add_test(NAME paint_text_decoration COMMAND paint_text_decoration_tests)
+
+add_executable(paint_text_decoration_extra_tests
+    paint_text_decoration_extra_tests.cpp)
+
+target_link_libraries(paint_text_decoration_extra_tests PRIVATE
+    tessera_paint tessera_frame tessera_runtime)
+
+add_test(NAME paint_text_decoration_extra COMMAND paint_text_decoration_extra_tests)
 add_executable(paint_text_preedit_tests
     paint_text_preedit_tests.cpp)
 
@@ -3752,6 +3760,13 @@ add_executable(schema_tests
 target_link_libraries(schema_tests PRIVATE tessera_schema)
 
 add_test(NAME schema_table COMMAND schema_tests)
+
+add_executable(schema_types_tests
+    schema_types_tests.cpp)
+
+target_link_libraries(schema_types_tests PRIVATE tessera_schema)
+
+add_test(NAME schema_types COMMAND schema_types_tests)
 
 # The project-file policy the MCP server and the Wasm module share (designer-studio-v1.md section 7).
 add_executable(schema_project_files_tests

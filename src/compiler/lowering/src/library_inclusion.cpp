@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: MIT
+
+#include "library_inclusion.hpp"
+#include "tessera/compiler/lowering/library_components.hpp"
+
+#include <algorithm>
+#include <string>
+
+namespace tessera::compiler::lowering::internal {
+
+void add_referenced_library_components(std::span<const std::span<const ComponentRef>> references,
+                                       std::vector<ir::Component>& components) {
+    // Library components are IR data, not project files: include each referenced one once. A
+    // project component of the same name wins (the local declaration is the reference target), so
+    // the built-in declaration is only added when the name is not declared anywhere.
+    // The reference's id names the library component; its local tag may be a rename
+    // (`import { Field as Row }`), so the lookup is by id, and the declaration keeps its own name.
+    std::vector<std::string> referenced_library;
+    for (const std::span<const ComponentRef> file_references : references) {
+        for (const ComponentRef& reference : file_references) {
+            const std::span<const LibraryComponent> registry = library_components();
+            const auto found =
+                std::find_if(registry.begin(), registry.end(),
+                             [&](const LibraryComponent& item) { return item.id == reference.id; });
+            if (found == registry.end()) {
+                continue;
+            }
+            const std::string name(found->name);
+            if (std::find(referenced_library.begin(), referenced_library.end(), name) ==
+                referenced_library.end()) {
+                referenced_library.push_back(name);
+            }
+        }
+    }
+    std::sort(referenced_library.begin(), referenced_library.end());
+    for (const std::string& name : referenced_library) {
+        const bool declared =
+            std::any_of(components.begin(), components.end(),
+                        [&](const ir::Component& component) { return component.name == name; });
+        if (!declared) {
+            components.push_back(make_library_component(*find_library_component(name)));
+        }
+    }
+}
+
+} // namespace tessera::compiler::lowering::internal

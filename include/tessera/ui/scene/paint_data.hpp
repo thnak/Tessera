@@ -77,10 +77,11 @@ struct PaintImageStyle {
     paint::ImageLoadObserver* load_observer = nullptr;
 
     bool operator==(const PaintImageStyle& other) const {
-        if (load_observer != other.load_observer || asset != other.asset || raster_width != other.raster_width ||
-            raster_height != other.raster_height || scale != other.scale ||
-            opacity != other.opacity || decode_original != other.decode_original ||
-            fit != other.fit || !(sources == other.sources)) {
+        if (load_observer != other.load_observer || asset != other.asset ||
+            raster_width != other.raster_width || raster_height != other.raster_height ||
+            scale != other.scale || opacity != other.opacity ||
+            decode_original != other.decode_original || fit != other.fit ||
+            !(sources == other.sources)) {
             return false;
         }
         if (tint.has_value() != other.tint.has_value()) {

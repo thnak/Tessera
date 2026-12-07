@@ -196,8 +196,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                 // conditional of literals on the right (`"tsr-a " + (c ? "x" : "y")`) can be added.
                 const bool left_literal = expr.operands[0]->kind == ir::ExprKind::Literal &&
                                           expr.operands[1]->kind == ir::ExprKind::Conditional;
-                const std::string lhs =
-                    left_literal ? "std::string(" + left.text + ")" : left.text;
+                const std::string lhs = left_literal ? "std::string(" + left.text + ")" : left.text;
                 return ExprEmission{"(" + lhs + " + " + right.text + ")", {}};
             }
         }
@@ -475,29 +474,6 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
     }
     }
     return fail("unsupported expression kind");
-}
-
-ExprEmission emit_initializer_expr(const ir::Expr& expr, const ir::Component& component) {
-    if (expr.kind != ir::ExprKind::Array) {
-        // A record value is an initializer form too (`Size{.w = 1}`), never a bare expression.
-        return emit_expr(expr, component);
-    }
-    std::string text = "{";
-    for (std::size_t i = 0; i < expr.operands.size(); ++i) {
-        if (!expr.operands[i]) {
-            return fail("an array initial has a missing element");
-        }
-        const ExprEmission element = emit_expr(*expr.operands[i], component);
-        if (!element.error.empty()) {
-            return element;
-        }
-        if (i != 0) {
-            text += ", ";
-        }
-        text += element.text;
-    }
-    text += "}";
-    return ExprEmission{std::move(text), {}};
 }
 
 } // namespace tessera::compiler::codegen::internal

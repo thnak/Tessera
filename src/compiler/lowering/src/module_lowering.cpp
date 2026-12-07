@@ -400,37 +400,12 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
     for (LoweringWarning& warning : component_warnings) {
         lower.warnings.push_back(std::move(warning));
     }
-    // Library components are IR data, not project files: include each referenced one once. A
-    // project component of the same name wins (the local declaration is the reference target), so
-    // the built-in declaration is only added when the name is not declared anywhere.
-    // The reference's id names the library component; its local tag may be a rename
-    // (`import { Field as Row }`), so the lookup is by id, and the declaration keeps its own name.
-    std::vector<std::string> referenced_library;
+    std::vector<std::span<const ComponentRef>> file_references;
+    file_references.reserve(state.files.size());
     for (const FileEntry& entry : state.files) {
-        for (const ComponentRef& reference : entry.component_refs) {
-            const std::span<const LibraryComponent> registry = library_components();
-            const auto found =
-                std::find_if(registry.begin(), registry.end(),
-                             [&](const LibraryComponent& item) { return item.id == reference.id; });
-            if (found == registry.end()) {
-                continue;
-            }
-            const std::string name(found->name);
-            if (std::find(referenced_library.begin(), referenced_library.end(), name) ==
-                referenced_library.end()) {
-                referenced_library.push_back(name);
-            }
-        }
+        file_references.emplace_back(entry.component_refs);
     }
-    std::sort(referenced_library.begin(), referenced_library.end());
-    for (const std::string& name : referenced_library) {
-        const bool declared =
-            std::any_of(lower.components.begin(), lower.components.end(),
-                        [&](const ir::Component& component) { return component.name == name; });
-        if (!declared) {
-            lower.components.push_back(make_library_component(*find_library_component(name)));
-        }
-    }
+    internal::add_referenced_library_components(file_references, lower.components);
     lower.stylesheets = state.css.stylesheets;
     std::sort(lower.stylesheets.begin(), lower.stylesheets.end(),
               [](const ir::StylesheetRef& left, const ir::StylesheetRef& right) {

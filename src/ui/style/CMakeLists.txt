@@ -95,6 +95,7 @@ add_library(tessera_style STATIC
     text_flow_values.cpp
     scroll_style_sync.cpp
     supports.cpp
+    supports_parser.cpp
     selector.cpp
     selector_locality.cpp
     selector_specificity.cpp

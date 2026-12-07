@@ -4,158 +4,11 @@
 // glyphs, caret on top), width/colour rules, blink visibility (no timers), clip interaction, damage
 // replay and empty-text behavior. Stub metrics keep the geometry deterministic.
 
-#include "tessera/runtime/runtime_loop.hpp"
-#include "tessera/ui/frame_pipeline.hpp"
-#include "tessera/ui/paint/paint_pass.hpp"
-#include "tessera/ui/scene/node.hpp"
-#include "tessera/ui/text/text_measure.hpp"
-
-#include <array>
-#include <cmath>
-#include <cstddef>
-#include <cstdint>
-#include <iostream>
-#include <map>
-#include <memory>
-#include <string>
-#include <utility>
-#include <vector>
+#include "paint_text_decoration_test_util.hpp"
 
 namespace {
 
-using tessera::rendering::DamageAccumulator;
-using tessera::rendering::DamageConfig;
-using tessera::rendering::rhi::Color;
-using tessera::rendering::rhi::Extent2D;
-using tessera::rendering::rhi::Rect;
-using tessera::runtime::ManualClock;
-using tessera::runtime::RuntimeLoop;
-using tessera::ui::Dirty;
-using tessera::ui::DirtyPass;
-using tessera::ui::Node;
-using tessera::ui::NodeId;
-using tessera::ui::PaintData;
-using tessera::ui::PaintTextAlign;
-using tessera::ui::PaintWrap;
-using tessera::ui::TextDecoration;
-using tessera::ui::animation::AnimationRuntime;
-using tessera::ui::frame::FramePaint;
-using tessera::ui::frame::FramePipeline;
-using tessera::ui::layout::DamageTracker;
-using tessera::ui::paint::paint_scene;
-using tessera::ui::paint::PaintContext;
-using tessera::ui::paint::PaintSink;
-using tessera::ui::paint::RoundedClip;
-using tessera::ui::paint::StyleProvider;
-using tessera::ui::paint::TextDraw;
-using tessera::ui::style::ComputedStyle;
-
-using tessera::ui::text::FontMetrics;
-using tessera::ui::text::StubFontMetricsProvider;
-using tessera::ui::text::TextStyle;
-
-bool expect(bool condition, const char* message) {
-    if (!condition) {
-        std::cerr << "paint_text_decoration: " << message << "\n";
-    }
-    return condition;
-}
-
-ComputedStyle styled(std::initializer_list<std::pair<const char*, const char*>> values) {
-    ComputedStyle style;
-    for (const auto& [property, value] : values) {
-        style.set(property, value);
-    }
-    return style;
-}
-
-class StubStyles final : public StyleProvider {
-public:
-    void set(NodeId id, ComputedStyle style) {
-        styles_[id] = std::move(style);
-    }
-    ComputedStyle compute(const Node& node) override {
-        const auto found = styles_.find(node.id());
-        return found == styles_.end() ? ComputedStyle{} : found->second;
-    }
-
-private:
-    std::map<NodeId, ComputedStyle> styles_;
-};
-
-enum class EventKind { Fill, Text };
-
-struct Event {
-    EventKind kind = EventKind::Fill;
-    Rect rect;
-    Color color;
-    std::string text;
-    int active_clips = 0;
-};
-
-class RecordingSink final : public PaintSink {
-public:
-    void fill_rect(const Rect& rect, const Color& color) override {
-        events.push_back(Event{EventKind::Fill, rect, color, {}, active_clips});
-    }
-    void fill_rounded_rect(const Rect& rect, const Color& color, float) override {
-        fill_rect(rect, color);
-    }
-    void push_clip(const RoundedClip&) override {
-        ++active_clips;
-        ++clip_pushes;
-    }
-    void pop_clip() override {
-        --active_clips;
-        ++clip_pops;
-    }
-    void draw_text(const TextDraw& run) override {
-        events.push_back(
-            Event{EventKind::Text, run.rect, run.color, std::string(run.text), active_clips});
-        ++texts;
-    }
-    const Event* first(EventKind kind) const {
-        for (const Event& event : events) {
-            if (event.kind == kind) {
-                return &event;
-            }
-        }
-        return nullptr;
-    }
-    std::size_t count(EventKind kind) const {
-        std::size_t result = 0;
-        for (const Event& event : events) {
-            result += event.kind == kind ? 1U : 0U;
-        }
-        return result;
-    }
-
-    std::vector<Event> events;
-    int active_clips = 0;
-    int clip_pushes = 0;
-    int clip_pops = 0;
-    std::size_t texts = 0;
-};
-
-PaintData text_payload(std::string text, PaintWrap wrap = PaintWrap::NoWrap) {
-    PaintData data;
-    data.text = std::move(text);
-    data.wrap = wrap;
-    data.text_style_mut().font_size = 16.0f;
-    return data;
-}
-
-TextDecoration decoration(std::size_t caret, std::size_t begin = 0, std::size_t end = 0) {
-    TextDecoration value;
-    value.caret_byte_offset = caret;
-    value.selection_begin = begin;
-    value.selection_end = end;
-    return value;
-}
-
-ComputedStyle decoration_style() {
-    return styled({{"font-size", "16px"}, {"color", "white"}});
-}
+using namespace paint_decoration_test;
 
 // Stub-metrics line geometry for expected checks (advance is 8 px/code point, line height from the
 // same stub metrics the paint path uses).
@@ -442,66 +295,7 @@ bool test_empty_text() {
     paint_scene(node, styles, sink);
     return expect(sink.events.empty(), "empty text paints no decoration or glyphs");
 }
-
-// Issue #1101: an empty field paints its placeholder at half alpha; a value or a composition
-// replaces it.
-bool test_placeholder() {
-    StubStyles styles;
-    styles.set(1, decoration_style());
-    Node node(1);
-    node.set_bounds({0, 0, 120, 20});
-    PaintData data = text_payload("");
-    data.decoration_mut() = decoration(0);
-    data.decoration_mut()->placeholder = "Search";
-    node.set_paint_data(data);
-    RecordingSink empty;
-    paint_scene(node, styles, empty);
-    const Event* hint = empty.first(EventKind::Text);
-    bool ok = expect(hint != nullptr && hint->text == "Search", "an empty field paints its hint");
-    ok = expect(hint != nullptr && hint->color.a > 0.49f && hint->color.a < 0.51f,
-                "the hint is painted at half alpha") &&
-         ok;
-    ok = expect(empty.count(EventKind::Fill) == 1, "the caret still draws over the hint") && ok;
-
-    data.text = "ab";
-    node.set_paint_data(data);
-    RecordingSink filled;
-    paint_scene(node, styles, filled);
-    const Event* value = filled.first(EventKind::Text);
-    ok = expect(value != nullptr && value->text == "ab" && value->color.a > 0.99f,
-                "a non-empty field paints its value, not the hint") &&
-         ok;
-
-    data.text.clear();
-    data.decoration_mut()->composition_active = true;
-    data.decoration_mut()->preedit_text = "x";
-    node.set_paint_data(data);
-    RecordingSink composing;
-    paint_scene(node, styles, composing);
-    bool hint_seen = false;
-    for (const Event& event : composing.events) {
-        hint_seen = hint_seen || event.text == "Search";
-    }
-    return expect(!hint_seen, "an active composition hides the hint") && ok;
-}
-
 } // namespace
-
-bool test_computed_text_align() {
-    Node node(1);
-    node.set_bounds({10, 20, 200, 40});
-    StubStyles styles;
-    styles.set(1, styled({{"font-size", "16px"}, {"color", "white"}, {"text-align", "right"}}));
-    PaintData data = text_payload("abcde");
-    data.decoration_mut() = decoration(5);
-    node.set_paint_data(std::move(data));
-    RecordingSink sink;
-    paint_scene(node, styles, sink);
-    const Event* text = sink.first(EventKind::Text);
-    // 5 code points x 8 px = 40 px; right alignment puts the run at 10 + (200 - 40).
-    return expect(text != nullptr && text->rect.x == 170.0f,
-                  "an editable text node honors computed text-align");
-}
 
 int main() {
     bool ok = true;
@@ -514,8 +308,6 @@ int main() {
     ok = test_clip_interaction() && ok;
     ok = test_damage_replay() && ok;
     ok = test_empty_text() && ok;
-    ok = test_placeholder() && ok;
-    ok = test_computed_text_align() && ok;
     if (!ok) {
         std::cerr << "paint_text_decoration: failed\n";
         return 1;
