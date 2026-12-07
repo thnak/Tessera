@@ -276,7 +276,7 @@ This page is the map and reading order for the framework.
   crash, capture
 - [`design/error-boundaries.md`](design/error-boundaries.md) — routing classes, RTTI-free catch
   order, retry state machine, cleanup seam, not-caught list, test map
-- [`design/compiler.md`](design/compiler.md) — JSX/TSX -> IR -> C++ pipeline; hooks as engine behaviors: [`design/behavior-hooks.md`](design/behavior-hooks.md)
+- [`design/compiler.md`](design/compiler.md) — JSX/TSX -> IR -> C++ pipeline; [`design/compiler-optimizations.md`](design/compiler-optimizations.md) inventories every compiler optimization and analysis by stage and names the gaps behind [ADR-097](../decisions/ADR-097-compiler-analysis-and-pass-pipeline.md); hooks as engine behaviors: [`design/behavior-hooks.md`](design/behavior-hooks.md)
 - [`design/compiler-wasm.md`](design/compiler-wasm.md) — the compiler built to Wasm for the
   design-time preview (Emscripten target, `NODERAWFS`, the native-versus-Wasm IR parity gate); [`design/web-target.md`](design/web-target.md) — the web target HAL (#290: DOM input, rAF policy, host page)
 - [`design/studio-page.md`](design/studio-page.md) — the hosted studio `index.html` (#392, #422, #431): React 19 + Vite chrome over the dock workspace, the React/engine boundary (React never renders the canvas), the old-URL redirect keeping `#p5=` links working, the gates that moved with the stack, and the three re-recorded P6 download budgets (#395 weighs all three Wasm modules).
