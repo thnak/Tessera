@@ -187,8 +187,8 @@ Gaps against this spec:
   subset rejects `data-*` (`common-and-events.md` section 1) and `SceneStyleTree` exposes only
   `role` and `aria-*` as selector attributes (`src/ui/style/scene_style_capture.cpp`). Variants are
   classes today. No issue yet — file before implementation.
-- **`aria-modal` and `aria-live` cannot be written from TSX.** The schema's common prop table has no
-  row for either; only the C++ host sets them. No issue yet — file before implementation.
+- **`aria-modal` cannot be written from TSX.** The schema's common prop table has no row for it; only
+  the C++ host sets it (`aria-live` has a row since issue #1077). No issue yet — file before implementation.
 - **No `aria-describedby` resolution.** The prop is accepted (ADR-066 item 1) but the semantics tree
   reads only `aria-description`, which is not a TSX prop. No issue yet — file before implementation.
 

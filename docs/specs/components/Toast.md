@@ -176,8 +176,8 @@ Gaps against this spec:
   and AnimatePresence has no implementation, #1319). This spec does not require animation: a toast
   may appear and disappear without motion, and reduced motion is then trivially satisfied.
 - **Fragment: `data-*` rejected** (ADR-064 item 5's `data-variant` is unwritable; the JSX subset
-  rejects `data-*`); **`aria-modal`/`aria-live` are not TSX props**, so the live attribute is
-  host-only (fine for a toast, which opens through the layer, but it means the component cannot set
+  rejects `data-*`); **`aria-live` is a TSX expression prop since issue #1077**, but the toast's live attribute is
+  still set by the host (fine for a toast, which opens through the layer, but it means the component cannot set
   it when rendered inline in a test).
 - **The scrim/box is host-owned.** As with Dialog, the content root is a host node with a class and
   no part, so `::part(toast)` cannot target it; only the component's own child box can be a target.
