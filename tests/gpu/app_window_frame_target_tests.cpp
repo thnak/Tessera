@@ -152,6 +152,61 @@ bool run_hybrid(Node& root, Node& label, const tessera::app::WindowOptions& base
     return ok;
 }
 
+// A lowered render scale must not take a partial plan off the frame target (issue #1457): a scaled
+// frame bypasses the target and leaves it stale, so the frame after it would repaint in full and
+// keep the controller down. Partial plans keep replaying only their damage at the lowered scale.
+bool run_scaled_partial(Node& root, Node& label, const tessera::app::WindowOptions& base) {
+    tessera::app::WindowOptions options = base;
+    options.title = "Tessera frame target (lowered scale)";
+    options.runtime.frame_target = FrameTargetMode::Hybrid;
+    options.runtime.frame_budget_ms = 16.0;
+    options.runtime.render_scale = 1.0f;
+    options.runtime.min_render_scale = 0.5f;
+    WindowHost host(root, compile_stylesheet("Text { font-size: 16px; }"), options);
+    if (!host.available()) {
+        return true;
+    }
+    const WindowFrameStats& stats = host.stats();
+    std::uint32_t iteration = 200;
+    bool presented = true;
+    for (std::uint32_t frame = 0; frame < kSteadyFrames; ++frame) {
+        presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+    }
+    if (stats.frame_target_frames == 0 && stats.frame_target_fallbacks == 0) {
+        return true; // the swapchain images accept no copy: nothing to check
+    }
+    for (std::uint32_t hit = 0; hit < 40; ++hit) {
+        host.host().observe_frame_time_ms(1.0);
+    }
+    for (std::uint32_t miss = 0; miss < 4; ++miss) {
+        host.host().observe_frame_time_ms(50.0); // one ladder step down
+    }
+    const std::uint32_t scaled_before = stats.scaled_frames;
+    const std::uint32_t partial_before = stats.frame_target_partial_frames;
+    // The scale change itself asks for one full repaint, which is scaled and leaves the target
+    // stale; the frame after it refills the target at full quality and the rest are partial.
+    constexpr std::uint32_t kLoweredFrames = 8;
+    for (std::uint32_t frame = 0; frame < kLoweredFrames; ++frame) {
+        presented = pump_until_presented(host, stats.presented, label, iteration) && presented;
+    }
+    bool ok = true;
+    ok = expect(presented, "lowered scale: every frame presented") && ok;
+    ok = expect(stats.render_scale < 1.0f, "lowered scale: the controller is below full quality") &&
+         ok;
+    ok = expect(stats.scaled_frames - scaled_before <= 1,
+                "lowered scale: only the scale change's full repaint was scaled") &&
+         ok;
+    ok = expect(stats.frame_target_partial_frames - partial_before >= kLoweredFrames - 3,
+                "lowered scale: partial plans kept replaying only their damage") &&
+         ok;
+    if (!ok) {
+        std::cerr << "app_window_frame_target: lowered scale: scaled="
+                  << stats.scaled_frames - scaled_before
+                  << " partial=" << stats.frame_target_partial_frames - partial_before << "\n";
+    }
+    return ok;
+}
+
 } // namespace
 
 int main() {
@@ -312,6 +367,7 @@ int main() {
         ok = expect(probes_after_verdict > 0, "verified retention: the canary kept auditing") && ok;
     }
     ok = run_hybrid(root, label, options) && ok;
+    ok = run_scaled_partial(root, label, options) && ok;
     ok = expect(steady_ok, "every steady frame presented") && ok;
     ok = expect(steady_target_frames >= kSteadyFrames,
                 "every steady full-quality frame went through the frame target") &&

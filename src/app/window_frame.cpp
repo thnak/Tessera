@@ -97,6 +97,15 @@ WindowHost::Impl::FrameResult WindowHost::Impl::render_and_present(bool full_rep
                frame_target.map_plan(host_plan, device_scale, presented);
     };
     bool candidate = partial_candidate();
+    // A frame that replays only its damage over the frame target is already cheap, and a scaled
+    // frame bypasses the target and leaves it stale, so the next frame would repaint in full:
+    // slow frames would then keep the controller at the lower scale, and every later frame would
+    // stay a full repaint (issue #1457). A partial plan therefore keeps the full-quality extent;
+    // only a frame that really redraws everything is scaled.
+    if (candidate && adaptive.scaled &&
+        options.runtime.frame_target != tessera::FrameTargetMode::Off) {
+        adaptive = ui::scale::AdaptiveTargetExtent{presented, scene_extent, false, 1.0f, 1.0f};
+    }
     std::optional<PaintTarget> paint = prepare_paint_target(slot, presented, adaptive, candidate);
     if (!paint.has_value()) {
         return FrameResult::Skipped;
