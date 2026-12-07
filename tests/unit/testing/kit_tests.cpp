@@ -22,6 +22,7 @@
 #include "tessera/appfw/net_fake.hpp"
 #include "tessera/appfw/shell_fake.hpp"
 #include "tessera/testing/expect.hpp"
+#include "tessera/testing/item_locator.hpp"
 #include "tessera/testing/test_app.hpp"
 #include "tessera/ui/scene/paint_data.hpp"
 
@@ -327,6 +328,34 @@ void test_duplicate_ids_are_visible() {
                        "the duplicate is visible as a count");
     testing::expect_eq(app.count_nodes(kAdd), std::size_t{0},
                        "the counter fixture is not built here");
+
+    // A realized list item is `(UiId, ItemKey)` (automation-ids-v1 section 1): every row carries
+    // the template's `automation_id`, so the bare id addresses row 0. `find_in_item` adds the item
+    // key so a test can name one row (issue #1241). The key is on the item root and inherited by
+    // the nodes below it, which is the shape a `.map` template builds.
+    auto row0 = std::make_unique<ui::Node>(72);
+    row0->set_automation_id(8001);
+    row0->set_item_key(10);
+    ui::Node& row0_ref = app.root().add_child(std::move(row0));
+    auto row1 = std::make_unique<ui::Node>(74);
+    row1->set_automation_id(8001);
+    row1->set_item_key(11);
+    auto row1_text = std::make_unique<ui::Node>(75);
+    row1_text->set_automation_id(8002);
+    ui::Node& row1_text_ref = row1->add_child(std::move(row1_text));
+    ui::Node& row1_ref = app.root().add_child(std::move(row1));
+
+    testing::expect(app.find(8001) == &row0_ref, "the bare id picks the first row");
+    testing::expect(testing::find_in_item(app.root(), 8001, 11) == &row1_ref,
+                    "the id plus the item key addresses the second row");
+    testing::expect(testing::find_in_item(app.root(), 8001, 10) == &row0_ref,
+                    "and the first row by its key");
+    testing::expect(testing::find_in_item(app.root(), 8002, 11) == &row1_text_ref,
+                    "a node under the item inherits its key");
+    testing::expect(testing::find_in_item(app.root(), 8001, 99) == nullptr,
+                    "a key no item carries finds nothing");
+    testing::expect_eq(testing::count_in_item(app.root(), 8001, 11), std::size_t{1},
+                       "the item-scoped count sees one node");
 }
 
 // --- the file-system fake
