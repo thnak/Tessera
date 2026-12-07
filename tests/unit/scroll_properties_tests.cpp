@@ -413,6 +413,25 @@ bool gutter_is_layout_input() {
         return false;
     }
 
+    // The reserved gutter follows `scrollbar-width`, so the layout space and the painted overlay
+    // are the same width: `thin` reserves its 4 px thumb, and `none` reserves nothing at all.
+    const auto thin = [&viewport, &engine](const char* width) {
+        LayoutInput input = gutter_scene("stable", "ltr");
+        input.style.set("scrollbar-width", width);
+        return engine.layout(input, viewport);
+    };
+    // Bind the results: `find_box` returns a pointer into the result, so a temporary would dangle.
+    const LayoutResult thin_result = thin("thin");
+    const LayoutResult none_result = thin("none");
+    const auto* thin_child = find_box(thin_result, 2);
+    const auto* none_child = find_box(none_result, 2);
+    if (!expect(thin_child != nullptr && near(thin_child->bounds.width, 196.0f),
+                "stable at scrollbar-width: thin reserves the 4 px thumb, not 8") ||
+        !expect(none_child != nullptr && near(none_child->bounds.width, 200.0f),
+                "scrollbar-width: none reserves no gutter (no thumb to make room for)")) {
+        return false;
+    }
+
     // A non-scroll container never reserves the gutter.
     LayoutInput plain = gutter_scene("stable", "ltr");
     plain.style.erase("overflow-y");
@@ -430,7 +449,9 @@ bool gutter_is_layout_input() {
         return tessera::ui::layout::layout_signature(input, viewport);
     };
     const auto base = signature_of("scroll-behavior", "auto");
-    if (!expect(signature_of("scrollbar-gutter", "stable") != base,
+    if (!expect(signature_of("scrollbar-width", "thin") != base,
+                "scrollbar-width changes the layout signature (it sets the gutter width)") ||
+        !expect(signature_of("scrollbar-gutter", "stable") != base,
                 "scrollbar-gutter changes the layout signature") ||
         !expect(signature_of("scroll-behavior", "smooth") == base,
                 "scroll-behavior never changes the layout signature") ||
