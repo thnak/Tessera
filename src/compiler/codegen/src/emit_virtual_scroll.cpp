@@ -323,10 +323,26 @@ bool emit_virtual_scroll(CppWriter& writer, const ir::Component& component,
     emit_virtual_option_refresh(writer, collection);
     writer.line("const auto& tessera_source = " + source.text + ";");
     writer.line("const std::size_t tessera_total = tessera_source.size();");
-    writer.open("if (tessera_total > kMaxGeneratedVirtualGeometryItems)");
+    writer.open("if (tessera_total > kMaxGeneratedVirtualGeometryGrowth)");
     writer.line("// Loud refusal: drive apply_virtual_" + ordinal +
                 "() with a caller-owned geometry instead.");
     writer.line("return false;");
+    writer.close("");
+    writer.open("if (tessera_total > " + table + "_geometry_.capacity())");
+    writer.line("// Grow by doubling (issue #1244): the geometry is rebuilt empty, so it re-seeds");
+    writer.line("// and re-measures; allocation happens only when the source outgrows it.");
+    writer.line("std::size_t tessera_capacity = " + table + "_geometry_.capacity();");
+    writer.open("while (tessera_capacity < tessera_total)");
+    writer.line("tessera_capacity *= 2;");
+    writer.close("");
+    writer.open("if (tessera_capacity > kMaxGeneratedVirtualGeometryGrowth)");
+    writer.line("tessera_capacity = kMaxGeneratedVirtualGeometryGrowth;");
+    writer.close("");
+    writer.line(table + "_geometry_ = tessera::ui::virtualization::ItemGeometry{{");
+    writer.line("    tessera_capacity, static_cast<float>(" + table + "_estimate_size_),");
+    writer.line("    static_cast<float>(" + table + "_gap_)}};");
+    writer.line(table + "_geometry_count_ = 0;");
+    writer.line(table + "_geometry_set_ = false;");
     writer.close("");
     if (grid) {
         writer.line("const std::size_t tessera_columns = static_cast<std::size_t>(" + base +

@@ -56,7 +56,7 @@ cmake --build --preset dev
 | Need | Workaround | Gap |
 | --- | --- | --- |
 | Clickable rows | a `ListRow` component; its click passes the row id and Ctrl to `pick_id` | #1239 |
-| More than 4096 rows | the service caps the rows and publishes `more` | #1244 |
+| More than 4096 rows | the generated geometry now grows to 1048576; the notes service may lift its cap | #1244 |
 | Confirmation dialog | inline confirm row driven by `ask()`/`confirm()` | #1248 |
 | Enter in a text field | Ctrl+Enter hotkey with `allowInTextInput` | #1246 |
 | Import/export a file | one JSON entry in the storage root; merge on import | #1247 |
@@ -79,7 +79,6 @@ Each gap has an issue with a minimal repro; the sample carries a workaround and 
 | No zustand `persist` adapter | [#1227](https://github.com/thnak/Tessera/issues/1227) |
 | Inline effect bodies: cleanup and event payload to store actions | [#1235](https://github.com/thnak/Tessera/issues/1235) |
 | Automation ids repeat across list rows that hold components | [#1241](https://github.com/thnak/Tessera/issues/1241) |
-| VirtualList drops items beyond 4096 | [#1244](https://github.com/thnak/Tessera/issues/1244) |
 | `t()` arguments cannot read record fields | [#1245](https://github.com/thnak/Tessera/issues/1245) |
 | No `onSubmit` on a controlled text field | [#1246](https://github.com/thnak/Tessera/issues/1246) |
 | No file picker, Storage is app-private | [#1247](https://github.com/thnak/Tessera/issues/1247) |

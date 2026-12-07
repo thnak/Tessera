@@ -281,11 +281,11 @@ void test_grid_row_window_and_measure() {
              "the reference grid extent grows by the row delta");
 }
 
-// 5. A data source past the generated geometry cap is refused loudly, and nothing is realized.
+// 5. A data source past the generated geometry growth cap is refused loudly, and nothing is realized.
 void test_capacity_refusal() {
     vlist::VirtualDemo component;
     component.set_items(
-        make_items(vlist::gen::VirtualDemo_detail::kMaxGeneratedVirtualGeometryItems + 1));
+        make_items(vlist::gen::VirtualDemo_detail::kMaxGeneratedVirtualGeometryGrowth + 1));
     ui::Node scene(1000);
     component.build(scene);
     ui::Node& root = *scene.children()[0];
@@ -300,6 +300,24 @@ void test_capacity_refusal() {
     check(!list_window(root).empty(), "the accepted scroll realizes a window");
 }
 
+// 6. A source past the initial capacity grows the geometry instead of dropping rows (issue #1244).
+void test_geometry_growth() {
+    vlist::VirtualDemo component;
+    constexpr std::size_t kRows =
+        vlist::gen::VirtualDemo_detail::kMaxGeneratedVirtualGeometryItems * 3 + 7;
+    component.set_items(make_items(kRows));
+    ui::Node scene(1000);
+    component.build(scene);
+    ui::Node& root = *scene.children()[0];
+    float scroll = 1.0e9F;
+    check(component.scroll_virtual_3(scroll, 300.0F), "a source past the initial capacity scrolls");
+    check(!list_window(root).empty(), "the grown geometry realizes a window");
+    check(scroll > 0.0F, "the offset can pass the first 4096 rows");
+    check(scroll < 1.0e9F, "the offset is clamped to the grown extent");
+    component.set_items(make_items(kRows - 100));
+    check(component.scroll_virtual_3(scroll, 300.0F), "a shrinking source still scrolls");
+}
+
 } // namespace
 
 int main() {
@@ -308,6 +326,7 @@ int main() {
     test_end_reached_edge_and_throttle();
     test_grid_row_window_and_measure();
     test_capacity_refusal();
+    test_geometry_growth();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;
