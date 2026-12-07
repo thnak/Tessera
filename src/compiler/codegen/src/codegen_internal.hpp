@@ -102,7 +102,8 @@ struct ExprEmission {
     std::string error;
 };
 [[nodiscard]] ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
-                                     const LocalBindings& locals = {});
+                                     const LocalBindings& locals = {},
+                                     std::span<const ir::RecordType> records = {});
 
 // True when `expr` is a string in generated C++, for the `+` concatenation rule (issue #1250): a
 // string literal, a template or catalog message, or a reference whose declared text family is
@@ -118,7 +119,8 @@ struct ExprEmission {
 // Emits an IR `message` (docs/design/message-format.md section 5) as one full-expression over the
 // cached `LocaleService` pointer. Defined in emit_message.cpp.
 [[nodiscard]] ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
-                                        const LocalBindings& locals);
+                                        const LocalBindings& locals,
+                                        std::span<const ir::RecordType> records = {});
 
 // Emits an IR template: folded text when no part substitutes, else one immediately invoked lambda
 // that appends each part with the formatting of the text bindings (#1222). Defined in
