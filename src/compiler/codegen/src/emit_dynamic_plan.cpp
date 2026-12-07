@@ -45,7 +45,7 @@ struct PlanWalk {
 
     bool walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
               bool is_virtual_template_root = false);
-    bool validate_template_node(const ir::Node& node, bool is_template_root);
+    bool validate_template_node(const ir::Node& node, unsigned node_ordinal, bool is_template_root);
     bool validate_template_loop(const ir::Node& node, const ir::Loop& loop,
                                 std::string& element_type, std::string& element_cpp);
     bool collect_template(const ir::Node& node, unsigned node_ordinal, unsigned parent_ordinal);
@@ -64,7 +64,8 @@ LocalBindings PlanWalk::template_locals() const {
     return locals;
 }
 
-bool PlanWalk::validate_template_node(const ir::Node& node, bool is_template_root) {
+bool PlanWalk::validate_template_node(const ir::Node& node, unsigned node_ordinal,
+                                      bool is_template_root) {
     if (node.kind == ir::NodeKind::Slot) {
         return fail(error, "`Slot` inside a list template (" + node.id +
                                ") is deferred; a per-item slot position has no caller content");
@@ -96,27 +97,13 @@ bool PlanWalk::validate_template_node(const ir::Node& node, bool is_template_roo
                                    "generated item (deferred)");
         }
     }
-    // Per-item metadata/style storage is deferred: a static value is painted by the item builder, a
-    // dynamic one would need a per-item string table.
-    // A component instance's props are props of that component whatever their name (`id` included),
-    // not the node's metadata, so only element nodes are checked (#1220).
-    for (const auto& [name, value] : node.props) {
-        const bool metadata =
-            node.kind != ir::NodeKind::Component &&
-            (name == "id" || name == "className" || name == "role" || starts_with(name, "aria-"));
-        if (metadata && value && !static_text_value(value.get())) {
-            return fail(error, "dynamic `" + name + "` on `" + node.id +
-                                   "` inside a list template is deferred (per-item metadata "
-                                   "storage)");
-        }
-    }
-    for (const auto& [name, value] : node.style) {
-        if (value && !static_text_value(value.get())) {
-            return fail(error, "dynamic inline style `" + name + "` on `" + node.id +
-                                   "` inside a list template is deferred (per-item style storage)");
-        }
-    }
-    return true;
+    // Per-item metadata is re-applied by the per-item content pass out of the item record (issue
+    // #1240): `collect_node_metadata_sites` records the dynamic `id`/`className`/`role`/`aria-*`/
+    // inline-style values of this template into the template's metadata sites. A component
+    // instance's props are props of that component whatever their name (`id` included), not the
+    // node's metadata, so only element nodes are checked (#1220).
+    return collect_node_metadata_sites(node, component, records, template_locals(), node_ordinal,
+                                       plan.lists[current_list].metadata_sites, error);
 }
 
 bool PlanWalk::collect_text_site(const ir::Node& node, unsigned node_ordinal) {
@@ -349,10 +336,14 @@ bool PlanWalk::walk(const ir::Node& node, unsigned parent_ordinal, bool is_root,
         return fail(error, "the component root cannot be a loop template; wrap the list in a "
                            "container element");
     }
-    if ((in_template || node.loop) && !validate_template_node(node, node.loop.has_value())) {
+    // A non-virtual template root registers its list *before* validation so a dynamic per-item
+    // metadata value is recorded against that template's own table with its own loop locals
+    // (issue #1240); a nested template still fails validation right after (nested lists are
+    // deferred), which discards the whole plan.
+    if (node.loop && !is_virtual_template_root && !collect_template(node, self, parent_ordinal)) {
         return false;
     }
-    if (node.loop && !is_virtual_template_root && !collect_template(node, self, parent_ordinal)) {
+    if ((in_template || node.loop) && !validate_template_node(node, self, node.loop.has_value())) {
         return false;
     }
     // ADR-067 item 2: a Suspense boundary is a static node, so it is not a dynamic child of its own

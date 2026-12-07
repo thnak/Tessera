@@ -45,6 +45,14 @@ bool NodeEmitContext::is_dynamic_metadata(MetadataField field, std::string_view 
                        });
 }
 
+bool NodeEmitContext::has_item_metadata() const {
+    if (state.metadata_sites == nullptr) {
+        return false;
+    }
+    return std::any_of(state.metadata_sites->begin(), state.metadata_sites->end(),
+                       [&](const ListMetadataSite& site) { return site.ordinal == ordinal; });
+}
+
 NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
     const ir::Node& node = context.node;
     NodeEmitState& state = context.state;
@@ -131,8 +139,13 @@ NodeEmitContext::Outcome emit_node_prelude(NodeEmitContext& context) {
     const std::span<const ir::RecordType> module_records =
         state.module != nullptr ? std::span<const ir::RecordType>(state.module->types)
                                 : std::span<const ir::RecordType>{};
+    // Inside an item builder a style value may read the loop item/index (a per-item inline style,
+    // issue #1240), so the loop locals are in scope for the type check.
+    const LocalBindings no_locals;
+    const LocalBindings& type_locals = state.locals != nullptr ? *state.locals : no_locals;
     for (const auto& [name, value] : node.style) {
-        if (value && !printable_text_expression(*value, state.component, module_records)) {
+        if (value &&
+            !printable_text_expression(*value, state.component, module_records, type_locals)) {
             fail(context.error, "style `" + name + "` has no printable C++ type");
             return NodeEmitContext::Outcome::Failed;
         }
@@ -200,13 +213,26 @@ void emit_dynamic_metadata_pointers(NodeEmitContext& context) {
     }
 }
 
+void emit_item_metadata_pointers(NodeEmitContext& context) {
+    if (context.state.metadata_sites == nullptr) {
+        return;
+    }
+    for (const ListMetadataSite& site : *context.state.metadata_sites) {
+        if (site.ordinal == context.ordinal) {
+            context.writer.line(context.state.metadata_out + "[" + std::to_string(site.site) +
+                                "] = " + context.variable + ".get();");
+        }
+    }
+}
+
 bool emit_element_metadata(NodeEmitContext& context) {
     if (const ir::Expr* id_prop = context.prop("id")) {
         const std::optional<std::string_view> text = literal_string(id_prop);
         if (text) {
             context.writer.line(context.variable + "->set_element_id(" +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
-        } else if (!context.is_dynamic_metadata(MetadataField::ElementId, "id")) {
+        } else if (!context.is_dynamic_metadata(MetadataField::ElementId, "id") &&
+                   !context.has_item_metadata()) {
             return fail(context.error, "id: a dynamic element id has no printable type");
         }
     }
@@ -215,7 +241,8 @@ bool emit_element_metadata(NodeEmitContext& context) {
         if (text) {
             context.writer.line(context.variable + "->set_class_name(" +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
-        } else if (!context.is_dynamic_metadata(MetadataField::ClassName, "className")) {
+        } else if (!context.is_dynamic_metadata(MetadataField::ClassName, "className") &&
+                   !context.has_item_metadata()) {
             return fail(context.error, "className: a dynamic class has no printable type");
         }
     }
@@ -234,7 +261,8 @@ bool emit_element_metadata(NodeEmitContext& context) {
         if (text) {
             context.writer.line(context.variable + "->set_role(" +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
-        } else if (!context.is_dynamic_metadata(MetadataField::Role, "role")) {
+        } else if (!context.is_dynamic_metadata(MetadataField::Role, "role") &&
+                   !context.has_item_metadata()) {
             return fail(context.error, "role: a dynamic role has no printable type");
         }
     }
@@ -268,7 +296,8 @@ bool emit_aria_attributes(NodeEmitContext& context) {
             context.writer.line(context.variable + "->set_aria(" +
                                 literal_text(ir::LiteralValue{std::string(name)}) + ", " +
                                 literal_text(ir::LiteralValue{std::string(*text)}) + ");");
-        } else if (!context.is_dynamic_metadata(MetadataField::Aria, name)) {
+        } else if (!context.is_dynamic_metadata(MetadataField::Aria, name) &&
+                   !context.has_item_metadata()) {
             return fail(context.error, name + ": a dynamic aria value has no printable type");
         }
     }

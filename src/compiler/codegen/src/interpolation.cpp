@@ -7,6 +7,7 @@
 #include "emit_controlled.hpp"
 #include "emit_dirty.hpp"
 #include "emit_dynamic.hpp"
+#include "emit_dynamic_plan_util.hpp"
 #include "emit_forms.hpp"
 #include "interpolation.hpp"
 #include "painted_text.hpp"
@@ -132,8 +133,9 @@ bool collect_metadata(const ir::Node& node, const ir::Component& component,
             return false;
         }
     }
-    // Item templates keep their per-item metadata out of the component-level apply_state() table
-    // (the plan rejects dynamic per-item metadata); the recursion keeps ordinals aligned.
+    // Item templates keep their per-item metadata out of the component-level apply_state() table:
+    // the per-item content pass re-applies it from the item record (issue #1240). The recursion
+    // still runs to keep ordinals aligned with the other collectors.
     if (node.item_template &&
         !collect_metadata(*node.item_template, component, records, true, ordinal, entries, error)) {
         return false;
@@ -209,6 +211,39 @@ bool collect_dynamic_metadata(const ir::Node& node, const ir::Component& compone
     return collect_metadata(node, component, records, false, ordinal, entries, error);
 }
 
+bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& component,
+                                 std::span<const ir::RecordType> records,
+                                 const LocalBindings& locals, unsigned ordinal,
+                                 std::vector<ListMetadataSite>& sites, std::string& error) {
+    const auto collect = [&](const std::string& name, const ir::Expr* value) -> bool {
+        if (value == nullptr || static_text_value(value)) {
+            return true; // a literal metadata value stays inline in the item builder
+        }
+        if (!printable_text_expression(*value, component, records, locals)) {
+            return fail(error, "dynamic `" + name + "` on `" + node.id +
+                                   "` inside a list template has no printable C++ type");
+        }
+        sites.push_back(
+            plan_detail::metadata_site(ordinal, static_cast<unsigned>(sites.size()), name, value));
+        return true;
+    };
+    if (node.kind != ir::NodeKind::Component) {
+        for (const auto& [name, value] : node.props) {
+            const bool metadata = name == "id" || name == "className" || name == "role" ||
+                                  name.rfind("aria-", 0) == 0;
+            if (metadata && !collect(name, value.get())) {
+                return false;
+            }
+        }
+        for (const auto& [name, value] : node.style) {
+            if (!collect(name, value.get())) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 void emit_format_helpers(CppWriter& writer) {
     writer.open("namespace");
     writer.line("[[maybe_unused]] std::string format_value(bool value) {");
@@ -250,6 +285,39 @@ void emit_format_helpers(CppWriter& writer) {
     writer.line("}");
     writer.close("");
     writer.line("");
+}
+
+void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_view name,
+                         std::string_view node_expr, std::string_view value_expr) {
+    const std::string node(node_expr);
+    const std::string value(value_expr);
+    switch (field) {
+    case MetadataField::ElementId:
+        writer.line(node + "->set_element_id(" + value + ");");
+        // The node borrows a view into the generated string: for SSO strings an in-place update
+        // can make the setter see equal content and skip its Style mark, so mark the selector
+        // domain explicitly (idempotent when the setter already did).
+        writer.line(node + "->mark_dirty(tessera::ui::Dirty::Style);");
+        break;
+    case MetadataField::ClassName:
+        writer.line(node + "->set_class_name(" + value + ");");
+        writer.line(node + "->mark_dirty(tessera::ui::Dirty::Style);");
+        break;
+    case MetadataField::Role:
+        writer.line(node + "->set_role(" + value + ");");
+        break;
+    case MetadataField::Aria:
+        writer.line(node + "->set_aria(" + literal_text(ir::LiteralValue{std::string(name)}) +
+                    ", " + value + ");");
+        break;
+    case MetadataField::Style:
+        writer.line(node + "->set_inline_style(" +
+                    literal_text(ir::LiteralValue{std::string(name)}) + ", " + value + ");");
+        // The node borrows the generated string, so an in-place SSO reassignment makes the setter
+        // see equal views and skip its own Style mark; mark the domain explicitly.
+        writer.line(node + "->mark_dirty(tessera::ui::Dirty::Style);");
+        break;
+    }
 }
 
 bool emit_apply_state(CppWriter& writer, const ir::Component& component,
@@ -354,33 +422,7 @@ bool emit_apply_state(CppWriter& writer, const ir::Component& component,
         // assigning in place would mutate the view before the setter can compare it.
         writer.line("std::string previous_" + base + " = std::move(" + base + "_value_);");
         writer.line(base + "_value_ = std::move(next_" + base + ");");
-        switch (entry.field) {
-        case MetadataField::ElementId:
-            writer.line(base + "_node_->set_element_id(" + base + "_value_);");
-            // The node borrows a view into `_value_`: for SSO strings an in-place update can make
-            // the setter see equal content and skip its Style mark, so mark the selector domain
-            // explicitly (idempotent when the setter already did).
-            writer.line(base + "_node_->mark_dirty(tessera::ui::Dirty::Style);");
-            break;
-        case MetadataField::ClassName:
-            writer.line(base + "_node_->set_class_name(" + base + "_value_);");
-            writer.line(base + "_node_->mark_dirty(tessera::ui::Dirty::Style);");
-            break;
-        case MetadataField::Role:
-            writer.line(base + "_node_->set_role(" + base + "_value_);");
-            break;
-        case MetadataField::Aria:
-            writer.line(base + "_node_->set_aria(" + literal_text(ir::LiteralValue{entry.name}) +
-                        ", " + base + "_value_);");
-            break;
-        case MetadataField::Style:
-            writer.line(base + "_node_->set_inline_style(" +
-                        literal_text(ir::LiteralValue{entry.name}) + ", " + base + "_value_);");
-            // The node borrows the generated string, so an in-place SSO reassignment makes the
-            // setter see equal views and skip its own Style mark; mark the domain explicitly.
-            writer.line(base + "_node_->mark_dirty(tessera::ui::Dirty::Style);");
-            break;
-        }
+        emit_metadata_apply(writer, entry.field, entry.name, base + "_node_", base + "_value_");
         --writer.indent;
         writer.close("");
         --writer.indent;

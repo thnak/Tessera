@@ -3,6 +3,7 @@
 #pragma once
 
 #include "codegen_internal.hpp"
+#include "emit_dynamic.hpp"
 
 #include <optional>
 #include <string>
@@ -42,5 +43,11 @@ bool fail(std::string& error, std::string message);
 // degrading to a positional match.
 [[nodiscard]] bool mentions_loop_local(const ir::Expr& expr, std::string_view item,
                                        std::string_view index);
+
+// Builds one dynamic per-item metadata site (issue #1240): the property name maps to its
+// `MetadataField` (aria-* stays `Aria`, every other non-id/className/role name is an inline style
+// declaration).
+[[nodiscard]] ListMetadataSite metadata_site(unsigned ordinal, unsigned site, std::string_view name,
+                                             const ir::Expr* value);
 
 } // namespace tessera::compiler::codegen::internal::plan_detail

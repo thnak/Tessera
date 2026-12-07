@@ -208,6 +208,36 @@ int main() {
     check(root.children().size() == 8 && root.children()[3]->id() != root.children()[4]->id(),
           "a new item never reuses the id of a surviving item");
 
+    // --- 9. Per-item className (issue #1240): a selection class re-applies to the realized row
+    // only. The fixture's row class is `count > 1 ? "row on" : "row"`, so it follows `count`.
+    // ------
+    component.set_items({"a", "b"});
+    // Section 6 left `count` at 2; drop it to 1 so this pass replays an unselected row.
+    component.set_count(1);
+    component.apply_state();
+    check_eq(root.children()[3]->class_name(), "row", "an unselected row has the base class");
+    check_eq(root.children()[4]->class_name(), "row", "every realized row starts unselected");
+    ui::Node* const row_a = root.children()[3].get();
+    ui::Node* const row_b = root.children()[4].get();
+    clear_all(root);
+    component.set_count(2);
+    component.apply_state();
+    check(root.children()[3].get() == row_a && root.children()[4].get() == row_b,
+          "a class change touches no item identity");
+    check_eq(row_a->class_name(), "row on",
+             "the selection class re-applies to the realized row on a change");
+    check_eq(row_b->class_name(), "row on", "both rows take the new selection class");
+    check(ui::has_flag(row_a->dirty(), ui::Dirty::Style),
+          "a class change marks the selector domain on the row");
+    check(!ui::has_flag(row_a->dirty(), ui::Dirty::Layout),
+          "a class change alone marks no layout on the row");
+    // An unchanged metadata value touches no node, even when another cell dirtied the pass.
+    clear_all(root);
+    component.set_items({"a", "b"});
+    component.apply_state();
+    check(true_at_dirty(root) && true_at_dirty(*row_a),
+          "an unchanged per-item class marks nothing dirty");
+
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

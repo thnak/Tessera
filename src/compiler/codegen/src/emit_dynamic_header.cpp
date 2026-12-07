@@ -56,6 +56,16 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         writer.line("std::size_t id_slot = 0; // NodeId offset slot; stable while the item lives");
         writer.line("std::array<tessera::ui::Node*, " + std::to_string(list.text_sites.size()) +
                     "> texts{};");
+        if (!list.metadata_sites.empty()) {
+            // Dynamic element metadata of one row (issue #1240): the node pointer the content pass
+            // re-applies to and the current value the node borrows. The coarse item hash already
+            // notices a change, and an unchanged value compares equal here. Emitted only for a
+            // template that has one, so every other item struct keeps its exact bytes.
+            const std::string count = std::to_string(list.metadata_sites.size());
+            writer.line("// Dynamic per-item element metadata (className/id/role/aria-*/style).");
+            writer.line("std::array<tessera::ui::Node*, " + count + "> meta_nodes{};");
+            writer.line("std::array<std::string, " + count + "> meta_values{};");
+        }
         for (const DynamicGroup& group : plan.groups) {
             if (group.template_ordinal != list.ordinal) {
                 continue;

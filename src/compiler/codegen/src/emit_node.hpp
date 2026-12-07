@@ -44,8 +44,12 @@ struct NodeEmitState {
     // component-level dynamic-text table.
     const LocalBindings* locals = nullptr;
     const std::vector<ListTextSite>* text_sites = nullptr;
-    std::string index_expr; // `tessera_id_slot` inside an item builder, empty in the static tree
-    std::string text_out;   // `tessera_out.texts` inside an item builder, empty otherwise
+    // Dynamic element metadata sites of the template being built (issue #1240): recorded so the
+    // item record keeps the node pointer the per-item content pass re-applies to.
+    const std::vector<ListMetadataSite>* metadata_sites = nullptr;
+    std::string index_expr;   // `tessera_id_slot` inside an item builder, empty in the static tree
+    std::string text_out;     // `tessera_out.texts` inside an item builder, empty otherwise
+    std::string metadata_out; // `tessera_out.meta_nodes` inside an item builder, empty otherwise
     // The item record (`tessera_out`) an item builder writes to: conditional branch slots, dynamic
     // group parents and child component instances of the item live there instead of on the
     // component struct (docs/design/compiler-node-state.md sections 3 and 4). Empty in build().

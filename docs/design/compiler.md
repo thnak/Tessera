@@ -402,11 +402,12 @@ residual un-damaged case is a branch that overflows its parent's box (deferred; 
 covers it). A conditional inside a list template is supported: the item record owns the branch slots
 ([`compiler-node-state.md`](compiler-node-state.md) section 4).
 A list template (a node carrying `loop` + `key`) generates a growable item table
-(`std::vector`, sized to the source; there is no item cap): `Item_<n>` per slot (item subtree root plus its interpolated text
-pointers), the key strings, per-item content hashes, `count` and `order_hash`. `apply_list_<n>(parent,
-at)` hashes the key list first (no allocation, no formatting, no node access when unchanged) and only
-on a changed hash detaches the current items, matches new keys against the previous key strings,
-reuses a matched node (with its text pointers and content hash), builds one node for a new key via
+(`std::vector`, sized to the source; there is no item cap): `Item_<n>` per slot (item subtree root
+plus its interpolated text pointers and dynamic element metadata), the key strings, per-item content
+hashes, `count` and `order_hash`. `apply_list_<n>(parent, at)` hashes the key list first (no
+allocation, formatting or node access when unchanged) and only on a changed hash detaches the
+current items, matches new keys against the previous key strings, reuses a matched node (with its
+text pointers and content hash), builds one node for a new key via
 `build_item_<n>(item, index, out)`, re-inserts everything in order with `insert_child`, and clears the
 stale slots. The per-item content pass `apply_item_<n>(slot, item, index)` hash-compares the item's
 interpolated values and repaints only changed items through `PaintData` (`Paint|Render` only). Item
@@ -418,12 +419,14 @@ element type and is cached in `list_<n>_src_`, recomputed only when a source cel
 (`ListSource` mask, ADR-056). Element types are the printable primitives (`bool`, `int`, `float`,
 `length`, `string`, `color`); the key must read the loop item or index. Two live items sharing a key
 are reported once through `ui::g_list_key_diagnostic_hook` (debug/headless), and the later key is
-made unique by position so both render. Rejected with `TESSERA_CODEGEN_UNSUPPORTED`: record element
-types, nested list templates, a non-`list<T>` source, a derived virtual item-template source,
-`TextInput`/`TextArea`/dynamic metadata/dynamic inline style/`useRef` inside a template, and a source
-without a `list<T>` type. A component instance inside a template is supported (one instance per item,
-[`compiler-node-state.md`](compiler-node-state.md) section 3). A longer source truncates
-deterministically.
+made unique by position so both render. Dynamic per-item element metadata (`className`, `id`,
+`role`, `aria-*`, inline `style`) is supported (issue #1240): the item record owns the current value
+and its hash guard, and `apply_item_<n>()` re-applies only a changed value to the realized row, so a
+selected row's class costs no per-frame allocation and no relayout of other rows. Rejected with
+`TESSERA_CODEGEN_UNSUPPORTED`: record element types, nested list templates, a non-`list<T>` source,
+a derived virtual item-template source, `TextInput`/`TextArea`/`useRef` inside a template, and a
+source without a `list<T>` type. A component instance inside a template is supported (one per item,
+[`compiler-node-state.md`](compiler-node-state.md) section 3); a longer source truncates.
 
 **Virtualized collections (implemented).** A `VirtualList`/`VirtualGrid` node is a fixed container
 node (element kind `VirtualList`/`VirtualGrid`) plus one *static item template* (ir-v1.md section
@@ -463,7 +466,7 @@ measure lands before the item at the viewport start, realizes the overscanned wi
 dispatches the events. `onScroll` receives the scene `ScrollEventInfo` payload when its handler
 takes a parameter and a default `Event` otherwise. The host drives it (`sync_virtual_lists()`, #1218).
 **Dynamic geometry (implemented).** `update_virtual_geometry_<collection>(float& scroll, float
-viewport)` is the re-seed path; `scroll_virtual_<n>` runs it first and a host may call it directly.
+viewport)` is the re-seed path; `scroll_virtual_<n>` runs it first, a host may call it directly.
 It re-evaluates the inputs, hashes them with the shared FNV-1a helpers (one pass, no allocation) and
 returns early on an unchanged hash, so a per-frame call seeds once per change
 (`virtual_<n>_geometry_seeds_` counts the seeds); the path is allocation-free and deterministic. On
@@ -476,16 +479,14 @@ a change:
   overridden fixed extent is informational and never drops one;
 - the item at the viewport start keeps its viewport-relative position: `reanchor_scroll` with the
   old/new prefix sums (`refined_index` 0 = "everything before the anchor"), clamped to
-  `[0, total - viewport]`; the data source is untouched, so its key survives and only the clamp can
-  move the first visible item;
-- `onEndReached`'s edge/throttle members are left alone: no fire, no reset (a moved content end may
-  re-arm the edge through the ordinary rule).
+  `[0, total - viewport]`; the data source is untouched, so its key survives;
+- `onEndReached`'s edge/throttle members are left alone: no fire, no reset (a moved end may re-arm).
 
 `onEndReached` is edge-triggered and distance-throttled (200 px, `kVirtualEndReachedThrottlePx`):
 one fire per end-zone entry, no re-fire while staying there, a suppressed re-entry counted. It is
 distance-based, so no wall clock is involved; `virtual_<n>_end_armed_`/`_end_fire_offset_`/
-`_end_fires_`/`_end_throttled_` hold the state. Order per call: re-seed, measure/refine, re-anchor,
-window apply, `onScroll`, `onEndReached`.
+`_end_fires_`/`_end_throttled_` hold the state. Per call: re-seed, measure/refine, re-anchor, apply,
+`onScroll`, `onEndReached`.
 
 The scene now has `EventType::Scroll` (applied delta plus `ScrollEventInfo`), but a generated
 virtual collection still drives scrolling through that host entry point: the host owns the offset
@@ -519,7 +520,7 @@ warnings-as-errors; `codegen_cli_tests` asserts idempotent runs, the mtime no-op
 file is never rewritten, and the `TESSERA_CG_MISSING_BINDING`/`TESSERA_CG_BINDING_UNUSED` reports.
 `Demo.tsx` also carries a conditional child (`{count > 0 && <Text>Positive</Text>}`), so the CLI
 sample exercises branch emission end to end; a keyed list is authorable from `.tsx` with literal
-elements (see Deferred for what stays out).
+elements (see Deferred).
 
 **Generated-UI integration demo (headless, implemented):**
 `tests/integration/generated_ui_tests.cpp` instantiates the developer class `demo::Demo`, builds it
@@ -593,8 +594,7 @@ AF5, #177) adds `ir::Component::services` and a generated `service<T>()` surface
 
 - The open questions in [`jsx-subset-v1.md`](../specs/jsx-subset-v1.md) section 18 (the built-in hook
   manifest format is in its section 7.1).
-- Source maps to TSX: `#line` answers line granularity ([`compiler-diagnostics-v1.md`](../specs/compiler-diagnostics-v1.md) section 9, issue #78); columns, developer class: open.
-- Incremental codegen at the node level vs component level.
-- How much static analysis for effect dependencies.
-- Migration tooling for binding renames (none exists today; see
+- Source maps to TSX: `#line` answers line granularity ([`compiler-diagnostics-v1.md`](../specs/compiler-diagnostics-v1.md) section 9, issue #78); columns open.
+- Incremental codegen at the node level vs component level; how much static analysis for effect
+  dependencies; migration tooling for binding renames (see
   [`developer-workflow.md`](../guides/developer-workflow.md) section 2).

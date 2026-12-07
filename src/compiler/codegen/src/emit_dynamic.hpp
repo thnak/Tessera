@@ -67,6 +67,18 @@ struct ListTextSite {
     const ir::Expr* text = nullptr;
 };
 
+// One dynamic element metadata value inside a list template (issue #1240): `className`, `id`,
+// `role`, an `aria-*` attribute or one inline `style` declaration whose value reads the loop
+// item/index. The item record owns the current string; the per-item content pass re-applies it to
+// the realized row only when the value actually changed, mirroring the item text machinery.
+struct ListMetadataSite {
+    unsigned ordinal = 0; // pre-order ordinal of the node that carries the value
+    unsigned site = 0;    // index in the template's metadata list (Item_<ordinal>::meta_*[site])
+    MetadataField field = MetadataField::ElementId;
+    std::string name; // the aria attribute or inline style name; empty for id/className/role
+    const ir::Expr* value = nullptr;
+};
+
 // One collection-level event target of a virtual collection (`onScroll`, `onEndReached`). Both
 // targets are generated member functions: an inline handler's `handler_<n>` or a `bind::` region.
 struct VirtualEventTarget {
@@ -135,6 +147,10 @@ struct ListTemplate {
     std::string element_type; // IR element type of the source list (`string`, `int`, ...)
     std::string element_cpp;  // C++ element type (`std::string`, `int`, ...)
     std::vector<ListTextSite> text_sites;
+    // Dynamic element metadata of this template's rows (issue #1240): the per-item content pass
+    // re-applies a value only when the shared item hash notices a change and the value itself
+    // changed.
+    std::vector<ListMetadataSite> metadata_sites;
     // Ordinals of the `Component` nodes in this template subtree: one owned instance per item
     // (docs/design/compiler-node-state.md section 3).
     std::vector<unsigned> instance_ordinals;
@@ -225,6 +241,18 @@ struct EventAdapter;
 
 // Emits build_item_<n>(), apply_item_<n>() and apply_list_<n>() for every list template
 // (emit_list.cpp). A virtual item template emits apply_virtual_<n>() instead of apply_list_<n>().
+// `emit_apply_item` (the per-item content pass) lives in emit_item_content.cpp so emit_list.cpp
+// stays within its line budget.
+[[nodiscard]] bool emit_apply_item(CppWriter& writer, const ir::Component& component,
+                                   std::span<const ir::RecordType> records, const DynamicPlan& plan,
+                                   const ListTemplate& list,
+                                   const std::vector<ComponentInstance>& instances,
+                                   std::string& error);
+
+// The loop locals of one list template for emitted C++ statements (the item range-for variable and
+// the generated index), shared by the item builder and the content pass.
+[[nodiscard]] LocalBindings list_locals(const ListTemplate& list, std::string_view index_cpp);
+
 [[nodiscard]] bool emit_list_sources(CppWriter& writer, const ir::Component& component,
                                      const ir::IrModule& module, const DynamicPlan& plan,
                                      const std::vector<EventAdapter>& adapters,

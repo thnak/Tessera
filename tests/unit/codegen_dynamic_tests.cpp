@@ -324,18 +324,12 @@ void test_rejections() {
         expect_error(module, "a TextInput inside a list template is rejected");
     }
     {
-        ir::IrModule module = make_dynamic_module();
-        // Dynamic metadata inside the template needs per-item storage.
-        std::vector<ir::TemplatePart> parts;
-        parts.push_back(ir::expr_part(ir::make_ref("item")));
-        module.components[0].root.children[3].props.emplace("className",
-                                                            ir::make_template(std::move(parts)));
-        expect_error(module, "dynamic metadata inside a list template is rejected");
-    }
-    {
+        // Issue #1240: dynamic per-item element metadata (className/id/role/aria-*/inline style) is
+        // now collected into the item record; codegen_list_metadata_tests covers its emission.
         ir::IrModule module = make_dynamic_module();
         module.components[0].root.children[3].style.emplace("width", ir::make_ref("state::count"));
-        expect_error(module, "a dynamic inline style inside a list template is rejected");
+        check(generate_base(module).has_value(),
+              "a dynamic inline style inside a list template generates (issue #1240)");
     }
     {
         ir::IrModule module = make_dynamic_module();

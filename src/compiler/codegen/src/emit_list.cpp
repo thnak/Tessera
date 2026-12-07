@@ -32,17 +32,6 @@ bool fail(std::string& error, std::string message) {
     return false;
 }
 
-// The loop locals of one list template for the emitted C++ statements: the item is the range-for
-// variable, the index is the generated position counter cast to the IR `int` type.
-LocalBindings list_locals(const ListTemplate& list, std::string_view index_cpp) {
-    LocalBindings locals;
-    locals.push_back(LocalBinding{list.item, list.item, list.element_type});
-    if (!list.index.empty()) {
-        locals.push_back(LocalBinding{list.index, std::string(index_cpp), "int"});
-    }
-    return locals;
-}
-
 // The key of a list item as a numeric automation key, when its C++ form is an integer: the loop
 // index, an `int` item, or an integer literal. A string key is matched by the generated key table
 // instead (automation-ids-v1 section 1: `(UiId, ItemKey)`).
@@ -91,8 +80,10 @@ bool emit_build_item(CppWriter& writer, const ir::Component& component, const ir
                         dynamic_metadata, controlled_inputs, &plan};
     state.locals = &locals;
     state.text_sites = &list.text_sites;
+    state.metadata_sites = &list.metadata_sites;
     state.index_expr = "tessera_id_slot";
     state.text_out = "tessera_out.texts";
+    state.metadata_out = "tessera_out.meta_nodes";
     state.module = &module;
     state.instances = &instances;
     // The item record owns the template's conditional branch slots, dynamic group parents and
@@ -113,70 +104,6 @@ bool emit_build_item(CppWriter& writer, const ir::Component& component, const ir
     // No std::move: the returned unique_ptr is a local, and GCC's -Wpessimizing-move (CI builds
     // with -Werror) rejects a move that prevents copy elision.
     writer.line("return " + root + ";");
-    writer.close("");
-    writer.line("");
-    return true;
-}
-
-bool emit_apply_item(CppWriter& writer, const ir::Component& component,
-                     std::span<const ir::RecordType> records, const DynamicPlan& plan,
-                     const ListTemplate& list, const std::vector<ComponentInstance>& instances,
-                     std::string& error) {
-    const std::string ordinal = std::to_string(list.ordinal);
-    const std::string table = item_table_prefix(list);
-    writer.open("void " + component.name + "::apply_item_" + ordinal +
-                "(std::size_t tessera_slot, const " + list.element_cpp + "& " + list.item +
-                ", std::size_t tessera_index)");
-    writer.line("(void)" + list.item + ";");
-    writer.line("(void)tessera_index;");
-    const LocalBindings locals = list_locals(list, "static_cast<int>(tessera_index)");
-    // Per-item child sets next: a branch attaches/detaches inside the item, at its source position.
-    for (const DynamicGroup& group : plan.groups) {
-        if (group.template_ordinal != list.ordinal) {
-            continue;
-        }
-        writer.line("apply_item_children_" + std::to_string(group.parent_ordinal) + "(" + table +
-                    "_items_[tessera_slot], " + list.item + ", tessera_index);");
-    }
-    // Per-item props of this item's component instances: hash-guarded, so an unchanged item copies
-    // nothing (docs/design/compiler-node-state.md section 3).
-    for (const ComponentInstance& instance : instances) {
-        if (instance.template_ordinal != list.ordinal) {
-            continue;
-        }
-        const std::string field =
-            table + "_items_[tessera_slot].child_" + std::to_string(instance.ordinal);
-        writer.line("// `" + instance.component_id + "` instance props of this item.");
-        if (!emit_item_instance_props(writer, component, instance, table + "_items_[tessera_slot]",
-                                      field, locals, false, error, records)) {
-            return false;
-        }
-    }
-    writer.line("std::uint64_t tessera_hash = tessera::ui::kEffectHashSeed;");
-    for (const ListTextSite& site : list.text_sites) {
-        if (!emit_value_ops(writer, *site.text, component, records, locals, "tessera_hash", "",
-                            error)) {
-            return false;
-        }
-    }
-    writer.open("if (!" + table + "_set_[tessera_slot] || tessera_hash != " + table +
-                "_hashes_[tessera_slot])");
-    writer.line(table + "_set_[tessera_slot] = true;");
-    writer.line(table + "_hashes_[tessera_slot] = tessera_hash;");
-    for (const ListTextSite& site : list.text_sites) {
-        const std::string site_text = std::to_string(site.site);
-        writer.line("std::string tessera_text_" + site_text + ";");
-        if (!emit_value_ops(writer, *site.text, component, records, locals, "",
-                            "tessera_text_" + site_text, error)) {
-            return false;
-        }
-        writer.line("tessera::ui::PaintData tessera_paint_" + site_text + ";");
-        writer.line("tessera_paint_" + site_text + ".text = std::move(tessera_text_" + site_text +
-                    ");");
-        writer.line(table + "_items_[tessera_slot].texts[" + site_text +
-                    "]->set_paint_data(std::move(tessera_paint_" + site_text + "));");
-    }
-    writer.close("");
     writer.close("");
     writer.line("");
     return true;
@@ -410,6 +337,15 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
 }
 
 } // namespace
+
+LocalBindings list_locals(const ListTemplate& list, std::string_view index_cpp) {
+    LocalBindings locals;
+    locals.push_back(LocalBinding{list.item, list.item, list.element_type});
+    if (!list.index.empty()) {
+        locals.push_back(LocalBinding{list.index, std::string(index_cpp), "int"});
+    }
+    return locals;
+}
 
 bool list_source_text(const ListTemplate& list, const ir::Component& component, std::string& out,
                       std::string& error) {
