@@ -44,5 +44,34 @@ int main() {
     ok = expect(!seen.contains(taken[0]), "nothing seen yet") && ok;
     seen.add(taken[0]);
     ok = expect(seen.contains("x") && !seen.contains(taken[1]), "x seen, y not") && ok;
+
+    // ParkedRows (issue #1450): a parked row is handed back once, the oldest row goes first past
+    // the bound, and a replaced key keeps only the newest row.
+    tessera::ui::ParkedRows<int> parked;
+    parked.park("k1", 1);
+    parked.park("k2", 2);
+    int value = 0;
+    ok = expect(parked.take("k1", value) && value == 1, "a parked row comes back") && ok;
+    ok = expect(!parked.take("k1", value), "a row comes back once") && ok;
+    parked.park("k2", 22);
+    ok = expect(parked.size() == 1 && parked.take("k2", value) && value == 22,
+                "a replaced key keeps the newest row") &&
+         ok;
+    for (std::size_t i = 0; i < tessera::ui::kParkedRowsMax + 10; ++i) {
+        parked.park("row" + std::to_string(i), static_cast<int>(i));
+    }
+    ok = expect(parked.size() == tessera::ui::kParkedRowsMax, "the parked rows are bounded") && ok;
+    ok = expect(!parked.take("row0", value) && !parked.take("row9", value),
+                "the oldest rows were dropped first") &&
+         ok;
+    ok = expect(parked.take("row10", value) && value == 10, "the newest rows are kept") && ok;
+    // Rows taken and parked again must not grow the bookkeeping without bound.
+    for (std::size_t i = 0; i < 10 * tessera::ui::kParkedRowsMax; ++i) {
+        parked.park("churn", static_cast<int>(i));
+        ok = parked.take("churn", value) && ok;
+    }
+    ok = expect(parked.size() == tessera::ui::kParkedRowsMax - 1,
+                "churn leaves the parked set alone") &&
+         ok;
     return ok ? 0 : 1;
 }

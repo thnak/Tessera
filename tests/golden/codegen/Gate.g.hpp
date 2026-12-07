@@ -50,6 +50,13 @@ namespace livelist {
         // Per-item `comp::Frame` instance (pre-order index 5); the item key owns its state.
         std::unique_ptr<Frame> child_5;
       };
+      // A row the list removed, kept for its key's return (issue #1450). The node is declared first so the item (and its instance) is destroyed before it.
+      struct Parked_5 {
+        std::unique_ptr<tessera::ui::Node> node;
+        Item_5 item{};
+        std::uint64_t hash = 0;
+        bool set = false;
+      };
       
     }
     template <class Self>
@@ -84,6 +91,8 @@ namespace livelist {
       std::size_t list_5_count_ = 0;
       std::uint64_t list_5_order_hash_ = 0;
       bool list_5_order_set_ = false;
+      // Rows the filter removed, kept (unmounted) until their key returns.
+      tessera::ui::ParkedRows<Gate_detail::Parked_5> list_5_parked_;
       // The owner's lifecycle and scheduler, so an item created later joins them.
       bool mounted_ = false;
       tessera::ui::UpdateScheduler* scheduler_ = nullptr;
@@ -421,16 +430,23 @@ namespace livelist {
         std::vector<bool> tessera_next_set(tessera_position);
         std::size_t tessera_next = 0;
         // Id slots held by any item of the previous table; a new item takes a free one. A surviving item keeps its slot when the table shrinks, so the bound follows the highest slot in use, not the item count.
-        std::size_t tessera_id_bound = tessera_old_count + tessera_position + 1;
+        std::size_t tessera_id_bound = tessera_old_count + list_5_parked_.size() + tessera_position + 1;
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound) {
             tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;
           }
         }
+        list_5_parked_.for_each([&](const Gate_detail::Parked_5& tessera_row) {
+            if (tessera_row.item.id_slot >= tessera_id_bound) {
+                tessera_id_bound = tessera_row.item.id_slot + 1;
+            }
+        });
         std::vector<bool> tessera_id_used(tessera_id_bound);
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;
         }
+        list_5_parked_.for_each([&](const Gate_detail::Parked_5& tessera_row) { tessera_id_used[tessera_row.item.id_slot] = true; });
+        Gate_detail::Parked_5 tessera_revived;
         std::size_t tessera_id_cursor = 0;
         for (const std::string& name : state_names_) {
           std::string tessera_key = format_value(name);
@@ -449,6 +465,17 @@ namespace livelist {
             tessera_next_hashes[tessera_next] = tessera_old_hashes[tessera_match];
             tessera_next_set[tessera_next] = tessera_old_set[tessera_match];
             parent.insert_child(insert_at + tessera_next, std::move(tessera_old_nodes[tessera_match]));
+          }
+          else if (list_5_parked_.take(tessera_key, tessera_revived)) {
+            // Revive: the row the filter removed returns with its subtree, its instance state and its content hashes; the content pass below applies any changed value.
+            tessera_next_items[tessera_next] = std::move(tessera_revived.item);
+            tessera_next_hashes[tessera_next] = tessera_revived.hash;
+            tessera_next_set[tessera_next] = tessera_revived.set;
+            if (tessera_next_items[tessera_next].child_5 != nullptr) {
+              if (this->mounted_) { tessera_next_items[tessera_next].child_5->mount(); }
+              if (this->scheduler_ != nullptr) { tessera_next_items[tessera_next].child_5->attach_scheduler(*this->scheduler_); }
+            }
+            parent.insert_child(insert_at + tessera_next, std::move(tessera_revived.node));
           }
           else {
             std::size_t tessera_id_slot = tessera_id_cursor;
@@ -475,6 +502,18 @@ namespace livelist {
             if (mounted_) { tessera_old_items[tessera_slot].child_5->unmount(); }
             if (scheduler_ != nullptr) { tessera_old_items[tessera_slot].child_5->detach_scheduler(*scheduler_); }
           }
+        }
+        // A removed row is kept, already unmounted, for its key's return.
+        for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
+          if (tessera_reused[tessera_slot]) {
+            continue;
+          }
+          Gate_detail::Parked_5 tessera_parked;
+          tessera_parked.node = std::move(tessera_old_nodes[tessera_slot]);
+          tessera_parked.item = std::move(tessera_old_items[tessera_slot]);
+          tessera_parked.hash = tessera_old_hashes[tessera_slot];
+          tessera_parked.set = tessera_old_set[tessera_slot];
+          list_5_parked_.park(std::move(tessera_old_keys[tessera_slot]), std::move(tessera_parked));
         }
         // Publish the new table; vector sizes track the live count, so no stale slot can match a removed key.
         list_5_items_ = std::move(tessera_next_items);

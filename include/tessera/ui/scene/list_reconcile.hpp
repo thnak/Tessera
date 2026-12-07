@@ -3,10 +3,14 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
+#include <deque>
+#include <functional>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui {
@@ -67,6 +71,89 @@ public:
 
 private:
     std::unordered_set<std::string_view> keys_;
+};
+
+// Rows a keyed list removed (a filter, a search) and may get back (issue #1450). A removed row's
+// node subtree and its component instance are kept here, unmounted and off the scheduler, so a
+// key that returns re-attaches its subtree instead of building it again: the node allocations
+// and the style entries are not paid twice, and the instance keeps its state. Bounded: past
+// `kParkedRowsMax` rows the oldest parked row is destroyed. Generated lists only; a windowed or
+// virtual list realizes rows by position and never parks.
+inline constexpr std::size_t kParkedRowsMax = 512;
+
+template<class Entry> class ParkedRows {
+public:
+    [[nodiscard]] std::size_t size() const {
+        return rows_.size();
+    }
+
+    // Moves the row parked under `key` into `out`; false when there is none.
+    [[nodiscard]] bool take(std::string_view key, Entry& out) {
+        const auto found = rows_.find(key);
+        if (found == rows_.end()) {
+            return false;
+        }
+        out = std::move(found->second.entry);
+        rows_.erase(found);
+        return true;
+    }
+
+    // Parks a row; the oldest ones are destroyed beyond the bound. A key already parked is
+    // replaced.
+    void park(std::string key, Entry entry) {
+        const std::uint64_t stamp = ++stamp_;
+        order_.emplace_back(key, stamp);
+        rows_.insert_or_assign(std::move(key), Slot{stamp, std::move(entry)});
+        while (rows_.size() > kParkedRowsMax) {
+            evict_oldest();
+        }
+        // Taken rows leave a stale record in `order_`; compact once they outnumber the live ones.
+        if (order_.size() > 2 * kParkedRowsMax + rows_.size()) {
+            std::deque<std::pair<std::string, std::uint64_t>> live;
+            for (auto& record : order_) {
+                const auto found = rows_.find(record.first);
+                if (found != rows_.end() && found->second.stamp == record.second) {
+                    live.push_back(std::move(record));
+                }
+            }
+            order_ = std::move(live);
+        }
+    }
+
+    // Calls `visit(const Entry&)` for every parked row, in no order.
+    template<class Visit> void for_each(Visit&& visit) const {
+        for (const auto& row : rows_) {
+            visit(row.second.entry);
+        }
+    }
+
+private:
+    struct Slot {
+        std::uint64_t stamp = 0;
+        Entry entry;
+    };
+    struct Hash {
+        using is_transparent = void;
+        std::size_t operator()(std::string_view key) const {
+            return std::hash<std::string_view>{}(key);
+        }
+    };
+
+    void evict_oldest() {
+        while (!order_.empty()) {
+            const auto record = std::move(order_.front());
+            order_.pop_front();
+            const auto found = rows_.find(record.first);
+            if (found != rows_.end() && found->second.stamp == record.second) {
+                rows_.erase(found);
+                return;
+            }
+        }
+    }
+
+    std::unordered_map<std::string, Slot, Hash, std::equal_to<>> rows_;
+    std::deque<std::pair<std::string, std::uint64_t>> order_;
+    std::uint64_t stamp_ = 0;
 };
 
 } // namespace tessera::ui

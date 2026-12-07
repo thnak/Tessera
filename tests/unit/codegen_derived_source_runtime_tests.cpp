@@ -167,13 +167,13 @@ void test_query_insert_remove_identity() {
     check(root.children().size() == 1 && root.children()[0].get() == alpha,
           "the one surviving item is the same node");
 
-    // Back to `a`: the removed atoms come back as fresh nodes, alpha is reused.
+    // Back to `a`: the removed atom comes back from the parked rows (issue #1450), alpha is reused.
     fixture.set_query("a");
     check_eq(joined(root), "alpha @ 0|atom @ 0", "the widened query re-inserts the keys");
     check(root.children().size() == 2, "the re-inserted set has one child per matching key");
     check(root.children()[0].get() == alpha, "the reused item is still the same node");
-    check(root.children()[1]->id() != atom_id,
-          "a removed then re-inserted key is a fresh node, not the destroyed one");
+    check(root.children()[1]->id() == atom_id,
+          "a removed then re-inserted key is its parked node again, not a rebuilt one");
 }
 
 // --- 3. Unrelated state does not recompute the cache or run the list. --------------------------
