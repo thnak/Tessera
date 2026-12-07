@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+
 // IR -> generated C++ for VirtualList/VirtualGrid item templates (ir-v1.md section 3.5,
 // virtualization-v1.md section 10):
 //
@@ -18,6 +19,8 @@
 // - the item table, keyed reuse, NodeId slots and the per-item content hash reuse the keyed-list
 //   emission shape (emit_list.cpp), sized to the applied window (no fixed cap).
 namespace tessera::compiler::codegen::internal {
+
+struct EventAdapter; // emit_events.hpp
 
 // Resolves and validates the geometry props of one virtual collection. `itemSize`/`estimateSize`/
 // `gap`/`rowHeight` accept a number literal or a numeric state/prop reference (the re-seed path
@@ -72,6 +75,7 @@ void emit_update_virtual_geometry(CppWriter& writer, const ir::Component& compon
                                       std::span<const ir::RecordType> records,
                                       const ListTemplate& collection,
                                       const std::vector<ComponentInstance>& instances,
+                                      const std::vector<EventAdapter>& adapters,
                                       std::string& error);
 
 // Emits `<Name>::sync_virtual_lists()` for a component with virtual collections: the host's

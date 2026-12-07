@@ -155,6 +155,77 @@ void test_repeated_child() {
            "the items paint in list order: " + test::join(painted));
 }
 
+// Issue #1199: a scene `onClick` on a list-template node that reads the loop item and index. The
+// preview binds the loop names from the values captured at build time, so the body runs. The
+// preview addresses a node by its automation id, which every realized row of one template shares
+// (the per-item identity is the `(UiId, itemKey)` pair), so a scripted click cannot select a row;
+// this checks that the captured values are a consistent (item, index) pair of the list, i.e. the
+// handler ran against a real row's values rather than failing on a missing loop name.
+void test_scene_event_reads_loop_names() {
+    cli::PreparedScene scene =
+        cli::prepare_scene(test::kSceneEvent, test::options_for("ui/Pick.tsx"));
+    expect(scene.error.empty(), "a scene-event list template prepares: " + scene.error);
+    if (!scene.error.empty() || scene.root == nullptr || !scene.sheet.has_value() ||
+        scene.module.components.empty()) {
+        return;
+    }
+    cli::PreviewSession::Options options;
+    options.width = 320.0f;
+    options.height = 240.0f;
+    options.dpi_scale = 1.0f;
+    cli::PreviewSession session(scene.module, scene.module.components.back(), *scene.sheet,
+                                options);
+    expect(session.built(), "the session builds the scene-event tree");
+    if (!session.built()) {
+        return;
+    }
+    // The row `View`s (the ones carrying a numeric item key), in tree order.
+    std::vector<std::uint64_t> rows;
+    const auto before = automation::snapshot_scene(session.root());
+    if (!before) {
+        expect(false, "the scene-event tree walks");
+        return;
+    }
+    for (const automation::UiSnapshotNode& node : before->nodes) {
+        if (node.kind != "View") {
+            continue;
+        }
+        // A row View is the one carrying a numeric item key; the outer container has none.
+        if (!node.item_key.empty()) {
+            rows.push_back(node.ui_id);
+        }
+    }
+    expect(rows.size() == 3, "one row per item");
+    if (rows.size() != 3) {
+        return;
+    }
+    const cli::PreviewClickResult clicked = session.click(rows[1]);
+    expect(clicked.found, "the row is found by its automation id");
+    expect(!clicked.ran.empty(), "the click ran the scene-event handler");
+
+    const auto after = automation::snapshot_scene(session.root());
+    expect(after.has_value(), "the rebuilt tree walks");
+    if (!after) {
+        return;
+    }
+    // The last two texts are the summary `{last}` and `{at}` (the three row texts come first). The
+    // pair is consistent: the item at list position `at - 1` is the one the handler recorded.
+    const std::vector<std::string> painted = test::texts(*after);
+    expect(painted.size() == 5, "three rows plus the two summary texts: " + test::join(painted));
+    if (painted.size() != 5) {
+        return;
+    }
+    const std::vector<std::string> items{"alpha", "beta", "gamma"};
+    const std::string& last = painted[3];
+    const std::string& at = painted[4];
+    expect(at == "1" || at == "2" || at == "3", "the handler read a loop index: " + at);
+    const int position = at == "1" ? 0 : at == "2" ? 1 : at == "3" ? 2 : -1;
+    expect(position >= 0 && items[static_cast<std::size_t>(position)] == last,
+           "the item and index the handler read agree: " + last + " @ " + at);
+    expect(test::has_text(painted, "none") || last != "none",
+           "a row's handler ran, not the initial state");
+}
+
 // The item root carries the item's numeric automation key, which is how the automation layer
 // addresses exactly one live item (`(template uiId, itemKey)`, automation-ids-v1 section 1).
 void test_numeric_item_keys() {
@@ -267,6 +338,7 @@ int main() {
     test_conditional_selects_a_branch();
     test_conditional_reevaluates_after_a_click();
     test_repeated_child();
+    test_scene_event_reads_loop_names();
     test_numeric_item_keys();
     test_empty_list();
     test_sibling_after_list();

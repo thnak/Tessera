@@ -2,7 +2,9 @@
 
 // Event payload/event-name tables, generated dispatch-adapters and their emission.
 
+#include "emit_dynamic.hpp"
 #include "emit_events.hpp"
+#include "emit_handler_captures.hpp"
 
 #include <algorithm>
 #include <array>
@@ -228,8 +230,20 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                             const std::vector<const ir::Binding*>& bindings,
                             const std::vector<ControlledInput>& controlled_inputs,
                             unsigned& ordinal, std::vector<EventAdapter>& adapters,
-                            std::string& error, bool in_item_template) {
+                            std::string& error, const DynamicPlan* plan, bool in_item_template) {
     ++ordinal;
+    // Issue #1199: the list template this node sits in, when the walk is inside a template. A
+    // handler that reads the loop names then binds per item: its adapter's context is the item
+    // record's adapter object, not the owner component (emit_item_captures.cpp).
+    const ListTemplate* template_owner = nullptr;
+    if (plan != nullptr) {
+        for (const ListTemplate& list : plan->lists) {
+            if (ordinal >= list.ordinal && ordinal < list.subtree_end) {
+                template_owner = &list;
+                break;
+            }
+        }
+    }
     const auto controlled =
         std::any_of(controlled_inputs.begin(), controlled_inputs.end(),
                     [&](const ControlledInput& input) { return input.ordinal == ordinal; });
@@ -268,19 +282,26 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         }
         const std::vector<ir::Param>* params = nullptr;
         std::string method;
+        const ir::Handler* capturing_handler = nullptr;
         if (starts_with(target, "handler::")) {
             const ir::Handler* handler = find_handler(component, target);
             if (handler == nullptr) {
                 return fail(error,
                             "event `" + jsx_name + "` names unknown handler `" + target + "`");
             }
-            if (!handler->captures.empty()) {
-                // The adapter's context is the component, which cannot tell which item the node
-                // belongs to; a component callback prop carries the values instead (#1196).
+            if (!handler->captures.empty() && template_owner == nullptr) {
+                // Outside a list template there is no loop to supply the names (the validator
+                // reports the unresolved capture first); inside one, the item record's adapter
+                // object carries them (#1199).
                 return fail(error, "event `" + jsx_name + "` handler `" + handler->id +
-                                       "` reads loop names, which only a callback prop of a "
-                                       "component in the list template may do yet");
+                                       "` reads loop names, but no enclosing list template "
+                                       "declares them");
             }
+            if (!handler->captures.empty() && size_change) {
+                return fail(error, "`onSizeChange` inside a virtual item template is not supported "
+                                   "yet (a realized row would need its own observation)");
+            }
+            capturing_handler = handler->captures.empty() ? nullptr : handler;
             params = &handler->params;
             method = method_name(handler->id);
         } else if (starts_with(target, "bind::")) {
@@ -331,11 +352,32 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         adapter.event_type = "tessera::ui::EventType::" + std::string(mapping->enum_name);
         adapter.function = adapter_function_name(ordinal, jsx_name);
         adapter.call = "component->" + method + "(" + conversion + ");";
+        if (capturing_handler != nullptr) {
+            // The item-scoped adapter calls the handler with its captures first, so it is never
+            // installed by `emit_event_adapters`; the free function is emitted beside them and the
+            // item builder binds the node (emit_item_captures.cpp).
+            adapter.item_capture = true;
+            adapter.item_ordinal = template_owner->ordinal;
+            adapter.handler_id = capturing_handler->id;
+            adapter.method = method;
+            adapter.event_argument = conversion;
+            if (!resolve_handler_captures(*capturing_handler, *template_owner, adapter.captures,
+                                          error)) {
+                return false;
+            }
+            unsigned slot = 0;
+            for (const EventAdapter& existing : adapters) {
+                if (existing.item_capture && existing.item_ordinal == template_owner->ordinal) {
+                    ++slot;
+                }
+            }
+            adapter.capture_slot = slot;
+        }
         adapters.push_back(std::move(adapter));
     }
     for (const ir::Node& child : node.children) {
         if (!collect_event_adapters(child, component, bindings, controlled_inputs, ordinal,
-                                    adapters, error, in_item_template)) {
+                                    adapters, error, plan, in_item_template)) {
             return false;
         }
     }
@@ -343,7 +385,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // pre-order ordinal as the plan and may bind events (a row click handler).
     if (node.item_template &&
         !collect_event_adapters(*node.item_template, component, bindings, controlled_inputs,
-                                ordinal, adapters, error, true)) {
+                                ordinal, adapters, error, plan, true)) {
         return false;
     }
     // ADR-067 item 2: a boundary's fallback subtree is walked right after its content subtree, the
@@ -351,7 +393,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
     // bind events like any other subtree.
     if (node.fallback &&
         !collect_event_adapters(*node.fallback, component, bindings, controlled_inputs, ordinal,
-                                adapters, error, in_item_template)) {
+                                adapters, error, plan, in_item_template)) {
         return false;
     }
     return true;
@@ -364,6 +406,9 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
     }
     writer.open("namespace");
     for (const EventAdapter& adapter : adapters) {
+        if (adapter.item_capture) {
+            continue; // emitted by emit_item_capture_adapters, whose context is the item record
+        }
         writer.open("void " + adapter.function +
                     (adapter.size_change
                          ? "(void* context, const tessera::ui::layout::SizeChange& size)"

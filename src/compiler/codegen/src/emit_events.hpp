@@ -6,6 +6,8 @@
 #include "emit_controlled.hpp"
 
 #include <cstddef>
+#include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -45,6 +47,18 @@ struct PayloadParams {
 // `handler::1` -> `handler_1`: the generated member name of an IR record id.
 [[nodiscard]] std::string method_name(std::string_view id);
 
+// One captured loop name with its IR and C++ types (issue #1196, shared with the item-scoped scene
+// event adapter of #1199).
+struct HandlerCapture {
+    std::string name;
+    std::string ir_type;  // `int` for the index, the source list's element type for the item
+    std::string cpp_type; // the by-value C++ type (`int`) or the element type (`std::string`)
+    bool is_index = false;
+};
+
+// Handler id -> its captures, in `Handler::captures` order. A handler with none has no entry.
+using HandlerCaptureTable = std::map<std::string, std::vector<HandlerCapture>>;
+
 // C++ type text for an IR type used as a return type: a payload record maps to its C++ record,
 // otherwise the primitive mapping. Empty when there is no C++ form.
 [[nodiscard]] std::string handler_type(std::string_view ir_type);
@@ -60,16 +74,32 @@ struct EventAdapter {
     // `event_type` is empty (emit_layout_observe.hpp).
     bool size_change = false;
     bool reads_size = false; // the handler takes the SizeChangeEvent payload
+    // Issue #1199: a handler bound to a scene event of a list-template node that reads the loop
+    // item/index (`Handler::captures`). The adapter's context is then the item record's adapter
+    // object, not the owner component, so a click on any template node runs the right item's values
+    // (emit_item_captures.cpp). `item_ordinal` is the enclosing template's ordinal and
+    // `capture_slot` the record member within it (collection order). `handler_id`, `method` and
+    // `event_argument` describe the call the item-scoped adapter makes, and `captures` is the
+    // resolved capture list (the same records the handler method takes as leading parameters).
+    bool item_capture = false;
+    unsigned item_ordinal = 0;
+    unsigned capture_slot = 0;
+    std::string handler_id;     // the IR handler id, the key into the capture table
+    std::string method;         // `handler_1`, the generated member function
+    std::string event_argument; // `tessera::ui::click_event(event)` or `event`
+    std::vector<HandlerCapture> captures{};
 };
 
 // Walks the node tree in pre-order, assigning the same ordinals as emit_node, and resolves every
 // node event to its handler method, payload type and EventType. Sets `error` on an unsupported
-// JSX event name or an unresolved handler/binding target.
+// JSX event name or an unresolved handler/binding target. `plan`, when given, resolves the list
+// template an event node sits in so a handler that reads the loop names binds per item (#1199).
 [[nodiscard]] bool collect_event_adapters(const ir::Node& node, const ir::Component& component,
                                           const std::vector<const ir::Binding*>& bindings,
                                           const std::vector<ControlledInput>& controlled_inputs,
                                           unsigned& ordinal, std::vector<EventAdapter>& adapters,
-                                          std::string& error, bool in_item_template = false);
+                                          std::string& error, const DynamicPlan* plan = nullptr,
+                                          bool in_item_template = false);
 
 // Emits the adapter functions in an anonymous namespace (deterministic IR order).
 void emit_event_adapters(CppWriter& writer, std::string_view component_name,

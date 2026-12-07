@@ -219,8 +219,29 @@ bool Builder::build_node(const ir::Node& node, ui::Node& parent, std::size_t dep
             return fail("a node with an event handler has no automation id (`" + node.id +
                         "`), so nothing can address it");
         }
+        const ir::Component& owner = *result_.frames[frame_index_].component;
         for (const auto& [event, handler] : node.events) {
-            result_.handlers.push_back({id, event, handler, frame_index_});
+            SceneBuildResult::SceneEventHandler entry;
+            entry.automation_id = id;
+            entry.event = event;
+            entry.handler = handler;
+            entry.frame = frame_index_;
+            // Issue #1199: a scene-event handler inside a list template that reads the loop names
+            // runs with the item and index the node was built for, which are in the scope right now
+            // and gone by dispatch time. The session binds them for the run.
+            for (const ir::Handler& declared : owner.handlers) {
+                if (declared.id != handler) {
+                    continue;
+                }
+                for (const std::string& name : declared.captures) {
+                    const auto bound = scope_->find(name);
+                    if (bound != scope_->end()) {
+                        entry.captures.emplace_back(name, bound->second);
+                    }
+                }
+                break;
+            }
+            result_.handlers.push_back(std::move(entry));
         }
     }
 

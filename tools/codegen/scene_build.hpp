@@ -70,6 +70,11 @@ struct SceneBuildResult {
         std::string event;     // the IR/schema event name (`onClick`, `onKeyDown`, ...)
         std::string handler;   // the IR handler id: `handler::N` or `bind::name`
         std::size_t frame = 0; // the component frame the handler belongs to (0 is the root)
+        // Issue #1199: the loop names the handler reads, with their values at build time (the item
+        // and index the scene node was built for). Empty for a handler outside a list template. The
+        // session binds them for the run, because the loop scope is gone by then -- the scene-event
+        // counterpart of the callback captures #1196 stores on an instance frame.
+        std::vector<std::pair<std::string, eval::Value>> captures;
     };
     std::vector<SceneEventHandler> handlers;
     // The IR source span of every built scene node, keyed by the scene node id the walk assigned

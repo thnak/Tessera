@@ -28,6 +28,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // The preview's interaction session (issue #168, P4 of docs/design/reference-equantic-ui.md section
@@ -373,20 +374,17 @@ private:
     // re-evaluation: everything a size or posture change needs, and nothing else.
     [[nodiscard]] bool relayout();
     void bind_handler(std::uint64_t automation_id, const std::string& event,
-                      const std::string& handler_id, std::size_t frame);
+                      const std::string& handler_id, std::size_t frame,
+                      const std::vector<std::pair<std::string, eval::Value>>& captures = {});
     // Runs `actions` against the scope of component frame `frame` (0 is the root component). A
     // `callProp` in them runs the caller's handler in the caller's frame (`on_prop_call`).
     // `scope` replaces the frame's scope for this run (a handler whose parameter is bound).
     [[nodiscard]] bool run_actions(std::size_t frame, const std::vector<ir::Action>& actions,
                                    eval::Scope* scope = nullptr);
     static void on_prop_call(void* context, const std::string& target, bool has_payload);
-    // Attaches every IR behavior to the nodes its target refs resolved to, after the tree exists.
-    // A behavior whose targets are not all present attaches nothing (the spec's rule), and a
-    // behavior the registry lacks is reported in `behavior_errors_` rather than silently skipped.
+    // Attaches every IR behavior to its target nodes; a missing target attaches nothing.
     void attach_behaviors(const SceneBuildResult& built);
-    // Recomputes every attached behavior's outputs from the scene's current interaction state. This
-    // is the scene-driven trigger: a pointer moved or a press began while the component's own
-    // options did not change, so the option hash would skip the update forever.
+    // Recomputes every attached behavior's outputs from the scene's interaction state.
     void refresh_behaviors();
     // Detaches every behavior before the tree it targets is destroyed.
     void detach_behaviors();
@@ -398,20 +396,23 @@ private:
     void settle_behavior_outputs();
     static void on_scene_event(void* context, const ui::Event& event);
     void run_handler(const std::string& handler_id, const std::vector<ir::Action>* actions,
-                     std::size_t frame);
+                     std::size_t frame,
+                     const std::vector<std::pair<std::string, eval::Value>>* captures = nullptr);
     [[nodiscard]] ui::Node* node_by_automation_id(std::uint64_t automation_id);
-    // The node with this SCENE id (the identity a `ref` resolved to), or null. Distinct from
-    // `node_by_automation_id`: a scene id is assigned by the build walk in preorder, an automation
-    // id comes from the IR's `automationId`/`uiId`. A behavior targets the former.
+    // The node with this SCENE id (the identity a `ref` resolved to), or null; distinct from
+    // `node_by_automation_id` (which reads the IR `automationId`/`uiId`). A behavior targets this.
     [[nodiscard]] ui::Node* node_by_id(std::uint64_t node_id);
+    // #1199: `run_handler`'s body for a scene event whose handler reads the loop names.
+    [[nodiscard]] bool
+    run_captured_actions(std::size_t frame, const std::vector<ir::Action>& actions,
+                         const std::vector<std::pair<std::string, eval::Value>>& c);
     void append_cell(ui::StateSnapshot& out, const std::string& id, const std::string& type) const;
 
     const ir::IrModule& module_;
     const ir::Component& component_;
     ui::style::CompiledStyleSheet sheet_;
     Options options_;
-    // The ADR-041 settle loop (issue #693): the read model, the container-query tracker and the
-    // app observations, shared with `AppHost` so the preview and the runtime cannot disagree.
+    // The ADR-041 settle loop (issue #693), shared with `AppHost` so the preview agrees with it.
     ui::layout::LayoutSettle settle_;
     // The `useBreakpoint()` consumers (#692) and the class last pushed.
     ui::responsive::EnvironmentSet environment_;
@@ -428,9 +429,8 @@ private:
     eval::Scope scope_;
     // Null unless the component declares a `useResource`; owns the resource doubles.
     std::unique_ptr<PendingPreview> pending_;
-    // Component instances (issue #594): their state cells persist here across rebuilds, and
-    // `frames_` is the last build's frame table, which handlers index by frame number. Frame 0 is
-    // the root component and points at `scope_`.
+    // Component instances (issue #594): their state persists across rebuilds; `frames_` is the
+    // last build's frame table (frame 0 is the root, pointing at `scope_`).
     InstanceScopes instance_scopes_;
     std::vector<SceneInstanceFrame> frames_;
     // The metadata strings the last build evaluated, which the tree borrows.
@@ -440,8 +440,7 @@ private:
     std::unique_ptr<ui::Node> root_;
     ui::InputRouter router_;
     eval::Evaluator evaluator_;
-    // The simulated window the live tree was laid out against, fold included (issue #408).
-    SceneMetrics layout_metrics_;
+    SceneMetrics layout_metrics_; // the simulated window the tree was laid out against (#408)
     hal::WindowMetrics metrics_;
     std::vector<std::unique_ptr<HandlerSlot>> slots_;
     // One entry per `onSizeChange` node of the live tree (issue #694), in build order. Replaced by

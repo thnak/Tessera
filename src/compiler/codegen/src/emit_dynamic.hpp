@@ -212,9 +212,12 @@ void mark_lazy_branches(const ir::IrModule& module, DynamicPlan& plan,
                                         std::string& error);
 
 // Header emission: the bounded item cap/item structs (namespace scope, before the component
-// struct), the generated members, and the method declarations.
+// struct), the generated members, and the method declarations. `adapters` (when given) lets the
+// item structs own their item-scoped scene-event adapters (#1199).
+struct EventAdapter;
 void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
-                               const std::vector<ComponentInstance>& instances);
+                               const std::vector<ComponentInstance>& instances,
+                               const std::vector<EventAdapter>* adapters = nullptr);
 void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan);
 void emit_dynamic_declarations(CppWriter& writer, const DynamicPlan& plan);
 
@@ -247,7 +250,7 @@ struct EventAdapter;
                                    std::span<const ir::RecordType> records, const DynamicPlan& plan,
                                    const ListTemplate& list,
                                    const std::vector<ComponentInstance>& instances,
-                                   std::string& error);
+                                   const std::vector<EventAdapter>& adapters, std::string& error);
 
 // The loop locals of one list template for emitted C++ statements (the item range-for variable and
 // the generated index), shared by the item builder and the content pass.

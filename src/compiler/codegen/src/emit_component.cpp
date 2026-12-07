@@ -18,6 +18,7 @@
 #include "emit_events.hpp"
 #include "emit_forms.hpp"
 #include "emit_handler_captures.hpp"
+#include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_node.hpp"
 #include "emit_props.hpp"
@@ -185,11 +186,12 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     unsigned ordinal = 0;
     std::vector<EventAdapter> adapters;
     if (!collect_event_adapters(component.root, component, bindings, controlled_inputs, ordinal,
-                                adapters, error)) {
+                                adapters, error, &plan)) {
         return false;
     }
     append_form_button_adapters(forms, adapters);
     emit_event_adapters(writer, component.name, adapters);
+    emit_item_capture_adapters(writer, component.name, adapters);
     emit_controlled_adapters(writer, component.name, controlled_inputs);
     emit_form_adapters(writer, component, forms);
     if (takes_children) {
@@ -248,6 +250,7 @@ bool emit_source(const ir::Component& component, const ir::IrModule& module,
     state.module = &module;
     state.instances = &instances;
     state.forms = &forms;
+    state.capture_adapters = &adapters;
     state.slot_variable = takes_children ? "slot" : std::string();
     std::string root_variable;
     if (!emit_node(writer, component.root, state, root_variable, error)) {

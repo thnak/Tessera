@@ -68,6 +68,11 @@ struct NodeEmitState {
     // here while its item builder is emitted (docs/design/compiler-node-state.md section 3).
     const std::vector<ComponentInstance>* instances = nullptr;
 
+    // Issue #1199: inside a list-item builder, the adapters whose scene-event handler reads the
+    // loop names, so a node carrying one installs an item-scoped adapter object in the item record.
+    // Null outside an item builder or when nothing captures.
+    const std::vector<EventAdapter>* capture_adapters = nullptr;
+
     unsigned next_id = 1;
     unsigned next_var = 1;
     // The generated variable of the node whose child loop is running (ADR-067 spike #661). A

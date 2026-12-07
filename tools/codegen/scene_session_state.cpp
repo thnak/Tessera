@@ -9,6 +9,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace tessera::compiler::codegen::cli {
@@ -86,6 +87,31 @@ void PreviewSession::append_cell(ui::StateSnapshot& out, const std::string& id,
 
 CarriedState PreviewSession::capture() const {
     return capture_state(component_, scope_);
+}
+
+// Issue #1199: a scene-event handler that reads the loop names of its list template. The row's
+// values are bound in the frame's scope for the run -- and the keys the handler may assign (its own
+// state) are copied back -- so a body with `setLast`/`setShift` behaves the way the callback-prop
+// path (#1196) does. The temporary copy keeps an assigned state cell from leaking into the loop
+// locals when the handler is run again against them.
+bool PreviewSession::run_captured_actions(
+    std::size_t frame, const std::vector<ir::Action>& actions,
+    const std::vector<std::pair<std::string, eval::Value>>& captures) {
+    eval::Scope with_captures = *frames_[frame].scope;
+    for (const auto& [name, value] : captures) {
+        with_captures[name] = value;
+    }
+    const bool ran = run_actions(frame, actions, &with_captures);
+    if (!ran) {
+        return false;
+    }
+    for (auto& [key, value] : *frames_[frame].scope) {
+        const auto found = with_captures.find(key);
+        if (found != with_captures.end()) {
+            value = std::move(found->second);
+        }
+    }
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::cli

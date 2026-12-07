@@ -75,6 +75,12 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
     if (!emit_event_bindings(context)) {
         return false;
     }
+    // Issue #1199: the item-scoped scene-event adapter, after the event bindings skip the generic
+    // context. It is emitted here so the node variable is known but before the children are added.
+    emit_node_event_capture_bindings(context);
+    if (!context.error.empty()) {
+        return false;
+    }
     emit_controlled_input_wiring(context);
     emit_ref_assignments(context);
     emit_focusability(context);

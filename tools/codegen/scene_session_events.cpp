@@ -164,11 +164,14 @@ void PreviewSession::on_prop_call(void* context, const std::string& target, bool
     }
 }
 
-void PreviewSession::bind_handler(std::uint64_t automation_id, const std::string& event,
-                                  const std::string& handler_id, std::size_t frame) {
+void PreviewSession::bind_handler(
+    std::uint64_t automation_id, const std::string& event, const std::string& handler_id,
+    std::size_t frame, const std::vector<std::pair<std::string, eval::Value>>& captures) {
     auto slot = std::make_unique<HandlerSlot>();
     slot->handler_id = handler_id;
     slot->frame = frame;
+    // Issue #1199: the loop names the handler reads, with the item/index the node was built for.
+    slot->captures = captures;
     const ir::Component& owner = *frames_[frame].component;
 
     (void)resolve_body(module_, owner, handler_id, slot->params, slot->actions);

@@ -137,8 +137,20 @@ values. The lambda is built with the item and rebound by `apply_item_<n>` whenev
 captured values (guard member `prop_guard_member(ordinal, prop)` in `Item_<n>`) changes, so a
 reorder or a changed item never leaves a stale index. An unchanged item rebinds nothing and
 allocates nothing. The preview records the same values per callback when the instance is built
-(`SceneInstanceFrame::callback_captures`) and binds them while the handler runs. A scene-event
-handler with captures stays rejected (the adapter's context is the component, not the item).
+(`SceneInstanceFrame::callback_captures`) and binds them while the handler runs.
+
+**Scene events that read the loop (#1199).** A scene event on a template node (`<View key={i}
+onClick={() => select(i)}>`) has no lambda to hold the values: its adapter is a free function
+installed by `Node::bind_event` with a `void*` context. The item record (`Item_<n>`) therefore owns
+one adapter object per capturing handler (`HandlerCapture_<template>_<slot>`, a `unique_ptr` so its
+address is stable when a keyed reconcile moves the record), holding the component pointer and one
+value per captured name. `bind_event` gets that object's address, so a click on any realized row
+reaches *that row's* values; the static adapter forwards them as the handler's leading parameters,
+exactly as the callback-prop lambda does. `apply_item_<n>` refreshes the stored values from the
+item's current loop values (guarded, so an unchanged item copies nothing), which is what makes a
+list that shifts under the same keys reach the right values. The preview binds the same values from
+the build scope when it records the node's handler (`SceneEventHandler::captures`). Nothing is
+allocated per event: the adapter object is created with the item and freed with it.
 
 ## 4. Conditional inside a list item
 

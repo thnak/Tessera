@@ -5,6 +5,7 @@
 // declarations (docs/design/compiler.md section 11).
 
 #include "emit_dynamic.hpp"
+#include "emit_item_captures.hpp"
 #include "emit_props.hpp"
 #include "emit_virtual.hpp"
 
@@ -32,9 +33,15 @@ std::string derived_source_set_member(unsigned ordinal) {
 }
 
 void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
-                               const std::vector<ComponentInstance>& instances) {
+                               const std::vector<ComponentInstance>& instances,
+                               const std::vector<EventAdapter>* adapters) {
     if (plan.lists.empty()) {
         return;
+    }
+    // Issue #1199: the item-scoped scene-event adapter structs live beside the item structs (both
+    // at namespace scope), so `Item_<n>` can own them. Emitted only for a capturing template.
+    if (adapters != nullptr) {
+        emit_item_capture_structs(writer, *adapters);
     }
     if (plan.has_virtual) {
         writer.line("// Hard cap of a generated collection geometry (virtualization-v1.md section");
@@ -65,6 +72,12 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
             writer.line("// Dynamic per-item element metadata (className/id/role/aria-*/style).");
             writer.line("std::array<tessera::ui::Node*, " + count + "> meta_nodes{};");
             writer.line("std::array<std::string, " + count + "> meta_values{};");
+        }
+        // Issue #1199: the item-scoped scene-event adapters this item's nodes bind. A
+        // `unique_ptr` keeps the adapter's address stable across a keyed reconcile's `move` of the
+        // record, so the node's installed context never goes stale.
+        if (adapters != nullptr) {
+            emit_item_capture_members(writer, list, *adapters);
         }
         for (const DynamicGroup& group : plan.groups) {
             if (group.template_ordinal != list.ordinal) {
