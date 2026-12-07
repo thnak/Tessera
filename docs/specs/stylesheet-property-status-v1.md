@@ -167,8 +167,8 @@ property that is *documented* as applied and is not, which is what the cross-che
 | `outline-offset` | applied | a px length, negative allowed: the gap between the border box and the ring (it follows a uniform `border-radius` plus gap plus line); not reset by the `outline` shorthand; `paint_outline.cpp`; `outline_paint` |
 | `caret-color` | applied | `auto` (the text colour, inherited) or a colour; `paint_selection.cpp` `caret_fill` colours the editing caret, `transparent` hides it; `outline_paint` |
 | `accent-color` | parsed only | `auto` or a colour, inherited; Tessera's widgets take their accent from the theme tokens, not from this property, so nothing reads it yet; becomes applied when a widget part resolves its accent through the cascade; `ui_misc_style` |
-| `object-fit` | parsed only | `fill`, `contain`, `cover`, `none` or `scale-down`; the paint pass hands the sink the content box and the sink alone knows the decoded image size, so fitting needs an `ImageDraw` fit mode and a sink change; `ui_misc_style` |
-| `object-position` | parsed only | one to four position keywords or lengths; pairs with `object-fit` and waits for the same `ImageDraw` fit mode; `ui_misc_style` |
+| `object-fit` | applied | `fill`, `contain`, `cover`, `none` or `scale-down`; `paint_image.cpp` reads the computed property into `ImageDraw.fit` (it wins over the `Image fit=` prop), `image_fit.hpp` `image_fit_placement` resolves the dest box and sampled uv against the decoded extent (`scale-down` is `min(contain, none)`), and `paint_sinks.cpp` hands both to the renderer's textured quad; `ui_misc_style`, `image_fit`, `paint_image_sources` |
+| `object-position` | parsed only | one to four position keywords or lengths; the `image_fit.hpp` placement centres every mode, so a non-centre `object-position` is not yet consulted (the offset would move the `none`/`contain`/`cover` dest or uv); `ui_misc_style` |
 
 ## 4. Typography
 

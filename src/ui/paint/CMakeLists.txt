@@ -228,6 +228,11 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/image_media_tests.cpp)
     target_link_libraries(image_media_tests PRIVATE tessera_paint)
     add_test(NAME image_media COMMAND image_media_tests)
+    # object-fit placement (issue #1311): the dest box and texture uv for contain/cover/fill/none.
+    add_executable(image_fit_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/image_fit_tests.cpp)
+    target_link_libraries(image_fit_tests PRIVATE tessera_paint)
+    add_test(NAME image_fit COMMAND image_fit_tests)
 
     # The paint pass feeds the selector the context device scale and hands the whole list to the
     # sink (#1299). Split from paint_image_tests, which is at its file-size budget.

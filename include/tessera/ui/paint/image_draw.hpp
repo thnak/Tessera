@@ -13,6 +13,17 @@ namespace tessera::ui::paint {
 
 namespace rhi = tessera::rendering::rhi;
 
+// CSS `object-fit` for an image draw (`Image fit=` / `img object-fit`): how the decoded raster is
+// placed in `rect`. `Contain` is the pre-fit behaviour (the whole image, aspect preserved, fitted
+// inside the box). The sink maps each to a dest box plus a uv sub-rectangle of the decoded texture.
+enum class ImageFit : std::uint8_t {
+    Contain,
+    Cover,
+    Fill,
+    None,
+    ScaleDown, // CSS `object-fit: scale-down`: None when the intrinsic size fits, else Contain
+};
+
 // One resolved raster-image draw emitted by the paint pass (D12, #1299). Fields mirror VectorDraw:
 // `rect` is the node's padded content box in absolute device pixels, `asset` is a borrowed
 // embedded-asset name, raster size/scale select the upload extent (0 = content box x sink device
@@ -29,6 +40,10 @@ struct ImageDraw {
     rhi::Color tint{1.0f, 1.0f, 1.0f, 1.0f};
     bool decode_original =
         false; // decode at source size (zoom/edit); default is display size x DPR
+    // How the decoded raster maps into `rect` (CSS `object-fit`). `Contain` is the default and
+    // matches the pre-fit contract. The placement itself (`image_fit.hpp`) is resolved by the sink
+    // from the decoded extent, so no aspect field is carried here.
+    ImageFit fit = ImageFit::Contain;
     // Responsive candidates (#1299 decision 5). When non-empty, `asset` is the candidate the paint
     // pass selected and the sink, if that one fails to load or decode, walks the remaining matching
     // candidates in order (`next_image_source_after`) before giving up. Empty (the default) means

@@ -267,14 +267,26 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
                                "` needs a literal `src` or `srcSet`; a dynamic source is deferred "
                                "(write the asset path as a string literal)");
     }
-    // `fit="contain"` is the default and the only mode the ImageDraw contract expresses today: the
-    // decoded raster is mapped inside the content box preserving aspect ratio. The other values
-    // need a source-rectangle (cover/fill) or a natural-size anchor (none) the draw does not carry,
-    // so they are rejected rather than silently painting `contain`.
+    // `fit` maps to the draw's `ImageFit` (issue #1311): `contain` (the CSS default for `img`), and
+    // `cover`/`fill`/`none` now that the draw carries a fit mode the sink resolves against the
+    // decoded extent (`image_fit.hpp`). The schema validator has already narrowed the value; a
+    // spelling reaching here outside that set is a codegen error rather than a silent `contain`.
+    // A local mirror of `paint::ImageFit` (codegen links only `tessera_ir` and must not include a
+    // paint header); the emitted enumerator names match the runtime enum.
+    enum class FitMode : std::uint8_t { Contain, Cover, Fill, None };
+    FitMode fit_mode = FitMode::Contain;
     if (const std::optional<std::string_view> fit = literal_text_of(prop_of(node, "fit"));
-        fit && *fit != "contain") {
-        return fail(error, "`Image` node `" + node.id + "` has `fit=\"" + std::string(*fit) +
-                               "\"`; only `contain` (the default) is implemented");
+        fit && !fit->empty()) {
+        if (*fit == "cover") {
+            fit_mode = FitMode::Cover;
+        } else if (*fit == "fill") {
+            fit_mode = FitMode::Fill;
+        } else if (*fit == "none") {
+            fit_mode = FitMode::None;
+        } else if (*fit != "contain") {
+            return fail(error, "`Image` node `" + node.id + "` has `fit=\"" + std::string(*fit) +
+                                   "\"`; expected contain, cover, fill or none");
+        }
     }
     const bool decode_original =
         literal_text_of(prop_of(node, "decodeSize")).value_or("display") == "original";
@@ -373,6 +385,12 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
     }
     if (decode_original) {
         writer.line(paint + ".image_mut().decode_original = true;");
+    }
+    if (fit_mode != FitMode::Contain) {
+        const char* name = fit_mode == FitMode::Cover  ? "Cover"
+                           : fit_mode == FitMode::Fill ? "Fill"
+                                                       : "None";
+        writer.line(paint + ".image_mut().fit = tessera::ui::paint::ImageFit::" + name + ";");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
     return true;

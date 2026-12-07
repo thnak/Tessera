@@ -4,6 +4,7 @@
 
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/paint/image_draw.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
 
@@ -61,6 +62,9 @@ struct PaintImageStyle {
     float opacity = 1.0f;
     // `Image decodeSize="original"`: decode at source size instead of display size x DPR.
     bool decode_original = false;
+    // CSS `object-fit` for the decoded raster (`Image fit=` / `img object-fit`, issue #1311): how
+    // it maps into the content box. `Contain` (the default) fits the whole image inside the box.
+    paint::ImageFit fit = paint::ImageFit::Contain;
     // Responsive candidates (#1299 decision 4). Absent (the default) means the node has the single
     // source in `asset`; present means the paint pass picks by the draw's device scale and display
     // width (`select_image_source`) and the sink falls back through the list on a failed load.
@@ -73,7 +77,7 @@ struct PaintImageStyle {
         if (asset != other.asset || raster_width != other.raster_width ||
             raster_height != other.raster_height || scale != other.scale ||
             opacity != other.opacity || decode_original != other.decode_original ||
-            !(sources == other.sources)) {
+            fit != other.fit || !(sources == other.sources)) {
             return false;
         }
         if (tint.has_value() != other.tint.has_value()) {

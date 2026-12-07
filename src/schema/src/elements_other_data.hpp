@@ -59,7 +59,8 @@ inline constexpr PropRow kImageProps[] = {
      "props.fit",
      {},
      {},
-     ""},
+     "CSS object-fit: contain fits the whole image inside the box, cover fills and crops, fill "
+     "stretches, none draws the intrinsic size (issue #1311)"},
     {"decodeSize",
      "\"display\" | \"original\"",
      ValueKind::Literal,

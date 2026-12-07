@@ -7,6 +7,7 @@
 
 #include "paint_content.hpp"
 #include "paint_image.hpp"
+#include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/node.hpp"
 
@@ -43,6 +44,17 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     draw.raster_height = payload.raster_height;
     draw.scale = payload.scale;
     draw.decode_original = payload.decode_original;
+    // CSS `object-fit` on the node (issue #1311) wins over the `Image fit=` prop, which is the
+    // fallback: a stylesheet author styling `img { object-fit: cover }` expects that to hold, and
+    // the prop's default (the same `contain` as the CSS initial's *effect* for the intrinsic) is
+    // what an un-declared property leaves. `parse_object_fit` maps the keyword; an absent or
+    // unparsable value keeps the payload's fit.
+    draw.fit = payload.fit;
+    if (const auto object_fit = style.find("object-fit"); object_fit != nullptr) {
+        if (const std::optional<paint::ImageFit> parsed = parse_object_fit(*object_fit)) {
+            draw.fit = *parsed;
+        }
+    }
     draw.tint = *tint;
     if (responsive) {
         // Each group's `w` descriptors are measured against that group's `sizes` when the resolver
