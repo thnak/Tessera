@@ -10,6 +10,7 @@
 #include "tessera/ui/assets/asset_image.hpp"
 #include "tessera/ui/assets/asset_svg.hpp"
 #include "tessera/ui/paint/batched2d_sink.hpp"
+#include "tessera/ui/paint/image_fit.hpp"
 #include "tessera/ui/paint/vector_raster.hpp"
 #include "tessera/ui/text/text_renderer.hpp"
 #include "tessera/ui/text/text_shaper.hpp"
@@ -301,9 +302,21 @@ bool Batched2DSink::draw_image_attempt(const ImageDraw& draw, std::string_view a
     const float device_scale = image_.device_scale;
     const rhi::Rect device_rect{draw.rect.x * device_scale, draw.rect.y * device_scale,
                                 draw.rect.width * device_scale, draw.rect.height * device_scale};
+    // object-fit placement (issue #1311): where the decoded raster lands and which part of it is
+    // sampled. `fill`/`contain`/`cover` all fill the box for the cull/filter arithmetic below (the
+    // quad covers the box); `none` is the intrinsic size, centred, and may overhang (the box
+    // clips). The placement is resolved against the raster extent, so the sample/filter choice
+    // matches the pixels actually drawn.
+    const ImagePlacement placement =
+        image_fit_placement(device_rect, static_cast<float>((*decoded)->source_width),
+                            static_cast<float>((*decoded)->source_height), draw.fit,
+                            1.0f / (device_scale > 0.0f ? device_scale : 1.0f));
+    if (!placement.visible) {
+        return false;
+    }
+    const rhi::Rect dest_rect = placement.dest;
     const rhi::Extent2D raster{request->raster_width, request->raster_height};
-    const rhi::Filter filter =
-        image_filter_for_draw(device_rect, raster, device_rect.x, device_rect.y);
+    const rhi::Filter filter = image_filter_for_draw(dest_rect, raster, dest_rect.x, dest_rect.y);
     const bool exact = filter == rhi::Filter::Nearest;
     const bool mips = image_.textures->supports_mipmaps();
     const rhi::Extent2D source{(*decoded)->width, (*decoded)->height};
@@ -327,10 +340,15 @@ bool Batched2DSink::draw_image_attempt(const ImageDraw& draw, std::string_view a
         renderer_->note_layer_degraded();
         return false;
     }
+    // The quad is in draw-space pixels (the renderer applies content_scale_x_/y_), the placement's
+    // dest is in device pixels, so convert back to the draw's coordinate space for the engine.
+    const float inverse_scale = device_scale > 0.0f ? 1.0f / device_scale : 1.0f;
+    const rhi::Rect dest_draw{dest_rect.x * inverse_scale, dest_rect.y * inverse_scale,
+                              dest_rect.width * inverse_scale, dest_rect.height * inverse_scale};
     if (exact) {
-        renderer_->push_texture_exact(draw.rect, *texture->texture, tint);
+        renderer_->push_texture_exact(dest_draw, *texture->texture, tint);
     } else {
-        renderer_->push_texture(draw.rect, *texture->texture, {0.0f, 0.0f, 1.0f, 1.0f}, tint);
+        renderer_->push_texture(dest_draw, *texture->texture, placement.uv, tint);
     }
     return true;
 }

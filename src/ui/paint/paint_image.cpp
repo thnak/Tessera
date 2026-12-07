@@ -43,6 +43,7 @@ void paint_image_content(const Node& node, const style::ComputedStyle& style,
     draw.raster_height = payload.raster_height;
     draw.scale = payload.scale;
     draw.decode_original = payload.decode_original;
+    draw.fit = payload.fit;
     draw.tint = *tint;
     if (responsive) {
         // Each group's `w` descriptors are measured against that group's `sizes` when the resolver

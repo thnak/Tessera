@@ -5,8 +5,9 @@
 // embedded-asset path the sink looks up, maps `decodeSize="original"` to `decode_original`, and
 // maps `alt` to the accessible name (`alt=""` -> role=presentation). This test pins: the emitted
 // payload lines, the `alt` mapping and its precedence against an explicit `aria-label`, the
-// `decode_original` flag, and the loud rejection of a missing/non-literal `src`, a URL `src`, a
-// malformed path and a `fit` other than `contain`.
+// `decode_original` flag, the `fit` -> `ImageFit` mapping (contain default, cover/fill/none
+// emitted), and the loud rejection of a missing/non-literal `src`, a URL `src` and a malformed
+// path.
 
 #include "codegen_image_module.hpp"
 #include "tessera/compiler/codegen/codegen.hpp"
@@ -142,12 +143,32 @@ void test_rejects_bad_path() {
     check(!result.has_value(), "a '..' escape is rejected");
 }
 
-void test_rejects_fit() {
+// Issue #1311: `fit` maps to the draw's `ImageFit`. `contain` is the default and emits no line; the
+// other three emit `.image_mut().fit`.
+void test_fit_maps_to_image_fit() {
+    for (const std::string& value :
+         {std::string("cover"), std::string("fill"), std::string("none")}) {
+        ir::IrModule module = make_image_module();
+        child(module, 0).props["fit"] = ir::make_literal(value);
+        const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+        check(result.has_value(), "fit=" + value + " generates: " + first_error(result));
+        if (result) {
+            std::string expected = "image_mut().fit = tessera::ui::paint::ImageFit::";
+            expected += value == "cover" ? "Cover" : value == "fill" ? "Fill" : "None";
+            expected += ";";
+            check(contains(concatenated(*result), expected),
+                  "fit=" + value + " emits the matching ImageFit");
+        }
+    }
+    // `contain` (the default) emits no fit line, so a plain image's payload is unchanged.
     ir::IrModule module = make_image_module();
-    child(module, 0).props["fit"] = ir::make_literal(std::string("cover"));
+    child(module, 0).props["fit"] = ir::make_literal(std::string("contain"));
     const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
-    check(!result.has_value(), "fit=cover is rejected until the draw carries a source rect");
-    check(contains(first_error(result), "only `contain`"), "the error names the supported fit");
+    check(result.has_value(), "fit=contain generates");
+    if (result) {
+        check(!contains(concatenated(*result), "image_mut().fit"),
+              "contain (the default) emits no fit line");
+    }
 }
 
 void test_backslash_and_leading_slash() {
@@ -298,7 +319,7 @@ int main() {
     test_rejects_dynamic_src();
     test_rejects_url_src();
     test_rejects_bad_path();
-    test_rejects_fit();
+    test_fit_maps_to_image_fit();
     test_backslash_and_leading_slash();
     test_srcset_density();
     test_srcset_width();

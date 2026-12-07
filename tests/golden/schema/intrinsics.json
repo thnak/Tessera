@@ -3290,6 +3290,7 @@
           "default": "contain",
           "lowersTo": "props.fit",
           "name": "fit",
+          "note": "CSS object-fit: contain fits the whole image inside the box, cover fills and crops, fill stretches, none draws the intrinsic size (issue #1311)",
           "type": "\"contain\" | \"cover\" | \"fill\" | \"none\"",
           "value": "literal"
         },
