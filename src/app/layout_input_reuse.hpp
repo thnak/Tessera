@@ -17,6 +17,11 @@
 //     rebuild;
 //   * a restyle root rebuilds its whole subtree (descendants inherit), and the ancestors on the way
 //     to it are visited, nothing more.
+//
+// Two kinds of dirt do not by themselves force a rebuild, because nothing they stand for reaches
+// the input (host_layout_gate.cpp): the Layout and Paint a keyed list puts on a row it detached and
+// inserted again, and the Paint that `apply_layout` puts on a leaf it moved. Both are kept when the
+// node has no style dirt, carries no text payload and every child is kept.
 
 #pragma once
 
