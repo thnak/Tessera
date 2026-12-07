@@ -60,7 +60,8 @@ int main() {
     for (std::size_t i = 0; i < tessera::ui::kParkedRowsFloor + 10; ++i) {
         parked.park("row" + std::to_string(i), static_cast<int>(i));
     }
-    ok = expect(parked.size() == tessera::ui::kParkedRowsFloor, "the parked rows are bounded") && ok;
+    ok =
+        expect(parked.size() == tessera::ui::kParkedRowsFloor, "the parked rows are bounded") && ok;
     ok = expect(!parked.take("row0", value) && !parked.take("row9", value),
                 "the oldest rows were dropped first") &&
          ok;
@@ -78,8 +79,9 @@ int main() {
     constexpr std::size_t kFloor = tessera::ui::kParkedRowsFloor;
     {
         tessera::ui::ParkedRows<int> big;
-        ok = expect(big.bound() == kFloor && big.peak_live() == 0, "an empty table has the floor") &&
-             ok;
+        ok =
+            expect(big.bound() == kFloor && big.peak_live() == 0, "an empty table has the floor") &&
+            ok;
         big.begin_pass(100, 90);
         ok = expect(big.peak_live() == 100 && big.bound() == kFloor,
                     "a small peak keeps the floor") &&
@@ -101,8 +103,8 @@ int main() {
         for (int i = 0; i < 20000; ++i) {
             big.park("n" + std::to_string(i), i);
         }
-        ok = expect(big.size() == 3000, "a churn through many keys never grows past the peak") &&
-             ok;
+        ok =
+            expect(big.size() == 3000, "a churn through many keys never grows past the peak") && ok;
         // Revival after eviction misses: the caller builds the row again.
         ok = expect(!big.take("n0", value) && big.take("n19999", value) && value == 19999,
                     "an evicted key rebuilds, a retained one revives") &&
