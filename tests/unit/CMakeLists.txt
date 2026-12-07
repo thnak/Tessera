@@ -3015,6 +3015,13 @@ target_link_libraries(lowering_nodes_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_nodes COMMAND lowering_nodes_tests)
 
+add_executable(lowering_style_keys_tests
+    lowering_style_keys_tests.cpp)
+
+target_link_libraries(lowering_style_keys_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_style_keys COMMAND lowering_style_keys_tests)
+
 add_executable(lowering_animation_events_tests
     lowering_animation_events_tests.cpp)
 
@@ -4094,6 +4101,11 @@ add_executable(lowering_inline_span_tests
     lowering_inline_span_tests.cpp)
 target_link_libraries(lowering_inline_span_tests PRIVATE tessera_lowering)
 add_test(NAME lowering_inline_span COMMAND lowering_inline_span_tests)
+
+add_executable(lowering_inline_group_tests
+    lowering_inline_group_tests.cpp)
+target_link_libraries(lowering_inline_group_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_inline_group COMMAND lowering_inline_group_tests)
 
 # `a href` and `label htmlFor` (issue #542).
 add_executable(lowering_links_labels_tests
