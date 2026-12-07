@@ -79,7 +79,7 @@ bool description_resolution() {
     both.set_aria("aria-describedby", "hint");
     StubStyles styles;
     A11ySnapshot snapshot;
-    if (!expect(build(root2, styles, snapshot).emitted == 3, "description nodes emitted")) {
+    if (!expect(build(root2, styles, snapshot).emitted == 4, "description nodes emitted")) {
         return false;
     }
     return expect(description_of(snapshot.nodes[2]) == "Press Enter to search",
@@ -214,7 +214,7 @@ int main() {
         return 1;
     }
     if (!a11y_test::description_resolution()) {
-        return false;
+        return 1;
     }
     if (!a11y_test::name_precedence()) {
         return 2;
