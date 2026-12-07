@@ -17,6 +17,7 @@
 #include "regenerate_emit.hpp"
 #include "regenerate_images.hpp"
 #include "regenerate_locales.hpp"
+#include "regenerate_optimize.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -141,6 +142,12 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
 
+    if (const std::string flag_error = internal::check_optimize_flags(options);
+        !flag_error.empty()) {
+        report(outcome, true, flag_error);
+        outcome.exit_code = 2;
+        return outcome;
+    }
     const std::optional<ProjectIdentity> identity = resolve_identity(options, outcome);
     if (!identity) {
         return outcome;
@@ -300,9 +307,10 @@ Outcome run_impl(const Options& options) {
     for (const internal::StylesheetSource& sheet : stylesheets) {
         stylesheet_files.push_back(lowering::StylesheetFile{sheet.path, sheet.file_text});
     }
-    lowering::ModuleLoweringResult lowered =
-        lowering::lower_project(std::span<const lowering::ModuleSource>(module_sources),
-                                module_name, packages, stylesheet_files);
+    ir::optimize::PipelineReport optimized;
+    lowering::ModuleLoweringResult lowered = lowering::lower_project(
+        std::span<const lowering::ModuleSource>(module_sources), module_name, packages,
+        stylesheet_files, internal::pipeline_config(*identity, options), &optimized);
     if (!lowered) {
         const lowering::NodeLoweringErrors& errors = lowered.error();
         if (errors.empty()) {
@@ -324,6 +332,7 @@ Outcome run_impl(const Options& options) {
     for (const lowering::LoweringWarning& warning : lowered_module.warnings) {
         report_diagnostic(outcome, warning.file, warning.diagnostic);
     }
+    internal::report_optimize(options, optimized, outcome);
     // Issue #1392: the cost warnings, with the limits of `ui.cost` in tessera.json.
     static_assert(internal::kDefaultCostRecordBytes == lowering::CostLimits{}.record_bytes &&
                   internal::kDefaultCostRecordFields == lowering::CostLimits{}.record_fields);
@@ -537,7 +546,7 @@ std::vector<DiagnosticRecord> diagnostic_records(const Outcome& outcome) {
         if (record.message.empty()) {
             record.message = message.text;
         }
-        record.severity = message.is_error ? "error" : "warning";
+        record.severity = message.is_remark ? "remark" : message.is_error ? "error" : "warning";
         records.push_back(std::move(record));
     }
     return records;

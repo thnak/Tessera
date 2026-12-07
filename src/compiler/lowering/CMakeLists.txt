@@ -34,7 +34,7 @@ set(_tessera_lowering_core_sources
     src/node_image_sources.cpp
     src/node_children.cpp
     src/windowing.cpp
-    src/windowing_selectors.cpp
+    src/optimize_stage.cpp
     src/node_children_items.cpp
     src/node_lowering.cpp
     src/observable_lowering.cpp

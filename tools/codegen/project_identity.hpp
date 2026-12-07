@@ -11,6 +11,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Project identity and import resolution of the codegen CLI, split out of the driver so each
@@ -105,6 +106,10 @@ struct ProjectIdentity {
     // `codegen.namespace` (default `<module>::gen`), the namespace of the generated
     // `<module>_locales.hpp`; empty when the config does not name one (issue #1234).
     std::string codegen_namespace;
+    // `compiler.optimize` (default true) and `compiler.passes.<name>` (true for "on"), the settings
+    // of the optimize stage (ADR-097, project-config-v1.md `compiler`); document order.
+    bool optimize = true;
+    std::vector<std::pair<std::string, bool>> passes;
 };
 
 // Appends one message; an error also makes the exit code 1 unless it was already larger. The

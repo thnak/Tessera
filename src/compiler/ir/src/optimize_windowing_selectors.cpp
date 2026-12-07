@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-#include "windowing_selectors.hpp"
+#include "optimize_windowing_selectors.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -9,7 +9,7 @@
 #include <string_view>
 #include <vector>
 
-namespace tessera::compiler::lowering::internal {
+namespace tessera::compiler::ir::optimize::internal {
 namespace {
 
 constexpr std::string_view kStructural[] = {"nth-child",        "nth-last-child", "first-child",
@@ -254,4 +254,4 @@ std::vector<SiblingSensitive> sibling_sensitive_selectors(std::string_view css_t
     return out;
 }
 
-} // namespace tessera::compiler::lowering::internal
+} // namespace tessera::compiler::ir::optimize::internal

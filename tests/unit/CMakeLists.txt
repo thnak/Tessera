@@ -4704,3 +4704,15 @@ target_link_libraries(codegen_locales_emit_tests PRIVATE
     tessera_image)
 
 add_test(NAME codegen_locales_emit COMMAND codegen_locales_emit_tests)
+
+# The optimize stage (ADR-097, slices 0 and 1). The CLI-facing test is optimize_config, registered
+# beside the other CLI tests in src/compiler/codegen/CMakeLists.txt.
+foreach (_optimize_test pipeline analysis remarks)
+    add_executable(optimize_${_optimize_test}_tests optimize_${_optimize_test}_tests.cpp)
+    target_link_libraries(optimize_${_optimize_test}_tests PRIVATE tessera_ir)
+    add_test(NAME optimize_${_optimize_test} COMMAND optimize_${_optimize_test}_tests)
+endforeach ()
+
+add_executable(optimize_windowing_tests optimize_windowing_tests.cpp)
+target_link_libraries(optimize_windowing_tests PRIVATE tessera_lowering)
+add_test(NAME optimize_windowing COMMAND optimize_windowing_tests)

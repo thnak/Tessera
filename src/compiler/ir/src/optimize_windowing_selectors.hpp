@@ -11,7 +11,7 @@
 #include <string_view>
 #include <vector>
 
-namespace tessera::compiler::lowering::internal {
+namespace tessera::compiler::ir::optimize::internal {
 
 // One compound selector (`.row.odd`) that depends on siblings or on descendants existing: it
 // carries a structural pseudo-class or `:has`, or it sits beside a `+`/`~` combinator, or it is
@@ -23,4 +23,4 @@ struct SiblingSensitive {
 
 [[nodiscard]] std::vector<SiblingSensitive> sibling_sensitive_selectors(std::string_view css);
 
-} // namespace tessera::compiler::lowering::internal
+} // namespace tessera::compiler::ir::optimize::internal

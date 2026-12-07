@@ -15,6 +15,11 @@
 #include <string_view>
 #include <vector>
 
+namespace tessera::compiler::ir::optimize {
+struct PipelineConfig;
+struct PipelineReport;
+} // namespace tessera::compiler::ir::optimize
+
 // Slice 7 of docs/design/jsx-ir-lowering.md: lower the returned JSX element of one analysed
 // component to the IR node tree of docs/specs/ir-v1.md section 3, on top of the hook and binding
 // data of slice 6. Component references (slice 9), conditionals and loops (slice 8), the type table
@@ -135,5 +140,13 @@ struct StylesheetFile {
                                                  std::string_view module_name,
                                                  std::span<const PackageRoot> packages,
                                                  std::span<const StylesheetFile> stylesheets);
+
+// As above, with the optimize stage's settings (ADR-097; `compiler` of tessera.json). `report`,
+// when not null, receives the remarks and dumps of the passes; a remark that is a warning is also
+// in `LoweredModule::warnings` either way. The overloads above run the stage with its defaults.
+[[nodiscard]] ModuleLoweringResult
+lower_project(std::span<const ModuleSource> files, std::string_view module_name,
+              std::span<const PackageRoot> packages, std::span<const StylesheetFile> stylesheets,
+              const ir::optimize::PipelineConfig& optimize, ir::optimize::PipelineReport* report);
 
 } // namespace tessera::compiler::lowering
