@@ -99,3 +99,5 @@ __pycache__/
 
 # Subagent git worktrees (.claude/worktrees/agent-*): never tracked in the parent repo.
 /.claude/worktrees/
+# Everything else under .claude/ is local agent scratch (notes, PR bodies, captures).
+/.claude/
