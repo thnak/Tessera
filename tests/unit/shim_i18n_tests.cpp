@@ -359,6 +359,44 @@ void test_the_generated_base_reads_the_service() {
     check(contains(text, "kBit_obs_i18nLocaleEpoch_"), "the epoch has its own dirty bit");
 }
 
+// A message argument that reads a field of a record-typed prop resolves its type through the
+// module's record table, so `info.shown` is an int the formatter can take (issue #1245). Lowering
+// and generation both have to carry the record table down to the message's argument typing.
+void test_a_message_argument_reads_a_record_field() {
+    Lowered lowered(
+        "import { useTranslation } from \"react-i18next\";\n"
+        "type Info = { shown: int; total: int; ratio: float; name: string };\n"
+        "export function Greeter({ info }: { info: Info }) {\n"
+        "  const { t } = useTranslation();\n"
+        "  return <Text>{t(\"status.count\", { shown: info.shown, total: info.total,\n"
+        "                                   ratio: info.ratio, name: info.name })}</Text>;\n"
+        "}\n");
+    if (lowered.greeter == nullptr) {
+        return;
+    }
+    const std::string json = describe(*lowered.result);
+    check(contains(json, "prop::info.shown") || contains(json, "info.shown"),
+          "the record field read is in the message argument");
+    const ir::IrModule module = lowered.module();
+    const codegen::CodegenResult generated = codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(), generated ? "a record-field message argument generates"
+                                           : "generates: " + generated.error().front());
+    if (!generated || generated->empty()) {
+        return;
+    }
+    const std::string& text = generated->front().text;
+    check(contains(text, "\"shown\", static_cast<std::int64_t>(") &&
+              contains(text, "\"total\", static_cast<std::int64_t>("),
+          "an int record field types as an int argument (issue #1245)");
+    check(contains(text, "\"ratio\", static_cast<double>("),
+          "a float record field types as a float argument");
+    check(contains(text, "\"name\", std::string_view("),
+          "a string record field types as a string argument");
+    check(contains(text, ".shown") && contains(text, ".total") && contains(text, ".ratio") &&
+              contains(text, ".name"),
+          "each argument reads the record member, not an empty value");
+}
+
 void expect_code(std::string_view what, const std::string& text, std::string_view code) {
     const ShimFile file(text);
     check(file.first_code() == code,
@@ -449,6 +487,7 @@ int main() {
     test_used_keys_are_collected();
     test_the_lowered_module_validates();
     test_the_generated_base_reads_the_service();
+    test_a_message_argument_reads_a_record_field();
     test_rejected_i18n_forms();
     test_the_coverage_table_is_supported();
     return finish("shim_i18n");

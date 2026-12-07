@@ -38,7 +38,7 @@ const LocalBinding* find_local(const LocalBindings& locals, std::string_view id)
 }
 
 ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
-                       const LocalBindings& locals) {
+                       const LocalBindings& locals, std::span<const ir::RecordType> records) {
     (void)component;
     switch (expr.kind) {
     case ir::ExprKind::Literal:
@@ -171,11 +171,11 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                                     {}};
             }
         }
-        ExprEmission left = emit_expr(*expr.operands[0], component, locals);
+        ExprEmission left = emit_expr(*expr.operands[0], component, locals, records);
         if (!left.error.empty()) {
             return left;
         }
-        ExprEmission right = emit_expr(*expr.operands[1], component, locals);
+        ExprEmission right = emit_expr(*expr.operands[1], component, locals, records);
         if (!right.error.empty()) {
             return right;
         }
@@ -201,7 +201,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.operands.size() != 1 || !expr.operands[0]) {
             return fail("a unary expression needs one operand");
         }
-        ExprEmission value = emit_expr(*expr.operands[0], component, locals);
+        ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
         if (!value.error.empty()) {
             return value;
         }
@@ -212,9 +212,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             !expr.operands[2]) {
             return fail("a conditional needs three operands");
         }
-        ExprEmission test = emit_expr(*expr.operands[0], component, locals);
-        ExprEmission then_value = emit_expr(*expr.operands[1], component, locals);
-        ExprEmission else_value = emit_expr(*expr.operands[2], component, locals);
+        ExprEmission test = emit_expr(*expr.operands[0], component, locals, records);
+        ExprEmission then_value = emit_expr(*expr.operands[1], component, locals, records);
+        ExprEmission else_value = emit_expr(*expr.operands[2], component, locals, records);
         if (!test.error.empty()) {
             return test;
         }
@@ -234,7 +234,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.operands.size() != 1 || !expr.operands[0]) {
             return fail("an optional field access needs one operand");
         }
-        ExprEmission base = emit_expr(*expr.operands[0], component, locals);
+        ExprEmission base = emit_expr(*expr.operands[0], component, locals, records);
         if (!base.error.empty()) {
             return base;
         }
@@ -252,11 +252,11 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
             return fail("a coalesce needs two operands");
         }
-        ExprEmission value = emit_expr(*expr.operands[0], component, locals);
+        ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
         if (!value.error.empty()) {
             return value;
         }
-        ExprEmission fallback = emit_expr(*expr.operands[1], component, locals);
+        ExprEmission fallback = emit_expr(*expr.operands[1], component, locals, records);
         if (!fallback.error.empty()) {
             return fallback;
         }
@@ -270,7 +270,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
             return fail("a list filter needs a list and a predicate");
         }
-        ExprEmission list = emit_expr(*expr.operands[0], component, locals);
+        ExprEmission list = emit_expr(*expr.operands[0], component, locals, records);
         if (!list.error.empty()) {
             return list;
         }
@@ -278,7 +278,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         // The predicate's item name is a real C++ local, so it is bound for the predicate's
         // emission and shadows any outer name of the same spelling.
         inner.push_back(LocalBinding{expr.id, expr.id, "string"});
-        ExprEmission predicate = emit_expr(*expr.operands[1], component, inner);
+        ExprEmission predicate = emit_expr(*expr.operands[1], component, inner, records);
         if (!predicate.error.empty()) {
             return predicate;
         }
@@ -294,7 +294,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (expr.operands.size() < 2 || expr.operands.size() > 3 || !expr.operands[0]) {
             return fail("a list slice needs a list and one or two bounds");
         }
-        ExprEmission list = emit_expr(*expr.operands[0], component, locals);
+        ExprEmission list = emit_expr(*expr.operands[0], component, locals, records);
         if (!list.error.empty()) {
             return list;
         }
@@ -303,7 +303,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (!expr.operands[i]) {
                 return fail("a list slice bound is missing");
             }
-            ExprEmission bound = emit_expr(*expr.operands[i], component, locals);
+            ExprEmission bound = emit_expr(*expr.operands[i], component, locals, records);
             if (!bound.error.empty()) {
                 return bound;
             }
@@ -313,14 +313,14 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         return ExprEmission{std::move(text), {}};
     }
     case ir::ExprKind::Message:
-        return emit_message(expr, component, locals);
+        return emit_message(expr, component, locals, records);
     case ir::ExprKind::RecordUpdate: {
         // ADR-066 item 3: `{ ...record, field: value }`. The generated C++ copies the base and
         // assigns the written members, so the result keeps the record's member order.
         if (expr.id.empty()) {
             return fail("a record update needs a base reference");
         }
-        ExprEmission base = emit_expr(*ir::make_ref(expr.id), component, locals);
+        ExprEmission base = emit_expr(*ir::make_ref(expr.id), component, locals, records);
         if (!base.error.empty()) {
             return base;
         }
@@ -329,7 +329,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (!field.value) {
                 return fail("a record update field is missing its value");
             }
-            ExprEmission value = emit_expr(*field.value, component, locals);
+            ExprEmission value = emit_expr(*field.value, component, locals, records);
             if (!value.error.empty()) {
                 return value;
             }
@@ -357,7 +357,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (expr.operands.size() != 1 || !expr.operands[0]) {
                 return fail("`length` takes one argument");
             }
-            ExprEmission receiver = emit_expr(*expr.operands[0], component, locals);
+            ExprEmission receiver = emit_expr(*expr.operands[0], component, locals, records);
             if (!receiver.error.empty()) {
                 return receiver;
             }
@@ -372,7 +372,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
                 if (!expr.operands[i]) {
                     return fail("`" + expr.id + "` has a missing argument");
                 }
-                ExprEmission arg = emit_expr(*expr.operands[i], component, locals);
+                ExprEmission arg = emit_expr(*expr.operands[i], component, locals, records);
                 if (!arg.error.empty()) {
                     return arg;
                 }
@@ -388,11 +388,11 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (expr.operands.size() != 2 || !expr.operands[0] || !expr.operands[1]) {
                 return fail("`" + expr.id + "` takes a string and a fallback");
             }
-            ExprEmission text = emit_expr(*expr.operands[0], component, locals);
+            ExprEmission text = emit_expr(*expr.operands[0], component, locals, records);
             if (!text.error.empty()) {
                 return text;
             }
-            ExprEmission fallback = emit_expr(*expr.operands[1], component, locals);
+            ExprEmission fallback = emit_expr(*expr.operands[1], component, locals, records);
             if (!fallback.error.empty()) {
                 return fallback;
             }
@@ -403,7 +403,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (expr.operands.size() != 1 || !expr.operands[0]) {
                 return fail("`" + expr.id + "` takes one argument");
             }
-            ExprEmission value = emit_expr(*expr.operands[0], component, locals);
+            ExprEmission value = emit_expr(*expr.operands[0], component, locals, records);
             if (!value.error.empty()) {
                 return value;
             }
@@ -427,7 +427,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (!expr.operands[i]) {
                 return fail("a call argument is missing");
             }
-            ExprEmission arg = emit_expr(*expr.operands[i], component, locals);
+            ExprEmission arg = emit_expr(*expr.operands[i], component, locals, records);
             if (!arg.error.empty()) {
                 return arg;
             }

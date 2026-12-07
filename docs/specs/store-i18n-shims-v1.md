@@ -60,7 +60,8 @@ only (#1114).
 
 A non-literal key, a namespace-prefixed key (`ns:key`), an empty key, a third argument (a default value or
 options), a values argument that is not an object literal of numbers and strings (a boolean, a nested
-object, a duplicate name), `t` or `changeLanguage` used as a value, `changeLanguage` while rendering, an
+object, a duplicate name; a field of a record-typed value is a number or string like any other read,
+issue #1245), `t` or `changeLanguage` used as a value, `changeLanguage` while rendering, an
 argument to `useTranslation` (a namespace), a pattern with a member other than `t` and `i18n`, any other
 use of `i18n` (a member other than `language` and `changeLanguage`, `i18n` passed as a value), and any of it
 inside a custom hook are `TESSERA_SHIM_FORM`.

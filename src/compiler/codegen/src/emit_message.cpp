@@ -41,7 +41,7 @@ std::string locale_epoch_observable(const ir::Component& component) {
 }
 
 ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
-                          const LocalBindings& locals) {
+                          const LocalBindings& locals, std::span<const ir::RecordType> records) {
     const auto service =
         std::find_if(component.services.begin(), component.services.end(),
                      [](const ir::Service& entry) { return entry.type == kLocaleType; });
@@ -59,12 +59,12 @@ ExprEmission emit_message(const ir::Expr& expr, const ir::Component& component,
             return fail("argument `" + field.name + "` of message `" + expr.id + "` is missing");
         }
         const std::optional<TextValueType> type =
-            infer_text_type(*field.value, component, {}, locals);
+            infer_text_type(*field.value, component, records, locals);
         if (!type || *type == TextValueType::Bool) {
             return fail("argument `" + field.name + "` of message `" + expr.id +
                         "` is not an int, a float or a string");
         }
-        ExprEmission emitted = emit_expr(*field.value, component, locals);
+        ExprEmission emitted = emit_expr(*field.value, component, locals, records);
         if (!emitted.error.empty()) {
             return emitted;
         }

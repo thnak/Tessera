@@ -271,7 +271,7 @@ bool emit_value_ops(CppWriter& writer, const ir::Expr& expr, const ir::Component
         writer.line(append_target + " += " + std::string(value) + ";");
     };
     const auto emit_expression = [&](const ir::Expr& value) -> bool {
-        ExprEmission emission = emit_expr(value, component, locals);
+        ExprEmission emission = emit_expr(value, component, locals, records);
         if (!emission.error.empty()) {
             return fail(error, emission.error);
         }
