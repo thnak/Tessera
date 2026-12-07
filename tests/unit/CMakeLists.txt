@@ -4743,3 +4743,11 @@ endforeach ()
 add_executable(optimize_windowing_tests optimize_windowing_tests.cpp)
 target_link_libraries(optimize_windowing_tests PRIVATE tessera_lowering)
 add_test(NAME optimize_windowing COMMAND optimize_windowing_tests)
+
+# Image load outcome tracker (issue #1358): one onLoad/onError per resolved selection.
+add_executable(image_load_tests
+    image_load_tests.cpp)
+
+target_link_libraries(image_load_tests PRIVATE tessera_paint)
+
+add_test(NAME image_load COMMAND image_load_tests)

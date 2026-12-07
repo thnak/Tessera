@@ -5,6 +5,7 @@
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
+#include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
 
@@ -72,9 +73,11 @@ struct PaintImageStyle {
     // array is fixed at `kMaxImageSources`, so the box is heap-allocated only when a node lists
     // sources.
     BoxedOptional<paint::ResponseSources> sources;
+    // Receives the load outcome (`onLoad`/`onError`, #1358). Borrowed: the owner outlives the node.
+    paint::ImageLoadObserver* load_observer = nullptr;
 
     bool operator==(const PaintImageStyle& other) const {
-        if (asset != other.asset || raster_width != other.raster_width ||
+        if (load_observer != other.load_observer || asset != other.asset || raster_width != other.raster_width ||
             raster_height != other.raster_height || scale != other.scale ||
             opacity != other.opacity || decode_original != other.decode_original ||
             fit != other.fit || !(sources == other.sources)) {

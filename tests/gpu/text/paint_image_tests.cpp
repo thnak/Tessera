@@ -330,6 +330,52 @@ bool responsive_fallback_readback() {
            expect(stats.draws == 1, "a fallback success counts one draw");
 }
 
+bool image_load_outcome_readback() {
+    // #1358: the sink reports the winning candidate index, once per resolved selection, and one
+    // exhausted report when every candidate is missing.
+    RenderHarness harness;
+    if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
+        return true;
+    }
+    tessera::ui::paint::ImageLoadTracker tracker;
+    std::vector<std::size_t> loads;
+    std::size_t errors = 0;
+    tracker.set_handlers([&loads](std::size_t index) { loads.push_back(index); },
+                         [&errors] { ++errors; });
+    const auto build = [&tracker](Scene& scene, bool good) {
+        Node& node = scene.add_image(2, static_cast<float>(kNodeX), static_cast<float>(kNodeY),
+                                     static_cast<float>(kNodeSize), "images/missing.png");
+        PaintData data = *node.paint_data();
+        tessera::ui::paint::ResponseSources sources;
+        sources.candidates[0] =
+            tessera::ui::paint::ImageSourceCandidate{"images/missing.png", 1.0f, 0, "", true};
+        sources.candidates[1] = tessera::ui::paint::ImageSourceCandidate{
+            good ? "images/checker.png" : "images/also_missing.png", 1.0f, 0, "", true};
+        sources.count = 2;
+        data.image_mut().sources = sources;
+        data.image_mut().load_observer = &tracker;
+        node.set_paint_data(std::move(data));
+    };
+    {
+        Scene scene;
+        build(scene, true);
+        (void)harness.render(scene.root, scene.styles, TextureFormat::R8G8B8A8Unorm, *harness.sink);
+        (void)harness.render(scene.root, scene.styles, TextureFormat::R8G8B8A8Unorm, *harness.sink);
+    }
+    if (!expect(loads.size() == 1 && loads[0] == 1 && errors == 0,
+                "a corrupt first source falls back and fires one onLoad with index 1")) {
+        return false;
+    }
+    {
+        Scene scene;
+        build(scene, false);
+        (void)harness.render(scene.root, scene.styles, TextureFormat::R8G8B8A8Unorm, *harness.sink);
+        (void)harness.render(scene.root, scene.styles, TextureFormat::R8G8B8A8Unorm, *harness.sink);
+    }
+    return expect(errors == 1 && loads.size() == 1,
+                  "a chain with every source missing fires exactly one onError");
+}
+
 void measure_nodes() {
     RenderHarness harness;
     if (!harness.init(TextureFormat::R8G8B8A8Unorm)) {
@@ -388,6 +434,10 @@ int main(int argc, char** argv) {
     }
     if (!responsive_fallback_readback()) {
         std::cerr << "paint_image_gpu: FAILED (fallback)\n";
+        return 1;
+    }
+    if (!image_load_outcome_readback()) {
+        std::cerr << "paint_image_gpu: FAILED (load outcome)\n";
         return 1;
     }
     std::cout << "paint_image_gpu: ok\n";
