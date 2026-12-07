@@ -167,6 +167,11 @@ struct TextDecoration {
     std::size_t preedit_end = 0;
     bool preedit_underline = true;
     std::string preedit_text;
+    // Hint painted (muted, at half the text alpha) while the painted text is empty and no
+    // composition is active (issue #1101). It lives here, in the boxed decoration, because
+    // PaintData is at its recorded slot budget; the runtime publishes it only while the buffer is
+    // empty, so a non-empty field carries none. The caret still draws at the line start over it.
+    std::string placeholder;
 
     [[nodiscard]] bool has_selection() const {
         return selection_begin != selection_end;

@@ -45,12 +45,19 @@ float marker_advance(std::string_view text, const text::TextStyle& style, const 
 // caret is `caret-color` (auto: the text color) at full alpha, 1 px at device scale 1 and 2 px at
 // >= 2; a blink phase below 0.5 hides only the caret, because paint has no timers.
 void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
-                           const text::TextStyle& text_style, const rhi::Color& color,
+                           const text::TextStyle& text_style, const rhi::Color& text_color,
                            const rhi::Color& selection_color, const rhi::Color& caret_color,
                            bool wrap, PaintTextAlign align,
                            const std::optional<PaintTextAlign>& last_align, PaintSink& sink,
                            PaintStats& stats, const PaintContext& context) {
-    const std::string& text = data.text;
+    const TextDecoration& decoration = *data.decoration();
+    // An empty field shows its placeholder in place of the (empty) value, at half alpha.
+    const bool placeholder_shown =
+        data.text.empty() && !decoration.composition_active && !decoration.placeholder.empty();
+    const std::string& text = placeholder_shown ? decoration.placeholder : data.text;
+    const rhi::Color color = placeholder_shown ? rhi::Color{text_color.r, text_color.g,
+                                                            text_color.b, text_color.a * 0.5f}
+                                               : text_color;
     StubPaintTextMetrics stub_source;
     const PaintTextMetricsSource* metrics_source =
         context.text_metrics_source != nullptr ? context.text_metrics_source : &stub_source;
@@ -66,7 +73,8 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         // An active IME preedit must render even when the committed text is empty (there is no
         // glyph run to borrow a line box from): synthesize the same line box the text layout would
         // produce, using the metrics source (paint still does not shape or lay out the preedit).
-        if (!data.decoration() || !data.decoration()->composition_active) {
+        if (!data.decoration() ||
+            !(data.decoration()->composition_active || placeholder_shown)) {
             return;
         }
         const text::FontMetrics fallback = metrics_source->metrics(text_style);
@@ -93,7 +101,6 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         line_top += line.height;
     }
 
-    const TextDecoration& decoration = *data.decoration();
     std::size_t selection_begin = std::min(decoration.selection_begin, text.size());
     std::size_t selection_end = std::min(decoration.selection_end, text.size());
     if (selection_begin > selection_end) {
@@ -261,7 +268,9 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
     // Empty text normally paints nothing, but an active IME preedit still renders at the caret.
-    if (data->text.empty() && !(data->decoration() && data->decoration()->composition_active)) {
+    if (data->text.empty() &&
+        !(data->decoration() && (data->decoration()->composition_active ||
+                                 !data->decoration()->placeholder.empty()))) {
         return;
     }
     if (rect.width <= 0.0f || rect.height <= 0.0f) {

@@ -443,6 +443,48 @@ bool test_empty_text() {
     return expect(sink.events.empty(), "empty text paints no decoration or glyphs");
 }
 
+// Issue #1101: an empty field paints its placeholder at half alpha; a value or a composition
+// replaces it.
+bool test_placeholder() {
+    StubStyles styles;
+    styles.set(1, decoration_style());
+    Node node(1);
+    node.set_bounds({0, 0, 120, 20});
+    PaintData data = text_payload("");
+    data.decoration_mut() = decoration(0);
+    data.decoration_mut()->placeholder = "Search";
+    node.set_paint_data(data);
+    RecordingSink empty;
+    paint_scene(node, styles, empty);
+    const Event* hint = empty.first(EventKind::Text);
+    bool ok = expect(hint != nullptr && hint->text == "Search", "an empty field paints its hint");
+    ok = expect(hint != nullptr && hint->color.a > 0.49f && hint->color.a < 0.51f,
+                "the hint is painted at half alpha") &&
+         ok;
+    ok = expect(empty.count(EventKind::Fill) == 1, "the caret still draws over the hint") && ok;
+
+    data.text = "ab";
+    node.set_paint_data(data);
+    RecordingSink filled;
+    paint_scene(node, styles, filled);
+    const Event* value = filled.first(EventKind::Text);
+    ok = expect(value != nullptr && value->text == "ab" && value->color.a > 0.99f,
+                "a non-empty field paints its value, not the hint") &&
+         ok;
+
+    data.text.clear();
+    data.decoration_mut()->composition_active = true;
+    data.decoration_mut()->preedit_text = "x";
+    node.set_paint_data(data);
+    RecordingSink composing;
+    paint_scene(node, styles, composing);
+    bool hint_seen = false;
+    for (const Event& event : composing.events) {
+        hint_seen = hint_seen || event.text == "Search";
+    }
+    return expect(!hint_seen, "an active composition hides the hint") && ok;
+}
+
 } // namespace
 
 bool test_computed_text_align() {
@@ -472,6 +514,7 @@ int main() {
     ok = test_clip_interaction() && ok;
     ok = test_damage_replay() && ok;
     ok = test_empty_text() && ok;
+    ok = test_placeholder() && ok;
     ok = test_computed_text_align() && ok;
     if (!ok) {
         std::cerr << "paint_text_decoration: failed\n";
