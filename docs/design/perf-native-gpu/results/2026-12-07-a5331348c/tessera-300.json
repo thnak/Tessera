@@ -1,0 +1,70 @@
+{
+ "layout_mismatch": 0,
+ "hover-nav": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 14.9,
+  "lat_p90": 15.5,
+  "lat_min": 13.6,
+  "cpu_p50": 3.9
+ },
+ "hover-row": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 14.8,
+  "lat_p90": 15.3,
+  "lat_min": 12.9,
+  "cpu_p50": 6.2
+ },
+ "click-compare": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 11.5,
+  "lat_p90": 15.7,
+  "lat_min": 7.1,
+  "cpu_p50": 29.0
+ },
+ "click-filter": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 14.6,
+  "lat_p90": 15.4,
+  "lat_min": 8.3,
+  "cpu_p50": 31.1
+ },
+ "click-sort": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 14.0,
+  "lat_p90": 16.1,
+  "lat_min": 10.9,
+  "cpu_p50": 32.9
+ },
+ "click-menu": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 7.7,
+  "lat_p90": 7.9,
+  "lat_min": 6.3,
+  "cpu_p50": 15.0
+ },
+ "page-messages": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 14.3,
+  "lat_p90": 14.9,
+  "lat_min": 13.7,
+  "cpu_p50": 18.8
+ },
+ "key-search": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 7.5,
+  "lat_p90": 14.1,
+  "lat_min": 6.2,
+  "cpu_p50": 10.6
+ },
+ "name": "tessera",
+ "rows": 300,
+ "bad_layout": []
+}

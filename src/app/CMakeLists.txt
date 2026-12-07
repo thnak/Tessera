@@ -41,6 +41,7 @@ add_library(tessera_app STATIC
     # Split out of host.cpp, which is at its size budget.
     host_layout_gate.cpp
     layout_input_dirt.cpp
+    layout_input_keep.cpp
     host_verify.cpp
     host_overlay.cpp
     host_scroll.cpp

@@ -7,6 +7,7 @@
 #include "project_assets.hpp"
 #include "project_identity.hpp"
 #include "regenerate_catalog.hpp"
+#include "regenerate_optimize.hpp"
 #include "tessera/appfw/permission.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/harness/json_parse.hpp"
@@ -392,6 +393,10 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     std::string cost_error;
     if (!read_cost(*parsed, identity, cost_error)) {
         return fail(cost_error);
+    }
+    std::string compiler_error;
+    if (!read_compiler(*parsed, identity, compiler_error)) {
+        return fail(compiler_error);
     }
     std::string theme_error;
     if (!read_asset_path(*parsed, "theme", identity.theme, theme_error)) {

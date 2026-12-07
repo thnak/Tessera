@@ -1,0 +1,70 @@
+{
+ "layout_mismatch": 0,
+ "hover-nav": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 153.6,
+  "lat_p90": 160.1,
+  "lat_min": 153.0,
+  "cpu_p50": 581.4
+ },
+ "hover-row": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 153.2,
+  "lat_p90": 160.1,
+  "lat_min": 151.2,
+  "cpu_p50": 579.3
+ },
+ "click-compare": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 173.7,
+  "lat_p90": 188.0,
+  "lat_min": 152.9,
+  "cpu_p50": 1069.3
+ },
+ "click-filter": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 132.0,
+  "lat_p90": 139.2,
+  "lat_min": 125.1,
+  "cpu_p50": 909.6
+ },
+ "click-sort": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 159.6,
+  "lat_p90": 160.0,
+  "lat_min": 153.1,
+  "cpu_p50": 583.4
+ },
+ "click-menu": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 153.6,
+  "lat_p90": 160.0,
+  "lat_min": 151.6,
+  "cpu_p50": 570.0
+ },
+ "page-messages": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 118.0,
+  "lat_p90": 118.7,
+  "lat_min": 117.2,
+  "cpu_p50": 421.2
+ },
+ "key-search": {
+  "ok": 15,
+  "of": 15,
+  "lat_p50": 160.2,
+  "lat_p90": 167.2,
+  "lat_min": 159.0,
+  "cpu_p50": 595.3
+ },
+ "name": "gpui",
+ "rows": 3000,
+ "bad_layout": []
+}

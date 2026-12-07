@@ -1,0 +1,81 @@
+# ADR-096: Yoga is a maintained fork inside the repository
+
+- Status: **Proposed** (the owner asked for this on 2026-12-07; the directory move in section 5 is not decided here)
+- Date: 2026-12-07
+- Related: [ADR-005](ADR-005-yoga-layout-adapter.md) (Yoga layout adapter), [ADR-095](ADR-095-park-removed-list-rows.md),
+  [ADR-087](ADR-087-dormant-subtrees-and-windowing.md), [dependencies.md](../docs/specs/dependencies.md),
+  [`third_party/yoga/UPSTREAM.md`](../third_party/yoga/UPSTREAM.md),
+  [`third_party/yoga/PATCHES.md`](../third_party/yoga/PATCHES.md), [native GPU comparison](../docs/design/perf-native-gpu/README.md)
+
+## Context
+
+Yoga `v3.2.2` (`8e31207cf5d5e6bd9ec06b55a5a5b2d492dde2d9`) was imported on 2026-11-08 as a vendored dependency.
+Since 2026-11-25 eight commits changed it. Against upstream, **15 files differ (13 modified, 2 added), about +563
+and -46 lines**, in eleven patches: caches, the node's size and allocation, an O(1) child-list splice, a dirty-owner
+mark that lets the box walk skip clean subtrees, an iterator that no longer allocates. Each was measured and each
+exists because the stock engine's cost followed the number of nodes, not the size of a change.
+
+The current profile points at more of the same. In the 2026-12-07 profile of the slow steps at 3000 rows
+([native GPU comparison](../docs/design/perf-native-gpu/README.md), section 7) sorting the orders does no style work,
+and layout is 83 % of the main thread, with Yoga's `calculateLayout` recomputing the flex basis of every row. Fixing
+that is a change inside Yoga's cache and dirty rules, not in the adapter.
+
+What was missing is the bookkeeping that a fork needs:
+
+- The ten patches were described in one table cell of `dependencies.md`, which said "ten"; there are eleven.
+- Nothing named the upstream commit, so "what did we change" meant diffing against a clone of a tag found by hand.
+- `THIRD_PARTY_NOTICES.md` said "Yoga, MIT, Meta Platforms" and nothing about modification, although the code a
+  user ships is modified.
+- The directory is treated as third party (formatting excluded, warnings off) and the policy for taking upstream
+  fixes was unwritten.
+
+## Decision
+
+1. **Yoga is a maintained fork.** The code in `third_party/yoga` is ours to change for engine performance and
+   behaviour that the UI needs. There is no scheduled rebase on upstream. An upstream fix or release is taken when
+   we choose to, and every such merge is logged (sync log in PATCHES.md).
+2. **Identity is recorded in the directory.** [UPSTREAM.md](../third_party/yoga/UPSTREAM.md) names the project, the
+   repository, the base tag and commit, the license, the copyright holder as written in `LICENSE` ("Facebook, Inc.
+   and its affiliates") and in the file headers ("Meta Platforms, Inc. and affiliates"), what was imported and what
+   was left out. [PATCHES.md](../third_party/yoga/PATCHES.md) lists every patch with its files, commit and
+   measured reason. `dependencies.md` and `THIRD_PARTY_NOTICES.md` link to them and do not repeat the list.
+3. **The license is kept exactly.** MIT asks for the copyright and permission notice to stay with copies and
+   substantial portions. `third_party/yoga/LICENSE` stays byte-identical to upstream's, upstream's file headers are
+   never edited, and the notice of the binary distribution keeps the attribution, now marked "modified". Our own
+   changes and new files are under the repository's MIT license, which is compatible. Nothing in the project
+   implies endorsement by Meta.
+4. **Every change is marked.** A change to an upstream file gets a comment that starts with `Tessera patch` (or
+   `Local patch`) and a row in PATCHES.md in the same commit. The directory stays excluded from the formatter so
+   a diff against upstream stays readable.
+5. **The directory does not move in this ADR.** Moving it to `src/ui/layout/yoga/` would make it first-party in
+   the tree. It changes nothing in the license duty and little in the build (nine references to the path, the
+   `tessera_yoga` CMake target, `scripts/format.sh`); it would be a `git mv` that keeps blame. It stays a
+   follow-up, to be decided with its trade-off: the formatter and warning exclusions would have to stay, so the
+   first-party label would not change how the code is checked.
+
+## Consequences
+
+- A reader can answer "what is different from Yoga, and why" from two files, and a license audit finds the origin,
+  the holder and the modification in one place.
+- Patches to the engine do not need a justification for touching "a dependency". They need a PATCHES.md row, a
+  marker comment and a test.
+- Upstream bug fixes are not free any more. A merge costs a three-way diff over 15 files, and the sync log is the
+  record that it was done.
+- The count in the old table cell is corrected from ten to eleven.
+- A cheap check is possible and not built: a script that fails when a file under `third_party/yoga/yoga`
+  contains `Tessera patch` or `Local patch` and is not named in PATCHES.md. Add it when the first patch is
+  forgotten.
+
+## Alternatives considered
+
+- **Keep it a plain vendored dependency.** Rejected: it is already eleven patches and +563 lines away from upstream,
+  and the label hides that from anyone auditing licenses or reading the build.
+- **A GitHub fork (`thnak/yoga`) fetched at configure time.** Rejected: it needs the network at configure time,
+  breaks a one-tree build and offline CI, and the repository rule is static linking of pinned sources
+  ([dependencies.md](../docs/specs/dependencies.md)). The fork's history would be nice to have; `git log --
+  third_party/yoga` and PATCHES.md give the part that is used.
+- **Rebase on every upstream release.** Rejected as a policy: three of the patches change layout-result and node
+  layout, which upstream edits often. Taking upstream by choice, with a log, keeps the cost visible.
+- **Rename the `facebook::yoga` namespace and the `YG*` C API.** Rejected for now: it would make every merge
+  from upstream harder for no benefit, and the adapter already hides Yoga types from the UI
+  ([dependencies.md](../docs/specs/dependencies.md), section on `ui::LayoutEngine`).

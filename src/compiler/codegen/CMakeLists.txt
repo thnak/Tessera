@@ -3007,6 +3007,14 @@ if (TESSERA_BUILD_TESTS)
         COMMAND codegen_cli_cost_tests $<TARGET_FILE:tessera_codegen_cli>
                 ${CMAKE_CURRENT_BINARY_DIR}/codegen_cli_cost_tests-work)
 
+    # `compiler` of tessera.json, `--remarks` and `--dump-ir-after` (ADR-097): the optimize stage's
+    # user-facing switches, through the built CLI. The scratch directory lives under the build tree.
+    add_executable(optimize_config_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/optimize_config_tests.cpp)
+    add_test(NAME optimize_config
+        COMMAND optimize_config_tests $<TARGET_FILE:tessera_codegen_cli>
+                ${CMAKE_CURRENT_BINARY_DIR}/optimize_config_tests-work)
+
     # `tessera.json` `permissions` (issue #451, permissions-v1.md section 7). Its own executable rather
     # than another block in `codegen_cli_tests`, which is at its file-size budget: one config key, one
     # subject. Host-only like the CLI test above, because it runs the built CLI through `std::system`.

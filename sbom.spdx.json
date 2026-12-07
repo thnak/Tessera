@@ -381,7 +381,7 @@
     },
     {
       "SPDXID": "SPDXRef-Package-Yoga",
-      "copyrightText": "Meta Platforms, Inc. and affiliates",
+      "copyrightText": "Facebook, Inc. and its affiliates (LICENSE); Meta Platforms, Inc. and affiliates (file headers)",
       "downloadLocation": "https://github.com/facebook/yoga",
       "filesAnalyzed": false,
       "licenseConcluded": "MIT",

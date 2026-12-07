@@ -29,7 +29,8 @@ A generated eager keyed list keeps the rows it removes, bounded:
 2. A key that is new to the previous table is looked up there first. A hit re-attaches the record,
    mounts its instances again and lets the normal content pass apply any changed prop; a miss builds a
    fresh record.
-3. The table holds at most `kParkedRowsMax` (512) rows per list; past that the oldest parked row is
+3. The table holds at most `max(kParkedRowsFloor (512), the list's peak live rows)` rows per list
+   ([Amendment 1](#amendment-1-the-bound-follows-the-live-peak)); past that the oldest parked row is
    destroyed. A parked row keeps its node-id slot reserved.
 4. Windowed and virtual lists are unchanged: they realize rows by position and never park.
 
@@ -74,3 +75,39 @@ lavapipe is a software rasterizer.
 - **Unbounded retention:** rejected, memory on low-end clients is a product constraint.
 - **Dropping state on revival (reuse the nodes only):** possible if the owner later wants React's
   reset semantics; it would need an instance reset hook the generated base does not have.
+
+## Amendment 1: the bound follows the live peak
+
+Date: 2026-12-07. Issue #1450 follow-up.
+
+**Problem.** The fixed bound of 512 made a search that hides every row of a 3,000-row list destroy
+about 2,500 rows and build them again when the key returned (`OrderLine::build` 4.6% and
+`Node::~Node` 2.6% of samples, 121 ms of UI-thread CPU per frame against 5 ms at 300 rows), which is
+why search at 3,000 rows gained only 6%.
+
+**Decision.** `ParkedRows` holds at most `max(kParkedRowsFloor, peak)` rows, where `kParkedRowsFloor` is
+512 and `peak` is the most rows the list has had live at once. The generated list reports its row
+counts before and after each reconcile pass (`begin_pass(old_count, new_count)`, one emitted line);
+the runtime keeps the maximum. The oldest parked row is still destroyed first when over the bound.
+Rows parked more than `kParkedRowsMaxAge` (256) reconcile passes ago are destroyed too. Both rules
+count passes, never wall-clock time, so they are deterministic. Windowed and virtual lists are
+unchanged: they never park.
+
+**Why this is an honest memory ceiling.** Everything the table holds was a live row of the same list,
+so at most the app's own peak number of realized rows is retained, and a list that churns through
+many distinct keys is bounded by that peak, never by the number of keys it has seen. The park
+therefore adds at most max(512, peak) rows on top of the live ones: the worst case is about twice
+the list's own peak, and only for a list whose rows were all hidden.
+The floor of 512 keeps small lists useful: a 20-row list still retains up to 512 parked rows across
+churn. The age rule exists because the peak alone would hold a permanently shrunk list's peak-sized
+memory forever: a source that shrinks and stays small now releases its parked rows after 256
+passes. A pass is a reconcile of that list, so an idle list ages nothing, and the age check is O(1)
+per pass when nothing is parked (no allocation on the steady-state path).
+
+**Consequences changes.**
+- Memory: at most `max(512, peak live rows)` parked rows per list, released after 256 passes
+  without a return (was: at most 512, kept indefinitely).
+- State survival: a row's component state now survives the key leaving for as long as the park keeps
+  it, so a search over a big list retains the state of every hidden row until the age limit.
+- Expected effect: the 3,000-row search retains all hidden rows, so its revival path replaces a
+  rebuild of about 2,500 rows (to be measured; the figures above are from the 512 bound).

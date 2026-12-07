@@ -39,17 +39,6 @@ namespace tessera::app {
 
 namespace {
 
-// A retained input that this pass may keep as it is: it was built for this node, nothing under the
-// node is dirty, and no restyle root is on or above it.
-bool keep_input(const ui::Node& node, const ui::layout::LayoutInput& input,
-                const LayoutInputReuse& reuse, bool on_path) {
-    if (reuse.force_all || input.subtree_signature == 0 || input.id != node.id() ||
-        ui::has_any(node.subtree_dirty(), kInputDirt)) {
-        return false;
-    }
-    return !on_path || (!reuse.roots.contains(&node) && !reuse.path.contains(&node));
-}
-
 // The layout measurer as the advance seam of a list marker's counter text (the wrap's own seam).
 float marker_advance(std::string_view text, const ui::text::TextStyle& style, const void* user) {
     ui::text::TextConstraints one_line;
@@ -62,6 +51,25 @@ float marker_advance(std::string_view text, const ui::text::TextStyle& style, co
 // dropped, a new child gets a default input.
 void align_children(const ui::Node& node, ui::layout::LayoutInput& input,
                     const ui::PaintData* text_paint) {
+    // A child list that only gained dirt (a second round of the same frame, a row detached and put
+    // back in its place) already lines up: nothing to move, and no map or vector to build.
+    {
+        std::size_t at = 0;
+        bool aligned = true;
+        for (const auto& child : node.live_children()) {
+            if (text_paint != nullptr && text_paint->has_span(child->id())) {
+                continue;
+            }
+            if (at == input.children.size() || input.children[at].id != child->id()) {
+                aligned = false;
+                break;
+            }
+            ++at;
+        }
+        if (aligned && at == input.children.size()) {
+            return;
+        }
+    }
     std::unordered_map<std::uint64_t, std::size_t> old_index;
     old_index.reserve(input.children.size());
     for (std::size_t i = 0; i < input.children.size(); ++i) {
@@ -174,7 +182,8 @@ void fill_layout_input(const ui::Node& node, ui::paint::StyleProvider& styles,
             input.children.emplace_back();
         }
         ui::layout::LayoutInput& slot = input.children[used];
-        if (!below_rebuild && keep_input(*child, slot, reuse, on_path)) {
+        if (!below_rebuild && (keep_input(*child, slot, reuse, on_path) ||
+                               moved_node_keepable(*child, slot, reuse, on_path))) {
             signature.reuse(slot.subtree_signature);
         } else {
             const bool child_on_path =

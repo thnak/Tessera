@@ -50,6 +50,21 @@ DiagnosticRecord to_record(const jsx::Diagnostic& diagnostic, std::string_view f
     return record;
 }
 
+DiagnosticRecord to_record(const ir::optimize::Remark& remark) {
+    DiagnosticRecord record;
+    record.code = remark.code;
+    record.severity = "remark";
+    record.message = remark.message;
+    if (!remark.reason.empty()) {
+        record.message += ": " + remark.reason;
+    }
+    if (!remark.span.file.empty()) {
+        record.span = to_span(remark.span);
+    }
+    record.suggestion = remark.suggestion;
+    return record;
+}
+
 DiagnosticRecord to_record(const ir::IrDiagnostic& diagnostic) {
     DiagnosticRecord record;
     record.code = diagnostic.code;
