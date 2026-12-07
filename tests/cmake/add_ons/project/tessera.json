@@ -1,1 +1,1 @@
-{"schemaVersion":1,"app":{"namespace":"fixture"},"packages":[{"name":"acme.glow","root":"packages/glow"},{"name":"acme.plain","root":"packages/plain"}]}
+{"schemaVersion":2,"app":{"namespace":"fixture"},"packages":[{"name":"acme.glow","root":"packages/glow"},{"name":"acme.plain","root":"packages/plain"}]}

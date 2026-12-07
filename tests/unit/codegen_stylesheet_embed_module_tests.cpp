@@ -172,7 +172,7 @@ void test_module_blob_is_scoped(const fs::path& cli) {
     fs::remove_all(work, error);
     fs::create_directories(project / "ui");
     fs::create_directories(out);
-    write_file(project / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+    write_file(project / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
     write_file(project / "ui" / "Card.module.css", kModuleCss);
     write_file(project / "ui" / "app.css", kPlainCss);
     write_file(project / "ui" / "App.tsx", "import \"./app.css\";\n"
@@ -222,7 +222,7 @@ void test_module_scan_error_fails_the_build(const fs::path& cli) {
     std::error_code error;
     fs::remove_all(work, error);
     fs::create_directories(project / "ui");
-    write_file(project / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+    write_file(project / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
     // The block form of `:global` is not supported in V1 (docs/design/css-isolation.md).
     write_file(project / "ui" / "Card.module.css", ":global { .card { color: red; } }\n");
     write_file(project / "ui" / "App.tsx",

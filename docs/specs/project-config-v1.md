@@ -14,7 +14,7 @@ File: `tessera.json` at the project root. JSON is the source of truth; the C++ A
 | Field | Type | Required | Default | Notes |
 |---|---|---|---|---|
 | `$schema` | string | no | — | Editor schema URL |
-| `schemaVersion` | integer | yes | — | Must be `1` |
+| `schemaVersion` | integer | yes | — | Must be `2` |
 | `app` | object | yes | — | Application identity and targets |
 | `window` | object | no | see the `window` section | Initial window |
 | `ui` | object | yes | — | Component discovery and hooks |
@@ -429,7 +429,7 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 
 ## Validation rules
 
-1. `schemaVersion` must be `1`.
+1. `schemaVersion` must be `2` (`1` is refused with a migration hint).
 2. `app.entry` must exist and be a component file.
 3. `app.renderer` must be `vulkan` in V1.
 4. `ui.hooks.allowed` must be a subset of the supported hooks.
@@ -482,7 +482,7 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 ```json
 {
   "$schema": "https://tessera.dev/schema/project-v1.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": {
     "name": "factory-dashboard",
     "version": "0.1.0",
@@ -595,5 +595,5 @@ See [diagnostics-config-v1.md](diagnostics-config-v1.md). Key defaults:
 ## Versioning
 
 - Adding optional fields (for example `packages`): schema version stays `1`.
-- Changing meaning/default of an existing field: bump to `2` and provide `tessera migrate`.
+- Changing meaning/default of an existing field: bump the version and provide `tessera migrate` (not built yet). Version 2 (2026-12-07): `runtime.frameTarget` defaults to `hybrid`; migrating a version-1 file means changing the number, and `"frameTarget": "off"` under `runtime` keeps the old default.
 - Removing a field: bump and provide a migration.

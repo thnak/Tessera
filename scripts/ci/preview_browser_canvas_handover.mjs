@@ -53,7 +53,7 @@ const site = resolve(args.find((value, index) => index === 0 && value !== '--sho
 // makes it apply, and the entry's stylesheet import is what makes the frame carry author CSS.
 const PROJECT = {
   'tessera.json': `{
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": { "name": "handover-check", "entry": "ui/App.tsx", "namespace": "handover_check" }
 }
 `,

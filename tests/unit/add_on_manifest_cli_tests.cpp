@@ -80,7 +80,7 @@ int main(int argc, char** argv) {
     const fs::path package = project / "packages" / "acme";
     write_file(project / "ui" / "App.tsx", "function App() { return <View />; }\n");
     write_file(project / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"},"permissions":["camera"],)"
+               R"({"schemaVersion":2,"app":{"namespace":"factory"},"permissions":["camera"],)"
                R"("packages":[{"name":"acme.charts","root":"packages/acme"}]})");
     write_file(package / "src" / "Chart.tsx", "function Chart() { return <View />; }\n");
     write_file(package / "style" / "charts.css", ".chart { color: red; }\n");

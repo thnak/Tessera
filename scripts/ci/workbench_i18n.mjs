@@ -83,7 +83,7 @@ const APP = [
   '',
 ].join('\n');
 const PROJECT = {
-  'tessera.json': '{"schemaVersion":1,"app":{"name":"i","entry":"ui/App.tsx","namespace":"i"}}',
+  'tessera.json': '{"schemaVersion":2,"app":{"name":"i","entry":"ui/App.tsx","namespace":"i"}}',
   'ui/App.tsx': APP,
   'locales/en-US.json': '{\n  "greeting": "Hello, {name}!",\n  "orphan": "Never read"\n}\n',
   'locales/vi.json': '{\n  "greeting": "Xin chao, {name}!"\n}\n',

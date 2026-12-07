@@ -71,7 +71,7 @@ const THEME = [
 ].join('\n');
 const encoder = new TextEncoder();
 const PROJECT = {
-  'tessera.json': '{"schemaVersion":1,"app":{"name":"p","entry":"ui/Home.tsx","namespace":"p"}}',
+  'tessera.json': '{"schemaVersion":2,"app":{"name":"p","entry":"ui/Home.tsx","namespace":"p"}}',
   'ui/Home.tsx': 'export function Home(): Node {\n  return <View><Text>hi</Text></View>;\n}\n',
   'ui/theme.css': THEME,
 };

@@ -25,7 +25,7 @@ correct consumer of the previous shape would have to change code or data for.
 
 | Artifact | Version field | Current | Compatibility |
 |---|---|---|---|
-| `tessera.json` | `schemaVersion` | 1 | strict; unknown fields error |
+| `tessera.json` | `schemaVersion` | 2 | strict; unknown fields error |
 | IR | `irVersion` | 1 | codegen rejects unknown |
 | Bindings manifest | `manifestVersion` | 1 | codegen and generator must match |
 | Golden case/report | `caseVersion`/`reportVersion` | 1 | runner rejects unknown |

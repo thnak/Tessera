@@ -82,7 +82,7 @@ int main(int argc, char** argv) {
     int run = 0;
     const auto run_with = [&](const std::string& cost) {
         write_file(work / "tessera.json",
-                   R"({"schemaVersion":1,"app":{"namespace":"cost"},"ui":{"cost":)" + cost + "}}");
+                   R"({"schemaVersion":2,"app":{"namespace":"cost"},"ui":{"cost":)" + cost + "}}");
         return run_cli(cli,
                        "--write --out \"" + (work / ("out" + std::to_string(++run))).string() +
                            "\" --namespace demo \"" + (work / "App.tsx").string() + "\"",

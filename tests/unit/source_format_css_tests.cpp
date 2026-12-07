@@ -185,14 +185,14 @@ void test_css_refusals_and_options() {
 }
 
 const char* const kJsonMessy =
-    "{\"schemaVersion\":1,\"app\":{\"name\":\"x\",\"entry\":\"X.tsx\"},\n\"z\":[1,2,3],"
+    "{\"schemaVersion\":2,\"app\":{\"name\":\"x\",\"entry\":\"X.tsx\"},\n\"z\":[1,2,3],"
     "\"a\":[],\"o\":{},\"n\":[{\"k\":null},[true,false]],\"s\":\"\\u00e9\\\"q\",\"f\":-1.5e+3}";
 
 void test_json() {
     const auto r = format_json(kJsonMessy);
     check(r.ok(), "tessera.json formats");
     const std::string want =
-        "{\n  \"schemaVersion\": 1,\n  \"app\": {\n    \"name\": \"x\",\n    \"entry\": "
+        "{\n  \"schemaVersion\": 2,\n  \"app\": {\n    \"name\": \"x\",\n    \"entry\": "
         "\"X.tsx\"\n  },\n"
         "  \"z\": [1, 2, 3],\n  \"a\": [],\n  \"o\": {},\n  \"n\": [\n    {\n      \"k\": null\n   "
         " },\n"

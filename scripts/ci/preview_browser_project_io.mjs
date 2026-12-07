@@ -108,7 +108,7 @@ const SOURCE = `export function Home(): Node {
 `;
 const PROJECT = {
   'tessera.json':
-    '{"schemaVersion":1,"app":{"name":"zip-demo","entry":"ui/Home.tsx","namespace":"zip_demo"},"assets":{"fonts":["fonts/Inter.ttf"]}}',
+    '{"schemaVersion":2,"app":{"name":"zip-demo","entry":"ui/Home.tsx","namespace":"zip_demo"},"assets":{"fonts":["fonts/Inter.ttf"]}}',
   'ui/Home.tsx': `import "../styles/app.css";\n\n${SOURCE}`,
   'styles/app.css': '.page { background-color: rgb(20, 160, 60); width: 320px; height: 240px; }\n',
   'fonts/Inter.ttf': new Uint8Array([0, 1, 2, 3]),
@@ -135,7 +135,7 @@ check('the opened project previews (its entry, not a fallback)', /draw call/.tes
 
 // --- 1b. the entry's components come from the compiler, and picking one previews it ------------------
 const TWO = {
-  'tessera.json': '{"schemaVersion":1,"app":{"name":"two","entry":"ui/App.tsx","namespace":"two"}}',
+  'tessera.json': '{"schemaVersion":2,"app":{"name":"two","entry":"ui/App.tsx","namespace":"two"}}',
   'ui/App.tsx': `export function Home(): Node {
   return (<View><Text>Home</Text></View>);
 }

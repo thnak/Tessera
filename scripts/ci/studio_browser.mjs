@@ -70,7 +70,7 @@ export function reporter() {
 const encoder = new TextEncoder();
 export const zipOf = (files) => Buffer.from(writeZip(Object.entries(files).map(([path, text]) => ({ path, bytes: encoder.encode(text) }))));
 export const PROJECT = {
-  'tessera.json': '{"schemaVersion":1,"app":{"name":"p","entry":"ui/Home.tsx","namespace":"p"}}',
+  'tessera.json': '{"schemaVersion":2,"app":{"name":"p","entry":"ui/Home.tsx","namespace":"p"}}',
   'ui/Home.tsx': 'export function Home(): Node {\n  return <View><Text>hi</Text></View>;\n}\n',
   'ui/Other.tsx': 'export function Other(): Node {\n  return <View><Text>other</Text></View>;\n}\n',
 };

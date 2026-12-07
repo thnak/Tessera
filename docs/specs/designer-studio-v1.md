@@ -227,7 +227,7 @@ Skins are data plus static art, never code. One directory per skin under the sit
 
 ```json
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "name": "Generic phone",
   "category": "mobile",
   "os": "android",

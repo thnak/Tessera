@@ -1,6 +1,6 @@
 {
   "$schema": "https://tessera.dev/schema/project-v1.json",
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": {
     "name": "guibench",
     "version": "0.1.0",

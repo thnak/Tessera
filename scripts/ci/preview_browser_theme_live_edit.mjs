@@ -57,7 +57,7 @@ const THEME_PATH = 'theme/app.theme.json';
 const asset = (light, dark) =>
   JSON.stringify({ schemaVersion: 1, start: 'light', themes: { light: { '--accent': light }, dark: { '--accent': dark } } }, null, 2) + '\n';
 const MANIFEST =
-  '{\n  "schemaVersion": 1,\n  "app": { "name": "probe-project", "entry": "ui/App.tsx", "namespace": "probe_project" },\n' +
+  '{\n  "schemaVersion": 2,\n  "app": { "name": "probe-project", "entry": "ui/App.tsx", "namespace": "probe_project" },\n' +
   `  "assets": { "theme": "${THEME_PATH}" }\n}\n`;
 const SOURCE = `import "../styles/theme.css";
 

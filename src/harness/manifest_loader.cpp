@@ -260,8 +260,17 @@ std::expected<AppManifest, AppConfigError> load_app_manifest(std::string_view co
                     "'" + config_file + "' is not a JSON object");
     }
     const JsonValue* schema = config->find("schemaVersion");
-    if (schema == nullptr || schema->as_integer() != std::optional<std::int64_t>(1)) {
-        return fail(AppConfigErrorCode::ConfigInvalid, "schemaVersion must be 1");
+    if (schema != nullptr && schema->as_integer() == std::optional<std::int64_t>(1)) {
+        // Version 1 had `runtime.frameTarget` default to `off`; version 2 defaults it to `hybrid`.
+        // The one change a project makes is this number (versioning-v1.md section 2), so the
+        // error says so instead of reinterpreting the file.
+        return fail(AppConfigErrorCode::ConfigInvalid,
+                    "schemaVersion 1 is no longer accepted: set \"schemaVersion\": 2 (the only "
+                    "change: runtime.frameTarget now defaults to hybrid; add \"frameTarget\": "
+                    "\"off\" under \"runtime\" to keep the old default)");
+    }
+    if (schema == nullptr || schema->as_integer() != std::optional<std::int64_t>(2)) {
+        return fail(AppConfigErrorCode::ConfigInvalid, "schemaVersion must be 2");
     }
     const JsonValue* app = config->find("app");
     if (app == nullptr || !app->is_object()) {

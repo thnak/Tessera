@@ -13,7 +13,7 @@
 version	ir	1
 version	rhi	1.26
 digest	rhi	a4628fc7eb5a5fd4ef6a97d36f93c65bafa01e86572a0466a7f4e5b8802115b5
-version	tessera.json	1
+version	tessera.json	2
 field	ir	ir-v1-expr::6. Binding#2::params	{ name, type }[]	-	-
 field	ir	ir-v1-expr::6. Binding#2::preview	{ actions, return }	-	-
 field	ir	ir-v1-expr::6. Binding#2::returnType	string	-	-
@@ -245,7 +245,7 @@ field	tessera.json	runtime-config-v1::3. Fields::dynamicRefreshRate	string	-	aut
 field	tessera.json	runtime-config-v1::3. Fields::fixedTimestepHz	number	-	60
 field	tessera.json	runtime-config-v1::3. Fields::frameBudgetMs	number	-	0
 field	tessera.json	runtime-config-v1::3. Fields::framePacing	string	-	auto
-field	tessera.json	runtime-config-v1::3. Fields::frameTarget	string	-	off
+field	tessera.json	runtime-config-v1::3. Fields::frameTarget	string	-	hybrid
 field	tessera.json	runtime-config-v1::3. Fields::fullRedrawThreshold	number	-	0.6
 field	tessera.json	runtime-config-v1::3. Fields::glassMaxBackdropArea	integer	-	4000000
 field	tessera.json	runtime-config-v1::3. Fields::glassMaxBlurRadius	number	-	64
