@@ -37,7 +37,9 @@ export function Banner({
         aria-live={variant === "warning" || variant === "danger" ? "assertive" : "polite"}
         aria-label={label}
         className="tbn-body"
-      >{children}</View>
+      >
+        {children}
+      </View>
       {dismissible && (
         <View className="tbn-action">
           <Button label={dismissLabel} variant="ghost" size="sm" onPress={onDismiss}>
