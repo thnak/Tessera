@@ -71,6 +71,11 @@ An explicit `automationId` must be the node's `uiId`, and a numeric one *becomes
 value that contradicts the computed one is a build error (`TESSERA_IR_AUTOMATION_ID`), not a silent
 override.
 
+A pinned id also gets a typed constant, so the test never spells the number: the generated
+`CounterCard.g.hpp` has `namespace CounterCard_ids { inline constexpr std::uint64_t add_button = 1004ull; }`
+(name from the static label or text plus the node kind, else `<kind>_<n>` counted per kind). Write
+`app.tap(card::CounterCard_ids::add_button)`; a renamed or removed node is then a compile error.
+
 `count_nodes(id)` is the check that your locator is not ambiguous: a count above one means `find`
 silently picked the first match and every later assertion is about a node you did not name.
 
