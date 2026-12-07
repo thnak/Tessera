@@ -37,6 +37,12 @@
   min-height: 0px;
 }
 
+/* The trash detail's action row sits under the growing preview; without a top margin the buttons
+   are flush against the preview's bottom border (the two read as one block). */
+.trash-detail > .actions {
+  margin-top: var(--space-2);
+}
+
 .ttf-area {
   flex-grow: 1;
   min-height: 120px;
