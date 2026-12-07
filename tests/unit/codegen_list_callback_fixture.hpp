@@ -60,12 +60,14 @@ inline constexpr const char* kHost =
     "  );\n"
     "}\n";
 
-// Compiles both sources through the real front end. Nullopt with `error` set on any diagnostic.
-inline std::optional<ir::IrModule> compile(std::string& error) {
-    const jsx::ModuleParseResult picker = jsx::parse_module(kPicker);
-    const jsx::ModuleParseResult host = jsx::parse_module(kHost);
-    const jsx::SourceMap picker_map(kPicker);
-    const jsx::SourceMap host_map(kHost);
+// Compiles a callee and a parent source through the real front end. Nullopt with `error` set on
+// any diagnostic.
+inline std::optional<ir::IrModule> compile_sources(const char* picker_source,
+                                                   const char* host_source, std::string& error) {
+    const jsx::ModuleParseResult picker = jsx::parse_module(picker_source);
+    const jsx::ModuleParseResult host = jsx::parse_module(host_source);
+    const jsx::SourceMap picker_map(picker_source);
+    const jsx::SourceMap host_map(host_source);
     if (!picker.ok() || !host.ok()) {
         error = "the fixture does not parse";
         return std::nullopt;
@@ -101,6 +103,10 @@ inline std::optional<ir::IrModule> compile(std::string& error) {
         return std::nullopt;
     }
     return module;
+}
+
+inline std::optional<ir::IrModule> compile(std::string& error) {
+    return compile_sources(kPicker, kHost, error);
 }
 
 } // namespace tessera::test::list_callback

@@ -1226,6 +1226,18 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_list_callback_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_list_callback COMMAND codegen_list_callback_tests)
 
+                # #1239: a callback prop reading a loop record generates (field-hashed rebind).
+                add_executable(codegen_list_record_callback_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_record_callback_tests.cpp)
+                target_include_directories(codegen_list_record_callback_tests PRIVATE
+                    ${PROJECT_SOURCE_DIR}/tests/unit)
+                target_link_libraries(codegen_list_record_callback_tests PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_ir_ids)
+                target_compile_features(codegen_list_record_callback_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_list_record_callback
+                    COMMAND codegen_list_record_callback_tests)
+
                 # #1199: a scene `onClick` on a list-template node whose handler reads the loop
                 # item and index, end to end through a generated parent.
                 add_executable(codegen_list_scene_event_emit

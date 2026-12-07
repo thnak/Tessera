@@ -137,7 +137,10 @@ values. The lambda is built with the item and rebound by `apply_item_<n>` whenev
 captured values (guard member `prop_guard_member(ordinal, prop)` in `Item_<n>`) changes, so a
 reorder or a changed item never leaves a stale index. An unchanged item rebinds nothing and
 allocates nothing. The preview records the same values per callback when the instance is built
-(`SceneInstanceFrame::callback_captures`) and binds them while the handler runs.
+(`SceneInstanceFrame::callback_captures`) and binds them while the handler runs. A record item
+(`list<Note>`, `onOpen={() => open(n.id)}`, #1239) has no printable form, so the hash covers each
+scalar and string field of the record (nested records, lists and optionals are not tracked); the
+lambda still copies the whole record.
 
 **Scene events that read the loop (#1199).** A scene event on a template node (`<View key={i}
 onClick={() => select(i)}>`) has no lambda to hold the values: its adapter is a free function

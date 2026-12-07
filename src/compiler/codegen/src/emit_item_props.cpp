@@ -142,9 +142,32 @@ bool emit_capturing_callback(CppWriter& writer, const ir::Component& owner,
         std::string(record) + "." + prop_guard_member(instance.ordinal, binding.name);
     writer.line("std::uint64_t " + hash_var + " = tessera::ui::kEffectHashSeed;");
     for (const std::string& name : binding.captures) {
-        const ir::ExprPtr reference = ir::make_ref(name);
-        if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
-            return false;
+        // A record loop item has no printable form of its own (issue #1239): hash the fields it
+        // can print (scalars and strings), so the lambda rebinds when any of them changes. A
+        // nested record, list or optional member is not tracked.
+        const LocalBinding* local = find_local(locals, name);
+        const ir::RecordType* record = nullptr;
+        for (const ir::RecordType& candidate : records) {
+            if (local != nullptr && candidate.name == local->ir_type) {
+                record = &candidate;
+            }
+        }
+        if (record == nullptr) {
+            const ir::ExprPtr reference = ir::make_ref(name);
+            if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
+                return false;
+            }
+            continue;
+        }
+        for (const ir::RecordMember& member_field : record->members) {
+            const ir::ExprPtr reference = ir::make_ref(name + "." + member_field.name);
+            if (member_field.optional ||
+                !printable_text_expression(*reference, owner, records, locals)) {
+                continue;
+            }
+            if (!emit_value_ops(writer, *reference, owner, records, locals, hash_var, "", error)) {
+                return false;
+            }
         }
     }
     writer.open("if (" + hash_var + " != " + hash_member + ")");
