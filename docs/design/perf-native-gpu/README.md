@@ -148,11 +148,15 @@ Findings:
    case [ADR-087](../../../decisions/README.md) (dormant subtrees, windowed `.map`) and the typed style ids of
    ADR-085/086 are written for; the scenario turns windowing off by design. egui wins `key-search` because an
    immediate-mode UI does not keep hidden rows.
-2. **Sort does no style work but re-lays out the whole table.** Reordering 3000 keyed rows dirties the parent, and
-   `calculateLayout` then recomputes flex basis for every row (`computeFlexBasisForChildren` 3.9 %),
-   `fill_layout_input` revisits the tree and `cleanupContentsNodesRecursively` walks it. Not yet confirmed
-   (hypothesis): Yoga's per-node cache is lost for the moved rows. The next step is a counter for rows whose measure or
-   flex basis was recomputed, and a run with the rows pinned to fixed heights.
+2. **Sort does no style work, and Yoga's cache survives it; the cost is O(N) visits.** The first reading of the profile
+   (Yoga recomputing the flex basis of every moved row) was wrong. Counters fed by Yoga's own `Event::NodeLayout` hook
+   and by the retained-tree sync (`tests/unit/layout_retained_cache_tests.cpp`) show, per frame of the sort probe at
+   3000 rows: 318 nodes laid out, 174 measured, **5972 served from the layout cache and 6031 from the measure cache**,
+   and only **39 nodes dirtied**. Reversing 300 or 1200 keyed rows dirties only the container; editing 20 rows dirties
+   exactly their 60 text cells. What remains is linear work on a mostly clean tree: `fill_layout_input` rebuilds about
+   9.4k nodes of input per frame, the box list is collected in full after a reorder, and Yoga's
+   `cleanupContentsNodesRecursively` walks the whole tree.
+
 3. **A frame that changes structure is still partly whole-tree.** `style_tree_rebuild` and `layout_input_force_all`
    are not zero on search, filter and page switches (structure-journal work, ADR-084, landed but does not cover these
    shapes yet), so their cost scales with all 33k nodes, not with the 3k that changed.
