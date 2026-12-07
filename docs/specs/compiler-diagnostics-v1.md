@@ -62,7 +62,7 @@ run that could not produce a document failed (section 5).
 | Field | Type | Required | Meaning |
 |---|---|---|---|
 | `code` | string | yes | A stable `TESSERA_*` code ([`error-model-v1.md`](error-model-v1.md) section 3). `""` only for a message the CLI could not classify |
-| `severity` | string | yes | `"error"` or `"warning"`. The spelling of [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 13.1, never the enum name |
+| `severity` | string | yes | `"error"` or `"warning"`; `"remark"` only on a run with `--remarks` (section 3.3). The spelling of [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 13.1, never the enum name |
 | `message` | string | yes | The user-facing text, already bounded (section 4) |
 | `span` | SourceSpan | no | Omitted when the diagnostic has no source location |
 | `suggestion` | string | no | Omitted when empty |
@@ -121,6 +121,23 @@ reported like `TESSERA_CSS_MODULE_UNUSED_CLASS`: lowering itself reports none, a
 hard errors only. There is no separate large-list code: `TESSERA_WINDOWING_INELIGIBLE` (ADR-087) already
 warns for a list that is not windowed. The estimate is held to the truth by `codegen_record_sizeof`, which
 compares it with `sizeof` of the generated aggregates (libstdc++, x86-64).
+
+### 3.3 Optimize codes and remarks (ADR-097)
+
+The code space `TESSERA_OPT_*` is reserved for the optimize stage ([ADR-097](../../decisions/ADR-097-compiler-analysis-and-pass-pipeline.md)):
+each pass owns `TESSERA_OPT_<NAME>`, where `<NAME>` is its kebab-case name in upper snake case. A code of this
+space is never an error and never a warning by itself: a pass reports a **remark** with it, and a remark is
+written to the document only on a run with `--remarks[=<pass>]`, as a record with `severity: "remark"`, the
+pass's code, the span of the construct it is about, and `message` = what happened, then `": "` and the reason
+when there is one. A remark never changes the exit code. The records of a run without the flag are exactly what
+they were before the stage existed. A remark that an author should act on is **also** reported as a warning under
+its own, older code (`TESSERA_WINDOWING_INELIGIBLE`); that warning is not behind the flag.
+
+| Code | Pass | Meaning |
+|---|---|---|
+| `TESSERA_OPT_WINDOWING` | `windowing` | an `applied` remark: a `.map` list is windowed (ADR-087 amendment 1). A list that is not windowed gets the `missed` remark with the code `TESSERA_WINDOWING_INELIGIBLE` |
+
+New passes add a row here in the change that adds the pass.
 
 ## 4. Bounded text
 A document never grows with the input through its messages. The guarantee is the front end's, not a
@@ -215,6 +232,10 @@ tessera_codegen --diagnostics-json FILE [--namespace NAME] [--salt SALT] [--root
 mutually exclusive with `--emit-ir` and `--emit-library-cpp`. Exit codes follow the CLI's existing
 contract: `0` with an empty array, `1` when the document lists at least one error-level diagnostic,
 `2` for a setup failure.
+
+`--remarks[=<pass>]` adds the remark records of section 3.3 (all passes, or one); `--dump-ir-after=<pass>` prints
+the canonical IR JSON after a pass. Both take a pass name from [`compiler-config-v1.md`](compiler-config-v1.md);
+an unknown name is a usage error (exit `2`).
 
 ## 9. `#line` mapping of generated C++ (issue #78)
 

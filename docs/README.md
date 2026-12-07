@@ -161,7 +161,7 @@ This page is the map and reading order for the framework.
 - [`specs/studio-workbench-v1.md`](specs/studio-workbench-v1.md) — studio workbench as data: command registry, menus, toolbar, slice plan (#516);
   [`studio-workbench-layout-v1.md`](specs/studio-workbench-layout-v1.md): dock model, constraints, library evaluation and W0 results ([ADR-062](../decisions/ADR-062-studio-dock-library-flexlayout-react.md)); [`design/studio-workbench-core.md`](design/studio-workbench-core.md): the core as built (registry, keymap, menus, palette, notifications); [`design/studio-focus.md`](design/studio-focus.md): the code-and-preview focus pass (chrome removed, About, status bar, accent tokens)
 - [`specs/compiler-diagnostics-v1.md`](specs/compiler-diagnostics-v1.md) — machine-readable compiler
-  diagnostics document (`--diagnostics-json`), spans, determinism, native/Wasm parity
+  diagnostics document (`--diagnostics-json`), spans, determinism, native/Wasm parity; the optimize stage's `compiler` config and `--remarks`: [`specs/compiler-config-v1.md`](specs/compiler-config-v1.md) (ADR-097)
 - [`specs/jsx-subset-v1.md`](specs/jsx-subset-v1.md) — accepted JSX/TSX syntax: grammar, expressions,
   handlers, hooks (sections 0-9)
 - [`specs/jsx-subset-v1-jsx.md`](specs/jsx-subset-v1-jsx.md) — part 2 of the JSX/TSX subset: JSX,
@@ -276,7 +276,7 @@ This page is the map and reading order for the framework.
   crash, capture
 - [`design/error-boundaries.md`](design/error-boundaries.md) — routing classes, RTTI-free catch
   order, retry state machine, cleanup seam, not-caught list, test map
-- [`design/compiler.md`](design/compiler.md) — JSX/TSX -> IR -> C++ pipeline; hooks as engine behaviors: [`design/behavior-hooks.md`](design/behavior-hooks.md)
+- [`design/compiler.md`](design/compiler.md) — JSX/TSX -> IR -> C++ pipeline; hooks as engine behaviors: [`design/behavior-hooks.md`](design/behavior-hooks.md); optimizations and the pass pipeline (ADR-097): [`design/compiler-optimizations.md`](design/compiler-optimizations.md)
 - [`design/compiler-wasm.md`](design/compiler-wasm.md) — the compiler built to Wasm for the
   design-time preview (Emscripten target, `NODERAWFS`, the native-versus-Wasm IR parity gate); [`design/web-target.md`](design/web-target.md) — the web target HAL (#290: DOM input, rAF policy, host page)
 - [`design/studio-page.md`](design/studio-page.md) — the hosted studio `index.html` (#392, #422, #431): React 19 + Vite chrome over the dock workspace, the React/engine boundary (React never renders the canvas), the old-URL redirect keeping `#p5=` links working, the gates that moved with the stack, and the three re-recorded P6 download budgets (#395 weighs all three Wasm modules).

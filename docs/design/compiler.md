@@ -29,13 +29,13 @@ tessera.json
   -> validate config, load/validate ui/elements.json + shader manifest, discover sources
   -> own JSX/TSX front end (lexer/parser, ADR-036)
   -> Tier 1: React rules -> Tier 2: bindings + node lowering
-  -> IR (docs/specs/ir-v1.md) -> IR validation
+  -> IR (docs/specs/ir-v1.md) [optimize passes, ADR-097] -> IR validation
   -> codegen (<Component>.g.hpp, ADR-040) + scaffold missing developer files
   -> automation manifest + report
 ```
 
 Each stage has a stable diagnostic code and source span. A component that fails validation is
-not partially generated.
+not partially generated. The optimize stage ([ADR-097](../../decisions/ADR-097-compiler-analysis-and-pass-pipeline.md), [inventory](compiler-optimizations.md)) is the ordered list of IR passes; its first pass, windowing, runs from lowering.
 
 ## 3. Front end (own parser)
 
