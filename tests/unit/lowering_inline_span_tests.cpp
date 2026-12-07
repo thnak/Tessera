@@ -341,7 +341,6 @@ void test_alias_tag_conformance() {
 }
 
 } // namespace
-} // namespace
 
 int main() {
     test_link_span();

@@ -51,8 +51,6 @@ bool test_placeholder() {
     return expect(!hint_seen, "an active composition hides the hint") && ok;
 }
 
-} // namespace
-
 bool test_computed_text_align() {
     Node node(1);
     node.set_bounds({10, 20, 200, 40});

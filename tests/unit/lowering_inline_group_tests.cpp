@@ -11,7 +11,6 @@ namespace {
 
 using namespace lowering_nodes_test;
 
-
 // ADR-059 group A (issue #541): the text and break tags are mapped, each with its injected default.
 std::string style_of(const ir::Node& node, const char* property) {
     const auto found = node.style.find(property);

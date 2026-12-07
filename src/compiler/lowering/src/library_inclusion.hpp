@@ -5,7 +5,6 @@
 
 #pragma once
 
-#include "tessera/compiler/ir/ir.hpp"
 #include "tessera/compiler/lowering/hook_lowering.hpp"
 
 #include <span>

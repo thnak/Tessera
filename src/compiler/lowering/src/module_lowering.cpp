@@ -6,6 +6,7 @@
 // another project file, and becomes a `Component` node naming it (never an inlined subtree). File
 // reading stays with the caller.
 
+#include "library_inclusion.hpp"
 #include "module_css.hpp"
 #include "node_lowering_internal.hpp"
 #include "optimize_stage.hpp"
