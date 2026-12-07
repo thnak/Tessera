@@ -273,7 +273,7 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
     // spelling reaching here outside that set is a codegen error rather than a silent `contain`.
     // A local mirror of `paint::ImageFit` (codegen links only `tessera_ir` and must not include a
     // paint header); the emitted enumerator names match the runtime enum.
-    enum class FitMode { Contain, Cover, Fill, None };
+    enum class FitMode : std::uint8_t { Contain, Cover, Fill, None };
     FitMode fit_mode = FitMode::Contain;
     if (const std::optional<std::string_view> fit = literal_text_of(prop_of(node, "fit"));
         fit && !fit->empty()) {
