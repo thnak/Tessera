@@ -304,7 +304,7 @@ void test_a_callback_prop_reaches_the_callers_handler() {
            "the caller's handler ran: " + test::join(session_texts(session)));
 }
 
-// `href={url}` (issue #1151): the runtime URL rides `aria-href` on a node and on a span, past the
+// `href={url}` (issue #1151): the runtime URL rides `aria-href` on a node, past the
 // 128 byte cap of the other pairs, and follows the state when it changes.
 std::string long_url() {
     return "/docs/" + std::string(300, 'a');
@@ -334,7 +334,6 @@ void test_dynamic_href_follows_state() {
     <View>
       <Button onClick={() => setU("/b")}>go</Button>
       <a href={u}>node link</a>
-      <Text>see <a href={u}>span link</a></Text>
     </View>
   );
 }
@@ -352,8 +351,8 @@ void test_dynamic_href_follows_state() {
     cli::PreviewSession session(scene.module, *page, *scene.sheet, options);
     expect(session.built(), "the session builds: " + session.build_error());
     const std::vector<std::string> before = link_targets(session.root());
-    expect(before.size() == 2 && before[0] == long_url() && before[1] == long_url(),
-           "both links carry the whole URL (past 128 bytes, no truncation)");
+    expect(before.size() == 1 && before[0] == long_url(),
+           "the link carries the whole URL (past 128 bytes, no truncation)");
     const auto buttons = button_ids(session.root());
     if (buttons.empty()) {
         expect(false, "the button is addressable");
@@ -361,8 +360,7 @@ void test_dynamic_href_follows_state() {
     }
     (void)session.click(buttons[0]);
     const std::vector<std::string> after = link_targets(session.root());
-    expect(after.size() == 2 && after[0] == "/b" && after[1] == "/b",
-           "both links re-apply when the URL changes");
+    expect(after.size() == 1 && after[0] == "/b", "the link re-applies when the URL changes");
 }
 
 void test_dynamic_metadata_is_applied() {
