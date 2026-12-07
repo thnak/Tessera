@@ -2136,6 +2136,10 @@ function include/tessera/testing/expect.hpp tessera::testing::report_failure
 variable include/tessera/testing/expect.hpp tessera::testing::g_failures
 variable include/tessera/testing/expect.hpp tessera::testing::g_messages
 
+header include/tessera/testing/item_locator.hpp
+function include/tessera/testing/item_locator.hpp tessera::testing::count_in_item
+function include/tessera/testing/item_locator.hpp tessera::testing::find_in_item
+
 header include/tessera/testing/junit.hpp
 class include/tessera/testing/junit.hpp tessera::testing::JunitReport
 struct include/tessera/testing/junit.hpp tessera::testing::JunitCase
