@@ -140,6 +140,9 @@ bool value_supported(std::string_view property, std::string_view value) {
     if (property == "list-style-type") {
         return parse_list_style_type(normalized).has_value();
     }
+    if (property == "list-style-image") {
+        return parse_list_style_image(normalized).has_value();
+    }
     if (property == "list-style-position") {
         return is_supported_list_style_position(normalized);
     }

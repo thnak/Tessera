@@ -4559,6 +4559,11 @@
     },
     {
       "kind": "keyword",
+      "name": "list-style-image",
+      "note": "none or one url() naming an asset"
+    },
+    {
+      "kind": "keyword",
       "name": "border-collapse",
       "note": "separate or collapse (tables)"
     },

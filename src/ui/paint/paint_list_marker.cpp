@@ -87,6 +87,22 @@ ListNumber list_item_number(const Node& node) {
     return result;
 }
 
+std::string marker_image_asset(const style::ComputedStyle& style, const PaintContext& context) {
+    const auto value = style.find(style::PropertyId::ListStyleImage);
+    if (value == nullptr) {
+        return {};
+    }
+    std::optional<style::ListStyleImage> image = style::parse_list_style_image(*value);
+    if (!image || image->asset.empty()) {
+        return {};
+    }
+    if (context.marker_image_available != nullptr &&
+        !context.marker_image_available(context.marker_image_user, image->asset)) {
+        return {};
+    }
+    return std::move(image->asset);
+}
+
 void paint_list_marker(const Node& node, const style::ComputedStyle& style, const rhi::Rect& rect,
                        float opacity, const PaintContext& context, PaintSink& sink,
                        PaintStats& stats) {
@@ -96,7 +112,8 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
         return;
     }
     const std::optional<style::ListStyleType> type = style::parse_list_style_type(*type_value);
-    if (!type || *type == style::ListStyleType::None) {
+    const std::string image = marker_image_asset(style, context);
+    if (!type || (*type == style::ListStyleType::None && image.empty())) {
         return;
     }
     // An inside marker is the first-line box of the item's first Text, which draws it
@@ -127,7 +144,7 @@ void paint_list_marker(const Node& node, const style::ComputedStyle& style, cons
     const float line_top =
         (padding_box ? padding_box->y : rect.y) + length_value(style, "padding-top").value_or(0.0f);
     draw_list_marker(*type, number.value, text_style, *metrics_source, color, rect.x, line_top,
-                     line_top + line.baseline, line.height, sink, stats);
+                     line_top + line.baseline, line.height, sink, stats, image);
 }
 
 void paint_inside_marker(const InsideMarker& marker, std::string_view text,
@@ -158,14 +175,28 @@ void paint_inside_marker(const InsideMarker& marker, std::string_view text,
     line_x = std::max(content.x, line_x);
     draw_list_marker(marker.type, marker.ordinal, marker.text_style, source, color,
                      line_x + marker.width, content.y, content.y + line.baseline, line.height, sink,
-                     stats);
+                     stats, marker.image);
 }
 
 void draw_list_marker(style::ListStyleType type, std::int32_t ordinal,
                       const text::TextStyle& text_style, const PaintTextMetricsSource& source,
                       const rhi::Color& color, float anchor_right, float line_top, float baseline,
-                      float line_height, PaintSink& sink, PaintStats& stats) {
+                      float line_height, PaintSink& sink, PaintStats& stats,
+                      std::string_view image) {
     const float size = text_style.font_size;
+
+    if (!image.empty()) {
+        // The image replaces the type's glyph; its bottom edge sits on the baseline.
+        const float edge = std::max(1.0f, std::round(size * kImageEm));
+        ImageDraw draw;
+        draw.rect = {std::round(anchor_right - size * kShapeGapEm - edge),
+                     std::round(baseline - edge), edge, edge};
+        draw.asset = image;
+        draw.tint = {1.0f, 1.0f, 1.0f, color.a};
+        sink.draw_image(draw);
+        ++stats.images;
+        return;
+    }
 
     if (style::is_bullet_marker(type)) {
         const float shape = std::max(4.0f, std::round(size * kShapeEm));

@@ -143,6 +143,8 @@ TESSERA_STYLE_PROPERTY(LetterSpacing, "letter-spacing", "normal", true)
 // Not inherited (CSS): the box that holds the text clamps it (docs/design/text-line-flow.md).
 TESSERA_STYLE_PROPERTY(LineClamp, "line-clamp", "none", false)
 TESSERA_STYLE_PROPERTY(LineHeight, "line-height", "normal", true)
+// `none` or one `url()` marker image (docs/design/list-style-image.md).
+TESSERA_STYLE_PROPERTY(ListStyleImage, "list-style-image", "none", true)
 TESSERA_STYLE_PROPERTY(ListStylePosition, "list-style-position", "outside", true)
 // The initial list type is `none`, not CSS `disc`: a marker is drawn only where a rule asks for
 // one (docs/design/list-style.md).

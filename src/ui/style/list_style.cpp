@@ -27,6 +27,8 @@ constexpr std::array<std::pair<std::string_view, ListStyleType>, 11> kTypes{{
     {"upper-roman", ListStyleType::UpperRoman},
 }};
 
+constexpr std::size_t kMaxMarkerImageBytes = 256;
+
 // Bijective base 26: 1 is a, 26 is z, 27 is aa.
 std::string alphabetic(std::uint32_t ordinal, char first) {
     std::string text;
@@ -109,6 +111,28 @@ std::string list_marker_text(ListStyleType type, std::int32_t ordinal) {
         break;
     }
     return counter + ". ";
+}
+
+std::optional<ListStyleImage> parse_list_style_image(std::string_view value) {
+    const std::string_view text = trim(value);
+    if (lower(text) == "none") {
+        return ListStyleImage{};
+    }
+    if (text.size() < 6 || lower(text.substr(0, 4)) != "url(" || text.back() != ')') {
+        return std::nullopt;
+    }
+    std::string_view inner = trim(text.substr(4, text.size() - 5));
+    if (inner.size() >= 2 && (inner.front() == '"' || inner.front() == '\'') &&
+        inner.back() == inner.front()) {
+        inner = inner.substr(1, inner.size() - 2);
+    } else if (inner.find_first_of("\"'() \t\r\n\f") != std::string_view::npos) {
+        return std::nullopt;
+    }
+    if (inner.empty() || inner.size() > kMaxMarkerImageBytes ||
+        inner.find_first_of("\"'\n\r") != std::string_view::npos) {
+        return std::nullopt;
+    }
+    return ListStyleImage{std::string(inner)};
 }
 
 } // namespace tessera::ui::style

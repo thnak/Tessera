@@ -69,13 +69,25 @@ std::optional<InsideMarker> inside_marker(const Node& text, StyleProvider& style
         return std::nullopt;
     }
     const std::optional<style::ListStyleType> type = style::parse_list_style_type(*type_value);
-    if (!type || *type == style::ListStyleType::None) {
+    std::string image;
+    if (const auto* image_value = marker.item_style.find(style::PropertyId::ListStyleImage);
+        image_value != nullptr) {
+        if (auto parsed = style::parse_list_style_image(*image_value)) {
+            image = std::move(parsed->asset);
+        }
+    }
+    if (!type || (*type == style::ListStyleType::None && image.empty())) {
         return std::nullopt;
     }
+    marker.image = std::move(image);
     marker.type = *type;
     marker.ordinal = detail::list_item_number(*item).value;
     marker.text_style = text::text_style_from(marker.item_style);
-    if (style::is_bullet_marker(*type)) {
+    if (!marker.image.empty()) {
+        // The layout cannot know whether the asset loads, so it reserves the image's box; a marker
+        // that falls back to its type is drawn right-aligned inside it.
+        marker.width = marker.text_style.font_size * (detail::kImageEm + detail::kShapeGapEm);
+    } else if (style::is_bullet_marker(*type)) {
         marker.width = marker.text_style.font_size * (detail::kShapeEm + detail::kShapeGapEm);
     } else if (measure != nullptr) {
         text::TextStyle literal = marker.text_style;

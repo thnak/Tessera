@@ -35,6 +35,15 @@ enum class ListStyleType : std::uint8_t {
 // is rejected rather than approximated.
 [[nodiscard]] bool is_supported_list_style_position(std::string_view value);
 
+// `list-style-image`: `none` or one `url()` naming an embedded asset (issue #1037,
+// docs/design/list-style-image.md). `asset` is the unquoted, trimmed url text, empty for `none`.
+// Every other image value (`image-set()`, a gradient, a url with extra tokens, an empty url)
+// returns nullopt, so the declaration is dropped with a diagnostic. The case of the path is kept.
+struct ListStyleImage {
+    std::string asset;
+};
+[[nodiscard]] std::optional<ListStyleImage> parse_list_style_image(std::string_view value);
+
 // True for the three shape markers (a disc, a ring or a square drawn as geometry, not text).
 [[nodiscard]] bool is_bullet_marker(ListStyleType type);
 

@@ -181,7 +181,7 @@ void test_cascade() {
     const char* rejected[] = {
         "Text { list-style-position: sideways }",
         "Text { list-style-type: georgian }",
-        "Text { list-style: url(a.png) }",
+        "Text { list-style: image-set(\"a.png\" 1x) }",
         "Text { list-style: inside outside }",
         "Text { list-style: disc square }",
         "Text { list-style: outside outside }",

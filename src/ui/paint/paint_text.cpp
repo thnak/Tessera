@@ -306,6 +306,11 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         inside_marker_box = inside_marker(node, *context.styles, &marker_advance, metrics_source);
         if (inside_marker_box) {
             text_style.first_line_indent = inside_marker_box->width;
+            if (!inside_marker_box->image.empty() && context.marker_image_available != nullptr &&
+                !context.marker_image_available(context.marker_image_user,
+                                                inside_marker_box->image)) {
+                inside_marker_box->image.clear();
+            }
         }
     }
     // A Text wraps, as in a browser, unless `white-space` forbids it or layout gave it one line.

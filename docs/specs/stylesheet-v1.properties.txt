@@ -204,6 +204,7 @@ longhand caption-side box-model
 longhand table-layout box-model
 longhand list-style-type typography
 longhand list-style-position typography
+longhand list-style-image typography
 shorthand font-variant typography
 shorthand text-decoration typography
 shorthand container responsive

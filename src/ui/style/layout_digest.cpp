@@ -87,6 +87,7 @@ constexpr std::array<std::string_view, 94> kLayoutProperties = {{
     "letter-spacing",
     "line-clamp",
     "line-height",
+    "list-style-image",
     "list-style-position",
     "list-style-type",
     "margin-bottom",

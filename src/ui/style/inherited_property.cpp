@@ -40,6 +40,7 @@ constexpr std::string_view kInherited[] = {
     "hyphens",
     "letter-spacing",
     "line-height",
+    "list-style-image",
     "list-style-position",
     "list-style-type",
     "overflow-wrap",
