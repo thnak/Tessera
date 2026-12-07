@@ -36,7 +36,8 @@ public:
     static constexpr std::size_t kMaxPresses = 8;
     static constexpr float kTouchSlop = 10.0f;
     static constexpr float kPenSlop = 6.0f;
-    // Two pointer clicks on one node, at most this far apart in time and space, make a double click.
+    // Two pointer clicks on one node, at most this far apart in time and space, make a double
+    // click.
     static constexpr double kDoubleClickSeconds = 0.5;
     static constexpr float kDoubleClickSlop = 8.0f;
 
@@ -58,8 +59,9 @@ public:
     // Removes and returns the press for `input.pointer_id`; false when none is recorded.
     bool take(std::uint32_t pointer_id, Press& out);
     void cancel(std::uint32_t pointer_id);
-    // Records a completed pointer click on `target` at (x, y) and time `t` (seconds). True when it is
-    // the second click of a double click; the pair is then consumed, so a third click starts over.
+    // Records a completed pointer click on `target` at (x, y) and time `t` (seconds). True when it
+    // is the second click of a double click; the pair is then consumed, so a third click starts
+    // over.
     bool register_click(NodeId target, float x, float y, double t);
     void clear();
 

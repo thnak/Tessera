@@ -268,6 +268,27 @@ void test_on_wheel_lowers_with_typed_payload() {
     }
 }
 
+// `onDoubleClick` (issue #1328) takes the click record, like `onClick`.
+void test_on_double_click_lowers_with_click_payload() {
+    const auto fixture = parse(component("  const [n, setN] = useState<int>(0);\n",
+                                         "<Button onDoubleClick={(e) => setN(1)}>Go</Button>"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "onDoubleClick lowers: " + describe_errors(*fixture, result));
+    if (!result) {
+        return;
+    }
+    check_eq(result->component.root.events.at("onDoubleClick"), "handler::1",
+             "the Button takes the double click");
+    check(result->component.handlers.size() == 1 &&
+              result->component.handlers[0].params.size() == 1 &&
+              result->component.handlers[0].params[0].type == "ClickEvent",
+          "the arrow parameter is typed by the ClickEvent payload");
+    const auto spacer = parse(component("  const [n, setN] = useState<int>(0);\n",
+                                        "<Spacer grow={1} onDoubleClick={() => setN(1)} />"));
+    check_eq(first_code(lower(*spacer)), "TESSERA_IR_UNKNOWN_PROP",
+             "a Spacer has no node to click");
+}
+
 void test_on_wheel_rejects_boxless_elements() {
     const auto spacer = parse(component("  const [n, setN] = useState<int>(0);\n",
                                         "<Spacer grow={1} onWheel={() => setN(1)} />"));
@@ -485,6 +506,7 @@ int main() {
     test_events_and_handler_numbering();
     test_on_size_change_lowers_with_typed_payload();
     test_on_wheel_lowers_with_typed_payload();
+    test_on_double_click_lowers_with_click_payload();
     test_on_wheel_rejects_boxless_elements();
     test_ref_key_and_automation_id();
     test_error_boundary_fallback();

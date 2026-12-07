@@ -87,10 +87,10 @@ enum class EventType : std::uint8_t {
     TransitionStart,
     TransitionEnd,
     TransitionCancel,
-    // Synthesized by the InputRouter (issue #1328): the second pointer click on the same target within
-    // `ClickSynthesizer::kDoubleClickSeconds` and `kDoubleClickSlop`, dispatched right after that
-    // click's own `Click`. Appended after the animation events so `is_animation_event` keeps its
-    // range. Carries the pointer fields of the click; bubbles through bindings like `Click`.
+    // Synthesized by the InputRouter (issue #1328): the second pointer click on the same target
+    // within `ClickSynthesizer::kDoubleClickSeconds` and `kDoubleClickSlop`, dispatched right after
+    // that click's own `Click`. Appended after the animation events so `is_animation_event` keeps
+    // its range. Carries the pointer fields of the click; bubbles through bindings like `Click`.
     DoubleClick
 };
 

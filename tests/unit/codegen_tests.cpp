@@ -337,9 +337,49 @@ void test_wheel_event_binding() {
     check(contains(text, "e.delta_y"), "the handler reads the wheel delta");
 }
 
+// `onDoubleClick` binds the synthesized `DoubleClick` event and converts through `click_event`
+// (issue #1328).
+void test_double_click_event_binding() {
+    ir::IrModule module;
+    module.name = "demo";
+    ir::Component component;
+    component.id = "comp::Doubled";
+    component.component_id = "1";
+    component.name = "Doubled";
+    component.state.push_back({"state::x", "x", "float", ir::make_literal(0.0)});
+    ir::Handler handler;
+    handler.id = "handler::1";
+    handler.params.push_back({"e", "ClickEvent"});
+    ir::Action set;
+    set.kind = ir::ActionKind::Set;
+    set.target = "state::x";
+    set.value = ir::make_ref("e.x");
+    handler.actions.push_back(std::move(set));
+    component.handlers.push_back(std::move(handler));
+    ir::Node root;
+    root.kind = ir::NodeKind::View;
+    root.id = "node::1";
+    root.events["onDoubleClick"] = "handler::1";
+    component.root = std::move(root);
+    module.components.push_back(std::move(component));
+
+    const auto result = generate_base(module);
+    check(result.has_value(), "onDoubleClick generates");
+    if (!result) {
+        std::cerr << "  error: " << result.error().front() << "\n";
+        return;
+    }
+    const std::string& text = (*result)[0].text;
+    check(contains(text, "->bind_event(tessera::ui::EventType::DoubleClick, "),
+          "onDoubleClick binds the scene DoubleClick event");
+    check(contains(text, "tessera::ui::click_event(event)"),
+          "the adapter converts through click_event");
+}
+
 } // namespace
 
 int main() {
+    test_double_click_event_binding();
     test_fixture_is_valid();
     test_generated_shape();
     test_determinism();

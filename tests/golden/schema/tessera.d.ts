@@ -205,6 +205,7 @@ export interface ViewProps extends CommonProps {
   focusGroup?: "horizontal" | "vertical" | "both";
   typeahead?: boolean;
   onClick?: (e: ClickEvent) => void;
+  onDoubleClick?: (e: ClickEvent) => void;
   onPointerDown?: (e: PointerEvent) => void;
   onPointerUp?: (e: PointerEvent) => void;
   onPointerMove?: (e: PointerEvent) => void;
@@ -235,6 +236,7 @@ export interface TextProps extends CommonProps {
   focusGroup?: "horizontal" | "vertical" | "both";
   typeahead?: boolean;
   onClick?: (e: ClickEvent) => void;
+  onDoubleClick?: (e: ClickEvent) => void;
   onPointerDown?: (e: PointerEvent) => void;
   onPointerUp?: (e: PointerEvent) => void;
   onPointerMove?: (e: PointerEvent) => void;
@@ -262,6 +264,7 @@ export interface ButtonProps extends CommonProps {
   label?: string;
   disabled?: boolean;
   onClick?: (e: ClickEvent) => void;
+  onDoubleClick?: (e: ClickEvent) => void;
   onPointerDown?: (e: PointerEvent) => void;
   onPointerUp?: (e: PointerEvent) => void;
   onPointerMove?: (e: PointerEvent) => void;
@@ -400,6 +403,7 @@ export interface ScrollProps extends CommonProps {
   axis?: "y" | "x" | "both";
   onScroll?: (e: ScrollEvent) => void;
   onClick?: (e: ClickEvent) => void;
+  onDoubleClick?: (e: ClickEvent) => void;
   onPointerDown?: (e: PointerEvent) => void;
   onPointerUp?: (e: PointerEvent) => void;
   onPointerMove?: (e: PointerEvent) => void;

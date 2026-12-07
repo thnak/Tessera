@@ -2286,6 +2286,11 @@
           "payload": "ClickEvent"
         },
         {
+          "name": "onDoubleClick",
+          "note": "the second click on this node within 500 ms and 8 px; follows that click",
+          "payload": "ClickEvent"
+        },
+        {
           "name": "onPointerDown",
           "payload": "PointerEvent"
         },
@@ -2431,6 +2436,11 @@
       "events": [
         {
           "name": "onClick",
+          "payload": "ClickEvent"
+        },
+        {
+          "name": "onDoubleClick",
+          "note": "the second click on this node within 500 ms and 8 px; follows that click",
           "payload": "ClickEvent"
         },
         {
@@ -2604,6 +2614,11 @@
       "events": [
         {
           "name": "onClick",
+          "payload": "ClickEvent"
+        },
+        {
+          "name": "onDoubleClick",
+          "note": "the second click on this node within 500 ms and 8 px; follows that click",
           "payload": "ClickEvent"
         },
         {
@@ -3474,6 +3489,11 @@
         },
         {
           "name": "onClick",
+          "payload": "ClickEvent"
+        },
+        {
+          "name": "onDoubleClick",
+          "note": "the second click on this node within 500 ms and 8 px; follows that click",
           "payload": "ClickEvent"
         },
         {

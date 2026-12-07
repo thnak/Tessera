@@ -138,8 +138,7 @@ void InputRouter::synthesize_pointer_click(Node& root, const InputEvent& input) 
         const bool is_double =
             clicks_.register_click(target_id, input.x, input.y, input.timestamp_s);
         (void)dispatch_click(*target, ClickSource::Pointer, &input);
-        if (is_double &&
-            resolve(CaptureEntry{input.pointer_id, target_id, target}) != nullptr) {
+        if (is_double && resolve(CaptureEntry{input.pointer_id, target_id, target}) != nullptr) {
             (void)dispatch_double_click(*target, input);
         }
     }
