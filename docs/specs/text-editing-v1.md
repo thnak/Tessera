@@ -597,3 +597,11 @@ segmentation and vertical text remain deferred.
   the field consumes the key (the web's `preventDefault` on submit); Shift+Enter is never a submit.
   A `TextArea` keeps Enter for the line break.
 - `placeholder` is not painted yet (it is carried as `aria-placeholder` only).
+- Input-method text context (issue #1130): the window driver publishes the focused field's text,
+  byte caret/anchor and `TextInputRuntime::purpose()` through `hal::Window::set_text_input_surrounding`
+  / `set_text_input_purpose`, on change only. A `Password` field sends no text. The platform's
+  `InputEventType::DeleteSurrounding` (`selection_start` bytes before the caret, `selection_end`
+  after) is applied by the driver to the focused field's runtime (`delete_surrounding`): counts clamp
+  to the buffer, the range snaps to cluster boundaries, and the result is one committed edit and one
+  `TextChange`. It is not a scene event, since the editor already uses six of eight binding slots;
+  read-only fields and active compositions ignore it. No JSX prop sets the purpose yet.

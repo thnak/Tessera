@@ -101,9 +101,9 @@ public:
     EditResult extend_selection_to(TextHit hit);
     // An input method's "delete surrounding text" (Wayland text-input-v3, issue #1130): removes
     // `before` bytes before the caret and `after` bytes after it as ONE committed edit. Counts
-    // clamp to the buffer (the IME may have computed them from a stale surrounding-text publish) and
-    // the range snaps to cluster boundaries. Returns false, changing nothing, for a read-only field,
-    // an active composition (the preedit owns the caret then) or an empty range.
+    // clamp to the buffer (the IME may have computed them from a stale surrounding-text publish)
+    // and the range snaps to cluster boundaries. Returns false, changing nothing, for a read-only
+    // field, an active composition (the preedit owns the caret then) or an empty range.
     bool delete_surrounding(std::size_t before, std::size_t after);
     // Selects the whole buffer. The platform's "Select all" action reaches this (a phone has no
     // Ctrl+A); the key chord goes through `run_command` instead, so both paths share one rule.

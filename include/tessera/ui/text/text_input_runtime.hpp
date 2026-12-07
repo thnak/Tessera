@@ -101,10 +101,10 @@ public:
         return submit_on_enter_;
     }
 
-    // The input method's "delete surrounding text" (issue #1130): `before` bytes before the caret and
-    // `after` bytes after it, as one committed edit and so one `TextChange`. Gated on the node's
-    // focus bit like `handle_event`; false when nothing was deleted. Not routed through a scene event
-    // binding because the editor already takes six of a node's eight binding slots.
+    // The input method's "delete surrounding text" (issue #1130): `before` bytes before the caret
+    // and `after` bytes after it, as one committed edit and so one `TextChange`. Gated on the
+    // node's focus bit like `handle_event`; false when nothing was deleted. Not routed through a
+    // scene event binding because the editor already takes six of a node's eight binding slots.
     bool delete_surrounding(std::size_t before, std::size_t after);
 
     // What the focused field holds, published to the platform's input method (keyboard layout,

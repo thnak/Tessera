@@ -64,7 +64,8 @@ int main() {
     using app::detail::sync_text_input_surrounding;
 
     // Unfocused: nothing published, nothing deleted.
-    expect(!sync_text_input_surrounding(window, &field, state), "unfocused field publishes nothing");
+    expect(!sync_text_input_surrounding(window, &field, state),
+           "unfocused field publishes nothing");
     expect(!apply_delete_surrounding(&field, delete_event(1, 1)), "unfocused field ignores delete");
     expect(controller.buffer().text() == "h\xC3\xA9llo world", "text untouched");
 
@@ -91,7 +92,8 @@ int main() {
     controller.buffer().set_caret(2);
     expect(apply_delete_surrounding(&field, delete_event(1000, 1000)), "oversized counts clamp");
     expect(controller.buffer().empty(), "everything around the caret was removed");
-    expect(!apply_delete_surrounding(&field, delete_event(5, 5)), "empty buffer: nothing to delete");
+    expect(!apply_delete_surrounding(&field, delete_event(5, 5)),
+           "empty buffer: nothing to delete");
     expect(changes == 2, "no TextChange for the empty delete");
 
     // Read-only fields refuse.
