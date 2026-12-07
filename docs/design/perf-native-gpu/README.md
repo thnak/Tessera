@@ -121,9 +121,54 @@ One row per round; add the next below and keep the old ones.
 
 | Date | Tessera commit | Change under test | Results |
 |---|---|---|---|
-| 2026-12-07 | `a5331348c` | baseline of this harness (after #1459) | [`results/2026-12-07-a5331348c/`](results/2026-12-07-a5331348c) |
+| 2026-12-07 | `a5331348c` | baseline of this harness (after #1459) | `results/2026-12-07-a5331348c/` ([tessera-3000.json](results/2026-12-07-a5331348c/tessera-3000.json) and the rest) |
 
-## 7. Files
+## 7. Why the weak steps are slow (profile, 2026-12-07)
+
+Method: `perf record -F 2500 -g --call-graph fp` of `guibench --rows 3000 --bench 150 --bench-only <step>` on
+`thnak-server` (GCC 15, `-O3 -g -fno-omit-frame-pointer`, Xeon E5-2680 v4, process pinned to one core with `taskset`),
+under fakeland (`--output 1280x800@144 --renderer pixman`, a headless Wayland compositor) at `a5331348c`.
+The software rasterizer's threads take about 39 % of the samples and are ignored here; the numbers below are shares of
+all samples on the main thread (59 % for search), so read them as proportions. CPU per step on that box (median):
+search 121 ms, filter 47 ms, page-messages 51 ms, sort 31 ms, against 56, 18, 20 and 11 ms on the desktop.
+
+| Step | What the in-app counters say | Where the main thread spends it |
+|---|---|---|
+| search (`z` hides, BackSpace restores 3000 rows) | 14.9k nodes restyled, 15.2k in the layout input, `style_tree_rebuild` 0.75 per frame | layout 24 % (Yoga 17 %, input build 5 %), style sync 13 %, list rebuild 9 % (`apply_list`: `OrderLine::build` 4.6 %, `Node::~Node` 2.6 %), style tree 7.5 % |
+| page-messages | 6.4k nodes, `style_tree_rebuild` 0.5, `layout_input_force_all` 0.5 | layout 18 % (retained-tree sync 9 %), style sync 6 %, style tree 4 % |
+| filter | 3.3k nodes, 0.33 style-tree rebuilds, 0.83 forced layout inputs | layout 12.6 %, scoped style sync 6.5 % |
+| sort | 490 nodes restyled, no rebuild | no style work: layout is 83 % of the main thread (Yoga 6.8 of 14.7 points, layout input 3.5, retained sync 2.1, box collection 1.7) |
+
+Findings:
+
+1. **Structural churn dominates search, filter and page switches.** Hiding or showing the orders destroys or builds every
+   row (11 nodes each) and every new node passes through the whole pipeline: build, selector tree, style resolution,
+   animation bridge, paint sync, layout input, retained tree, Yoga. About a tenth of all samples are
+   `malloc`/`free`; `ComputedStyle::find` by string takes 4 % and a string-keyed hashtable 2.8 %. This is the
+   case [ADR-087](../../../decisions/README.md) (dormant subtrees, windowed `.map`) and the typed style ids of
+   ADR-085/086 are written for; the scenario turns windowing off by design. egui wins `key-search` because an
+   immediate-mode UI does not keep hidden rows.
+2. **Sort does no style work but re-lays out the whole table.** Reordering 3000 keyed rows dirties the parent, and
+   `calculateLayout` then recomputes flex basis for every row (`computeFlexBasisForChildren` 3.9 %),
+   `fill_layout_input` revisits the tree and `cleanupContentsNodesRecursively` walks it. Not yet confirmed
+   (hypothesis): Yoga's per-node cache is lost for the moved rows. The next step is a counter for rows whose measure or
+   flex basis was recomputed, and a run with the rows pinned to fixed heights.
+3. **A frame that changes structure is still partly whole-tree.** `style_tree_rebuild` and `layout_input_force_all`
+   are not zero on search, filter and page switches (structure-journal work, ADR-084, landed but does not cover these
+   shapes yet), so their cost scales with all 33k nodes, not with the 3k that changed.
+
+Recipe (fakeland builds from `zortax/fakeland` with `RUSTC_BOOTSTRAP=1`, `RUSTFLAGS=-L <dir with a libgbm.so link>`, `cargo build --release -p fakeland-cli`):
+
+```sh
+cd samples/guibench   # build/prof: cmake -G Ninja -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=-g -fno-omit-frame-pointer" -DTESSERA_SOURCE_DIR=<checkout>
+fakeland serve --output 1280x800@144 --renderer pixman --exit-with-app -- sh -c 'sudo env WAYLAND_DISPLAY=$WAYLAND_DISPLAY XDG_RUNTIME_DIR=$XDG_RUNTIME_DIR \
+  perf record -F 2500 -g --call-graph fp -o /tmp/np.data -- taskset -c 2 ./build/prof/guibench --rows 3000 --bench 150 --bench-only search > /tmp/app.out 2>&1'
+sudo perf report -i /tmp/np.data --children --percent-limit 1.2 --stdio -g none --sort symbol --comm guibench
+```
+
+The app output goes to a file because fakeland does not forward it. The raw data stayed on the box (`/tmp/np-*.data`).
+
+## 8. Files
 
 | File | What |
 |---|---|
