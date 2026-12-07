@@ -76,8 +76,10 @@ modules, roles, and status is [`docs/specs/dependencies.md`](docs/specs/dependen
 - Files: `third_party/yoga/yoga/`
 - Used by: `src/ui/layout/`
 - License: MIT
-- Copyright: Meta Platforms, Inc. and affiliates
-- Upstream: https://github.com/facebook/yoga (v3.2.2)
+- Copyright: Facebook, Inc. and its affiliates (`LICENSE`); Meta Platforms, Inc. and affiliates (file headers)
+- Upstream: https://github.com/facebook/yoga (v3.2.2, commit `8e31207cf5d5e6bd9ec06b55a5a5b2d492dde2d9`)
+- Modified: yes. This is a maintained fork with eleven local patches; the original license and notices are kept
+  unchanged. See `third_party/yoga/UPSTREAM.md` and `third_party/yoga/PATCHES.md`.
 
 ### FreeType
 

@@ -155,7 +155,7 @@ Vulkan SDK (Headers, Loader, glslc, ValidationLayers)
 
 Yoga
   License: MIT
-  Copyright: Meta Platforms, Inc. and affiliates
+  Copyright: Facebook, Inc. and its affiliates (LICENSE); Meta Platforms, Inc. and affiliates (file headers)
 
 zlib
   License: zlib

@@ -1,0 +1,42 @@
+# Local patches to Yoga
+
+Changes this repository made to Yoga `v3.2.2` (`8e31207cf5d5e6bd9ec06b55a5a5b2d492dde2d9`), in the order they
+landed. Identity, license and the rules for adding a row: [UPSTREAM.md](UPSTREAM.md). Decision:
+[ADR-096](../../decisions/ADR-096-yoga-maintained-fork.md). In the source every change is marked by a comment that
+starts with `Tessera patch` or `Local patch`.
+
+Eleven patches touch 13 upstream files and add 2 new ones (state on 2026-12-07 against upstream, about +563 and
+-46 lines). The numbers 1 to 10 are the ones the Yoga row of `docs/specs/dependencies.md` used before this file
+existed; patch 11 was missing from that row.
+
+| # | Patch | Files | Commit | Why, and what it was measured to save |
+|---|---|---|---|---|
+| 1 | `MaxCachedMeasurements` 8 to 16 | `node/LayoutResults.h` | `5144806a9` | A container with thousands of children that a dirty ancestor re-measures under about ten constraints per frame cycles an 8-slot cache forever and misses every time; at 12k nodes that was about 11.7k extra measurements and 3.6 ms a frame |
+| 2 | No pixel-grid rounding walk when the point scale factor is zero | `algorithm/CalculateLayout.cpp` | `5144806a9` | With factor 0 the rounding writes nothing and only recurses, one cache miss per node after every pass. Valid because every node is built from one unrounded config |
+| 3 | Cached "no descendant is absolutely positioned" | `algorithm/AbsoluteLayout.cpp`, `node/Node.{h,cpp}` | `1ed4d3c99` | Step 11 of the layout (`layoutAbsoluteDescendants`) cloned and walked every static subtree on every layout to find nothing. Set only on a clean node; `setDirty(true)` clears it |
+| 4 | Measurement cache: two entries inline, the rest in a lazy block | `node/LayoutResults.{h,cpp}`, `algorithm/CalculateLayout.cpp` | `e6ccfe37b` | Same behaviour as the 16-slot cache of patch 1, but a leaf or ordinary container never allocates the other 14 slots: a node cost 776 bytes, 336 of them the cache |
+| 5 | `descendantTouched`: owners are marked when a node raises `hasNewLayout` | `YGNode.{h,cpp}`, `node/Node.h` | `ad788945a` | Lets the box walk skip every clean subtree (12,000 nodes visited for nothing in a one-text-change frame). New API `YGNodeGetDescendantTouched`, `YGNodeClearDescendantTouched` |
+| 6 | `StyleValuePool::getLength` inlines the common inline-integer read | `style/StyleValuePool.h`, `style/StyleLength.h` | `c817c659d` | Thirty call sites read a length; the indexed case stays out of line |
+| 7 | Smaller node (416 bytes) | `node/LayoutResults.h`, `node/Node.{h,cpp}`, `algorithm/SizingMode.h` | `c817c659d` | One-byte `LayoutResults` fields share a slot, `SizingMode` is one byte, `lineIndex_` and `contentsChildrenCount_` are 32-bit |
+| 8 | `NodeArena`: slab allocation of `yoga::Node` | `node/NodeArena.{h,cpp}` (new), `node/Node.h` | `c817c659d` | A layout pass reads thousands of 416-byte nodes; the heap and 4 KB pages cost a TLB miss per node. Chunks are 64 KB for the first three, then 2 MB aligned with `madvise(MADV_HUGEPAGE)` on Linux, freed when empty. Tested in `tests/unit/yoga_node_arena_tests.cpp` |
+| 9 | `Style::resolvedMinDimension` and `resolvedMaxDimension` return early for an undefined limit | `style/Style.h` | `c817c659d` | Adding padding and border to an undefined limit is still undefined, so the edge walk was wasted for the many nodes that set no min or max |
+| 10 | `YGNodeSpliceChildren`: replace a child list in one step | `YGNode.{h,cpp}`, `node/Node.h` | `92477a683` | One insert or remove is O(children), so n of them are O(n^2); a 30,000-row list without windowing went from 1089 to 925 ms for a filter and from 1469 to 646 ms for a sort of UI-thread time. Tested in `tests/unit/layout_splice_tests.cpp` |
+| 11 | `BacktrackStack` in `LayoutableChildren` | `node/LayoutableChildren.h` | `ced3b651c` | The iterator's `std::forward_list` allocated one node per `display: contents` level on every copy: about 1.7 million mallocs in a 40-frame scroll of a 3000-row list. The first four levels now live inline |
+
+`layout_absolute_cache_tests.cpp` covers patch 3. The retained-layout tests (`layout_retained_tests.cpp`,
+`layout_retained_bulk_tests.cpp`, `layout_incremental_tests.cpp`) run through the patched engine.
+
+## Files changed against upstream
+
+Modified (13): `YGNode.cpp`, `YGNode.h`, `algorithm/AbsoluteLayout.cpp`, `algorithm/CalculateLayout.cpp`,
+`algorithm/SizingMode.h`, `node/LayoutResults.cpp`, `node/LayoutResults.h`, `node/LayoutableChildren.h`,
+`node/Node.cpp`, `node/Node.h`, `style/Style.h`, `style/StyleLength.h`, `style/StyleValuePool.h`.
+Added (2): `node/NodeArena.cpp`, `node/NodeArena.h`.
+
+To check this list, clone upstream at the base commit and run `diff -rq <upstream>/yoga third_party/yoga/yoga`.
+
+## Upstream sync log
+
+| Date | Upstream commit | What was taken | Conflicts resolved by hand |
+|---|---|---|---|
+| none | | | |
