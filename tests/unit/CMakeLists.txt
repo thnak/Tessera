@@ -813,6 +813,14 @@ target_link_libraries(scene_dirty_tests PRIVATE tessera_scene)
 
 add_test(NAME scene_dirty COMMAND scene_dirty_tests)
 
+# ADR-094 (Proposed) prototype: the fluent builder produces the hand-written tree.
+add_executable(node_builder_tests
+    node_builder_tests.cpp)
+
+target_link_libraries(node_builder_tests PRIVATE tessera_scene)
+
+add_test(NAME node_builder COMMAND node_builder_tests)
+
 add_executable(update_scheduler_tests
     update_scheduler_tests.cpp)
 
