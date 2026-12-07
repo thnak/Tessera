@@ -139,6 +139,8 @@ void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
 
 void emit_item_park(CppWriter& writer, const ListTemplate& list) {
     const std::string ordinal = std::to_string(list.ordinal);
+    // The pass count and the live peak size the table's bound and age rule (ADR-095 amendment).
+    writer.line("list_" + ordinal + "_parked_.begin_pass(tessera_old_count, tessera_next);");
     writer.line("// A removed row is kept, already unmounted, for its key's return.");
     writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
                 "++tessera_slot)");

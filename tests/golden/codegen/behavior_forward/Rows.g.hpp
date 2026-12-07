@@ -393,6 +393,7 @@ namespace behavior_forward {
             if (scheduler_ != nullptr) { tessera_old_items[tessera_slot].child_2->detach_scheduler(*scheduler_); }
           }
         }
+        list_2_parked_.begin_pass(tessera_old_count, tessera_next);
         // A removed row is kept, already unmounted, for its key's return.
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           if (tessera_reused[tessera_slot]) {

@@ -453,6 +453,7 @@ namespace livelist {
           tessera_seen_keys.add(tessera_next_keys[tessera_next]);
           ++tessera_next;
         }
+        list_5_parked_.begin_pass(tessera_old_count, tessera_next);
         // A removed row is kept, already unmounted, for its key's return.
         for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; ++tessera_slot) {
           if (tessera_reused[tessera_slot]) {

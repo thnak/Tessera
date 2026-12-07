@@ -57,21 +57,88 @@ int main() {
     ok = expect(parked.size() == 1 && parked.take("k2", value) && value == 22,
                 "a replaced key keeps the newest row") &&
          ok;
-    for (std::size_t i = 0; i < tessera::ui::kParkedRowsMax + 10; ++i) {
+    for (std::size_t i = 0; i < tessera::ui::kParkedRowsFloor + 10; ++i) {
         parked.park("row" + std::to_string(i), static_cast<int>(i));
     }
-    ok = expect(parked.size() == tessera::ui::kParkedRowsMax, "the parked rows are bounded") && ok;
+    ok =
+        expect(parked.size() == tessera::ui::kParkedRowsFloor, "the parked rows are bounded") && ok;
     ok = expect(!parked.take("row0", value) && !parked.take("row9", value),
                 "the oldest rows were dropped first") &&
          ok;
     ok = expect(parked.take("row10", value) && value == 10, "the newest rows are kept") && ok;
     // Rows taken and parked again must not grow the bookkeeping without bound.
-    for (std::size_t i = 0; i < 10 * tessera::ui::kParkedRowsMax; ++i) {
+    for (std::size_t i = 0; i < 10 * tessera::ui::kParkedRowsFloor; ++i) {
         parked.park("churn", static_cast<int>(i));
         ok = parked.take("churn", value) && ok;
     }
-    ok = expect(parked.size() == tessera::ui::kParkedRowsMax - 1,
+    ok = expect(parked.size() == tessera::ui::kParkedRowsFloor - 1,
                 "churn leaves the parked set alone") &&
          ok;
+
+    // The bound follows the live peak (ADR-095 Amendment 1): max(floor, peak), oldest first.
+    constexpr std::size_t kFloor = tessera::ui::kParkedRowsFloor;
+    {
+        tessera::ui::ParkedRows<int> big;
+        ok =
+            expect(big.bound() == kFloor && big.peak_live() == 0, "an empty table has the floor") &&
+            ok;
+        big.begin_pass(100, 90);
+        ok = expect(big.peak_live() == 100 && big.bound() == kFloor,
+                    "a small peak keeps the floor") &&
+             ok;
+        big.begin_pass(3000, 0);
+        ok = expect(big.peak_live() == 3000 && big.bound() == 3000, "the bound follows the peak") &&
+             ok;
+        for (int i = 0; i < 3000; ++i) {
+            big.park("r" + std::to_string(i), i);
+        }
+        ok = expect(big.size() == 3000, "a search that hides every row retains them all") && ok;
+        big.park("extra", -1);
+        ok = expect(big.size() == 3000 && !big.take("r0", value) && big.take("r1", value) &&
+                        value == 1 && big.take("extra", value),
+                    "past the peak the oldest row goes first") &&
+             ok;
+        big.begin_pass(10, 10);
+        ok = expect(big.peak_live() == 3000, "a later smaller pass does not lower the peak") && ok;
+        for (int i = 0; i < 20000; ++i) {
+            big.park("n" + std::to_string(i), i);
+        }
+        ok =
+            expect(big.size() == 3000, "a churn through many keys never grows past the peak") && ok;
+        // Revival after eviction misses: the caller builds the row again.
+        ok = expect(!big.take("n0", value) && big.take("n19999", value) && value == 19999,
+                    "an evicted key rebuilds, a retained one revives") &&
+             ok;
+    }
+    {
+        // Age rule: rows parked more than kParkedRowsMaxAge passes ago are destroyed.
+        tessera::ui::ParkedRows<int> aged;
+        aged.begin_pass(5, 5);
+        aged.park("old", 1);
+        for (std::uint64_t pass = 0; pass < tessera::ui::kParkedRowsMaxAge; ++pass) {
+            aged.begin_pass(5, 5);
+        }
+        aged.park("young", 2);
+        ok = expect(aged.size() == 2, "a row at the age limit is kept") && ok;
+        aged.begin_pass(5, 5);
+        ok = expect(aged.size() == 1 && !aged.take("old", value) && aged.take("young", value),
+                    "a row past the age limit is destroyed, a younger one stays") &&
+             ok;
+        // A re-parked key is judged by its newest park, not the stale record.
+        aged.park("k", 1);
+        aged.begin_pass(5, 5);
+        aged.park("k", 2);
+        for (std::uint64_t pass = 0; pass < tessera::ui::kParkedRowsMaxAge; ++pass) {
+            aged.begin_pass(5, 5);
+        }
+        ok = expect(aged.size() == 1 && aged.take("k", value) && value == 2,
+                    "a replaced key ages from its newest park") &&
+             ok;
+        // Passes with nothing parked leave the table empty and bookkeeping empty.
+        for (std::uint64_t pass = 0; pass < 10 * tessera::ui::kParkedRowsMaxAge; ++pass) {
+            aged.begin_pass(5, 5);
+        }
+        ok = expect(aged.size() == 0, "idle passes keep an empty table empty") && ok;
+    }
     return ok ? 0 : 1;
 }

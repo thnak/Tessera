@@ -121,7 +121,7 @@ carries its `unique_ptr` instances, so **state survives reorder**; a new key bui
 removed key unmounts its instances and **parks** the record (its nodes, instances and state) in a
 bounded per-list table, `ParkedRows` ([ADR-095](../../decisions/ADR-095-park-removed-list-rows.md)):
 the key's return re-attaches the record and mounts its instances again, and the oldest parked record
-is destroyed past 512. Ids: node ids keep the
+is destroyed past `max(512, peak live rows)` or after 256 reconcile passes (ADR-095 Amendment 1). Ids: node ids keep the
 existing `template id + id_slot * kItemIdStride` scheme (a reused item keeps its slot, an inserted
 one takes a free slot), and the automation identity stays the item's `(template uiId, item key)`:
 item nodes carry the template's `automationId`/`uiId`, and a numeric item key is also published as
