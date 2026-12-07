@@ -302,7 +302,44 @@ void test_rejected_outlet_context_forms() {
 
 } // namespace
 
+void test_use_outlet_is_the_children_slot() {
+    const std::string layout =
+        "import { Routes, Route, useOutlet } from \"react-router-dom\";\n"
+        "import { Children } from \"tessera\";\n"
+        "export type LayoutProps = { children: Children };\n"
+        "export function Layout({ children }: LayoutProps) {\n"
+        "  const outlet = useOutlet();\n  return <View><Text>Orders</Text>{outlet}</View>;\n}\n";
+    const Lowered lowered(layout +
+                          "export function Nav() {\n  return <Routes><Route path=\"/orders\" "
+                          "element={<Layout />}><Route index element={<Text>List</Text>} />"
+                          "</Route></Routes>;\n}\n");
+    check(lowered.nav != nullptr, "a layout with useOutlet lowers");
+    const ir::Component* found = lowered.result ? find_component(*lowered.result, "Layout") : nullptr;
+    check(found != nullptr && found->root.children.size() == 2 &&
+              found->root.children[1].kind == ir::NodeKind::Slot,
+          "{outlet} is the layout's children slot");
+}
+
+void test_rejected_use_outlet_forms() {
+    const std::string imports = "import { useOutlet } from \"react-router-dom\";\n"
+                                "import { Children } from \"tessera\";\n"
+                                "export type LayoutProps = { children: Children };\n";
+    expect_code("useOutlet in a component with no children slot",
+                imports + "export function Nav() {\n  const o = useOutlet();\n  return <View>{o}</View>;\n}\n",
+                "TESSERA_SHIM_FORM");
+    expect_code("useOutlet destructured",
+                imports + "export function Nav({ children }: LayoutProps) {\n  const [o] = useOutlet();\n"
+                          "  return <View>{o}</View>;\n}\n",
+                "TESSERA_SHIM_FORM");
+    expect_code("useOutlet with an argument",
+                imports + "export function Nav({ children }: LayoutProps) {\n  const o = useOutlet(1);\n"
+                          "  return <View>{o}</View>;\n}\n",
+                "TESSERA_SHIM_FORM");
+}
+
 int main() {
+    test_use_outlet_is_the_children_slot();
+    test_rejected_use_outlet_forms();
     test_outlet_context_lowers_to_a_synthesized_context();
     test_outlet_context_default_covers_color_length_and_optional();
     test_rejected_outlet_context_forms();

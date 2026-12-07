@@ -20,6 +20,7 @@
 #include "shim_location.hpp"
 #include "shim_navlink.hpp"
 #include "shim_outlet_context.hpp"
+#include "shim_outlet_hook.hpp"
 #include "shim_routes.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
@@ -66,6 +67,7 @@ private:
         shim::rewrite_params(module_, sink_, params_local_);
         std::set<std::string> outlet_types;
         shim::rewrite_outlets(module_, sink_, outlet_local_, outlet_types);
+        shim::rewrite_outlet_hook(module_, sink_, outlet_hook_local_);
         shim::rewrite_outlet_reads(module_, sink_, outlet_context_local_, outlet_types);
         shim::synthesize_outlet_contexts(module_, sink_, outlet_types);
         shim::rewrite_routes(module_, sink_, route_locals_);
@@ -143,6 +145,8 @@ private:
                     location_local_ = std::string(name.local());
                 } else if (row->name == "Outlet") {
                     outlet_local_ = std::string(name.local());
+                } else if (row->name == "useOutlet") {
+                    outlet_hook_local_ = std::string(name.local());
                 } else if (row->name == "useOutletContext") {
                     outlet_context_local_ = std::string(name.local());
                 } else if (row->name == "useParams") {
@@ -441,6 +445,7 @@ private:
     std::string params_local_;
     std::string outlet_local_;
     std::string outlet_context_local_;
+    std::string outlet_hook_local_;
     std::string create_local_;
     shim::RouteLocals route_locals_;
     bool uses_nav_path_ = false; // the component being rewritten holds a NavLink

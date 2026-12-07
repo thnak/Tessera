@@ -148,7 +148,6 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `useOutlet` (pending, #1186): the hook form of `Outlet`.
 - Outlet context across files, nested consumers and wider defaults (#1187): `T` must be declared where it is read.
 - A relative top-level `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
 - `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an

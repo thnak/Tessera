@@ -19,7 +19,7 @@ export function useParams(): Record<string, string>;
  * same file and the layout passes `<Outlet context={ctx} />` with `const ctx: Row = ...`.
  */
 export function useOutletContext<T>(): T;
-/** @status pending. Write `<Outlet />` where the child route shows (#1186). */
+/** @status supported. `const outlet = useOutlet();` in a layout that declares `children: Children`; `{outlet}` is its children slot. */
 export function useOutlet(): unknown;
 /** @status supported. Destructure only: `const { pathname, search, hash } = useLocation();`. */
 export function useLocation(): { pathname: string; search: string; hash: string };
