@@ -441,6 +441,10 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
     return lower;
 }
 
+} // namespace
+
+namespace internal {
+
 ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
                                  std::string_view module_name,
                                  std::span<const PackageRoot> packages,
@@ -557,39 +561,6 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
     return std::move(*module);
 }
 
-} // namespace
-
-ModuleLoweringResult lower_module(const ModuleSource& source, std::string_view module_name) {
-    return lower_files(std::span<const ModuleSource>(&source, 1), module_name, {}, {},
-                       ir::optimize::PipelineConfig{}, nullptr);
-}
-
-ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
-                                   std::string_view module_name) {
-    return lower_files(files, module_name, {}, {}, ir::optimize::PipelineConfig{}, nullptr);
-}
-
-ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
-                                   std::string_view module_name,
-                                   std::span<const PackageRoot> packages) {
-    return lower_files(files, module_name, packages, {}, ir::optimize::PipelineConfig{}, nullptr);
-}
-
-ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
-                                   std::string_view module_name,
-                                   std::span<const PackageRoot> packages,
-                                   std::span<const StylesheetFile> stylesheets) {
-    return lower_files(files, module_name, packages, stylesheets, ir::optimize::PipelineConfig{},
-                       nullptr);
-}
-
-ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
-                                   std::string_view module_name,
-                                   std::span<const PackageRoot> packages,
-                                   std::span<const StylesheetFile> stylesheets,
-                                   const ir::optimize::PipelineConfig& optimize,
-                                   ir::optimize::PipelineReport* optimize_report) {
-    return lower_files(files, module_name, packages, stylesheets, optimize, optimize_report);
-}
+} // namespace internal
 
 } // namespace tessera::compiler::lowering

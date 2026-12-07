@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/compiler/ir/optimize/pipeline.hpp"
 #include "tessera/compiler/lowering/component_names.hpp"
 #include "tessera/compiler/lowering/hook_lowering.hpp"
 #include "tessera/compiler/lowering/node_lowering.hpp"
@@ -19,6 +20,15 @@
 
 // Internal seam of node lowering (slice 7). Not installed; only src/compiler/lowering includes it.
 namespace tessera::compiler::lowering::internal {
+
+// The one implementation behind every `lower_project` and `lower_module` overload
+// (module_lowering.cpp; the overloads are module_lowering_api.cpp). `optimize_report` may be null.
+ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
+                                 std::string_view module_name,
+                                 std::span<const PackageRoot> packages,
+                                 std::span<const StylesheetFile> stylesheets,
+                                 const ir::optimize::PipelineConfig& optimize,
+                                 ir::optimize::PipelineReport* optimize_report);
 
 struct NodeState {
     NodeState(const HookLoweringContext& lowering_context, LoweredHooks& lowered_hooks)

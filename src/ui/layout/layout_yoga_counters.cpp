@@ -4,7 +4,6 @@
 // hit rate of a retained-tree frame can be read without patching Yoga.
 
 #include "tessera/ui/layout/yoga_counters.hpp"
-
 #include "tessera/ui/perf_counters.hpp"
 
 #include <atomic>

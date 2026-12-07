@@ -112,6 +112,7 @@ field	tessera.json	project-config-v1::Top-level::assets	object	no	empty
 field	tessera.json	project-config-v1::Top-level::buffers	object	no	see [buffer-config-v1.md](buffer-config-v1.md)
 field	tessera.json	project-config-v1::Top-level::build	object	no	see the `build` section
 field	tessera.json	project-config-v1::Top-level::codegen	object	no	see the `codegen` section
+field	tessera.json	project-config-v1::Top-level::compiler	object	no	see [compiler-config-v1.md](compiler-config-v1.md)
 field	tessera.json	project-config-v1::Top-level::deepLinks	object	no	see [deep-linking-v1.md](deep-linking-v1.md)
 field	tessera.json	project-config-v1::Top-level::dependencies	object	no	empty
 field	tessera.json	project-config-v1::Top-level::dev	object	no	see the `dev` section

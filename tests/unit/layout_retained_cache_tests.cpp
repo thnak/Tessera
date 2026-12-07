@@ -29,7 +29,6 @@ using tessera::ui::layout::detail::RetainedTree;
 using tessera::ui::style::ComputedStyle;
 namespace perf = tessera::ui::perf;
 
-
 ComputedStyle style(std::initializer_list<std::pair<const char*, const char*>> values) {
     ComputedStyle result;
     for (const auto& [property, value] : values) {
@@ -147,10 +146,10 @@ int main() {
     ok &= expect(count(large.reordered, Counter::LayoutYogaCachedLayout) >= 1200 - 10,
                  "every moved row is a cache hit",
                  count(large.reordered, Counter::LayoutYogaCachedLayout));
-    // Editing 20 rows dirties their 60 text cells (Yoga propagates to the rows and the container, which
-    // the counter does not count again), not the list.
-    ok &= expect(count(large.edited, Counter::LayoutNodesDirtied) == 60, "edits dirty the edited cells",
-                 count(large.edited, Counter::LayoutNodesDirtied));
+    // Editing 20 rows dirties their 60 text cells (Yoga propagates to the rows and the container,
+    // which the counter does not count again), not the list.
+    ok &= expect(count(large.edited, Counter::LayoutNodesDirtied) == 60,
+                 "edits dirty the edited cells", count(large.edited, Counter::LayoutNodesDirtied));
     ok &= expect(count(large.edited, Counter::LayoutYogaLaid) <=
                      count(small.edited, Counter::LayoutYogaLaid) + 4,
                  "an edit's layout work does not scale with the row count",

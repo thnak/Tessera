@@ -36,6 +36,9 @@
 namespace tessera::ui {
 class Node;
 }
+namespace tessera::ui::layout {
+struct LayoutInput;
+}
 
 namespace tessera::app {
 
@@ -80,5 +83,16 @@ struct LayoutInputReuse {
 // frame that cleared the flags without a layout pass. False when there are too many to be worth
 // tracking, which makes the caller rebuild the whole input instead.
 bool remember_input_dirt(const ui::Node& node, LayoutInputReuse& reuse);
+
+// A retained input that a pass may keep as it is (layout_input_keep.cpp): built for `node`, nothing
+// under the node dirty, no restyle root on or above it. `on_path` says the caller has not already
+// ruled the path out.
+[[nodiscard]] bool keep_input(const ui::Node& node, const ui::layout::LayoutInput& input,
+                              const LayoutInputReuse& reuse, bool on_path);
+
+// A node that was only moved (a keyed list detached it and inserted it again): its own input is
+// unchanged and every child's retained input can be kept (layout_input_keep.cpp).
+[[nodiscard]] bool moved_node_keepable(const ui::Node& node, const ui::layout::LayoutInput& input,
+                                       const LayoutInputReuse& reuse, bool on_path);
 
 } // namespace tessera::app

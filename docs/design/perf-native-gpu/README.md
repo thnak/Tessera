@@ -122,6 +122,23 @@ One row per round; add the next below and keep the old ones.
 | Date | Tessera commit | Change under test | Results |
 |---|---|---|---|
 | 2026-12-07 | `a5331348c` | baseline of this harness (after #1459) | `results/2026-12-07-a5331348c/` ([tessera-3000.json](results/2026-12-07-a5331348c/tessera-3000.json) and the rest) |
+| 2026-12-08 | `179cf96b3` | after ADR-097 pass skeleton, ParkedRows bound, layout-input reuse | `results/2026-12-08-179cf96b3/` (Windows native: [tessera-3000.json](results/2026-12-08-179cf96b3/tessera-3000.json), rep2, 300 rows) |
+
+## 6b. Run 2026-12-08 (after the compiler/perf PR)
+
+Linux box, `guibench --bench N --bench-only <step>`, 3000 rows, `main_cpu_median_ms` before -> after:
+
+| step | before | after |
+|---|---:|---:|
+| search | 103.4 | 36.5 |
+| filter | 46.0 | 37.2 |
+| sort | 30.1 | 28.2 |
+| page-messages | unchanged | unchanged |
+
+300 rows: no regression. Windows native Tessera (this driver, 144 Hz, Mcycles p50, 3000 rows): key-search 63.7 -> 29.9 / 28.8 (two runs); hover, filter, menu, page-messages within noise of 2026-12-07; the click-compare and click-sort outliers of the first run did not repeat (second run 42.3 / 91.9 vs baseline 42.1 / 92.8).
+
+Notes: the driver now asks for the US keyboard layout, because an active Vietnamese IME swallowed the typed letters (that was a driver artifact, not a regression). The sort hypothesis (Yoga cache lost on reorder) was refuted: the cache survives (5972 cached layout hits, 39 dirtied); the layout-input keep logic gained about 6% on sort, short of the -25% target. Remaining sort cost is O(N) cache-hit visits, absolute-box collection and `display: contents` wrappers.
+
 
 ## 7. Why the weak steps are slow (profile, 2026-12-07)
 

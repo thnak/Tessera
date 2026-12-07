@@ -29,6 +29,8 @@ for _ in range(200):
 if not hwnd: print('no window'); p.terminate(); sys.exit(1)
 time.sleep(1.5)
 u32.ShowWindow(hwnd,9); u32.SetForegroundWindow(hwnd)
+# An active IME (for example Vietnamese Telex) swallows typed letters: ask for the US layout first.
+u32.PostMessageW(hwnd,0x50,0,0x04090409)
 # size so client = WxH at (0,0)
 r=RECT(0,0,W,H); style=u32.GetWindowLongW(hwnd,-16); ex=u32.GetWindowLongW(hwnd,-20)
 u32.AdjustWindowRectEx(ctypes.byref(r),style,False,ex)

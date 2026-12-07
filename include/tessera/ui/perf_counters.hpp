@@ -27,7 +27,8 @@ namespace tessera::ui::perf {
 //   LayoutYogaCachedMeasure  a sizing visit answered from the node's measurement cache
 //                         (these four need `layout::enable_yoga_event_counters()`; they stay 0
 //                         otherwise, so a build that does not ask pays nothing per node)
-//   LayoutNodesDirtied    nodes the retained-tree sync turned from clean to dirty (a restyle, a text
+//   LayoutNodesDirtied    nodes the retained-tree sync turned from clean to dirty (a restyle, a
+//   text
 //                         or grid-input change, or a child list that was edited); Yoga propagates
 //                         the flag to the owners, which are not counted again
 //   A11yBuild             an accessibility tree build

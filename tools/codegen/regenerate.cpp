@@ -142,10 +142,7 @@ Outcome run_impl(const Options& options) {
         return outcome;
     }
 
-    if (const std::string flag_error = internal::check_optimize_flags(options);
-        !flag_error.empty()) {
-        report(outcome, true, flag_error);
-        outcome.exit_code = 2;
+    if (!internal::optimize_flags_ok(options, outcome)) {
         return outcome;
     }
     const std::optional<ProjectIdentity> identity = resolve_identity(options, outcome);
@@ -302,11 +299,7 @@ Outcome run_impl(const Options& options) {
     if (!embeds) {
         return outcome;
     }
-    std::vector<lowering::StylesheetFile> stylesheet_files;
-    stylesheet_files.reserve(stylesheets.size());
-    for (const internal::StylesheetSource& sheet : stylesheets) {
-        stylesheet_files.push_back(lowering::StylesheetFile{sheet.path, sheet.file_text});
-    }
+    const auto stylesheet_files = internal::lowering_stylesheets(stylesheets);
     ir::optimize::PipelineReport optimized;
     lowering::ModuleLoweringResult lowered = lowering::lower_project(
         std::span<const lowering::ModuleSource>(module_sources), module_name, packages,

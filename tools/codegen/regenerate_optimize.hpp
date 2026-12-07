@@ -5,7 +5,9 @@
 #include "diagnostic_record.hpp"
 #include "project_identity.hpp"
 #include "regenerate.hpp"
+#include "regenerate_stylesheets.hpp"
 #include "tessera/compiler/ir/optimize/pipeline.hpp"
+#include "tessera/compiler/lowering/node_lowering.hpp"
 #include "tessera/harness/json_parse.hpp"
 
 #include <algorithm>
@@ -90,6 +92,28 @@ namespace tessera::compiler::codegen::cli::internal {
         }
     }
     return {};
+}
+
+// Reports a bad flag as a usage error (exit code 2); false when the run must stop.
+[[nodiscard]] inline bool optimize_flags_ok(const Options& options, Outcome& outcome) {
+    const std::string error = check_optimize_flags(options);
+    if (error.empty()) {
+        return true;
+    }
+    report(outcome, true, error);
+    outcome.exit_code = 2;
+    return false;
+}
+
+// The project's stylesheets in the form lowering takes them (windowing reads their selectors).
+[[nodiscard]] inline std::vector<tessera::compiler::lowering::StylesheetFile>
+lowering_stylesheets(const std::vector<StylesheetSource>& sheets) {
+    std::vector<tessera::compiler::lowering::StylesheetFile> files;
+    files.reserve(sheets.size());
+    for (const StylesheetSource& sheet : sheets) {
+        files.push_back(tessera::compiler::lowering::StylesheetFile{sheet.path, sheet.file_text});
+    }
+    return files;
 }
 
 [[nodiscard]] inline ir::optimize::PipelineConfig pipeline_config(const ProjectIdentity& identity,
