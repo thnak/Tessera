@@ -92,6 +92,51 @@ void emit_item_revive(CppWriter& writer, const ListTemplate& list,
     }
 }
 
+void emit_parked_id_bound(CppWriter& writer, const ListTemplate& list) {
+    if (!list_parks_rows(list)) {
+        return;
+    }
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("list_" + ordinal + "_parked_.for_each([&](const Parked_" + ordinal +
+                "& tessera_row) {");
+    writer.line("    if (tessera_row.item.id_slot >= tessera_id_bound) {");
+    writer.line("        tessera_id_bound = tessera_row.item.id_slot + 1;");
+    writer.line("    }");
+    writer.line("});");
+}
+
+void emit_parked_id_used(CppWriter& writer, const ListTemplate& list) {
+    if (!list_parks_rows(list)) {
+        return;
+    }
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("list_" + ordinal + "_parked_.for_each([&](const Parked_" + ordinal +
+                "& tessera_row) { tessera_id_used[tessera_row.item.id_slot] = true; });");
+    writer.line("Parked_" + ordinal + " tessera_revived;");
+}
+
+void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
+                             const std::vector<ComponentInstance>& instances,
+                             const std::string& at_base) {
+    if (!list_parks_rows(list)) {
+        return;
+    }
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("else if (list_" + ordinal + "_parked_.take(tessera_key, tessera_revived)) {");
+    ++writer.indent;
+    writer.line(
+        "// Revive: the row the filter removed returns with its subtree, its instance state "
+        "and its content hashes; the content pass below applies any changed value.");
+    writer.line("tessera_next_items[tessera_next] = std::move(tessera_revived.item);");
+    writer.line("tessera_next_hashes[tessera_next] = tessera_revived.hash;");
+    writer.line("tessera_next_set[tessera_next] = tessera_revived.set;");
+    emit_item_revive(writer, list, instances, "tessera_next_items[tessera_next]");
+    writer.line("parent.insert_child(" + at_base +
+                " + tessera_next, std::move(tessera_revived.node));");
+    --writer.indent;
+    writer.line("}");
+}
+
 void emit_item_park(CppWriter& writer, const ListTemplate& list) {
     const std::string ordinal = std::to_string(list.ordinal);
     writer.line("// A removed row is kept, already unmounted, for its key's return.");

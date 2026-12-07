@@ -282,24 +282,13 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;");
     writer.close("");
     writer.close("");
-    if (list_parks_rows(list)) {
-        writer.line("list_" + ordinal + "_parked_.for_each([&](const Parked_" + ordinal +
-                    "& tessera_row) {");
-        writer.line("    if (tessera_row.item.id_slot >= tessera_id_bound) {");
-        writer.line("        tessera_id_bound = tessera_row.item.id_slot + 1;");
-        writer.line("    }");
-        writer.line("});");
-    }
+    emit_parked_id_bound(writer, list);
     writer.line("std::vector<bool> tessera_id_used(tessera_id_bound);");
     writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
                 "++tessera_slot)");
     writer.line("tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;");
     writer.close("");
-    if (list_parks_rows(list)) {
-        writer.line("list_" + ordinal + "_parked_.for_each([&](const Parked_" + ordinal +
-                    "& tessera_row) { tessera_id_used[tessera_row.item.id_slot] = true; });");
-        writer.line("Parked_" + ordinal + " tessera_revived;");
-    }
+    emit_parked_id_used(writer, list);
     // Every slot below the one just taken is in use, so the next search resumes there: a search
     // from zero per new item was quadratic when thousands of items came back at once (about 7
     // percent of the UI thread on a 30,000-row filter).
@@ -345,21 +334,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                 " + tessera_next, "
                 "std::move(tessera_old_nodes[tessera_match]));");
     writer.close("");
-    if (list_parks_rows(list)) {
-        writer.line("else if (list_" + ordinal + "_parked_.take(tessera_key, tessera_revived)) {");
-        ++writer.indent;
-        writer.line(
-            "// Revive: the row the filter removed returns with its subtree, its instance state "
-            "and its content hashes; the content pass below applies any changed value.");
-        writer.line("tessera_next_items[tessera_next] = std::move(tessera_revived.item);");
-        writer.line("tessera_next_hashes[tessera_next] = tessera_revived.hash;");
-        writer.line("tessera_next_set[tessera_next] = tessera_revived.set;");
-        emit_item_revive(writer, list, instances, "tessera_next_items[tessera_next]");
-        writer.line("parent.insert_child(" + at_base +
-                    " + tessera_next, std::move(tessera_revived.node));");
-        --writer.indent;
-        writer.line("}");
-    }
+    emit_item_revive_branch(writer, list, instances, at_base);
     writer.line("else {");
     ++writer.indent;
     writer.line("std::size_t tessera_id_slot = tessera_id_cursor;");

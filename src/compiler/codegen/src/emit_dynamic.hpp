@@ -285,6 +285,17 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
 void emit_item_revive(CppWriter& writer, const ListTemplate& list,
                       const std::vector<ComponentInstance>& instances, const std::string& item);
 
+// The id-slot bookkeeping of a parking list: parked rows keep their slots reserved, and
+// `tessera_revived` is the record a hit moves out of the table.
+void emit_parked_id_bound(CppWriter& writer, const ListTemplate& list);
+void emit_parked_id_used(CppWriter& writer, const ListTemplate& list);
+
+// The `else if` arm of the reuse chain that revives a parked row (nothing for a list that does
+// not park).
+void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
+                             const std::vector<ComponentInstance>& instances,
+                             const std::string& at_base);
+
 // Emits the loop that parks every item record a reconcile dropped (after emit_item_teardown).
 void emit_item_park(CppWriter& writer, const ListTemplate& list);
 
