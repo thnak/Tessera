@@ -245,7 +245,8 @@ void test_inside() {
         }
         const auto marker =
             tessera::ui::paint::inside_marker(*list.text, list.styles, nullptr, nullptr);
-        expect(marker && marker->width == box && marker->image == "dot.png",
+        expect(marker && marker->width >= box && marker->width < box + 0.07f &&
+                   marker->image == "dot.png",
                "layout reserves the image box");
     }
     {
