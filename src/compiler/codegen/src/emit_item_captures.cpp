@@ -7,6 +7,7 @@
 
 #include "emit_item_captures.hpp"
 
+#include <cstddef>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,7 +37,7 @@ std::vector<const EventAdapter*> template_captures(const ListTemplate& list,
 // The stored value member of one captured name: `v<index>`, so a loop name is never a C++ field
 // name (a loop name may be `owner`, `node` or `item`). Index order matches `Handler::captures`,
 // which is what `handler_params` prepends.
-std::string capture_storage(unsigned index) {
+std::string capture_storage(std::size_t index) {
     return "v" + std::to_string(index);
 }
 
