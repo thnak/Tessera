@@ -1,0 +1,85 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Item look (ADR-064 item 3, docs/specs/components/Item.md): one selectable row of a
+   collection. A selected row gets a raised surface and an accent leading edge (the 3 px marker
+   that carries the state besides colour, AR5); `ti-disabled` replaces `ti-enabled` (no rule).
+   Theme tokens only. The part names are public API. */
+
+.titem {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  gap: var(--space-2);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-inline-start-color: transparent;
+  background-color: transparent;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+/* The content column takes the remaining width and clips instead of widening the row (FR5). The
+   engine's synthetic text runs do not inherit `text-overflow`, so truncation with an ellipsis
+   still needs the caller's own `Text` (section 9 of the spec). */
+.titem-label {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.titem:hover {
+  background-color: var(--surface-hover);
+}
+
+.titem:active {
+  background-color: var(--surface-pressed);
+}
+
+/* AR3: a 2 px ring offset from the edge, in the shared focus tokens. The longhands are used
+   because the `outline` shorthand is expanded before `var()` substitution and rejects a token
+   value; the longhands resolve one. */
+.titem:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+/* ORD2: selected beats hover. */
+.titem.ti-selected {
+  background-color: var(--surface-raised);
+  border-inline-start-color: var(--accent);
+}
+
+.titem.ti-selected:hover {
+  background-color: var(--surface-raised);
+}
+
+/* ORD1: disabled beats hover and pressed, but a selected disabled row keeps its marker so the
+   choice stays visible. The selected rules come last, so they win the equal-specificity order. */
+.titem.ti-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.titem.ti-disabled:hover {
+  background-color: transparent;
+}
+
+.titem.ti-disabled.ti-selected,
+.titem.ti-disabled.ti-selected:hover {
+  background-color: var(--surface-raised);
+  border-inline-start-color: var(--accent);
+}

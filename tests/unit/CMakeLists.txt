@@ -4304,6 +4304,18 @@ target_compile_definitions(library_status_dot_tests PRIVATE
     TESSERA_STATUS_DOT_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css")
 add_test(NAME library_status_dot COMMAND library_status_dot_tests)
 
+# ADR-064 tier 5 (docs/specs/components/Item.md): a presentational selectable row whose required
+# `onSelect` is one handler, so it lowers through the ordinary codegen path (like Tab and Radio),
+# and item.css styles every class the component can set.
+add_executable(library_item_tests
+    library_item_tests.cpp)
+target_link_libraries(library_item_tests PRIVATE
+    tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_item_tests PRIVATE
+    TESSERA_ITEM_TSX="${PROJECT_SOURCE_DIR}/packages/tessera-ui/Item.tsx"
+    TESSERA_ITEM_CSS="${PROJECT_SOURCE_DIR}/packages/tessera-ui/item.css")
+add_test(NAME library_item COMMAND library_item_tests)
+
 # ADR-064 tier 3 (docs/specs/components/CheckboxList.md): the group composes a stateful Checkbox, so
 # it lowers as a project through the ordinary codegen path rather than the presentational writer.
 add_executable(library_checkbox_list_tests

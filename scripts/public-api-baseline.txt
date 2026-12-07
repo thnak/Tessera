@@ -4775,6 +4775,14 @@ component packages/tessera-ui/Indicator.tsx Indicator
 prop packages/tessera-ui/Indicator.tsx Indicator.on
 prop packages/tessera-ui/Indicator.tsx Indicator.shape
 
+component packages/tessera-ui/Item.tsx Item
+prop packages/tessera-ui/Item.tsx Item.children
+prop packages/tessera-ui/Item.tsx Item.disabled
+prop packages/tessera-ui/Item.tsx Item.label
+prop packages/tessera-ui/Item.tsx Item.onSelect
+prop packages/tessera-ui/Item.tsx Item.selected
+part packages/tessera-ui/Item.tsx Item::item
+
 component packages/tessera-ui/Kbd.tsx Kbd
 prop packages/tessera-ui/Kbd.tsx Kbd.label
 
