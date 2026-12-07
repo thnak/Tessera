@@ -3,6 +3,7 @@
 #pragma once
 
 #include "diagnostics_json.hpp"
+#include "tessera/compiler/ir/optimize/remark.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 #include "tessera/compiler/jsx/diagnostic.hpp"
 
@@ -22,6 +23,9 @@ namespace tessera::compiler::codegen::cli {
 [[nodiscard]] DiagnosticRecord to_record(const jsx::Diagnostic& diagnostic, std::string_view file);
 
 [[nodiscard]] DiagnosticRecord to_record(const ir::IrDiagnostic& diagnostic);
+
+// An optimize remark (ADR-097): severity `remark`, the code and span the pass gave it.
+[[nodiscard]] DiagnosticRecord to_record(const ir::optimize::Remark& remark);
 
 // The span of a byte offset into a stylesheet. The stylesheet engine reports offsets only, so the
 // line/column pair is derived here, once, and shared by the printed text and the document record so

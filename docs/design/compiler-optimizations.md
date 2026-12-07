@@ -4,8 +4,12 @@ Part of [compiler.md](compiler.md). An inventory of every optimization and deriv
 2026-12-07 (`main` at `8c6a7720d`), taken from the code, so that new ones are added to a structure and not beside
 it. The proposal that follows from the gaps in section 3 is [ADR-097](../../decisions/ADR-097-compiler-analysis-and-pass-pipeline.md).
 
-Pipeline today ([compiler.md](compiler.md) section 2): parse, Tier-1 rules, lowering, IR validation, codegen. There
-is no stage between IR validation and codegen, and nothing named a pass.
+Pipeline ([compiler.md](compiler.md) section 2): parse, Tier-1 rules, lowering, IR validation, codegen, and the
+**optimize stage** of ADR-097 slices 0 and 1: an ordered list of named passes over the IR with cached analyses,
+remarks and a switch per pass ([implementation notes](../../decisions/ADR-097-compiler-analysis-and-pass-pipeline.md#implementation-notes);
+user-facing keys in [compiler-config-v1.md](../specs/compiler-config-v1.md)). The inventory below was taken before
+the stage existed; the rows it changes say so. The stage lives in `src/compiler/ir/` (`optimize_*.cpp`,
+`tessera/compiler/ir/optimize/`), and the list of passes is `optimize_standard_pipeline.cpp`. Today it has one pass.
 
 ## 1. Inventory
 
@@ -18,8 +22,8 @@ inside the generated C++), or **check** (reports, changes nothing).
 | Front end | Shims rewrite `Routes`, `Store`, i18n, `NavLink`, tables before analysis | rewrite | `analyzer/src/shim_*.cpp` | no |
 | Front end | SVG shapes turned into path geometry at build time | rewrite | `analyzer/src/svg_*.cpp` | no |
 | Rules | Dependencies of effects and memos | analysis, check | `rules/src/effect_deps.cpp`, `memo_deps.cpp` | diagnostics |
-| Lowering | Which `.map` lists may be windowed | analysis, rewrite (clears the `windowing` mark) | `lowering/src/windowing.cpp` (`decide_windowing`), `windowing_selectors.cpp` (ADR-087) | `TESSERA_WINDOWING_INELIGIBLE` warning |
-| Lowering | Selectors that see sibling position (conservative CSS scan) | analysis | `lowering/src/windowing_selectors.cpp` | no |
+| Optimize | Which `.map` lists may be windowed: the **`windowing` pass**, run from lowering once the project is lowered (slice 1) | analysis, rewrite (clears the `windowing` mark) | `ir/src/optimize_windowing.cpp` (ADR-087); the `windowing` attribute of a parent stays in `lowering/src/windowing.cpp` | `TESSERA_WINDOWING_INELIGIBLE` warning; `--remarks` |
+| Optimize | Selectors that see sibling position (conservative CSS scan), the `sibling-sensitive-selectors` analysis of the pipeline | analysis | `ir/src/optimize_windowing_selectors.cpp` | no |
 | Lowering | Size and member count of records | check | `lowering/src/record_cost.cpp` (#1392) | warnings |
 | Lowering | Inline `style` objects checked and normalized to the shared style table | rewrite | `lowering/src/style_lowering.cpp` | diagnostics |
 | IR | Which Suspense boundary covers which resource | analysis | `ir/src/suspense_reads.cpp` | no |
@@ -49,14 +53,16 @@ scene and, past 512 rows, destroyed. Nothing says the filter is only hiding rows
 
 ## 3. Gaps
 
-- **No stage for IR-to-IR work.** `grep -i optimi` over `src/compiler` finds nothing. The one rewrite on IR,
-  `decide_windowing`, runs inside lowering as a post-pass because there was nowhere else to put it.
-- **Analyses are private to where they were first needed.** Binding reads and `DynamicPlan` are in codegen, the
-  selector scan in lowering, Suspense reads in IR. A new pass cannot ask for "the sibling-sensitive selectors" or "the
+- **No stage for IR-to-IR work** (closed by slice 0). The one rewrite on IR, `decide_windowing`, ran inside lowering
+  as a post-pass because there was nowhere else to put it. It is now the first pass of the stage, still called from
+  `lower_project` because its warnings and result belong to the lowered module every caller receives.
+- **Analyses are private to where they were first needed.** Binding reads and `DynamicPlan` are in codegen, Suspense
+  reads in IR; only the selector scan has moved behind the `AnalysisManager` (slice 1). A new pass cannot ask for "the sibling-sensitive selectors" or "the
   loop source facts" without including another component's internals.
-- **Decisions are invisible.** Only windowing reports why a list was not optimized. A rewrite that did not fire (a
+- **Decisions are invisible** (the mechanism exists: remarks, `--remarks`). Only windowing reports why a list was not optimized. A rewrite that did not fire (a
   predicate the compiler could not prove pure, a key that is not stable) leaves no trace.
 - **No uniform way to prove a rewrite equivalent.** The evaluator (`src/compiler/eval`) runs IR expressions and
   actions and tests already compare it with generated code, but it does not run node trees; each optimization has
   invented its own test.
-- **No switch.** An optimization cannot be turned off to bisect a wrong result or to measure its effect.
+- **No switch** (closed by slice 0 for passes: `compiler.optimize`, `compiler.passes.<name>`). The optimizations that are
+  strategies inside codegen still cannot be turned off.

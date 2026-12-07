@@ -1,6 +1,6 @@
 # ADR-097: A named analysis and pass pipeline between IR validation and codegen
 
-- Status: **Proposed** (the owner agreed to the structure on 2026-12-07; no compiler code is written yet)
+- Status: **Proposed** (the owner agreed to the structure on 2026-12-07; slices 0 and 1 are implemented, see Implementation notes)
 - Date: 2026-12-07
 - Related: [compiler optimizations inventory](../docs/design/compiler-optimizations.md),
   [compiler.md](../docs/design/compiler.md), [ir-v1.md](../docs/specs/ir-v1.md),
@@ -127,3 +127,59 @@ applies to rows that are dormant and still owned. These are the pilot's slices, 
   few.
 - **Do the filter change in the runtime only (raise the 512 bound).** Cheaper and measurable first, but it keeps the
   rows' destroy-and-rebuild cost and the `filter_list` vector. It can be done in parallel; it is not a substitute.
+
+## Implementation notes
+
+### Slices 0 and 1 (2026-12-07)
+
+What landed: the pipeline skeleton and `decide_windowing` as its first pass, with every public result unchanged.
+There is no new golden and no golden or existing test expectation changed.
+
+- **Where it lives.** `src/compiler/ir/` (`optimize_*.cpp`, public headers `tessera/compiler/ir/optimize/`,
+  namespace `tessera::compiler::ir::optimize`), not a library of its own. Lowering runs the windowing pass and
+  `lowering_layering` allows it exactly one project dependency besides the front end, the analysis, the schema and
+  the CSS-module scan: the IR. A separate `tessera_compiler_optimize` library would have to be linked by
+  `tessera_lowering_core`, whose link list is closed on purpose, so the stage sits in the one library lowering
+  already links. This is also where the Decision text placed it (`src/compiler/ir/`). The layering tests are
+  untouched. The cost: `tessera_ir` now holds code, not only data and validation, and must stay free of every
+  other project library, which its CMake check enforces.
+- **The contract** is as in section 3: `Pass` (`name`, `code`, `requires_analyses`, `preserves`, `run`),
+  `AnalysisManager` (typed keys by a `kName` and a `Result`, computed on demand, dropped by what a changing
+  pass does not preserve, a revision counter), `PassPipeline` (the list is `optimize_standard_pipeline.cpp`),
+  `Remark`/`RemarkSink`, and the validate-after-each-pass and `--dump-ir-after` hooks of `PipelineConfig`.
+  A pass reports `Changed` or `Unchanged`; the pipeline invalidates only after `Changed`.
+- **Project inputs.** A pass gets the stylesheets through `AnalysisManager::inputs()`
+  (`ProjectInputs`): the stage's analyses are pure functions of the module and these inputs. The selector scan
+  of ADR-087 is already the first analysis (`sibling-sensitive-selectors`), because it was moved with the pass; the
+  loop-source facts of slice 2 are not.
+- **Windowing as a pass** is the old code moved, not rewritten (`git mv`, namespace and the `Remark` plumbing
+  changed). It runs where `decide_windowing` ran, inside `lower_project`, after every component and sheet is
+  known, because its warnings travel in `LoweredModule::warnings` and its result is part of every caller's
+  module. It is therefore **not** after IR validation yet, as section 1 says it will be for later passes; the
+  dumps of `--dump-ir-after` show the module before ids are assigned. A remark with `warning` set is promoted by
+  lowering into the warning with the same code, text (`message + ": " + reason`), suggestion and span as before;
+  that conversion is the only change in the diagnostics path.
+- **Remarks.** A list that is not windowed gets a `missed` remark under `TESSERA_WINDOWING_INELIGIBLE` with the
+  reason of the warning; a windowed list gets `applied` under `TESSERA_OPT_WINDOWING`. A list the author set to
+  `windowing="off"` is not a decision of the pass and gets none. `Remark` gained two members beyond section 4,
+  `suggestion` and `warning`, so a remark can carry what the warning carries; `code` is a string literal view,
+  because it ends up in a `jsx::Diagnostic`.
+- **Public entry points.** The four `lower_project` overloads and `lower_module` run the stage with its
+  defaults. A fifth overload takes the `PipelineConfig` and a `PipelineReport*`; only `tessera_codegen` uses it.
+  The scene walk, the MCP adapter and the preview call the old ones, so `compiler.*` of `tessera.json` does not
+  reach them (they window as before).
+- **A pass that is off.** Section 3 says it "still runs its analyses' checks". For windowing that is: the
+  eligibility checks run and report their warnings, and then no list stays windowed (the state of
+  `windowing="off"` on every parent), which is the safe state; leaving the `auto` marks would have let codegen
+  window rows that keep state. `Pass::run_disabled` is that hook and does nothing by default.
+- **User-facing parts.** `compiler.optimize` and `compiler.passes.<name>` ([compiler-config-v1.md](../docs/specs/compiler-config-v1.md);
+  a new spec because `project-config-v1.md` is at the 600-line limit), `--remarks[=<pass>]` and
+  `--dump-ir-after=<pass>`, remarks as `severity: "remark"` records of the diagnostics document, and the reserved
+  `TESSERA_OPT_*` space in [compiler-diagnostics-v1.md](../docs/specs/compiler-diagnostics-v1.md) section 3.3.
+  An unknown pass name is a config error (exit 1) or a usage error (exit 2).
+- **Tests.** `optimize_pipeline`, `optimize_analysis`, `optimize_remarks`, `optimize_windowing` (the default entry
+  and explicit default settings give the same marks and warnings, byte for byte, on the inputs of
+  `lowering_windowing`; the text of the warning is asserted word for word) and `optimize_config` (the CLI).
+
+Not done, as planned: slice 2 and later, the `ir-v1.md` amendment, and the once-at-the-end validation of a normal
+build (the pipeline can validate after every pass for tests; the CLI already validates the module once).

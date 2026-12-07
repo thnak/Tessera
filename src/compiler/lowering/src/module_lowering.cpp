@@ -8,6 +8,7 @@
 
 #include "module_css.hpp"
 #include "node_lowering_internal.hpp"
+#include "optimize_stage.hpp"
 #include "record_internal.hpp"
 #include "store_lowering.hpp"
 #include "tessera/compiler/lowering/library_components.hpp"
@@ -443,7 +444,9 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
 ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
                                  std::string_view module_name,
                                  std::span<const PackageRoot> packages,
-                                 std::span<const StylesheetFile> stylesheets) {
+                                 std::span<const StylesheetFile> stylesheets,
+                                 const ir::optimize::PipelineConfig& optimize,
+                                 ir::optimize::PipelineReport* optimize_report) {
     ProjectState state;
     state.files.resize(sources.size());
     for (std::size_t i = 0; i < sources.size(); ++i) {
@@ -544,8 +547,9 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
     if (!module) {
         return std::unexpected(NodeLoweringErrors{*state.error});
     }
-    // ADR-087 amendment 1: which lists are windowed, now that every callee and sheet is known.
-    internal::decide_windowing(*module, stylesheets);
+    // ADR-097: the optimize stage. Its first pass is ADR-087 amendment 1, which lists are windowed,
+    // and it needs every callee and sheet, so it runs once the whole project is lowered.
+    internal::run_optimize_stage(*module, stylesheets, optimize, optimize_report);
     // Issue #1102: the zustand-shim stores of every file, against the record table.
     if (auto error = internal::lower_stores(sources, records, module->stores)) {
         return std::unexpected(NodeLoweringErrors{std::move(*error)});
@@ -556,25 +560,36 @@ ModuleLoweringResult lower_files(std::span<const ModuleSource> sources,
 } // namespace
 
 ModuleLoweringResult lower_module(const ModuleSource& source, std::string_view module_name) {
-    return lower_files(std::span<const ModuleSource>(&source, 1), module_name, {}, {});
+    return lower_files(std::span<const ModuleSource>(&source, 1), module_name, {}, {},
+                       ir::optimize::PipelineConfig{}, nullptr);
 }
 
 ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
                                    std::string_view module_name) {
-    return lower_files(files, module_name, {}, {});
+    return lower_files(files, module_name, {}, {}, ir::optimize::PipelineConfig{}, nullptr);
 }
 
 ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
                                    std::string_view module_name,
                                    std::span<const PackageRoot> packages) {
-    return lower_files(files, module_name, packages, {});
+    return lower_files(files, module_name, packages, {}, ir::optimize::PipelineConfig{}, nullptr);
 }
 
 ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
                                    std::string_view module_name,
                                    std::span<const PackageRoot> packages,
                                    std::span<const StylesheetFile> stylesheets) {
-    return lower_files(files, module_name, packages, stylesheets);
+    return lower_files(files, module_name, packages, stylesheets, ir::optimize::PipelineConfig{},
+                       nullptr);
+}
+
+ModuleLoweringResult lower_project(std::span<const ModuleSource> files,
+                                   std::string_view module_name,
+                                   std::span<const PackageRoot> packages,
+                                   std::span<const StylesheetFile> stylesheets,
+                                   const ir::optimize::PipelineConfig& optimize,
+                                   ir::optimize::PipelineReport* optimize_report) {
+    return lower_files(files, module_name, packages, stylesheets, optimize, optimize_report);
 }
 
 } // namespace tessera::compiler::lowering

@@ -89,6 +89,14 @@ struct Options {
     // --list-outputs: after a successful run, write the generated files' paths (in `output_dir`,
     // sorted, one per line) to this file so a build rule can declare them as outputs (#1224).
     std::string list_outputs_path;
+    // --remarks[=PASS]: also report what the optimize passes decided (ADR-097 section 4), as
+    // `remark` records of the diagnostics document and lines on the console. `remarks_pass`
+    // limits them to one pass; empty means all.
+    bool remarks = false;
+    std::string remarks_pass;
+    // --dump-ir-after=PASS: print the canonical IR JSON as it is after that pass. The optimize
+    // stage runs inside lowering, so the module has no ids yet when a salt would assign them.
+    std::string dump_ir_after;
 };
 
 // One reported message. `text` is the human form the CLI prints (unchanged); `record` is the same
@@ -99,6 +107,8 @@ struct Message {
     bool is_error = false;
     std::string text;
     DiagnosticRecord record;
+    // An optimize remark (`--remarks`): its record has severity `remark`, not `warning`.
+    bool is_remark = false;
 };
 
 // How a generated file compares with the file on disk before the run.
@@ -126,6 +136,8 @@ struct Outcome {
     std::vector<GeneratedEntry> generated;
     std::vector<std::string> scaffolded;
     bool drift = false; // some generated file is new or differs from the disk (dry run only)
+    // `--dump-ir-after`: the IR JSON the flag asked for; the CLI prints it after the messages.
+    std::vector<std::string> ir_dumps;
 };
 
 // Regenerates the C++ of one project. Deterministic: first-error-only diagnostics, no partial

@@ -161,7 +161,7 @@ This page is the map and reading order for the framework.
 - [`specs/studio-workbench-v1.md`](specs/studio-workbench-v1.md) — studio workbench as data: command registry, menus, toolbar, slice plan (#516);
   [`studio-workbench-layout-v1.md`](specs/studio-workbench-layout-v1.md): dock model, constraints, library evaluation and W0 results ([ADR-062](../decisions/ADR-062-studio-dock-library-flexlayout-react.md)); [`design/studio-workbench-core.md`](design/studio-workbench-core.md): the core as built (registry, keymap, menus, palette, notifications); [`design/studio-focus.md`](design/studio-focus.md): the code-and-preview focus pass (chrome removed, About, status bar, accent tokens)
 - [`specs/compiler-diagnostics-v1.md`](specs/compiler-diagnostics-v1.md) — machine-readable compiler
-  diagnostics document (`--diagnostics-json`), spans, determinism, native/Wasm parity
+  diagnostics document (`--diagnostics-json`), spans, determinism, native/Wasm parity; the optimize stage's `compiler` config and `--remarks`: [`specs/compiler-config-v1.md`](specs/compiler-config-v1.md) (ADR-097)
 - [`specs/jsx-subset-v1.md`](specs/jsx-subset-v1.md) — accepted JSX/TSX syntax: grammar, expressions,
   handlers, hooks (sections 0-9)
 - [`specs/jsx-subset-v1-jsx.md`](specs/jsx-subset-v1-jsx.md) — part 2 of the JSX/TSX subset: JSX,
