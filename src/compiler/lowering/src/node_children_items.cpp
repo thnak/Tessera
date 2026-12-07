@@ -27,8 +27,8 @@ bool is_passthrough_element(const jsx::JsxNode& element) {
     if (element.tag == "StrictMode" || element.tag == "Profiler") {
         return true;
     }
-    // Issue #1209: `html`, `head`, `body`, `meta`, `link` and `base` are accepted with a warning and
-    // no effect, so their children are spliced like a fragment's.
+    // Issue #1209: `html`, `head`, `body`, `meta`, `link` and `base` are accepted with a warning
+    // and no effect, so their children are spliced like a fragment's.
     const schema::AliasRow* alias = schema::find_alias(element.tag);
     return alias != nullptr && alias->status == schema::AliasStatus::Ignored;
 }

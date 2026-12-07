@@ -13,15 +13,16 @@ namespace {
 using namespace lowering_nodes_test;
 
 void test_wrapper_tags_pass_children_through() {
-    const auto fixture = parse(component(
-        "", "<html><body><View><Text>hi</Text></View></body></html>", "props: P"));
+    const auto fixture =
+        parse(component("", "<html><body><View><Text>hi</Text></View></body></html>", "props: P"));
     const auto result = lower(*fixture);
     check(result.has_value(), "html/body wrappers lower: " + describe_errors(*fixture, result));
     if (!result) {
         return;
     }
     const ir::Node& root = result->component.root;
-    check_eq(std::string(node_kind(root)), "View", "the wrappers add no node: the root is the View");
+    check_eq(std::string(node_kind(root)), "View",
+             "the wrappers add no node: the root is the View");
     check(root.children.size() == 1, "the View keeps its child");
     check(result->warnings.size() == 2, "one warning per document tag");
     if (result->warnings.size() != 2) {
@@ -37,10 +38,11 @@ void test_wrapper_tags_pass_children_through() {
 }
 
 void test_void_tags_inside_a_node() {
-    const auto fixture = parse(component(
-        "", "<View><meta charSet=\"utf-8\" /><link rel=\"stylesheet\" /><base /><head></head>"
-            "<Text>x</Text></View>",
-        "props: P"));
+    const auto fixture = parse(
+        component("",
+                  "<View><meta charSet=\"utf-8\" /><link rel=\"stylesheet\" /><base /><head></head>"
+                  "<Text>x</Text></View>",
+                  "props: P"));
     const auto result = lower(*fixture);
     check(result.has_value(), "void document tags lower: " + describe_errors(*fixture, result));
     if (!result) {
