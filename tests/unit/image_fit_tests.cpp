@@ -15,6 +15,7 @@ using tessera::rendering::rhi::Rect;
 using tessera::ui::paint::image_fit_placement;
 using tessera::ui::paint::ImageFit;
 using tessera::ui::paint::ImagePlacement;
+using tessera::ui::paint::parse_object_fit;
 
 int failures = 0;
 
@@ -93,6 +94,29 @@ int main() {
         const ImagePlacement p = image_fit_placement(box, 40.0f, 40.0f, ImageFit::None, 0.5f);
         expect(p.visible && rect_is(p.dest, 50.0f, 35.0f, 20.0f, 20.0f),
                "none scales the decoded extent by natural_scale");
+    }
+
+    // `scale-down` = min(contain, none): a source that already fits is drawn at its intrinsic size
+    // (`none`); one larger than the box is contained.
+    {
+        const ImagePlacement fits =
+            image_fit_placement(box, 40.0f, 20.0f, ImageFit::ScaleDown, 1.0f);
+        // 40x20 fits the 100x50 box, so intrinsic size, centred: x=10+(100-40)/2=40,
+        // y=20+(50-20)/2=35.
+        expect(fits.visible && rect_is(fits.dest, 40.0f, 35.0f, 40.0f, 20.0f),
+               "scale-down of a fitting source is its intrinsic size");
+        const ImagePlacement shrinks =
+            image_fit_placement(box, 400.0f, 200.0f, ImageFit::ScaleDown, 1.0f);
+        // 400x200 is larger than 100x50, so contain: aspect 2.0 == box aspect, fills the box.
+        expect(shrinks.visible && rect_is(shrinks.dest, 10.0f, 20.0f, 100.0f, 50.0f),
+               "scale-down of an oversized source is contained");
+    }
+
+    // `parse_object_fit` maps the CSS keywords, rejects an unknown one, and accepts `scale-down`.
+    {
+        expect(parse_object_fit("cover") == ImageFit::Cover, "parse cover");
+        expect(parse_object_fit("scale-down") == ImageFit::ScaleDown, "parse scale-down");
+        expect(!parse_object_fit("stretch").has_value(), "an unknown object-fit parses to nullopt");
     }
 
     // A degenerate box or source draws nothing.

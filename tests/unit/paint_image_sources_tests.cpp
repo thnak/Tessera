@@ -407,6 +407,39 @@ bool picture_group_sizes_are_per_group() {
     }
     return ok;
 }
+
+// Issue #1311: the CSS `object-fit` property on the node wins over the `Image fit=` prop's value in
+// the draw; an un-declared property keeps the prop's fit.
+bool object_fit_property_sets_the_draw() {
+    Node node(1);
+    node.set_bounds({0.0f, 0.0f, 100.0f, 100.0f});
+    PaintData data;
+    data.kind = PaintKind::Image;
+    data.image_mut().asset = "a.png";
+    data.image_mut().fit = tessera::ui::paint::ImageFit::Contain; // the prop's value
+    node.set_paint_data(std::move(data));
+
+    // The property says cover; the draw follows the property.
+    StubStyles styles;
+    ComputedStyle computed;
+    computed.set("object-fit", "cover");
+    styles.set(1, computed);
+    RecordingSink with_property;
+    paint_scene(node, styles, with_property, tessera::ui::paint::PaintContext{});
+
+    // No property: the prop's contain is kept.
+    StubStyles plain;
+    plain.set(1, ComputedStyle{});
+    RecordingSink without;
+    paint_scene(node, plain, without, tessera::ui::paint::PaintContext{});
+
+    return expect(with_property.draws.size() == 1 && without.draws.size() == 1,
+                  "one image draw each") &&
+           expect(with_property.draws.front().fit == tessera::ui::paint::ImageFit::Cover,
+                  "object-fit: cover styles the draw") &&
+           expect(without.draws.front().fit == tessera::ui::paint::ImageFit::Contain,
+                  "no object-fit keeps the Image fit prop");
+}
 } // namespace
 
 int main() {
@@ -436,6 +469,10 @@ int main() {
     }
     if (!picture_group_sizes_are_per_group()) {
         std::cerr << "paint_image_sources: FAILED (picture sizes)\n";
+        return 1;
+    }
+    if (!object_fit_property_sets_the_draw()) {
+        std::cerr << "paint_image_sources: FAILED (object-fit)\n";
         return 1;
     }
     std::cout << "paint_image_sources: ok\n";

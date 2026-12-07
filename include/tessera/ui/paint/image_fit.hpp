@@ -7,6 +7,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <optional>
+#include <string_view>
 
 // CSS `object-fit` placement (issue #1311): where the decoded raster goes inside the content box
 // and which part of the texture is sampled. A pure function of the box, the source extent and the
@@ -26,6 +29,30 @@ struct ImagePlacement {
     bool visible = false;
 };
 
+// The CSS `object-fit` keyword -> the draw's fit, or nullopt for an unparsable value (the validator
+// rejects such a value before it reaches the cascade, so this is "unknown, keep the payload's").
+// `scale-down` is not a value the `Image fit=` prop accepts, but the property does: it is
+// `min(contain, none)` -- the intrinsic size when it already fits, else `contain`. The caller
+// resolves it against the box, so here it maps to `None` and the placement helper folds it.
+[[nodiscard]] inline std::optional<ImageFit> parse_object_fit(std::string_view keyword) noexcept {
+    if (keyword == "contain") {
+        return ImageFit::Contain;
+    }
+    if (keyword == "cover") {
+        return ImageFit::Cover;
+    }
+    if (keyword == "fill") {
+        return ImageFit::Fill;
+    }
+    if (keyword == "none") {
+        return ImageFit::None;
+    }
+    if (keyword == "scale-down") {
+        return ImageFit::ScaleDown;
+    }
+    return std::nullopt;
+}
+
 // `source_width`/`source_height` are the decoded raster's pixel extent. `natural_scale` converts
 // one source pixel to draw pixels for `ImageFit::None` (the decoded extent is at display x DPR, so
 // a caller passes 1/device_scale to get CSS-pixel natural size); ignored by the other modes.
@@ -41,7 +68,15 @@ struct ImagePlacement {
     }
     const float source_aspect = source_width / source_height;
     const float box_aspect = box.width / box.height;
-    switch (fit) {
+    // `scale-down` is `min(contain, none)`: with the natural scale the intrinsic size fits the box,
+    // draw `none`; otherwise `contain`.
+    ImageFit mode = fit;
+    if (mode == ImageFit::ScaleDown) {
+        const bool fits = source_width * natural_scale <= box.width &&
+                          source_height * natural_scale <= box.height;
+        mode = fits ? ImageFit::None : ImageFit::Contain;
+    }
+    switch (mode) {
     case ImageFit::Fill:
         // Stretch to the box; whole texture.
         placement.visible = true;
@@ -77,7 +112,8 @@ struct ImagePlacement {
         placement.visible = true;
         return placement;
     }
-    case ImageFit::None: {
+    case ImageFit::None:
+    case ImageFit::ScaleDown: { // ScaleDown reached here only via recursion below; treat as None
         // Intrinsic size, centred, no scaling; the box clips what overflows.
         const float width = source_width * natural_scale;
         const float height = source_height * natural_scale;

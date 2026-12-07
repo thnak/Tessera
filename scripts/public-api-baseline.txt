@@ -3176,6 +3176,7 @@ header include/tessera/ui/paint/image_fit.hpp
 struct include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::ImagePlacement
 alias include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::rhi
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::image_fit_placement
+function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::parse_object_fit
 
 header include/tessera/ui/paint/image_media.hpp
 class include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCache

@@ -21,6 +21,7 @@ enum class ImageFit : std::uint8_t {
     Cover,
     Fill,
     None,
+    ScaleDown, // CSS `object-fit: scale-down`: None when the intrinsic size fits, else Contain
 };
 
 // One resolved raster-image draw emitted by the paint pass (D12, #1299). Fields mirror VectorDraw:
