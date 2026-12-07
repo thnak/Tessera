@@ -99,7 +99,7 @@ struct TempProject {
             fs::create_directories(out);
         }
         write_file(project / "tessera.json",
-                   std::string(R"({"schemaVersion":1,"app":{"namespace":"factory"},"assets":)") +
+                   std::string(R"({"schemaVersion":2,"app":{"namespace":"factory"},"assets":)") +
                        R"({"theme":"assets/theme.json")" + std::string(font_pack) + "}}");
         write_file(project / "assets" / "theme.json", kTheme);
         write_file(project / "ui" / "App.tsx", "function App() { return <View />; }\n");

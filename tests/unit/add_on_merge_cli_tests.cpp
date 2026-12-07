@@ -103,7 +103,7 @@ int main(int argc, char** argv) {
 
     write_file(project / "ui" / "App.tsx", kApp);
     write_file(project / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"},"packages":[)"
+               R"({"schemaVersion":2,"app":{"namespace":"factory"},"packages":[)"
                R"({"name":"acme.telemetry","root":"packages/telemetry"},)"
                R"({"name":"acme.other","root":"packages/other"}]})");
     const fs::path telemetry = project / "packages" / "telemetry";

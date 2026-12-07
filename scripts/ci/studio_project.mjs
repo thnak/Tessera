@@ -40,7 +40,7 @@ export function App() {
 `;
 
 const SEED_MANIFEST = `{
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": { "name": "probe-project", "entry": "ui/App.tsx", "namespace": "probe_project" }
 }
 `;

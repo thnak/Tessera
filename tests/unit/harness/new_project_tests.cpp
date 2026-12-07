@@ -165,7 +165,7 @@ void check_entry_point(const fs::path& project, std::string_view ns) {
 void check_manifest(const fs::path& project, std::string_view app_name, std::string_view ns,
                     bool expects_state) {
     const std::string text = read_file(project / "tessera.json");
-    check(contains(text, "\"schemaVersion\": 1"), "tessera.json: schemaVersion 1");
+    check(contains(text, "\"schemaVersion\": 2"), "tessera.json: schemaVersion 2");
     check(contains(text, "\"name\": \"" + std::string(app_name) + "\""), "tessera.json: app.name");
     check(contains(text, "\"namespace\": \"" + std::string(ns) + "\""), "tessera.json: namespace");
     check(contains(text, "\"entry\": \"ui/App.tsx\""), "tessera.json: entry names the TSX");

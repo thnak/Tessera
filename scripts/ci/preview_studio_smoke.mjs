@@ -294,7 +294,7 @@ await test("a picked folder's sample entries: the repository root, samples/<name
   assert.deepEqual(samples.sampleEntries(project), [], "a project naming its entry opens as it is");
   // samples/parity-demo has a tessera.json without app.entry: still a sample, and its fields are kept.
   const parity = [
-    { path: "tessera.json", text: JSON.stringify({ schemaVersion: 1, app: { namespace: "parity_demo" } }) },
+    { path: "tessera.json", text: JSON.stringify({ schemaVersion: 2, app: { namespace: "parity_demo" } }) },
     { path: "Counter.tsx", text: component("Counter") },
   ];
   assert.deepEqual(samples.sampleEntries(parity), ["Counter.tsx"]);

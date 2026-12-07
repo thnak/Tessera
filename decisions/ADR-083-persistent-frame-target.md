@@ -560,3 +560,11 @@ only a frame that redraws everything is scaled. Measured with the fix on `sample
 300 rows, `always`: 13 to 15 ms at 4, 6 and 8 raster threads; `hybrid` 13 to 19 ms at 1, 4 and 8
 (it was 88 ms at 1). The default is unchanged (`off`).
 
+### Amendment: `hybrid` is the default (2026-12-07)
+
+`runtime.frameTarget` defaults to `hybrid`. `off` had been the default while the repository was
+unstable and the direct path was the hot path being traced; `hybrid` only routes frames with a
+partial plan through the target, so a full redraw (a scroll, an animation) paints directly and pays no
+copy. `off` stays available as the direct-path switch and the baseline of the measurement gate.
+Real-GPU numbers for the gate are still to be recorded.
+

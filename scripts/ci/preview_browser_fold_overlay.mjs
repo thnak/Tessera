@@ -47,7 +47,7 @@ const site = resolve(args.find((value, index) => index === 0 && value !== '--sho
 // One full-bleed box: a posture change re-lays it out, so the session has a tree to report metrics for.
 const PROJECT = {
   'tessera.json': `{
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": { "name": "fold-overlay-check", "entry": "ui/App.tsx", "namespace": "fold_overlay_check" }
 }
 `,

@@ -65,7 +65,7 @@ const zipOf = (files) => Buffer.from(writeZip(Object.entries(files).map(([path, 
 const HOME = 'export function Home(): Node {\n  const total = 1;\n  return <View><Text>{total}</Text></View>;\n}\n';
 const OTHER = 'export function Other(): Node {\n  const Total = 2;\n  const subtotal = total + 1;\n  return <View><Text>{Total}</Text></View>;\n}\n';
 const PROJECT = {
-  'tessera.json': '{"schemaVersion":1,"app":{"name":"p","entry":"ui/Home.tsx","namespace":"p"}}',
+  'tessera.json': '{"schemaVersion":2,"app":{"name":"p","entry":"ui/Home.tsx","namespace":"p"}}',
   'ui/Home.tsx': HOME,
   'ui/Other.tsx': OTHER,
   'ui/app.css': '.total { color: red; }\n',

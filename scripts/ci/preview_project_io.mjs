@@ -90,7 +90,7 @@ function textsOf(entries) {
 // --- a project, as the studio would export it ----------------------------------------------------
 
 const PROJECT = [
-  { path: 'tessera.json', text: '{\n  "schemaVersion": 1,\n  "app": { "entry": "ui/App.tsx" }\n}\n' },
+  { path: 'tessera.json', text: '{\n  "schemaVersion": 2,\n  "app": { "entry": "ui/App.tsx" }\n}\n' },
   {
     path: 'ui/App.tsx',
     text: 'import { Home } from "./Home";\n\nexport function App(): Node {\n  return <Home />;\n}\n',

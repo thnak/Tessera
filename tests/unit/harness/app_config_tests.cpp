@@ -124,12 +124,12 @@ int main() {
     expect(loaded.has_value() && loaded->nodes.size() == 4, "a project loads from tessera.json");
 
     write_file(work / "custom/tessera.json",
-               R"({"schemaVersion":1,"app":{},"codegen":{"outDir":"gen"}})");
+               R"({"schemaVersion":2,"app":{},"codegen":{"outDir":"gen"}})");
     write_file(work / "custom/gen/automation.manifest.json", fixture_manifest);
     expect(load("app_config_scratch/custom/tessera.json").has_value(),
            "codegen.outDir relocates the manifest");
 
-    write_file(work / "nomanifest/tessera.json", R"({"schemaVersion":1,"app":{}})");
+    write_file(work / "nomanifest/tessera.json", R"({"schemaVersion":2,"app":{}})");
     const auto missing = load("app_config_scratch/nomanifest/tessera.json");
     expect(!missing.has_value() && missing.error().code == AppConfigErrorCode::ManifestMissing,
            "a missing manifest is ManifestMissing");
@@ -142,25 +142,31 @@ int main() {
     expect(load("app_config_scratch/badjson/tessera.json").error().code ==
                AppConfigErrorCode::ConfigInvalid,
            "malformed config is ConfigInvalid");
-    write_file(work / "badver/tessera.json", R"({"schemaVersion":2,"app":{}})");
+    write_file(work / "badver/tessera.json", R"({"schemaVersion":3,"app":{}})");
     expect(load("app_config_scratch/badver/tessera.json").error().code ==
                AppConfigErrorCode::ConfigInvalid,
            "a wrong schemaVersion is ConfigInvalid");
-    write_file(work / "noapp/tessera.json", R"({"schemaVersion":1})");
+    write_file(work / "v1/tessera.json", R"({"schemaVersion":1,"app":{}})");
+    const auto old_version = load("app_config_scratch/v1/tessera.json");
+    expect(!old_version.has_value() &&
+               old_version.error().code == AppConfigErrorCode::ConfigInvalid &&
+               old_version.error().message.find("\"schemaVersion\": 2") != std::string::npos,
+           "schemaVersion 1 is refused with the migration hint");
+    write_file(work / "noapp/tessera.json", R"({"schemaVersion":2})");
     expect(load("app_config_scratch/noapp/tessera.json").error().code ==
                AppConfigErrorCode::ConfigInvalid,
            "a missing app object is ConfigInvalid");
     write_file(work / "escape/tessera.json",
-               R"({"schemaVersion":1,"app":{},"codegen":{"outDir":"../x"}})");
+               R"({"schemaVersion":2,"app":{},"codegen":{"outDir":"../x"}})");
     expect(load("app_config_scratch/escape/tessera.json").error().code ==
                AppConfigErrorCode::ConfigInvalid,
            "an escaping outDir is ConfigInvalid");
-    write_file(work / "big/tessera.json", R"({"schemaVersion":1,"app":{},"pad":")" +
+    write_file(work / "big/tessera.json", R"({"schemaVersion":2,"app":{},"pad":")" +
                                               std::string(kMaxAppConfigBytes, 'x') + R"("})");
     expect(load("app_config_scratch/big/tessera.json").error().code ==
                AppConfigErrorCode::ConfigTooLarge,
            "an oversized config is ConfigTooLarge");
-    write_file(work / "bigm/tessera.json", R"({"schemaVersion":1,"app":{}})");
+    write_file(work / "bigm/tessera.json", R"({"schemaVersion":2,"app":{}})");
     write_file(work / "bigm/generated/automation.manifest.json",
                std::string(kMaxManifestBytes + 1, ' '));
     expect(load("app_config_scratch/bigm/tessera.json").error().code ==
@@ -174,7 +180,7 @@ int main() {
     // `ui.styles`: ordered CSS files, each a safe relative .css path below the config directory.
     const auto styled = [&](const std::string& name, const std::string& styles) {
         write_file(work / name / "tessera.json",
-                   R"({"schemaVersion":1,"app":{},"ui":{"styles":)" + styles + "}}");
+                   R"({"schemaVersion":2,"app":{},"ui":{"styles":)" + styles + "}}");
         write_file(work / name / "generated/automation.manifest.json", fixture_manifest);
         return load("app_config_scratch/" + name + "/tessera.json");
     };

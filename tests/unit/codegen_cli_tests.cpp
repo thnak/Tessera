@@ -227,7 +227,7 @@ int main(int argc, char** argv) {
     fs::create_directories(configured / "ui");
     fs::copy_file(sample_dir / "Demo.tsx", configured / "ui" / "Demo.tsx");
     fs::copy_file(sample_dir / "demo.css", configured / "ui" / "demo.css");
-    write_file(configured / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+    write_file(configured / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
     const auto from_config = [&](const fs::path& output, const std::string& extra = {}) {
         return run_cli(cli,
                        "--write --out " + quoted(output) + " --namespace demo " + extra +
@@ -267,7 +267,7 @@ int main(int argc, char** argv) {
     const std::string packages =
         R"("packages":[{"name":"tessera-ui","root":"packages/tessera-ui"}])";
     write_file(packaged / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"},)" + packages + "}");
+               R"({"schemaVersion":2,"app":{"namespace":"factory"},)" + packages + "}");
     check(run_packaged(work / "pkg-a") == 0,
           "a bare specifier resolves through the configured package root");
     bool card_generated = false;
@@ -283,16 +283,16 @@ int main(int argc, char** argv) {
         R"("packages":[{"name":"tessera-ui","root":"packages/tessera-ui"},)"
         R"({"name":"tessera-ui","root":"packages/other"}])";
     write_file(packaged / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"},)" + duplicate_packages + "}");
+               R"({"schemaVersion":2,"app":{"namespace":"factory"},)" + duplicate_packages + "}");
     check(run_packaged(work / "pkg-b") == 1, "a duplicate package name is rejected");
 
     const std::string absolute_packages =
         R"("packages":[{"name":"tessera-ui","root":"/abs/tessera-ui"}])";
     write_file(packaged / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"},)" + absolute_packages + "}");
+               R"({"schemaVersion":2,"app":{"namespace":"factory"},)" + absolute_packages + "}");
     check(run_packaged(work / "pkg-c") == 1, "an absolute package root is rejected");
 
-    write_file(packaged / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+    write_file(packaged / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
     write_file(packaged / "ui" / "App.tsx", "import { Card } from \"missing-ui/Card\";\n"
                                             "function App() { return <Card />; }\n");
     check(run_packaged(work / "pkg-d") == 1, "an unconfigured package is rejected");
@@ -327,7 +327,7 @@ int main(int argc, char** argv) {
         const std::string version =
             required.empty() ? std::string() : ",\"version\":\"" + required + "\"";
         write_file(packaged / "tessera.json",
-                   R"({"schemaVersion":1,"app":{"namespace":"factory"},)"
+                   R"({"schemaVersion":2,"app":{"namespace":"factory"},)"
                    R"("packages":[{"name":"tessera-ui","root":"packages/tessera-ui")" +
                        version + "}]}");
         std::error_code ignored;
@@ -399,11 +399,11 @@ int main(int argc, char** argv) {
           "--check reports a stale manifest");
 
     // A tessera.json that is found must be usable: no silent unassigned ids.
-    write_file(configured / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":""}})");
+    write_file(configured / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":""}})");
     check(from_config(work / "cfg-d") == 1, "an empty app.namespace exits 1");
     check(read_file(log_dir / "cli.log").find("app.namespace") != std::string::npos,
           "the diagnostic names app.namespace");
-    write_file(configured / "tessera.json", R"({"schemaVersion":1})");
+    write_file(configured / "tessera.json", R"({"schemaVersion":2})");
     check(from_config(work / "cfg-e") == 1, "a missing app.namespace exits 1");
     write_file(configured / "tessera.json", "{not json");
     check(from_config(work / "cfg-f") == 1, "a malformed tessera.json exits 1");
@@ -458,7 +458,7 @@ int main(int argc, char** argv) {
     write_file(limited / "App.tsx", "function App() { return <View />; }\n");
     const auto run_limited = [&](const std::string& limits, const char* out) {
         write_file(limited / "tessera.json",
-                   R"({"schemaVersion":1,"app":{"namespace":"lim"},"ui":{"limits":)" + limits +
+                   R"({"schemaVersion":2,"app":{"namespace":"lim"},"ui":{"limits":)" + limits +
                        "}}");
         return run_cli(cli,
                        "--write --out " + quoted(work / out) + " --namespace demo " +

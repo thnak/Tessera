@@ -287,7 +287,7 @@ struct TempProject {
         }
         write_file(
             project / "tessera.json",
-            R"({"schemaVersion":1,"app":{"namespace":"factory"},"assets":{"theme":"assets/theme.json"}})");
+            R"({"schemaVersion":2,"app":{"namespace":"factory"},"assets":{"theme":"assets/theme.json"}})");
         write_file(project / "assets" / "theme.json", kThemeJson);
         write_file(project / "ui" / "App.tsx", "function App() { return <View />; }\n");
     }
@@ -399,7 +399,7 @@ void test_cli_rejects_broken_theme(const fs::path& cli) {
 void test_cli_without_theme(const fs::path& cli) {
     TempProject project(true);
     write_file(project.project / "tessera.json",
-               R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+               R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
     check(run_cli(cli, project.arguments(false), project.log_dir) == 0,
           "a project without a theme still regenerates");
     check(!fs::exists(project.out / "demo_theme.hpp"), "no assets.theme means no theme file");
@@ -415,7 +415,7 @@ void test_cli_theme_pins(const fs::path& cli) {
     const std::string versioned = R"({"schemaVersion":1,"themeVersions":{"light":"1.2.0"},)"
                                   R"("themes":{"light":{"--bg":"#ffffff"}}})";
     const auto config = [](std::string_view pins) {
-        return std::string(R"({"schemaVersion":1,"app":{"namespace":"factory"},)") +
+        return std::string(R"({"schemaVersion":2,"app":{"namespace":"factory"},)") +
                R"("assets":{"theme":"assets/theme.json","themePins":)" + std::string(pins) + "}}";
     };
     {

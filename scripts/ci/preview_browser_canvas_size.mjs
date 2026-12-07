@@ -54,7 +54,7 @@ const site = resolve(args.find((value, index) => index === 0 && value !== '--sho
 // cannot be mistaken for a painted one.
 const PROJECT = {
   'tessera.json': `{
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "app": { "name": "canvas-size-check", "entry": "ui/App.tsx", "namespace": "canvas_size_check" }
 }
 `,

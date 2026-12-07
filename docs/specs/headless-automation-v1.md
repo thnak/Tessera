@@ -38,7 +38,7 @@ headless golden tests). `gpu-smoke` never updates baselines.
     ([`automation-ids-v1.md`](automation-ids-v1.md) section 2.1). A script without `app.config`
     runs the built-in fixture (section 6.8, ids 9001-9010).
   - **Validation.** `tessera.json` is at most 256 KiB, must be a JSON object with
-    `schemaVersion: 1` and an `app` object (the full schema is
+    `schemaVersion: 2` and an `app` object (the full schema is
     [`project-config-v1.md`](project-config-v1.md), enforced by the generator; the harness reads
     only these fields plus `codegen.outDir`). The manifest is at most 8 MiB and 20,000 nodes,
     `manifestVersion` must be `1`, ids are non-zero decimal uint64 strings (no leading zeros),

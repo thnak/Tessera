@@ -80,7 +80,7 @@ struct AppManifest {
 [[nodiscard]] std::expected<AppManifest, AppConfigError> parse_manifest(std::string_view text);
 
 // Reads `config_path` (the script's `app.config`, a relative path to a `tessera.json`), validates
-// the fields the harness needs (`schemaVersion` 1, an `app` object, optional `codegen.outDir`),
+// the fields the harness needs (`schemaVersion` 2, an `app` object, optional `codegen.outDir`),
 // then loads `<config dir>/<outDir, default "generated">/automation.manifest.json` and the
 // optional `ui.styles` CSS files (safe `.css` paths relative to the config directory).
 [[nodiscard]] std::expected<AppManifest, AppConfigError>

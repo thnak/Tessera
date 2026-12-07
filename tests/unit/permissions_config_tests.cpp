@@ -124,7 +124,7 @@ int main(int argc, char** argv) {
     };
     const auto write_config = [&](std::string_view permissions) {
         write_file(project / "tessera.json",
-                   std::string(R"({"schemaVersion":1,"app":{"namespace":"factory"})") +
+                   std::string(R"({"schemaVersion":2,"app":{"namespace":"factory"})") +
                        std::string(permissions) + "}");
     };
 
@@ -165,7 +165,7 @@ int main(int argc, char** argv) {
     check(run(work / "perm-f") == 1, "a non-string permission entry is rejected");
 
     // An absent key is legal: nothing declared means nothing requestable, not a config error.
-    write_file(project / "tessera.json", R"({"schemaVersion":1,"app":{"namespace":"factory"}})");
+    write_file(project / "tessera.json", R"({"schemaVersion":2,"app":{"namespace":"factory"}})");
     check(run(work / "perm-none") == 0, "an absent `permissions` key is accepted");
 
     if (failures != 0) {

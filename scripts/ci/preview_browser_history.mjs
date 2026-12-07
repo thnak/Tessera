@@ -47,7 +47,7 @@ const text = () => page.evaluate(() => window.__tesseraEditor.text());
 const edit = (next) => page.evaluate((value) => window.__tesseraEditor.edit(value), next);
 
 const PROJECT = {
-  'tessera.json': '{ "schemaVersion": 1, "app": { "name": "history-probe", "entry": "ui/Home.tsx", "namespace": "history_probe" } }\n',
+  'tessera.json': '{ "schemaVersion": 2, "app": { "name": "history-probe", "entry": "ui/Home.tsx", "namespace": "history_probe" } }\n',
   'ui/Home.tsx': 'export function Home() {\n  return <View><Text>v0</Text></View>;\n}\n',
 };
 await page.evaluate(async (files) => {

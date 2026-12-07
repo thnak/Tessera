@@ -49,7 +49,7 @@ std::string tessera_json(const Options& options, std::vector<std::string> hooks,
     std::string text;
     text += "{\n";
     text += "  \"$schema\": \"https://tessera.dev/schema/project-v1.json\",\n";
-    text += "  \"schemaVersion\": 1,\n";
+    text += "  \"schemaVersion\": 2,\n";
     text += "  \"app\": {\n";
     text += "    \"name\": \"" + options.app_name + "\",\n";
     text += "    \"version\": \"0.1.0\",\n";
