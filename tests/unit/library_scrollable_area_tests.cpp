@@ -73,8 +73,8 @@ int main() {
         check(part != content.props.end() && part->second != nullptr,
               "the content child carries a part");
         if (part != content.props.end() && part->second != nullptr) {
-            const auto* text = std::get_if<std::string>(&part->second->literal);
-            check(text != nullptr && *text == "content", "the part is named `content`");
+            const auto* name = std::get_if<std::string>(&part->second->literal);
+            check(name != nullptr && *name == "content", "the part is named `content`");
         }
     }
     const std::string css = read(TESSERA_SCROLLABLE_AREA_CSS);
