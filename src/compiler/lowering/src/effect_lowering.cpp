@@ -2,9 +2,11 @@
 
 // `useEffect` lowering (docs/specs/ir-v1.md sections 2 and 6): an annotated effect owns a protected
 // region (a Binding); an effect made of setter and service calls runs an inline handler instead
-// (#1228), lowered after the body pass so its `handler::N` follows every declared handler.
+// (#1228; a setter-only cleanup too, #1235), lowered after the body pass so its `handler::N`
+// follows every declared handler.
 
 #include "expression_lowering_internal.hpp"
+#include "handler_control_internal.hpp"
 #include "hook_lowering_internal.hpp"
 #include "tessera/compiler/lowering/source_span.hpp"
 #include "tessera/compiler/rules/analyze.hpp"
@@ -60,7 +62,9 @@ std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysi
 void lower_pending_effects(HookState& state, LoweredHooks& out) {
     for (const PendingEffect& pending : state.pending_effects) {
         const jsx::Expr& arrow = *pending.arrow;
-        std::vector<ir::Action> actions = lower_actions(state, arrow);
+        // With a cleanup the arrow's last statement is that `return`, which is no action.
+        const std::size_t count = arrow.operands.size() - (pending.cleanup != nullptr ? 1 : 0);
+        std::vector<ir::Action> actions = lower_statements(state, arrow, count);
         if (state.error) {
             return;
         }
@@ -72,6 +76,21 @@ void lower_pending_effects(HookState& state, LoweredHooks& out) {
         out.effects[pending.effect].handler = out.add_handler(
             {}, std::move(actions),
             to_source_span(state.context.source_map, arrow.span, state.context.file));
+        if (pending.cleanup == nullptr) {
+            continue;
+        }
+        std::vector<ir::Action> cleanup_actions = lower_actions(state, *pending.cleanup);
+        if (state.error) {
+            return;
+        }
+        if (const std::optional<jsx::Diagnostic> violation =
+                check_callback_calls(state.context, {}, cleanup_actions, pending.cleanup->span)) {
+            state.error = violation;
+            return;
+        }
+        out.effects[pending.effect].cleanup = out.add_handler(
+            {}, std::move(cleanup_actions),
+            to_source_span(state.context.source_map, pending.cleanup->span, state.context.file));
     }
     state.pending_effects.clear();
 }
@@ -94,9 +113,9 @@ void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {
     // Every effect body is developer code in a protected region (docs/specs/ir-v1.md section 2
     // requires `handler` to be a binding id), and the only stable region id comes from the
     // annotation. A generated position-based id would break across edits (decision 5).
-    // An effect made of setter and service calls only needs no native region (#1228): its body
-    // becomes an inline handler, like an event handler of the same shape. Its id is the effect's
-    // ordinal, since there is no annotation to name it.
+    // An effect made of setter and service calls only needs no native region (#1228, and
+    // its cleanup is one too, #1235): its body becomes an inline handler, like an event handler of
+    // the same shape. Its id is the effect's ordinal, since there is no annotation to name it.
     const bool inline_body = statement.bind_id.empty() && info->inline_body;
     if (statement.bind_id.empty() && !inline_body) {
         fail_hook(state, "TESSERA_IR_BINDING",
@@ -124,7 +143,8 @@ void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {
         effect.deps.push_back(*id);
     }
     if (inline_body) {
-        state.pending_effects.push_back(PendingEffect{out.effects.size(), info->body});
+        state.pending_effects.push_back(
+            PendingEffect{out.effects.size(), info->body, info->cleanup});
         out.effects.push_back(std::move(effect));
         return;
     }

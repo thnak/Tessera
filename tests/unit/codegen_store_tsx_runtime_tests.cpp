@@ -75,6 +75,12 @@ int main() {
     check(text_of(view, 0) == "renamed" && store.state().get().count == 14,
           "a string parameter sets one member and leaves the others");
 
+    // #1235: a text field's `e.value` is a store action argument, no native handler needed.
+    badge.handler_2(tessera::ui::TextChangeEvent{"typed", "typed", 5, 5});
+    (void)scheduler.flush();
+    check(store.state().get().label == "typed" && text_of(view, 0) == "typed",
+          "the text change called the store action with the field's text");
+
     store.add(0);
     const auto idle = scheduler.flush();
     check(idle.updated == 0 && !scheduler.pending(), "a set that changes nothing runs no update");

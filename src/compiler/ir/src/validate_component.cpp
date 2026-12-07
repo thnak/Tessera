@@ -286,11 +286,18 @@ void ComponentChecker::check_effects_and_refs() {
                                    "`, which is not a handler of this component",
                                effect.source);
             }
+            // Its cleanup is an inline handler too (#1235), never a protected region.
             if (!effect.cleanup.empty()) {
-                context.report("TESSERA_IR_BINDING",
-                               "effect `" + effect.id +
-                                   "` runs an inline handler, so it has no cleanup",
-                               effect.source);
+                const bool cleanup_found = std::any_of(
+                    component.handlers.begin(), component.handlers.end(),
+                    [&](const Handler& handler) { return handler.id == effect.cleanup; });
+                if (!starts_with(effect.cleanup, "handler::") || !cleanup_found) {
+                    context.report("TESSERA_IR_UNRESOLVED",
+                                   "effect `" + effect.id + "` runs the inline handler `" +
+                                       effect.handler + "`, so its cleanup `" + effect.cleanup +
+                                       "` must be a handler of this component",
+                                   effect.source);
+                }
             }
         } else {
             resolve_effect_binding(effect.handler, "effect `" + effect.id + "`");
