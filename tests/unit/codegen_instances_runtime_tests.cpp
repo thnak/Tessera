@@ -224,6 +224,50 @@ void test_state_survives_reorder() {
     check(row_text(instance_host(view, 0)) == "a:0", "the kept key keeps its content");
 }
 
+// A key a filter removed and brings back returns with its subtree (issue #1450): the host node and
+// the callee root are the same objects, not built again. Instance state rides on the same record
+// (its state cells have no accessor for a keyed item; the preserved callee is the observable).
+void test_removed_key_returns_parked() {
+    demo::Page page;
+    ui::UpdateScheduler scheduler;
+    ui::Node root(1000);
+    page.build(root);
+    page.attach_scheduler(scheduler);
+    page.mount();
+    ui::Node& view = root_view(root);
+    check_view_structure(view, kInstanceCount, "parked: initial");
+    if (view.children().size() != kChildCount) {
+        page.unmount();
+        page.detach_scheduler(scheduler);
+        return;
+    }
+    ui::Node* const host_b = &instance_host(view, 1);
+    ui::Node* const host_c = &instance_host(view, 2);
+    const ui::Node* const callee_b = row_root(*host_b);
+    const ui::Node* const callee_c = row_root(*host_c);
+
+    page.set_entries(std::vector<std::string>{"a"});
+    page.update();
+    scheduler.flush();
+    check_view_structure(view, 1, "parked: after the filter");
+
+    page.set_entries(std::vector<std::string>{"a", "b", "c"});
+    page.update();
+    scheduler.flush();
+    check_view_structure(view, kInstanceCount, "parked: after the keys returned");
+    if (view.children().size() == kChildCount) {
+        check(&instance_host(view, 1) == host_b && &instance_host(view, 2) == host_c,
+              "a returning key re-attaches its own host node");
+        check(row_root(instance_host(view, 1)) == callee_b &&
+                  row_root(instance_host(view, 2)) == callee_c,
+              "a returning key keeps its callee subtree");
+        check(row_text(instance_host(view, 2)) == "c:0", "a revived row paints its content");
+    }
+
+    page.unmount();
+    page.detach_scheduler(scheduler);
+}
+
 // A conditional instance is one instance in a branch slot: toggling moves the host node, and the
 // instance (state, effects) survives both directions. The keep-alive claim is proven by capturing
 // the host's address while attached and requiring the same address back after a full toggle.
@@ -383,6 +427,7 @@ void test_lazy_branch_joins_the_owner() {
 int main() {
     test_keyed_list_of_instances();
     test_state_survives_reorder();
+    test_removed_key_returns_parked();
     test_conditional_instance_keeps_state();
     test_conditional_inside_item();
     test_owner_lifecycle();

@@ -97,6 +97,20 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
         }
         --writer.indent;
         writer.line("};");
+        if (list_parks_rows(list)) {
+            const std::string item = "Item_" + ordinal_text(list.ordinal);
+            writer.line(
+                "// A row the list removed, kept for its key's return (issue #1450). The node is "
+                "declared first so the item (and its instance) is destroyed before it.");
+            writer.line("struct Parked_" + ordinal_text(list.ordinal) + " {");
+            ++writer.indent;
+            writer.line("std::unique_ptr<tessera::ui::Node> node;");
+            writer.line(item + " item{};");
+            writer.line("std::uint64_t hash = 0;");
+            writer.line("bool set = false;");
+            --writer.indent;
+            writer.line("};");
+        }
         writer.line("");
     }
 }
@@ -176,6 +190,11 @@ void emit_dynamic_fields(CppWriter& writer, const DynamicPlan& plan) {
         writer.line("std::size_t list_" + ordinal + "_count_ = 0;");
         writer.line("std::uint64_t list_" + ordinal + "_order_hash_ = 0;");
         writer.line("bool list_" + ordinal + "_order_set_ = false;");
+        if (list_parks_rows(list)) {
+            writer.line("// Rows the filter removed, kept (unmounted) until their key returns.");
+            writer.line("tessera::ui::ParkedRows<Parked_" + ordinal + "> list_" + ordinal +
+                        "_parked_;");
+        }
         if (list_is_windowed(list)) {
             emit_window_members(writer, list);
         }

@@ -60,6 +60,102 @@ void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
     writer.close("");
 }
 
+bool list_parks_rows(const ListTemplate& list) {
+    return !list.is_virtual && !list_is_windowed(list);
+}
+
+void emit_item_revive(CppWriter& writer, const ListTemplate& list,
+                      const std::vector<ComponentInstance>& instances, const std::string& item) {
+    // A parked row was unmounted and left the scheduler; it rejoins as a newly built item does.
+    for (const unsigned instance_ordinal : list.instance_ordinals) {
+        const std::string field = item + ".child_" + std::to_string(instance_ordinal);
+        bool services = false;
+        for (const ComponentInstance& instance : instances) {
+            if (instance.ordinal == instance_ordinal) {
+                services = instance.services;
+            }
+        }
+        writer.open("if (" + field + " != nullptr)");
+        if (services) {
+            writer.line("if (this->mounted_) { tessera::appfw::mount_child(*" + field +
+                        ", this->mount_context_); }");
+        } else {
+            writer.line("if (this->mounted_) { " + field + "->mount(); }");
+        }
+        writer.line("if (this->scheduler_ != nullptr) { " + field +
+                    "->attach_scheduler(*this->scheduler_); }");
+        if (instance_has_behaviors(instances, instance_ordinal)) {
+            writer.line("if (this->behavior_router_ != nullptr) { " + field +
+                        "->attach_behaviors(*this->behavior_router_); }");
+        }
+        writer.close("");
+    }
+}
+
+void emit_parked_id_bound(CppWriter& writer, const ListTemplate& list) {
+    if (!list_parks_rows(list)) {
+        return;
+    }
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("list_" + ordinal + "_parked_.for_each([&](const Parked_" + ordinal +
+                "& tessera_row) {");
+    writer.line("    if (tessera_row.item.id_slot >= tessera_id_bound) {");
+    writer.line("        tessera_id_bound = tessera_row.item.id_slot + 1;");
+    writer.line("    }");
+    writer.line("});");
+}
+
+void emit_parked_id_used(CppWriter& writer, const ListTemplate& list) {
+    if (!list_parks_rows(list)) {
+        return;
+    }
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("list_" + ordinal + "_parked_.for_each([&](const Parked_" + ordinal +
+                "& tessera_row) { tessera_id_used[tessera_row.item.id_slot] = true; });");
+    writer.line("Parked_" + ordinal + " tessera_revived;");
+}
+
+void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
+                             const std::vector<ComponentInstance>& instances,
+                             const std::string& at_base) {
+    if (!list_parks_rows(list)) {
+        return;
+    }
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("else if (list_" + ordinal + "_parked_.take(tessera_key, tessera_revived)) {");
+    ++writer.indent;
+    writer.line(
+        "// Revive: the row the filter removed returns with its subtree, its instance state "
+        "and its content hashes; the content pass below applies any changed value.");
+    writer.line("tessera_next_items[tessera_next] = std::move(tessera_revived.item);");
+    writer.line("tessera_next_hashes[tessera_next] = tessera_revived.hash;");
+    writer.line("tessera_next_set[tessera_next] = tessera_revived.set;");
+    emit_item_revive(writer, list, instances, "tessera_next_items[tessera_next]");
+    writer.line("parent.insert_child(" + at_base +
+                " + tessera_next, std::move(tessera_revived.node));");
+    --writer.indent;
+    writer.line("}");
+}
+
+void emit_item_park(CppWriter& writer, const ListTemplate& list) {
+    const std::string ordinal = std::to_string(list.ordinal);
+    writer.line("// A removed row is kept, already unmounted, for its key's return.");
+    writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
+                "++tessera_slot)");
+    writer.open("if (tessera_reused[tessera_slot])");
+    writer.line("continue;");
+    writer.close("");
+    writer.line("Parked_" + ordinal + " tessera_parked;");
+    writer.line("tessera_parked.node = std::move(tessera_old_nodes[tessera_slot]);");
+    writer.line("tessera_parked.item = std::move(tessera_old_items[tessera_slot]);");
+    writer.line("tessera_parked.hash = tessera_old_hashes[tessera_slot];");
+    writer.line("tessera_parked.set = tessera_old_set[tessera_slot];");
+    writer.line("list_" + ordinal +
+                "_parked_.park(std::move(tessera_old_keys[tessera_slot]), "
+                "std::move(tessera_parked));");
+    writer.close("");
+}
+
 void emit_item_instance_calls(CppWriter& writer, const DynamicPlan& plan, std::string_view method,
                               std::string_view argument, bool reverse,
                               const std::vector<ComponentInstance>* only_behaviors,

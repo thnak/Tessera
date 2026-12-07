@@ -276,6 +276,29 @@ void emit_item_instance_dispatch(CppWriter& writer, const DynamicPlan& plan,
 void emit_item_teardown(CppWriter& writer, const ListTemplate& list,
                         const std::vector<ComponentInstance>& instances);
 
+// True when the list keeps the rows it removed for their key's return (issue #1450): an eager
+// keyed list. A windowed or virtual list realizes rows by position and never parks.
+[[nodiscard]] bool list_parks_rows(const ListTemplate& list);
+
+// Emits the code that re-attaches a revived row's component instances to the owner, mirroring a
+// freshly built item (mount, scheduler, behavior router). `item` names the revived item record.
+void emit_item_revive(CppWriter& writer, const ListTemplate& list,
+                      const std::vector<ComponentInstance>& instances, const std::string& item);
+
+// The id-slot bookkeeping of a parking list: parked rows keep their slots reserved, and
+// `tessera_revived` is the record a hit moves out of the table.
+void emit_parked_id_bound(CppWriter& writer, const ListTemplate& list);
+void emit_parked_id_used(CppWriter& writer, const ListTemplate& list);
+
+// The `else if` arm of the reuse chain that revives a parked row (nothing for a list that does
+// not park).
+void emit_item_revive_branch(CppWriter& writer, const ListTemplate& list,
+                             const std::vector<ComponentInstance>& instances,
+                             const std::string& at_base);
+
+// Emits the loop that parks every item record a reconcile dropped (after emit_item_teardown).
+void emit_item_park(CppWriter& writer, const ListTemplate& list);
+
 // True when the plan holds a VirtualList/VirtualGrid collection: the component then gets a
 // `sync_virtual_lists()` the host's UpdateScheduler calls after layout (issue #1218).
 [[nodiscard]] bool plan_has_virtual_lists(const DynamicPlan& plan);

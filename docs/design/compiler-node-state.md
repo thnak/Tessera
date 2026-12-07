@@ -118,7 +118,10 @@ the `UpdateScheduler*` from `attach_scheduler()` so a late-created instance atta
 Reconciliation is unchanged: the key list is hashed first (`order_hash_`), a changed list moves the
 item records through the table, matching new keys against the previous key strings. A matched record
 carries its `unique_ptr` instances, so **state survives reorder**; a new key builds a fresh record; a
-removed key unmounts its instances and drops the record (and its nodes). Ids: node ids keep the
+removed key unmounts its instances and **parks** the record (its nodes, instances and state) in a
+bounded per-list table, `ParkedRows` ([ADR-095](../../decisions/ADR-095-park-removed-list-rows.md)):
+the key's return re-attaches the record and mounts its instances again, and the oldest parked record
+is destroyed past 512. Ids: node ids keep the
 existing `template id + id_slot * kItemIdStride` scheme (a reused item keeps its slot, an inserted
 one takes a free slot), and the automation identity stays the item's `(template uiId, item key)`:
 item nodes carry the template's `automationId`/`uiId`, and a numeric item key is also published as

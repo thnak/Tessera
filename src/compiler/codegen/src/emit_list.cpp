@@ -271,18 +271,24 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
         "// Id slots held by any item of the previous table; a new item takes a free one. A "
         "surviving item keeps its slot when the table shrinks, so the bound follows the "
         "highest slot in use, not the item count.");
-    writer.line("std::size_t tessera_id_bound = tessera_old_count + " + rows + " + 1;");
+    // A parked row keeps its id slot reserved, so a revived or new item never shares it.
+    const std::string parked_count =
+        list_parks_rows(list) ? " + list_" + ordinal + "_parked_.size()" : std::string();
+    writer.line("std::size_t tessera_id_bound = tessera_old_count" + parked_count + " + " + rows +
+                " + 1;");
     writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
                 "++tessera_slot)");
     writer.open("if (tessera_old_items[tessera_slot].id_slot >= tessera_id_bound)");
     writer.line("tessera_id_bound = tessera_old_items[tessera_slot].id_slot + 1;");
     writer.close("");
     writer.close("");
+    emit_parked_id_bound(writer, list);
     writer.line("std::vector<bool> tessera_id_used(tessera_id_bound);");
     writer.open("for (std::size_t tessera_slot = 0; tessera_slot < tessera_old_count; "
                 "++tessera_slot)");
     writer.line("tessera_id_used[tessera_old_items[tessera_slot].id_slot] = true;");
     writer.close("");
+    emit_parked_id_used(writer, list);
     // Every slot below the one just taken is in use, so the next search resumes there: a search
     // from zero per new item was quadratic when thousands of items came back at once (about 7
     // percent of the UI thread on a 30,000-row filter).
@@ -328,6 +334,7 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
                 " + tessera_next, "
                 "std::move(tessera_old_nodes[tessera_match]));");
     writer.close("");
+    emit_item_revive_branch(writer, list, instances, at_base);
     writer.line("else {");
     ++writer.indent;
     writer.line("std::size_t tessera_id_slot = tessera_id_cursor;");
@@ -350,6 +357,9 @@ bool emit_apply_list(CppWriter& writer, const ir::Component& component,
     writer.line("++tessera_next;");
     writer.close("");
     emit_item_teardown(writer, list, instances);
+    if (list_parks_rows(list)) {
+        emit_item_park(writer, list);
+    }
     writer.line("// Publish the new table; vector sizes track the live count, so no stale slot "
                 "can match a removed key.");
     writer.line("list_" + ordinal + "_items_ = std::move(tessera_next_items);");
