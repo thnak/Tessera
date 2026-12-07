@@ -77,8 +77,8 @@ bool own_paint_is_bounded(const Node& node) {
     }
     const bool paints_content =
         !data->text.empty() || !data->spans().empty() ||
-        (data->decoration().has_value() && (data->decoration()->composition_active ||
-                                            !data->decoration()->placeholder.empty()));
+        (data->decoration().has_value() &&
+         (data->decoration()->composition_active || !data->decoration()->placeholder.empty()));
     if (!paints_content) {
         return true;
     }

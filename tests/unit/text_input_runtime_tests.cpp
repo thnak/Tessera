@@ -7,6 +7,7 @@
 #include "tessera/ui/key_code.hpp"
 #include "tessera/ui/scene/event_payloads.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/scene/paint_data.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
 #include "tessera/ui/text/text_input_runtime.hpp"
 
@@ -346,8 +347,8 @@ bool borrowed_full_value() {
 // Issue #1101: the placeholder is published into the decoration only while the buffer is empty.
 bool placeholder_follows_buffer() {
     Fixture fixture;
-    ui::PaintData data;
-    data.kind = ui::PaintKind::Text;
+    tessera::ui::PaintData data;
+    data.kind = tessera::ui::PaintKind::Text;
     fixture.input->set_paint_data(std::move(data));
     fixture.runtime.set_placeholder("Search");
     fixture.runtime.publish_decoration();

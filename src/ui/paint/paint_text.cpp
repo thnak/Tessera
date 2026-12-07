@@ -73,8 +73,7 @@ void paint_text_decoration(const PaintData& data, const rhi::Rect& content,
         // An active IME preedit must render even when the committed text is empty (there is no
         // glyph run to borrow a line box from): synthesize the same line box the text layout would
         // produce, using the metrics source (paint still does not shape or lay out the preedit).
-        if (!data.decoration() ||
-            !(data.decoration()->composition_active || placeholder_shown)) {
+        if (!data.decoration() || !(data.decoration()->composition_active || placeholder_shown)) {
             return;
         }
         const text::FontMetrics fallback = metrics_source->metrics(text_style);
@@ -268,9 +267,8 @@ void paint_text_lines(const Node& node, const style::ComputedStyle& style, const
         return;
     }
     // Empty text normally paints nothing, but an active IME preedit still renders at the caret.
-    if (data->text.empty() &&
-        !(data->decoration() && (data->decoration()->composition_active ||
-                                 !data->decoration()->placeholder.empty()))) {
+    if (data->text.empty() && !(data->decoration() && (data->decoration()->composition_active ||
+                                                       !data->decoration()->placeholder.empty()))) {
         return;
     }
     if (rect.width <= 0.0f || rect.height <= 0.0f) {
