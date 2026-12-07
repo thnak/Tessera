@@ -5,6 +5,8 @@
 #include "shim_routes.hpp"
 
 #include <algorithm>
+#include <optional>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -241,10 +243,59 @@ private:
         return branch;
     }
 
+    // The static string of an attribute, absent when it is not one.
+    static std::optional<std::string> static_string(const JsxAttribute& attribute) {
+        if (attribute.kind == JsxAttrKind::String) {
+            return attribute.string_value;
+        }
+        if (attribute.kind == JsxAttrKind::Expression && attribute.expr &&
+            attribute.expr->kind == ExprKind::String) {
+            return attribute.expr->text;
+        }
+        return std::nullopt;
+    }
+
+    // Only `className` is accepted, as a static string: it is the class of the wrapper `View` a
+    // lone `Routes` becomes (issue #1237). A spliced `Routes` is a `Fragment`, so there is no box
+    // to carry it. Every other attribute stays rejected and reports at its own span.
+    bool check_attributes(JsxNode& node, bool spliced) {
+        bool ok = true;
+        for (JsxAttribute& attribute : node.attributes) {
+            if (attribute.name != "className") {
+                sink_.error(kForm, "`Routes` takes no attributes", attribute.span,
+                            "the location is the controller's, not a prop");
+                ok = false;
+                continue;
+            }
+            if (spliced) {
+                sink_.error(kForm,
+                            "a spliced `Routes` takes no `className`: it lowers to a "
+                            "`Fragment`, which has no box",
+                            attribute.span,
+                            "wrap it: <View className=\"...\"><Routes>...</Routes></View>, or "
+                            "make `Routes` the component root");
+                ok = false;
+                continue;
+            }
+            const std::optional<std::string> value = static_string(attribute);
+            if (!value) {
+                sink_.error(kForm, "`className` of `Routes` is a static string", attribute.span,
+                            "write className=\"routes\"");
+                ok = false;
+                continue;
+            }
+            if (attribute.kind == JsxAttrKind::Expression) {
+                // `className={"x"}` becomes the string form the wrapper `View` carries.
+                attribute.kind = JsxAttrKind::String;
+                attribute.string_value = *value;
+                attribute.expr.reset();
+            }
+        }
+        return ok;
+    }
+
     void convert(JsxNode& node, bool spliced) {
-        if (!node.attributes.empty()) {
-            sink_.error(kForm, "`Routes` takes no attributes", node.attributes[0].span,
-                        "the location is the controller's, not a prop");
+        if (!check_attributes(node, spliced)) {
             return;
         }
         std::vector<JsxPtr> branches;

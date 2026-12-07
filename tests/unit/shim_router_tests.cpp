@@ -298,6 +298,28 @@ void test_routes_as_a_child_is_a_spliced_fragment() {
           "Routes inside a View lowers without a wrapper element");
 }
 
+// Issue #1237: a lone `Routes` (the component root) is rewritten to one wrapper `View`; a
+// `className` is carried onto that View so it can be styled.
+void test_a_root_routes_wrapper_carries_its_class_name() {
+    for (std::string_view attribute : {"className=\"routes\"", "className={\"routes\"}"}) {
+        const Lowered lowered(
+            app(kRoutesImport, "",
+                "<Routes " + std::string(attribute) +
+                    "><Route path=\"/\" element={<Text>Home</Text>} /></Routes>"));
+        check(lowered.nav != nullptr,
+              std::string("the routes lower with ") + std::string(attribute));
+        if (lowered.nav == nullptr) {
+            continue;
+        }
+        check(lowered.nav->root.kind == ir::NodeKind::View, "a lone Routes is the wrapper View");
+        const auto class_name = lowered.nav->root.props.find("className");
+        check(class_name != lowered.nav->root.props.end() &&
+                  expr_text(class_name->second.get()) ==
+                      "{\"kind\":\"literal\",\"value\":\"routes\"}",
+              "the wrapper View carries the className");
+    }
+}
+
 void test_rejected_routes_forms() {
     const auto routes = [](std::string_view inner) {
         return app(kRoutesImport, "", "<Routes>" + std::string(inner) + "</Routes>");
@@ -321,6 +343,15 @@ void test_rejected_routes_forms() {
                 "TESSERA_SHIM_FORM");
     expect_code("Routes with an attribute",
                 app(kRoutesImport, "", "<Routes location={id}></Routes>"), "TESSERA_SHIM_FORM");
+    // Issue #1237: only a static-string `className` is accepted, and only where a wrapper exists.
+    expect_code("Routes with a computed className",
+                app(kRoutesImport, "", "<Routes className={id}></Routes>"), "TESSERA_SHIM_FORM");
+    expect_code("Routes with a second attribute",
+                app(kRoutesImport, "", "<Routes className=\"routes\" id=\"nav\"></Routes>"),
+                "TESSERA_SHIM_FORM");
+    expect_code("a spliced Routes with a className",
+                app(kRoutesImport, "", "<View><Routes className=\"routes\"></Routes></View>"),
+                "TESSERA_SHIM_FORM");
 }
 
 void test_rejected_link_forms() {
@@ -378,6 +409,7 @@ int main() {
     test_navlink_active_state_reads_the_pathname();
     test_routes_lower_to_pattern_guarded_children();
     test_routes_as_a_child_is_a_spliced_fragment();
+    test_a_root_routes_wrapper_carries_its_class_name();
     test_rejected_routes_forms();
     test_the_coverage_table_diagnostics();
     test_a_file_without_a_shim_is_untouched();
