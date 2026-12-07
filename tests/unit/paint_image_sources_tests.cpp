@@ -10,6 +10,7 @@
 #include "tessera/ui/paint/paint_cache.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
 #include "tessera/ui/scene/node.hpp"
+#include "tessera/ui/style/property_registry.hpp"
 
 #include <iostream>
 #include <map>
@@ -427,9 +428,12 @@ bool object_fit_property_sets_the_draw() {
     RecordingSink with_property;
     paint_scene(node, styles, with_property, tessera::ui::paint::PaintContext{});
 
-    // No property: the prop's contain is kept.
+    // No declaration: the prop's contain is kept. The style is the registry's *initial* style --
+    // a real computed style, so `find` returns the default `fill` for the un-declared
+    // `object-fit`; that default must NOT override the prop (the bug: `find` alone cannot tell a
+    // declaration from the initial value).
     StubStyles plain;
-    plain.set(1, ComputedStyle{});
+    plain.set(1, tessera::ui::style::PropertyRegistry{}.initial_style());
     RecordingSink without;
     paint_scene(node, plain, without, tessera::ui::paint::PaintContext{});
 
@@ -438,7 +442,7 @@ bool object_fit_property_sets_the_draw() {
            expect(with_property.draws.front().fit == tessera::ui::paint::ImageFit::Cover,
                   "object-fit: cover styles the draw") &&
            expect(without.draws.front().fit == tessera::ui::paint::ImageFit::Contain,
-                  "no object-fit keeps the Image fit prop");
+                  "an initial (undeclared) object-fit keeps the Image fit prop");
 }
 } // namespace
 
