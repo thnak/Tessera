@@ -21,6 +21,51 @@
 namespace tessera::app {
 
 namespace hal = tessera::hal;
+namespace rhi = tessera::rendering::rhi;
+
+// Parks on the bounded platform wait for at most `seconds` (already clamped by the caller). Returns
+// as soon as the window has an event and never sleeps past the deadline: the HAL wait slices at
+// 50 ms and re-checks. A zero budget still pumps the message queue without sleeping so a close
+// queued during a long idle is never missed.
+void WindowHost::Impl::idle(double seconds) {
+    if (!(seconds > 0.0) || !std::isfinite(seconds)) {
+        (void)window->wait_for_events(0.0);
+        return;
+    }
+    (void)hal::wait_for_events_until(*window, hal::steady_now_seconds() + seconds);
+}
+
+void WindowHost::Impl::release_in_flight(double budget_seconds) {
+    if (device != nullptr && device->status() == rhi::DeviceStatus::Lost) {
+        // A lost device never signals its fences, so polling would spin the UI thread for the whole
+        // budget. The generation is closed out instead: the RHI reclaims the command resources with
+        // the device, and every list from before the loss is unusable anyway.
+        for (auto& commands : in_flight) {
+            commands.reset();
+        }
+        return;
+    }
+    const double budget = budget_seconds > 0.0 ? budget_seconds : 0.0;
+    const double deadline = hal::steady_now_seconds() + budget;
+    for (auto& commands : in_flight) {
+        while (commands != nullptr && !commands->is_complete() &&
+               hal::steady_now_seconds() < deadline) {
+            (void)commands->wait(detail::kPollSliceMs);
+        }
+        commands.reset();
+    }
+}
+
+// Recreates the swapchain at the window's current physical size. OutOfDate means the surface
+// changed size; resize(extent()) would be the documented no-op and never clear the error.
+void WindowHost::Impl::recreate_swapchain() {
+    if (swapchain == nullptr) {
+        return;
+    }
+    const hal::WindowMetrics current = window->metrics();
+    swapchain->resize({current.physical_width, current.physical_height});
+}
+
 WindowFrameStats WindowHost::Impl::run(std::uint32_t max_frames) {
     stats = {};
     present_times.reset();

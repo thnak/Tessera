@@ -340,22 +340,18 @@ struct WindowHost::Impl {
     // after input is pumped (both driver paths call pump_input), so hover and cursor can never
     // disagree, and a static hover makes no platform call at all. Never blocks, never throws.
     void sync_cursor();
-    // The shape last requested from the window; `Default` at creation, which is the platform arrow.
-    // Comparing against it is what keeps the per-frame path free of platform calls.
+    // The shape last requested (`Default` = platform arrow); comparing keeps the frame path
+    // call-free.
     hal::CursorShape last_cursor = hal::CursorShape::Default;
-    // Reports the unsupported platform once, on the first request whose shape actually changed, the
-    // same one-shot policy as `fullscreen_unsupported_reported`.
+    // One-shot unsupported-platform report, like `fullscreen_unsupported_reported`.
     bool cursor_unsupported_reported = false;
 
     // --- IME anchor (issue #1053, follow-up of #55) --------------------------------------------
     // Publishes the focused text field's caret rect through `hal::Window::set_text_input_rect`,
-    // only when the caret, text or field bounds changed (window_text_input_rect.hpp). Runs after
-    // input is pumped, like sync_cursor, so a typed character or click moves the candidate window
-    // this tick.
+    // only on caret, text or bounds change (window_text_input_rect.hpp); runs like sync_cursor.
     void sync_text_input_rect();
     detail::TextInputRectState text_input_rect_state;
-    // The focused field's surrounding text and purpose for the input method (issue #1130), sent on
-    // change only; runs with sync_text_input_rect.
+    // Surrounding text and purpose for the input method (#1130), on change only.
     detail::TextInputSurroundingState text_input_surrounding_state;
 
     // --- accessibility host wiring (issue #185/#186, accessibility-v1.md section 12.3) -------
