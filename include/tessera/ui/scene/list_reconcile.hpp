@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <deque>
@@ -76,15 +77,47 @@ private:
 // Rows a keyed list removed (a filter, a search) and may get back (issue #1450). A removed row's
 // node subtree and its component instance are kept here, unmounted and off the scheduler, so a
 // key that returns re-attaches its subtree instead of building it again: the node allocations
-// and the style entries are not paid twice, and the instance keeps its state. Bounded: past
-// `kParkedRowsMax` rows the oldest parked row is destroyed. Generated lists only; a windowed or
-// virtual list realizes rows by position and never parks.
-inline constexpr std::size_t kParkedRowsMax = 512;
+// and the style entries are not paid twice, and the instance keeps its state. Generated lists
+// only; a windowed or virtual list realizes rows by position and never parks.
+//
+// Bounded two ways (ADR-095, Amendment 1). The count never exceeds
+// max(kParkedRowsFloor, the most rows the list ever had live at once), so a list retains no more
+// nodes than the app already realized at its peak and a search over a big list keeps its rows;
+// the oldest parked row is destroyed first. A row parked more than kParkedRowsMaxAge reconcile
+// passes ago is destroyed too, so a list that shrank for good lets go of its rows. Both rules
+// count passes, never time.
+inline constexpr std::size_t kParkedRowsFloor = 512;
+inline constexpr std::uint64_t kParkedRowsMaxAge = 256;
 
 template<class Entry> class ParkedRows {
 public:
     [[nodiscard]] std::size_t size() const {
         return rows_.size();
+    }
+
+    // The count the table may hold now.
+    [[nodiscard]] std::size_t bound() const {
+        return peak_live_ > kParkedRowsFloor ? peak_live_ : kParkedRowsFloor;
+    }
+
+    // The most rows the list has had live at once, as reported by begin_pass.
+    [[nodiscard]] std::size_t peak_live() const {
+        return peak_live_;
+    }
+
+    // Starts a reconcile pass: `live_before` and `live_after` are the list's row counts before and
+    // after it. Raises the peak and destroys rows parked too many passes ago. Allocation-free.
+    void begin_pass(std::size_t live_before, std::size_t live_after) {
+        ++pass_;
+        peak_live_ = std::max({peak_live_, live_before, live_after});
+        while (!order_.empty() && pass_ - order_.front().pass > kParkedRowsMaxAge) {
+            const Record record = std::move(order_.front());
+            order_.pop_front();
+            const auto found = rows_.find(record.key);
+            if (found != rows_.end() && found->second.stamp == record.stamp) {
+                rows_.erase(found);
+            }
+        }
     }
 
     // Moves the row parked under `key` into `out`; false when there is none.
@@ -98,21 +131,22 @@ public:
         return true;
     }
 
-    // Parks a row; the oldest ones are destroyed beyond the bound. A key already parked is
+    // Parks a row; the oldest ones are destroyed beyond bound(). A key already parked is
     // replaced.
     void park(std::string key, Entry entry) {
         const std::uint64_t stamp = ++stamp_;
-        order_.emplace_back(key, stamp);
+        order_.push_back(Record{key, stamp, pass_});
         rows_.insert_or_assign(std::move(key), Slot{stamp, std::move(entry)});
-        while (rows_.size() > kParkedRowsMax) {
+        const std::size_t limit = bound();
+        while (rows_.size() > limit) {
             evict_oldest();
         }
         // Taken rows leave a stale record in `order_`; compact once they outnumber the live ones.
-        if (order_.size() > 2 * kParkedRowsMax + rows_.size()) {
-            std::deque<std::pair<std::string, std::uint64_t>> live;
+        if (order_.size() > 2 * limit + rows_.size()) {
+            std::deque<Record> live;
             for (auto& record : order_) {
-                const auto found = rows_.find(record.first);
-                if (found != rows_.end() && found->second.stamp == record.second) {
+                const auto found = rows_.find(record.key);
+                if (found != rows_.end() && found->second.stamp == record.stamp) {
                     live.push_back(std::move(record));
                 }
             }
@@ -128,6 +162,11 @@ public:
     }
 
 private:
+    struct Record {
+        std::string key;
+        std::uint64_t stamp = 0;
+        std::uint64_t pass = 0;
+    };
     struct Slot {
         std::uint64_t stamp = 0;
         Entry entry;
@@ -141,10 +180,10 @@ private:
 
     void evict_oldest() {
         while (!order_.empty()) {
-            const auto record = std::move(order_.front());
+            const Record record = std::move(order_.front());
             order_.pop_front();
-            const auto found = rows_.find(record.first);
-            if (found != rows_.end() && found->second.stamp == record.second) {
+            const auto found = rows_.find(record.key);
+            if (found != rows_.end() && found->second.stamp == record.stamp) {
                 rows_.erase(found);
                 return;
             }
@@ -152,8 +191,10 @@ private:
     }
 
     std::unordered_map<std::string, Slot, Hash, std::equal_to<>> rows_;
-    std::deque<std::pair<std::string, std::uint64_t>> order_;
+    std::deque<Record> order_;
     std::uint64_t stamp_ = 0;
+    std::uint64_t pass_ = 0;
+    std::size_t peak_live_ = 0;
 };
 
 } // namespace tessera::ui
