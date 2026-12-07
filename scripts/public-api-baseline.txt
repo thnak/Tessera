@@ -3109,6 +3109,9 @@ header include/tessera/ui/layout/table_span.hpp
 class include/tessera/ui/layout/table_span.hpp tessera::ui::Node
 function include/tessera/ui/layout/table_span.hpp tessera::ui::layout::apply_table_spans
 
+header include/tessera/ui/layout/yoga_counters.hpp
+function include/tessera/ui/layout/yoga_counters.hpp tessera::ui::layout::enable_yoga_event_counters
+
 header include/tessera/ui/overlay/overlay.hpp
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::FocusManager
 class include/tessera/ui/overlay/overlay.hpp tessera::ui::OverlayHost

@@ -15,6 +15,7 @@
 #include "layout_retained.hpp"
 #include "layout_style.hpp"
 #include "tessera/ui/layout/layout_signature.hpp"
+#include "tessera/ui/perf_counters.hpp"
 #include "tessera/ui/style/layout_digest.hpp"
 #include "tessera/ui/text/text_measure.hpp"
 #include "tessera/ui/text/text_measure_cache.hpp"
@@ -91,6 +92,14 @@ void set_measure(RetainedTreeState& state, RetainedNode& retained, RetainedMeasu
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
                         RetainedNode* hint = nullptr);
 
+// Counts `node` once when the sync is what turned it from clean to dirty (perf::Counter::
+// LayoutNodesDirtied). Reading the flag is two loads, so this stays on the frame path.
+void count_if_dirtied(YGNodeRef node, bool was_dirty) {
+    if (!was_dirty && YGNodeIsDirty(node)) {
+        perf::bump(perf::Counter::LayoutNodesDirtied);
+    }
+}
+
 // The container half of `sync_node`: sync every child, order them by CSS `order`, and reconcile.
 void sync_children(RetainedTreeState& state, RetainedNode& retained, const LayoutInput& input) {
     retained.aux->lists.desired.clear();
@@ -124,7 +133,9 @@ void sync_children(RetainedTreeState& state, RetainedNode& retained, const Layou
         }
         retained.aux->lists.desired[j] = key;
     }
+    const bool was_dirty = YGNodeIsDirty(retained.node);
     reconcile_children(state, retained);
+    count_if_dirtied(retained.node, was_dirty);
 }
 
 RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, ParentFill parent_fill,
@@ -170,7 +181,9 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
 
     if (retained->aux->walk.style_digest != style::layout_digest(input.style) ||
         retained->aux->walk.parent_fill != parent_fill) {
+        const bool was_dirty = YGNodeIsDirty(retained->node);
         apply_node_style(state, *retained, input, parent_fill);
+        count_if_dirtied(retained->node, was_dirty);
     }
 
     bool text_changed = false;
@@ -220,14 +233,18 @@ RetainedNode* sync_node(RetainedTreeState& state, const LayoutInput& input, Pare
             }
             *retained->aux->lists.grid_input = input;
             retained->aux->lists.grid_signature = signature;
+            const bool was_dirty = YGNodeIsDirty(retained->node);
             YGNodeMarkDirty(retained->node);
+            count_if_dirtied(retained->node, was_dirty);
         }
         retained->aux->walk.subtree_signature = input.subtree_signature;
         return retained;
     }
     if (retained->aux->walk.measure == RetainedMeasure::Text) {
         if (text_changed) {
+            const bool was_dirty = YGNodeIsDirty(retained->node);
             YGNodeMarkDirty(retained->node);
+            count_if_dirtied(retained->node, was_dirty);
         }
         retained->aux->walk.subtree_signature = input.subtree_signature;
         return retained;

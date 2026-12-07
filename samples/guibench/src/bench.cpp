@@ -4,6 +4,7 @@
 
 #include "tessera/runtime/heap_trim.hpp"
 #include "tessera/ui/input.hpp"
+#include "tessera/ui/layout/yoga_counters.hpp"
 #include "tessera/ui/perf_counters.hpp"
 
 #include <algorithm>
@@ -187,6 +188,8 @@ void run_bench(tessera::app::WindowHost& host, tessera::ui::Node& root, Dashboar
         std::vector<double> act_cpu;
         std::vector<double> engine_cpu;
         tessera::ui::perf::CounterSnapshot counters_before{};
+        // The Yoga cache hit/miss counters of the bench-counters line (off elsewhere).
+        tessera::ui::layout::enable_yoga_event_counters();
         double first_ms = 0.0; // the warm-up iteration: the first time a page is shown
         for (int i = 0; i <= count; ++i) {
             const auto begin = Clock::now();
