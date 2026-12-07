@@ -138,7 +138,7 @@ by layout observation, not through event dispatch, so it neither bubbles nor cap
 | `View`, `Text` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` (`K` and `F` need `tabIndex`, section 4) |
 | `Button` | `onClick`, `P`, `W`, `K`, `F`, `S`, `A` |
 | `TextInput`, `TextArea` | `onChange`, `onSubmit`, `K`, `F`, `onSelectionChange`, `onCompositionStart/Update/End`, `S`, `A` |
-| `Scroll` | `onScroll`, `P`, `W`, `S`, `A` |
+| `Scroll` | `onClick`, `onScroll`, `P`, `W`, `S`, `A` |
 | `VirtualList`, `VirtualGrid` | `onEndReached`, `onScroll`, `S`, `A` |
 | `ErrorBoundary` | `onError` (no `S`, no `A`: it has no layout box and no scene node) |
 | `CustomElement` | the events of its manifest entry plus `onPointer`, `onKey`, `onWheel`, `onText`, `onGamepad` as the manifest `input` list allows, and `S`, `A` |

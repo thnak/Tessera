@@ -3472,6 +3472,10 @@
           "payload": "ScrollEvent"
         },
         {
+          "name": "onClick",
+          "payload": "ClickEvent"
+        },
+        {
           "name": "onPointerDown",
           "payload": "PointerEvent"
         },
