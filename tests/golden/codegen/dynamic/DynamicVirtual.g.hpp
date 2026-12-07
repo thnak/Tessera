@@ -35,8 +35,8 @@ namespace dvirt {
     struct DynamicVirtualBase;
     namespace DynamicVirtual_detail {
       // Initial capacity of a generated collection geometry (virtualization-v1.md
-      // section 10). scroll_virtual_<n>() doubles it on demand up to the growth cap
-      // below (issue #1244); a data source past that cap is refused loudly.
+      // section 10). scroll_virtual_<n>() grows it up to the cap
+      // below (issue #1244); a source past that cap is refused loudly.
       inline constexpr std::size_t kMaxGeneratedVirtualGeometryItems = 4096;
       inline constexpr std::size_t kMaxGeneratedVirtualGeometryGrowth = 1048576;
       // `onEndReached` throttle (virtualization-v1.md section 10): a re-entry into

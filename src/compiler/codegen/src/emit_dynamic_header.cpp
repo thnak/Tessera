@@ -45,8 +45,8 @@ void emit_dynamic_item_structs(CppWriter& writer, const DynamicPlan& plan,
     }
     if (plan.has_virtual) {
         writer.line("// Initial capacity of a generated collection geometry (virtualization-v1.md");
-        writer.line("// section 10). scroll_virtual_<n>() doubles it on demand up to the growth cap");
-        writer.line("// below (issue #1244); a data source past that cap is refused loudly.");
+        writer.line("// section 10). scroll_virtual_<n>() grows it up to the cap");
+        writer.line("// below (issue #1244); a source past that cap is refused loudly.");
         writer.line("inline constexpr std::size_t kMaxGeneratedVirtualGeometryItems = 4096;");
         writer.line("inline constexpr std::size_t kMaxGeneratedVirtualGeometryGrowth = 1048576;");
         writer.line(

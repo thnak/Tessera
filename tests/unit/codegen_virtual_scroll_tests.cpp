@@ -281,7 +281,7 @@ void test_grid_row_window_and_measure() {
              "the reference grid extent grows by the row delta");
 }
 
-// 5. A data source past the generated geometry growth cap is refused loudly, and nothing is realized.
+// 5. A data source past the geometry growth cap is refused loudly, and nothing is realized.
 void test_capacity_refusal() {
     vlist::VirtualDemo component;
     component.set_items(
