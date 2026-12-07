@@ -179,4 +179,9 @@ namespace safe_area_demo {
       return snapshot;
     }
   }
+  namespace SafeAreaDemo_ids {
+    inline constexpr std::uint64_t view_1 = 8365411875607891892ull;
+    inline constexpr std::uint64_t component_1 = 11475480421747090470ull;
+    inline constexpr std::uint64_t view_2 = 1573167769931949937ull;
+  }
 }

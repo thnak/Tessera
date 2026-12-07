@@ -481,4 +481,11 @@ namespace icon_demo {
       return snapshot;
     }
   }
+  namespace Icon_ids {
+    inline constexpr std::uint64_t view_1 = 5350926975384042565ull;
+    inline constexpr std::uint64_t view_2 = 16093509041792844043ull;
+    inline constexpr std::uint64_t component_1 = 9004582980913160698ull;
+    inline constexpr std::uint64_t view_3 = 9765446521346637525ull;
+    inline constexpr std::uint64_t component_2 = 2619804820358278732ull;
+  }
 }

@@ -194,7 +194,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (left_text || right_text) {
                 // A literal on the left is a `const char*`; it must become a string before a
                 // conditional of literals on the right (`"tsr-a " + (c ? "x" : "y")`) can be added.
-                const bool left_literal = expr.operands[0]->kind == ir::ExprKind::Literal;
+                const bool left_literal = expr.operands[0]->kind == ir::ExprKind::Literal &&
+                                          expr.operands[1]->kind == ir::ExprKind::Conditional;
                 const std::string lhs =
                     left_literal ? "std::string(" + left.text + ")" : left.text;
                 return ExprEmission{"(" + lhs + " + " + right.text + ")", {}};

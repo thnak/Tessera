@@ -241,4 +241,9 @@ namespace forward {
       }
     }
   }
+  namespace ForwardWrap_ids {
+    inline constexpr std::uint64_t view_1 = 116491635498812797ull;
+    inline constexpr std::uint64_t go_button = 9118578697784910717ull;
+    inline constexpr std::uint64_t text_input_1 = 2182240697218426228ull;
+  }
 }

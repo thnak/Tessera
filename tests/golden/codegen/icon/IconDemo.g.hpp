@@ -411,4 +411,11 @@ namespace icon_demo {
       apply_state();
     }
   }
+  namespace IconDemo_ids {
+    inline constexpr std::uint64_t view_1 = 14495007854171494582ull;
+    inline constexpr std::uint64_t home_component = 118051209896969259ull;
+    inline constexpr std::uint64_t component_1 = 6722838846286213887ull;
+    inline constexpr std::uint64_t save_component = 7603158591171769293ull;
+    inline constexpr std::uint64_t component_2 = 9449650190484122020ull;
+  }
 }
