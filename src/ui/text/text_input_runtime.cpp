@@ -104,6 +104,21 @@ bool TextInputRuntime::handle_event(Event& event) {
     return consumed;
 }
 
+bool TextInputRuntime::delete_surrounding(std::size_t before, std::size_t after) {
+    if (target_ == nullptr ||
+        !style::has_state(target_->pseudo_state(), style::PseudoState::Focus)) {
+        return false;
+    }
+    const bool deleted = controller_->delete_surrounding(before, after);
+    const std::uint64_t edits = controller_->committed_edit_count();
+    if (edits != seen_committed_edits_) {
+        seen_committed_edits_ = edits;
+        emit_change();
+    }
+    publish_decoration();
+    return deleted;
+}
+
 void TextInputRuntime::publish_decoration() {
     if (target_ == nullptr) {
         return;

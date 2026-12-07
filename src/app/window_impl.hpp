@@ -37,6 +37,7 @@
 #include "window_internal.hpp"
 #include "window_overlay.hpp"
 #include "window_text_input_rect.hpp"
+#include "window_text_input_surrounding.hpp"
 
 #include <array>
 #include <cstddef>
@@ -353,6 +354,9 @@ struct WindowHost::Impl {
     // this tick.
     void sync_text_input_rect();
     detail::TextInputRectState text_input_rect_state;
+    // The focused field's surrounding text and purpose for the input method (issue #1130), sent on
+    // change only; runs with sync_text_input_rect.
+    detail::TextInputSurroundingState text_input_surrounding_state;
 
     // --- accessibility host wiring (issue #185/#186, accessibility-v1.md section 12.3) -------
     // Owns the one accessibility controller: the UIA root provider on Windows, the AT-SPI

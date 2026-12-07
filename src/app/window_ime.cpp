@@ -17,6 +17,8 @@ void WindowHost::Impl::sync_text_input_rect() {
                                        host->styles(),
                                        stack != nullptr ? stack->paint_metrics.get() : nullptr,
                                        device_scale, text_input_rect_state);
+    (void)detail::sync_text_input_surrounding(*window, pump.router().focus_manager().focused(),
+                                              text_input_surrounding_state);
 }
 
 } // namespace tessera::app

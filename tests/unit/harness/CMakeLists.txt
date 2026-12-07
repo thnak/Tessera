@@ -374,6 +374,22 @@ target_link_libraries(text_input_rect_tests PRIVATE
 
 add_test(NAME text_input_rect COMMAND text_input_rect_tests)
 
+# The input method's text context (issue #1130): surrounding text and purpose published on change,
+# and DeleteSurrounding applied to the focused field as one TextChange.
+add_executable(text_input_surrounding_tests
+    text_input_surrounding_tests.cpp
+    ${PROJECT_SOURCE_DIR}/src/app/window_text_input_surrounding.cpp)
+
+target_include_directories(text_input_surrounding_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/app)
+
+target_link_libraries(text_input_surrounding_tests PRIVATE
+    tessera_harness_testing
+    tessera_scene
+    tessera_text_edit)
+
+add_test(NAME text_input_surrounding COMMAND text_input_surrounding_tests)
+
 # The Linux appearance source's fallback paths (issue #187): the absent-bus answer (the documented
 # fallback, no measurement, no event), the GTK settings.ini location under XDG_CONFIG_HOME, and a
 # real settings file being the no-portal answer. Linux-only because the platform half lives in

@@ -161,6 +161,21 @@ EditResult EditController::extend_selection_to(TextHit hit) {
     return last_result_;
 }
 
+bool EditController::delete_surrounding(std::size_t before, std::size_t after) {
+    if (read_only_ || composition_.active()) {
+        return false;
+    }
+    const EditOffset caret = buffer_.caret();
+    const EditOffset start = before >= caret ? 0 : caret - before;
+    const std::size_t room = buffer_.size() - caret;
+    const EditOffset end = caret + (after > room ? room : after);
+    if (start == end) {
+        return false;
+    }
+    const EditSnapshot snap = snapshot();
+    return record_mutation(snap, buffer_.replace_range(start, end, {}), EditCommitKind::Delete);
+}
+
 EditResult EditController::select_all() {
     accept(buffer_.select_all(), false);
     return last_result_;

@@ -157,9 +157,16 @@ WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
     // Overlays see input first: Escape and back dismiss, a press outside closes popovers.
     pump.set_input_filter(
         [](void* user, ui::Node&, const ui::InputEvent& event) {
-            return static_cast<AppHost*>(user)->handle_overlay_input(event);
+            auto* self = static_cast<Impl*>(user);
+            // An input method's delete-surrounding goes to the focused field (issue #1130); the
+            // scene has no text layer, so it is applied here and never reaches the router.
+            if (event.type == ui::InputEventType::DeleteSurrounding) {
+                return detail::apply_delete_surrounding(
+                    self->pump.router().focus_manager().focused(), event);
+            }
+            return self->host->handle_overlay_input(event);
         },
-        host.get());
+        this);
     if (scheduler != nullptr) {
         host->set_update_scheduler(scheduler);
     }
