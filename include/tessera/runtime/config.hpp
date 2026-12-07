@@ -97,9 +97,9 @@ struct RuntimeConfig {
     // scene (issue #1024). Off by default; a hot-path cost only while on. Last in the struct.
     bool diagnostics_overlay = false;
     // ADR-083 persistent frame target: frames that would paint into the swapchain image paint into
-    // one window-owned target and are copied into the image (see FrameTargetMode). Hybrid by default: only frames with a partial plan go through it. Off
-    // paints every frame straight into the image, the switch for tracing the direct path.
-    // Last in the struct.
+    // one window-owned target and are copied into the image (see FrameTargetMode). Hybrid by
+    // default: only frames with a partial plan go through it. Off paints every frame straight into
+    // the image, the switch for tracing the direct path. Last in the struct.
     FrameTargetMode frame_target = FrameTargetMode::Hybrid;
 
     [[nodiscard]] bool operator==(const RuntimeConfig&) const = default;
