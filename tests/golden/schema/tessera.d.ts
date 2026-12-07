@@ -399,6 +399,7 @@ export interface ScrollProps extends CommonProps {
   ref?: ElementRef<ScrollElement>;
   axis?: "y" | "x" | "both";
   onScroll?: (e: ScrollEvent) => void;
+  onClick?: (e: ClickEvent) => void;
   onPointerDown?: (e: PointerEvent) => void;
   onPointerUp?: (e: PointerEvent) => void;
   onPointerMove?: (e: PointerEvent) => void;

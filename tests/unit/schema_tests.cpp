@@ -199,6 +199,10 @@ void test_element_details() {
     check(find_event(*schema::find_element("Spacer"), "onSizeChange") == nullptr &&
               find_event(*boundary, "onSizeChange") == nullptr,
           "box-less kinds reject onSizeChange");
+    // A click inside the scrollport bubbles to the Scroll as a View's does, but a Scroll is not
+    // focusable, so it stays pointer-only (issue #1244).
+    check(find_event(*schema::find_element("Scroll"), "onClick") != nullptr,
+          "Scroll carries onClick (issue #1244)");
 
     bool saw_conflict = false;
     for (const schema::ConstraintRow& constraint : button->constraints) {

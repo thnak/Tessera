@@ -331,13 +331,14 @@ void test_error_boundary_fallback() {
 }
 
 void test_leaf_and_scroll_elements() {
-    const auto fixture = parse(
-        component("", "<View>\n"
-                      "  <Scroll axis=\"x\"><View><Text>a</Text></View></Scroll>\n"
-                      "  <Image src=\"a.png\" alt=\"\" fit=\"cover\" decodeSize=\"original\" />\n"
-                      "  <Path d=\"M0 0\" viewBox=\"0 0 1 1\" fill=\"none\" strokeWidth={2} />\n"
-                      "  <Spacer grow={1} />\n"
-                      "</View>"));
+    const auto fixture = parse(component(
+        "  const [n, setN] = useState<int>(0);\n",
+        "<View>\n"
+        "  <Scroll axis=\"x\" onClick={() => setN(1)}><View><Text>a</Text></View></Scroll>\n"
+        "  <Image src=\"a.png\" alt=\"\" fit=\"cover\" decodeSize=\"original\" />\n"
+        "  <Path d=\"M0 0\" viewBox=\"0 0 1 1\" fill=\"none\" strokeWidth={2} />\n"
+        "  <Spacer grow={1} />\n"
+        "</View>"));
     const auto result = lower(*fixture);
     check(result.has_value(),
           "leaf and Scroll elements lower: " + describe_errors(*fixture, result));
@@ -352,6 +353,8 @@ void test_leaf_and_scroll_elements() {
     check_eq(std::string(node_kind(root.children[0])), "Scroll", "Scroll");
     check_eq(expr_text(root.children[0].props.at("axis").get()),
              "{\"kind\":\"literal\",\"value\":\"x\"}", "Scroll axis");
+    // A click inside the scrollport bubbles to the Scroll as it does to a View (issue #1244).
+    check_eq(root.children[0].events.at("onClick"), "handler::1", "Scroll onClick");
     check_eq(std::string(node_kind(root.children[1])), "Image", "Image");
     check_eq(expr_text(root.children[1].props.at("fit").get()),
              "{\"kind\":\"literal\",\"value\":\"cover\"}", "Image fit");

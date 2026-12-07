@@ -10,6 +10,10 @@
 namespace tessera::schema::internal::data {
 inline constexpr EventRow kScrollEvents[] = {
     {"onScroll", "ScrollEvent", ""},
+    // A click on a row inside the scrollport bubbles to the Scroll exactly as it does to a View, so
+    // the container that owns the rows can react to the press without an extra wrapper (issue
+    // #1244). It is a pointer-only event; a Scroll is not focusable, so no keyboard activation.
+    {"onClick", "ClickEvent", ""},
     {"onPointerDown", "PointerEvent", ""},
     {"onPointerUp", "PointerEvent", ""},
     {"onPointerMove", "PointerEvent", ""},
