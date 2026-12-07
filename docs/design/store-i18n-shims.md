@@ -104,7 +104,7 @@ Three paths parse one text and resolve no import. They are not the same problem:
 |---|---|
 | `diagnose_source` (`tools/codegen/diagnose.cpp`) | stays one text by contract (a one-buffer page); the multi-file form is `diagnose_project`, which walks the entry's import closure (`ProjectWalk`) |
 | `diagnose_project`, the scene preview and the CSS report (`tools/codegen/project_walk.hpp`) | **binds store imports** (this slice): see below |
-| MCP `lower_source_to_ir_json` (`tools/mcp/src/in_memory_ir.cpp`) | takes one text and does not even run `expand_custom_hooks`, so no shim form lowers there; needs the multi-file input and the expansion together (#1204) |
+| MCP `lower_source_to_ir_json` / `lower_project_to_ir_json` (`tools/mcp/src/in_memory_ir.cpp`) | `get_ir` with `source` alone stays one text; with `files` (companions `{path, text}`) it runs `ProjectWalk` over text plus companions and lowers the closure, so shims expand and store imports bind (#1204) |
 | `index_file` (`src/compiler/analysis/src/file_indexer.cpp`) | out of scope on purpose: it indexes the source as written (spans, symbols, references), never the rewritten tree, so there is nothing to bind |
 
 The rule for a multi-file input is the driver's, not a new one: `import_stores` once per

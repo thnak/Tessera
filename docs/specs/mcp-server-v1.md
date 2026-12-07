@@ -11,6 +11,8 @@ both the native server and the Wasm module must agree on, so that they live in o
 
 ## 1. The project folder
 
+`get_ir` also takes `files` (companion `{path, text}` sources) next to `source`: the entry's closure is lowered as a project, so shims expand and a store imported from a companion binds (#1204).
+
 The tools that read files (`list_files`, and `diagnostics` / `get_ir` called without `source`) work on
 one folder, resolved in this order:
 

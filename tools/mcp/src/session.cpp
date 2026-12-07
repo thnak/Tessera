@@ -342,6 +342,39 @@ std::expected<JsonValue, RpcError> McpSession::call_tool(const JsonValue& params
                          kInvalidParamsCode});
         }
         const std::string services_manifest = read_project_services_manifest(state_);
+        if (name == "get_ir" && (*arguments)->find("files") != nullptr) {
+            // Companion sources next to the text (#1204): the closure is walked as a project.
+            std::vector<CompanionSource> companions;
+            const JsonValue* list = (*arguments)->find("files");
+            const JsonValue::Array* entries = list->as_array();
+            std::size_t total = 0;
+            if (entries == nullptr) {
+                return std::unexpected(RpcError{RpcErrorCode::InvalidParams,
+                                                "`files` must be an array of {path, text}",
+                                                kInvalidParamsCode});
+            }
+            for (const JsonValue& entry : *entries) {
+                const std::string path = normalize_project_path(string_member(entry, "path"));
+                const std::string_view text = string_member(entry, "text");
+                if (!entry.is_object() || path.empty() || entry.find("text") == nullptr ||
+                    !entry.find("text")->is_string()) {
+                    return std::unexpected(
+                        RpcError{RpcErrorCode::InvalidParams,
+                                 "each `files` entry needs a project-relative `path` and a "
+                                 "`text` string",
+                                 kInvalidParamsCode});
+                }
+                total += text.size();
+                if (text.size() > kMaxSourceBytes || total > kMaxSourceBytes) {
+                    return std::unexpected(RpcError{RpcErrorCode::InvalidParams,
+                                                    "`files` exceeds the 1 MiB input limit",
+                                                    kInputTooLargeCode});
+                }
+                companions.push_back(CompanionSource{path, std::string(text)});
+            }
+            return tool_result_json(
+                run_get_ir_project_tool(*source, file, companions, services_manifest));
+        }
         const ToolResult result = name == "diagnostics"
                                       ? run_diagnostics_tool(*source, file, services_manifest)
                                       : run_get_ir_tool(*source, file, services_manifest);
