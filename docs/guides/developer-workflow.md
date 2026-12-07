@@ -193,7 +193,10 @@ What `--write` does per component:
 - reports `TESSERA_CG_MISSING_BINDING` for a binding the developer file does not declare, with the
   stub to add as the suggested fix, and `TESSERA_CG_BINDING_UNUSED` for a `// bind::<id>` marker
   whose binding left the TSX;
-- writes `automation.manifest.json` next to the generated files when id assignment is on.
+- writes `automation.manifest.json` next to the generated files when id assignment is on;
+- writes `<module>_locales.hpp` with the `SupportedLocale` table from `tessera.json` `i18n.locales`
+  (plus `kDefaultLocale`/`kFallbackLocale`) when the project has an `i18n` object, and nothing when
+  it does not (issue #1234, [`i18n-v1.md`](../specs/i18n-v1.md) 8.1).
 
 A second run with unchanged inputs is a byte- and mtime-no-op, so build systems do not rebuild.
 Files outside `--out` are never touched, and generated names are validated

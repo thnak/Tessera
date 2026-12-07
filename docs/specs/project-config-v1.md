@@ -315,8 +315,8 @@ See [`state-restoration-v1.md`](state-restoration-v1.md).
 | Field | Type | Default | Notes |
 |---|---|---|---|
 | `defaultLocale` | string | `en-US` | BCP-47 (IETF language tag); must be in `locales` |
-| `locales` | string[] | `[defaultLocale]` | Packaged catalogs |
-| `fallbackLocale` | string | `defaultLocale` | Deterministic fallback |
+| `locales` | string[] | `[defaultLocale]` | Packaged catalogs; every entry must be a non-empty locale tag, and no two may fold together (`en-US`/`en_us`). `tessera_codegen` emits them as the `SupportedLocale` table of `<module>_locales.hpp` ([i18n-v1.md](i18n-v1.md) 8.1, issue #1234) |
+| `fallbackLocale` | string | `defaultLocale` | Deterministic fallback; emitted as `kFallbackLocale` |
 | `catalogDir` | string | `locales` | Project-relative; no traversal. `<catalogDir>/<defaultLocale>.json` is the catalog `tessera_codegen` checks `t("key")` against ([store-i18n-shims-v1.md](store-i18n-shims-v1.md) 4.2) |
 | `pseudoLocale` | string | `en-XA` | Test-only pseudo-localization |
 | `timezone` | string | `platform` | `platform`, `UTC`, or an IANA time zone id |

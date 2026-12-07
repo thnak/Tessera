@@ -273,4 +273,17 @@ std::string emit_project_images_header(std::string_view module_name,
     return writer.text;
 }
 
+bool add_image_file(std::string_view module_name, const ProjectIdentity& identity,
+                    std::vector<tessera::compiler::codegen::GeneratedFile>& files,
+                    Outcome& outcome) {
+    std::vector<ImageAsset> images;
+    if (!collect_project_images(identity, images, outcome)) {
+        return false;
+    }
+    if (std::string header = emit_project_images_header(module_name, images); !header.empty()) {
+        files.push_back({std::string(module_name) + "_images.hpp", std::move(header)});
+    }
+    return true;
+}
+
 } // namespace tessera::compiler::codegen::cli::internal

@@ -79,7 +79,8 @@ endif ()
 set(NOTES_LIBRARY_COMPONENTS Button Card Chip Divider Heading Radio RadioGroup Spacer Stack Switch Tab Tabs)
 set(NOTES_COMPONENTS App Shell Sidebar ListPane StatusBar NotebookFrame EditorPlaceholder NoteEditor TrashDetail
     SettingsPage SideRow MdRun ListRow)
-set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp)
+set(GENERATED_OUTPUTS ${GENERATED_DIR}/NotesUiStore.store.hpp ${GENERATED_DIR}/notes_types.hpp
+    ${GENERATED_DIR}/notes_locales.hpp)
 set(GENERATED_SOURCES "")
 foreach (component IN LISTS NOTES_LIBRARY_COMPONENTS)
     list(APPEND GENERATED_OUTPUTS ${GENERATED_DIR}/${component}.g.hpp ${GENERATED_DIR}/${component}.hpp

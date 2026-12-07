@@ -92,6 +92,19 @@ struct ProjectIdentity {
     // section 8.1).
     std::string catalog_dir;
     std::string default_locale;
+    // True when tessera.json has an `i18n` object. Only then does the driver emit the
+    // `<module>_locales.hpp` table (issue #1234); a project that never configures i18n keeps the
+    // exact output set it had before, with no empty file.
+    bool has_i18n = false;
+    // `i18n.locales`, as written and in document order, or `{default_locale}` when the array is
+    // absent. Tags are validated (non-empty BCP-47-ish subtags, no duplicates after folding) when
+    // the config is read, so the emitted table is safe C++ source.
+    std::vector<std::string> locales;
+    // `i18n.fallbackLocale`, defaulting to `default_locale` (project-config-v1.md `i18n`).
+    std::string fallback_locale;
+    // `codegen.namespace` (default `<module>::gen`), the namespace of the generated
+    // `<module>_locales.hpp`; empty when the config does not name one (issue #1234).
+    std::string codegen_namespace;
 };
 
 // Appends one message; an error also makes the exit code 1 unless it was already larger. The

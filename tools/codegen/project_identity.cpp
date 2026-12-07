@@ -426,6 +426,20 @@ std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome&
     if (!read_i18n(*parsed, identity, i18n_error)) {
         return fail(i18n_error);
     }
+    // `codegen.namespace` (project-config-v1.md `codegen`): the namespace of a generated header
+    // that no `--namespace` flag reaches, i.e. `<module>_locales.hpp` (#1234). Optional; the
+    // driver falls back to the module name when it is absent.
+    if (const tessera::harness::JsonValue* codegen = parsed->find("codegen");
+        codegen != nullptr && codegen->is_object()) {
+        if (const tessera::harness::JsonValue* ns = codegen->find("namespace");
+            ns != nullptr && !ns->is_null()) {
+            const std::optional<std::string_view> value = ns->as_string();
+            if (!value || value->empty()) {
+                return fail("`codegen.namespace` must be a non-empty C++ namespace");
+            }
+            identity.codegen_namespace = std::string(*value);
+        }
+    }
     if (!identity.salt.empty()) {
         return identity;
     }

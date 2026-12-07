@@ -4654,3 +4654,53 @@ add_executable(ui_misc_style_tests
     ui_misc_style_tests.cpp)
 target_link_libraries(ui_misc_style_tests PRIVATE tessera_style)
 add_test(NAME ui_misc_style COMMAND ui_misc_style_tests)
+
+# The generated `<module>_locales.hpp` (issue #1234): `tessera.json` `i18n` becomes a
+# `SupportedLocale` array (tag + direction) plus the default and fallback locale. In process, no
+# subprocess: it runs the real `cli::run()` and inspects `Outcome::generated`, so it needs no
+# `%TEMP%` write. The driver sources are compiled in, exactly as `codegen_diagnostics_json_tests`
+# (src/compiler/codegen/CMakeLists.txt) lists them, because the CLI is not a linkable library.
+add_executable(codegen_locales_emit_tests
+    codegen_locales_emit_tests.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+
+target_include_directories(codegen_locales_emit_tests
+    PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+
+target_link_libraries(codegen_locales_emit_tests PRIVATE
+    tessera_codegen
+    tessera_harness
+    tessera_services_manifest
+    tessera_ir_ids
+    tessera_lowering
+    tessera_css_module
+    tessera_style
+    tessera_image)
+
+add_test(NAME codegen_locales_emit COMMAND codegen_locales_emit_tests)
