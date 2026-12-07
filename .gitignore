@@ -96,3 +96,6 @@ __pycache__/
 /.tmp
 /gate_dbg.txt
 /.playwright-mcp/
+
+# Subagent git worktrees (.claude/worktrees/agent-*): never tracked in the parent repo.
+/.claude/worktrees/
