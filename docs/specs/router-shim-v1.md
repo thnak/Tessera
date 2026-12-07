@@ -125,7 +125,8 @@ The match rule is react-router's, compared on the published pathname (`RouterSer
 continues it at a `/` boundary; `to="/"` without `end` is active on every path, as in react-router.
 The rule is folded at compile time into an expression, so there is no run-time matcher. A plain
 `NavLink` gets the class `active` while active (appended to a string `className`), as in
-react-router; `aria-current` is not set (it is not a V1 `aria-*` name yet, follow-up).
+react-router, and `aria-current` is `"page"` while active and `"false"` otherwise unless the author
+wrote one (a closed-set V1 name; the accessibility tree sets `State::Current`).
 The state is read as `(state) => state.isActive` or destructured, `({ isActive }) =>` or
 `({ isActive: on }) =>`; a destructured parameter is accepted only as an attribute value and only
 the NavLink shim consumes it (another member, or a non-NavLink element, is `TESSERA_SHIM_FORM`).

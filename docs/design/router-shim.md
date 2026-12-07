@@ -149,6 +149,6 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 - Outlet context across files, nested consumers and wider defaults (#1187): `T` must be declared where it is read.
 - A relative top-level `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
-- `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an
-  accessibility-tree effect first.
+- `aria-current="page"` on an active `NavLink` is emitted (#1125); no platform bridge maps
+  `State::Current` yet (Android has no equivalent node-info field).
 - `navigate(n)` for `n < -1` could lower to `pop_to`; not decided, rejected with a form hint today.
