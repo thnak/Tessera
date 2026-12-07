@@ -24,10 +24,12 @@ constexpr std::uint64_t kFnvOffset = 14695981039346656037ULL;
 constexpr std::uint64_t kFnvPrime = 1099511628211ULL;
 
 // Sorted by byte value so binary search and a compile-time order check apply.
-// `scrollbar-gutter` is layout input (it reserves the overlay scrollbar width); the other scroll
-// style properties (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`) are runtime
-// inputs for the scroll controller and are deliberately absent so changing one never reflows.
-constexpr std::array<std::string_view, 93> kLayoutProperties = {{
+// `scrollbar-gutter` is layout input (it reserves the overlay scrollbar width), and so is
+// `scrollbar-width`, which sets that reserved width (auto 8 px, thin 4 px, none 0); the other
+// scroll style properties (`scroll-behavior`, `overscroll-behavior`, `overscroll-effect`) are
+// runtime inputs for the scroll controller and are deliberately absent so changing one never
+// reflows.
+constexpr std::array<std::string_view, 94> kLayoutProperties = {{
     "align-content",
     "align-items",
     "align-self",
@@ -111,6 +113,7 @@ constexpr std::array<std::string_view, 93> kLayoutProperties = {{
     "right",
     "row-gap",
     "scrollbar-gutter",
+    "scrollbar-width",
     "table-layout",
     "text-indent",
     "text-transform",

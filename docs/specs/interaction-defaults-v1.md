@@ -160,8 +160,8 @@ Implemented (#1274) for mouse and pen: `scrollbar.hpp` (geometry, show, hold, fa
 Touch scrolls by dragging the content and never meets the track.
 
 - Painted by the engine as an **overlay** (it does not take layout space unless `scrollbar-gutter:
-  stable`): a thumb 8 px wide with a 24 px hit target, a minimum thumb length of 24 px, never
-  stretched by overscroll.
+  stable`, whose reservation is the thumb's width): a thumb 8 px wide with a 24 px hit target, a
+  minimum thumb length of 24 px, never stretched by overscroll.
 - Thumb length and position come from the **logical** content length. A virtualized list reports its
   logical length, not the realized rows (ADR-087).
 - Visibility: the thumb appears on scroll, when the pointer is over the container, and while it is
@@ -176,6 +176,9 @@ Touch scrolls by dragging the content and never meets the track.
 - Style (#1405): `scrollbar-gutter`, `scrollbar-width` (`auto` 8 px thumb in a 24 px hit target, `thin` 4 px in
   16 px, `none` no thumb and no hit target) and `scrollbar-color` (thumb, then track; a track with alpha
   paints a lane behind the thumb) are implemented, and `direction: rtl` puts the vertical thumb on the left.
+  The `scrollbar-gutter: stable` reservation follows `scrollbar-width` too (8 px for `auto`, 4 px for
+  `thin`, 0 for `none`, which paints no thumb), so the reserved space and the painted overlay are the
+  same width; `scrollbar-width` is a layout input, so changing it reflows.
   A pointer holding the thumb (hover over the track, drag) makes it 45% denser. Without `scrollbar-color`
   the thumb is the neutral grey; the library `ScrollableArea` (#1280) sets `scrollbar-color` from `--border-strong`, which every theme already solves to 3:1 against its surfaces. The scroll style properties reach nodes through the scene style sync, so a
   window honours them, not only a test that calls `sync_scroll_style`.

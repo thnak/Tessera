@@ -6,6 +6,7 @@
 #include "layout_length.hpp"
 #include "layout_style.hpp"
 #include "tessera/ui/scene/scroll.hpp"
+#include "tessera/ui/scene/scrollbar.hpp"
 #include "tessera/ui/style/viewport_units.hpp"
 
 #include <algorithm>
@@ -130,6 +131,23 @@ float inline_border_width(const ComputedStyle& style, const char* logical_width,
     return length.kind == Length::Kind::Points ? length.value : 0.0f;
 }
 
+// The width `scrollbar-gutter: stable` reserves on the inline-end edge: the thumb the container
+// would paint at `scrollbar-width` (`auto` 8 px, `thin` 4 px), and 0 for `none`, which paints no
+// thumb and so has nothing to reserve (CSS Scrollbars: `none` makes the box a classic
+// zero-width gutter). Keeping this in step with `scrollbar_thumb_width` is the point: the reserved
+// gutter and the painted overlay must be the same width, or `stable` reserves space the thumb
+// never fills (a visible 4 px strip when `thin`) or the laid-out thumb overlaps the content.
+float scrollbar_gutter_width(const ComputedStyle& style) {
+    const auto width = computed_property(style, "scrollbar-width");
+    if (is_keyword(width, "none")) {
+        return 0.0f;
+    }
+    if (is_keyword(width, "thin")) {
+        return kScrollbarThinThumbWidth;
+    }
+    return kOverlayScrollbarWidth;
+}
+
 // `scrollbar-gutter: stable` reserves the overlay scrollbar width on the inline-end edge
 // (docs/specs/scroll-and-gestures-v1.md section 6): it is a layout input, so the content box - and
 // therefore every child - narrows by that width even when the overlay is not painted. The gutter is
@@ -156,7 +174,7 @@ void apply_scrollbar_gutter(YGNodeRef node, const ComputedStyle& style,
         return;
     }
     const float base = length.kind == Length::Kind::Points ? length.value : 0.0f;
-    YGNodeStyleSetPadding(node, edge, base + kOverlayScrollbarWidth);
+    YGNodeStyleSetPadding(node, edge, base + scrollbar_gutter_width(style));
 }
 
 void apply_border(YGNodeRef node, const ComputedStyle& style, const LayoutViewport& viewport) {
