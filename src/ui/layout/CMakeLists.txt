@@ -28,6 +28,7 @@ add_library(tessera_layout STATIC
     layout_length.cpp
     layout_style.cpp
     layout_tokens.cpp
+    layout_yoga_counters.cpp
     layout_scheduler.cpp
     layout_signature.cpp
     pixel_snap.cpp
@@ -111,6 +112,14 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/src/ui/layout)
     target_link_libraries(layout_retained_bulk_tests PRIVATE tessera_layout)
     add_test(NAME layout_retained_bulk COMMAND layout_retained_bulk_tests)
+
+    # What a keyed-list reorder costs Yoga: the visit and dirty counters of the retained tree.
+    add_executable(layout_retained_cache_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/layout_retained_cache_tests.cpp)
+    target_include_directories(layout_retained_cache_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/ui/layout)
+    target_link_libraries(layout_retained_cache_tests PRIVATE tessera_layout)
+    add_test(NAME layout_retained_cache COMMAND layout_retained_cache_tests)
 
     # Siblings sharing a computed style copy one application's result; the retained boxes must still
     # equal the from-scratch ones across viewport changes (docs/design/performance-findings.md 3.4e).
