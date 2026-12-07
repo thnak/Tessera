@@ -554,6 +554,17 @@ target_compile_features(layout_input_reuse_tests PRIVATE cxx_std_23)
 
 add_test(NAME layout_input_reuse COMMAND layout_input_reuse_tests)
 
+# A keyed list reorder through the host (the "sort 3000 rows" probe): the retained layout input of a
+# row that only moved is kept, and the boxes equal a layout from scratch.
+add_executable(layout_retained_reorder_tests
+    layout_retained_reorder_tests.cpp
+    layout_gate_scene.cpp)
+
+target_link_libraries(layout_retained_reorder_tests PRIVATE tessera_app tessera_runtime)
+target_compile_features(layout_retained_reorder_tests PRIVATE cxx_std_23)
+
+add_test(NAME layout_retained_reorder COMMAND layout_retained_reorder_tests)
+
 # The scoped scene sync (issue #735, slice B): a walk that visits only the restyled subtrees must
 # leave the scene in exactly the state the full walk does, including the `glass_subtree` refold on
 # every ancestor.
