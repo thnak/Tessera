@@ -246,6 +246,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     // rule a fragment root gets.
     const jsx::JsxNode* root_element = &returned;
     while (internal::is_passthrough_element(*root_element)) {
+        internal::note_document_tag(state, *root_element);
         if (root_element->children.size() != 1 || !root_element->children.front() ||
             root_element->children.front()->kind != jsx::JsxKind::Element) {
             internal::fail_node(state, "TESSERA_IR_UNSUPPORTED",
@@ -315,6 +316,7 @@ LoweredComponentResult lower_component(const HookLoweringContext& base_context) 
     // Issue #463: the CSS module reads belong to the module pass, which compares them against every
     // scanned sheet to report a class no TSX reads.
     lowered.css_module_uses = std::move(state.css_module_uses);
+    lowered.warnings = std::move(state.warnings);
     return lowered;
 }
 

@@ -4085,6 +4085,11 @@ target_link_libraries(render_target_extent_tests PRIVATE tessera_scale)
 add_test(NAME render_target_extent COMMAND render_target_extent_tests)
 
 # --- Inline spans in Text (issue #229) ---------------------------------------------------------
+add_executable(lowering_document_tag_tests
+    lowering_document_tag_tests.cpp)
+target_link_libraries(lowering_document_tag_tests PRIVATE tessera_lowering)
+add_test(NAME lowering_document_tag COMMAND lowering_document_tag_tests)
+
 add_executable(lowering_inline_span_tests
     lowering_inline_span_tests.cpp)
 target_link_libraries(lowering_inline_span_tests PRIVATE tessera_lowering)

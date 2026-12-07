@@ -1697,21 +1697,18 @@
       "tag": "popover"
     },
     {
-      "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "a document tag has no effect inside a component; its children are kept (issue #1209)",
+      "status": "ignored",
       "tag": "html"
     },
     {
-      "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "a document tag has no effect inside a component; its children are kept (issue #1209)",
+      "status": "ignored",
       "tag": "head"
     },
     {
-      "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "a document tag has no effect inside a component; its children are kept (issue #1209)",
+      "status": "ignored",
       "tag": "body"
     },
     {
@@ -1721,15 +1718,13 @@
       "tag": "title"
     },
     {
-      "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "a document tag has no effect inside a component; its children are kept (issue #1209)",
+      "status": "ignored",
       "tag": "meta"
     },
     {
-      "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "a document tag has no effect inside a component; its children are kept (issue #1209)",
+      "status": "ignored",
       "tag": "link"
     },
     {
@@ -1745,27 +1740,26 @@
       "tag": "style"
     },
     {
-      "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "a document tag has no effect inside a component; its children are kept (issue #1209)",
+      "status": "ignored",
       "tag": "base"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "there is no scripting-disabled state to render for (ADR-059)",
+      "status": "rejected",
       "tag": "noscript"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "an inert fragment has no meaning here; a component or a fragment is the reusable markup (ADR-059)",
+      "status": "rejected",
       "tag": "template"
     },
     {
       "alternative": "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them",
-      "issue": 1209,
-      "status": "planned",
+      "note": "it is the shadow-DOM slot; a component takes its content as `children` (ADR-059)",
+      "status": "rejected",
       "tag": "slot"
     }
   ],

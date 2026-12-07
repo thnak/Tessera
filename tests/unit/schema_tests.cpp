@@ -390,6 +390,11 @@ void test_aliases() {
           "only the nine svg tags have rewrite typings");
 
     for (const schema::AliasRow& alias : schema::aliases()) {
+        if (alias.status == schema::AliasStatus::Ignored) {
+            check(alias.target.empty() && !alias.note.empty(),
+                  "an ignored alias has no target and a note");
+            continue;
+        }
         if (alias.status == schema::AliasStatus::Planned ||
             alias.status == schema::AliasStatus::Rejected) {
             check(alias.target.empty() && !alias.alternative.empty(),

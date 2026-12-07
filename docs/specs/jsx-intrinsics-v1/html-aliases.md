@@ -83,6 +83,10 @@ section 2.1 are accepted on a span. The `p`, `label`, `figcaption` and heading a
 a browser but are plain `Text` nodes here (no default style, no inline-span default): only a child of
 `Text` becomes an inline span.
 
+### 2.1 Document tags (issue #1209)
+
+`html`, `head`, `body`, `meta`, `link` and `base` are the `ignored` rows of [ADR-059](../../../decisions/ADR-059-html-tags-supported-not-rejected.md) section 1: accepted, no target, no node. Lowering reports `TESSERA_JSX_HTML_DOCUMENT_TAG` (warning, once per element, pointing at the tag name) and splices the element's children where it stood, as it does for `StrictMode`. Their attributes are not read. A component root of `<html><body><View/></body></html>` lowers to the `View`.
+
 ## 3. Attribute rewrites
 
 Attributes not mentioned here follow the intrinsic's table unchanged. An HTML attribute that has no
@@ -257,7 +261,8 @@ rejected tag has none, and the two lists agree.
 | `video`, `audio`, `track`, `canvas` | planned | #1158 | The media ADR question. Until then `CustomElement` ([`custom-elements-v1.md`](../custom-elements-v1.md)) |
 | `dialog` | planned | #1052 | The overlay service and library components ([`overlays-and-layers-v1.md`](../overlays-and-layers-v1.md)) |
 | `menu`, `popover` | planned | #1210 | The overlay service and library components |
-| `html`, `head`, `body`, `meta`, `link`, `base`, `title`, `style`, `noscript`, `template`, `slot` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them |
+| `title`, `style` | planned | #1209 | None: the app shell, `tessera.json` and `import "./file.css"` replace them. `title` waits for the window-title setting, `style` for the stylesheet engine |
+| `noscript`, `template`, `slot` | rejected | - | There is no scripting-disabled state, no inert fragment and no shadow-DOM slot; a component or fragment is the reusable markup and `children` is the slot (ADR-059 section 1) |
 | `iframe`, `embed`, `object`, `script` | rejected | - | They need a web engine or a JavaScript runtime (ADR-024, ADR-059 owner answer 5). Permanent; the `dangerouslySetInnerHTML` prop is on the same list and keeps its own `TESSERA_JSX_SUBSET_DOM` |
 
 The nine svg tags (`svg`, `g`, `circle`, `rect`, `line`, `polyline`, `polygon`, `ellipse`, `path`) are `partial`
@@ -281,6 +286,7 @@ A front-end pass runs before the rules, so the IR never sees an `svg` (it is a s
 | Code | When | Severity |
 |---|---|---|
 | `TESSERA_JSX_SUBSET_HTML_TAG` | A lowercase tag with no mapping (section 5 or unknown). The code is kept for this case only | error |
+| `TESSERA_JSX_HTML_DOCUMENT_TAG` | `html`, `head`, `body`, `meta`, `link` or `base` written in a component (section 2.1). The tag has no effect; the node tree is unchanged and the children of `html`, `body` and `head` are spliced where it stood | warning |
 | `TESSERA_JSX_SUBSET_HTML_ATTR` | An attribute with no V1 meaning on an alias or any intrinsic (new code) | error |
 | `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `input type` outside section 3.2 (new code) | error |
 | `TESSERA_JSX_PROP_CONFLICT` | `img width` with `style.width` and similar | error |

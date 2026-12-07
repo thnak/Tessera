@@ -100,6 +100,16 @@ constexpr std::string_view kAltOverlay = "Overlay service and library components
 constexpr std::string_view kAltDocument =
     "None: the app shell, `tessera.json` and `import \"./file.css\"` replace them";
 
+constexpr std::string_view kIgnoredDocument =
+    "a document tag has no effect inside a component; its children are kept (issue #1209)";
+constexpr std::string_view kRejectedNoscript =
+    "there is no scripting-disabled state to render for (ADR-059)";
+constexpr std::string_view kRejectedTemplate =
+    "an inert fragment has no meaning here; a component or a fragment is the reusable markup "
+    "(ADR-059)";
+constexpr std::string_view kRejectedSlot =
+    "it is the shadow-DOM slot; a component takes its content as `children` (ADR-059)";
+
 // A row with no injected props, attribute rewrites or type map.
 constexpr AliasRow plain(std::string_view tag, std::string_view target, AliasStatus status,
                          std::string_view note) {
@@ -312,18 +322,18 @@ constexpr AliasRow kAliases[] = {
     {"dialog", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1052},
     {"menu", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1210},
     {"popover", "", AliasStatus::Planned, {}, {}, {}, false, kAltOverlay, "", 1210},
-    {"html", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"head", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"body", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"html", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
+    {"head", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
+    {"body", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
     {"title", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"meta", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"link", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"meta", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
+    {"link", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
     {"script", "", AliasStatus::Rejected, {}, {}, {}, false, kAltDocument, kRejectedWebEngine, 0},
     {"style", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"base", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"noscript", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"template", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
-    {"slot", "", AliasStatus::Planned, {}, {}, {}, false, kAltDocument, "", 1209},
+    {"base", "", AliasStatus::Ignored, {}, {}, {}, false, "", kIgnoredDocument, 0},
+    {"noscript", "", AliasStatus::Rejected, {}, {}, {}, false, kAltDocument, kRejectedNoscript, 0},
+    {"template", "", AliasStatus::Rejected, {}, {}, {}, false, kAltDocument, kRejectedTemplate, 0},
+    {"slot", "", AliasStatus::Rejected, {}, {}, {}, false, kAltDocument, kRejectedSlot, 0},
 };
 
 // The typed attributes of the svg rewrite tags, one row per Partial row above (#1159).
@@ -363,6 +373,10 @@ constexpr bool alias_rows_are_valid(std::span<const AliasRow> list) {
             // ADR-059 section 1: a planned tag names its issue, a rejected tag names its reason.
             if (row.status == AliasStatus::Planned ? row.issue == 0
                                                    : row.issue != 0 || row.note.empty()) {
+                return false;
+            }
+        } else if (row.status == AliasStatus::Ignored) {
+            if (!row.target.empty() || row.issue != 0 || row.note.empty()) {
                 return false;
             }
         } else if (row.target.empty() || row.issue != 0) {

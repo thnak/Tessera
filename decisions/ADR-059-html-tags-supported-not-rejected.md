@@ -49,6 +49,13 @@ The tag table in `html-aliases.md` gains a status per tag. A tag is never silent
 | **approximated** | Accepted; one or more documented deviations from the browser that cannot be closed (font metrics, browser-only behavior), listed in the row. **Never used for unfinished work** | `TESSERA_JSX_HTML_APPROX` (warning by default, error when `ui.strict` is set) naming the deviation |
 | **planned** | Not yet implemented; the row names the issue and the capability it waits for. A tag stays `planned` until it is implemented completely | `TESSERA_JSX_SUBSET_HTML_TAG` with the issue number, as today |
 | **rejected** | No meaningful behavior without a web engine or JS runtime, with the reason | `TESSERA_JSX_SUBSET_HTML_TAG` with the reason |
+| **ignored** (issue #1209) | Accepted with no effect: the tag adds no node and its children pass through | `TESSERA_JSX_HTML_DOCUMENT_TAG` (warning) |
+
+Issue #1209 settled the document group: `html`, `head`, `body`, `meta`, `link` and `base` are
+`ignored` (the schema's `AliasStatus::Ignored`). `noscript`, `template` and `slot` are `rejected`
+with a reason, because there is no scripting-disabled state, no inert fragment and no shadow-DOM
+slot to give them a meaning; a component or fragment is the reusable markup and `children` is the
+slot. `title` and `style` stay `planned`.
 
 `rejected` is limited to `iframe`, `embed`, `object`, `script`, `dangerouslySetInnerHTML` and
 attributes that name a browser-only concept (`contentEditable`, `srcDoc`). Everything else moves to

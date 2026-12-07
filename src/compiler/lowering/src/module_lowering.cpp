@@ -333,6 +333,7 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
         lower.types = *records;
     }
     std::vector<CssModuleUse> css_uses;
+    std::vector<LoweringWarning> component_warnings; // issue #1209
     for (const std::size_t index : state.order) {
         const FileEntry& entry = state.files[index];
         const ModuleSource& source = *entry.source;
@@ -371,6 +372,10 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
             for (ir::Binding& binding : component->bindings) {
                 lower.bindings.push_back(std::move(binding));
             }
+            for (jsx::Diagnostic& warning : component->warnings) {
+                component_warnings.push_back(
+                    LoweringWarning{std::string(source.file), std::move(warning)});
+            }
             for (CssModuleUse& use : component->css_module_uses) {
                 css_uses.push_back(std::move(use));
             }
@@ -392,6 +397,9 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                                }),
                    css_uses.end());
     lower.warnings = state.css.unused_classes(css_uses);
+    for (LoweringWarning& warning : component_warnings) {
+        lower.warnings.push_back(std::move(warning));
+    }
     // Library components are IR data, not project files: include each referenced one once. A
     // project component of the same name wins (the local declaration is the reference target), so
     // the built-in declaration is only added when the name is not declared anywhere.

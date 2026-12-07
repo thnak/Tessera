@@ -256,6 +256,12 @@ std::optional<ElementInfo> resolve_element(NodeState& state, const jsx::JsxNode&
         return std::nullopt;
     }
     if (const schema::AliasRow* alias = schema::find_alias(element.tag); alias != nullptr) {
+        // Issue #1209: an `ignored` document tag contributes no node, like StrictMode.
+        if (alias->status == schema::AliasStatus::Ignored) {
+            ElementInfo info;
+            info.passthrough = true;
+            return info;
+        }
         // ADR-039 decision 3, ADR-059 section 1, html-aliases.md section 6: a `planned` or
         // `rejected` row keeps TESSERA_JSX_SUBSET_HTML_TAG with the alternative of its row; the
         // message names the issue of a planned tag and the reason of a rejected one.

@@ -21,8 +21,35 @@ namespace tessera::compiler::lowering::internal {
 // children are spliced where it stood. The tag test is the same one `resolve_element` uses; keeping
 // it here as well means the child walker does not have to resolve an element just to decide.
 bool is_passthrough_element(const jsx::JsxNode& element) {
-    return element.kind == jsx::JsxKind::Element &&
-           (element.tag == "StrictMode" || element.tag == "Profiler");
+    if (element.kind != jsx::JsxKind::Element) {
+        return false;
+    }
+    if (element.tag == "StrictMode" || element.tag == "Profiler") {
+        return true;
+    }
+    // Issue #1209: `html`, `head`, `body`, `meta`, `link` and `base` are accepted with a warning and
+    // no effect, so their children are spliced like a fragment's.
+    const schema::AliasRow* alias = schema::find_alias(element.tag);
+    return alias != nullptr && alias->status == schema::AliasStatus::Ignored;
+}
+
+void note_document_tag(NodeState& state, const jsx::JsxNode& element) {
+    const schema::AliasRow* alias =
+        element.kind == jsx::JsxKind::Element ? schema::find_alias(element.tag) : nullptr;
+    if (alias == nullptr || alias->status != schema::AliasStatus::Ignored) {
+        return;
+    }
+    for (const jsx::Diagnostic& seen : state.warnings) {
+        if (seen.span.span.offset == element.tag_span.offset) {
+            return; // a child list flattened twice reports its tags once
+        }
+    }
+    state.warnings.push_back(jsx::Diagnostic{
+        "TESSERA_JSX_HTML_DOCUMENT_TAG", jsx::Severity::Warning,
+        "`<" + element.tag + ">` has no effect inside a component; its children are kept",
+        state.context.source_map.resolve(element.tag_span),
+        "delete the tag: the app shell and `tessera.json` own the document", std::nullopt,
+        std::string(state.context.file)});
 }
 
 bool is_run_item(const ChildItem& item) {
@@ -129,6 +156,7 @@ bool flatten_children(NodeState& state, const jsx::JsxNode& parent, std::vector<
             // ADR-066 item 1: `StrictMode`/`Profiler` contribute no node, so their children are
             // spliced where the element stood, exactly as a fragment's are.
             if (is_passthrough_element(*child)) {
+                note_document_tag(state, *child);
                 if (!flatten_children(state, *child, items, reject_fragments)) {
                     return false;
                 }

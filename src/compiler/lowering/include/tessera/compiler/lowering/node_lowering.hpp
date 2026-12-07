@@ -35,6 +35,9 @@ struct LoweredComponent {
     // Issue #463: the `styles.<class>` references this component resolved, so the module pass can
     // report a class of its CSS module that no TSX reads.
     std::vector<CssModuleUse> css_module_uses;
+    // Issue #1209: non-fatal findings of this component, for example a document tag with no
+    // effect (`TESSERA_JSX_HTML_DOCUMENT_TAG`). The module pass carries them to the project.
+    std::vector<jsx::Diagnostic> warnings;
 };
 
 using NodeLoweringErrors = std::vector<jsx::Diagnostic>;
