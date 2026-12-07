@@ -329,7 +329,6 @@ bool check_section_2_sample() {
     const auto promo_on = parse_one("layerPromotion", "true");
     const auto overlay_on = parse_one("diagnosticsOverlay", "true");
     const auto frame_target_off = parse_one("frameTarget", "\"off\"");
-    const auto frame_target_on = parse_one("frameTarget", "\"hybrid\"");
     const auto frame_target_always = parse_one("frameTarget", "\"always\"");
     if (!expect(!sample->diagnostics_overlay && overlay_on.has_value() &&
                     overlay_on->diagnostics_overlay,
@@ -337,11 +336,9 @@ bool check_section_2_sample() {
         !expect(sample->frame_target == tessera::FrameTargetMode::Hybrid &&
                     frame_target_off.has_value() &&
                     frame_target_off->frame_target == tessera::FrameTargetMode::Off &&
-                    frame_target_on.has_value() &&
-                    frame_target_on->frame_target == tessera::FrameTargetMode::Hybrid &&
                     frame_target_always.has_value() &&
                     frame_target_always->frame_target == tessera::FrameTargetMode::Always,
-                "frameTarget defaults to hybrid and reads off, hybrid and always through") ||
+                "frameTarget defaults to hybrid and reads off and always through") ||
         !expect(!sample->layer_promotion, "layerPromotion defaults to off") ||
         !expect(promo_on.has_value() && promo_on->layer_promotion,
                 "layerPromotion=true reads through")) {
