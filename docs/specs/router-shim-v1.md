@@ -2,7 +2,7 @@
 
 Status: draft, implemented (issue #549, ADR-058 section 5 step 3; nested routes, `Outlet` and `useParams`, issue #1118). Rationale:
 [`design/router-shim.md`](../design/router-shim.md). Terms: **shim** and **coverage table** as in the
-design note; **pending** is a covered name whose lowering has not landed.
+design note.
 
 ## 1. Package
 
@@ -20,7 +20,7 @@ do not depend on the mapping; the mapping gives the editor the typings.
 
 ## 2. Coverage-table format (shared by every shim)
 
-One row per exported name: **Name**, **Status** (`supported`, `pending`, `unsupported`), **Form** (the
+One row per exported name: **Name**, **Status** (`supported`, `unsupported`), **Form** (the
 accepted spelling), **Lowering** (what it becomes). A name absent from the table is
 `TESSERA_SHIM_UNSUPPORTED`. The table's data lives in `src/compiler/analyzer/src/shim_table.cpp`; this
 spec and that file are the same facts and the shim tests name every row.
@@ -29,7 +29,6 @@ spec and that file are the same facts and the shim tests name every row.
 |---|---|---|
 | `TESSERA_SHIM_UNSUPPORTED` | an imported name that is outside the table or has status `unsupported` | the replacement or the section to read |
 | `TESSERA_SHIM_FORM` | a supported name written in a form outside the table | the accepted form |
-| `TESSERA_SHIM_PENDING` | an imported name with status `pending` | the form to write until it lands, and the issue |
 
 ## 3. Coverage table
 
@@ -161,6 +160,5 @@ controller features; the service navigates on the stack they produce.
 
 ## 7. Versioning
 
-The package version follows [`package-manifest-v1.md`](package-manifest-v1.md). Moving a name from
-pending to supported is additive; removing a supported name or changing its lowering is a new spec
+The package version follows [`package-manifest-v1.md`](package-manifest-v1.md). Adding a supported name is additive; removing a supported name or changing its lowering is a new spec
 version.

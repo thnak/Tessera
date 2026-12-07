@@ -95,8 +95,8 @@ void rewrite_outlet_hook(Module& module, DiagnosticSink& sink, const std::string
                            statement.span,
                            "read it in the layout component and pass the value to the hook");
             } else if (!plain) {
-                sink.error(kForm, "`useOutlet` is not written in its accepted form",
-                           statement.span, "write `const outlet = useOutlet();`");
+                sink.error(kForm, "`useOutlet` is not written in its accepted form", statement.span,
+                           "write `const outlet = useOutlet();`");
             } else if (!has_children) {
                 sink.error(kForm,
                            "`useOutlet` needs the layout component to declare `children: Children`",

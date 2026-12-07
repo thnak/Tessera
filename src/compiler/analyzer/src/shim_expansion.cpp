@@ -40,7 +40,6 @@ namespace tessera::compiler::jsx {
 namespace {
 
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
-constexpr std::string_view kPending = "TESSERA_SHIM_PENDING";
 constexpr std::string_view kUnsupported = "TESSERA_SHIM_UNSUPPORTED";
 constexpr std::string_view kRouterService = "RouterService";
 
@@ -164,10 +163,6 @@ private:
             } else if (package == shim::kI18nextPackage && row->name == shim::kChangeLanguage) {
                 i18n_.change_language = std::string(name.local());
             }
-            break;
-        case shim::Status::Pending:
-            sink_.error(kPending, where + " is covered by the shim but its lowering has not landed",
-                        name.span, std::string(row->hint));
             break;
         case shim::Status::Unsupported:
             sink_.error(kUnsupported, where + " is outside the shim", name.span,

@@ -193,9 +193,11 @@ void test_the_coverage_table_diagnostics() {
     expect_code("a name the table does not list",
                 with("import { useRoutes } from \"react-router-dom\";"),
                 "TESSERA_SHIM_UNSUPPORTED");
-    expect_code("a covered name whose lowering is pending",
-                with("import { useRoutes } from \"react-router-dom\";"), "TESSERA_SHIM_UNSUPPORTED");
-    expect_code("useOutlet is covered", with("import { useOutlet } from \"react-router-dom\";"), "");
+    expect_code("a name the table does not cover (useRoutes)",
+                with("import { useRoutes } from \"react-router-dom\";"),
+                "TESSERA_SHIM_UNSUPPORTED");
+    expect_code("useOutlet is covered", with("import { useOutlet } from \"react-router-dom\";"),
+                "");
     expect_code("useParams is covered", with("import { useParams } from \"react-router-dom\";"),
                 "");
     expect_code("Outlet is covered", with("import { Outlet } from \"react-router-dom\";"), "");

@@ -107,7 +107,6 @@ inline constexpr std::string_view kDiagnosticCodes[] = {
     "TESSERA_REACT_UNSUPPORTED_API",
     "TESSERA_REACT_WEB_ANIMATIONS_API",
     "TESSERA_SHIM_FORM",
-    "TESSERA_SHIM_PENDING",
     "TESSERA_SHIM_UNSUPPORTED",
 };
 

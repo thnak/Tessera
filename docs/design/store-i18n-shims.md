@@ -162,7 +162,7 @@ Still open: the MCP in-memory path does not expand shims or bind imports (#1204)
 ## What this slice ships
 
 The coverage tables, the typed packages (`packages/zustand`, `packages/react-i18next`,
-`packages/i18next`), the import checks (`TESSERA_SHIM_PENDING` and `TESSERA_SHIM_UNSUPPORTED` with the
+`packages/i18next`), the import checks (`TESSERA_SHIM_UNSUPPORTED` with the
 form to use now), the port-check rows (class B), and the tests of each rejected form. The i18n lowering
 landed with #1046 (section above); the store lowering is #1045 and needs the observable read.
 

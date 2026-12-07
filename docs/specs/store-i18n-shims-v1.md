@@ -21,8 +21,7 @@ the TSX subset (`TESSERA_JSX_SUBSET_IMPORT`).
 
 ## 2. Status of this version
 
-Each name is **supported** (lowers today), **pending** (recognised; using it is
-`TESSERA_SHIM_PENDING` with the form to write meanwhile) or **unsupported**. Nothing is emulated.
+Each name is **supported** (lowers today) or **unsupported**. Nothing is emulated.
 The `react-i18next`/`i18next` names of section 4 are **supported** (#1046). `create` is supported end to
 end (#1045, #1102): the IR carries the store in its `stores` list ([`ir-v1.md`](ir-v1.md) section 2.3),
 codegen writes the C++ class (`tessera::store::CartStore` in `CartStore.store.hpp`, next to the

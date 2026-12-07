@@ -474,9 +474,6 @@ inline const std::vector<Skip> kSkips = {
      "needs declared prop, state and event types; no stage emits it yet"},
     {"TESSERA_REACT_HOOK_NOT_ALLOWED", "hook manifest",
      "reserved: it depends on ui.hooks.allowed, so no stage emits it yet"},
-    {"TESSERA_SHIM_PENDING", "shim tables",
-     "no coverage-table row is pending today (useOutlet landed with issue #1186); the code stays for "
-     "the next designed-but-unlowered name"},
     {"TESSERA_REACT_SETTER_IN_RENDER", "analyzer (later slice)",
      "reserved: needs setter and call-site analysis; no stage emits it yet"},
 };

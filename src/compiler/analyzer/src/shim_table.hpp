@@ -13,7 +13,6 @@ namespace tessera::compiler::jsx::shim {
 
 enum class Status : std::uint8_t {
     Supported,   // lowers today
-    Pending,     // in the table and designed; the lowering is a follow-up
     Unsupported, // outside the table: the hint names the supported form
 };
 

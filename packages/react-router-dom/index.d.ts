@@ -1,7 +1,6 @@
 // Typings of the react-router-dom shim (docs/specs/router-shim-v1.md). Only the names of the
 // coverage table are declared, so an editor flags the rest before the compiler does. `@status` is the
-// table's status column: `supported` lowers today, `pending` is recognised and is a
-// TESSERA_SHIM_PENDING diagnostic naming the form to use meanwhile (#1044).
+// table's status column: `supported` lowers today.
 
 /** @status supported. Call in a handler or an effect; never while rendering. */
 export type NavigateFunction = {

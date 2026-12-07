@@ -17,7 +17,7 @@
 //
 // It never emulates silently. A name outside the table, a covered name written in a form outside
 // the table, and a covered name whose lowering has not landed are each a diagnostic that names the
-// supported form (`TESSERA_SHIM_UNSUPPORTED`, `TESSERA_SHIM_FORM`, `TESSERA_SHIM_PENDING`).
+// supported form (`TESSERA_SHIM_UNSUPPORTED`, `TESSERA_SHIM_FORM`).
 namespace tessera::compiler::jsx {
 
 // Checks and rewrites `module` in place; the import items of shim packages are removed, because

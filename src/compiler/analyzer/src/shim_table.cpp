@@ -39,7 +39,8 @@ constexpr Row kRows[] = {
      "typed "
      "const (a synthesized static context per value type)"},
     {kRouter, "useOutlet", Supported,
-     "const outlet = useOutlet(); with {outlet} placed in the layout (the same slot as <Outlet />)"},
+     "const outlet = useOutlet(); with {outlet} placed in the layout (the same slot as <Outlet "
+     "/>)"},
     {kRouter, "useLocation", Supported,
      "const { pathname, search, hash } = useLocation(); (destructured, three members only)"},
     {kRouter, "BrowserRouter", Unsupported, kRootHint},
