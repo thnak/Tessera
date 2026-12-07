@@ -3541,6 +3541,10 @@ function include/tessera/ui/scene/node.hpp tessera::ui::dispatch_event_to
 constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeBudget
 constant include/tessera/ui/scene/node.hpp tessera::ui::kNodeSizeExpected
 
+header include/tessera/ui/scene/node_builder.hpp
+class include/tessera/ui/scene/node_builder.hpp tessera::ui::build::El
+function include/tessera/ui/scene/node_builder.hpp tessera::ui::build::el
+
 header include/tessera/ui/scene/node_fwd.hpp
 class include/tessera/ui/scene/node_fwd.hpp tessera::ui::Node
 
