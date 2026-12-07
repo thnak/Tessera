@@ -16,6 +16,7 @@
 #include "regenerate_developer.hpp"
 #include "regenerate_emit.hpp"
 #include "regenerate_images.hpp"
+#include "regenerate_locales.hpp"
 #include "regenerate_source_file.hpp"
 #include "regenerate_stylesheets.hpp"
 #include "regenerate_text.hpp"
@@ -423,16 +424,13 @@ Outcome run_impl(const Options& options) {
         files.push_back(std::move(file));
     }
 
-    // The project image bundle (#1299): every `assets.images` PNG/JPEG/WebP embedded so an Image
-    // node's literal `src` paints. A project with no such images emits no file.
-    std::vector<internal::ImageAsset> images;
-    if (!internal::collect_project_images(*identity, images, outcome)) {
+    // The project image bundle (#1299); a project with no matching images emits no file.
+    if (!internal::add_image_file(module.name, *identity, files, outcome)) {
         return outcome;
     }
-    if (std::string header = internal::emit_project_images_header(module.name, images);
-        !header.empty()) {
-        files.push_back({module.name + "_images.hpp", std::move(header)});
-    }
+
+    // The supported-locale table (#1234); no `i18n` object emits no file, as before.
+    internal::add_locales_file(module.name, *identity, files);
 
     if (!identity->salt.empty()) {
         // The manifest resolves the numeric ids to names and sources; it is generated, covered by

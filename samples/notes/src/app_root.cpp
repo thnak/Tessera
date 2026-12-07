@@ -2,8 +2,11 @@
 
 #include "app_root.hpp"
 
+#include "notes_locales.hpp"
+
 #include <fstream>
 #include <iterator>
+#include <span>
 #include <utility>
 
 namespace notes {
@@ -55,10 +58,11 @@ AppRoot::create(tessera::ui::UpdateScheduler& scheduler, const AppRootConfig& co
     root->nav_router_ = std::make_unique<NavRouterService>(*root->controller_, scheduler);
     root->router_ = std::make_unique<CommittingRouter>(*root->controller_, *root->nav_router_);
 
-    // Locales: a catalog file per supported tag; `en` is the default and the fallback.
-    static constexpr SupportedLocale kLocales[] = {{"en", TextDirection::LeftToRight},
-                                                   {"vi", TextDirection::LeftToRight}};
-    for (const SupportedLocale& locale : kLocales) {
+    // Locales: the generated table from tessera.json `i18n.locales` (#1234) instead of a hand-kept
+    // array, one catalog file per tag. `notes::gen::kSupportedLocales` is written by
+    // tessera_codegen into the generated `notes_locales.hpp` on ${GENERATED_DIR}.
+    const std::span<const SupportedLocale> locale_span(notes::gen::kSupportedLocales);
+    for (const SupportedLocale& locale : locale_span) {
         const std::string path = config.locales_dir + "/" + std::string(locale.tag) + ".json";
         const std::string text = read_file(path);
         if (text.empty()) {
@@ -70,22 +74,24 @@ AppRoot::create(tessera::ui::UpdateScheduler& scheduler, const AppRootConfig& co
         }
     }
     LocaleTableConfig table_config;
-    table_config.locales = kLocales;
-    table_config.fallback_locale = "en";
-    table_config.default_locale = "en";
+    table_config.locales = locale_span;
+    table_config.fallback_locale = notes::gen::kFallbackLocale;
+    table_config.default_locale = notes::gen::kDefaultLocale;
     auto locales = LocaleTable::create(table_config);
     if (!locales) {
         return std::unexpected("the locale table is invalid");
     }
     MessageCatalogConfig catalog_config;
     catalog_config.messages = root->catalog_.entries();
-    catalog_config.default_locale = "en";
+    catalog_config.default_locale = notes::gen::kDefaultLocale;
     auto catalog = MessageCatalog::create(catalog_config, *locales);
     if (!catalog) {
         return std::unexpected("the message catalog is invalid: " + catalog.error().subject);
     }
     root->locale_ = std::make_unique<LocaleService>(
-        I18nServiceConfig{std::move(*locales), std::move(*catalog), {"en"}}, scheduler);
+        I18nServiceConfig{
+            std::move(*locales), std::move(*catalog), {std::string(notes::gen::kFallbackLocale)}},
+        scheduler);
 
     root->ui_ = std::make_unique<tessera::store::NotesUiStore>(scheduler);
     root->notes_ = std::make_unique<NotesService>(

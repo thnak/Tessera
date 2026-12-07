@@ -42,4 +42,10 @@ struct ImageAsset {
 [[nodiscard]] std::string emit_project_images_header(std::string_view module_name,
                                                      const std::vector<ImageAsset>& images);
 
+// Collects the project images and, when there are any, appends `<module>_images.hpp` to `files`.
+// Returns false after reporting when a root cannot be read or a file is out of limits.
+[[nodiscard]] bool add_image_file(std::string_view module_name, const ProjectIdentity& identity,
+                                  std::vector<tessera::compiler::codegen::GeneratedFile>& files,
+                                  Outcome& outcome);
+
 } // namespace tessera::compiler::codegen::cli::internal

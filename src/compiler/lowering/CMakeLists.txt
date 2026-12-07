@@ -116,6 +116,7 @@ if (NOT CMAKE_CROSSCOMPILING)
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
         ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp

@@ -4,6 +4,7 @@
 #include "regenerate_catalog.hpp"
 
 #include <algorithm>
+#include <cctype>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -12,6 +13,53 @@ namespace tessera::compiler::codegen::cli::internal {
 namespace {
 
 namespace fs = std::filesystem;
+
+// One BCP-47-ish tag is a non-empty sequence of `-_`-separated non-empty subtags of ASCII letters
+// and digits. That is the reduced shape `normalize_locale_tag` accepts at runtime
+// (include/tessera/appfw/i18n_locale.hpp); a tag with an empty subtag or a non-alphanumeric
+// character folds to nothing there, so it is rejected here, and the generated table cannot fail
+// `LocaleTable::create` at startup.
+bool valid_locale_tag(std::string_view tag) {
+    if (tag.empty() || tag.find_first_of("/\\") != std::string_view::npos ||
+        tag.find("..") != std::string_view::npos) {
+        return false;
+    }
+    std::size_t subtags = 0;
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t end = tag.find_first_of("-_", start);
+        const std::string_view subtag =
+            tag.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
+        if (subtag.empty()) {
+            return false;
+        }
+        for (const char value : subtag) {
+            if (!std::isalnum(static_cast<unsigned char>(value))) {
+                return false;
+            }
+        }
+        ++subtags;
+        if (end == std::string_view::npos) {
+            break;
+        }
+        start = end + 1;
+    }
+    return subtags != 0;
+}
+
+// The case-and-separator fold used only for equality (`en-US` and `en_us` are one tag), applied to
+// both the duplicate check and the default/fallback membership check. It is deliberately not the
+// full runtime normalization: the tags are only compared here, never written.
+std::string fold_locale_tag(std::string_view tag) {
+    std::string key;
+    key.reserve(tag.size());
+    for (const char value : tag) {
+        key.push_back(value == '-' ? '_' : value);
+    }
+    std::transform(key.begin(), key.end(), key.begin(),
+                   [](unsigned char value) { return static_cast<char>(std::tolower(value)); });
+    return key;
+}
 
 // A project-relative directory: not absolute, no drive letter, no `..` component.
 bool project_relative(std::string& path) {
@@ -36,6 +84,7 @@ bool read_i18n(const tessera::harness::JsonValue& config, ProjectIdentity& ident
         why = "`i18n` must be an object";
         return false;
     }
+    identity.has_i18n = true;
     if (const tessera::harness::JsonValue* dir = i18n->find("catalogDir");
         dir != nullptr && !dir->is_null()) {
         const std::optional<std::string_view> value = dir->as_string();
@@ -58,6 +107,66 @@ bool read_i18n(const tessera::harness::JsonValue& config, ProjectIdentity& ident
             return false;
         }
         identity.default_locale = std::string(*value);
+    }
+    // `i18n.locales`: the packaged tags, in document order. Absent means just the default locale
+    // (project-config-v1.md `i18n`). Each tag must be non-empty and well formed, and no two may
+    // fold to the same normalized tag (`en-US` and `en_us` are one locale).
+    if (const tessera::harness::JsonValue* locales = i18n->find("locales");
+        locales != nullptr && !locales->is_null()) {
+        const tessera::harness::JsonValue::Array* entries = locales->as_array();
+        if (entries == nullptr) {
+            why = "`i18n.locales` must be an array of locale tags";
+            return false;
+        }
+        for (const tessera::harness::JsonValue& entry : *entries) {
+            const std::optional<std::string_view> value = entry.as_string();
+            if (!value || !valid_locale_tag(*value)) {
+                why = "`i18n.locales` entry `" + std::string(value ? *value : std::string_view()) +
+                      "` must be a non-empty locale tag";
+                return false;
+            }
+            identity.locales.emplace_back(*value);
+        }
+    }
+    if (identity.locales.empty()) {
+        identity.locales.push_back(identity.default_locale);
+    }
+    // Duplicates after the same reduced fold `normalize_locale_tag` applies at runtime, and the
+    // default/fallback must be one of the listed tags exactly as `LocaleTable::create` requires;
+    // checking here turns a table that would fail at startup into a setup error.
+    std::vector<std::string> folded;
+    folded.reserve(identity.locales.size());
+    for (const std::string& tag : identity.locales) {
+        std::string key = fold_locale_tag(tag);
+        if (std::find(folded.begin(), folded.end(), key) != folded.end()) {
+            why = "`i18n.locales` lists `" + tag + "` twice";
+            return false;
+        }
+        folded.push_back(std::move(key));
+    }
+    if (const tessera::harness::JsonValue* fallback = i18n->find("fallbackLocale");
+        fallback != nullptr && !fallback->is_null()) {
+        const std::optional<std::string_view> value = fallback->as_string();
+        if (!value || !valid_locale_tag(*value)) {
+            why = "`i18n.fallbackLocale` must be a non-empty locale tag";
+            return false;
+        }
+        identity.fallback_locale = std::string(*value);
+    } else {
+        identity.fallback_locale = identity.default_locale;
+    }
+    const std::string folded_default = fold_locale_tag(identity.default_locale);
+    if (std::find(folded.begin(), folded.end(), folded_default) == folded.end()) {
+        why =
+            "`i18n.defaultLocale` (`" + identity.default_locale + "`) is not one of `i18n.locales`";
+        return false;
+    }
+    if (!identity.fallback_locale.empty() &&
+        std::find(folded.begin(), folded.end(), fold_locale_tag(identity.fallback_locale)) ==
+            folded.end()) {
+        why = "`i18n.fallbackLocale` (`" + identity.fallback_locale +
+              "`) is not one of `i18n.locales`";
+        return false;
     }
     return true;
 }
