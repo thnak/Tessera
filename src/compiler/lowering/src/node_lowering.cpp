@@ -95,7 +95,8 @@ void add_reserved_tag_class(const ElementInfo& info, ir::Node& node) {
             return;
         }
     }
-    found->second = ir::make_binary("+", ir::make_literal(reserved + " "), std::move(found->second));
+    found->second =
+        ir::make_binary("+", ir::make_literal(reserved + " "), std::move(found->second));
 }
 
 // An author `className` literal may not use the reserved `tsr-` prefix.
@@ -111,7 +112,8 @@ bool check_reserved_class(NodeState& state, const ir::Node& node, jsx::Span span
     }
     fail_node(state, "TESSERA_JSX_RESERVED_CLASS",
               "the `tsr-` class prefix is reserved for the classes the compiler adds to HTML tags",
-              span, "rename the class; `.tsr-<tag>` may be written in a stylesheet to target a tag");
+              span,
+              "rename the class; `.tsr-<tag>` may be written in a stylesheet to target a tag");
     return false;
 }
 

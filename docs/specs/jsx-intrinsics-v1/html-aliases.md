@@ -32,6 +32,7 @@ against it.
 7. Resolution runs in analysis; the AST keeps the tag as written; the IR node `source` is the span of
    the element as written. Diagnostics point at the original attribute or tag.
 9. **The tag is kept for selectors.** Every alias also injects `tag` (the tag as written, `h1`, `p`, `a`, ...), so a type selector matches it as well as the carrier: a global `h1 { margin: 8px 0 }` styles the heading, and `p`, `a`, `ul`, `li` work the same way, as in a React + Vite project (issue #610). The carrier (`Text`, `View`, `Button`) still matches too. An explicit `tag` wins like any injected prop.
+10. **The reserved class `tsr-<tag>`** (ADR-059 section 2, issue #1211). A node resolved from a lowercase tag also carries the class `tsr-<tag>` (`tsr-h1`, `tsr-p`), placed first in its `className`, so a stylesheet can write `.tsr-h1 { }` the way a browser's user-agent sheet targets a tag. A literal `className` is extended at compile time (`"tsr-p lead"`); a dynamic one is prefixed by a string concatenation. An intrinsic written as `Text` or `View` gets none. The `tsr-` prefix is reserved: an author `className` literal with a `tsr-` token is `TESSERA_JSX_RESERVED_CLASS`, and a `*.module.css` `.tsr-*` selector is neither scoped nor exported, so it matches the compiler's class.
 8. Event props follow the intrinsic's table. React names that the table lacks (`onMouseDown`,
    `onDoubleClick`, `onInput`, `onKeyPress`, ...) are `TESSERA_JSX_SUBSET_UNKNOWN_PROP` with a
    suggestion where one exists (`onMouseDown` to `onPointerDown`, `onInput` to `onChange`) [Q21].
@@ -291,6 +292,7 @@ A front-end pass runs before the rules, so the IR never sees an `svg` (it is a s
 | `TESSERA_JSX_SUBSET_HTML_INPUT_TYPE` | `input type` outside section 3.2 (new code) | error |
 | `TESSERA_JSX_PROP_CONFLICT` | `img width` with `style.width` and similar | error |
 | `TESSERA_JSX_SUBSET_SVG` | An SVG feature a `Path` cannot carry, or a shape that is not literal (section 5.1) | error |
+| `TESSERA_JSX_RESERVED_CLASS` | An author `className` literal uses the reserved `tsr-` prefix (rule 10) | error |
 | `TESSERA_JSX_PICTURE_SOURCE` | A `picture` `source` was dropped for the `img` fallback (section 5.1) | warning |
 
 Both new codes carry a suggestion text with one text edit where the fix is mechanical (`class` to

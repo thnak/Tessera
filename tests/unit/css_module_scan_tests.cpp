@@ -413,7 +413,8 @@ bool determinism() {
 
 bool reserved_tag_class() {
     ModuleScan scan;
-    bool ok = scan_ok("ui/Card.module.css", ".tsr-h1 { margin: 0; } .tsr-h1 .card { color: red; }", scan);
+    bool ok =
+        scan_ok("ui/Card.module.css", ".tsr-h1 { margin: 0; } .tsr-h1 .card { color: red; }", scan);
     ok = expect(scan.rewritten == ".tsr-h1 { margin: 0; } .tsr-h1 ." +
                                       scoped_name("card", scan.hash) + " { color: red; }",
                 "the reserved tsr- class keeps its spelling") &&

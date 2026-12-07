@@ -220,8 +220,9 @@ void test_reserved_tag_class() {
     check_eq(expr_text(root.children[2].props.at("className").get()),
              "{\"kind\":\"literal\",\"value\":\"plain\"}", "an intrinsic gets no reserved class");
 
-    const auto dynamic = parse(component("  const [on, setOn] = useState<bool>(false);\n",
-                                         "<div className={on ? \"a\" : \"b\"}>x</div>", "props: P"));
+    const auto dynamic =
+        parse(component("  const [on, setOn] = useState<bool>(false);\n",
+                        "<div className={on ? \"a\" : \"b\"}>x</div>", "props: P"));
     const auto dynamic_result = lower(*dynamic);
     check(dynamic_result.has_value(),
           "a dynamic className lowers: " + describe_errors(*dynamic, dynamic_result));
