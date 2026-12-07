@@ -88,9 +88,18 @@ inline ir::IrModule make_dynamic_module() {
     }
     root.children.push_back(std::move(counter));
 
-    // `{items.map((item) => <Text key={item}>{item} @ {count}</Text>)}`: the list template.
+    // `{items.map((item) => <Text key={item} className={count > 1 ? "row on" : "row"}>{item} @
+    // {count}</Text>)}`: the list template. The dynamic `className` reads component state, so a
+    // selection class re-applies to the realized row when it changes (issue #1240). It keys off
+    // `count > 1` rather than `count > 0` so the positive branch (also `count > 0`) stays present
+    // while the class toggles, which keeps the row indices stable in the runtime test.
     ir::Node item = leaf(ir::NodeKind::Text, "node::5", "5");
     item.text = item_text();
+    item.props.emplace(
+        "className",
+        ir::make_conditional(ir::make_binary(">", ir::make_ref("state::count"), integer(1)),
+                             ir::make_literal(std::string("row on")),
+                             ir::make_literal(std::string("row"))));
     item.key = ir::make_ref("item");
     item.loop = ir::Loop{"item", "", ir::make_ref("state::items")};
     root.children.push_back(std::move(item));

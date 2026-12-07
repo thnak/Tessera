@@ -71,6 +71,10 @@ struct NodeEmitContext {
     // True when `name` is re-applied per state by apply_state(), so the node keeps a borrowed
     // value.
     [[nodiscard]] bool is_dynamic_metadata(MetadataField field, std::string_view name) const;
+
+    // True when this node carries a dynamic per-item metadata value (issue #1240): an item builder
+    // then records the node pointer in the item record instead of the component-level table.
+    [[nodiscard]] bool has_item_metadata() const;
 };
 
 // Rejects the node kinds and expressions codegen cannot emit; returns Emitted for a component
@@ -86,6 +90,9 @@ struct NodeEmitContext {
 [[nodiscard]] bool emit_element_kind(NodeEmitContext& context);
 
 void emit_dynamic_metadata_pointers(NodeEmitContext& context);
+
+// Records this node's dynamic per-item metadata node pointers in the item record (issue #1240).
+void emit_item_metadata_pointers(NodeEmitContext& context);
 
 // The element id, className, automationId, role and `part` list.
 [[nodiscard]] bool emit_element_metadata(NodeEmitContext& context);

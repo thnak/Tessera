@@ -99,4 +99,25 @@ bool mentions_loop_local(const ir::Expr& expr, std::string_view item, std::strin
     }
 }
 
+ListMetadataSite metadata_site(unsigned ordinal, unsigned site, std::string_view name,
+                               const ir::Expr* value) {
+    ListMetadataSite entry;
+    entry.ordinal = ordinal;
+    entry.site = site;
+    entry.name = std::string(name);
+    if (name == "id") {
+        entry.field = MetadataField::ElementId;
+    } else if (name == "className") {
+        entry.field = MetadataField::ClassName;
+    } else if (name == "role") {
+        entry.field = MetadataField::Role;
+    } else if (starts_with(name, "aria-")) {
+        entry.field = MetadataField::Aria;
+    } else {
+        entry.field = MetadataField::Style;
+    }
+    entry.value = value;
+    return entry;
+}
+
 } // namespace tessera::compiler::codegen::internal::plan_detail

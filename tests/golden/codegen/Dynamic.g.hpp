@@ -41,6 +41,9 @@ namespace dynamic {
         tessera::ui::Node* root = nullptr;
         std::size_t id_slot = 0; // NodeId offset slot; stable while the item lives
         std::array<tessera::ui::Node*, 1> texts{};
+        // Dynamic per-item element metadata (className/id/role/aria-*/style).
+        std::array<tessera::ui::Node*, 1> meta_nodes{};
+        std::array<std::string, 1> meta_values{};
       };
       
     }
@@ -434,6 +437,7 @@ namespace dynamic {
       // node::5
       auto node_5 = std::make_unique<tessera::ui::Node>(static_cast<tessera::ui::NodeId>(5ull + node_id_base_ + tessera_id_slot * kItemIdStride));
       node_5->set_element_kind("Text");
+      tessera_out.meta_nodes[0] = node_5.get();
       tessera_out.texts[0] = node_5.get();
       return node_5;
     }
@@ -446,6 +450,11 @@ namespace dynamic {
       tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(item));
       tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view(" @ "));
       tessera_hash = tessera::ui::effect_hash(tessera_hash, state_count_);
+      if (state_count_ > 1) {
+        tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view("row on"));
+      } else {
+        tessera_hash = tessera::ui::effect_hash(tessera_hash, std::string_view("row"));
+      }
       if (!list_5_set_[tessera_slot] || tessera_hash != list_5_hashes_[tessera_slot]) {
         list_5_set_[tessera_slot] = true;
         list_5_hashes_[tessera_slot] = tessera_hash;
@@ -456,6 +465,18 @@ namespace dynamic {
         tessera::ui::PaintData tessera_paint_0;
         tessera_paint_0.text = std::move(tessera_text_0);
         list_5_items_[tessera_slot].texts[0]->set_paint_data(std::move(tessera_paint_0));
+        std::string tessera_meta_next_0;
+        if (state_count_ > 1) {
+          tessera_meta_next_0 += format_value("row on");
+        } else {
+          tessera_meta_next_0 += format_value("row");
+        }
+        if (list_5_items_[tessera_slot].meta_values[0] != tessera_meta_next_0) {
+          std::string tessera_meta_previous_0 = std::move(list_5_items_[tessera_slot].meta_values[0]);
+          list_5_items_[tessera_slot].meta_values[0] = std::move(tessera_meta_next_0);
+          list_5_items_[tessera_slot].meta_nodes[0]->set_class_name(list_5_items_[tessera_slot].meta_values[0]);
+          list_5_items_[tessera_slot].meta_nodes[0]->mark_dirty(tessera::ui::Dirty::Style);
+        }
       }
     }
     template <class Self>

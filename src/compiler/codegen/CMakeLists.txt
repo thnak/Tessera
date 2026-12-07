@@ -59,6 +59,9 @@ add_library(tessera_codegen STATIC
     src/emit_lifecycle.cpp
     src/emit_item_instances.cpp
     src/emit_list.cpp
+    # The per-item content pass (issue #1240), split from emit_list.cpp when that file reached the
+    # line budget.
+    src/emit_item_content.cpp
     # The `#line` map of issue #78: markers the ADR-040 reshaping writes become directives before
     # the file is returned. Off by default, so the committed goldens stay byte-identical.
     src/emit_line_map.cpp
@@ -2023,6 +2026,15 @@ if (TESSERA_BUILD_TESTS)
         TESSERA_CODEGEN_GOLDEN_DIR="${_tessera_codegen_golden_dir}")
 
     add_test(NAME codegen_dynamic COMMAND codegen_dynamic_tests)
+
+    # Issue #1240: dynamic per-item element metadata (className/id/role/aria-*/inline style) in a
+    # list template, split from `codegen_dynamic_tests` when that file neared the 500-line limit.
+    add_executable(codegen_list_metadata_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_list_metadata_tests.cpp)
+
+    target_link_libraries(codegen_list_metadata_tests PRIVATE tessera_codegen)
+
+    add_test(NAME codegen_list_metadata COMMAND codegen_list_metadata_tests)
 
     # Issue #830: a derived (`listFilter`/`listSlice`) `.map` source, split from
     # `codegen_dynamic_tests` when that file reached the 500-line limit.

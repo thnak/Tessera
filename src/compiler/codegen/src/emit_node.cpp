@@ -7,6 +7,7 @@
 //    2. emit_node_creation        the node comment and `std::make_unique<Node>`
 //    3. emit_element_kind         element kind, and the virtual collection's item table
 //    4. emit_dynamic_metadata_pointers  the node pointers apply_state() refreshes
+//       emit_item_metadata_pointers   the node pointers the per-item content pass re-applies to
 //    5. emit_element_metadata     id, className, automationId, role, part
 //    6. emit_aria_attributes      aria-*, and `Path.label` as the accessible name
 //    7. emit_controlled_lookup    the controlled text field, when this node is one
@@ -65,6 +66,7 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         return false;
     }
     emit_dynamic_metadata_pointers(context);
+    emit_item_metadata_pointers(context);
     if (!emit_element_metadata(context) || !emit_aria_attributes(context)) {
         return false;
     }

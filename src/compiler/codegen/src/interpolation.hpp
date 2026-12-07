@@ -31,15 +31,31 @@ namespace tessera::compiler::codegen::internal {
 void emit_format_helpers(CppWriter& writer);
 
 // Walks the node tree in pre-order and collects interpolated element metadata values. List template
-// subtrees are skipped (dynamic metadata inside a template is rejected loudly by the plan).
+// subtrees are skipped (the per-item content pass re-applies them from the item record).
 [[nodiscard]] bool collect_dynamic_metadata(const ir::Node& node, const ir::Component& component,
                                             std::span<const ir::RecordType> records,
                                             unsigned& ordinal,
                                             std::vector<DynamicMetadata>& entries,
                                             std::string& error);
 
+// Records the dynamic element metadata of one node into the enclosing list template's sites (issue
+// #1240): the plan walk calls it for every template node with the template's own loop locals, and
+// `apply_item_<n>()` re-applies a changed value out of the item record. A component instance's
+// props are the callee's, not the node's metadata, so they are skipped.
+[[nodiscard]] bool collect_node_metadata_sites(const ir::Node& node, const ir::Component& component,
+                                               std::span<const ir::RecordType> records,
+                                               const LocalBindings& locals, unsigned ordinal,
+                                               std::vector<ListMetadataSite>& sites,
+                                               std::string& error);
+
 // The generated member base for one dynamic metadata field (`meta_3_class`).
 [[nodiscard]] std::string metadata_member(const DynamicMetadata& entry);
+
+// Emits the node setter for one dynamic metadata value and the dirty mark a selector input needs:
+// `node_expr->set_class_name(value_expr);` and so on. Shared by apply_state() (component-level
+// metadata) and apply_item_<n>() (per-item metadata, issue #1240).
+void emit_metadata_apply(CppWriter& writer, MetadataField field, std::string_view name,
+                         std::string_view node_expr, std::string_view value_expr);
 
 // Emits `<Name>::apply_state()`: the instance props first, then the form controller's Field
 // refresh, then the dynamic child-set groups, then interpolated text and metadata, then the
