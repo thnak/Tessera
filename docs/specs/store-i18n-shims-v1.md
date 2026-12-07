@@ -131,7 +131,7 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   `PreviewMessages::create(catalog, locale, fallback)` formats with the picked locale's patterns and plural
   rules and falls back to the default catalog's text for a key it lacks (the runtime's fallback chain). The key
   check and the unused-key report always read the default catalog, so a partial translation is not an error.
-  The pick is page state, reset when another project is loaded. `scripts/ci/workbench_i18n.mjs` drives all of it in
+  The pick is page state, reset when another project is loaded. `scripts/ci/workbench_i18n.mjs` (a Pages workflow step, #1207) drives all of it in
   a real browser (the pattern text in the Scene view, the menu, the unused-key row, the key-error row that jumps to
   the `t()` call); it is developer-run like the other `workbench_*` probes and skips without the Wasm modules.
 - `Trans` and `withTranslation` stay unsupported.
