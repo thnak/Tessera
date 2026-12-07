@@ -548,3 +548,15 @@ Proposed thresholds, for the owner to change:
     behind. An app that paints the caret itself from `caret_visible()` still gets the full repaint,
     because no plan can place that caret. `caret_blink_target` asserts that neither the
     activation nor a flip is a full repaint; `damage_pass` covers the reach.
+
+### Amendment: a partial plan keeps the full-quality extent (2026-12-07, issue #1457)
+
+A frame at a lowered adaptive render scale renders into a separate offscreen target, so it bypasses
+the frame target and leaves it stale; the next frame then has to repaint in full, is slow again,
+and keeps the controller down, so under load every frame became a full repaint and `always` and
+`hybrid` stopped helping (on lavapipe at 6 or more raster threads: hover latency 31 ms against 13 ms
+at 4). A frame whose plan is partial, under `always` or `hybrid`, now keeps the presented extent;
+only a frame that redraws everything is scaled. Measured with the fix on `samples/guibench`,
+300 rows, `always`: 13 to 15 ms at 4, 6 and 8 raster threads; `hybrid` 13 to 19 ms at 1, 4 and 8
+(it was 88 ms at 1). The default is unchanged (`off`).
+
