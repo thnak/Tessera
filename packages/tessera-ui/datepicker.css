@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The DatePicker look (docs/specs/components/DatePicker.md): a bordered field row (value text, caret
+   glyph) like the text field's input, and a raised popup around the Calendar (calendar.css). The
+   popup is placed by the overlay host. Theme tokens only. */
+
+.tdp {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.tdp-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 168px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.tdp-field:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tdp-open {
+  border-color: var(--accent);
+}
+
+.tdp-empty .tdp-value {
+  color: var(--on-surface-muted);
+}
+
+.tdp-glyph {
+  margin-inline-start: var(--space-2);
+  color: var(--on-surface-muted);
+}
+
+.tdp-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tdp-pop {
+  display: flex;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
