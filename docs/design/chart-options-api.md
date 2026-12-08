@@ -58,6 +58,9 @@ options object selects them by `type`.
 
 ## 4. Open
 
+The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
+[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). Animation is required and not started.
+
 - The TSX `Chart` component, the options record schema and its validation diagnostics.
 - Annotation and legend-toggle units; label formatting (number and date formats).
 - Drawing the bar and scatter layouts through the path seam (and goldens for them).
