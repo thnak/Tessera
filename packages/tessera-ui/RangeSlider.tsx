@@ -63,10 +63,12 @@ export function RangeSlider({
       onSizeChange={(e: SizeChangeEvent) => setWidth(e.width)}
       onPointerDown={(e: PointerEvent) => {
         const v = clamp(
-      min + toInt(round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)) * step,
-      min,
-      max
-    );
+          min + toInt(
+            round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
+          ) * step,
+          min,
+          max
+        );
         const pickLow = v < curLow || (v <= curHigh && v - curLow < curHigh - v);
         const nextLow = clamp(v, min, curHigh);
         const nextHigh = clamp(v, curLow, max);
@@ -78,10 +80,12 @@ export function RangeSlider({
       }}
       onPointerMove={(e: PointerEvent) => {
         const v = clamp(
-      min + toInt(round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)) * step,
-      min,
-      max
-    );
+          min + toInt(
+            round((clamp(e.x / width, toFloat(0), toFloat(1)) * (max - min)) / step)
+          ) * step,
+          min,
+          max
+        );
         const nextLow = clamp(v, min, curHigh);
         const nextHigh = clamp(v, curLow, max);
         !disabled && width > 0 && active === 1 && nextLow !== curLow && onChangeLow(nextLow);
@@ -104,21 +108,28 @@ export function RangeSlider({
           className="trs-thumb"
           onKeyDown={(e: KeyEvent) => {
             const next = e.key === "ArrowRight" ||
-          e.key === "ArrowUp" ? clamp(curLow + step, min, curHigh) : e.key === "ArrowLeft" ||
-          e.key === "ArrowDown" ? clamp(curLow - step, min, curHigh) : e.key === "PageUp" ? clamp(
-            curLow + step * 10,
-            min,
-            curHigh
-          ) : e.key === "PageDown" ? clamp(
-            curLow - step * 10,
-            min,
-            curHigh
-          ) : e.key === "Home" ? min : e.key === "End" ? curHigh : curLow;
+              e.key === "ArrowUp" ? clamp(curLow + step, min, curHigh) : e.key === "ArrowLeft" ||
+              e.key === "ArrowDown" ? clamp(
+                curLow - step,
+                min,
+                curHigh
+              ) : e.key === "PageUp" ? clamp(
+                curLow + step * 10,
+                min,
+                curHigh
+              ) : e.key === "PageDown" ? clamp(
+                curLow - step * 10,
+                min,
+                curHigh
+              ) : e.key === "Home" ? min : e.key === "End" ? curHigh : curLow;
             next !== curLow && onChangeLow(next);
             setOwnLow(next);
           }}
         ></View>
-        <View className="trs-fill" style={{ flexGrow: clamp(curHigh - curLow, 0, max - min) }}></View>
+        <View
+          className="trs-fill"
+          style={{ flexGrow: clamp(curHigh - curLow, 0, max - min) }}
+        ></View>
         <View
           role="slider"
           tabIndex={0}
@@ -130,16 +141,20 @@ export function RangeSlider({
           className="trs-thumb"
           onKeyDown={(e: KeyEvent) => {
             const next = e.key === "ArrowRight" ||
-          e.key === "ArrowUp" ? clamp(curHigh + step, curLow, max) : e.key === "ArrowLeft" ||
-          e.key === "ArrowDown" ? clamp(curHigh - step, curLow, max) : e.key === "PageUp" ? clamp(
-            curHigh + step * 10,
-            curLow,
-            max
-          ) : e.key === "PageDown" ? clamp(
-            curHigh - step * 10,
-            curLow,
-            max
-          ) : e.key === "Home" ? curLow : e.key === "End" ? max : curHigh;
+              e.key === "ArrowUp" ? clamp(curHigh + step, curLow, max) : e.key === "ArrowLeft" ||
+              e.key === "ArrowDown" ? clamp(
+                curHigh - step,
+                curLow,
+                max
+              ) : e.key === "PageUp" ? clamp(
+                curHigh + step * 10,
+                curLow,
+                max
+              ) : e.key === "PageDown" ? clamp(
+                curHigh - step * 10,
+                curLow,
+                max
+              ) : e.key === "Home" ? curLow : e.key === "End" ? max : curHigh;
             next !== curHigh && onChangeHigh(next);
             setOwnHigh(next);
           }}

@@ -17,7 +17,13 @@ export type TimelineItemProps = {
   last?: boolean;
 };
 
-export function TimelineItem({ title, time = "", body = "", tone = "neutral", last = false }: TimelineItemProps) {
+export function TimelineItem({
+  title,
+  time = "",
+  body = "",
+  tone = "neutral",
+  last = false,
+}: TimelineItemProps) {
   return (
     <View role="listitem" className={`ttl-item ${last ? "ttl-last" : "ttl-more"}`}>
       <View role="presentation" aria-hidden={true} className="ttl-rail">

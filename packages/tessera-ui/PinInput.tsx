@@ -62,158 +62,251 @@ export function PinInput({
       className={`tpin ${error !== "" ? "tpin-invalid" : "tpin-valid"} ${disabled ? "tpin-disabled" : "tpin-enabled"}`}
     >
       <View className="tpin-row">
-      {(
-        <View className="tpin-cell"
-          onKeyDown={(e: KeyEvent) => {
-            if (e.key === "ArrowRight") { r2.focus(); }
-          }}>
-          <TextInput
-            ref={r1}
-            className="tpin-input"
-            aria-label={`${label} digit 1`}
-            maxLength={1}
-            secure={mask}
-            value={c1}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => {
-              setC1(e.value);
-              if (e.value !== "") { r2.focus(); }
-              onChange();
-              e.value !== "" && c2 !== "" && c3 !== "" && c4 !== "" && (length < 5 || c5 !== "") && (length < 6 || c6 !== "") && onComplete();
+        {(
+          <View
+            className="tpin-cell"
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "ArrowRight") {
+                r2.focus();
+              }
             }}
-          />
-        </View>
-      )}
-      {(
-        <View className="tpin-cell"
-          onKeyDown={(e: KeyEvent) => {
-            if (e.key === "Backspace" && c2 === "") { setC1(""); r1.focus(); }
-            if (e.key === "ArrowLeft") { r1.focus(); }
-            if (e.key === "ArrowRight") { r3.focus(); }
-          }}>
-          <TextInput
-            ref={r2}
-            className="tpin-input"
-            aria-label={`${label} digit 2`}
-            maxLength={1}
-            secure={mask}
-            value={c2}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => {
-              setC2(e.value);
-              if (e.value !== "") { r3.focus(); }
-              onChange();
-              e.value !== "" && c1 !== "" && c3 !== "" && c4 !== "" && (length < 5 || c5 !== "") && (length < 6 || c6 !== "") && onComplete();
+          >
+            <TextInput
+              ref={r1}
+              className="tpin-input"
+              aria-label={`${label} digit 1`}
+              maxLength={1}
+              secure={mask}
+              value={c1}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-disabled={disabled}
+              onChange={(e: TextChangeEvent) => {
+                setC1(e.value);
+                if (e.value !== "") {
+                  r2.focus();
+                }
+                onChange();
+                e.value !== "" &&
+                  c2 !== "" &&
+                  c3 !== "" &&
+                  c4 !== "" &&
+                  (length < 5 || c5 !== "") &&
+                  (length < 6 || c6 !== "") &&
+                  onComplete();
+              }}
+            />
+          </View>
+        )}
+        {(
+          <View
+            className="tpin-cell"
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "Backspace" && c2 === "") {
+                setC1("");
+                r1.focus();
+              }
+              if (e.key === "ArrowLeft") {
+                r1.focus();
+              }
+              if (e.key === "ArrowRight") {
+                r3.focus();
+              }
             }}
-          />
-        </View>
-      )}
-      {(
-        <View className="tpin-cell"
-          onKeyDown={(e: KeyEvent) => {
-            if (e.key === "Backspace" && c3 === "") { setC2(""); r2.focus(); }
-            if (e.key === "ArrowLeft") { r2.focus(); }
-            if (e.key === "ArrowRight") { r4.focus(); }
-          }}>
-          <TextInput
-            ref={r3}
-            className="tpin-input"
-            aria-label={`${label} digit 3`}
-            maxLength={1}
-            secure={mask}
-            value={c3}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => {
-              setC3(e.value);
-              if (e.value !== "") { r4.focus(); }
-              onChange();
-              e.value !== "" && c1 !== "" && c2 !== "" && c4 !== "" && (length < 5 || c5 !== "") && (length < 6 || c6 !== "") && onComplete();
+          >
+            <TextInput
+              ref={r2}
+              className="tpin-input"
+              aria-label={`${label} digit 2`}
+              maxLength={1}
+              secure={mask}
+              value={c2}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-disabled={disabled}
+              onChange={(e: TextChangeEvent) => {
+                setC2(e.value);
+                if (e.value !== "") {
+                  r3.focus();
+                }
+                onChange();
+                e.value !== "" &&
+                  c1 !== "" &&
+                  c3 !== "" &&
+                  c4 !== "" &&
+                  (length < 5 || c5 !== "") &&
+                  (length < 6 || c6 !== "") &&
+                  onComplete();
+              }}
+            />
+          </View>
+        )}
+        {(
+          <View
+            className="tpin-cell"
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "Backspace" && c3 === "") {
+                setC2("");
+                r2.focus();
+              }
+              if (e.key === "ArrowLeft") {
+                r2.focus();
+              }
+              if (e.key === "ArrowRight") {
+                r4.focus();
+              }
             }}
-          />
-        </View>
-      )}
-      {(
-        <View className="tpin-cell"
-          onKeyDown={(e: KeyEvent) => {
-            if (e.key === "Backspace" && c4 === "") { setC3(""); r3.focus(); }
-            if (e.key === "ArrowLeft") { r3.focus(); }
-            if (e.key === "ArrowRight" && length > 4) { r5.focus(); }
-          }}>
-          <TextInput
-            ref={r4}
-            className="tpin-input"
-            aria-label={`${label} digit 4`}
-            maxLength={1}
-            secure={mask}
-            value={c4}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => {
-              setC4(e.value);
-              if (e.value !== "" && length > 4) { r5.focus(); }
-              onChange();
-              e.value !== "" && c1 !== "" && c2 !== "" && c3 !== "" && (length < 5 || c5 !== "") && (length < 6 || c6 !== "") && onComplete();
+          >
+            <TextInput
+              ref={r3}
+              className="tpin-input"
+              aria-label={`${label} digit 3`}
+              maxLength={1}
+              secure={mask}
+              value={c3}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-disabled={disabled}
+              onChange={(e: TextChangeEvent) => {
+                setC3(e.value);
+                if (e.value !== "") {
+                  r4.focus();
+                }
+                onChange();
+                e.value !== "" &&
+                  c1 !== "" &&
+                  c2 !== "" &&
+                  c4 !== "" &&
+                  (length < 5 || c5 !== "") &&
+                  (length < 6 || c6 !== "") &&
+                  onComplete();
+              }}
+            />
+          </View>
+        )}
+        {(
+          <View
+            className="tpin-cell"
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "Backspace" && c4 === "") {
+                setC3("");
+                r3.focus();
+              }
+              if (e.key === "ArrowLeft") {
+                r3.focus();
+              }
+              if (e.key === "ArrowRight" && length > 4) {
+                r5.focus();
+              }
             }}
-          />
-        </View>
-      )}
-      {length >= 5 && (
-        <View className="tpin-cell"
-          onKeyDown={(e: KeyEvent) => {
-            if (e.key === "Backspace" && c5 === "") { setC4(""); r4.focus(); }
-            if (e.key === "ArrowLeft") { r4.focus(); }
-            if (e.key === "ArrowRight" && length > 5) { r6.focus(); }
-          }}>
-          <TextInput
-            ref={r5}
-            className="tpin-input"
-            aria-label={`${label} digit 5`}
-            maxLength={1}
-            secure={mask}
-            value={c5}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => {
-              setC5(e.value);
-              if (e.value !== "" && length > 5) { r6.focus(); }
-              onChange();
-              e.value !== "" && c1 !== "" && c2 !== "" && c3 !== "" && c4 !== "" && (length < 6 || c6 !== "") && onComplete();
+          >
+            <TextInput
+              ref={r4}
+              className="tpin-input"
+              aria-label={`${label} digit 4`}
+              maxLength={1}
+              secure={mask}
+              value={c4}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-disabled={disabled}
+              onChange={(e: TextChangeEvent) => {
+                setC4(e.value);
+                if (e.value !== "" && length > 4) {
+                  r5.focus();
+                }
+                onChange();
+                e.value !== "" &&
+                  c1 !== "" &&
+                  c2 !== "" &&
+                  c3 !== "" &&
+                  (length < 5 || c5 !== "") &&
+                  (length < 6 || c6 !== "") &&
+                  onComplete();
+              }}
+            />
+          </View>
+        )}
+        {length >= 5 && (
+          <View
+            className="tpin-cell"
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "Backspace" && c5 === "") {
+                setC4("");
+                r4.focus();
+              }
+              if (e.key === "ArrowLeft") {
+                r4.focus();
+              }
+              if (e.key === "ArrowRight" && length > 5) {
+                r6.focus();
+              }
             }}
-          />
-        </View>
-      )}
-      {length >= 6 && (
-        <View className="tpin-cell"
-          onKeyDown={(e: KeyEvent) => {
-            if (e.key === "Backspace" && c6 === "") { setC5(""); r5.focus(); }
-            if (e.key === "ArrowLeft") { r5.focus(); }
-          }}>
-          <TextInput
-            ref={r6}
-            className="tpin-input"
-            aria-label={`${label} digit 6`}
-            maxLength={1}
-            secure={mask}
-            value={c6}
-            disabled={disabled}
-            readOnly={readOnly}
-            aria-disabled={disabled}
-            onChange={(e: TextChangeEvent) => {
-              setC6(e.value);
-              onChange();
-              e.value !== "" && c1 !== "" && c2 !== "" && c3 !== "" && c4 !== "" && (length < 5 || c5 !== "") && onComplete();
+          >
+            <TextInput
+              ref={r5}
+              className="tpin-input"
+              aria-label={`${label} digit 5`}
+              maxLength={1}
+              secure={mask}
+              value={c5}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-disabled={disabled}
+              onChange={(e: TextChangeEvent) => {
+                setC5(e.value);
+                if (e.value !== "" && length > 5) {
+                  r6.focus();
+                }
+                onChange();
+                e.value !== "" &&
+                  c1 !== "" &&
+                  c2 !== "" &&
+                  c3 !== "" &&
+                  c4 !== "" &&
+                  (length < 6 || c6 !== "") &&
+                  onComplete();
+              }}
+            />
+          </View>
+        )}
+        {length >= 6 && (
+          <View
+            className="tpin-cell"
+            onKeyDown={(e: KeyEvent) => {
+              if (e.key === "Backspace" && c6 === "") {
+                setC5("");
+                r5.focus();
+              }
+              if (e.key === "ArrowLeft") {
+                r5.focus();
+              }
             }}
-          />
-        </View>
-      )}
+          >
+            <TextInput
+              ref={r6}
+              className="tpin-input"
+              aria-label={`${label} digit 6`}
+              maxLength={1}
+              secure={mask}
+              value={c6}
+              disabled={disabled}
+              readOnly={readOnly}
+              aria-disabled={disabled}
+              onChange={(e: TextChangeEvent) => {
+                setC6(e.value);
+                onChange();
+                e.value !== "" &&
+                  c1 !== "" &&
+                  c2 !== "" &&
+                  c3 !== "" &&
+                  c4 !== "" &&
+                  (length < 5 || c5 !== "") &&
+                  onComplete();
+              }}
+            />
+          </View>
+        )}
       </View>
       {error !== "" && <Text part="field-status" className="tpin-error">{error}</Text>}
     </View>

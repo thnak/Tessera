@@ -2,12 +2,12 @@
 
 /* The BottomNavigation look (issue #240, ADR-047 item 5): a full-width row of equal items on a raised
    surface, the selected item in the accent, theme tokens only. The host writes the safe-area insets
-   as padding (SafeArea), so the surface reaches the window edge. `.tbn.tsafe` outranks safe-area.css's
+   as padding (SafeArea), so the surface reaches the window edge. `.tbnav.tsafe` outranks safe-area.css's
    `.tsafe` so the bar does not grow. `tbni-on`/`tbni-off` carry the state, `tbni-disabled`
    replaces `tbni-enabled` (no rule). */
 
-.tbn,
-.tbn.tsafe {
+.tbnav,
+.tbnav.tsafe {
   display: flex;
   flex-direction: row;
   flex-grow: 0;

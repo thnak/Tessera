@@ -19,7 +19,13 @@ export type StepProps = {
   last?: boolean;
 };
 
-export function Step({ label, description = "", state = "upcoming", marker = "", last = false }: StepProps) {
+export function Step({
+  label,
+  description = "",
+  state = "upcoming",
+  marker = "",
+  last = false,
+}: StepProps) {
   return (
     <View
       role="listitem"

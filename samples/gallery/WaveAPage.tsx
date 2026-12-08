@@ -58,13 +58,27 @@ export function WaveAPage() {
         <Step label="Confirm" marker="3" last={true} />
       </Stepper>
       <Timeline label="Activity">
-        <TimelineItem title="Deployed" time="10:02" body="Build 41 reached production" tone="success" />
+        <TimelineItem
+          title="Deployed"
+          time="10:02"
+          body="Build 41 reached production"
+          tone="success"
+        />
         <TimelineItem title="Review requested" time="09:40" last={true} />
       </Timeline>
       <View className="g-row">
         <Stat label="Revenue" value="$12.4k" delta="4.2%" trend="up" tone="success"><View /></Stat>
         <Stat label="Churn" value="2.1%" delta="0.3%" trend="up" tone="danger"><View /></Stat>
-        <Gauge label="CPU" value={62} min={0} max={100} low={50} high={80} optimum={20} valueText="62%" />
+        <Gauge
+          label="CPU"
+          value={62}
+          min={0}
+          max={100}
+          low={50}
+          high={80}
+          optimum={20}
+          valueText="62%"
+        />
       </View>
       <Descriptions label="Account" bordered={true}>
         <DescriptionItem term="Owner"><Text>Ada Lovelace</Text></DescriptionItem>
@@ -101,15 +115,27 @@ export function WaveAPage() {
       <Sidebar label="Sections">
         <SidebarItem label="Home" icon="tabler:check" selected={true} onSelect={() => setPage(1)} />
         <SidebarGroup label="Admin">
-          <SidebarItem label="Billing" icon="tabler:check" disabled={true} onSelect={() => setPage(1)} />
+          <SidebarItem
+            label="Billing"
+            icon="tabler:check"
+            disabled={true}
+            onSelect={() => setPage(1)}
+          />
         </SidebarGroup>
       </Sidebar>
       <BottomNavigation label="Primary">
-        <BottomNavigationItem label="Home" icon="tabler:check" selected={true} onSelect={() => setPage(1)} />
+        <BottomNavigationItem
+          label="Home"
+          icon="tabler:check"
+          selected={true}
+          onSelect={() => setPage(1)}
+        />
         <BottomNavigationItem label="Search" icon="tabler:check" onSelect={() => setPage(1)} />
       </BottomNavigation>
       <Accordion label="FAQ">
-        <AccordionItem title="What is wave A?" defaultOpen={true}><Text>Twenty new components.</Text></AccordionItem>
+        <AccordionItem title="What is wave A?" defaultOpen={true}>
+          <Text>Twenty new components.</Text>
+        </AccordionItem>
         <AccordionItem title="Disabled" disabled={true}><Text>Hidden</Text></AccordionItem>
       </Accordion>
       <Section title="Inputs" description="Rating, range and pin">
@@ -117,9 +143,7 @@ export function WaveAPage() {
         <RangeSlider label="Price" min={0} max={100} step={5} defaultLow={20} defaultHigh={70} />
         <PinInput label="Code" length={4} />
       </Section>
-      <FieldSet label="Profile" description="Public details">
-        <Text>Fields go here</Text>
-      </FieldSet>
+      <FieldSet label="Profile" description="Public details"><Text>Fields go here</Text></FieldSet>
       <ValidationSummary label="Problems" errors={["Name is required", "Email is invalid"]} />
     </View>
   );

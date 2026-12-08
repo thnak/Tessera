@@ -60,7 +60,11 @@ export function Rating({
       onKeyDown={(e: KeyEvent) => {
         const next: float = locked ? current : e.key === "ArrowRight" ||
           e.key === "ArrowUp" ? clamp(current + step, 0.0, top) : e.key === "ArrowLeft" ||
-          e.key === "ArrowDown" ? clamp(current - step, 0.0, top) : e.key === "Home" ? 0.0 : e.key === "End" ? top : current;
+          e.key === "ArrowDown" ? clamp(
+            current - step,
+            0.0,
+            top
+          ) : e.key === "Home" ? 0.0 : e.key === "End" ? top : current;
         next !== current && onChange(next);
         setOwn(next);
       }}
@@ -74,7 +78,9 @@ export function Rating({
               !locked && setOwn(1.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 1.0 - cut ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-l ${current >= 1.0 - cut ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -83,7 +89,9 @@ export function Rating({
               !locked && setOwn(1.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 1.0 ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-r ${current >= 1.0 ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
         </View>
       )}
@@ -96,7 +104,9 @@ export function Rating({
               !locked && setOwn(2.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 2.0 - cut ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-l ${current >= 2.0 - cut ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -105,7 +115,9 @@ export function Rating({
               !locked && setOwn(2.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 2.0 ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-r ${current >= 2.0 ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
         </View>
       )}
@@ -118,7 +130,9 @@ export function Rating({
               !locked && setOwn(3.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 3.0 - cut ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-l ${current >= 3.0 - cut ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -127,7 +141,9 @@ export function Rating({
               !locked && setOwn(3.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 3.0 ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-r ${current >= 3.0 ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
         </View>
       )}
@@ -140,7 +156,9 @@ export function Rating({
               !locked && setOwn(4.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 4.0 - cut ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-l ${current >= 4.0 - cut ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -149,7 +167,9 @@ export function Rating({
               !locked && setOwn(4.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 4.0 ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-r ${current >= 4.0 ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
         </View>
       )}
@@ -162,7 +182,9 @@ export function Rating({
               !locked && setOwn(5.0 - cut);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-l ${current >= 5.0 - cut ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-l ${current >= 5.0 - cut ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
           <View
             className="trt-half trt-half-r"
@@ -171,7 +193,9 @@ export function Rating({
               !locked && setOwn(5.0);
             }}
           >
-            <Text className={`trt-glyph trt-glyph-r ${current >= 5.0 ? "trt-on" : "trt-off"}`}>★</Text>
+            <Text className={`trt-glyph trt-glyph-r ${current >= 5.0 ? "trt-on" : "trt-off"}`}>
+              ★
+            </Text>
           </View>
         </View>
       )}

@@ -37,16 +37,8 @@ export function BreadcrumbItem({
           <Text>{label}</Text>
         </View>
       )}
-      {current && (
-        <View aria-current="page" className="tbc-current">
-          <Text>{label}</Text>
-        </View>
-      )}
-      {!current && (
-        <Text aria-hidden={true} className="tbc-sep">
-          {separator}
-        </Text>
-      )}
+      {current && <View aria-current="page" className="tbc-current"><Text>{label}</Text></View>}
+      {!current && <Text aria-hidden={true} className="tbc-sep">{separator}</Text>}
     </View>
   );
 }

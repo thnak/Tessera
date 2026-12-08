@@ -101,7 +101,7 @@ int main() {
     check(count_class(nodes, "ttl-item") == 2, "two timeline items");
     check(count_class(nodes, "tbc-current") == 1, "one current breadcrumb item");
     check(count_class(nodes, "tacc-item") == 2, "two accordion items");
-    check(count_class(nodes, "tsb") >= 1 && count_class(nodes, "tbn") >= 1,
+    check(count_class(nodes, "tsb") >= 1 && count_class(nodes, "tbnav") >= 1,
           "the sidebar and the bottom navigation exist");
     bool current_step = false;
     bool current_page = false;

@@ -17,8 +17,6 @@ export type TreeProps = { label: string; children: Children };
 
 export function Tree({ label, children }: TreeProps) {
   return (
-    <View role="list" aria-label={label} focusGroup="vertical" className="ttree">
-      {children}
-    </View>
+    <View role="list" aria-label={label} focusGroup="vertical" className="ttree">{children}</View>
   );
 }

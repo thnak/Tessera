@@ -16,7 +16,12 @@ export type TableRowProps = {
   children: Children;
 };
 
-export function TableRow({ header = false, striped = false, selected = false, children }: TableRowProps) {
+export function TableRow({
+  header = false,
+  striped = false,
+  selected = false,
+  children,
+}: TableRowProps) {
   return (
     <View
       role="row"

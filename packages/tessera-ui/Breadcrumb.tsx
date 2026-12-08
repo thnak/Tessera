@@ -17,9 +17,7 @@ export type BreadcrumbProps = { label: string; children: Children };
 export function Breadcrumb({ label, children }: BreadcrumbProps) {
   return (
     <View role="group" aria-label={label} className="tbc">
-      <View role="list" className="tbc-list">
-        {children}
-      </View>
+      <View role="list" className="tbc-list">{children}</View>
     </View>
   );
 }

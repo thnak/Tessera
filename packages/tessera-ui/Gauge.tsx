@@ -55,8 +55,14 @@ export function Gauge({
         <View className={gap === 0 ? "tgau-zone tgau-good" : gap === 1 ||
           gap === -1 ? "tgau-zone tgau-warn" : "tgau-zone tgau-bad"}>
           <View className="tgau-track">
-            <View className="tgau-fill" style={{ flexGrow: clamp(value - min, 0, max - min) }}></View>
-            <View className="tgau-rest" style={{ flexGrow: clamp(max - value, 0, max - min) }}></View>
+            <View
+              className="tgau-fill"
+              style={{ flexGrow: clamp(value - min, 0, max - min) }}
+            ></View>
+            <View
+              className="tgau-rest"
+              style={{ flexGrow: clamp(max - value, 0, max - min) }}
+            ></View>
           </View>
         </View>
       </Progress>

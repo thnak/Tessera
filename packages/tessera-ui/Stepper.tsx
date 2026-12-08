@@ -15,8 +15,6 @@ export type StepperProps = { label: string; orientation?: string; children: Chil
 
 export function Stepper({ label, orientation = "horizontal", children }: StepperProps) {
   return (
-    <View role="list" aria-label={label} className={`tstp tstp-${orientation}`}>
-      {children}
-    </View>
+    <View role="list" aria-label={label} className={`tstp tstp-${orientation}`}>{children}</View>
   );
 }

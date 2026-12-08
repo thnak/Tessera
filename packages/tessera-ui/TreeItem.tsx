@@ -46,9 +46,7 @@ export function TreeItem({
           !disabled && onSelect();
         }}
       >
-        <View className="ttree-twisty" aria-hidden={true}>
-          <Text>{open ? "-" : "+"}</Text>
-        </View>
+        <View className="ttree-twisty" aria-hidden={true}><Text>{open ? "-" : "+"}</Text></View>
         <Text className="ttree-label">{label}</Text>
       </View>
       <View role="list" className="ttree-group" style={{ display: open ? "flex" : "none" }}>

@@ -39,14 +39,17 @@ export function Section({
     <View role="region" aria-label={title} className={`tsec tsec-${variant}`}>
       <View className="tsec-header">
         <View className="tsec-text">
-          <View role="heading" aria-level={level} className="tsec-title">
-            <Text>{title}</Text>
-          </View>
+          <View role="heading" aria-level={level} className="tsec-title"><Text>{title}</Text></View>
           {description !== "" && <Text className="tsec-description">{description}</Text>}
         </View>
         {actionLabel !== "" && (
           <View className="tsec-action">
-            <Button label={actionLabel} variant="ghost" size="sm" onPress={() => onAction && onAction()}>
+            <Button
+              label={actionLabel}
+              variant="ghost"
+              size="sm"
+              onPress={() => onAction && onAction()}
+            >
               <Text>{actionLabel}</Text>
             </Button>
           </View>

@@ -40,9 +40,7 @@ export function AccordionItem({
   const [own, setOwn] = useState<boolean>(defaultOpen);
   const current = controlled ? open : own;
   return (
-    <View
-      className={`tacc-item ${current ? "tacc-item-open" : "tacc-item-closed"} ${disabled ? "tacc-item-disabled" : "tacc-item-enabled"}`}
-    >
+    <View className={`tacc-item ${current ? "tacc-item-open" : "tacc-item-closed"} ${disabled ? "tacc-item-disabled" : "tacc-item-enabled"}`}>
       <View role="heading" aria-level={level} className="tacc-header">
         <View
           role="button"

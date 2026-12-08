@@ -65,7 +65,7 @@ Keyboard: Tab through items in order; Enter and Space select.
 
 | Part | Mapping | Notes |
 |---|---|---|
-| `tbn` | target | Bar |
+| `tbnav` | target | Bar |
 | `tbni`, `tbni-label` | target | Item and its text |
 | Icon | delegatesTo | Icon component |
 

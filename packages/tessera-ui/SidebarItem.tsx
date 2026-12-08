@@ -19,7 +19,13 @@ export type SidebarItemProps = {
   disabled?: boolean;
 };
 
-export function SidebarItem({ label, icon, onSelect, selected = false, disabled = false }: SidebarItemProps) {
+export function SidebarItem({
+  label,
+  icon,
+  onSelect,
+  selected = false,
+  disabled = false,
+}: SidebarItemProps) {
   return (
     <View
       role="button"

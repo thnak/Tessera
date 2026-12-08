@@ -40,7 +40,9 @@ export function Pagination({
 }: PaginationProps) {
   const prevOff = disabled || page <= 1;
   const nextOff = disabled || page >= pageCount;
-  const start = page - 1 < 2 ? 2 : page - 1 > pageCount - 3 ? (pageCount - 3 < 2 ? 2 : pageCount - 3) : page - 1;
+  const start = page - 1 < 2 ? 2 : page - 1 > pageCount - 3 ? (
+    pageCount - 3 < 2 ? 2 : pageCount - 3
+  ) : page - 1;
   const mid = start + 1;
   const end = start + 2;
   return (
@@ -56,21 +58,51 @@ export function Pagination({
         <Text aria-hidden={true}>‹</Text>
       </View>
       {pageCount >= 1 && (
-        <PaginationPage n={1} current={page === 1} disabled={disabled} pageLabel={pageLabel} onSelect={() => onChange(1)} />
+        <PaginationPage
+          n={1}
+          current={page === 1}
+          disabled={disabled}
+          pageLabel={pageLabel}
+          onSelect={() => onChange(1)}
+        />
       )}
       {start > 2 && <Text aria-hidden={true} className="tpg-gap">…</Text>}
       {start <= pageCount - 1 && (
-        <PaginationPage n={start} current={page === start} disabled={disabled} pageLabel={pageLabel} onSelect={() => onChange(start)} />
+        <PaginationPage
+          n={start}
+          current={page === start}
+          disabled={disabled}
+          pageLabel={pageLabel}
+          onSelect={() => onChange(start)}
+        />
       )}
       {mid <= pageCount - 1 && (
-        <PaginationPage n={mid} current={page === mid} disabled={disabled} pageLabel={pageLabel} onSelect={() => onChange(mid)} />
+        <PaginationPage
+          n={mid}
+          current={page === mid}
+          disabled={disabled}
+          pageLabel={pageLabel}
+          onSelect={() => onChange(mid)}
+        />
       )}
       {end <= pageCount - 1 && (
-        <PaginationPage n={end} current={page === end} disabled={disabled} pageLabel={pageLabel} onSelect={() => onChange(end)} />
+        <PaginationPage
+          n={end}
+          current={page === end}
+          disabled={disabled}
+          pageLabel={pageLabel}
+          onSelect={() => onChange(end)}
+        />
       )}
       {end < pageCount - 1 && <Text aria-hidden={true} className="tpg-gap">…</Text>}
       {pageCount > 1 && (
-        <PaginationPage n={pageCount} current={page === pageCount} disabled={disabled} pageLabel={pageLabel} onSelect={() => onChange(pageCount)} />
+        <PaginationPage
+          n={pageCount}
+          current={page === pageCount}
+          disabled={disabled}
+          pageLabel={pageLabel}
+          onSelect={() => onChange(pageCount)}
+        />
       )}
       <View
         role="button"

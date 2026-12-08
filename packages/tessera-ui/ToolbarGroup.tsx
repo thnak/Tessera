@@ -11,9 +11,5 @@ import { Children } from "tessera";
 export type ToolbarGroupProps = { label: string; children: Children };
 
 export function ToolbarGroup({ label, children }: ToolbarGroupProps) {
-  return (
-    <View role="group" aria-label={label} className="ttb-group">
-      {children}
-    </View>
-  );
+  return <View role="group" aria-label={label} className="ttb-group">{children}</View>;
 }

@@ -10,9 +10,5 @@ import { Children } from "tessera";
 export type TableCellProps = { align?: string; children: Children };
 
 export function TableCell({ align = "start", children }: TableCellProps) {
-  return (
-    <View role="cell" className={`ttbl-cell ttbl-cell-${align}`}>
-      {children}
-    </View>
-  );
+  return <View role="cell" className={`ttbl-cell ttbl-cell-${align}`}>{children}</View>;
 }

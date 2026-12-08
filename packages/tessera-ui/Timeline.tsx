@@ -12,9 +12,5 @@ import { Children } from "tessera";
 export type TimelineProps = { label: string; children: Children };
 
 export function Timeline({ label, children }: TimelineProps) {
-  return (
-    <View role="list" aria-label={label} className="ttl">
-      {children}
-    </View>
-  );
+  return <View role="list" aria-label={label} className="ttl">{children}</View>;
 }

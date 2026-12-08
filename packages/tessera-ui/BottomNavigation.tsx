@@ -3,7 +3,7 @@
 // `BottomNavigation`, the phone-style primary navigation bar of the Instrument library (issue #240,
 // ADR-047): a `navigation` landmark holding 3 to 5 `BottomNavigationItem`s
 // (BottomNavigationItem.tsx) that share the width. It owns no state: the caller keeps the selected
-// item. Parts and look: `bottom-navigation.css` (`tbn`).
+// item. Parts and look: `bottom-navigation.css` (`tbnav`).
 //
 // Safe area: the bar stays out of the home indicator, gesture bar and side cutouts by carrying the
 // `SafeArea` class tokens itself (SafeArea.tsx, docs/specs/safe-area-v1.md): the host writes the
@@ -22,7 +22,7 @@ export function BottomNavigation({ label, children }: BottomNavigationProps) {
     <View
       role="navigation"
       aria-label={label}
-      className="tbn tsafe safe-edges-bottom+left+right safe-sources-system-bars+cutout+gestures safe-min-0 safe-mode-padding"
+      className="tbnav tsafe safe-edges-bottom+left+right safe-sources-system-bars+cutout+gestures safe-min-0 safe-mode-padding"
     >
       {children}
     </View>

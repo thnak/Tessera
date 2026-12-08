@@ -20,11 +20,7 @@ export type TableProps = { caption: string; showCaption?: boolean; children: Chi
 export function Table({ caption, showCaption = true, children }: TableProps) {
   return (
     <View role="table" aria-label={caption} className="ttbl">
-      {showCaption && (
-        <View className="ttbl-caption">
-          <Text>{caption}</Text>
-        </View>
-      )}
+      {showCaption && <View className="ttbl-caption"><Text>{caption}</Text></View>}
       {children}
     </View>
   );

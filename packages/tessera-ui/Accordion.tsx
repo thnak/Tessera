@@ -18,9 +18,5 @@ import { Children } from "tessera";
 export type AccordionProps = { label: string; variant?: string; children: Children };
 
 export function Accordion({ label, variant = "bordered", children }: AccordionProps) {
-  return (
-    <View role="group" aria-label={label} className={`tacc tacc-${variant}`}>
-      {children}
-    </View>
-  );
+  return <View role="group" aria-label={label} className={`tacc tacc-${variant}`}>{children}</View>;
 }
