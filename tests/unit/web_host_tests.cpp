@@ -6,6 +6,7 @@
 #include "web_host.hpp"
 
 #include <iostream>
+#include <limits>
 
 namespace {
 
@@ -127,6 +128,70 @@ int main() {
     expect(page.frame_requests == hidden_requests, "no request while hidden");
     host.on_visibility(true);
     expect(page.frame_requests == hidden_requests + 1, "showing the page requests one frame");
+
+    // Issue #1499: a value the page could not have measured (NaN, an infinity, a coordinate no
+    // canvas has) is not a sample and never reaches the queue or the frame scheduler.
+    {
+        WebHost guarded(callbacks_for(page));
+        const std::size_t before = guarded.input_queue().size();
+        const int frames_before = page.frame_requests;
+        const float nan = std::numeric_limits<float>::quiet_NaN();
+        const float inf = std::numeric_limits<float>::infinity();
+        DomPointerSample bad = down;
+        bad.x = nan;
+        guarded.on_pointer(bad);
+        bad = down;
+        bad.y = inf;
+        guarded.on_pointer(bad);
+        bad = down;
+        bad.x = 1.0e30F;
+        guarded.on_pointer(bad);
+        bad = down;
+        bad.pressure = nan;
+        guarded.on_pointer(bad);
+        bad = down;
+        bad.timestamp_ms = nan;
+        guarded.on_pointer(bad);
+        DomWheelSample wheel;
+        wheel.delta_y = nan;
+        guarded.on_wheel(wheel);
+        wheel = DomWheelSample{};
+        wheel.x = inf;
+        guarded.on_wheel(wheel);
+        wheel = DomWheelSample{};
+        wheel.delta_x = 1.0e30F;
+        guarded.on_wheel(wheel);
+        expect(guarded.input_queue().size() == before,
+               "an invalid pointer or wheel sample is dropped, not queued");
+        expect(page.frame_requests == frames_before, "a dropped sample does not request a frame");
+
+        // Finite, in-range values are still input.
+        guarded.on_pointer(down);
+        wheel = DomWheelSample{};
+        wheel.delta_y = 100.0F;
+        guarded.on_wheel(wheel);
+        expect(guarded.input_queue().size() == before + 2, "a valid sample still queues");
+    }
+    {
+        // A resize outside what `AppHost::resize` accepts (1..65535, a scale of at most 8) is
+        // dropped: forwarding it would make the host throw at its own boundary.
+        WebHost guarded(callbacks_for(page));
+        guarded.on_resize({800.0F, 600.0F, 2.0F});
+        expect(guarded.take_resize(), "a valid resize is accepted");
+        const WebSurfaceMetrics kept = guarded.metrics();
+        guarded.on_resize({std::numeric_limits<float>::quiet_NaN(), 600.0F, 2.0F});
+        guarded.on_resize({800.0F, std::numeric_limits<float>::infinity(), 2.0F});
+        guarded.on_resize({0.0F, 600.0F, 2.0F});
+        guarded.on_resize({-1.0F, 600.0F, 2.0F});
+        guarded.on_resize({70000.0F, 600.0F, 2.0F});
+        guarded.on_resize({800.0F, 600.0F, 0.0F});
+        guarded.on_resize({800.0F, 600.0F, std::numeric_limits<float>::quiet_NaN()});
+        guarded.on_resize({800.0F, 600.0F, 9.0F});
+        expect(!guarded.take_resize(), "an invalid resize is not reported as a size change");
+        expect(guarded.metrics().width == kept.width && guarded.metrics().height == kept.height &&
+                   guarded.metrics().device_pixel_ratio == kept.device_pixel_ratio,
+               "an invalid resize leaves the last valid metrics in place");
+    }
 
     // Overflow is counted, never silent.
     WebHost small(callbacks_for(page), 2);

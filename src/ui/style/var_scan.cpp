@@ -138,9 +138,18 @@ std::string normalize_env_name(std::string_view text) {
 } // namespace tessera::ui::style::detail
 
 namespace tessera::ui::style {
+namespace {
 
-void collect_env_references(std::string_view value, std::vector<std::string>& names) {
+// The fallback walk shares `var_resolve.cpp`'s budget: a declaration nested past `kMaxVarDepth`
+// is not a stylesheet anyone wrote, and recursing without a bound let a hostile `env(a, env(a,
+// ...))` exhaust the UI thread's stack (issue #1507). Past the bound the walk stops; the names it
+// already collected stay, so the outer `env()` still counts as a reference.
+void collect_env_references_bounded(std::string_view value, std::vector<std::string>& names,
+                                    int depth) {
     using namespace detail;
+    if (depth > kMaxVarDepth) {
+        return;
+    }
     for (std::size_t i = 0; i < value.size();) {
         if (value[i] == '"' || value[i] == '\'') {
             i = skip_string(value, i);
@@ -158,10 +167,16 @@ void collect_env_references(std::string_view value, std::vector<std::string>& na
         const std::size_t comma = find_comma(inner);
         names.push_back(normalize_env_name(inner.substr(0, comma)));
         if (comma != std::string_view::npos) {
-            collect_env_references(inner.substr(comma + 1), names);
+            collect_env_references_bounded(inner.substr(comma + 1), names, depth + 1);
         }
         i = close + 1;
     }
+}
+
+} // namespace
+
+void collect_env_references(std::string_view value, std::vector<std::string>& names) {
+    collect_env_references_bounded(value, names, 0);
 }
 
 } // namespace tessera::ui::style
