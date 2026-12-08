@@ -27,6 +27,7 @@ set(_gallery_display
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Spinner.tsx)
 set(_gallery_charts
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/AreaChart.tsx
+    ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Chart.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/DonutChart.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/PieChart.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/BarChart.tsx
@@ -125,6 +126,9 @@ set(_gallery_outputs
     ${_gallery_gen}/Skeleton.g.hpp ${_gallery_gen}/Skeleton.hpp ${_gallery_gen}/Skeleton.cpp
     ${_gallery_gen}/Spinner.g.hpp ${_gallery_gen}/Spinner.hpp ${_gallery_gen}/Spinner.cpp
     ${_gallery_gen}/ChartsPage.g.hpp ${_gallery_gen}/ChartsPage.hpp ${_gallery_gen}/ChartsPage.cpp
+    ${_gallery_gen}/ChartOptionsPage.g.hpp ${_gallery_gen}/ChartOptionsPage.hpp
+    ${_gallery_gen}/ChartOptionsPage.cpp
+    ${_gallery_gen}/Chart.g.hpp ${_gallery_gen}/Chart.hpp ${_gallery_gen}/Chart.cpp
     ${_gallery_gen}/AreaChart.g.hpp ${_gallery_gen}/AreaChart.hpp ${_gallery_gen}/AreaChart.cpp
     ${_gallery_gen}/DonutChart.g.hpp ${_gallery_gen}/DonutChart.hpp ${_gallery_gen}/DonutChart.cpp
     ${_gallery_gen}/PieChart.g.hpp ${_gallery_gen}/PieChart.hpp ${_gallery_gen}/PieChart.cpp
@@ -172,6 +176,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_gen}/src/ChartsPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_foundations} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_gen}/src/FoundationsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E make_directory ${_gallery_gen}/src/primitives
@@ -203,7 +208,8 @@ add_custom_command(
             ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
-    DEPENDS tessera_codegen_cli ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+            ${_gallery_gen}/src/Chart.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
+    DEPENDS tessera_codegen_cli ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -421,6 +427,15 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_foundations_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_foundations_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_foundations_runtime COMMAND gallery_foundations_runtime_tests)
+
+    # Options-object Chart component: group and surface img, attach_by_id with a real options
+    # surface (null device), per-point text on the box.
+    add_executable(gallery_chart_options_runtime_tests chart_options_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_chart_options_runtime_tests PRIVATE tessera_scene tessera_behavior
+        tessera_text_edit tessera_animation tessera_chart_host tessera_rhi_null tessera_accessibility)
+    target_include_directories(gallery_chart_options_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_chart_options_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_chart_options_runtime COMMAND gallery_chart_options_runtime_tests)
 
     # Headless accessibility contract of the chart parts (issue #1076): group and img names, hidden
     # axis and grid, bar shares, through the generated charts page, no GPU.

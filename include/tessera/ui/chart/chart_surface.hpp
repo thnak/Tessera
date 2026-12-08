@@ -16,6 +16,7 @@
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_series.hpp"
 #include "tessera/ui/chart/line_chart.hpp"
+#include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/pie_chart.hpp"
 #include "tessera/ui/chart/sparkline.hpp"
 
@@ -76,12 +77,27 @@ public:
                                                                 const PieChartConfig& config,
                                                                 std::string label = {});
 
+    // A bar, scatter or bubble chart drawn from an options record
+    // (docs/design/chart-options-api.md). The data lives in the spec, not in a series ring: use
+    // set_spec() to change it. Throws std::invalid_argument for what OptionsChartRaster refuses (a
+    // spec with an Error diagnostic, a type drawn by another factory) and std::runtime_error when
+    // the device refuses the texture.
+    [[nodiscard]] static std::unique_ptr<ChartSurface>
+    make_options(rendering::rhi::Device& device, path::PathRasterizer& rasterizer,
+                 const OptionsChartConfig& config, std::string label = {});
+    // Replaces an options surface's spec and redraws on the next update(). False, with the old spec
+    // kept, for a spec with an Error diagnostic and for a surface that is not an options chart;
+    // `diagnostics` receives the validation list.
+    [[nodiscard]] bool set_spec(const ChartSpec& spec,
+                                std::vector<ChartDiagnostic>* diagnostics = nullptr);
+
     ~ChartSurface();
     ChartSurface(const ChartSurface&) = delete;
     ChartSurface& operator=(const ChartSurface&) = delete;
 
-    // The handle developer C++ appends samples to; the surface only reads it. `series()` is the
-    // first series; a multi-series line or area surface (LineChartConfig::extra_series, issue
+    // The handle developer C++ appends samples to; the surface only reads it. An options surface
+    // has no series ring (series_count() is 0): calling series() on it is undefined. `series()` is
+    // the first series; a multi-series line or area surface (LineChartConfig::extra_series, issue
     // #1117) has one ring per series, all of `series_capacity` samples, reached by index.
     [[nodiscard]] ChartSeriesRing& series(std::size_t index = 0) noexcept {
         return rings_[index];

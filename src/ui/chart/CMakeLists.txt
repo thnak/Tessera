@@ -8,6 +8,7 @@ add_library(tessera_chart STATIC
     chart_bar_layout.cpp
     chart_decimate.cpp
     chart_layout_probe.cpp
+    chart_options.cpp
     chart_pie.cpp
     chart_probe.cpp
     chart_raster.cpp
@@ -15,6 +16,9 @@ add_library(tessera_chart STATIC
     chart_scatter_layout.cpp
     chart_surface.cpp
     line_chart.cpp
+    options_chart.cpp
+    options_chart_describe.cpp
+    options_chart_scene.cpp
     pie_chart.cpp
     sparkline.cpp)
 
@@ -131,6 +135,20 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(chart_pie_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-pie-golden: skipped")
 
+    # Options-object chart pixels (bars, scatter, bubble): analytic colours, determinism, ThorVG
+    # goldens and the hosted Vulkan (lavapipe) equality. Regenerate: `chart_options_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(chart_options_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_options_golden_tests.cpp)
+    target_include_directories(chart_options_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_options_golden_tests PRIVATE
+        TESSERA_CHART_OPTIONS_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_options")
+    target_link_libraries(chart_options_golden_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
+    add_test(NAME chart_options_golden COMMAND chart_options_golden_tests)
+    set_tests_properties(chart_options_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-options-golden: skipped")
+
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests
     # --update-goldens` on the reference host.
@@ -152,7 +170,8 @@ if (TESSERA_BUILD_TESTS)
     # halves were never compiled; the deferred call runs once the whole tree is configured.
     function(tessera_chart_link_vulkan_tests)
         if (TARGET tessera_rhi_vulkan)
-            foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests)
+            foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests
+                         chart_options_golden_tests)
                 target_link_libraries(${test} PRIVATE tessera_rhi_vulkan tessera_paint)
                 target_compile_definitions(${test} PRIVATE TESSERA_TEST_HAS_VULKAN)
             endforeach()

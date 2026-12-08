@@ -29,6 +29,9 @@ public:
     [[nodiscard]] virtual std::string describe(std::span<const ChartSeriesRing>) const {
         return {};
     }
+    virtual bool set_spec(const ChartSpec&, std::vector<ChartDiagnostic>*) {
+        return false;
+    }
 };
 
 namespace {
@@ -147,6 +150,39 @@ private:
     std::vector<float> values_;
 };
 
+class OptionsSource final : public ChartSurface::Source {
+public:
+    OptionsSource(path::PathRasterizer& rasterizer, const OptionsChartConfig& config)
+        : raster_(rasterizer, config) {}
+    ChartRasterUpdate update(std::span<const ChartSeriesRing>) override {
+        return raster_.update();
+    }
+    void invalidate() noexcept override {
+        raster_.invalidate();
+    }
+    const std::uint8_t* pixels() const noexcept override {
+        return raster_.pixels().data();
+    }
+    std::uint32_t width() const noexcept override {
+        return raster_.width();
+    }
+    std::uint32_t height() const noexcept override {
+        return raster_.height();
+    }
+    ChartRasterQuads quads() const noexcept override {
+        return make_chart_raster_quads(raster_.width(), 0);
+    }
+    std::string describe(std::span<const ChartSeriesRing>) const override {
+        return describe_options_chart(raster_.spec());
+    }
+    bool set_spec(const ChartSpec& spec, std::vector<ChartDiagnostic>* diagnostics) override {
+        return raster_.set_spec(spec, diagnostics);
+    }
+
+private:
+    OptionsChartRaster raster_;
+};
+
 } // namespace
 
 ChartSurface::ChartSurface(std::size_t series_capacity, std::size_t series_count, std::string label)
@@ -207,6 +243,22 @@ std::unique_ptr<ChartSurface> ChartSurface::make_pie(rhi::Device& device,
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
     }
     return surface;
+}
+
+std::unique_ptr<ChartSurface> ChartSurface::make_options(rhi::Device& device,
+                                                         path::PathRasterizer& rasterizer,
+                                                         const OptionsChartConfig& config,
+                                                         std::string label) {
+    std::unique_ptr<ChartSurface> surface(new ChartSurface(1, 0, std::move(label)));
+    surface->source_ = std::make_unique<OptionsSource>(rasterizer, config);
+    if (!surface->create_texture(device)) {
+        throw std::runtime_error("ChartSurface: the device refused the chart texture");
+    }
+    return surface;
+}
+
+bool ChartSurface::set_spec(const ChartSpec& spec, std::vector<ChartDiagnostic>* diagnostics) {
+    return source_->set_spec(spec, diagnostics);
 }
 
 bool ChartSurface::set_value(std::size_t index, float value) noexcept {

@@ -14,8 +14,9 @@ Nothing below is called done unless a test exists for it.
 | --- | --- | --- |
 | line, area, sparkline | done | `ChartSurface` line/area rasters, `Sparkline`, `LineChart`, `AreaChart` |
 | pie, donut | done | `chart_pie.hpp`; on-chart labels are #1128 |
-| bar and column: grouped, stacked, 100% stacked, horizontal, negatives | unit | `layout_bars`; drawing and TSX `Chart` open |
-| scatter, bubble | unit | `layout_scatter` |
+| bar and column: grouped, stacked, 100% stacked, horizontal, negatives | done | `OptionsChartRaster` draws `layout_bars` through the path seam; tests `chart_options` (grouped_and_negative, stacked_and_full, horizontal), `chart_options_golden` (bar_light, bar_dark, bar_variants_light) |
+| scatter, bubble | done | `layout_scatter` drawn as circles; tests `chart_options` (scatter_and_bubble), `chart_options_golden` (scatter_light, scatter_dark, bubble_light) |
+| options record, validation diagnostics, TSX `Chart` surface | done | `chart_options.hpp` (`ChartSpec`, `validate_chart_options`); `Chart.tsx`; tests `chart_options` (validation, surface_flow), `gallery_chart_options_runtime` |
 | radialBar, gauge | planned | arcs through the path seam; `Gauge` TSX is a bar today |
 | polarArea, radar | planned | polar layout unit, then path drawing |
 | heatmap | planned | cell grid layout with a color scale (sequential, ranges) |
@@ -83,7 +84,8 @@ Design (decided here, to implement):
 | Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants |
 | Axis titles, label rotation, label trimming, tick placement, crosshair on axis | planned | text layout through the existing text path |
 | Formatters (number, currency, date) | planned | depends on #1084 |
-| Data labels (position, offset, formatter, background) | unit | anchors exist; drawing and formatting open |
+| Data labels (position, offset, formatter, background) | unit | anchors exist; the option is in the record (`dataLabels.enabled`) but nothing is drawn: the path seam has no text |
+| Axis lines and gridlines at nice ticks (no tick labels yet) | done | gridlines at `chart_nice_ticks`, zero baseline; tests `chart_options_golden` (bar_light, scatter_light). Labels need text drawing and stay planned |
 
 ## 5. Interaction
 
@@ -107,11 +109,13 @@ Design (decided here, to implement):
 | Responsive breakpoints (`responsive`) | planned | maps to `@media` and container queries rather than a second options branch |
 | Theme (light, dark, palette, monochrome), RTL, locales | planned | theme tokens, `direction` inheritance |
 | Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing` |
-| Accessibility (`aria` description, data table fallback) | planned | extends the chart node accessibility of #1086 |
+| Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200); tests `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
+| Accessibility: data table fallback, per-point focus children | planned | extends the chart node accessibility of #1086 |
 
 ## 7. Order of work
 
-1. Options record schema, TSX `Chart`, drawing of bar and scatter through the path seam, goldens.
+1. Options record schema, TSX `Chart`, drawing of bar and scatter through the path seam, goldens (landed;
+   see [`chart-options-api.md`](chart-options-api.md) section 5 for the honest form).
 2. `ChartTween` (section 3), because every later type should be born animated.
 3. Pattern and gradient fill units (section 2), `borderRadius`, markers, curves, dashed grid.
 4. Legend toggles, tooltip surface, annotations, axis variants and formatters.

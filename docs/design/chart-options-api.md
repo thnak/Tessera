@@ -1,6 +1,6 @@
 # Chart options API
 
-Status: foundation landed (pure C++ units, no TSX surface yet). Owner decision 2026-12-08: charts
+Status: step 1 landed (record, validation, TSX surface, bar and scatter drawing; section 5). Owner decision 2026-12-08: charts
 are authored as an ApexCharts-style options object, `<Chart type options series />`, over the C++
 `ChartSurface`, because TSX cannot draw dynamic paths. This note maps each option group to the C++
 unit that computes it. Existing chart behavior and goldens are unchanged; the units below sit beside
@@ -59,8 +59,48 @@ options object selects them by `type`.
 ## 4. Open
 
 The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
-[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). Animation is required and not started.
+[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). Animation is required and not started
+(step 2 of its order of work).
 
-- The TSX `Chart` component, the options record schema and its validation diagnostics.
-- Annotation and legend-toggle units; label formatting (number and date formats).
-- Drawing the bar and scatter layouts through the path seam (and goldens for them).
+- Annotation and legend-toggle units; label formatting (number and date formats); text drawing for
+  tick labels and data labels.
+- Line, area, pie and donut through the options record (they keep their own factories today).
+- An object literal as a JSX prop (see section 5).
+
+## 5. Step 1: record, validation, TSX surface, drawing
+
+The closest honest form of `<Chart type options series />` that the current subset allows:
+
+- **Record.** `ChartSpec { type, series, options }` in
+  [`chart_options.hpp`](../../include/tessera/ui/chart/chart_options.hpp) is the whole options object:
+  `type` is one of `bar | line | area | scatter | bubble | pie | donut`; `series` carries `data` (category
+  charts) or `points` (scatter and bubble: x, y, optional size z); `options` has `xaxis`, `yaxis`,
+  `bar` (`plotOptions.bar`: `horizontal`, `stacked`, `stack_type`, `column_width`, `group_gap`), `legend`,
+  `data_labels`, `tooltip`, `grid`, `theme.mode` and `colors`. It is plain data, so it maps one to one to an
+  IR `record` value (ADR-051) once a prop may take an object literal.
+- **Validation.** `validate_chart_options` returns diagnostics (`TESSERA_CHART_*` code, record path,
+  message, Error or Warning). Errors (no series, a series without the data its type reads, a
+  forced axis range that is not min below max, `tick_amount` outside 2..20, a bar width outside its
+  range) make `ChartSurface::make_options` throw and `set_spec` refuse (old spec kept); warnings (gaps,
+  ignored fields, category count mismatch) do not stop drawing.
+- **TSX.** [`Chart.tsx`](../../packages/tessera-ui/Chart.tsx) is `Chart { label, id }`: a `group` holding
+  one empty surface `img` box, the same host pattern as `LineChart`. **Why not `type`, `options` and
+  `series` props:** the subset accepts an object literal only for a few attributes (a `useState`
+  initial, a record prop default, `style`), and no JSX prop may carry one, nor can TSX draw a dynamic
+  path. So the spec lives in the developer-owned C++ class (ADR-040): it builds a `ChartSpec`, calls
+  `ChartSurface::make_options(device, rasterizer, {w, h, spec}, label)`, registers it with
+  `ChartSurfaceHost::attach_by_id(root, id, surface)` and swaps data with `surface.set_spec(next)`.
+  Widening the subset to a record-typed JSX prop is the step that makes the TSX shape literally the
+  design above; the record is already shaped for it.
+- **Drawing.** [`OptionsChartRaster`](../../include/tessera/ui/chart/options_chart.hpp) turns the spec
+  into plot geometry (`build_options_chart_scene`, pure: nice scales, `layout_bars`, `layout_scatter`) and
+  fills it through the path seam into a retained RGBA8 image (rect and circle subpaths, one shape per
+  series; gridlines and axis rules as one-pixel rectangles). It redraws only when the spec changed.
+  Bar, scatter and bubble only; the other types are refused with `TESSERA_CHART_TYPE_UNSUPPORTED`.
+- **Accessibility.** The surface box is a named `img`; its description lists every series with its
+  per-point values ("Revenue: Q1 10, Q2 -5, Q3 20"), at most 200 points then "and N more".
+- **Not built here.** Text (tick labels, data labels, legend text), animation, tooltips, hover. The
+  gallery page `--page chart-options` reserves three boxes; the pixels are the
+  `chart_options_golden` goldens in `tests/golden/baseline/chart_options/` (CPU ThorVG bit-exact, plus
+  a lavapipe check that hosted surfaces equal the CPU composite), because the gallery driver does
+  not run a `ChartSurfaceHost`.

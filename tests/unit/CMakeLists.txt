@@ -4179,6 +4179,11 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
 endforeach()
 
+# Options record, validation, bar / scatter scene geometry and the options ChartSurface.
+add_executable(chart_options_tests chart_options_tests.cpp)
+target_link_libraries(chart_options_tests PRIVATE tessera_chart tessera_rhi_null)
+add_test(NAME chart_options COMMAND chart_options_tests)
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)
