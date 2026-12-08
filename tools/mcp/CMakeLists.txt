@@ -52,6 +52,7 @@ target_sources(tessera_mcp_core PRIVATE
     # `Options::query`, the same function `tessera_codegen --diagnostics-json` runs, so the document
     # cannot drift from the CLI's (the acceptance of issue #406).
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
@@ -63,6 +64,7 @@ target_sources(tessera_mcp_core PRIVATE
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+    ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
 
     ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
     ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
