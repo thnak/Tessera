@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Countdown look (docs/specs/components/Countdown.md): a row of equal cells, a large number over a
+   muted unit name, and a done bar. The spoken sentence lives in a one-pixel clipped box so it is in the
+   accessibility tree without being drawn. Layout uses logical-friendly flex only (a row reverses with
+   the document direction). Theme tokens only. */
+
+.tcd {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tcd-cells {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-2);
+}
+
+.tcd-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--space-8);
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+}
+
+.tcd-num {
+  font-family: var(--font-mono);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: var(--font-weight-bold);
+}
+
+.tcd-unit {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tcd-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.tcd-spoken {
+  display: flex;
+  flex-direction: row;
+}
+
+.tcd-donebar {
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--space-2);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background-color: var(--success);
+  color: var(--on-success);
+  font-weight: var(--font-weight-semibold);
+  animation: tcd-in var(--motion-normal) var(--motion-easing-decelerate);
+}
+
+.tcd-done .tcd-num {
+  color: var(--on-surface-muted);
+}
+
+@keyframes tcd-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tcd-donebar {
+    animation: none;
+  }
+}

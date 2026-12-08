@@ -1,0 +1,126 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The MonthPicker look (docs/specs/components/MonthPicker.md): a header with the year and two nav
+   buttons and a four-by-three grid of month buttons. The selected month fills with the accent,
+   the current month gets an accent ring, a disabled month is dimmed. Theme tokens only. */
+
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+MonthPickerRow,
+MonthPickerCell {
+  display: contents;
+}
+
+.tmp {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tmp-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.tmp-title {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  justify-content: center;
+  font-weight: var(--font-weight-semibold);
+}
+
+.tmp-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tmp-nav:hover {
+  background-color: var(--surface-hover);
+}
+
+.tmp-nav:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tmp-nav-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tmp-grid {
+  display: flex;
+  flex-direction: column;
+  min-width: 224px;
+}
+
+.tmp-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.tmp-cell {
+  display: flex;
+  flex-grow: 1;
+  flex-basis: 0px;
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--control-height) * 2.5);
+  height: var(--control-height);
+  white-space: nowrap;
+  padding: var(--space-1);
+}
+
+.tmp-month {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tmp-month:hover {
+  background-color: var(--surface-hover);
+}
+
+.tmp-month:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tmp-month-today {
+  border-color: var(--accent);
+}
+
+.tmp-month-selected {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tmp-month-selected:hover {
+  background-color: var(--accent-hover);
+}
+
+.tmp-month-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}

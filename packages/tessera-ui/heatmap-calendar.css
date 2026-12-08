@@ -1,0 +1,128 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The HeatmapCalendar look (docs/specs/components/HeatmapCalendar.md): weeks as columns of seven
+   small squares, a weekday label column, month labels above the columns and a "Less ... More"
+   legend. Level 0 is the sunken surface with a border; levels 1 to 4 are the accent at rising
+   opacity (a literal opacity step, not a color, so light, dark and any accent theme work with one
+   rule set). The square is 12 px with a 2 px gap (a data-density size, like the Rating star).
+   Inline-start/end only. Theme tokens for every color. */
+
+.thm {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.thm-scroll {
+  flex-shrink: 1;
+  min-width: 0px;
+}
+
+.thm-body {
+  display: flex;
+  flex-direction: row;
+}
+
+.thm-weekdays {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-inline-end: var(--space-1);
+}
+
+.thm-wd {
+  display: flex;
+  align-items: center;
+  height: 12px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+}
+
+.thm-grid {
+  display: flex;
+  flex-direction: row;
+}
+
+.thm-col {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  margin-inline-end: 2px;
+}
+
+.thm-colhead {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  width: 12px;
+  height: var(--control-height-compact);
+  overflow: visible;
+  white-space: nowrap;
+}
+
+.thm-month {
+  white-space: nowrap;
+}
+
+.thm-cell {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-bottom: 2px;
+  box-sizing: border-box;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+}
+
+.thm-blank {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.thm-l1 {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  opacity: 0.3;
+}
+
+.thm-l2 {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  opacity: 0.5;
+}
+
+.thm-l3 {
+  border-color: var(--accent);
+  background-color: var(--accent);
+  opacity: 0.75;
+}
+
+.thm-l4 {
+  border-color: var(--accent);
+  background-color: var(--accent);
+}
+
+.thm-legend {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin-top: var(--space-2);
+}
+
+.thm-legend .thm-cell {
+  margin-top: 2px;
+  margin-inline-end: 2px;
+}
+
+.thm-legend-text {
+  margin-inline-start: var(--space-1);
+  margin-inline-end: var(--space-1);
+}

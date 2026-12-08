@@ -164,7 +164,12 @@ set_target_properties(tessera_codegen_cli PROPERTIES OUTPUT_NAME tessera_codegen
 # have no synchronous host filesystem, and it would defeat the point of a self-contained preview
 # module. Both flags therefore live on this one target, not in a global link option.
 if (EMSCRIPTEN)
-    target_link_options(tessera_codegen_cli PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node)
+    # -sSTACK_SIZE: the default 64 KB stack overflows in the recursive record emission and lowering
+    #   of a wide project (the gallery), which surfaced as "memory access out of bounds".
+    # -sALLOW_MEMORY_GROWTH / -sMAXIMUM_MEMORY: a whole project is parsed and lowered in one run, so
+    #   the heap grows past the initial 16 MB instead of aborting (OOM).
+    target_link_options(tessera_codegen_cli PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node
+        -sSTACK_SIZE=5MB -sALLOW_MEMORY_GROWTH=1 -sMAXIMUM_MEMORY=4GB)
 endif ()
 
 # The browser diagnostics module (issue #165, P1 of docs/design/reference-equantic-ui.md section 7.4):

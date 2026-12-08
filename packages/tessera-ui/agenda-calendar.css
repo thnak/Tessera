@@ -1,0 +1,170 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The AgendaCalendar look (docs/specs/components/AgendaCalendar.md): Calendar's header and weekday row
+   (calendar.css parts, which must be in the same sheet list), a month grid whose cells hold the day number
+   over a row of up to three event dots, and an agenda list below. Selected = accent fill, today = ring,
+   disabled = dimmed, as in Calendar. Dot kinds 1 to 4 use the accent, success, warning and danger tokens;
+   a dot is never the only carrier (the day button's name has the count). Theme tokens only. */
+
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+AgendaRow,
+AgendaDay,
+AgendaDot,
+AgendaItem {
+  display: contents;
+}
+
+.tag {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tag-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.tag-cell {
+  display: flex;
+  flex-grow: 1;
+  flex-basis: 0px;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-height);
+  height: calc(var(--control-height) + var(--space-2));
+}
+
+.tag-day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tag-day:hover {
+  background-color: var(--surface-hover);
+}
+
+.tag-day:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tag-day-today {
+  border-color: var(--accent);
+}
+
+.tag-day-selected {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tag-day-selected:hover {
+  background-color: var(--accent-hover);
+}
+
+.tag-day-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tag-dots {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  height: var(--space-2);
+}
+
+.tag-dot-slot {
+  align-items: center;
+}
+
+.tag-dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: var(--radius-lg);
+  background-color: var(--on-surface-muted);
+}
+
+.tag-dot-1 {
+  background-color: var(--accent);
+}
+
+.tag-dot-2 {
+  background-color: var(--success);
+}
+
+.tag-dot-3 {
+  background-color: var(--warning);
+}
+
+.tag-dot-4 {
+  background-color: var(--danger);
+}
+
+.tag-day-selected .tag-dot {
+  background-color: var(--on-accent);
+}
+
+.tag-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+}
+
+.tag-agenda-title {
+  font-weight: var(--font-weight-semibold);
+}
+
+.tag-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tag-item {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background-color: var(--surface-sunken);
+}
+
+.tag-item-mark {
+  display: flex;
+  align-items: center;
+}
+
+.tag-item-text {
+  flex-grow: 1;
+}
+
+.tag-empty {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
