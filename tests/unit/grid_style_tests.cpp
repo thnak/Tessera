@@ -112,6 +112,9 @@ int main() {
         !expect(parse_grid_line("2 / 4").valid, "line / line") ||
         !expect(parse_grid_line("2 / span 3").span == 3, "line / span n") ||
         !expect(parse_grid_line("-1").start == -1, "negative line") ||
+        !expect(parse_grid_line("span 100000").valid, "span at the line ceiling is accepted") ||
+        !expect(!parse_grid_line("span 100001").valid, "span above the line ceiling is rejected") ||
+        !expect(!parse_grid_line("100001").valid, "line above the ceiling is rejected") ||
         !expect(!parse_grid_line("1 2 3").valid, "three numbers are rejected") ||
         !expect(!parse_grid_line("span 2 / span 3").valid, "span on both sides is rejected")) {
         return 5;

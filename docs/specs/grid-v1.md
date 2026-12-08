@@ -119,9 +119,32 @@ without an integer that matches no line name falls back to the area's line: `gri
 `foo-start / foo-end`, and `foo` as a start is `foo-start`, as an end `foo-end`. An explicit line
 named `foo` wins over the area. `grid-area: foo` is `grid-row: foo / foo; grid-column: foo / foo`.
 
-An item whose lines resolve below 1 is clamped to the first track. `span` values and line numbers
-are capped at 100000; a template is capped at 1000 tracks (including a `repeat()` expansion), which
-bounds the memory a hostile stylesheet can request.
+An item whose lines resolve below 1 is clamped to the first track. A `span` or line number over
+100000 is invalid at parse time; a valid but oversized value is clamped at layout to the implicit
+grid (section 3.3), so a hostile span can neither loop nor allocate unbounded memory.
+
+### 3.3 Hostile-input limits
+
+The grid runs on the UI thread on untrusted stylesheet data, so its placement is bounded on every
+axis. These limits are normative; a value outside them is clamped, never a hang, an unbounded
+allocation or an out-of-bounds write.
+
+- **Explicit tracks:** a template or `grid-auto-*` list holds at most 1000 tracks, including a
+  `repeat()` expansion; a value past it is invalid.
+- **Implicit tracks:** the implicit grid is capped at **1000 tracks per axis**. An item placed past
+  the cap is pinned to the last in-grid track, so the track-sizing arrays stay bounded.
+- **Spans:** `grid-column`/`grid-row` line numbers and `span` values parse up to 100000. At layout
+  a span is clamped to the track count: an auto-placed item's span is capped at the explicit/implicit
+  grid (CSS Grid 1, 8.5: an auto-placed item does not extend the grid), and a pinned item's span is
+  capped at the 1000-track implicit-grid limit. A hostile `grid-column: 1 / span 100000` therefore
+  covers the whole grid, not 10^10 cells.
+- **Occupancy grid:** the placement cursor's occupancy bitmap is sized from the capped track counts,
+  and its grow step refuses a `rows * columns` product that would overflow `size_t`. The cursor
+  loop's exit condition does not depend on the span being satisfiable: a span larger than the track
+  count breaks out and pins the item, so it cannot loop forever.
+
+The regression net is `tests/unit/grid_limits_tests.cpp` (a `span 5` over three columns, a
+`span 100000` square, a pinned `1 / span 100000`, and the direct cursor pass).
 
 ## 4. Alignment
 

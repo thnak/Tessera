@@ -101,6 +101,11 @@ case in that stage's tests; it must not be silently dropped.
 - Validate pointer/keyboard/touch/IME payloads and OS event sizes.
 - No `reinterpret_cast` from untrusted byte buffers without bounds/layout checks.
 - GPU resource creation validates dimensions/formats; avoid integer overflow.
+- Untrusted CSS reaches layout on the UI thread. The layout engines bound every value that sizes an
+  array or drives a search loop: grid track counts, the implicit grid and spans are clamped
+  ([`grid-v1.md`](../specs/grid-v1.md) section 3.3), and an over-track span terminates rather than
+  looping (issues #1479, #1480). A new layout value that indexes or sizes storage needs the same
+  bound and a regression case.
 - Shader/pipeline creation is build-controlled; no runtime shader compilation from user data.
 - FFI/JNI boundaries validate object lifetimes and exceptions.
 - Crash handlers do not execute attacker-controlled code; dumps are bounded/redacted.

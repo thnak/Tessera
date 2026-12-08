@@ -14,8 +14,15 @@
 
 namespace tessera::ui::style::grid_detail {
 
-// The most tracks any one template or auto-track list may expand to; bounds `repeat()`.
+// The most tracks any one template or auto-track list may expand to; bounds `repeat()`. The layout
+// engine caps the implicit grid at the same count, so a hostile `grid-column: span 100000` can
+// neither loop forever nor allocate an unbounded occupancy grid (docs/specs/grid-v1.md
+// section 3.3).
 constexpr std::size_t kMaxTracks = 1000;
+
+// The largest `grid-column`/`grid-row` line number or `span` the grammar accepts. A span above the
+// track count is clamped at layout, so this is only the parse-time ceiling for the integer.
+constexpr int kMaxLineValue = 100000;
 
 [[nodiscard]] bool parse_float(std::string_view text, float& value);
 
