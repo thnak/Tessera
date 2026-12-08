@@ -148,7 +148,7 @@ Three dotted references read it, and only these three resolve; the bare id is a 
 | Reference | Value |
 |---|---|
 | `res::<name>.status` | `string`: `idle`, `loading`, `refreshing`, `success` or `error` (`Stale` is never produced) |
-| `res::<name>.data` | the service method's result, absent data reads as the IR zero value. With the resource's optional `type` (`int`, `float`, `bool`, `string`) it is a typed scalar the validator and codegen know; without one the validator does not member-check it and codegen reports `TESSERA_CODEGEN_UNSUPPORTED` |
+| `res::<name>.data` | the service method's result, absent data reads as the IR zero value. With the resource's optional `type` (`int`, `float`, `bool`, `string`, or a declared record alone or in `list<>`/`optional<>`, #1525) it is typed: a scalar, or a value whose fields are read as `res::<name>.data.<field>` (member-checked against the record) and whose list is a list-template source; without one the validator does not member-check it and codegen reports `TESSERA_CODEGEN_UNSUPPORTED` |
 | `res::<name>.error` | `string`: the failure message of the last fetch, empty until a fetch fails (generated for every resource, with or without `type`) |
 
 - `key` is a scalar expression or an anonymous `record` of scalar expressions of state, props and

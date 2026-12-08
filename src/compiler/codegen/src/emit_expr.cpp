@@ -11,6 +11,7 @@
 // `emit_expr_actions.cpp` (issue #327: this file had grown past the 500-line hard limit).
 
 #include "codegen_internal.hpp"
+#include "emit_resources.hpp"
 #include "value_ops.hpp"
 
 #include <cstddef>
@@ -47,45 +48,9 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         if (const LocalBinding* local = find_local(locals, expr.id)) {
             return ExprEmission{local->cpp, {}};
         }
-        // A resource (ADR-067 item 1, pending-ui-v1.md section 3.4): `res::<name>.status` reads the
-        // generated accessor over the resource's view. `.error` is the failure text (a string);
-        // `.data` is generated only for a typed resource (the IR carries the result type in
-        // `type`).
+        // A resource (ADR-067 item 1, issue #1525): `res::<name>.status|data|error`.
         if (expr.id.rfind("res::", 0) == 0) {
-            const std::size_t dot = expr.id.find('.');
-            const std::string member = dot == std::string::npos ? "" : expr.id.substr(dot + 1);
-            std::string stem = member_name(expr.id.substr(0, dot));
-            stem.pop_back();
-            if (member == "status") {
-                return ExprEmission{"std::string(" + stem + "_status())", {}};
-            }
-            // `.error` is the text of the last failure, a string for every resource.
-            if (member == "error") {
-                return ExprEmission{"std::string(" + stem + "_state().error)", {}};
-            }
-            // `.data` of a typed resource (Resource::type): the scalar the view publishes, the zero
-            // value while absent. Without a type there is nothing to emit.
-            if (member == "data") {
-                for (const ir::Resource& resource : component.resources) {
-                    if (resource.id != expr.id.substr(0, dot) || resource.type.empty()) {
-                        continue;
-                    }
-                    if (resource.type == "string") {
-                        return ExprEmission{"std::string(" + stem + "_state().text)", {}};
-                    }
-                    if (resource.type == "bool") {
-                        return ExprEmission{"(" + stem + "_state().number != 0.0)", {}};
-                    }
-                    if (resource.type == "int") {
-                        return ExprEmission{
-                            "static_cast<std::int64_t>(" + stem + "_state().number)", {}};
-                    }
-                    return ExprEmission{stem + "_state().number", {}};
-                }
-            }
-            return fail("`" + expr.id +
-                        "` is not generated: `.data` needs the resource's `type` (the service "
-                        "method's declared return type)");
+            return emit_resource_ref(expr.id, component);
         }
         // A service observable (ADR-050 open question 6): `obs::<name>` reads the generated value
         // accessor, which returns the observable's live value (the zero value before attach), and

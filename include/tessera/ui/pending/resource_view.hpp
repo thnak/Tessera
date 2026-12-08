@@ -17,6 +17,12 @@ namespace tessera::ui::pending {
     return word;
 }
 
+// RTTI-free identity of a published value type (one object across translation units).
+template<typename T> [[nodiscard]] const void* value_token() noexcept {
+    static const int token = 0;
+    return &token;
+}
+
 // What a suspending read needs to know about one resource at one instant
 // (docs/specs/pending-ui-v1.md section 3.2): whether a fetch is in flight, whether data is
 // published, whether the last fetch failed, and the epoch a completion must still match. Plain
@@ -36,6 +42,17 @@ struct ResourceState {
     // Empty while the resource has not failed. A view the source keeps alive until its next
     // publish.
     std::string_view error{};
+    // The published value of a resource whose data is a list, a record or an optional (ADR-108,
+    // issue #1525): a non-owning pointer the source keeps alive until its next publish, and the
+    // token of the type it points at. `data_as<T>()` returns null for another type, so a view
+    // bound to the wrong type reads as absent and never as a wrong value. No RTTI.
+    const void* value = nullptr;
+    const void* value_type = nullptr;
+
+    template<typename T> [[nodiscard]] const T* data_as() const noexcept {
+        return value != nullptr && value_type == value_token<T>() ? static_cast<const T*>(value)
+                                                                  : nullptr;
+    }
 
     // The `res::<name>.status` value (async-data-v1.md section 1, lower case). `Stale` is never
     // produced (pending-ui-v1.md section 12, question 1, resolved: the epoch is what is read).
@@ -61,7 +78,8 @@ struct ResourceState {
         word = mix_signature(word, reinterpret_cast<std::uintptr_t>(text.data()));
         word = mix_signature(word, text.size());
         word = mix_signature(word, reinterpret_cast<std::uintptr_t>(error.data()));
-        return mix_signature(word, error.size());
+        word = mix_signature(word, error.size());
+        return mix_signature(word, reinterpret_cast<std::uintptr_t>(value));
     }
 
     // A suspending read: a fetch is in flight and there is nothing to show yet.

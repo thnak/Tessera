@@ -1221,6 +1221,35 @@ if (TESSERA_BUILD_TESTS)
                 target_compile_features(codegen_pending_tsx_tests PRIVATE cxx_std_23)
                 add_test(NAME codegen_pending_tsx COMMAND codegen_pending_tsx_tests)
 
+                # #1525 (ADR-108): `useResource` over a list of records, a record and an optional
+                # record, compiled through the real front end into `Inbox.g.hpp` and driven over
+                # `FakeResource` doubles that publish typed values.
+                add_executable(codegen_resource_data_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_resource_data_tsx_emit.cpp)
+                target_link_libraries(codegen_resource_data_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir tessera_services_types)
+                set(_tessera_resource_data_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_resource_data_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_resource_data_tsx_dir}/Inbox.g.hpp
+                        ${_tessera_resource_data_tsx_dir}/resdata_types.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_resource_data_tsx_dir}
+                    COMMAND codegen_resource_data_tsx_emit ${_tessera_resource_data_tsx_dir}
+                    DEPENDS codegen_resource_data_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_resource_data_tsx_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_resource_data_tsx_tests.cpp
+                    ${_tessera_resource_data_tsx_dir}/Inbox.g.hpp
+                    ${_tessera_resource_data_tsx_dir}/resdata_types.hpp)
+                target_include_directories(codegen_resource_data_tsx_tests PRIVATE
+                    ${_tessera_resource_data_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/resource_data_tsx
+                    ${_tessera_codegen_base_dev_dir}/services)
+                target_link_libraries(codegen_resource_data_tsx_tests PRIVATE
+                    tessera_scene tessera_appfw_core tessera_virtual)
+                target_compile_features(codegen_resource_data_tsx_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_resource_data_tsx COMMAND codegen_resource_data_tsx_tests)
+
                 # #1055: a `useState` whose initializer reads a prop starts at the caller's value
                 # in the generated C++, through a generated parent.
                 add_executable(codegen_state_init_emit

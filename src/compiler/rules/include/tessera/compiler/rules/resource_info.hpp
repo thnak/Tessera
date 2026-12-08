@@ -25,8 +25,9 @@ struct ResourceInfo {
     std::string method;          // `loadFeed`
     bool suspend = false;
     const jsx::Expr* key = nullptr; // a scalar expression or an object literal of scalars
-    // The IR type of `.data`: the manifest method's return type when it is int, float, bool or
-    // string, empty otherwise (a record or `void` result has no scalar form in V1).
+    // The manifest method's return type (`int`, `Item`, `list<Item>`, `optional<Item>`), empty for
+    // `void`. Lowering keeps it as the IR type of `.data` when it resolves (a scalar or a declared
+    // record, alone or wrapped); otherwise `.data` stays untyped.
     std::string type;
     // The service method's declared parameters (`ui/services.json`), as name and IR type, for the
     // key check (pending-ui-v1.md section 3.1).

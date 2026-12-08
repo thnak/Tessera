@@ -76,6 +76,51 @@ bool emit_key_fields(CppWriter& writer, const ir::Component& component,
 
 } // namespace
 
+ExprEmission emit_resource_ref(const std::string& id, const ir::Component& component) {
+    const std::size_t dot = id.find('.');
+    const std::string member = dot == std::string::npos ? "" : id.substr(dot + 1);
+    std::string stem = member_name(id.substr(0, dot));
+    stem.pop_back();
+    if (member == "status") {
+        return ExprEmission{"std::string(" + stem + "_status())", {}};
+    }
+    // `.error` is the text of the last failure, a string for every resource.
+    if (member == "error") {
+        return ExprEmission{"std::string(" + stem + "_state().error)", {}};
+    }
+    if (member == "data" || member.rfind("data.", 0) == 0) {
+        for (const ir::Resource& resource : component.resources) {
+            if (resource.id != id.substr(0, dot) || resource.type.empty()) {
+                continue;
+            }
+            const bool scalar = resource.type == "int" || resource.type == "float" ||
+                                resource.type == "bool" || resource.type == "string";
+            if (!scalar) {
+                // A list, record or optional (issue #1525): the typed accessor returns it in
+                // place (empty before the first publish); a dotted read is a member of the
+                // generated aggregate.
+                return ExprEmission{stem + "_data()" + member.substr(4), {}};
+            }
+            if (member != "data") {
+                break;
+            }
+            if (resource.type == "string") {
+                return ExprEmission{"std::string(" + stem + "_state().text)", {}};
+            }
+            if (resource.type == "bool") {
+                return ExprEmission{"(" + stem + "_state().number != 0.0)", {}};
+            }
+            if (resource.type == "int") {
+                return ExprEmission{"static_cast<std::int64_t>(" + stem + "_state().number)", {}};
+            }
+            return ExprEmission{stem + "_state().number", {}};
+        }
+    }
+    return ExprEmission{"", "`" + id +
+                                "` is not generated: `.data` needs the resource's `type` (the "
+                                "service method's declared return type)"};
+}
+
 const ir::Service* resource_service(const ir::Component& component, const ir::Resource& resource) {
     for (const ir::Service& service : component.services) {
         if (service.id == resource.service) {
@@ -218,7 +263,8 @@ void emit_resource_fields(CppWriter& writer, const ir::Component& component) {
     }
 }
 
-void emit_resource_declarations(CppWriter& writer, const ir::Component& component) {
+void emit_resource_declarations(CppWriter& writer, const ir::Component& component,
+                                std::span<const ir::RecordType> records) {
     writer.line(
         "// The resource seams (#656): the host binds a view per resource (a fake resource or");
     writer.line(
@@ -229,6 +275,19 @@ void emit_resource_declarations(CppWriter& writer, const ir::Component& componen
         writer.line("[[nodiscard]] tessera::ui::pending::ResourceState " + stem +
                     "_state() const noexcept;");
         writer.line("[[nodiscard]] const char* " + stem + "_status() const noexcept;");
+        const bool scalar = resource.type == "int" || resource.type == "float" ||
+                            resource.type == "bool" || resource.type == "string";
+        if (const std::optional<std::string> cpp =
+                scalar || resource.type.empty() ? std::nullopt : cpp_type(resource.type, records)) {
+            // issue #1525: a list, record or optional `.data`, read in place from the view; the
+            // empty value before the first publish or when the view holds another type.
+            writer.line("[[nodiscard]] const " + *cpp + "& " + stem + "_data() const noexcept {");
+            writer.line("    static const " + *cpp + " kAbsent{};");
+            writer.line("    const " + *cpp + "* value = " + stem + "_view_.read().data_as<" +
+                        *cpp + ">();");
+            writer.line("    return value != nullptr ? *value : kAbsent;");
+            writer.line("}");
+        }
     }
     writer.line(
         "// Binds each resource whose service is a `ResourceProvider` (pending-ui-v1.md section");

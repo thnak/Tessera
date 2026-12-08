@@ -371,33 +371,14 @@ bool validate_component_record_prop(ValidationContext& context, const ComponentS
     return false;
 }
 
-void validate_reference_member(ValidationContext& context, const ComponentScope& scope,
-                               std::string_view id, const SourceSpan& where) {
-    const std::size_t dot = id.find('.');
-    // ADR-067 item 1: a resource is read through exactly one of three members; the bare id is a
-    // record, not a value.
-    if (id.substr(0, 5) == "res::") {
-        const std::string_view member = dot == std::string_view::npos ? "" : id.substr(dot + 1);
-        if (member != "status" && member != "data" && member != "error") {
-            context.report("TESSERA_IR_UNRESOLVED",
-                           "`" + std::string(id) +
-                               "` must read `.status`, `.data` or `.error` of the resource",
-                           where);
-        }
-        return;
-    }
-    if (dot == std::string_view::npos) {
-        return;
-    }
-    const auto declared = scope.declared_types.find(std::string(id.substr(0, dot)));
-    if (declared == scope.declared_types.end()) {
-        // A loop item or a handler parameter: its element type is not a module-level record.
-        return;
-    }
+namespace {
+
+// Walks the dotted path `rest` through the declared records, starting at `start_type`.
+void walk_record_path(ValidationContext& context, std::string_view id, std::string_view start_type,
+                      std::string_view rest, const SourceSpan& where) {
     // Walk each dotted segment through the declared records; a payload record's members are element
     // schema data, so the walk stops there (section 9.1, "deliberately not covered").
-    std::string current = declared->second;
-    std::string_view rest = id.substr(dot + 1);
+    std::string current(start_type);
     while (true) {
         const std::string_view inner = innermost_type(current);
         if (inner != current) {
@@ -430,6 +411,48 @@ void validate_reference_member(ValidationContext& context, const ComponentScope&
         current = member->type;
         rest = rest.substr(next + 1);
     }
+}
+
+} // namespace
+
+void validate_reference_member(ValidationContext& context, const ComponentScope& scope,
+                               std::string_view id, const SourceSpan& where) {
+    const std::size_t dot = id.find('.');
+    // ADR-067 item 1: a resource is read through exactly one of three members; the bare id is a
+    // record, not a value.
+    if (id.substr(0, 5) == "res::") {
+        const std::string_view member = dot == std::string_view::npos ? "" : id.substr(dot + 1);
+        // `res::feed.data.title` reads a field of a record-typed `.data` (issue #1525): the
+        // remainder is walked through the declared record like a record cell.
+        if (member.substr(0, 5) == "data.") {
+            const auto data = scope.declared_types.find(std::string(id.substr(0, dot + 5)));
+            if (data == scope.declared_types.end()) {
+                context.report("TESSERA_IR_UNRESOLVED",
+                               "`" + std::string(id) +
+                                   "` reads a field of the data of an untyped resource",
+                               where);
+                return;
+            }
+            walk_record_path(context, id, data->second, member.substr(5), where);
+            return;
+        }
+        if (member != "status" && member != "data" && member != "error") {
+            context.report("TESSERA_IR_UNRESOLVED",
+                           "`" + std::string(id) +
+                               "` must read `.status`, `.data` or `.error` of the resource",
+                           where);
+        }
+        return;
+    }
+    if (dot == std::string_view::npos) {
+        return;
+    }
+    const auto declared = scope.declared_types.find(std::string(id.substr(0, dot)));
+    if (declared == scope.declared_types.end()) {
+        // A loop item or a handler parameter: its element type is not a module-level record.
+        return;
+    }
+    walk_record_path(context, id, declared->second, id.substr(dot + 1), where);
 }
 
 } // namespace tessera::compiler::ir
