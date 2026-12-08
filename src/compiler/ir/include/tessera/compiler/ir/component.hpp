@@ -47,6 +47,10 @@ struct Effect {
     std::string handler;
     std::string cleanup; // empty when absent
     SourceSpan source;
+    // ADR-104 decision 2: `useAsyncEffect`. The handler's actions run as a task spawned under the
+    // component's effect host, split at its `await` actions. Never has a cleanup: the run is
+    // cancelled for the effect.
+    bool async = false;
 };
 
 struct Ref {

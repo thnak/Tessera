@@ -35,6 +35,7 @@
 // `useService` generates not one byte of service code. That is what keeps the committed `.g.hpp`
 // goldens byte-identical (AGENTS.md: a golden moves only for a real change).
 
+#include "emit_async_effects.hpp"
 #include "emit_base_accessors.hpp"
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
@@ -191,6 +192,8 @@ bool emit_service_fields(CppWriter& writer, const ir::Component& component,
         writer.line("std::tuple<" + pointer_list(component) + "> services_ = {};");
         // ADR-104: the timers an effect starts are armed through the `TimerHost` requirement.
         emit_timer_fields(writer, component);
+        // ADR-104 decision 2: the run of an async effect lives in a slot the host cancels.
+        emit_async_effect_fields(writer, component);
     }
     if (forwards_services(instances)) {
         writer.line(

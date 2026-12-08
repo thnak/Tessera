@@ -85,6 +85,9 @@ void require_expr(ValidationContext& context, const ComponentScope& scope, const
                   bool record_value_allowed = false);
 // ADR-104: timer actions belong to an effect (validate_timers.cpp).
 void validate_timer_use(ValidationContext& context, const Component& component);
+// ADR-104 decision 2: `await` actions belong to the top level of an async effect's handler
+// (validate_async_effects.cpp).
+void validate_async_use(ValidationContext& context, const Component& component);
 
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,

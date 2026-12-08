@@ -436,7 +436,7 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
 
 } // namespace
 
-std::optional<std::string> emit_actions(const std::vector<ir::Action>& actions,
+std::optional<std::string> emit_actions(std::span<const ir::Action> actions,
                                         const ir::Component& component,
                                         std::span<const ir::Param> params,
                                         std::span<const ir::RecordType> records,

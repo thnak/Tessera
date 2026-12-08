@@ -212,6 +212,9 @@ void dump_expr(std::string& out, const Expr& expr) {
         if (expr.return_type) {
             out += " -> " + dump(*expr.return_type);
         }
+        if (expr.is_async) {
+            out += " async";
+        }
         if (expr.arrow_block_body) {
             out += " (block";
             dump_operands(out, expr.operands);

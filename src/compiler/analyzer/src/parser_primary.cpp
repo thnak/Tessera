@@ -10,6 +10,7 @@ namespace tessera::compiler::jsx {
 
 ExprPtr Parser::parse_primary() {
     const std::uint32_t begin = cur_.span.offset;
+    const bool async_ok = std::exchange(async_arrow_allowed_, false);
     switch (cur_.kind) {
     case TokenKind::Number: {
         const std::string text(cur_.text);
@@ -56,6 +57,9 @@ ExprPtr Parser::parse_primary() {
             ExprPtr expr = make_expr(word == "null" ? ExprKind::Null : ExprKind::Boolean, begin);
             expr->boolean = word == "true";
             return expr;
+        }
+        if (word == "async" && async_ok) {
+            return parse_async_arrow();
         }
         return parse_rejected_keyword();
     }
@@ -237,6 +241,8 @@ bool Parser::parse_param_pattern(std::vector<ParamBinding>& pattern) {
 }
 
 ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
+    const bool is_async = std::exchange(next_arrow_async_, false);
+    const AwaitScope await_scope(await_allowed_, is_async);
     advance(LexMode::Code); // past `=>`
     std::vector<ExprPtr> body;
     bool block = false;
@@ -263,6 +269,7 @@ ExprPtr Parser::parse_arrow(std::uint32_t begin, ArrowSignature signature) {
     expr->return_type = std::move(signature.return_type);
     expr->operands = std::move(body);
     expr->arrow_block_body = block;
+    expr->is_async = is_async;
     return finish_node(*expr) ? std::move(expr) : nullptr;
 }
 

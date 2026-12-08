@@ -63,6 +63,26 @@ private:
         std::string props_name;
     };
 
+    // Holds `await_allowed_` for one arrow body and restores the enclosing value, so an arrow
+    // nested in an async effect does not inherit the permission.
+    class AwaitScope {
+    public:
+        AwaitScope(bool& flag, bool value)
+            : flag_(flag),
+              saved_(flag) {
+            flag_ = value;
+        }
+        ~AwaitScope() {
+            flag_ = saved_;
+        }
+        AwaitScope(const AwaitScope&) = delete;
+        AwaitScope& operator=(const AwaitScope&) = delete;
+
+    private:
+        bool& flag_;
+        bool saved_;
+    };
+
     // Counts one level of parser recursion; entered() is false (and the parse failed with
     // TESSERA_JSX_LIMIT_DEPTH) when the limit was hit.
     class DepthScope {
@@ -124,6 +144,8 @@ private:
     // parser_primary.cpp
     ExprPtr parse_primary();
     ExprPtr parse_parenthesized_or_arrow();
+    // `async () => { ... }`, the callback of `useAsyncEffect` (ADR-104 decision 2).
+    ExprPtr parse_async_arrow();
     // A `({ a, b: c }) =>` parameter is accepted only as the value of a JSX attribute (the
     // NavLink state, router-shim-v1.md section 4.2); the shim consumes it, any other use is
     // an unresolved name downstream. Set by the attribute parser, taken by the first paren.
@@ -250,6 +272,14 @@ private:
     // Local names of the zustand `create` import that may carry a type argument (issue #1115).
     std::set<std::string> generic_callees_;
     std::size_t conditional_then_depth_ = 0; // > 0 while parsing the then-branch of `?:`
+    // ADR-104 decision 2 (issue #1524). `async_arrow_allowed_` is set by the call parser for the
+    // first argument of `useAsyncEffect` and consumed by the first primary expression, so `async`
+    // is accepted nowhere else; `next_arrow_async_` hands the flag to `parse_arrow`; and
+    // `await_allowed_` holds only while the body of that arrow is parsed (an arrow nested in it
+    // clears it), so `await` keeps its rejection everywhere else.
+    bool async_arrow_allowed_ = false;
+    bool next_arrow_async_ = false;
+    bool await_allowed_ = false;
     bool in_component_ = false;      // inside a component body: enables the props-spread rule
     std::string props_name_;         // name of the props parameter, empty when destructured
     std::set<std::string> bind_ids_; // every bind id (and reserved cleanup id) seen in the file

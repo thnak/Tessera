@@ -57,15 +57,75 @@ std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysi
     }
 }
 
+constexpr std::string_view kAwaitRule =
+    "an async effect awaits `sleep(ms)` (docs/specs/jsx-subset-v1-jsx.md section 12.1)";
+
+// The implicit requirement of an async effect: the host its run is spawned through. It is declared
+// like any `useService` requirement, so startup validation names a component whose host is missing.
+void require_async_effect_host(HookState& state, LoweredHooks& out, const jsx::Expr& arrow) {
+    for (const ir::Service& service : out.services) {
+        if (service.id == "svc::async_effect_host") {
+            return;
+        }
+    }
+    ir::Service service;
+    service.id = "svc::async_effect_host";
+    service.name = "async_effect_host";
+    service.type = "tessera::appfw::AsyncEffectHost";
+    service.header = "tessera/appfw/async_effect_host.hpp";
+    service.registry_id = "tessera.async_effects";
+    service.source = to_source_span(state.context.source_map, arrow.span, state.context.file);
+    out.services.push_back(std::move(service));
+}
+
 } // namespace
+
+std::optional<ir::Action> lower_await_statement(HookState& state, const jsx::Expr& statement,
+                                                ComponentNames& names) {
+    if (!state.in_async_effect) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`await` is only available in a `useAsyncEffect` body", statement.span,
+                  kAwaitRule);
+        return std::nullopt;
+    }
+    const jsx::Expr* call = statement.operands.size() == 1 ? statement.operands[0].get() : nullptr;
+    if (call == nullptr || call->kind != jsx::ExprKind::Call || call->operands.size() != 2 ||
+        !call->operands[0] || call->operands[0]->kind != jsx::ExprKind::Identifier ||
+        call->operands[0]->text != "sleep" || !call->operands[1] ||
+        state.context.analysis.find("sleep") != nullptr) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED", "only `await sleep(ms)` can be awaited",
+                  statement.span, kAwaitRule);
+        return std::nullopt;
+    }
+    ir::ExprPtr delay = lower_component_expression(state, *call->operands[1], names);
+    if (!delay) {
+        return std::nullopt;
+    }
+    ir::Action action;
+    action.kind = ir::ActionKind::Await;
+    action.method = "sleep";
+    action.value = std::move(delay);
+    return action;
+}
 
 void lower_pending_effects(HookState& state, LoweredHooks& out) {
     state.out = &out;
     for (const PendingEffect& pending : state.pending_effects) {
         const jsx::Expr& arrow = *pending.arrow;
+        state.in_async_effect = arrow.is_async;
+        if (arrow.is_async) {
+            if (pending.cleanup != nullptr) {
+                fail_hook(state, "TESSERA_IR_UNSUPPORTED", "an async effect has no cleanup",
+                          pending.cleanup->span, kAwaitRule);
+                return;
+            }
+            out.effects[pending.effect].async = true;
+            require_async_effect_host(state, out, arrow);
+        }
         // With a cleanup the arrow's last statement is that `return`, which is no action.
         const std::size_t count = arrow.operands.size() - (pending.cleanup != nullptr ? 1 : 0);
         std::vector<ir::Action> actions = lower_statements(state, arrow, count);
+        state.in_async_effect = false;
         if (state.error) {
             return;
         }
@@ -119,6 +179,13 @@ void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {
     // its cleanup is one too, #1235): its body becomes an inline handler, like an event handler of
     // the same shape. Its id is the effect's ordinal, since there is no annotation to name it.
     const bool inline_body = statement.bind_id.empty() && info->inline_body;
+    if (info->body->is_async && !inline_body) {
+        fail_hook(
+            state, "TESSERA_IR_UNSUPPORTED",
+            "an async effect is an inline body: a native `bind::` region cannot hold an `await`",
+            statement.span, kAwaitRule);
+        return;
+    }
     if (statement.bind_id.empty() && !inline_body) {
         fail_hook(state, "TESSERA_IR_BINDING",
                   "a `useEffect` needs a `// Note: bind::<id>` annotation: its body is a protected "

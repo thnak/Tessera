@@ -1,7 +1,7 @@
 # ADR-104: Timers and async work inside `useEffect`
 
-- Status: **Accepted** for timers (implemented); **Accepted as design** for async effects (not implemented, see
-  Follow-up)
+- Status: **Accepted** for timers (implemented); async effects **implemented in a constrained form**
+  (`await sleep(ms)` only, see "Implemented slice" and Follow-up)
 - Date: 2026-12-08
 - Related: [ADR-050](ADR-050/README.md) (`TaskScope`, the timer wake source), [ADR-090](ADR-090-no-imperative-animation-apis.md)
   (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
@@ -75,6 +75,28 @@ state after the dependency changed) are unrepresentable.
 5. **Errors.** One `catch (e)` that calls setters, or an `onError` callback; an uncaught error is a value routed to
    the boundary and diagnostics (ADR-025), never an exception across the frame loop.
 
+### Implemented slice (issue #1524)
+
+What landed of decision 2, and where it deliberately narrows the text above:
+
+- **Form.** `useAsyncEffect(async () => { ... }, [deps])` only (the parser accepts `async` as that call's first argument and
+  `await` in that body; the front end rewrites it to the `useEffect` of an async arrow, import included). The
+  `void run(); async function run()` spelling needs function declarations in an effect and is not built.
+- **Awaitable.** `sleep(ms)` only, lowered to `runtime::delay` on the run's `TaskContext`. A typed service call with an
+  `async` manifest method, result binding, `catch` and `onError` are not built (the services manifest has no `async`
+  flag yet).
+- **Body.** The inline-effect statements of decision 1 plus top-level `await sleep(ms)`; no `await` in an `if` or a nested arrow,
+  no `bind::` region, no cleanup (the run is cancelled for the effect).
+- **IR.** `Action::Await` (`method` `sleep`, pure `value`) and `Effect.async`; the validator keeps `await` to the top level of
+  an async effect's handler. The generated handler is a member coroutine split at its awaits, each segment ending with
+  `apply_state(); schedule_update();`.
+- **Runtime.** `appfw::AsyncEffectHost` (service `tessera.async_effects`, requirement added implicitly) with one
+  `AsyncEffectSlot` per effect. `begin(slot)` cancels the slot's previous run and returns a context whose token is a fresh
+  source linked to the scope's; `spawn` hands the task to the lent `TaskScope`. **Deviation:** the scope is the root's
+  (window or app), not one per component; the slot's linked token gives each effect its own cancellation unit for the same
+  guarantee without a scope per instance.
+- **Tests.** `appfw_async_effect_host`, `lowering_async_effect`, `ir_validate_async`, `codegen_async_tsx_runtime`.
+
 ## Consequences
 
 - Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
@@ -93,8 +115,9 @@ state after the dependency changed) are unrepresentable.
 
 ## Follow-up
 
-Open and exact: (1) async effects, Decision 2 in full (parser: `async` arrow / function declaration inside an
-effect only; rules; IR `async` effect and `await` step actions; services manifest `async` methods; codegen of the
-coroutine; ManualExecutor tests); (2) done; (3) providing
+Open and exact: (1) the rest of async effects, Decision 2 (awaiting a typed service call: services manifest
+`async` methods, a result local bound by `const r = await ...`, `catch` / `onError` routed to the boundary; the
+`void run(); async function run()` spelling; `await` of another `Task<T>`; providing `AsyncEffectHost` from
+`Application`/`Window` next to `TimerHost`); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
 `TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
 app-level `Suspended` pause exists today); (5) a compile-time warning for a literal interval below the clamp.

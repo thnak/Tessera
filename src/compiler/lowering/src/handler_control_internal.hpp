@@ -66,6 +66,11 @@ namespace tessera::compiler::lowering::internal {
 [[nodiscard]] std::optional<std::string> inline_handler_id(const HookState& state,
                                                            const std::string& name);
 
+// ADR-104 decision 2: `await sleep(ms)` in an async effect body as an `await` action. Null with an
+// error in `state` for anything else the statement could be.
+[[nodiscard]] std::optional<ir::Action>
+lower_await_statement(HookState& state, const jsx::Expr& statement, ComponentNames& names);
+
 // One call statement as an action: a setter, an animated-value `.set(...)`, a ref `focus`/`blur`,
 // or a callback prop. Shared by the body walk and by an `if` branch, so both accept exactly the
 // same calls. `arrow` is the handler the statement belongs to, which a callback call needs to check

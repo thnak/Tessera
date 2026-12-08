@@ -320,6 +320,7 @@ void ComponentChecker::check_effects_and_refs() {
         }
     }
     validate_timer_use(context, component);
+    validate_async_use(context, component);
     for (const auto& ref : component.refs) {
         if (scope.node_ids.count(ref.target) == 0) {
             context.report("TESSERA_IR_UNRESOLVED",
