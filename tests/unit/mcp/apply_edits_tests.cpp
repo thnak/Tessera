@@ -22,6 +22,7 @@ using mcp_project_test::kWho;
 using mcp_project_test::make_project;
 using mcp_project_test::open_project;
 using mcp_project_test::read_file;
+using mcp_project_test::write_file;
 using mcp_test::call;
 using mcp_test::decode;
 using mcp_test::expect;
@@ -89,6 +90,37 @@ void test_in_memory_then_write(const fs::path& base) {
         call(session, "apply_edits", R"({"edits":[],"write":true})", kWho);
     expect(decode(result_text(again), kWho).find("files")->as_array()->empty(),
            "mcp_apply_edits: the overlay is empty after a write");
+}
+
+// Issue #1482: stage an edit in project A, open project B, then `write: true` with no edits. The
+// pending overlay belonged to A; it must not be flushed into B, whose files stay byte-for-byte what
+// they were. (The OLD bug wrote A's text into B's paths, since the flush targets the open project.)
+void test_open_project_drops_the_pending_overlay(const fs::path& base) {
+    const fs::path project_a = make_project(base, "cross-a", true);
+    const fs::path project_b = make_project(base, "cross-b", false);
+    const std::string b_app_before = read_file(project_b / "ui/App.tsx");
+
+    mcp::McpSession session;
+    mcp_test::greet(session, kWho);
+    open_project(session, project_a);
+
+    // Stage a fix in A (in memory only).
+    expect(!result_is_error(call(session, "apply_edits", kFixEntry, kWho)),
+           "mcp_apply_edits: the edit staged in A applies");
+    expect(read_file(project_a / "ui/App.tsx").find("NotAThing") != std::string::npos,
+           "mcp_apply_edits: staging in A does not touch A's disk");
+
+    // Switch to B: the overlay staged for A is meaningless here and is dropped.
+    open_project(session, project_b);
+    const harness::JsonValue flushed =
+        call(session, "apply_edits", R"({"edits":[],"write":true})", kWho);
+    expect(!result_is_error(flushed), "mcp_apply_edits: write:true after a switch is accepted");
+    expect(decode(result_text(flushed), kWho).find("files")->as_array()->empty(),
+           "mcp_apply_edits: nothing from A is pending in B");
+    expect(read_file(project_b / "ui/App.tsx") == b_app_before,
+           "mcp_apply_edits: B's tree is unchanged by A's staged edit (#1482)");
+    expect(read_file(project_a / "ui/App.tsx").find("NotAThing") != std::string::npos,
+           "mcp_apply_edits: A's disk is still unchanged too");
 }
 
 void test_offsets_refer_to_the_original(const fs::path& base) {
@@ -184,6 +216,7 @@ int main(int argc, char** argv) {
     fs::remove_all(base, ignored);
     fs::create_directories(base);
     test_in_memory_then_write(base);
+    test_open_project_drops_the_pending_overlay(base);
     test_offsets_refer_to_the_original(base);
     test_refusals(base);
     if (mcp_test::failures == 0) {

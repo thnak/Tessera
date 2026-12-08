@@ -168,6 +168,11 @@ std::optional<std::string> SessionState::open_project(std::string path) {
         return "open_project: `" + path + "` does not normalize to a project path";
     }
     project_ = std::move(project);
+    // Pending text is project-relative and was staged against the *previous* root, so it names
+    // paths that mean something else (or nothing) here. Carrying it forward would let a later
+    // `write: true` land edits staged in project A into project B (issue #1482). The overlay is
+    // dropped with the root it was staged against; a client re-stages what it still wants.
+    pending_edits_.clear();
     return std::nullopt;
 }
 
@@ -187,12 +192,15 @@ void SessionState::apply_roots(const std::vector<std::string>& uris) {
         if (std::optional<OpenProject> project =
                 make_project(fs::path(path), {}, RootSource::Roots)) {
             project_ = std::move(project);
+            // Same reason as `open_project`: the pending overlay belongs to the old root.
+            pending_edits_.clear();
             return;
         }
     }
     // No usable root: forget a previous roots answer so the working directory applies again.
     if (project_ && project_->source == RootSource::Roots) {
         project_.reset();
+        pending_edits_.clear();
     }
 }
 

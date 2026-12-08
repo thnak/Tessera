@@ -105,6 +105,12 @@ FileResult FakeFileSystem::write(std::string_view path, std::string_view data) {
     return {};
 }
 
+// The atomic sequence now writes the temp through the no-follow variant (issue #1484). The fake has
+// no links, so it behaves like `write` and records the same "write" step.
+FileResult FakeFileSystem::write_no_follow(std::string_view path, std::string_view data) {
+    return write(path, data);
+}
+
 FileResult FakeFileSystem::append(std::string_view path, std::string_view data) {
     calls_.push_back(FakeFileCall{"append", std::string(path)});
     if (fail_ == FailStep::Append) {

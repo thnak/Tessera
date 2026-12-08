@@ -89,6 +89,17 @@ public:
     // Creates `path` (and its parent directories) and replaces its content with `data`.
     [[nodiscard]] virtual FileResult write(std::string_view path, std::string_view data) = 0;
 
+    // Like `write`, but refuses to follow a symbolic link at `path`: if the final component is a
+    // link, the call fails and nothing is written through it (issue #1484). This closes the
+    // "replace this project file" TOCTOU where a link planted between a listing and the write
+    // redirects the bytes elsewhere. Deliberately non-pure so an in-memory/fake file system stays a
+    // legal implementation; the default is a named `Unsupported` refusal.
+    [[nodiscard]] virtual FileResult write_no_follow(std::string_view path, std::string_view data) {
+        (void)path;
+        (void)data;
+        return std::unexpected(FileError{FileErrorCode::Unsupported, "write-no-follow", 0});
+    }
+
     // Streaming primitives (issue #1047). They have defaults that report `Unsupported`, so a file
     // system that only does whole-buffer I/O stays a legal implementation; the storage module's
     // streaming entry points surface that as `Unsupported`.
@@ -148,6 +159,7 @@ public:
 
     [[nodiscard]] FileReadResult read(std::string_view path, std::size_t max_bytes) override;
     [[nodiscard]] FileResult write(std::string_view path, std::string_view data) override;
+    [[nodiscard]] FileResult write_no_follow(std::string_view path, std::string_view data) override;
     [[nodiscard]] FileResult append(std::string_view path, std::string_view data) override;
     [[nodiscard]] FileResult write_at(std::string_view path, std::uint64_t offset,
                                       std::string_view data) override;

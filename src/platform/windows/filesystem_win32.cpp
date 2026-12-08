@@ -28,6 +28,7 @@
 #include "filesystem_internal.hpp"
 #include "tessera/hal/filesystem.hpp"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 #include <windows.h>
@@ -77,6 +78,46 @@ FileResult platform_replace(std::string_view from, std::string_view to) {
     if (MoveFileExW(source.c_str(), target.c_str(), flags) == 0) {
         return std::unexpected(last_error("replace"));
     }
+    return {};
+}
+
+FileResult platform_write_no_follow(std::string_view path, std::string_view data) {
+    if (path.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow", 0});
+    }
+    const std::wstring target = widen(path);
+    if (target.empty()) {
+        return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow", 0});
+    }
+    // `CREATE_ALWAYS` truncates or creates, matching `write`. `FILE_FLAG_OPEN_REPARSE_POINT` makes
+    // the open target the link itself rather than what it points at; the reparse-point check below
+    // then refuses it, so a planted link can never redirect the bytes (TOCTOU, issue #1484).
+    HANDLE handle = CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
+                                FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+    if (handle == INVALID_HANDLE_VALUE) {
+        return std::unexpected(last_error("write-no-follow"));
+    }
+    FILE_ATTRIBUTE_TAG_INFO tag{};
+    if (GetFileInformationByHandleEx(handle, FileAttributeTagInfo, &tag, sizeof(tag)) != 0 &&
+        (tag.FileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0) {
+        CloseHandle(handle);
+        return std::unexpected(FileError{FileErrorCode::AccessDenied, "write-no-follow",
+                                         ERROR_REPARSE_POINT_ENCOUNTERED});
+    }
+    std::size_t written = 0;
+    while (written < data.size()) {
+        const DWORD chunk =
+            static_cast<DWORD>(std::min<std::size_t>(data.size() - written, 1u << 20));
+        DWORD count = 0;
+        if (WriteFile(handle, data.data() + written, chunk, &count, nullptr) == 0 || count == 0) {
+            const DWORD write_error = GetLastError();
+            CloseHandle(handle);
+            return std::unexpected(FileError{FileErrorCode::Io, "write-no-follow",
+                                             static_cast<std::int64_t>(write_error)});
+        }
+        written += count;
+    }
+    CloseHandle(handle);
     return {};
 }
 

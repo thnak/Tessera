@@ -139,7 +139,11 @@ std::expected<void, StorageError> atomic_replace(hal::FileSystem& files, std::st
     }
 
     const std::string temp = temp_path_for(target, generation);
-    if (auto written = files.write(temp, data); !written) {
+    // The temp name is deterministic (`<target>.<generation>.tmp`), so a pre-planted symlink there
+    // could redirect the payload. `write_no_follow` opens without following a link (issue #1484);
+    // a link where the temp should be is a refusal, never a write through it. The generation
+    // counter makes a collision with a *previous* run's temp rare, and the replace consumes it.
+    if (auto written = files.write_no_follow(temp, data); !written) {
         // A failed write can still have created a partial temp file, so cleanup runs on this path
         // too: "no temp file behind" covers failures, not only cancellation.
         if (files.exists(temp) && files.remove(temp)) {

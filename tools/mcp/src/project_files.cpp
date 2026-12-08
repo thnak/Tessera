@@ -178,8 +178,15 @@ std::expected<ProjectListing, policy::ProjectFileError> list_project(const fs::p
     ConfigFacts facts;
     const auto config = std::find_if(state.files.begin(), state.files.end(),
                                      [](const ListedFile& f) { return f.path == "tessera.json"; });
-    if (config != state.files.end() && config->size <= policy::kMaxProjectFileBytes) {
-        if (auto text = read_text(root / "tessera.json")) {
+    // Read through the walk's own verdict, never by path: a `tessera.json` that the walk listed as
+    // a symbolic link (`link`) or as `Other` was not followed, and opening it here would read
+    // outside the root through that link (issue #1484). Only a regular, in-root config is read.
+    if (config != state.files.end() && !config->link &&
+        config->size <= policy::kMaxProjectFileBytes) {
+        // The kind is not classified yet at this point (`Config` is assigned in the loop below), so
+        // this reads the listed regular file through `read_listed_text`, which re-validates the
+        // root itself. `read_project_file` would refuse it for being `Other` right now.
+        if (auto text = read_listed_text(root, *config)) {
             facts = read_config(*text);
         }
     }
@@ -211,7 +218,28 @@ std::expected<std::string, policy::ProjectFileError> read_project_file(const fs:
         return std::unexpected(refusal(policy::kPathEscapeCode,
                                        "`" + file.path + "` is not an accepted project file"));
     }
-    std::optional<std::string> text = read_text(root / fs::path(file.path));
+    return read_listed_text(root, file);
+}
+
+std::expected<std::string, policy::ProjectFileError> read_listed_text(const fs::path& root,
+                                                                      const ListedFile& file) {
+    if (file.link) {
+        return std::unexpected(refusal(policy::kPathEscapeCode,
+                                       "`" + file.path + "` is a symbolic link and is not read"));
+    }
+    // Re-validate confinement at read time: a link swapped in since the walk is caught here, and a
+    // path that is not a plain file inside the canonical root is refused (issue #1484).
+    std::error_code error;
+    const fs::path canonical_root = fs::canonical(root, error);
+    if (error) {
+        return std::unexpected(refusal(policy::kPathEscapeCode, "the project root cannot be read"));
+    }
+    const fs::path target = fs::weakly_canonical(root / fs::path(file.path), error);
+    if (error || !inside(canonical_root, target) || !fs::is_regular_file(target, error) || error) {
+        return std::unexpected(
+            refusal(policy::kPathEscapeCode, "`" + file.path + "` cannot be read inside the root"));
+    }
+    std::optional<std::string> text = read_text(target);
     if (!text) {
         return std::unexpected(
             refusal(policy::kPathEscapeCode, "`" + file.path + "` cannot be read"));

@@ -52,6 +52,13 @@ void test_url_filter() {
            "a UNC path is refused");
     expect(!appfw::win32_open_url_wide("file:///C:/x.exe").has_value(), "file: is refused");
     expect(!appfw::win32_open_url_wide("FILE:///C:/x.exe").has_value(), "FILE: is refused");
+    // The allow list mirrors `check_open_url` (issue #1483): a script/handler scheme is refused.
+    for (const char* url : {"javascript:alert(1)", "data:text/html,x", "ms-msdt:/id x",
+                            "shell:startup", "vbscript:x", "ftp://example.com"}) {
+        expect(!appfw::win32_open_url_wide(url).has_value(),
+               std::string("scheme not on the allow list refused: ") + url);
+    }
+    expect(appfw::win32_open_url_wide("tel:+15551234").has_value(), "tel is accepted");
     expect(!appfw::win32_open_url_wide("https://a\nb").has_value(),
            "a control character is refused");
     expect(!appfw::win32_open_url_wide("https://a\xFF").has_value(), "invalid UTF-8 is refused");
