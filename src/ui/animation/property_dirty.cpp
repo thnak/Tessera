@@ -36,7 +36,8 @@ bool is_layout_property(std::string_view property) {
         property == "text-wrap" || property == "scrollbar-gutter" || property == "order" ||
         // An `inside` marker is a first-line box of the item's first Text, so its position and
         // type (the counter's width) feed that Text's wrap (docs/design/list-style-inside.md).
-        property == "list-style-position" || property == "list-style-type") {
+        property == "list-style-position" || property == "list-style-type" ||
+        property == "list-style-image") {
         return true;
     }
     return starts_with(property, "margin-") || starts_with(property, "padding-") ||

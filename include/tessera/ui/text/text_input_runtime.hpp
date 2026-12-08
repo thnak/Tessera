@@ -9,6 +9,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <string_view>
 
 namespace tessera::ui::text {
 
@@ -116,6 +118,15 @@ public:
         return purpose_;
     }
 
+    // The hint painted while the field is empty (issue #1101). Published into the decoration only
+    // while the buffer is empty; republish (`publish_decoration`) after changing it.
+    void set_placeholder(std::string_view placeholder) {
+        placeholder_.assign(placeholder);
+    }
+    [[nodiscard]] const std::string& placeholder() const {
+        return placeholder_;
+    }
+
     // Number of `TextChange` events emitted since construction (diagnostics/tests).
     [[nodiscard]] std::size_t change_events() const {
         return change_events_;
@@ -142,6 +153,7 @@ private:
     bool caret_blink_visible_ = true;
     bool submit_on_enter_ = false;
     hal::TextInputPurpose purpose_ = hal::TextInputPurpose::Normal;
+    std::string placeholder_;
 };
 
 // Trampoline for a node event binding: forwards the bound scene event to the runtime. Declared

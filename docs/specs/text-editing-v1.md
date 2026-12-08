@@ -525,7 +525,8 @@ segmentation and vertical text remain deferred.
   is on). It bubbles from the field, carries the value/selection payload, and a bound `onSubmit` on
   the field consumes the key (the web's `preventDefault` on submit); Shift+Enter is never a submit.
   A `TextArea` keeps Enter for the line break.
-- `placeholder` is not painted yet (it is carried as `aria-placeholder` only).
+- `placeholder` is painted (issue #1101) at half alpha while the field is empty and not composing,
+  from the boxed `TextDecoration::placeholder` (`TextInputRuntime::set_placeholder`); also `aria-placeholder`.
 - Input-method text context (issue #1130): the window driver publishes the focused field's text,
   byte caret/anchor and `TextInputRuntime::purpose()` through `hal::Window::set_text_input_surrounding`
   / `set_text_input_purpose`, on change only. A `Password` field sends no text. The platform's

@@ -304,6 +304,65 @@ void test_a_callback_prop_reaches_the_callers_handler() {
            "the caller's handler ran: " + test::join(session_texts(session)));
 }
 
+// `href={url}` (issue #1151): the runtime URL rides `aria-href` on a node, past the
+// 128 byte cap of the other pairs, and follows the state when it changes.
+std::string long_url() {
+    return "/docs/" + std::string(300, 'a');
+}
+
+std::vector<std::string> link_targets(const tessera::ui::Node& node) {
+    std::vector<std::string> found;
+    for (const tessera::ui::AriaAttribute& pair : node.aria_attributes()) {
+        if (pair.name == "aria-href") {
+            found.emplace_back(pair.value);
+        }
+    }
+    for (const auto& child : node.children()) {
+        for (std::string& target : link_targets(*child)) {
+            found.push_back(std::move(target));
+        }
+    }
+    return found;
+}
+
+void test_dynamic_href_follows_state() {
+    const std::string source = R"(export function Page(): Node {
+  const [u, setU] = useState<string>(")" +
+                               long_url() +
+                               R"(");
+  return (
+    <View>
+      <Button onClick={() => setU("/b")}>go</Button>
+      <a href={u}>node link</a>
+    </View>
+  );
+}
+)";
+    cli::PreparedScene scene = cli::prepare_scene(source, test::options_for("ui/Page.tsx"), "Page");
+    expect(scene.error.empty(), "the dynamic href source prepares: " + scene.error);
+    if (!scene.error.empty() || !scene.sheet.has_value()) {
+        return;
+    }
+    const ir::Component* page = nullptr;
+    for (const auto& component : scene.module.components) {
+        page = component.name == "Page" ? &component : page;
+    }
+    cli::PreviewSession::Options options;
+    cli::PreviewSession session(scene.module, *page, *scene.sheet, options);
+    expect(session.built(), "the session builds: " + session.build_error());
+    const std::vector<std::string> before = link_targets(session.root());
+    expect(before.size() == 1 && before[0] == long_url(),
+           "the link carries the whole URL (past 128 bytes, no truncation)");
+    const auto buttons = button_ids(session.root());
+    if (buttons.empty()) {
+        expect(false, "the button is addressable");
+        return;
+    }
+    (void)session.click(buttons[0]);
+    const std::vector<std::string> after = link_targets(session.root());
+    expect(after.size() == 1 && after[0] == "/b", "the link re-applies when the URL changes");
+}
+
 void test_dynamic_metadata_is_applied() {
     cli::PreparedScene scene =
         cli::prepare_scene(kDynamicClass, test::options_for("ui/Page.tsx"), "Page");
@@ -403,6 +462,7 @@ int main() {
     test_an_instance_handler_changes_its_own_state();
     test_a_callback_prop_reaches_the_callers_handler();
     test_dynamic_metadata_is_applied();
+    test_dynamic_href_follows_state();
     test_the_library_button_clicks();
     test_form_page_renders_and_a_segment_clicks();
     test_gallery_pages_render("Gallery", "Button", "Gallery", "Presses: 0");

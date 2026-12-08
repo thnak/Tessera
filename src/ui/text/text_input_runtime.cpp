@@ -144,6 +144,9 @@ void TextInputRuntime::publish_decoration() {
         decoration.preedit_end = static_cast<std::size_t>(preedit.end);
         decoration.preedit_text.assign(preedit.text);
     }
+    if (buffer.text().empty() && !preedit.active) {
+        decoration.placeholder = placeholder_;
+    }
     // The painted text follows the buffer. A field whose node was built with an empty payload (the
     // Android shell's, and any generated field that starts empty) would otherwise paint nothing
     // while the buffer filled up: the caret would move over blank space. The comparison is on the

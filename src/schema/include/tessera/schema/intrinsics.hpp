@@ -53,8 +53,10 @@ enum class ConstraintKind : std::uint8_t {
 
 // ADR-059 section 1. `Partial` is the ADR's "approximated". `Planned` and `Rejected` both have no
 // target and keep TESSERA_JSX_SUBSET_HTML_TAG; a planned tag names its issue, a rejected one its
-// reason.
-enum class AliasStatus : std::uint8_t { Mapped, Partial, Planned, Rejected };
+// reason. `Ignored` (issue #1209) is an accepted tag with no effect inside a component: it has no
+// target, lowering splices its children where it stood and reports TESSERA_JSX_HTML_DOCUMENT_TAG
+// as a warning; its `note` says why.
+enum class AliasStatus : std::uint8_t { Mapped, Partial, Planned, Rejected, Ignored };
 
 // How a lowercase tag reaches its `target`. `Element` rows resolve in lowering as the target
 // intrinsic. `Rewrite` rows (the svg shapes and `g`) are folded onto `Path` by a front-end pass

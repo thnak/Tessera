@@ -138,7 +138,7 @@ Must handle:
 ### 6.1 Supported selector grammar
 
 - type: `button`, `*`
-- class: `.card`
+- class: `.card`; the `tsr-` prefix is reserved for the `.tsr-<tag>` class the compiler adds to a node resolved from a lowercase HTML tag ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) rule 10), so an author class never uses it and a CSS module leaves `.tsr-*` unscoped
 - id: `#main`
 - attribute: `[disabled]`, `[data-role="tab"]`, `[lang|=en]`, `[class~="x"]`,
   `[href^="https"]`, `[href$=".pdf"]`, `[title*="hello"]`

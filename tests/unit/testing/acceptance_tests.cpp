@@ -37,13 +37,15 @@ namespace ui = tessera::ui;
 // namespace cannot be spelled `app` here without being shadowed.
 namespace tessapp = tessera::app;
 
-// The pinned ids of `tests/fixtures/testing/CounterCard.tsx`. `automationId` replaces the computed
-// `uiId` (automation-ids-v1.md section 2), which is what makes a literal id readable here.
-constexpr std::uint64_t kValue = 1002;
-constexpr std::uint64_t kLabel = 1003;
-constexpr std::uint64_t kAdd = 1004;
-constexpr std::uint64_t kName = 1005;
-constexpr std::uint64_t kPositive = 1006;
+// The pinned ids of `tests/fixtures/testing/CounterCard.tsx`, as the typed constants the generator
+// emits into `CounterCard.g.hpp` (issue #1150): a renamed or removed node is a compile error here,
+// not a tap on a node that no longer exists.
+namespace ids = card::CounterCard_ids;
+constexpr std::uint64_t kValue = ids::text_1;
+constexpr std::uint64_t kLabel = ids::text_2;
+constexpr std::uint64_t kAdd = ids::add_button;
+constexpr std::uint64_t kName = ids::text_input_1;
+constexpr std::uint64_t kPositive = ids::positive_text;
 // The status line the network cases write into: its own node, because the acceptance is about the
 // failure reaching the scene, not about the counter component owning the label.
 constexpr std::uint64_t kStatus = 9001;

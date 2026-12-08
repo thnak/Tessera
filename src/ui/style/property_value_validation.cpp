@@ -162,6 +162,17 @@ bool validate_property_value(const Declaration& declaration, std::string_view pr
         }
         return ok;
     }
+    if (property == "list-style-image") {
+        if (detail::has_substitution_function(value) ||
+            parse_list_style_image(declaration.value).has_value()) {
+            return true;
+        }
+        out.push_back(StyleDiagnostic{
+            StyleDiagnosticKind::UnsupportedValue, declaration.offset, std::string(property),
+            "list-style-image takes none or one url() naming an asset; image-set() and gradients "
+            "are not drawn"});
+        return false;
+    }
     if (property == kFontVariantAlternatesProperty) {
         if (detail::has_substitution_function(value) || parse_font_variant_alternates(value)) {
             return true;

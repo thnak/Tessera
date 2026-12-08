@@ -431,6 +431,16 @@ void test_text_input_wiring() {
         }
     }
     {
+        ir::Node field = leaf(ir::NodeKind::TextInput, "node::40", "40");
+        field.props.emplace("placeholder", ir::make_literal(std::string("Search")));
+        const auto result = generate_base(field_module(std::move(field)));
+        check(result.has_value(), "a text input with a placeholder generates");
+        if (result) {
+            check(join(*result).find("_runtime_.set_placeholder(") != std::string::npos,
+                  "the placeholder is published to the runtime by apply_state");
+        }
+    }
+    {
         ir::Node field = leaf(ir::NodeKind::TextArea, "node::40", "40");
         field.props.emplace("readOnly",
                             ir::make_binary(">", ir::make_ref("state::count"), integer(0)));

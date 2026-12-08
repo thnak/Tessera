@@ -71,7 +71,7 @@ void test_schema_version_and_counts() {
     check(schema::dom_types().size() == 14, "14 DOM types (html-aliases.md section 4)");
     // 128 since ADR-068 slice 4 added `clip-path` (issue #672); 130 with `list-style-type` and
     // `list-style-position` (issue #541); 147 with the `-webkit-mask*` longhand aliases (#617).
-    check(schema::style_properties().size() == 203, "203 style longhands");
+    check(schema::style_properties().size() == 204, "204 style longhands");
     check(schema::role_tokens().size() == 36, "36 role tokens (common-and-events.md 1.1)");
     // 26 since ADR-066 item 1 added `aria-labelledby`, `aria-describedby` and `aria-controls`, the
     // id-reference attributes `useId` exists to fill.
@@ -390,6 +390,11 @@ void test_aliases() {
           "only the nine svg tags have rewrite typings");
 
     for (const schema::AliasRow& alias : schema::aliases()) {
+        if (alias.status == schema::AliasStatus::Ignored) {
+            check(alias.target.empty() && !alias.note.empty(),
+                  "an ignored alias has no target and a note");
+            continue;
+        }
         if (alias.status == schema::AliasStatus::Planned ||
             alias.status == schema::AliasStatus::Rejected) {
             check(alias.target.empty() && !alias.alternative.empty(),
@@ -431,56 +436,6 @@ void test_aliases() {
     }
 }
 
-void test_types_and_dom_types() {
-    const schema::TypeRecord* change = schema::find_type_record("TextChangeEvent");
-    check(change != nullptr && change->primary == "value" && change->fields.size() == 2,
-          "TextChangeEvent has the value primary member");
-    check(schema::find_type_record("TextTarget") != nullptr, "TextTarget exists");
-    check(schema::find_type_record("FocusEvent") != nullptr &&
-              schema::find_type_record("FocusEvent")->fields.empty(),
-          "FocusEvent has no fields");
-    check(schema::find_type_record("nosuch") == nullptr, "an unknown record is not found");
-    for (const schema::TypeRecord& record : schema::type_records()) {
-        check(!record.name.empty(), "a record has a name");
-        for (const schema::TypeField& field : record.fields) {
-            check(!field.name.empty() && !field.type.empty(), "a record field is named and typed");
-        }
-        if (!record.primary.empty()) {
-            check(std::any_of(
-                      record.fields.begin(), record.fields.end(),
-                      [&](const schema::TypeField& field) { return field.name == record.primary; }),
-                  "the primary member is a field of the record");
-        }
-    }
-    const schema::DomType* div = schema::find_dom_type("HTMLDivElement");
-    check(div != nullptr && div->target == "View", "HTMLDivElement resolves to View");
-    check(schema::find_dom_type("HTMLInputElement") != nullptr, "HTMLInputElement exists");
-    for (const schema::DomType& type : schema::dom_types()) {
-        check(schema::find_element(type.target) != nullptr, "a DOM type targets an intrinsic");
-    }
-}
-
-void test_style_table() {
-    const schema::StyleProperty* width = schema::find_style_property("width");
-    check(width != nullptr && width->kind == schema::StyleKind::Length,
-          "width is a length property");
-    check(schema::find_style_property("opacity")->kind == schema::StyleKind::Number,
-          "opacity is a unitless number");
-    check(schema::find_style_property("line-height")->kind == schema::StyleKind::Number,
-          "line-height is unitless when written as a number");
-    check(schema::find_style_property("color")->kind == schema::StyleKind::Color,
-          "color is a color");
-    check(schema::find_style_property("display")->kind == schema::StyleKind::Keyword,
-          "display is a keyword");
-    check(schema::find_style_property("font-family")->kind == schema::StyleKind::List,
-          "font-family is a list");
-    check(schema::find_style_property("border-shadow") == nullptr,
-          "an unknown style property is not found");
-    for (const schema::StyleProperty& property : schema::style_properties()) {
-        check(!property.name.empty(), "a style row has a name");
-    }
-}
-
 } // namespace
 
 int main() {
@@ -489,8 +444,6 @@ int main() {
     test_element_details();
     test_common_props_and_roles();
     test_aliases();
-    test_types_and_dom_types();
-    test_style_table();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

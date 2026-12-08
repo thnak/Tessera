@@ -85,6 +85,7 @@ The field lists are the proposal of this spec; the normative event model is
 | `TextSelection` | `anchor: int`, `focus: int` (grapheme offsets, [`text-editing-v1.md`](../text-editing-v1.md) section 2; affinity is not exposed) | `onSelectionChange` and the `selection` prop |
 | `CompositionEvent` | `text: string`, `start: int`, `end: int` | `onCompositionStart/Update/End` |
 | `ScrollEvent` | `offsetX: float`, `offsetY: float`, `viewportWidth: float`, `viewportHeight: float`, `contentWidth: float`, `contentHeight: float` | `onScroll` |
+| `ClickEvent` | the click record, also the `onDoubleClick` payload | `onClick`, `onDoubleClick` |
 | `WheelEvent` | `deltaX: float`, `deltaY: float` (platform wheel units with the web sign, so a positive `deltaY` scrolls content down; one notch is one unit on every platform), `shift: bool`, `ctrl: bool`, `alt: bool`, `meta: bool` | `onWheel` |
 | `SizeChangeEvent` | `width: float`, `height: float`, `contentWidth: float`, `contentHeight: float` (logical px; border box and content box, [layout observation](../../design/layout-observation.md) section 6.1) | `onSizeChange` |
 | `AnimationEvent` | `animationName: string` (the `@keyframes` name), `elapsedTime: float` (seconds, section 5) | `onAnimationStart/Iteration/End/Cancel` |
@@ -152,6 +153,15 @@ no `preventDefault`. `W`, like `P`, is not on `VirtualList`/`VirtualGrid` (their
 the applied move) or on `Image`/`Path` (no pointer handlers). It is not on `TextInput`/`TextArea`
 either: a field scrolls with its caret and has no wheel surface of its own. Evidence:
 `lowering_nodes`, `codegen_generate`, `scene_event_binding`.
+
+`onDoubleClick` (issue #1328) is on `View`, `Text`, `Button` and `Scroll` and carries a `ClickEvent`. The
+InputRouter synthesizes it: the second pointer click on the same node within 500 ms and 8 px (the
+router's `ClickSynthesizer::kDoubleClickSeconds`/`kDoubleClickSlop`; an input timestamp, never the wall
+clock) dispatches `EventType::DoubleClick` right after that click's own `Click`, bubbling through
+bindings like `onClick`. The pair is consumed, so a third click starts a new one. A click handler is
+not delayed or suppressed, as in a browser. Evidence: `double_click`, `lowering_nodes`.
+`onLongPress` stays open: the gesture arena emits it through a synchronous callback, so it needs
+input-to-scene dispatch (see [interaction-defaults-v1.md](../interaction-defaults-v1.md) section 6).
 
 Not defined in V1, so rejected as unknown: `onDoubleClick`, `onContextMenu`,
 `onDrag*`, `onTouch*`, `onMouse*`, `onInput`, `onLongPress` and the gesture recognizers of

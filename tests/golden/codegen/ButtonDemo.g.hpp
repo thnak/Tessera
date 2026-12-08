@@ -453,4 +453,13 @@ namespace button_demo {
       apply_state();
     }
   }
+  namespace ButtonDemo_ids {
+    inline constexpr std::uint64_t view_1 = 17104933563789827965ull;
+    inline constexpr std::uint64_t save_component = 17375278176829878501ull;
+    inline constexpr std::uint64_t save_text = 13996510473190940348ull;
+    inline constexpr std::uint64_t off_component = 16511378178320244767ull;
+    inline constexpr std::uint64_t off_text = 16247030352891061697ull;
+    inline constexpr std::uint64_t delete_component = 11838183623928592169ull;
+    inline constexpr std::uint64_t delete_text = 14567286272406559274ull;
+  }
 }

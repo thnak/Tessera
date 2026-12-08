@@ -112,11 +112,34 @@ void test_span_link_and_label() {
     }
 }
 
-void test_refusals() {
-    const auto dynamic = parse(component("  const [u, setU] = useState<string>(\"/a\");\n",
-                                         "<a href={u}>x</a>", "props: P"));
-    check(!lower(*dynamic).has_value(), "a dynamic href is refused (the pair is emitted once)");
+void test_dynamic_href() {
+    const auto node = parse(component("  const [u, setU] = useState<string>(\"/a\");\n",
+                                      "<a href={u}>x</a>", "props: P"));
+    const auto result = lower(*node);
+    check(result.has_value(), "a dynamic href lowers: " + describe_errors(*node, result));
+    if (result) {
+        check(result->component.root.props.count("aria-href") == 1, "the URL rides aria-href");
+        check(result->component.root.props.count("tabIndex") == 1, "a dynamic link is a Tab stop");
+    }
 
+    const auto span = parse(component("  const [u, setU] = useState<string>(\"/a\");\n",
+                                      "<Text>see <a href={u}>this</a></Text>", "props: P"));
+    const auto span_result = lower(*span);
+    check(span_result.has_value(),
+          "a dynamic href on a span lowers: " + describe_errors(*span, span_result));
+    if (span_result) {
+        bool found = false;
+        for (const ir::Node& child : span_result->component.root.children) {
+            if (child.props.count("aria-href") == 1) {
+                found = true;
+                check(child.props.count("tabIndex") == 0, "a span link is not a Tab stop");
+            }
+        }
+        check(found, "the span carries the dynamic aria-href");
+    }
+}
+
+void test_refusals() {
     const auto empty = parse(component("", "<a href=\"\">x</a>", "props: P"));
     check(!lower(*empty).has_value(), "an empty href is refused");
 
@@ -136,10 +159,6 @@ void test_refusals() {
     const auto download = parse(component("", "<a href=\"/x\" download>x</a>", "props: P"));
     check(!lower(*download).has_value(), "download stays unsupported");
 
-    const auto span_dynamic = parse(component("  const [u, setU] = useState<string>(\"/a\");\n",
-                                              "<Text>see <a href={u}>this</a></Text>", "props: P"));
-    check(!lower(*span_dynamic).has_value(), "a dynamic href on a span is refused too");
-
     const auto capital = parse(component("", "<Text href=\"/x\">x</Text>", "props: P"));
     check(!lower(*capital).has_value(), "the rewrite is for the lowercase tag only (rule 4)");
 }
@@ -152,6 +171,7 @@ int main() {
     test_label_for();
     test_dynamic_label_for();
     test_span_link_and_label();
+    test_dynamic_href();
     test_refusals();
     return finish("lowering_links_labels");
 }

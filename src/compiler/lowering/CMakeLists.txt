@@ -30,6 +30,7 @@ set(_tessera_lowering_core_sources
     src/module_css.cpp
     src/module_lowering.cpp
     src/module_lowering_api.cpp
+    src/library_inclusion.cpp
     src/node_alias_attributes.cpp
     src/node_attributes.cpp
     src/node_overlay.cpp

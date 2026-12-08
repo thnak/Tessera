@@ -37,8 +37,8 @@ constexpr const char* kBorderLonghands[] = {
 } // namespace
 
 void PropertyRegistry::register_extension_properties() {
-    shorthands_["list-style"] =
-        ShorthandInfo{{"list-style-type", "list-style-position"}, ShorthandKind::Pair};
+    shorthands_["list-style"] = ShorthandInfo{
+        {"list-style-type", "list-style-position", "list-style-image"}, ShorthandKind::Pair};
     // `font-variant` expands to its six longhands (property_font_variant.cpp, issue #998).
     shorthands_["font-variant"] = ShorthandInfo{
         {"font-variant-ligatures", "font-variant-numeric", "font-variant-caps",

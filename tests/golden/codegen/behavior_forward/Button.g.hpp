@@ -414,4 +414,7 @@ namespace behavior_forward {
       apply_state();
     }
   }
+  namespace Button_ids {
+    inline constexpr std::uint64_t view_1 = 1123416371239190883ull;
+  }
 }

@@ -190,6 +190,12 @@ struct PaintContext {
     // DPR change re-select together; the default is the stylesheet default (1280x720, light).
     style::MediaContext media;
     const PaintTextMetricsSource* text_metrics_source = nullptr;
+    // Whether a `list-style-image` asset can be drawn (docs/design/list-style-image.md): a marker
+    // whose image is not available falls back to its `list-style-type`, as CSS does. Null assumes
+    // every named asset loads, so a context that does not wire it paints the image and a missing
+    // asset is the sink's documented no-op.
+    bool (*marker_image_available)(const void* user, std::string_view asset) = nullptr;
+    const void* marker_image_user = nullptr;
     // Style provider used to resolve the run style of inline-span child nodes (issue #229). Null
     // falls back to the parent's style for every run; `paint_scene` fills it with its own provider,
     // so direct callers only need to leave it alone.

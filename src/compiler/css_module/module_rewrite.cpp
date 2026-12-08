@@ -194,6 +194,11 @@ bool Scanner::is_keyframe_name(std::string_view local) const {
 
 void Scanner::rename_class(const ui::style::Token& ident) {
     const std::string local(ident.value);
+    // ADR-059 section 2: `.tsr-<tag>` names the class the compiler adds to a tag-resolved node, so
+    // it must keep its spelling to match; it is neither scoped nor a module export.
+    if (local.starts_with("tsr-")) {
+        return;
+    }
     std::string scoped = scoped_name(local, hash_);
     edits_.push_back(Edit{ident.offset, ident.text.size(), scoped});
     classes_.push_back(ModuleClass{local, std::move(scoped)});

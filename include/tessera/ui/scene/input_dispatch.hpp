@@ -228,6 +228,7 @@ private:
     void synthesize_pointer_click(Node& root, const InputEvent& input);
     void synthesize_key_click(const InputEvent& input, bool consumed);
     bool dispatch_click(Node& target, ClickSource source, const InputEvent* input);
+    bool dispatch_double_click(Node& target, const InputEvent& input);
     // The click's default action (input_dispatch_click.cpp): follow a link, or forward a label's
     // click to its control (`label htmlFor`).
     void run_click_default_action(Node& target);

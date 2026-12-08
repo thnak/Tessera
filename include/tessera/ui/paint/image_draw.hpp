@@ -3,6 +3,7 @@
 #pragma once
 
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 
 #include <cstdint>
@@ -49,6 +50,9 @@ struct ImageDraw {
     // candidates in order (`next_image_source_after`) before giving up. Empty (the default) means
     // `asset` is the whole list -- the pre-#1299 path. Borrowed: valid for the draw call only.
     std::span<const ImageSourceCandidate> sources;
+    // Outcome sink (#1358): when set, the sink reports once per draw whether a candidate painted
+    // (and which) or the whole chain failed. Borrowed; the paint pass copies it from the node.
+    ImageLoadObserver* load_observer = nullptr;
 };
 
 } // namespace tessera::ui::paint

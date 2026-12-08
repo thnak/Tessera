@@ -3185,6 +3185,13 @@ alias include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::rhi
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::image_fit_placement
 function include/tessera/ui/paint/image_fit.hpp tessera::ui::paint::parse_object_fit
 
+header include/tessera/ui/paint/image_load.hpp
+class include/tessera/ui/paint/image_load.hpp tessera::ui::paint::ImageLoadObserver
+class include/tessera/ui/paint/image_load.hpp tessera::ui::paint::ImageLoadTracker
+struct include/tessera/ui/paint/image_load.hpp tessera::ui::paint::ImageLoadReport
+enum include/tessera/ui/paint/image_load.hpp tessera::ui::paint::ImageLoadOutcome
+function include/tessera/ui/paint/image_load.hpp tessera::ui::paint::image_selection_key
+
 header include/tessera/ui/paint/image_media.hpp
 class include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCache
 struct include/tessera/ui/paint/image_media.hpp tessera::ui::paint::ImageMediaQueryCacheConfig
@@ -4029,10 +4036,12 @@ function include/tessera/ui/style/layout_digest.hpp tessera::ui::style::is_layou
 function include/tessera/ui/style/layout_digest.hpp tessera::ui::style::layout_digest
 
 header include/tessera/ui/style/list_style.hpp
+struct include/tessera/ui/style/list_style.hpp tessera::ui::style::ListStyleImage
 enum include/tessera/ui/style/list_style.hpp tessera::ui::style::ListStyleType
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::is_bullet_marker
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::is_supported_list_style_position
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::list_marker_text
+function include/tessera/ui/style/list_style.hpp tessera::ui::style::parse_list_style_image
 function include/tessera/ui/style/list_style.hpp tessera::ui::style::parse_list_style_type
 
 header include/tessera/ui/style/mask_layers.hpp

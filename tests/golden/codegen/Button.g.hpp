@@ -414,4 +414,7 @@ namespace button_demo {
       apply_state();
     }
   }
+  namespace Button_ids {
+    inline constexpr std::uint64_t view_1 = 16584276943470565133ull;
+  }
 }

@@ -48,7 +48,9 @@ while the shipped C++ is wrong, which is the failure parity gates exist to preve
 For each component with an `automationId` or manifest-named node the generator emits, in the `.g.hpp`,
 a namespace `CounterCard_ids` with `inline constexpr std::uint64_t add_button = 1004;`. The ids
 already come from the manifest, so this adds no new source of truth; a renamed node is a compile error
-in the test. Follow-up issue: generator emission plus migrating `tests/unit/testing/acceptance_tests.cpp`.
+in the test. Implemented (#1150): `src/compiler/codegen/src/emit_locator_ids.cpp`; the name is the static
+accessible name (the manifest rule) plus the kind (`add_button`), else `<kind>_<n>` counted per kind, with a
+`_2` suffix on a repeat; looped nodes are skipped. `acceptance_tests.cpp` uses the constants.
 
 ### 3.2 `*.test.tsx` (option 1)
 
@@ -59,4 +61,3 @@ changes the compiler's input contract. Not started; revisit after 3.1 shows what
 ## 4. Follow-ups
 
 - Owner decision on section 2 (A/B/C/D).
-- Typed locator emission (3.1).

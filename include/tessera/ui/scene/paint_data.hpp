@@ -5,6 +5,7 @@
 #include "tessera/detail/copy_ptr.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/paint/image_draw.hpp"
+#include "tessera/ui/paint/image_load.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/scene/boxed_optional.hpp"
 
@@ -72,12 +73,15 @@ struct PaintImageStyle {
     // array is fixed at `kMaxImageSources`, so the box is heap-allocated only when a node lists
     // sources.
     BoxedOptional<paint::ResponseSources> sources;
+    // Receives the load outcome (`onLoad`/`onError`, #1358). Borrowed: the owner outlives the node.
+    paint::ImageLoadObserver* load_observer = nullptr;
 
     bool operator==(const PaintImageStyle& other) const {
-        if (asset != other.asset || raster_width != other.raster_width ||
-            raster_height != other.raster_height || scale != other.scale ||
-            opacity != other.opacity || decode_original != other.decode_original ||
-            fit != other.fit || !(sources == other.sources)) {
+        if (load_observer != other.load_observer || asset != other.asset ||
+            raster_width != other.raster_width || raster_height != other.raster_height ||
+            scale != other.scale || opacity != other.opacity ||
+            decode_original != other.decode_original || fit != other.fit ||
+            !(sources == other.sources)) {
             return false;
         }
         if (tint.has_value() != other.tint.has_value()) {
@@ -167,6 +171,11 @@ struct TextDecoration {
     std::size_t preedit_end = 0;
     bool preedit_underline = true;
     std::string preedit_text;
+    // Hint painted (muted, at half the text alpha) while the painted text is empty and no
+    // composition is active (issue #1101). It lives here, in the boxed decoration, because
+    // PaintData is at its recorded slot budget; the runtime publishes it only while the buffer is
+    // empty, so a non-empty field carries none. The caret still draws at the line start over it.
+    std::string placeholder;
 
     [[nodiscard]] bool has_selection() const {
         return selection_begin != selection_end;

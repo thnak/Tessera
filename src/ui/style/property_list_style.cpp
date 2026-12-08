@@ -55,10 +55,22 @@ PropertyExpansionResult expand_list_style_shorthand(const Declaration& declarati
     std::string position = "outside";
     bool have_type = false;
     bool have_position = false;
+    std::string image = "none";
+    bool have_image = false;
     for (const std::string_view part : parts) {
         const std::string word = lower(part);
         if (word.starts_with("url(")) {
-            return reject("list-style-image is not supported; draw the marker with a type");
+            if (have_image) {
+                return reject("list-style has more than one image");
+            }
+            if (!parse_list_style_image(part).has_value()) {
+                return reject("list-style takes url() naming one asset; image-set() and gradients "
+                              "are not drawn");
+            }
+            // The path keeps its case; only the function name is a keyword.
+            image = std::string(part);
+            have_image = true;
+            continue;
         }
         if (word == "outside" || word == "inside") {
             if (have_position) {
@@ -82,6 +94,7 @@ PropertyExpansionResult expand_list_style_shorthand(const Declaration& declarati
     };
     emit("list-style-type", std::move(type));
     emit("list-style-position", std::move(position));
+    emit("list-style-image", std::move(image));
     return result;
 }
 

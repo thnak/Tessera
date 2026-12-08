@@ -78,6 +78,15 @@ bool InputRouter::dispatch_click(Node& target, ClickSource source, const InputEv
     return dispatched;
 }
 
+// The second click of a double click (issue #1328): same pointer fields as the click, no default
+// action. Dispatched after the click, so a handler that removes the target ends it.
+bool InputRouter::dispatch_double_click(Node& target, const InputEvent& input) {
+    Event event;
+    event.type = EventType::DoubleClick;
+    fill_pointer(event, input);
+    return dispatch_event_to(target, event);
+}
+
 void InputRouter::run_click_default_action(Node& target) {
     // The nearest link or label around the click: a click on a span's parent, or on an icon inside
     // the link, still follows it.
@@ -124,7 +133,14 @@ void InputRouter::synthesize_pointer_click(Node& root, const InputEvent& input) 
     }
     Node* const released = root.hit_test_deep(input.x, input.y);
     if (Node* const target = ClickSynthesizer::common_ancestor(pressed, released)) {
+        const NodeId target_id = target->id();
+        // Only a primary press is ever recorded, so every click that gets here may pair up.
+        const bool is_double =
+            clicks_.register_click(target_id, input.x, input.y, input.timestamp_s);
         (void)dispatch_click(*target, ClickSource::Pointer, &input);
+        if (is_double && resolve(CaptureEntry{input.pointer_id, target_id, target}) != nullptr) {
+            (void)dispatch_double_click(*target, input);
+        }
     }
 }
 

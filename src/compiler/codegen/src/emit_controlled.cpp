@@ -92,6 +92,15 @@ bool collect_controlled_inputs(const ir::Node& node, const ir::Component& compon
                 input.read_only_cpp = emitted.text;
                 input.read_only_static = read_only->kind == ir::ExprKind::Literal;
             }
+            if (const ir::Expr* placeholder = prop_of(node, "placeholder")) {
+                // Re-read by every apply_state() (a state-driven hint follows the component); the
+                // runtime paints it only while the field is empty (issue #1101).
+                const ExprEmission emitted = emit_expr(*placeholder, component);
+                if (!emitted.error.empty()) {
+                    return fail(error, "the `placeholder` of `" + node.id + "`: " + emitted.error);
+                }
+                input.placeholder_cpp = emitted.text;
+            }
             if (!printable_text_expression(*value, component, records)) {
                 return fail(error, "the `value` of `" + node.id +
                                        "` has no printable text type for a controlled field");
@@ -233,6 +242,9 @@ void emit_controlled_apply(CppWriter& writer, const std::vector<ControlledInput>
     for (const ControlledInput& input : inputs) {
         if (!input.read_only_cpp.empty() && !input.read_only_static) {
             writer.line(input.editor_member + ".set_read_only(" + input.read_only_cpp + ");");
+        }
+        if (!input.placeholder_cpp.empty()) {
+            writer.line(input.runtime_member + ".set_placeholder(" + input.placeholder_cpp + ");");
         }
         if (!input.dynamic) {
             continue;

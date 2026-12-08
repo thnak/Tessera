@@ -331,4 +331,11 @@ namespace behavior_forward {
       apply_state();
     }
   }
+  namespace Shell_ids {
+    inline constexpr std::uint64_t view_1 = 17403489288103067321ull;
+    inline constexpr std::uint64_t add_component = 7134246639887250146ull;
+    inline constexpr std::uint64_t add_text = 10974433946362369407ull;
+    inline constexpr std::uint64_t component_1 = 16930328624442586334ull;
+    inline constexpr std::uint64_t component_2 = 11085565965444753297ull;
+  }
 }

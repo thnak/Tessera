@@ -138,7 +138,7 @@ int main() {
     }
     check(doc.size() == planned + rejected,
           "section 5 lists exactly the planned and rejected rows");
-    check(rejected == 4, "iframe, embed, object and script are the rejected tags (ADR-059)");
+    check(rejected == 7, "iframe, embed, object, script, noscript, template and slot are rejected");
 
     if (failures != 0) {
         return 1;

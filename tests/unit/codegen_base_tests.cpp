@@ -25,6 +25,7 @@
 namespace {
 
 namespace codegen = tessera::compiler::codegen;
+namespace ir = tessera::compiler::ir;
 using tessera::test::codegen_sample::make_sample_module;
 
 int failures = 0;
@@ -86,6 +87,43 @@ void test_shape() {
     // case for a component that owns one lives in codegen_composition_tests, which owns that
     // fixture (see test_instance_accessor there).
     check(!contains(text, "child_2()"), "a component without instances emits no child accessor");
+}
+
+// Issue #1150: a component that pins automation ids gets a typed `<Component>_ids` namespace, named
+// from the static accessible name plus the kind, with a numeric fallback and a collision suffix.
+void test_locator_ids() {
+    auto module = make_sample_module();
+    ir::Component& sample = module.components.front();
+    sample.root.children[0].automation_id = "1004";             // Button "Go"
+    sample.root.children[0].children[0].automation_id = "1005"; // dynamic-text Text
+    sample.root.children[1].automation_id = "1006";             // a second Button, no name
+    sample.root.children[2].automation_id = "1007";             // TextInput
+    ir::Node twin; // "Go" again: collides with the first
+    twin.kind = ir::NodeKind::Button;
+    twin.id = "node::9";
+    twin.ui_id = "9";
+    twin.props.emplace("label", ir::make_literal(std::string("Go")));
+    twin.automation_id = "1008";
+    sample.root.children.push_back(std::move(twin));
+    const auto result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value() && !result->empty(), "the locator module generates");
+    if (!result || result->empty()) {
+        return;
+    }
+    const std::string& text = result->front().text;
+    check(contains(text, "namespace Sample_ids {"),
+          "the ids namespace is named after the component");
+    check(contains(text, "inline constexpr std::uint64_t go_button = 1004ull;"),
+          "a name + kind constant");
+    check(contains(text, "inline constexpr std::uint64_t text_1 = 1005ull;"),
+          "an unnamed node falls back to kind and ordinal");
+    check(contains(text, "inline constexpr std::uint64_t button_1 = 1006ull;"),
+          "the ordinal counts unnamed nodes of a kind in document order");
+    check(contains(text, "inline constexpr std::uint64_t text_input_1 = 1007ull;"),
+          "a CamelCase kind is snake_cased");
+    check(contains(text, "inline constexpr std::uint64_t go_button_2 = 1008ull;"),
+          "a repeated name gets a numeric suffix");
+    check(contains(text, "#include <cstdint>"), "the header includes what the constants use");
 }
 
 void test_determinism() {
@@ -153,6 +191,7 @@ int main(int argc, char** argv) {
         return failures == 0 ? 0 : 1;
     }
     test_shape();
+    test_locator_ids();
     test_determinism();
     test_scaffold();
     test_golden(false);

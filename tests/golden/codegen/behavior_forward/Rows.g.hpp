@@ -603,4 +603,8 @@ namespace behavior_forward {
       apply_state();
     }
   }
+  namespace Rows_ids {
+    inline constexpr std::uint64_t view_1 = 4819076418273326767ull;
+    inline constexpr std::uint64_t text_1 = 6732082978902885688ull;
+  }
 }

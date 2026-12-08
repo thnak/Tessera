@@ -125,12 +125,12 @@ int main() {
 
     go("/");
     check(texts(view) == "/|id=|Orders|home", "the root pattern shows only its screen");
-    check(nav_class(view) == "nav", "the NavLink is inactive off its path");
+    check(nav_class(view) == "tsr-a nav", "the NavLink is inactive off its path");
 
     go("/orders");
     check(texts(view) == "/orders|id=|Orders|frame|list",
           "the layout wraps its index route, which the Outlet shows");
-    check(nav_class(view) == "nav active", "the NavLink is active on its path");
+    check(nav_class(view) == "tsr-a nav active", "the NavLink is active on its path");
 
     go("/plain");
     check(texts(view) == "/plain|id=|Orders|plain|p-index",
@@ -140,7 +140,7 @@ int main() {
     check(texts(view) == "/orders/42|id=42|Orders|frame|ctx=/orders/42",
           "the :id route replaces the index in the same layout, useParams reads 42, and the screen "
           "reads\n          the layout's outlet context");
-    check(nav_class(view) == "nav active", "the NavLink stays active below its path");
+    check(nav_class(view) == "tsr-a nav active", "the NavLink stays active below its path");
 
     go("/");
     check(texts(view) == "/|id=|Orders|home", "leaving the layout removes it and the param clears");

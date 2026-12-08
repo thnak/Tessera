@@ -43,8 +43,7 @@ first-line box in the wrap nor a way for the item to reach that Text.
 
 ## 3. Limits
 
-- `list-style-image` (`url()`) is still rejected: it needs an image resolved into the box. Tracked in
-  a follow-up.
+- `list-style-image` draws into the same box ([`list-style-image.md`](list-style-image.md)).
 - A marker box wider than the room left on the first line is not wrapped around: the first word
   overhangs. Editable Text (`TextInput`, a Text with a decoration) is not indented.
 - Caret and selection geometry, `text-overflow: ellipsis` on a first line narrower than its box, and

@@ -10,6 +10,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 
 namespace tessera::ui::paint {
 
@@ -24,6 +25,9 @@ struct InsideMarker {
     style::ComputedStyle item_style;
     style::ListStyleType type = style::ListStyleType::None;
     std::int32_t ordinal = 0;
+    // The `list-style-image` asset, empty for none. Paint clears it when the context reports the
+    // asset unavailable, so the marker falls back to `type` inside the same box.
+    std::string image;
     // The item's font, the one the marker is measured and drawn in.
     text::TextStyle text_style;
     // Width of the marker box in px: the room reserved at the start of the first line.

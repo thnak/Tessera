@@ -239,4 +239,7 @@ namespace safe_area_demo {
       return snapshot;
     }
   }
+  namespace SafeArea_ids {
+    inline constexpr std::uint64_t view_1 = 2288447827743003896ull;
+  }
 }

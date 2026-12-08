@@ -85,6 +85,8 @@ std::string_view to_string(AliasStatus status) {
         return "planned";
     case AliasStatus::Rejected:
         return "rejected";
+    case AliasStatus::Ignored:
+        return "ignored";
     }
     return "rejected";
 }

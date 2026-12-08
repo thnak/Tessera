@@ -56,7 +56,13 @@ struct NodeState {
     std::vector<OverlayAnchorUse> overlay_anchors;
     bool has_overlay = false;
     jsx::Span overlay_span{}; // the first `<Overlay>`: the source of the service it requires
+    // Issue #1209: non-fatal findings of this component (TESSERA_JSX_HTML_DOCUMENT_TAG).
+    std::vector<jsx::Diagnostic> warnings;
 };
+
+// Issue #1209: reports TESSERA_JSX_HTML_DOCUMENT_TAG once per element when `element` is a document
+// tag with no effect (an `ignored` alias row). Does nothing for any other element.
+void note_document_tag(NodeState& state, const jsx::JsxNode& element);
 
 // Reports a TESSERA_IR_* error at `span` unless one was already reported. The diagnostic keeps a
 // string_view code, so `code` must point at a string literal.
