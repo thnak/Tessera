@@ -1,0 +1,52 @@
+MonthPicker, MonthPickerRow, MonthPickerCell, YearPicker, YearPickerRow, YearPickerCell, WeekStrip, WeekStripDay, HeatmapCalendar, HeatmapColumn, HeatmapCell
+(a) CSS: add to the library sheet list next to calendar.css:
+      packages/tessera-ui/monthpicker.css (MonthPicker*, files MonthPicker.tsx, MonthPickerRow.tsx, MonthPickerCell.tsx)
+      packages/tessera-ui/yearpicker.css (YearPicker*, files YearPicker.tsx, YearPickerRow.tsx, YearPickerCell.tsx)
+      packages/tessera-ui/weekstrip.css (WeekStrip.tsx, WeekStripDay.tsx)
+      packages/tessera-ui/heatmap-calendar.css (HeatmapCalendar.tsx, HeatmapColumn.tsx, HeatmapCell.tsx)
+    Host boxes: none of these components needs 'Name { display: contents; }' (every root is a sized flex column); if a gallery page puts one in a
+    flex row and it must not size to content, add that rule for it on the page.
+    Register components (imports are relative; the dependency order is cell, row, picker):
+      MonthPicker (imports ./MonthPickerRow), MonthPickerRow (./MonthPickerCell), MonthPickerCell
+      YearPicker (./YearPickerRow), YearPickerRow (./YearPickerCell), YearPickerCell
+      WeekStrip (./WeekStripDay), WeekStripDay
+      HeatmapCalendar (./HeatmapColumn), HeatmapColumn (./HeatmapCell), HeatmapCell
+    Docs: add docs/specs/components/{MonthPicker,YearPicker,WeekStrip,HeatmapCalendar}.md to the component-spec list of docs/README.md (after Calendar, DatePicker).
+    Tests: tests/unit/CMakeLists.txt already has the appended block "Date views (wave C, step 3)" registering date_views_math (links tessera_time) and
+    library_date_views (lowers, validates, generates all 11 components); both pass on thnak-remote (Release, gcc).
+    public-api baseline: the new components may need scripts/public-api-baseline.txt --update.
+    No new C++ source: the date math is pure TSX (floor and multiply, no %), proved against tessera::time in tests/unit/date_views_math_tests.cpp.
+(b) Gallery page "Date views" (imports: tessera-ui/MonthPicker, YearPicker, WeekStrip, HeatmapCalendar):
+  const [ym, setYm] = useState<int>(202612);
+  const [yr, setYr] = useState<int>(2026);
+  const [d, setD] = useState<int>(20261208);
+  <MonthPicker label="Pick a month" controlled value={ym} today={202612} min={202601} max={202712} onChange={(k: int) => setYm(k)} />
+  <MonthPicker label="Mois" monthNames={["janv.","fevr.","mars","avr.","mai","juin","juil.","aout","sept.","oct.","nov.","dec."]} defaultValue={202603} />
+  <YearPicker label="Pick a year" controlled value={yr} today={2026} min={1990} max={2035} onChange={(k: int) => setYr(k)} />
+  <WeekStrip label="Pick a day" controlled value={d} today={20261208} onChange={(k: int) => setD(k)} />
+  <WeekStrip label="Two weeks, Sunday first" firstDay={0} days={14} defaultValue={20261231} min={20261201} max={20270228} />
+  <HeatmapCalendar label="Activity" start={20260105} levels={[0,1,2,4,3,0,0, 1,1,2,2,3,4,4, 0,0,0,1,0,0,2, 3,3,4,4,2,1,0, 1,0,1,0,2,0,3]} />
+  <HeatmapCalendar label="Full year" start={20260101} weeks={53} firstDay={0} levels={<a 365-element int list, e.g. built by a page-state list or a literal>} />
+  (Check that a long int array literal on a component prop is accepted; the full-year sample may need a "const levels = [...]" in the page component.)
+(c) Headless expectations (all unverified at runtime; written against the specs):
+  - MonthPicker "Pick a month", value 202612, today 202612: group named "Pick a month" with a grid; the status shows "2026"; button "December 2026" has
+    aria-current date and its gridcell aria-selected true; 12 month buttons, first row January..March.
+    min 202601 / max 202712: previous-year button aria-disabled in 2026; next enabled until 2027, then disabled. "January 2025" does not exist (the year is 2026).
+    Click "March 2026": onChange(202603) once; clicking it again: onChange not called, onPick called. Controlled: if the caller ignores onChange the selection does not move.
+    PageDown from a focused month shows 2027 and PageUp returns to 2026. A month before min is aria-disabled and click does nothing.
+  - YearPicker value 2026: status "2020 – 2029"; cells 2019..2030 (twelve), "2019" and "2030" present (dimmed, pickable), "2026" selected and aria-current date.
+    min 1990 / max 2035: next decade -> "2030 – 2039", then next is aria-disabled (2040 > 2035); "2036" aria-disabled. previous works down to "1990 – 1999", then
+    disabled (1990 <= min). Click "2024": onChange(2024).
+  - WeekStrip "Pick a day", value 20261208 (a Tuesday), firstDay 1: seven buttons "2026-12-07".."2026-12-13", status "2026-12-07 – 2026-12-13", "2026-12-08"
+    aria-pressed true and aria-current date, weekday text Mo..Su in order. Next week -> "2026-12-14".."2026-12-20"; previous twice from the start ->
+    "2026-11-30".. (month border), and "2026-12-28".."2027-01-03" crosses the year after four next clicks.
+    firstDay 0, days 14, defaultValue 20261231: starts at "2026-12-27" (Sunday), fourteen buttons to "2027-01-09". min 20261201: previous is aria-disabled when the first day is
+    2026-12-01 or earlier; days before min are aria-disabled. Click a day: onChange(key) once. PageDown moves a week. Tab enters the strip on one button.
+  - HeatmapCalendar "Activity", start 20260105 (Monday), firstDay 1, 35 values: group named "Activity"; first column has no blank (Monday first), 7 cells; 5 columns;
+    img "2026-01-05: 0", "2026-01-06: 1", "2026-02-08: 0" (the 35th value: index 34, 2026-02-08); level 4 cell has class thm-l4.
+    With firstDay 0 the first column has one blank cell before "2026-01-05" (Monday is the second row) and the cell count is still 35.
+    Legend group "Legend" with the texts Less and More and five aria-hidden squares. weeks={2}: only 14 values shown (no "2026-01-19" image).
+    A level 9 paints as thm-l4 and its name keeps ": 9". Month head "Jan" over the first column and "Feb" over the column containing 2026-02-01.
+    The cells are not focusable (no tab stop inside the group).
+Blockers/notes: no typed month or year input (the subset cannot split strings); no date type; the heatmap is read-only in V1; a 53-week grid has 53 column
+components of up to seven cells: check the cost of the first build when the page opens, and the horizontal Scroll behaviour in a narrow window.

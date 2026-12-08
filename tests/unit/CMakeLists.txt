@@ -4935,3 +4935,14 @@ add_test(NAME library_daterange_time COMMAND library_daterange_time_tests)
 add_executable(range_time_math_tests range_time_math_tests.cpp)
 target_link_libraries(range_time_math_tests PRIVATE tessera_time)
 add_test(NAME range_time_math COMMAND range_time_math_tests)
+# Date views (wave C, step 3): MonthPicker, YearPicker, WeekStrip, HeatmapCalendar. The math test proves the
+# TSX integer date arithmetic against tessera::time; the library test lowers, validates and generates C++.
+add_executable(date_views_math_tests date_views_math_tests.cpp)
+target_link_libraries(date_views_math_tests PRIVATE tessera_time)
+add_test(NAME date_views_math COMMAND date_views_math_tests)
+
+add_executable(library_date_views_tests library_date_views_tests.cpp)
+target_link_libraries(library_date_views_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_date_views_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_date_views COMMAND library_date_views_tests)
