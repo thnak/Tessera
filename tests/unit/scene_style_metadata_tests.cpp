@@ -171,8 +171,7 @@ Text { font-size: 14px; }
         SceneStyleTree deep_tree(deep_root);
         if (!expect(deep_tree.view(deep_root) != nullptr,
                     "a deep scene's root still gets a style view") ||
-            !expect(deep_tree.view(at_cap) != nullptr,
-                    "a node inside the budget is captured") ||
+            !expect(deep_tree.view(at_cap) != nullptr, "a node inside the budget is captured") ||
             !expect(deep_tree.view(past_cap) == nullptr,
                     "a node past kMaxStyleTreeDepth is not captured (the walk stopped)")) {
             return 6;
