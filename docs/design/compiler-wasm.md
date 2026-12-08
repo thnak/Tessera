@@ -305,10 +305,9 @@ reported against the entry.
 
 A sheet with one bad rule is still the author's sheet, so an invalid declaration cannot resurrect the
 built-in blue `Button`. `style`, `className` and `var()` take the ordinary cascade
-(`style::SceneStyleTree::compute()`); the preview invents no tokens.
-`tessera_canvas_draw` takes no project (see 8.3a): it paints the tree the last apply built. The frame
-report carries an appended `cssDiagnostics` array; `tessera_css_diagnostics_json` is `cssVersion: 2`
-(every problem names its own file).
+(`style::SceneStyleTree::compute()`); the preview invents no tokens. `tessera_canvas_draw` takes no project
+(see 8.3a): it paints the tree the last apply built. The frame report appends a `cssDiagnostics` array
+(`cssVersion: 2`; each problem names its file).
 
 **Diagnostics are reported, never fatal.** A CSS problem is a record with the spec's `TESSERA_CSS_*` code
 and a 1-based line/column into the CSS text (`author_stylesheet_diagnostics()`); the tolerant parser drops
@@ -317,7 +316,9 @@ unsaved work — so the recursion budgets are proven, not assumed: #410 bounded 
 at-rules (32), and #390 added the `@supports` condition bound (32) that #410 left open, where 20000 nested
 `not`s or `(`s crashed `tessera_codegen` with 0xC00000FD. `scene_stylesheet` ctest feeds all four grammars,
 thousands deep plus a 7 KB hostile sheet, through the preview path and requires a diagnostic and a
-laid-out frame, so the bound is asserted where a person sees it.
+laid-out frame, so the bound is asserted where a person sees it. Lowering recurses over that tree with
+larger frames, so the CLI also asks for a 5 MB stack (`-sSTACK_SIZE=5MB`): 64 KB overflowed lowering the
+gallery, surfacing as "table index is out of bounds".
 
 ### 8.3 What can and cannot be proven, and by what
 
