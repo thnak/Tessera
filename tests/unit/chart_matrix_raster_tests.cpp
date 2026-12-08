@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
-// Matrix chart raster (docs/design/chart-matrix-types.md): reveal at fixed instants for every kind,
-// final frame equal to the static chart, update tween by key, leaving items, treemap drill zoom,
-// reduced motion, idle zero-work, hover emphasis, keyboard focus, tooltip and RTL. A recording
-// rasterizer keeps the shapes, so the tests compare scenes; pixels are in the golden test.
+// Matrix chart raster (docs/design/chart-matrix-types.md): reveal, update tween, drill zoom,
+// reduced motion, idle, hover, keyboard, tooltip and RTL; a recording rasterizer keeps shapes
+// (pixels: golden).
 
 #include "chart_anim_support.hpp"
 #include "chart_text_support.hpp"
@@ -13,7 +12,6 @@
 #include <stdexcept>
 
 namespace {
-
 using namespace tessera::ui::chart;
 using tessera::rendering::rhi::Rect;
 using tessera::test::chart_anim::expect;
@@ -24,7 +22,6 @@ using tessera::test::chart_anim::RecordingRasterizer;
 using tessera::test::chart_text::BlockBackend;
 
 BlockBackend g_backend;
-
 MatrixSpec heat() {
     MatrixSpec s;
     s.kind = MatrixKind::Heatmap;
