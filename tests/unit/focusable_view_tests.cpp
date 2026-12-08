@@ -252,6 +252,33 @@ void test_ref_focus_codegen_uses_the_focus_manager() {
     }
 }
 
+// A focus call inside an `if` branch (PinInput moves focus only when a character was typed) must still
+// declare the focus manager the generated branch uses.
+void test_ref_focus_in_if_branch_declares_the_focus_manager() {
+    std::unique_ptr<FileFixture> keep;
+    auto lowered = lower_page(ref_page("if (count === 0) { target.focus(); }"), keep);
+    check(lowered.has_value(), "a focus() inside an if lowers: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module;
+    module.name = lowered->name;
+    module.components = std::move(lowered->components);
+    module.bindings = std::move(lowered->bindings);
+    module.stylesheets = std::move(lowered->stylesheets);
+    const auto generated = codegen::generate(module);
+    check(generated.has_value(), "codegen accepts a focus() inside an if");
+    if (!generated) {
+        return;
+    }
+    std::string source;
+    for (const codegen::GeneratedFile& file : *generated) {
+        source += file.text;
+    }
+    check(source.find("tessera::ui::FocusManager* focus_manager_ = nullptr;") != std::string::npos,
+          "the focus manager field is declared");
+}
+
 // --- Runtime, headless -----------------------------------------------------------------------
 
 using tessera::ui::Event;
@@ -388,6 +415,7 @@ int main() {
     test_ref_focus_and_blur_lower_to_actions();
     test_ref_focus_rejects_arguments();
     test_ref_focus_codegen_uses_the_focus_manager();
+    test_ref_focus_in_if_branch_declares_the_focus_manager();
     test_ref_focus_moves_and_clears_focus();
     test_props_and_events_lower_to_ir();
     test_minus_one_and_text_lower();

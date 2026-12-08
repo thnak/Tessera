@@ -304,7 +304,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
         << "usage: gallery [--capture out.png] [--theme ID] [--density comfortable|compact]\n"
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
-           "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
+           "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|wavea|"
            "charts|foundations|widgets|inputs|hotkeys] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"

@@ -45,12 +45,23 @@ bool is_list_cpp_type(std::string_view cpp) {
     return cpp.rfind("std::vector<", 0) == 0;
 }
 
+// A focus call may sit inside an `if` branch of a handler (`if (e.value !== "") { next.focus(); }`),
+// so the branches are searched too; otherwise the generated base calls `focus_manager_` without
+// declaring it.
+bool has_focus_action(const std::vector<ir::Action>& actions) {
+    for (const ir::Action& action : actions) {
+        if (action.kind == ir::ActionKind::Focus || action.kind == ir::ActionKind::Blur ||
+            has_focus_action(action.then_actions) || has_focus_action(action.else_actions)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool uses_focus_actions(const ir::Component& component) {
     for (const ir::Handler& handler : component.handlers) {
-        for (const ir::Action& action : handler.actions) {
-            if (action.kind == ir::ActionKind::Focus || action.kind == ir::ActionKind::Blur) {
-                return true;
-            }
+        if (has_focus_action(handler.actions)) {
+            return true;
         }
     }
     return false;

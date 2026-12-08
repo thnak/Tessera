@@ -35,7 +35,8 @@ std::optional<Resources> load_resources() {
     // The stage-1 widget sheets (issue #240) share one directory.
     std::string widgets_css;
     for (const char* name : {"tabs.css", "iconbutton.css", "link.css", "chip.css", "banner.css",
-                             "empty-state.css", "textfield.css", "list.css"}) {
+                             "empty-state.css", "textfield.css", "list.css",
+                             "breadcrumb.css", "pagination.css", "stat.css", "descriptions.css", "gauge.css", "toolbar.css", "sidebar.css", "bottom-navigation.css", "rating.css", "range-slider.css", "pin-input.css", "accordion.css", "section.css", "fieldset.css", "validationsummary.css", "copybutton.css", "stepper.css", "timeline.css", "table.css", "tree.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

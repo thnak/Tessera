@@ -48,7 +48,8 @@ set(_gallery_tags
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Meter.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/Details.tsx)
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
-    TextAreaField List ListItem)
+    TextAreaField List ListItem
+    Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton)
 set(_gallery_widgets)
 set(_gallery_widget_outputs)
 set(_gallery_widget_srcs)
@@ -61,7 +62,7 @@ endforeach ()
 # The widget stylesheets, read by resources.cpp from one directory (the web build preloads them at
 # /gallery under the same names).
 set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css
-    textfield.css list.css)
+    textfield.css list.css breadcrumb.css pagination.css stat.css descriptions.css gauge.css toolbar.css sidebar.css bottom-navigation.css rating.css range-slider.css pin-input.css accordion.css section.css fieldset.css validationsummary.css copybutton.css stepper.css timeline.css table.css tree.css)
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
@@ -118,6 +119,7 @@ set(_gallery_outputs
     ${_gallery_gen}/SettingsPage.g.hpp ${_gallery_gen}/SettingsPage.hpp
     ${_gallery_gen}/SettingsPage.cpp
     ${_gallery_gen}/DisplayPage.g.hpp ${_gallery_gen}/DisplayPage.hpp ${_gallery_gen}/DisplayPage.cpp
+    ${_gallery_gen}/WaveAPage.g.hpp ${_gallery_gen}/WaveAPage.hpp ${_gallery_gen}/WaveAPage.cpp
     ${_gallery_gen}/Badge.g.hpp ${_gallery_gen}/Badge.hpp ${_gallery_gen}/Badge.cpp
     ${_gallery_gen}/Divider.g.hpp ${_gallery_gen}/Divider.hpp ${_gallery_gen}/Divider.cpp
     ${_gallery_gen}/Card.g.hpp ${_gallery_gen}/Card.hpp ${_gallery_gen}/Card.cpp
@@ -170,6 +172,7 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy ${_gallery_settings_page} ${_gallery_gen}/src/SettingsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_display} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${_gallery_gen}/src/WaveAPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_gen}/src/ChartsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_foundations} ${_gallery_gen}/src
@@ -195,6 +198,7 @@ add_custom_command(
             ${_gallery_gen}/src/primitives/Slider.tsx
             ${_gallery_gen}/src/WidgetsPage.tsx ${_gallery_gen}/src/InputsPage.tsx
             ${_gallery_widget_srcs}
+            ${_gallery_gen}/src/WaveAPage.tsx
             ${_gallery_gen}/src/SettingsPage.tsx
             ${_gallery_gen}/src/FoundationsPage.tsx ${_gallery_gen}/src/Heading.tsx ${_gallery_gen}/src/VisuallyHidden.tsx ${_gallery_gen}/src/Stack.tsx ${_gallery_gen}/src/Spacer.tsx
             ${_gallery_gen}/src/DisplayPage.tsx ${_gallery_gen}/src/Badge.tsx ${_gallery_gen}/src/StatusDot.tsx ${_gallery_gen}/src/Divider.tsx ${_gallery_gen}/src/Card.tsx ${_gallery_gen}/src/Avatar.tsx ${_gallery_gen}/src/Skeleton.tsx ${_gallery_gen}/src/Spinner.tsx
@@ -203,7 +207,7 @@ add_custom_command(
             ${_gallery_gen}/src/ChartAxisX.tsx ${_gallery_gen}/src/ChartAxisY.tsx
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
-    DEPENDS tessera_codegen_cli ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -236,6 +240,26 @@ if (EMSCRIPTEN)
         empty-state.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/empty-state.css
         textfield.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/textfield.css
         list.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/list.css
+        breadcrumb.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/breadcrumb.css
+        pagination.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/pagination.css
+        stat.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/stat.css
+        descriptions.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/descriptions.css
+        gauge.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/gauge.css
+        toolbar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/toolbar.css
+        sidebar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/sidebar.css
+        bottom-navigation.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/bottom-navigation.css
+        rating.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/rating.css
+        range-slider.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/range-slider.css
+        pin-input.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/pin-input.css
+        accordion.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/accordion.css
+        section.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/section.css
+        fieldset.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/fieldset.css
+        validationsummary.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/validationsummary.css
+        copybutton.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/copybutton.css
+        stepper.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/stepper.css
+        timeline.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/timeline.css
+        table.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/table.css
+        tree.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/tree.css
         badge.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/badge.css
         status-dot.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css
         divider.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/divider.css
@@ -413,6 +437,13 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_display_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_display_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_display_runtime COMMAND gallery_display_runtime_tests)
+
+    add_executable(gallery_wavea_runtime_tests wavea_runtime_tests.cpp ${_gallery_outputs})
+    target_link_libraries(gallery_wavea_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
+        tessera_animation tessera_layout tessera_virtual)
+    target_include_directories(gallery_wavea_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_wavea_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_wavea_runtime COMMAND gallery_wavea_runtime_tests)
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
     add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp ${_gallery_outputs})
