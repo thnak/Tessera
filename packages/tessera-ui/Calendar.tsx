@@ -145,6 +145,7 @@ export function Calendar({
         role="grid"
         aria-label={label}
         focusGroup="both"
+        windowing="off"
         className="tcal-grid"
         onKeyDown={(e: KeyEvent) => {
           e.key === "PageUp" && !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
