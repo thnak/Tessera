@@ -51,8 +51,8 @@ std::vector<MapLonLat> sample_arc(MapLonLat a, MapLonLat b, const MapArcOptions&
     const bool straight = o.straight || omega < 1e-9 || omega > 180.0 - 1e-6;
     const double extent = straight ? std::max(std::fabs(dlon), std::fabs(b.lat - a.lat)) : omega;
     const std::size_t cap = std::max<std::size_t>(o.max_points, 2);
-    const std::size_t segments =
-        std::clamp<std::size_t>(static_cast<std::size_t>(std::ceil(extent / step)), 1, cap - 1);
+    const std::size_t segments = std::clamp<std::size_t>(
+        static_cast<std::size_t>(std::ceil(extent / step - 1e-9)), 1, cap - 1);
     std::vector<MapLonLat> out;
     out.reserve(segments + 1);
     const Vec3 va = to_vec(a);
@@ -93,15 +93,19 @@ MapPolylineSet cut_antimeridian(const std::vector<MapLonLat>& line) {
             const double span = cur_unwrapped - prev.lon;
             const double t = span != 0.0 ? (edge - prev.lon) / span : 0.0;
             const double lat = prev.lat + (cur.lat - prev.lat) * t;
-            piece.push_back({edge, lat});
+            if (!(piece.back() == MapLonLat{edge, lat})) {
+                piece.push_back({edge, lat});
+            }
             if (piece.size() >= 2) {
                 out.push_back(std::move(piece));
             }
             piece.assign(1, MapLonLat{-edge, lat});
+            // A sample exactly on the meridian is already the new piece's start.
+            if (piece.back() == cur) {
+                continue;
+            }
         }
-        if (!(piece.back() == cur)) { // a sample exactly on the meridian is already the piece start
-            piece.push_back(cur);
-        }
+        piece.push_back(cur);
     }
     if (piece.size() >= 2) {
         out.push_back(std::move(piece));
