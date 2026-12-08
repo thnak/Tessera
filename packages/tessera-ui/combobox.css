@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ComboBox look (docs/specs/components/ComboBox.md): the TextField label and bordered input with a
+   chevron button inside the field box. The popup and its rows reuse `tsel-popup` and `tsel-opt`
+   from select.css, which must be registered with this sheet. The input brings its own border and
+   background (as in textfield.css), so the field box draws the frame and the input none. Theme tokens
+   only. */
+
+.tcbx {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  width: 100%;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tcbx-label {
+  flex-shrink: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface);
+}
+
+.tcbx-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: var(--control-height);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.tcbx-open .tcbx-field {
+  border-color: var(--accent);
+}
+
+.tcbx-input {
+  flex-grow: 1;
+  flex-shrink: 1;
+  min-width: 0px;
+  border-width: 0px;
+  padding: 0px var(--control-padding-x);
+  background-color: transparent;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tcbx-input:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tcbx-toggle {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  cursor: pointer;
+}
+
+.tcbx-toggle:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcbx-toggle:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tcbx-disabled {
+  opacity: 0.4;
+}

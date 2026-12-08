@@ -1,0 +1,151 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Menu look (docs/specs/components/Menu.md): a bordered trigger button and a raised popup of
+   rows. The popup is mounted in the overlay layer, outside the Menu's subtree, so every popup rule
+   is written on the node's own class, never as a descendant of `.tmenu`. An open menu tints its
+   trigger border with the accent and the chevron glyph is text, so state is not color alone. A
+   disabled item keeps its place and is dimmed; the group heading and the separator take no focus.
+   Theme tokens only. */
+
+.tmenu {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tmenu-trigger {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  cursor: pointer;
+}
+
+.tmenu-trigger:hover {
+  background-color: var(--surface-hover);
+}
+
+.tmenu-trigger:active {
+  background-color: var(--surface-pressed);
+}
+
+.tmenu-trigger:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tmenu-open .tmenu-trigger {
+  border-color: var(--accent);
+}
+
+.tmenu-trigger-label {
+  font-weight: 600;
+}
+
+.tmenu-chevron {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+.tmenu-disabled .tmenu-trigger {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tmenu-popup {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 180px;
+  padding: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-raised);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tmenu-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  box-sizing: border-box;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  cursor: pointer;
+}
+
+.tmenu-item:hover {
+  background-color: var(--surface-hover);
+}
+
+.tmenu-item:active {
+  background-color: var(--surface-pressed);
+}
+
+.tmenu-item:focus-visible {
+  outline-width: var(--focus-ring-width);
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tmenu-item-label {
+  flex-grow: 1;
+  white-space: nowrap;
+}
+
+.tmenu-item-shortcut {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tmenu-item-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tmenu-item-disabled:hover {
+  background-color: transparent;
+}
+
+.tmenu-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.tmenu-group-label {
+  padding: var(--space-1) var(--control-padding-x-compact);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: 600;
+}
+
+.tmenu-sep {
+  height: var(--border-width);
+  margin: var(--space-1) 0px;
+  background-color: var(--border);
+}
