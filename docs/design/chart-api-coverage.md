@@ -96,7 +96,7 @@ Generated from the CSV on 2026-12-08 (`--markdown`). The CSV has 1386 rows: the 
 | Group | Keys | C++ sup | C++ part | C++ unsup | C++ na | TSX sup | TSX part | TSX unsup |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | `annotations` | 152 | 38 | 7 | 98 | 9 | 0 | 0 | 143 |
-| `chart` | 259 | 41 | 18 | 189 | 11 | 11 | 15 | 222 |
+| `chart` | 259 | 45 | 18 | 185 | 11 | 11 | 15 | 222 |
 | `colors` | 1 | 1 | 0 | 0 | 0 | 1 | 0 | 0 |
 | `dataLabels` | 37 | 3 | 0 | 34 | 0 | 1 | 0 | 36 |
 | `fill` | 21 | 6 | 4 | 11 | 0 | 2 | 0 | 19 |
@@ -126,7 +126,7 @@ Generated from the CSV on 2026-12-08 (`--markdown`). The CSV has 1386 rows: the 
 | `plotOptions.violin` | 27 | 0 | 0 | 27 | 0 | 0 | 0 | 27 |
 | `plotOptions.waterfall` | 8 | 0 | 0 | 8 | 0 | 0 | 0 | 8 |
 | `responsive` | 2 | 1 | 1 | 0 | 0 | 0 | 0 | 2 |
-| `series` | 68 | 2 | 2 | 64 | 0 | 2 | 2 | 64 |
+| `series` | 68 | 3 | 2 | 63 | 0 | 2 | 2 | 64 |
 | `states` | 9 | 9 | 0 | 0 | 0 | 0 | 0 | 9 |
 | `stroke` | 27 | 4 | 0 | 23 | 0 | 3 | 0 | 24 |
 | `subtitle` | 10 | 3 | 0 | 7 | 0 | 2 | 0 | 8 |
@@ -134,10 +134,10 @@ Generated from the CSV on 2026-12-08 (`--markdown`). The CSV has 1386 rows: the 
 | `title` | 10 | 3 | 0 | 7 | 0 | 2 | 0 | 8 |
 | `tooltip` | 33 | 4 | 1 | 27 | 1 | 3 | 0 | 29 |
 | `xaxis` | 91 | 12 | 4 | 72 | 3 | 5 | 1 | 82 |
-| `yaxis` | 57 | 10 | 5 | 40 | 2 | 5 | 1 | 49 |
-| **Total** | 1386 | 174 | 83 | 1098 | 31 | 46 | 22 | 1287 |
+| `yaxis` | 57 | 14 | 4 | 37 | 2 | 5 | 1 | 49 |
+| **Total** | 1386 | 183 | 82 | 1090 | 31 | 46 | 22 | 1287 |
 
-C++: 12.8% supported, 19.0% supported or partial, of 1355 applicable keys.
+C++: 13.5% supported, 19.6% supported or partial, of 1355 applicable keys.
 
 TSX: 3.4% supported, 5.0% supported or partial, of 1355 applicable keys.
 

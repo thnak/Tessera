@@ -171,9 +171,9 @@ chart.animations.respectReducedMotion,chart,ChartAnimationOptions::reduced_motio
 chart.animations.speed,chart,ChartAnimationOptions::speed_ms,supported,supported,tests/unit/chart_options_animation_tests.cpp,TSX options.animations.speed
 chart.background,chart,n/a,unsupported,unsupported,,colours and fonts come from the theme tokens and the text backend; synced charts (group) are planned
 chart.brush.autoScaleYaxis,chart,n/a,unsupported,unsupported,,linking a brush to a target chart is planned
-chart.brush.enabled,chart,"ChartBrush (chart_brush.hpp), ChartSelectionOptions",partial,unsupported,tests/unit/chart_viewport_tests.cpp,the brush window unit exists; the second linked chart surface is planned
-chart.brush.target,chart,n/a,unsupported,unsupported,,linking a brush to a target chart is planned
-chart.brush.targets,chart,n/a,unsupported,unsupported,,linking a brush to a target chart is planned
+chart.brush.enabled,chart,"ChartBrush, ChartSyncGroup / sync_chart (brush overview plus detail pair)",supported,unsupported,tests/unit/chart_sync_tests.cpp,overview and detail surfaces share a window
+chart.brush.target,chart,ChartSyncGroup / sync_chart,supported,unsupported,tests/unit/chart_sync_tests.cpp,the target is the second surface in the sync group
+chart.brush.targets,chart,ChartSyncGroup / sync_chart,partial,unsupported,tests/unit/chart_sync_tests.cpp,a group links surfaces; one brush drives the others in the group
 chart.contextMenu.enabled,chart,n/a,unsupported,unsupported,,not implemented
 chart.contextMenu.items,chart,n/a,unsupported,unsupported,,not implemented
 chart.contextMenu.labels.annotate,chart,n/a,unsupported,unsupported,,not implemented
@@ -233,7 +233,7 @@ chart.events.xAxisLabelClick,chart,n/a,unsupported,unsupported,,event is not exp
 chart.events.zoomed,chart,ChartEvents::on_click / on_mouse_move / on_legend_click / on_data_point_selection / on_zoomed / on_selection,supported,unsupported,tests/unit/chart_interaction_tests.cpp,C++ callbacks on the interaction controller; a callback cannot live in the plain-data record
 chart.fontFamily,chart,n/a,unsupported,unsupported,,colours and fonts come from the theme tokens and the text backend; synced charts (group) are planned
 chart.foreColor,chart,n/a,unsupported,unsupported,,colours and fonts come from the theme tokens and the text backend; synced charts (group) are planned
-chart.group,chart,n/a,unsupported,unsupported,,colours and fonts come from the theme tokens and the text backend; synced charts (group) are planned
+chart.group,chart,ChartSyncGroup / sync_chart,supported,unsupported,tests/unit/chart_sync_tests.cpp,shared window and cursor between surfaces
 chart.height,chart,OptionsChartConfig width/height; surface box 360x220 in Chart.tsx,partial,partial,tests/unit/chart_surface_tests.cpp,"size comes from the surface box and config, not an option"
 chart.history.coalesceMs,chart,n/a,unsupported,unsupported,,not implemented
 chart.history.enabled,chart,n/a,unsupported,unsupported,,not implemented
@@ -381,7 +381,7 @@ chart.type=heatmap,chart,"layout_heatmap, MatrixChartRaster",partial,unsupported
 chart.type=histogram,chart,n/a,unsupported,unsupported,,no layout unit yet
 chart.type=icicle,chart,n/a,unsupported,unsupported,,no layout unit yet
 chart.type=line,chart,ChartSpec::type (ChartType::*),supported,supported,tests/unit/chart_options_tests.cpp; tests/unit/codegen_chart_record_runtime_tests.cpp,"drawn by OptionsChartRaster through ChartSurface::make_options; TSX type=""..."""
-chart.type=mixed,chart,n/a,unsupported,unsupported,,a line plus column plus area mix on shared or separate scales is planned (parity tracker); ChartSpec has one type
+chart.type=mixed,chart,"ChartSeriesSpec::kind, composed scene (chart_composed.hpp)",supported,unsupported,tests/unit/chart_composed_tests.cpp,"mixed column, line and area, stacked columns and areas"
 chart.type=pie,chart,ChartType::Pie / Donut; ChartSurface::make_pie (PieChartConfig),supported,partial,tests/unit/chart_pie_tests.cpp; tests/unit/chart_pie_anim_tests.cpp,TSX: the type name converts to a ChartSpec but make_options refuses it (TESSERA_CHART_TYPE_UNSUPPORTED); the developer class creates the pie raster
 chart.type=polarArea,chart,ChartType::* via ChartSurface::make_polar,supported,partial,tests/unit/chart_polar_tests.cpp,TSX: the type name converts to a ChartSpec; options.polar is not in the record and make_options refuses the type
 chart.type=pyramid,chart,ChartType::Funnel / Pyramid via ChartSurface::make_polar,supported,partial,tests/unit/chart_polar_tests.cpp,not an Apex chart.type (funnel is plotOptions.bar.isFunnel); TSX as for the other polar types
@@ -1135,7 +1135,7 @@ series.name,series,ChartSeriesSpec::name,supported,supported,tests/unit/chart_op
 series.parsing.x,series,n/a,unsupported,unsupported,,"per-series type, colour, group, hidden, z-order, parsing and per-point overrides are not implemented"
 series.parsing.y,series,n/a,unsupported,unsupported,,"per-series type, colour, group, hidden, z-order, parsing and per-point overrides are not implemented"
 series.parsing.z,series,n/a,unsupported,unsupported,,"per-series type, colour, group, hidden, z-order, parsing and per-point overrides are not implemented"
-series.type,series,n/a,unsupported,unsupported,,"per-series type, colour, group, hidden, z-order, parsing and per-point overrides are not implemented"
+series.type,series,ChartSeriesSpec::kind,supported,unsupported,tests/unit/chart_composed_tests.cpp,per-series type for composed charts
 series.zIndex,series,n/a,unsupported,unsupported,,"per-series type, colour, group, hidden, z-order, parsing and per-point overrides are not implemented"
 states.active,states,ChartStatesOptions::hover / active,supported,unsupported,tests/unit/chart_states_tests.cpp,
 states.active.allowMultipleDataPointsSelection,states,ChartStatesOptions::allow_multiple_selection,supported,unsupported,tests/unit/chart_states_tests.cpp,
@@ -1362,13 +1362,13 @@ yaxis.labels.style.cssClass,yaxis,n/a,na,na,,CSS class hook for a DOM element; t
 yaxis.labels.style.fontFamily,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
 yaxis.labels.style.fontSize,yaxis,ChartAxisLabelOptions::font_size,supported,unsupported,tests/unit/chart_options_text_tests.cpp,
 yaxis.labels.style.fontWeight,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
-yaxis.logarithmic,yaxis,StockChartRaster log price axis,partial,unsupported,tests/unit/stock_chart_tests.cpp,the options chart has a linear value axis only
+yaxis.logarithmic,yaxis,ChartAxis scale Log (chart_axis_options.hpp),supported,unsupported,tests/unit/chart_axis_tests.cpp,log scale on the options chart value axes
 yaxis.logBase,yaxis,StockChartRaster log price axis,partial,unsupported,tests/unit/stock_chart_tests.cpp,the options chart has a linear value axis only
 yaxis.max,yaxis,ChartYAxisOptions::min / max,supported,supported,tests/unit/chart_options_tests.cpp; tests/unit/codegen_chart_record_runtime_tests.cpp,
 yaxis.min,yaxis,ChartYAxisOptions::min / max,supported,supported,tests/unit/chart_options_tests.cpp; tests/unit/codegen_chart_record_runtime_tests.cpp,
-yaxis.opposite,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
-yaxis.reversed,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
-yaxis.seriesName,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
+yaxis.opposite,yaxis,ChartYAxisOptions opposite,supported,unsupported,tests/unit/chart_axis_tests.cpp,"opposite axis, extra axes go on the right"
+yaxis.reversed,yaxis,ChartYAxisOptions reversed,supported,unsupported,tests/unit/chart_axis_tests.cpp,reversed value axis
+yaxis.seriesName,yaxis,ChartSeriesSpec::y_axis / extra_yaxes,supported,unsupported,tests/unit/chart_composed_tests.cpp,"a series picks its axis by index, not by name"
 yaxis.show,yaxis,ChartYAxisOptions::show,supported,supported,tests/unit/chart_options_tests.cpp; tests/unit/codegen_chart_record_runtime_tests.cpp,
 yaxis.showAlways,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
 yaxis.showForNullSeries,yaxis,n/a,unsupported,unsupported,,"opposite or reversed axes, several value axes, step size, borders, ticks, label padding and crosshairs are not implemented"
