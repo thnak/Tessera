@@ -4190,6 +4190,12 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
 endforeach()
 
+# ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
+# idle zero-wake guarantee and the runtime-loop bridge.
+add_executable(chart_tween_tests chart_tween_tests.cpp)
+target_link_libraries(chart_tween_tests PRIVATE tessera_chart_tween_loop)
+add_test(NAME chart_tween COMMAND chart_tween_tests)
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)

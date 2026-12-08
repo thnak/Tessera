@@ -31,6 +31,20 @@ target_include_directories(tessera_chart_host PUBLIC ${PROJECT_SOURCE_DIR}/inclu
 target_compile_features(tessera_chart_host PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_host PUBLIC tessera_chart tessera_scene)
 
+# Chart animation (docs/design/chart-apexcharts-parity.md section 3): a pure tween unit over layout
+# records, driven by an explicit elapsed time. Separate from tessera_chart so the raster library
+# keeps no style/animation dependency; the loop bridge is a second target like
+# tessera_animation_loop.
+add_library(tessera_chart_tween STATIC chart_tween.cpp)
+target_include_directories(tessera_chart_tween PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_tween PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tessera_animation)
+
+add_library(tessera_chart_tween_loop STATIC chart_tween_bridge.cpp)
+target_include_directories(tessera_chart_tween_loop PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_tween_loop PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_tween_loop PUBLIC tessera_chart_tween tessera_runtime)
+
 if (TESSERA_BUILD_TESTS)
     # This directory is added before the top-level enable_testing(); without it none of the chart
     # tests below were registered with ctest.

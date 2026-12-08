@@ -56,10 +56,34 @@ options object selects them by `type`.
 - Allocation: one vector per call, reserved up front. Not for the per-frame streaming path; a
   streaming chart stays on `ChartSeriesRing` and the line raster.
 
-## 4. Open
+## 4. Animation options
+
+```tsx
+options={{ animations: { enabled: true, speed: 800, delay: 0, gradually: true, dynamic: true } }}
+```
+
+| Option | Meaning | `ChartAnimationOptions` |
+| --- | --- | --- |
+| `enabled` | false shows every state at once | `enabled` |
+| `speed` | initial draw duration of one item, ms (default 800) | `speed_ms` |
+| `delay` | wait before the initial draw, ms (default 0) | `delay_ms` |
+| `gradually` | stagger items on the initial draw by 150 ms each (`gradually_delay_ms`) | `gradually` |
+| `dynamic` | tween old to new when `series` changes, 350 ms (`dynamic_speed_ms`) | `dynamic` |
+
+The unit is `ChartTween` ([`chart_tween.hpp`](../../include/tessera/ui/chart/chart_tween.hpp)): it
+interpolates layout records (bar rect, scatter centre and radius, point y, sector angles, opacity)
+keyed by source index, driven by `advance(dt_ms)`, never the clock. Initial draws are Grow (bars and
+marks from the baseline), LineDraw (a dash phase, `line_dash_phase(length)`, so no geometry is
+re-encoded) and Sweep (sectors open from the first start angle). Hover emphasis is a 0..1 value per
+key the host maps to size or opacity. `prefers-reduced-motion` (`reduced_motion`) and `enabled:
+false` show the end state at once. `is_active()` is the idle signal; `tick_chart_tween`
+([`chart_tween_bridge.hpp`](../../include/tessera/ui/chart/chart_tween_bridge.hpp)) requests a loop
+frame only while it is true. The `easing` option reuses `animation::Easing`.
+
+## 5. Open
 
 The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
-[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). Animation is required and not started.
+[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed (section 4); wiring it into the Chart surface is open.
 
 - The TSX `Chart` component, the options record schema and its validation diagnostics.
 - Annotation and legend-toggle units; label formatting (number and date formats).

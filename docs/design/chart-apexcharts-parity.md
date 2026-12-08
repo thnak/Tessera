@@ -47,7 +47,7 @@ the engine has. ApexCharts `fill.type` is solid, gradient, image or pattern; `st
 | Rounded bars (`borderRadius`, `borderRadiusApplication`) | planned | rounded rectangle for the bar record |
 | Grid: row/column lines, alternating row stripes, padding, dashed grid | planned | the grid is five hairlines today (`ChartGrid`); tick-driven grid follows `chart_nice_ticks` |
 
-## 3. Animation (required, not yet started)
+## 3. Animation (required; unit done, surface wiring open)
 
 ApexCharts animates in three ways: the initial draw (bars grow, lines draw, pie sectors sweep), dynamic
 updates (tween from old to new data), and hover or selection emphasis. Options: `animations.enabled`,
@@ -56,7 +56,7 @@ animation; the engine has the animation runtime, easing curves, a spring integra
 clamping and the runtime-loop wake bridge, and the GPU path scene already supports an animated dash
 phase (a line-draw effect without re-encoding geometry).
 
-Design (decided here, to implement):
+Design (decided here; the unit is implemented in `chart_tween.hpp`, the Chart surface does not call it yet):
 
 - A `ChartTween` unit in C++ interpolates the **data and the layout records** (bar height, point y,
   sector angle, path length), not CSS properties. CSS cannot reach them: SVG property animation is #1322
@@ -70,8 +70,25 @@ Design (decided here, to implement):
 - Hover emphasis: a short tween of opacity and size, driven by the probe units.
 - Reduced motion: show the end state at once. Idle chart: no tween running means no wake, zero presents.
 - Options: `animations: { enabled, speed, delay, gradually, dynamic }` in the options record.
-- Evidence to ship: unit tests at fixed instants, a contact-sheet golden (see #1312 for the format), and a
-  zero-present idle test.
+- Evidence still to ship: a contact-sheet golden (see #1312 for the format) once the surface wires the unit.
+
+Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart_tween`):
+
+| Feature | Status | Test function |
+| --- | --- | --- |
+| Initial draw: bars and marks grow from the baseline | done | `initial_grow_from_baseline` |
+| `animations.gradually` per-item delay, `delay` | done | `gradually_per_item_delay` |
+| `animations.speed`, `easing` (reuses `animation::ease`) | done | `speed_option`, `easing_reused` |
+| Line draw by dash phase | done | `line_draw_dash_phase` |
+| Pie and donut sweep | done | `sweep_sectors` |
+| Update tween matched by source index; added and removed items | done | `update_tween_matched_by_key`, `update_added_and_removed`, `update_interrupts_midflight` |
+| `animations.dynamic: false` | done | `dynamic_off_snaps` |
+| Hover emphasis tween (kept across updates) | done | `hover_emphasis`, `hover_survives_update` |
+| Reduced motion and `enabled: false` | done | `reduced_motion_and_disabled` |
+| Deterministic, fixed-step invariant | done | `determinism_and_step_invariance` |
+| Idle chart: no work, no wake | done | `idle_does_nothing`, `bridge_requests_frames_only_while_active` |
+| Runtime-loop bridge (`tick_chart_tween`) | done | `bridge_requests_frames_only_while_active` |
+| Wiring into `ChartSurface` / TSX `Chart`, spring easing option, bubble/area-fill tweens | planned | none yet |
 
 ## 4. Axes, labels and scales
 
