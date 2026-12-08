@@ -18,7 +18,7 @@ Status words are the same as in the parity note (**done**, **unit**, **engine**,
 | Need | Status | Notes |
 | --- | --- | --- |
 | Text inside charts (labels, axis text, node text) | blocked | the path seam has no text; options charts draw no labels today. Use the text engine (`src/ui/text`) for retained text boxes laid over the raster, or scene nodes for node content (Tree, Gantt rows) |
-| Datetime scale and ticks | unit | `chart_time_ticks` (UTC); time zones and locale formats wait for #1084 |
+| Datetime scale and ticks | unit | `chart_time_ticks` (UTC); the time types, zones and precision rules are in [`chart-time-model.md`](chart-time-model.md); locale formats wait for #1084 |
 | Zoom, pan, brush, synced charts | planned | parity note section 5; Stock and Gantt both need them |
 | Tooltip surface, legend toggles, annotations | planned | parity note sections 5 and 6 |
 | Animation | unit | `ChartTween`; flows, bars and nodes reuse it |
