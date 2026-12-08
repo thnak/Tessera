@@ -69,9 +69,7 @@ export function Dialog({
           className={`tdlg tdlg-${size}`}
         >
           <View className="tdlg-header">
-            <View role="heading" aria-level={2} className="tdlg-title">
-              <Text>{title}</Text>
-            </View>
+            <View role="heading" aria-level={2} className="tdlg-title"><Text>{title}</Text></View>
             {closeLabel !== "" && (
               <View
                 role="button"
@@ -87,9 +85,7 @@ export function Dialog({
             )}
           </View>
           {description !== "" && (
-            <Text id={descriptionId} className="tdlg-description">
-              {description}
-            </Text>
+            <Text id={descriptionId} className="tdlg-description">{description}</Text>
           )}
           <View className="tdlg-body">{children}</View>
           {(primaryLabel !== "" || secondaryLabel !== "") && (

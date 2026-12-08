@@ -55,14 +55,14 @@ export function Toast({
       >
         <ToastCard
           title={title}
-            description={description}
-            variant={variant}
-            duration={duration}
-            actionLabel={actionLabel}
-            onAction={onAction}
-            closable={closable}
-            closeLabel={closeLabel}
-            onDismiss={onDismiss}
+          description={description}
+          variant={variant}
+          duration={duration}
+          actionLabel={actionLabel}
+          onAction={onAction}
+          closable={closable}
+          closeLabel={closeLabel}
+          onDismiss={onDismiss}
         />
       </Overlay>
       <Overlay
@@ -76,14 +76,14 @@ export function Toast({
       >
         <ToastCard
           title={title}
-            description={description}
-            variant={variant}
-            duration={duration}
-            actionLabel={actionLabel}
-            onAction={onAction}
-            closable={closable}
-            closeLabel={closeLabel}
-            onDismiss={onDismiss}
+          description={description}
+          variant={variant}
+          duration={duration}
+          actionLabel={actionLabel}
+          onAction={onAction}
+          closable={closable}
+          closeLabel={closeLabel}
+          onDismiss={onDismiss}
         />
       </Overlay>
     </View>

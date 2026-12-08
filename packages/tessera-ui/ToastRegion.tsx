@@ -16,9 +16,7 @@ export function ToastRegion({ open, label = "Notifications", children }: ToastRe
   return (
     <View className="ttst-host">
       <Overlay open={open} layer="toast" side="top" align="center" gap={16} id="toast-region">
-        <View role="group" aria-label={label} className="ttr ttr-top">
-          {children}
-        </View>
+        <View role="group" aria-label={label} className="ttr ttr-top">{children}</View>
       </Overlay>
     </View>
   );

@@ -77,7 +77,9 @@ export function Calendar({
 }: CalendarProps) {
   const seed = viewDate > 0 ? viewDate : value > 0 ? value : defaultValue > 0 ? defaultValue : today > 0 ? today : 19700101;
   const [viewY, setViewY] = useState<int>(toInt(floor(seed / 10000)));
-  const [viewM, setViewM] = useState<int>(toInt(floor((seed - 10000 * toInt(floor(seed / 10000))) / 100)));
+  const [viewM, setViewM] = useState<int>(
+    toInt(floor((seed - 10000 * toInt(floor(seed / 10000))) / 100))
+  );
   const [own, setOwn] = useState<int>(defaultValue);
   const [rows, setRows] = useState<int[]>([0, 1, 2, 3, 4, 5]);
   const current = controlled ? value : own;
@@ -86,12 +88,17 @@ export function Calendar({
   const y100 = viewY - 100 * toInt(floor(viewY / 100));
   const y400 = viewY - 400 * toInt(floor(viewY / 400));
   const leap = (y4 === 0 && y100 !== 0) || y400 === 0;
-  const dim = viewM === 2 ? (leap ? 29 : 28) : viewM === 4 || viewM === 6 || viewM === 9 || viewM === 11 ? 30 : 31;
+  const dim = viewM === 2 ? (leap ? 29 : 28) : viewM === 4 ||
+    viewM === 6 ||
+    viewM === 9 ||
+    viewM === 11 ? 30 : 31;
   const zm = viewM < 3 ? viewM + 12 : viewM;
   const zy = viewM < 3 ? viewY - 1 : viewY;
   const zj = toInt(floor(zy / 100));
   const zk = zy - 100 * zj;
-  const zs = 1 + toInt(floor(13 * (zm + 1) / 5)) + zk + toInt(floor(zk / 4)) + toInt(floor(zj / 4)) + 5 * zj;
+  const zs = 1 + toInt(floor(13 * (zm + 1) / 5)) + zk + toInt(floor(zk / 4)) + toInt(
+    floor(zj / 4)
+  ) + 5 * zj;
   const zh = zs - 7 * toInt(floor(zs / 7));
   const dow = zh + 6 - 7 * toInt(floor((zh + 6) / 7));
   const lead = dow - first + 7 - 7 * toInt(floor((dow - first + 7) / 7));
@@ -116,9 +123,7 @@ export function Calendar({
         </View>
         <View role="status" aria-live="polite" className="tcal-title">
           {monthNames.slice(viewM - 1, viewM).map((name) => (
-            <Text key={name} className="tcal-month">
-              {name}
-            </Text>
+            <Text key={name} className="tcal-month">{name}</Text>
           ))}
           <Text className="tcal-year">{viewY}</Text>
         </View>

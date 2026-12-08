@@ -32,10 +32,16 @@ export function WaveCPage() {
       <Button label="Delete project" onPress={() => setDialogOpen(true)}>
         <Text>Delete project</Text>
       </Button>
-      <Dialog open={dialogOpen} title="Delete project?" description="This cannot be undone."
-              primaryLabel="Delete" secondaryLabel="Cancel"
-              onClose={() => setDialogOpen(false)} onPrimary={() => setDialogOpen(false)}
-              onSecondary={() => setDialogOpen(false)}>
+      <Dialog
+        open={dialogOpen}
+        title="Delete project?"
+        description="This cannot be undone."
+        primaryLabel="Delete"
+        secondaryLabel="Cancel"
+        onClose={() => setDialogOpen(false)}
+        onPrimary={() => setDialogOpen(false)}
+        onSecondary={() => setDialogOpen(false)}
+      >
         <Text>All files in the project are removed.</Text>
       </Dialog>
       <Popover label="Filters" triggerLabel="Filters" showArrow>
@@ -43,13 +49,18 @@ export function WaveCPage() {
         <Text>Owner: me</Text>
       </Popover>
       <Tooltip text="Save the file">
-        <Button label="Save" onPress={() => setSaved(true)}>
-          <Text>Save</Text>
-        </Button>
+        <Button label="Save" onPress={() => setSaved(true)}><Text>Save</Text></Button>
       </Tooltip>
-      <Toast open={saved} title="Saved" description="Your changes are stored." variant="success"
-             duration={4.0} actionLabel="Undo" onAction={() => setSaved(false)}
-             onDismiss={(r: int) => setSaved(false)} />
+      <Toast
+        open={saved}
+        title="Saved"
+        description="Your changes are stored."
+        variant="success"
+        duration={4.0}
+        actionLabel="Undo"
+        onAction={() => setSaved(false)}
+        onDismiss={(r: int) => setSaved(false)}
+      />
       <Menu label="Actions" triggerLabel="Actions">
         <MenuItem label="Open" shortcut="Ctrl+O" onSelect={() => setPicked("open")} />
         <MenuItem label="Save" shortcut="Ctrl+S" onSelect={() => setPicked("save")} />
@@ -60,14 +71,36 @@ export function WaveCPage() {
         </MenuGroup>
       </Menu>
       <Text>{picked}</Text>
-      <Select label="Fruit" options={["Apple", "Banana", "Cherry", "Date"]} disabledOptions={[3]}
-              controlled value={fruit} onChange={(v: int) => setFruit(v)} />
-      <ComboBox label="City" options={["Hanoi", "Hue", "Da Nang", "Hoi An"]} disabledOptions={[4]}
-                placeholder="Type or pick" />
-      <Calendar label="Pick a date" controlled value={day} today={20261208} min={20261201}
-                max={20270131} onChange={(k: int) => setDay(k)} />
-      <DatePicker label="Departure" today={20261208} min={20261208} defaultValue={0}
-                  onChange={(k: int) => setDay(k)} />
+      <Select
+        label="Fruit"
+        options={["Apple", "Banana", "Cherry", "Date"]}
+        disabledOptions={[3]}
+        controlled
+        value={fruit}
+        onChange={(v: int) => setFruit(v)}
+      />
+      <ComboBox
+        label="City"
+        options={["Hanoi", "Hue", "Da Nang", "Hoi An"]}
+        disabledOptions={[4]}
+        placeholder="Type or pick"
+      />
+      <Calendar
+        label="Pick a date"
+        controlled
+        value={day}
+        today={20261208}
+        min={20261201}
+        max={20270131}
+        onChange={(k: int) => setDay(k)}
+      />
+      <DatePicker
+        label="Departure"
+        today={20261208}
+        min={20261208}
+        defaultValue={0}
+        onChange={(k: int) => setDay(k)}
+      />
     </View>
   );
 }

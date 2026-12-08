@@ -12,13 +12,15 @@ import { Children } from "tessera";
 
 export type ToastRegionBottomProps = { open: boolean; label?: string; children: Children };
 
-export function ToastRegionBottom({ open, label = "Notifications", children }: ToastRegionBottomProps) {
+export function ToastRegionBottom({
+  open,
+  label = "Notifications",
+  children,
+}: ToastRegionBottomProps) {
   return (
     <View className="ttst-host">
       <Overlay open={open} layer="toast" side="bottom" align="center" gap={16} id="toast-region">
-        <View role="group" aria-label={label} className="ttr ttr-bottom">
-          {children}
-        </View>
+        <View role="group" aria-label={label} className="ttr ttr-bottom">{children}</View>
       </Overlay>
     </View>
   );

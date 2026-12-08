@@ -81,9 +81,7 @@ export function DatePicker({
         <Text className="tdp-value">
           {current > 0 ? `${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}` : placeholder}
         </Text>
-        <Text aria-hidden={true} className="tdp-glyph">
-          ▾
-        </Text>
+        <Text aria-hidden={true} className="tdp-glyph">▾</Text>
       </View>
       <Overlay
         open={open}

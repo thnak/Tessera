@@ -47,9 +47,7 @@ export function Tooltip({ text, delay = "normal", children }: TooltipProps) {
         id="tooltip"
         onDismiss={() => setShown(false)}
       >
-        <View role="tooltip" id={hintId} className={`ttip ttip-${delay}`}>
-          <Text>{text}</Text>
-        </View>
+        <View role="tooltip" id={hintId} className={`ttip ttip-${delay}`}><Text>{text}</Text></View>
       </Overlay>
     </View>
   );
