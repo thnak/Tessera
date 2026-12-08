@@ -1,0 +1,99 @@
+# ADR-104: Timers and async work inside `useEffect`
+
+- Status: **Accepted** for timers (implemented); **Accepted as design** for async effects (not implemented, see
+  Follow-up)
+- Date: 2026-12-08
+- Related: [ADR-050](ADR-050/README.md) (`TaskScope`, the timer wake source), [ADR-090](ADR-090-no-imperative-animation-apis.md)
+  (no imperative animation), [ADR-069](ADR-069-awaitable-declares-no-resume.md), [ADR-021](ADR-021-async-runtime.md)
+  (never block the UI thread), [async.md](../docs/design/async.md), [jsx-subset-v1-jsx.md](../docs/specs/jsx-subset-v1-jsx.md)
+  section 12.1, [ir-v1.md](../docs/specs/ir-v1.md) sections 2 and 2.1, issues #1524 and #1526
+
+## Context
+
+A port assessment of a large React admin app found two things that no component can express today without a
+native `bind::` body: **timers** (`setTimeout` / `setInterval` / debounce, the commonest effect in such an app)
+and **`await`** (any effect that loads something). The subset rejects `async`/`await` outright
+(`TESSERA_JSX_SUBSET_ASYNC`) and accepts only setter, dispatch and service calls in an effect that has no native
+region (#1228, #1235). Both needs have a runtime already: `runtime::TimerQueue` is the loop's wake source and
+`appfw::TaskScope` is the structured-cancellation scope of ADR-050. What was missing is a lowering that ties their
+lifetime to the effect, so that the React bugs these patterns invite (a leaked interval, a stale response writing
+state after the dependency changed) are unrepresentable.
+
+## Decision 1: timers (implemented)
+
+1. **Forms.** In a `useEffect` body (and only there) with no `bind::` annotation, a top-level statement may be
+   `setTimeout(cb, ms)` or `setInterval(cb, ms)`, optionally stored as `const t = setTimeout(...)`, and
+   `clearTimeout(t)` / `clearInterval(t)` on a handle the **same effect** stored (in its body or its cleanup).
+   `cb` is a parameterless arrow of setter, dispatch and service calls, or the name of a declared inline handler: the
+   inline-handler subset of jsx-subset-v1.md section 9.2, so a callback needs no native region. `ms` is a pure
+   expression. A component symbol of the same name shadows the global. Anything else (a native `bind::` callback, a
+   clear of an unknown handle, a timer in an event handler or in a timer callback) leaves the effect needing a
+   `bind::` region, exactly as before. The handle is never a value: it only names the call site, so `clearTimeout`
+   is allowed only on a handle stored in the same effect and no id is exposed.
+2. **Ownership is the effect's.** The timers an effect starts end with the run that started them: its cleanup, a
+   change of its dependencies and unmount all cancel them, before the cleanup of the next run starts them again.
+   `return () => clearTimeout(t)` is therefore redundant but accepted, since React code writes it.
+3. **IR.** Two additive action kinds, valid only in an effect's handler or cleanup: `startTimer` (`target`
+   `timer::<n>`, a pure `value` delay in ms, `method` `timeout`|`interval`, `callback` a parameterless `handler::N`)
+   and `clearTimer` (`target`). The validator enforces the shape, that each call site starts once, that a clear names
+   a site the same effect started, and that no other handler starts a timer. A component without a timer writes
+   the bytes it wrote before.
+4. **Runtime.** `tessera::appfw::TimerHost` (service id `tessera.timers`) arms one `TimerSlot` per call site on the
+   loop's `TimerQueue`, measured on the injected `Clock` (a `ManualClock` in tests; no wall clock is read). Lowering
+   adds the implicit requirement `svc::timer_host`, so the generated component resolves the host once at mount like
+   any service, startup validation names a component whose host is missing, and the arm/restart/disarm calls are
+   cached-pointer reads. A bare harness that never attached a host runs no timer. Arming restarts an armed slot;
+   disarming is idempotent; the callback runs the inline handler and then `schedule_update()`, so an effect that
+   depends on what the callback wrote re-runs.
+5. **Limits.** An interval is clamped up to `kMinTimerIntervalMs` (50 ms): a faster period is a frame driver, which
+   ADR-090 rejects. A full queue refuses the timer (the slot stays disarmed). A `Suspended` app pauses the queue
+   (`BackgroundCoordinator`), so timers are held while it is in the background. The design-time evaluator treats a
+   timer as a no-op, like focus. Static UI still idles: nothing is scheduled while no effect has a timer armed, and
+   an armed one is the loop's next wake deadline, never a poll.
+6. **Sugar (specified, not implemented).** `useTimeout(fn, ms)`, `useInterval(fn, ms)` and
+   `useDebouncedValue(v, ms)` are not new IR: they are the effects above. `useInterval(tick, d)` is
+   `useEffect(() => { setInterval(tick, d); }, [d])`; `useDebouncedValue` is a state cell plus an effect that
+   `setTimeout`s the copy and restarts on every change of `v`. They belong in a library hook module once custom hooks
+   are importable from a package.
+
+## Decision 2: async effects (design)
+
+1. **Forms.** `useAsyncEffect(async () => { ... }, [deps])` and the equivalent
+   `useEffect(() => { void run(); async function run() { ... } }, [deps])`. The deps rule is unchanged
+   (`TESSERA_REACT_EFFECT_DEPS`).
+2. **Awaitable operands only**: a typed service call whose manifest method is declared `async` (it returns
+   `runtime::Task<T>` in C++), `sleep(ms)` (a `TimerHost` one-shot awaited as a task, so it shares Decision 1's
+   clock and pause), and another `Task<T>`. No arbitrary Promise exists, so none is accepted.
+3. **Results reach the UI only through setters and store actions.** There is no return value. Each `await` is a step
+   boundary; between steps the body is the inline-handler subset.
+4. **Lowering.** The effect gets `async: true`; its body lowers to a coroutine `runtime::Task<void>` spawned in the
+   component's `TaskScope` (ADR-050 section 5), created with the scope's `TaskContext`. `Task` checks the token
+   before every resume, so cancelling the scope's child on cleanup, dependency change or unmount means a cancelled
+   task never reaches its next setter: the stale-result guard is structural and there is no `cancelled` flag to
+   forget. A full scope refuses the spawn (bounded, no detached work).
+5. **Errors.** One `catch (e)` that calls setters, or an `onError` callback; an uncaught error is a value routed to
+   the boundary and diagnostics (ADR-025), never an exception across the frame loop.
+
+## Consequences
+
+- Timers cost one `TimerSlot` (16 bytes) per call site and one queue entry while armed; nothing is allocated per
+  fire. Arming copies the callback into the queue once.
+- A component that uses a timer now needs a `TimerHost` in its service scope. The composition root provides one
+  next to the loop's `TimerQueue` (`ServiceContext::provide<TimerHost>`); wiring it into `Application`/`Window` is
+  follow-up, so today the owner of the loop provides it.
+- ADR-090 stands: the clamp and the rejection of `requestAnimationFrame` keep timers from becoming a render loop.
+
+## Alternatives considered
+
+- **Timers as a behavior hook** (`useInterval({ ms, onTick })`): a behavior may not invoke callbacks and is ticked
+  per frame, so it has no wake deadline and would not fire for an idle UI.
+- **A native `bind::` body for every timer** (status quo): correct but forces C++ for the most common effect.
+- **Exposing handle ids**: invites a handle escaping its effect, which is exactly the leak this removes.
+
+## Follow-up
+
+Open and exact: (1) async effects, Decision 2 in full (parser: `async` arrow / function declaration inside an
+effect only; rules; IR `async` effect and `await` step actions; services manifest `async` methods; codegen of the
+coroutine; ManualExecutor tests); (2) `useTimeout` / `useInterval` / `useDebouncedValue` library hooks; (3) providing
+`TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
+app-level `Suspended` pause exists today); (5) a compile-time warning for a literal interval below the clamp.

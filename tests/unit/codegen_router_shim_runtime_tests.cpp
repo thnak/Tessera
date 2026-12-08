@@ -8,6 +8,8 @@
 // and its Outlet shows the matching child, the location and the param follow the controller at the
 // frame boundary, the NavLink is active exactly on its path, and an unmounted tree is silent.
 
+#include "Guard.hpp"
+#include "Redirect.hpp"
 #include "Shell.hpp"
 #include "tessera/appfw/navigation_route.hpp"
 #include "tessera/appfw/navigation_stack.hpp"
@@ -93,9 +95,66 @@ RouteTable make_table() {
     return std::move(*table);
 }
 
+// ADR-105: a `useBlocker` + `useSearchParams` screen and a `<Navigate>`, from TSX, over the real
+// controller. The guard is installed by the effect at mount and released by its cleanup.
+void guard_and_navigate_checks() {
+    tessera::ui::UpdateScheduler scheduler;
+    RouteTable table = make_table();
+    NavController controller(table, scheduler);
+    NavRouterService router(controller, scheduler);
+    ServiceContext services;
+    check(services.provide<RouterService>(router).has_value(), "the router service is provided");
+    check(services.freeze().has_value(), "the registry freezes");
+    (void)controller.push("/");
+    (void)controller.commit();
+
+    demo::Guard guard;
+    tessera::ui::Node root(901);
+    guard.build(root);
+    guard.attach_scheduler(scheduler);
+    guard.mount(services);
+    guard.update();
+    const tessera::ui::Node& view = *root.children().front();
+    check(controller.blocking(), "mounting a dirty form installs the guard (effect at mount)");
+    check(texts(view) == "edit|page=", "nothing held, no query yet");
+
+    router.push("/orders");
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(controller.active()->route_id == "home", "a push is held while the form is dirty");
+    check(texts(view) == "ask|page=", "blocker.state reads blocked at the frame boundary");
+
+    router.set_query("page", "3");
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(texts(view) == "ask|page=3", "searchParams.get(\"page\") follows the query");
+
+    router.proceed();
+    (void)controller.commit();
+    (void)scheduler.flush();
+    check(controller.active()->route_id == "orders", "proceed applies the held push");
+    check(texts(view) == "edit|page=", "the new location has its own (empty) query");
+
+    guard.unmount();
+    check(!controller.blocking(), "unmounting the form releases the guard (effect cleanup)");
+    guard.detach_scheduler(scheduler);
+
+    demo::Redirect redirect;
+    tessera::ui::Node redirect_root(902);
+    redirect.build(redirect_root);
+    redirect.attach_scheduler(scheduler);
+    redirect.mount(services);
+    redirect.update();
+    check(controller.active()->route_id == "plain" && controller.depth() == 2,
+          "<Navigate replace> replaces the active entry when it mounts");
+    redirect.unmount();
+    redirect.detach_scheduler(scheduler);
+}
+
 } // namespace
 
 int main() {
+    guard_and_navigate_checks();
     tessera::ui::UpdateScheduler scheduler;
     RouteTable table = make_table();
     NavController controller(table, scheduler);

@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: MIT
+//
+// `TimerHost`: the timers a component's `useEffect` starts with `setTimeout` / `setInterval`
+// (ADR-104, issue #1526). It is a service a compiled component requires (ADR-050 section 3.1), so
+// the composition root provides one and startup validation names a component that needs it.
+//
+// What it owns, and why:
+//
+//   * no timers of its own: every deadline is a one-shot or periodic entry in the loop's
+//     `runtime::TimerQueue`, the layer-0 wake source, so a static UI still parks until the next
+//     deadline and an idle app presents nothing (ADR-019);
+//   * the clock the deadlines are measured on. A `ManualClock` makes a timer test exact, and
+//   nothing
+//     here reads a wall clock;
+//   * a `TimerSlot` per timer *call site*, held by the component. Arming a slot that is already
+//   armed
+//     restarts it, so an effect that re-runs never leaves the previous run's timer behind;
+//     disarming is idempotent, so the generated cleanup, the deps-change path and unmount can all
+//     call it.
+//
+// The queue's own rules apply unchanged: a `Suspended` app pauses the queue
+// (`BackgroundCoordinator`), and a periodic timer that missed several periods fires once.
+//
+// Allocation: arming copies the callback into the queue (a `std::function`), so it may allocate
+// once per arm; firing and disarming allocate nothing. Arming is an effect-run event, never a frame
+// path.
+
+#pragma once
+
+#include "tessera/appfw/service_id.hpp"
+#include "tessera/runtime/timer_queue.hpp"
+
+#include <functional>
+
+namespace tessera::runtime {
+class Clock;
+}
+
+namespace tessera::appfw {
+
+// A repeating timer never fires faster than this. A page that asks for less is asking for a frame
+// driver, which ADR-090 rejects (CSS transitions and `useAnimatedValue` own that), and a sub-frame
+// period would wake the loop without anything to show.
+inline constexpr double kMinTimerIntervalMs = 50.0;
+
+// The queue entry one timer call site owns. `armed` records that `id` was scheduled; a one-shot
+// timer that has fired leaves it set, which is harmless because a stale `TimerId` is a no-op to
+// cancel (the queue's generation check).
+struct TimerSlot {
+    runtime::TimerId id{};
+    bool armed = false;
+};
+
+class TimerHost {
+public:
+    static constexpr ServiceId kServiceId = service_id("tessera.timers");
+
+    // Both are borrowed and must outlive the host and every timer armed through it.
+    TimerHost(runtime::Clock& clock, runtime::TimerQueue& timers) noexcept;
+
+    TimerHost(const TimerHost&) = delete;
+    TimerHost& operator=(const TimerHost&) = delete;
+
+    // Fires `callback` once, `delay_ms` from now on the host clock. A negative delay is zero.
+    // Restarts the slot when it is armed. False (slot left disarmed) for a non-finite delay or a
+    // full queue.
+    bool arm_timeout(TimerSlot& slot, double delay_ms, std::function<void()> callback);
+
+    // Fires `callback` every `period_ms`, the first time one period from now. The period is clamped
+    // up to `kMinTimerIntervalMs`. Restarts the slot when it is armed. False (slot left disarmed)
+    // for a non-finite period or a full queue.
+    bool arm_interval(TimerSlot& slot, double period_ms, std::function<void()> callback);
+
+    // Cancels the slot's timer. Idempotent; a slot that never armed, or whose one-shot already
+    // fired, is a no-op.
+    void disarm(TimerSlot& slot) noexcept;
+
+    [[nodiscard]] runtime::Clock& clock() const noexcept {
+        return *clock_;
+    }
+
+private:
+    runtime::Clock* clock_;
+    runtime::TimerQueue* timers_;
+};
+
+} // namespace tessera::appfw

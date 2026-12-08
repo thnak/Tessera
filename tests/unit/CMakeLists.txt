@@ -112,6 +112,15 @@ target_link_libraries(jsx_react_core_tests PRIVATE tessera_jsx_frontend)
 
 add_test(NAME jsx_react_core COMMAND jsx_react_core_tests)
 
+# ADR-111 items 1-5: block-body `useMemo` folding, the `number` fix-it hints and the codes and hints
+# of the forms that stay rejected (array spread, `Set`, handler loops).
+add_executable(jsx_language_gap_tests
+    jsx_language_gap_tests.cpp)
+
+target_link_libraries(jsx_language_gap_tests PRIVATE tessera_jsx_frontend)
+
+add_test(NAME jsx_language_gap COMMAND jsx_language_gap_tests)
+
 find_package(Threads REQUIRED)
 
 add_executable(jsx_concurrent_tests
@@ -224,6 +233,18 @@ target_link_libraries(ir_validate_resource_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_resource COMMAND ir_validate_resource_tests)
 
+# ADR-104 (issue #1526): the timer actions of an effect and the rule that an effect owns them.
+add_executable(ir_validate_timer_tests
+    ir_validate_timer_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+
+target_link_libraries(ir_validate_timer_tests PRIVATE tessera_ir)
+
+add_test(NAME ir_validate_timer COMMAND ir_validate_timer_tests)
+
 add_executable(ir_construct_tests
     ir_construct_tests.cpp
     ir_samples.cpp
@@ -297,6 +318,11 @@ target_link_libraries(rules_hooks_tests PRIVATE tessera_react_rules)
 
 add_test(NAME rules_hooks COMMAND rules_hooks_tests)
 
+add_executable(rules_dom_substitutes_tests
+    rules_dom_substitutes_tests.cpp)
+target_link_libraries(rules_dom_substitutes_tests PRIVATE tessera_lowering)
+add_test(NAME rules_dom_substitutes COMMAND rules_dom_substitutes_tests)
+
 add_executable(rules_timing_api_tests
     rules_timing_api_tests.cpp)
 target_link_libraries(rules_timing_api_tests PRIVATE tessera_react_rules)
@@ -324,6 +350,14 @@ add_executable(rules_effect_deps_tests
 target_link_libraries(rules_effect_deps_tests PRIVATE tessera_react_rules)
 
 add_test(NAME rules_effect_deps COMMAND rules_effect_deps_tests)
+
+# ADR-104 (issue #1526): timers in an inline effect body.
+add_executable(rules_timer_tests
+    rules_timer_tests.cpp)
+
+target_link_libraries(rules_timer_tests PRIVATE tessera_react_rules)
+
+add_test(NAME rules_timer COMMAND rules_timer_tests)
 
 # Issue #829: `useMemo`/`useCallback` dependency lists are compared with the inferred set and warn
 # on a mismatch (never an error), unlike the exact `useEffect` rule above.
@@ -2948,6 +2982,14 @@ target_link_libraries(lowering_hooks_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_hooks COMMAND lowering_hooks_tests)
 
+# ADR-104 (issue #1526): timers in an inline effect lower to `startTimer` / `clearTimer`.
+add_executable(lowering_timer_tests
+    lowering_timer_tests.cpp)
+
+target_link_libraries(lowering_timer_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_timer COMMAND lowering_timer_tests)
+
 # `environment` hook lowering (docs/specs/jsx-subset-v1.md section 7.1, issue #692): a TSX
 # `useBreakpoint()`/`useTheme()` call becomes an IR `environment[]` entry with the provider, the type
 # and whether it is writable.
@@ -3078,6 +3120,14 @@ add_executable(lowering_control_tests
 target_link_libraries(lowering_control_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_control COMMAND lowering_control_tests)
+
+# ADR-111 item 2: block-body `useMemo` folded before lowering.
+add_executable(lowering_block_memo_tests
+    lowering_block_memo_tests.cpp)
+
+target_link_libraries(lowering_block_memo_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_block_memo COMMAND lowering_block_memo_tests)
 
 # Slice 8 virtual collections, split from `lowering_control_tests` when that file reached the
 # 500-line limit.
@@ -3684,6 +3734,13 @@ add_executable(forms_async_tests
 target_link_libraries(forms_async_tests PRIVATE tessera_forms tessera_runtime)
 
 add_test(NAME forms_async COMMAND forms_async_tests)
+
+# useForm/zod bridge (ADR-107): schema import, field arrays, formState facade.
+foreach(forms_bridge_test forms_schema_import forms_field_array forms_session)
+    add_executable(${forms_bridge_test}_tests ${forms_bridge_test}_tests.cpp)
+    target_link_libraries(${forms_bridge_test}_tests PRIVATE tessera_forms)
+    add_test(NAME ${forms_bridge_test} COMMAND ${forms_bridge_test}_tests)
+endforeach()
 
 add_executable(input_pipeline_tests
     input_pipeline_tests.cpp)
@@ -4773,6 +4830,14 @@ target_link_libraries(shim_router_nested_tests PRIVATE tessera_lowering tessera_
 
 add_test(NAME shim_router_nested COMMAND shim_router_nested_tests)
 
+# `useBlocker`, `useSearchParams` and `<Navigate>` of the react-router shim (ADR-105, issues #1528, #1529).
+add_executable(shim_router_guards_tests
+    shim_router_guards_tests.cpp)
+
+target_link_libraries(shim_router_guards_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_router_guards COMMAND shim_router_guards_tests)
+
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests
     shim_store_tests.cpp)
@@ -4798,6 +4863,24 @@ target_link_libraries(shim_i18n_tests PRIVATE
     tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
 
 add_test(NAME shim_i18n COMMAND shim_i18n_tests)
+
+# i18n namespaces, typed (literal union) keys and default values (ADR-106, issue #1530).
+add_executable(shim_i18n_ns_tests
+    shim_i18n_ns_tests.cpp)
+
+target_link_libraries(shim_i18n_ns_tests PRIVATE
+    tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
+
+add_test(NAME shim_i18n_ns COMMAND shim_i18n_ns_tests)
+
+# Catalog import from i18next JSON (ADR-106, issue #1530).
+add_executable(i18next_import_tests
+    i18next_import_tests.cpp)
+
+target_link_libraries(i18next_import_tests PRIVATE
+    tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
+
+add_test(NAME i18next_import COMMAND i18next_import_tests)
 
 # `useObservable(svc.member)` from TSX (ADR-050 open question 6, docs/design/observable-render-read.md):
 # the rules, the lowering, the IR validation, the evaluator and the shape of the generated base.

@@ -32,6 +32,7 @@ add_library(tessera_ir STATIC
     src/validate_record.cpp
     src/validate_record_value.cpp
     src/validate_resource.cpp
+    src/validate_timers.cpp
     src/validate_store.cpp)
 
 target_include_directories(tessera_ir

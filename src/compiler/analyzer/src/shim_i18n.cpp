@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 
+#include "shim_ast_build.hpp"
 #include "shim_i18n.hpp"
+#include "shim_i18n_message.hpp"
 #include "shim_table.hpp"
 
 #include <algorithm>
@@ -17,7 +19,6 @@ constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
 constexpr std::string_view kServiceName = "i18nLocaleService";
 constexpr std::string_view kEpochName = "i18nLocaleEpoch";
 constexpr std::string_view kLanguageName = "i18nLocaleLanguage";
-constexpr std::string_view kMessageCall = "tesseraMessage";
 
 ExprPtr identifier(std::string name, const Span& span) {
     auto expr = std::make_unique<Expr>();
@@ -44,41 +45,6 @@ Statement const_statement(std::string name, ExprPtr init, const Span& span) {
     statement.names.push_back(std::move(name));
     statement.init = std::move(init);
     return statement;
-}
-
-std::size_t edit_distance(std::string_view a, std::string_view b) {
-    std::vector<std::size_t> row(b.size() + 1);
-    for (std::size_t j = 0; j <= b.size(); ++j) {
-        row[j] = j;
-    }
-    for (std::size_t i = 1; i <= a.size(); ++i) {
-        std::size_t diagonal = row[0];
-        row[0] = i;
-        for (std::size_t j = 1; j <= b.size(); ++j) {
-            const std::size_t above = row[j];
-            row[j] =
-                std::min({row[j] + 1, row[j - 1] + 1, diagonal + (a[i - 1] == b[j - 1] ? 0 : 1)});
-            diagonal = above;
-        }
-    }
-    return row[b.size()];
-}
-
-// The (up to three) catalog keys closest to `key`, nearest first, ties in key order.
-std::string nearest_keys(const std::set<std::string>& catalog, std::string_view key) {
-    std::vector<std::pair<std::size_t, std::string_view>> ranked;
-    ranked.reserve(catalog.size());
-    for (const std::string& candidate : catalog) {
-        ranked.emplace_back(edit_distance(key, candidate), candidate);
-    }
-    const std::size_t shown = std::min<std::size_t>(3, ranked.size());
-    std::partial_sort(ranked.begin(), ranked.begin() + static_cast<std::ptrdiff_t>(shown),
-                      ranked.end());
-    std::string out;
-    for (std::size_t i = 0; i < shown; ++i) {
-        out += (i == 0 ? "`" : ", `") + std::string(ranked[i].second) + "`";
-    }
-    return out;
 }
 
 class I18nPass {
@@ -152,6 +118,8 @@ private:
         uses_change_ = false;
         uses_action_message_ = false;
         uses_language_ = false;
+        default_ns_.clear();
+        item_ = &item;
         bool bound = false;
         std::vector<Statement> kept;
         kept.reserve(item.body.size());
@@ -162,13 +130,16 @@ private:
             }
             const Expr& call = *statement.init;
             const bool plain = statement.kind == StatementKind::Const && !statement.array_pattern &&
-                               pattern_ok(statement) && call.operands.size() == 1 &&
+                               pattern_ok(statement) && call.operands.size() <= 2 &&
                                call.type_args.empty() && !bound;
             if (!plain) {
                 sink_.error(kForm, "`useTranslation` is not written in its accepted form",
                             statement.span,
                             "write `const { t, i18n } = useTranslation();` once (either name may "
-                            "be left out), with no namespace argument");
+                            "be left out), with an optional namespace literal or array of them");
+                continue;
+            }
+            if (call.operands.size() == 2 && !read_namespace(*call.operands[1])) {
                 continue;
             }
             bound = true;
@@ -361,81 +332,33 @@ private:
                i18n_names_.count(callee.operands[0]->text) != 0;
     }
 
-    // `t("key")` / `t("key", { name, count })`: the key is a literal (so it can be extracted and
-    // checked), the values a plain object of scalars. Everything else i18next accepts (a default
-    // value, an options object with `ns`, `context`, `returnObjects`) has no form.
-    void rewrite_message_call(Expr& call, bool in_arrow) {
-        const std::size_t argc = call.operands.size() - 1;
-        if (argc == 0 || argc > 2) {
-            sink_.error(kForm, "`t` takes a literal key and an optional values object", call.span,
-                        "write `t(\"key\")` or `t(\"key\", { name })`");
-            return;
+    // `useTranslation("ns")` / `useTranslation(["ns", "other"])`: the first namespace is the
+    // default of `t` in this component. Several are accepted but only the first is read: the
+    // fallback across namespaces i18next does has no form (ADR-106).
+    [[nodiscard]] bool read_namespace(const Expr& argument) {
+        const Expr* first = &argument;
+        bool literals = argument.kind == ExprKind::String;
+        if (argument.kind == ExprKind::Array && !argument.operands.empty()) {
+            literals = std::ranges::all_of(argument.operands, [](const ExprPtr& element) {
+                return element && element->kind == ExprKind::String && !element->text.empty();
+            });
+            first = argument.operands[0].get();
         }
-        const Expr& key = *call.operands[1];
-        if (key.kind != ExprKind::String) {
-            sink_.error(kForm, "the key of `t` is a string literal, not an expression", key.span,
-                        "a key that cannot be read at build time cannot be extracted or checked");
-            return;
-        }
-        if (key.text.empty() || key.text.find(':') != std::string::npos) {
-            sink_.error(kForm,
-                        key.text.empty() ? "the key of `t` is empty"
-                                         : "a namespace-prefixed key (`ns:key`) has no form",
-                        key.span, "catalog keys are flat ids (i18n-v1.md section 2)");
-            return;
-        }
-        if (catalog_ != nullptr && catalog_->count(key.text) == 0) {
-            sink_.error(kForm,
-                        "the key `" + key.text + "` of `t` is not in the default-locale catalog",
-                        key.span,
-                        catalog_->empty() ? "the catalog has no keys"
-                                          : "nearest keys: " + nearest_keys(*catalog_, key.text));
-            return;
-        }
-        if (argc == 2 && !values_ok(*call.operands[2])) {
-            return;
-        }
-        if (used_ != nullptr) {
-            used_->insert(key.text);
-        }
-        auto message = call_of(std::string(kMessageCall), call.span);
-        message->height = call.height;
-        message->operands.push_back(std::move(call.operands[1]));
-        // A render read depends on the locale epoch (its identifier is the proof). Inside a
-        // handler or an effect there is nothing to re-render: the read is one service-side format
-        // of the locale at that moment, with no epoch operand (#1106).
-        if (!in_arrow) {
-            message->operands.push_back(identifier(std::string(kEpochName), call.span));
-        }
-        if (argc == 2) {
-            message->operands.push_back(std::move(call.operands[2]));
-        }
-        call = std::move(*message);
-        (in_arrow ? uses_action_message_ : uses_message_) = true;
-    }
-
-    [[nodiscard]] bool values_ok(const Expr& values) {
-        if (values.kind != ExprKind::Object || values.spread_base) {
-            sink_.error(kForm, "the values of `t` are an object literal", values.span,
-                        "write `t(\"key\", { name, count })`");
+        if (!literals || first->text.empty() || first->text.find(':') != std::string::npos) {
+            sink_.error(
+                kForm, "the namespace of `useTranslation` is a string literal", argument.span,
+                "write `useTranslation(\"common\")` or `useTranslation([\"common\", \"auth\"])`");
             return false;
         }
-        std::set<std::string> seen;
-        for (const ObjectProperty& property : values.properties) {
-            const ExprKind kind = property.value ? property.value->kind : ExprKind::Null;
-            const bool scalar = kind != ExprKind::Null && kind != ExprKind::Boolean &&
-                                kind != ExprKind::Object && kind != ExprKind::Array &&
-                                kind != ExprKind::Jsx && kind != ExprKind::Arrow;
-            if (property.key.empty() || !seen.insert(property.key).second || !scalar) {
-                sink_.error(kForm,
-                            "a value of `t` is a number or a string under a unique name (`" +
-                                property.key + "`)",
-                            property.key_span,
-                            "interpolation values are scalars; `count` selects the plural form");
-                return false;
-            }
-        }
+        default_ns_ = first->text;
         return true;
+    }
+
+    void rewrite_message_call(Expr& call, bool in_arrow) {
+        const TContext context{module_, *item_, sink_, catalog_, used_, default_ns_};
+        if (lower_t_call(context, call, in_arrow)) {
+            (in_arrow ? uses_action_message_ : uses_message_) = true;
+        }
     }
 
     void rewrite_change_call(Expr& call, bool in_arrow) {
@@ -471,6 +394,8 @@ private:
     bool uses_change_ = false;
     bool uses_action_message_ = false;
     bool uses_language_ = false;
+    std::string default_ns_;
+    const ModuleItem* item_ = nullptr;
     Span item_span_;
 };
 

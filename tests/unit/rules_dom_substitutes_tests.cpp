@@ -1,0 +1,115 @@
+// SPDX-License-Identifier: MIT
+
+// ADR-110, docs/specs/dom-substitutes-v1.md: a browser global or DOM method is rejected with a
+// hint that names the typed replacement, a declared name of the same spelling is not a global, and
+// `useShortcut` lowers to the same IR as the `useHotkeys` call it stands for.
+
+#include "hook_expansion_test_util.hpp"
+
+namespace {
+
+using namespace hook_expansion_test;
+
+std::string dom_report(const Pipeline& pipeline) {
+    std::string out;
+    if (pipeline.sink != nullptr) {
+        for (const jsx::Diagnostic& diagnostic : pipeline.sink->diagnostics()) {
+            out += std::string(diagnostic.code) + " | " + diagnostic.message + " | " +
+                   diagnostic.suggestion + "\n";
+        }
+    }
+    return out;
+}
+
+std::string component(const std::string& body, const std::string& props = "") {
+    return "import { useState, useRef, useEffect, useHotkeys, useShortcut } from \"tessera\";\n"
+           "export function A(" +
+           props + ") {\n" + body + "  return <View/>;\n}\n";
+}
+
+void expect_rejected(const std::string& body, const std::string& what, const std::string& hint,
+                     bool planned) {
+    const Pipeline pipeline(component(body), true);
+    const std::string report = dom_report(pipeline);
+    check(report.find("TESSERA_JSX_SUBSET_DOM | ") == 0,
+          what + ": TESSERA_JSX_SUBSET_DOM first: " + report);
+    check(report.find("ADR-110") != std::string::npos, what + ": message cites ADR-110");
+    check(report.find(hint) != std::string::npos, what + ": hint names " + hint + ": " + report);
+    check((report.find("(planned,") != std::string::npos) == planned, what + ": planned marker");
+    check(!pipeline.ok(), what + ": the module is not ok");
+}
+
+void test_rejections_name_the_replacement() {
+    expect_rejected("  const t = document.title;\n", "document.title", "useDocumentTitle", true);
+    expect_rejected("  const f = () => { document.querySelector(\"a\"); };\n", "querySelector",
+                    "useRef", false);
+    expect_rejected("  // Note: bind::resize\n  useEffect(() => { "
+                    "window.addEventListener(\"resize\", f); }, []);\n",
+                    "window.addEventListener", "useWindowEvent", true);
+    expect_rejected("  const v = localStorage.getItem(\"k\");\n", "localStorage", "useStorage",
+                    true);
+    expect_rejected("  const w = window.innerWidth;\n", "window.innerWidth", "useBreakpoint",
+                    false);
+    expect_rejected("  const f = () => { navigator.clipboard.writeText(\"x\"); };\n", "clipboard",
+                    "useClipboard", false);
+    expect_rejected("  const h = el.innerHTML;\n", "innerHTML", "JSX children", false);
+    expect_rejected("  const r = el.getBoundingClientRect();\n", "getBoundingClientRect",
+                    "useElementSize", true);
+}
+
+void test_declared_names_are_not_globals() {
+    const Pipeline prop(
+        component("  const t = document.title;\n", "{ document }: { document: Doc }"), true);
+    check_eq(dom_report(prop), "", "a prop named document is not the browser global");
+    const Pipeline local(component("  const window = { width: 3 };\n  const w = window.width;\n"),
+                         true);
+    check_eq(dom_report(local), "", "a const named window is not the browser global");
+    const Pipeline param(component("  const f = (document) => { setX(document.title); };\n"), true);
+    check_eq(dom_report(param), "", "an arrow parameter named document is not the global");
+}
+
+void test_one_report_per_use() {
+    const Pipeline pipeline(component("  const t = document.title;\n  const u = document.title;\n"),
+                            true);
+    const std::string report = dom_report(pipeline);
+    check(std::count(report.begin(), report.end(), '\n') == 2, "two uses, two reports: " + report);
+}
+
+void test_shortcut_lowers_like_hotkeys() {
+    const std::string tail = "  return <Text>{`saved ${saved}`}</Text>;\n}\n";
+    const std::string head =
+        "export function Keys() {\n  const [saved, setSaved] = useState<int>(0);\n";
+    const Pipeline hotkeys(
+        "import { useState, useHotkeys } from \"tessera\";\n" + head +
+            "  useHotkeys({ chords: \"ctrl+s\", onTrigger: () => setSaved(saved + 1) });\n" + tail,
+        true);
+    const Pipeline shortcut("import { useState, useShortcut } from \"tessera\";\n" + head +
+                                "  useShortcut(\"ctrl+s\", () => setSaved(saved + 1));\n" + tail,
+                            true);
+    check(hotkeys.ok(), "the useHotkeys form is accepted: " + first_diagnostic(hotkeys));
+    check(shortcut.ok(), "the useShortcut form is accepted: " + first_diagnostic(shortcut));
+    const auto expected = hotkeys.lower();
+    const auto actual = shortcut.lower();
+    check(expected.has_value() && actual.has_value(), "both lower");
+    if (expected && actual) {
+        check_eq(component_ir(*actual), component_ir(*expected), "same IR as useHotkeys");
+    }
+}
+
+void test_shortcut_argument_count() {
+    const Pipeline pipeline(component("  useShortcut(\"ctrl+s\");\n"), true);
+    check(dom_report(pipeline).find("SUBSET_DOM") == std::string::npos, "no DOM report");
+    check(first_diagnostic(pipeline).find("TESSERA_REACT_HOOK_ARG") == 0,
+          "one argument is TESSERA_REACT_HOOK_ARG: " + first_diagnostic(pipeline));
+}
+
+} // namespace
+
+int main() {
+    test_rejections_name_the_replacement();
+    test_declared_names_are_not_globals();
+    test_one_report_per_use();
+    test_shortcut_lowers_like_hotkeys();
+    test_shortcut_argument_count();
+    return failures == 0 ? 0 : 1;
+}

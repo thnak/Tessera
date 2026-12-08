@@ -130,9 +130,11 @@ void test_react_core_acceptances() {
     } else {
         check(false, "two statements for the callback");
     }
-    // A form outside the safe shapes is left alone, so the rules report it.
+    // A form outside the safe shapes is left alone, so the rules report it (a block body of
+    // `const` locals and one `return` is a safe shape since ADR-111, see jsx_block_memo_tests).
     const auto unsafe_memo = parse_module(
-        "function A() { const v = useMemo(() => { return 1; }, []); return <div>{v}</div>; }");
+        "function A() { const v = useMemo(() => { if (true) { return 1; } return 2; }, []); "
+        "return <div>{v}</div>; }");
     check_eq(codes(unsafe_memo), "", "an unsafe `useMemo` still parses");
     if (unsafe_memo.root && unsafe_memo.root->items.size() == 1 &&
         !unsafe_memo.root->items[0].body.empty()) {

@@ -21,6 +21,7 @@
 #include "tessera/appfw/observable.hpp"
 #include "tessera/appfw/service_id.hpp"
 
+#include <expected>
 #include <map>
 #include <memory>
 #include <string>
@@ -40,6 +41,15 @@ public:
     virtual void replace(std::string_view path) = 0;
     // `navigate(-1)`: the controller's back, in its section 10.1 priority.
     virtual void back() = 0;
+    // `useBlocker(when)` (ADR-105): while `when` is true a push, replace or back is held instead of
+    // applied. `proceed()` applies the held request (`blocker.proceed()`), `reset_block()` drops it
+    // (`blocker.reset()`). A held request is recorded as `last_error() == Blocked`.
+    virtual void block(bool when) = 0;
+    virtual void proceed() = 0;
+    virtual void reset_block() = 0;
+    // `useSearchParams()` (ADR-105): set one key of the active location's query in place (empty
+    // value removes it); a refusal (too many or too long keys) is `last_error()`.
+    virtual void set_query(std::string_view key, std::string_view value) = 0;
     // The most recent refusal, or `None`. Cleared by the next accepted request.
     [[nodiscard]] virtual NavigationErrorCode last_error() const noexcept = 0;
 
@@ -59,6 +69,12 @@ public:
     // call for a key (when a component attaches, never in a frame) and its address is stable for
     // the service's life. A keyed observable of the services manifest (`"keyed": true`).
     [[nodiscard]] virtual Observable<std::string>& param(std::string_view key) = 0;
+    // `blocker.state`: `"blocked"` while a request is held, else `"unblocked"` (react-router's two
+    // states that matter; there is no `"proceeding"`, the controller applies at once).
+    [[nodiscard]] virtual Observable<std::string>& block_state() noexcept = 0;
+    // `searchParams.get(key)`: the value of a query key on the active location, empty when absent.
+    // A keyed observable like `param`, created on first use at mount.
+    [[nodiscard]] virtual Observable<std::string>& query(std::string_view key) = 0;
 };
 
 // The default implementation over a window's controller, which must outlive it.
@@ -71,6 +87,10 @@ public:
     void push(std::string_view path) override;
     void replace(std::string_view path) override;
     void back() override;
+    void block(bool when) override;
+    void proceed() override;
+    void reset_block() override;
+    void set_query(std::string_view key, std::string_view value) override;
     [[nodiscard]] NavigationErrorCode last_error() const noexcept override {
         return last_error_;
     }
@@ -87,10 +107,15 @@ public:
         return pattern_;
     }
     [[nodiscard]] Observable<std::string>& param(std::string_view key) override;
+    [[nodiscard]] Observable<std::string>& block_state() noexcept override {
+        return block_state_;
+    }
+    [[nodiscard]] Observable<std::string>& query(std::string_view key) override;
 
 private:
     static void on_route(void* context, const RouteSnapshot& snapshot);
     void publish(const NavEntry& entry);
+    void note(const std::expected<void, NavigationError>& result) noexcept;
 
     NavController* controller_;
     NavigationErrorCode last_error_ = NavigationErrorCode::None;
@@ -98,9 +123,11 @@ private:
     Observable<std::string> search_;
     Observable<std::string> hash_;
     Observable<std::string> pattern_;
+    Observable<std::string> block_state_;
     ui::UpdateScheduler* scheduler_;
     // Node-based and heap-owned so a cached `Observable&` survives later keys.
     std::map<std::string, std::unique_ptr<Observable<std::string>>, std::less<>> params_;
+    std::map<std::string, std::unique_ptr<Observable<std::string>>, std::less<>> queries_;
     Observable<RouteSnapshot>::Subscription route_subscription_;
 };
 

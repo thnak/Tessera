@@ -361,8 +361,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("// useEffect `" + effect.id +
                     "` state (deps hash, run counter, active flag).");
         writer.line("tessera::ui::EffectState " + member_name(effect.id) + "state_;");
-    }
-    // ADR-050 section 3.1 (AF5): the private typed slot of a component that declares a
+    } // ADR-050 section 3.1 (AF5): the private typed slot of a component that declares a
     // `useService` requirement. Emitted with the other fields so `apply_access` keeps it private.
     if (!emit_behavior_fields(writer, component, error)) {
         return false;

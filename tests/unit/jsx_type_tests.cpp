@@ -63,7 +63,8 @@ void test_rejected_types() {
         check((result.root != nullptr) == test.tree,
               std::string("tree presence for ") + test.source);
     }
-    check_eq(first_diag(parse_type("number")).suggestion, "write `int` or `float`",
+    check_eq(first_diag(parse_type("number")).suggestion,
+             "write `int` for a whole number (a count, index or id) or `float` for a measure",
              "suggestion for number");
 }
 

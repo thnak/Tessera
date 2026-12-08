@@ -29,9 +29,9 @@ namespace lowering = tessera::compiler::lowering;
 namespace rules = tessera::compiler::rules;
 
 constexpr const char* kSource =
-    "import { Routes, Route, Outlet, NavLink, useLocation, useParams, useOutletContext } from "
-    "\"react-router-dom\";\n"
-    "import { Children } from \"tessera\";\n"
+    "import { Routes, Route, Outlet, NavLink, useLocation, useParams, useOutletContext, "
+    "useBlocker, useSearchParams, Navigate } from \"react-router-dom\";\n"
+    "import { Children, useState } from \"tessera\";\n"
     "export type Crumb = { title: string };\n"
     "export type FrameProps = { children: Children; title: string };\n"
     "export function Frame({ children, title }: FrameProps) {\n"
@@ -64,6 +64,22 @@ constexpr const char* kSource =
     "      </Route>\n"
     "    </Routes>\n"
     "  </View>;\n"
+    "}\n"
+    "export function Guard() {\n"
+    "  const [dirty, setDirty] = useState<bool>(true);\n"
+    "  const blocker = useBlocker(dirty);\n"
+    "  const [params, setParams] = useSearchParams();\n"
+    "  const page = params.get(\"page\");\n"
+    "  return <View onClick={() => setParams({ page: \"9\" })}>\n"
+    "    <Text>{blocker.state === \"blocked\" ? \"ask\" : \"edit\"}</Text>\n"
+    "    <Text>{`page=${page}`}</Text>\n"
+    "    <View onPointerDown={() => blocker.proceed()} />\n"
+    "    <View onPointerUp={() => blocker.reset()} />\n"
+    "    <View onFocus={() => setDirty(false)} />\n"
+    "  </View>;\n"
+    "}\n"
+    "export function Redirect() {\n"
+    "  return <View><Navigate to=\"/plain\" replace /></View>;\n"
     "}\n";
 
 } // namespace

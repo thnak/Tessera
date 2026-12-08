@@ -175,17 +175,17 @@ This page is the map and reading order for the framework.
   tooltip/toast layers, focus/dismiss/anchoring; TSX lowering and anchor decision:
   [`design/overlay-lowering.md`](design/overlay-lowering.md)
 - [`specs/forms-and-validation-v1.md`](specs/forms-and-validation-v1.md) — field state, sync/async
-  validation, submit/focus/reset
+  validation, submit/focus/reset, zod/react-hook-form bridge (ADR-107)
 - [`specs/navigation-v1.md`](specs/navigation-v1.md) — route table, back stack, guards, modal
   routes, deep-link/startup integration
 - [`specs/state-restoration-v1.md`](specs/state-restoration-v1.md) — versioned route/window/scroll/focus/draft restoration
 - [`specs/platform-shell-v1.md`](specs/platform-shell-v1.md) — clipboard, drag/drop, context
   menus, file dialogs, menu bar/tray; [`specs/permissions-v1.md`](specs/permissions-v1.md) — the
-  permission state model and declaration; [`specs/notifications-v1.md`](specs/notifications-v1.md) — local notifications, consent, activation
+  permission state model and declaration; [`specs/notifications-v1.md`](specs/notifications-v1.md) — local notifications, consent, activation; [`specs/dom-substitutes-v1.md`](specs/dom-substitutes-v1.md) — typed substitutes for DOM/browser APIs and the `TESSERA_JSX_SUBSET_DOM` hints (ADR-110)
 - [`specs/i18n-v1.md`](specs/i18n-v1.md) — locale negotiation, ICU catalogs, formatting, RTL, pseudo-localization
 - [`specs/accessibility-v1.md`](specs/accessibility-v1.md) — semantics/roles/actions/focus/
   announcements/platform bridges/tests
-- [`specs/networking-v1.md`](specs/networking-v1.md) — the `net` module: `fetch`-shaped interface, normative behavior, back ends and contract suite (ADR-052)
+- [`specs/networking-v1.md`](specs/networking-v1.md) — the `net` module: `fetch`-shaped interface, normative behavior, back ends and contract suite (ADR-052); typed queries, mutations and interceptors over it: [`specs/query-v1.md`](specs/query-v1.md) (ADR-108)
 - [`specs/async-data-v1.md`](specs/async-data-v1.md) — resource cache, fetch policy, mutations,
   offline, pagination; pending UI (accepted, normative, #656 implemented but `.error`): [`specs/pending-ui-v1.md`](specs/pending-ui-v1.md)
 - [`specs/devtools-protocol-v1.md`](specs/devtools-protocol-v1.md) — local inspector, events,
@@ -198,7 +198,8 @@ This page is the map and reading order for the framework.
   trust boundaries, compiler resource limits (two confirmed stack overflows), IO, and
   update/crash findings, plus what was not reviewed
 - [`specs/golden-tests-v1.md`](specs/golden-tests-v1.md) — golden case/report format and comparison rules
-- [`specs/services-manifest-v1.md`](specs/services-manifest-v1.md) — `ui/services.json`: the service interfaces TSX may name and the methods it may call (draft, #177); shim packages (ADR-058 class B): [`specs/router-shim-v1.md`](specs/router-shim-v1.md), [`specs/store-i18n-shims-v1.md`](specs/store-i18n-shims-v1.md)
+- [`specs/services-manifest-v1.md`](specs/services-manifest-v1.md) — `ui/services.json`: the service interfaces TSX may name and the methods it may call (draft, #177); shim packages (ADR-058 class B): [`specs/router-shim-v1.md`](specs/router-shim-v1.md), [`specs/store-i18n-shims-v1.md`](specs/store-i18n-shims-v1.md) (i18n namespaces, typed keys, defaults, i18next import: ADR-106)
+- [`specs/services-manifest-v1.md`](specs/services-manifest-v1.md) — `ui/services.json`: the service interfaces TSX may name and the methods it may call (draft, #177); shim packages (ADR-058 class B): [`specs/router-shim-v1.md`](specs/router-shim-v1.md) (guards, query and `Navigate`: [ADR-105](../decisions/ADR-105-router-guards-and-query.md)), [`specs/store-i18n-shims-v1.md`](specs/store-i18n-shims-v1.md)
 - [`specs/shader-manifest-v1.md`](specs/shader-manifest-v1.md) — shared Vulkan/WebGPU shader
   interface
 - [`specs/versioning-v1.md`](specs/versioning-v1.md) — SemVer (semantic versioning), schema/IR/manifest versions,

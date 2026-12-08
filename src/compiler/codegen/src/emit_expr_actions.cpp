@@ -15,6 +15,7 @@
 #include "emit_dirty.hpp"
 #include "emit_events.hpp"
 #include "emit_resources.hpp"
+#include "emit_timers.hpp"
 #include "emit_types_header.hpp"
 #include "tessera/compiler/ir/suspense_reads.hpp"
 
@@ -240,6 +241,10 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
         }
         body += call + ");\n";
         return true;
+    }
+    // ADR-104: a timer of an effect (emit_timers.cpp).
+    if (action.kind == ir::ActionKind::StartTimer || action.kind == ir::ActionKind::ClearTimer) {
+        return emit_timer_action(action, component, params, body, error);
     }
     if (!action.value) {
         error = "an action has no value expression";

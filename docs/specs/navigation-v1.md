@@ -62,7 +62,8 @@ RouteMatch match(std::string_view path);
 - Auth-gated routes wait for auth state; deep links preserve the intended destination.
 - Redirects are bounded (no loops; max 8, see G-12 in section 10.1); each guard has a timeout
   (default 5 s, G-12).
-- Unsaved-changes guard asks before pop/replace/exit.
+- Unsaved-changes guard asks before pop/replace/exit. Implemented as the controller's blocker (ADR-105): `set_blocking(true)` holds a push, replace, pop_to or back (`Blocked`, `RouteSnapshot::blocked`), `proceed()` replays it, `reset_block()` drops it; the exit half is `NavUnloadGuard`, a lifecycle terminate vote that defers while blocking. The TSX surface is `useBlocker` ([`router-shim-v1.md`](router-shim-v1.md) section 4.4). Not guarded: `reset`, restore and the query edit.
+- The query (`?page=2`) rides on the entry as raw strings (`NavEntry::query`), edited in place by `set_query` with bounds of 32 keys and 2048 bytes; it is not a typed param (section 3) and is not yet part of a restore snapshot.
 - Permission/role checks are explicit; denial shows a safe screen, not a crash.
 - Async guards are cancellable; stale results are discarded by navigation epoch.
 

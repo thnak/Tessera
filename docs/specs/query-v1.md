@@ -1,0 +1,84 @@
+# Query layer v1 (queries, mutations, interceptors)
+
+Status: proposed with [ADR-108](../../decisions/ADR-108-typed-data-layer-runtime.md); the C++ runtime layer
+is implemented, the TSX surface is not. "V1" is the first-release scope
+([AGENTS.md](../../AGENTS.md#non-negotiables), item 8). It realizes the runtime half of
+[ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) over
+[`async-data-v1.md`](async-data-v1.md) (resource model, keys, mutations) and
+[`networking-v1.md`](networking-v1.md) (`HttpService`, `NetClient`). Headers:
+`include/tessera/appfw/query_client.hpp`, `query_mutation.hpp`, `query_types.hpp`,
+`http_interceptors.hpp`.
+
+Terms: **observer** = a mounted reader of a query (`activate` / `deactivate`). **Settle** = a fetch
+ends with a value or an error.
+
+## 1. Threading and cost
+
+UI-thread objects: every call, and every callback the layer makes, runs on the thread that drains the
+completion queue. Nothing blocks, sleeps or reads a wall clock; time is the injected `Clock`, deadlines
+are `TimerQueue` one-shots. No work per frame. Late completions after a client is destroyed are dropped.
+
+## 2. Queries
+
+`QuerySpec<T>`: `key` (a `DataKey`, scope mandatory), `request()` (built at fetch time),
+`decode(NetResponse)` to `std::expected<T, DataError>`, and a `QueryPolicy`.
+
+| Rule | Behavior |
+|---|---|
+| Typed data | `T` is a scalar, a record, a `std::vector<Record>` or a `std::optional<Record>`; published as an immutable `shared_ptr<const T>` in the `DataStore`. `null` is a value (Success, empty), not `Idle`. |
+| Registration | `add` returns a `QueryId`; the same key returns the same id (first spec wins, reference counted). An empty type or scope is `missing_scope`. |
+| Fetch | `activate` fetches when the value is absent, in `Error`, invalidated or older than `stale_time_seconds`; the first fetch is `Loading`, later ones `Refreshing` (data kept). One fetch per key at a time; `refetch` ignores staleness and is deduped while in flight. |
+| Cancellation | The store's fetch token is passed to `HttpService::submit`; a push (`DataStore::set`) or removal cancels the request and a late result never overwrites newer data. |
+| Failures | 4xx/5xx: `http_<status>`. Transport: the `NetErrorKind` name (`offline`, `timeout`, ...). Decoder: the decoder's code (`decode` by convention). The previous value stays published. |
+| Enabled | `enabled = false` fetches nothing and runs no timer; `set_enabled(true)` on an observed query fetches if needed. |
+| Refetch interval | `refetch_interval_seconds > 0`: while observed, a one-shot is armed after each settle (interval measured from the end of a fetch, so polls never overlap); `deactivate` of the last observer removes it. A full timer queue is counted (`timer_refusals`), never an error. |
+| Invalidation | `invalidate(QueryMatcher)` marks matching queries stale; observed ones refetch now, others on next activation regardless of stale time; an invalidation during a flight refetches once it settles. |
+
+## 3. Mutations
+
+`QueryClient::make_mutation(MutationSpec)` returns a `Mutation`; `MutationSpec` carries `on_success`,
+`on_error` and `invalidates` (`QueryMatcher` list; type and scope mandatory, an empty `params_hash`
+matches every parameter set).
+
+- `mutate(NetRequest)` is refused while a call is pending (double submit deduped); state is
+  `Idle`, `Pending`, `Success` or `Error` with `http_status`, `error` and a completion count.
+- Success is a 2xx: `on_success` runs, then each matcher invalidates in declaration order. A failure runs
+  `on_error` and invalidates nothing.
+- `reset()` and destruction cancel the request and bump an epoch; a late result is ignored, and no
+  callback runs after the owner is gone.
+- Not in this slice: optimistic patches and rollback, an offline queue, a conflict policy beyond
+  server-wins ([`async-data-v1.md`](async-data-v1.md) sections 4 and 5).
+
+## 4. Interceptors
+
+`InterceptedHttpService(inner, completions, InterceptorConfig)` is an `HttpService`:
+
+- `request` interceptors (`void(NetRequest&)`) run in order before every attempt: `Accept-Language`,
+  `Authorization: Bearer` read at send time, a tenant header.
+- `refresh` (`void(done)`) with `refresh_status` (default 401): a matching response parks the request;
+  the function runs once for all concurrent waiters (single-flight) and calls `done(true|false)` from
+  anywhere (delivery is posted through the queue). On `true` each waiter is re-sent once with the
+  interceptors re-applied; on `false`, a second 401, or a non-matching status the response is delivered
+  unchanged. A waiting request cancelled by its token or `cancel(ticket)` resolves as `cancelled` on the
+  queue and is never retried.
+- `send()` applies request interceptors only; the refresh path is `submit`.
+
+## 5. Constrained raw `fetch` in effects (TSX, not yet implemented)
+
+Per issue #1525 and [ADR-075](../../decisions/ADR-075-fetch-shim-and-query-layer.md) section 2: a URL
+literal or template of props rooted at a base URL declared in `tessera.json`, a result typed through a
+declared record (no `any`), no `Response` handling beyond `.json()` and the status, cancellation by the
+effect scope. Anything else is a diagnostic naming the service or query form.
+
+## 6. Testing
+
+`appfw_data_layer` (`tests/unit/appfw_data_layer_*.cpp`) runs on `ManualClock`, `FakeNet` behind a real
+`NetClient`, a hand-driven `TimerQueue` and `CompletionQueue`: typed list and nullable data, failure
+mapping and kept data, stale time, dedupe, polling and non-overlap, enabled, scope, push supersession,
+removal; mutation success/error/double submit/reset/destruction/invalidation; interceptor order,
+single-flight 401 refresh, retry-once, failed refresh, cancel while waiting.
+
+## 7. Open
+
+TSX lowering and `useResource` list/nullable publishing, OpenAPI manifest generator, optimistic updates,
+retry/backoff, reconnect/focus revalidation, pagination keys, a `send()` refresh path.

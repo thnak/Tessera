@@ -23,6 +23,12 @@ namespace tessera::compiler::services {
         router.methods.push_back({"push", {{"path", "string"}}, "void"});
         router.methods.push_back({"replace", {{"path", "string"}}, "void"});
         router.methods.push_back({"back", {}, "void"});
+        // `useBlocker(when)` (ADR-105): the guard on the controller and its two answers.
+        router.methods.push_back({"block", {{"when", "bool"}}, "void"});
+        router.methods.push_back({"proceed", {}, "void"});
+        router.methods.push_back({"reset_block", {}, "void"});
+        // `useSearchParams()` (ADR-105): one key of the query, in place.
+        router.methods.push_back({"set_query", {{"key", "string"}, {"value", "string"}}, "void"});
         // `useLocation()` of the shim: scalar observables, fed from the controller's route.
         router.observables.push_back({"pathname", "string"});
         router.observables.push_back({"search", "string"});
@@ -31,6 +37,10 @@ namespace tessera::compiler::services {
         router.observables.push_back({"pattern", "string"});
         // `useParams()`: `param("id")`, one string observable per route param (issue #1118).
         router.observables.push_back({"param", "string", true});
+        // `blocker.state` (ADR-105): "blocked" while a request is held, else "unblocked".
+        router.observables.push_back({"block_state", "string"});
+        // `searchParams.get("k")`: one string observable per query key (ADR-105).
+        router.observables.push_back({"query", "string", true});
         return router;
     }();
     return service;

@@ -4,6 +4,8 @@
 
 #include "parser_internal.hpp"
 
+#include <utility>
+
 namespace tessera::compiler::jsx {
 namespace {
 
@@ -116,12 +118,20 @@ TypePtr Parser::parse_type_primary() {
             report("TESSERA_JSX_TYPE_MAP",
                    "`" + name + "` is deferred until Tessera has a map type", name_span,
                    "use a list of records: `type Entry = { key: string; value: T }` and `Entry[]`");
+        } else if (name == "Set" || name == "ReadonlySet") {
+            // ADR-111 item 4: a set is a list with unique members; the code is the map code because
+            // both wait on the same keyed-collection type.
+            report("TESSERA_JSX_TYPE_MAP",
+                   "`" + name + "` is deferred until Tessera has a keyed collection type",
+                   name_span,
+                   "use a list `T[]`; a membership test on a list has no IR form yet (ADR-111 item "
+                   "4)");
         } else if (name == "never" || name == "object" || name == "Function") {
             report("TESSERA_JSX_SUBSET_TYPES", "type `" + excerpt(name) + "` is not supported",
                    name_span, "use the types of the subset specification, section 5");
         } else if (name == "number") {
             report("TESSERA_JSX_TYPE_NUMBER", "bare `number` is not a Tessera type", name_span,
-                   "write `int` or `float`");
+                   number_type_hint(number_context_));
         }
         if (at_punct("<")) {
             advance(LexMode::Code);
@@ -268,7 +278,11 @@ TypePtr Parser::parse_type_object(std::uint32_t begin) {
         if (!expect_punct(":", LexMode::Code)) {
             return nullptr;
         }
+        // The member name tells a likely `int` from a likely `float` (ADR-111 item 5); a nested
+        // object type sets its own context, so the outer one is restored afterwards.
+        std::string outer_context = std::exchange(number_context_, member.name);
         member.type = parse_type_expr();
+        number_context_ = std::move(outer_context);
         if (!member.type) {
             return nullptr;
         }

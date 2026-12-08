@@ -158,6 +158,12 @@ alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileReadResult
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileResult
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileSystem
 
+header include/tessera/appfw/http_interceptors.hpp
+class include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptedHttpService
+class include/tessera/appfw/http_interceptors.hpp tessera::appfw::detail::InterceptCore
+struct include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptStats
+struct include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptorConfig
+
 header include/tessera/appfw/http_service.hpp
 class include/tessera/appfw/http_service.hpp tessera::appfw::HttpService
 struct include/tessera/appfw/http_service.hpp tessera::appfw::NetTicket
@@ -303,6 +309,9 @@ enum include/tessera/appfw/navigation_stack.hpp tessera::appfw::PushOutcome
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_consumed
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_outcome_name
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_back_handler
+
+header include/tessera/appfw/navigation_unload_guard.hpp
+class include/tessera/appfw/navigation_unload_guard.hpp tessera::appfw::NavUnloadGuard
 
 header include/tessera/appfw/net_client.hpp
 class include/tessera/appfw/net_client.hpp tessera::appfw::NetClient
@@ -485,6 +494,24 @@ header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category_name
+
+header include/tessera/appfw/query_client.hpp
+class include/tessera/appfw/query_client.hpp tessera::appfw::QueryClient
+class include/tessera/appfw/query_client.hpp tessera::appfw::detail::QueryCore
+struct include/tessera/appfw/query_client.hpp tessera::appfw::QuerySpec
+struct include/tessera/appfw/query_client.hpp tessera::appfw::QueryStats
+
+header include/tessera/appfw/query_mutation.hpp
+class include/tessera/appfw/query_mutation.hpp tessera::appfw::Mutation
+struct include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationSpec
+struct include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationState
+struct include/tessera/appfw/query_mutation.hpp tessera::appfw::detail::MutationCore
+enum include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationStatus
+
+header include/tessera/appfw/query_types.hpp
+struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryId
+struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryMatcher
+struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryPolicy
 
 header include/tessera/appfw/router_service.hpp
 class include/tessera/appfw/router_service.hpp tessera::appfw::NavRouterService
@@ -685,6 +712,12 @@ struct include/tessera/appfw/task_scope.hpp tessera::appfw::TaskScopeConfig
 struct include/tessera/appfw/task_scope.hpp tessera::appfw::detail::TaskScopeState
 enum include/tessera/appfw/task_scope.hpp tessera::appfw::TaskScopeCloseState
 function include/tessera/appfw/task_scope.hpp tessera::appfw::detail::drive_child
+
+header include/tessera/appfw/timer_host.hpp
+class include/tessera/appfw/timer_host.hpp tessera::appfw::TimerHost
+class include/tessera/appfw/timer_host.hpp tessera::runtime::Clock
+struct include/tessera/appfw/timer_host.hpp tessera::appfw::TimerSlot
+constant include/tessera/appfw/timer_host.hpp tessera::appfw::kMinTimerIntervalMs
 
 header include/tessera/appfw/window_registry.hpp
 class include/tessera/appfw/window_registry.hpp tessera::appfw::WindowRegistry
@@ -3861,9 +3894,21 @@ function include/tessera/ui/dirty.hpp tessera::ui::operator_tilde
 header include/tessera/ui/dormancy.hpp
 class include/tessera/ui/dormancy.hpp tessera::ui::frame::Dormancy
 
+header include/tessera/ui/forms/field_array.hpp
+class include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArray
+struct include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArrayConfig
+enum include/tessera/ui/forms/field_array.hpp tessera::ui::forms::ArrayIssue
+alias include/tessera/ui/forms/field_array.hpp tessera::ui::forms::RowKey
+constant include/tessera/ui/forms/field_array.hpp tessera::ui::forms::kInvalidRowKey
+
 header include/tessera/ui/forms/form_model.hpp
 class include/tessera/ui/forms/form_model.hpp tessera::ui::forms::Form
 alias include/tessera/ui/forms/form_model.hpp tessera::ui::forms::AsyncValidateFn
+
+header include/tessera/ui/forms/form_session.hpp
+class include/tessera/ui/forms/form_session.hpp tessera::ui::forms::FormSession
+struct include/tessera/ui/forms/form_session.hpp tessera::ui::forms::ServerError
+struct include/tessera/ui/forms/form_session.hpp tessera::ui::forms::SubmitTicket
 
 header include/tessera/ui/forms/form_types.hpp
 class include/tessera/ui/forms/form_types.hpp tessera::runtime::CompletionQueue
@@ -3882,6 +3927,17 @@ enum include/tessera/ui/forms/form_types.hpp tessera::ui::forms::ValidationState
 alias include/tessera/ui/forms/form_types.hpp tessera::ui::forms::CustomSyncRule
 alias include/tessera/ui/forms/form_types.hpp tessera::ui::forms::FieldId
 constant include/tessera/ui/forms/form_types.hpp tessera::ui::forms::kInvalidFieldId
+
+header include/tessera/ui/forms/schema_import.hpp
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaArray
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaDiagnostic
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaEquality
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaField
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaImport
+enum include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaDiagnosticSeverity
+function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema
+function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema_fields
+function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::import_zod_schema
 
 header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView

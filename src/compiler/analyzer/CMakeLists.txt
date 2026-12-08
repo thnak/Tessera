@@ -21,6 +21,8 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_lazy.cpp
     src/parser_module.cpp
     src/parser_component.cpp
+    src/parser_memo.cpp
+    src/parser_number_hint.cpp
     src/parser_reducer.cpp
     src/parser_hook.cpp
     src/hook_expansion.cpp
@@ -28,12 +30,19 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_store.cpp
     src/shim_store_rewrite.cpp
     src/shim_i18n.cpp
+    src/i18next_import.cpp
+    src/shim_i18n_key.cpp
+    src/shim_i18n_message.cpp
+    src/shim_blocker.cpp
     src/shim_location.cpp
+    src/shim_navigate.cpp
+    src/shim_search_params.cpp
     src/shim_navlink.cpp
     src/shim_outlet_context.cpp
     src/shim_outlet_hook.cpp
     src/shim_routes.cpp
     src/shim_unify.cpp
+    src/dom_substitutes.cpp
     src/shim_table.cpp
     src/svg_geometry.cpp
     src/svg_picture.cpp

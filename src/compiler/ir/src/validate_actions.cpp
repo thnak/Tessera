@@ -185,6 +185,48 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
+        // ADR-104: timers. The ids are call sites (`timer::<n>`), not declared cells, so there is
+        // no scope table to resolve them against; the callback is the one reference, and it must be
+        // a parameterless handler of this component. A `clearTimer` must name a call site that some
+        // `startTimer` of the component declares, which `validate_timer_use` checks per component.
+        if (action.kind == ActionKind::StartTimer || action.kind == ActionKind::ClearTimer) {
+            if (!starts_with(action.target, "timer::") || action.target.size() == 7) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a timer action names a `timer::<n>` call site", where);
+            }
+            if (action.kind == ActionKind::ClearTimer) {
+                if (action.value || !action.method.empty() || !action.callback.empty()) {
+                    context.report("TESSERA_IR_MALFORMED",
+                                   "a `clearTimer` action carries only its target", where);
+                }
+                continue;
+            }
+            if (action.method != "timeout" && action.method != "interval") {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `startTimer` action is a `timeout` or an `interval`", where);
+            }
+            require_expr(context, scope, locals, action.value.get(), where, "a timer delay");
+            const Handler* callback = nullptr;
+            if (scope.component != nullptr) {
+                for (const auto& handler : scope.component->handlers) {
+                    if (handler.id == action.callback) {
+                        callback = &handler;
+                        break;
+                    }
+                }
+            }
+            if (callback == nullptr || !starts_with(action.callback, "handler::")) {
+                context.report("TESSERA_IR_UNRESOLVED",
+                               "timer callback `" + action.callback +
+                                   "` is not an inline handler of this component",
+                               where);
+            } else if (!callback->params.empty()) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "timer callback `" + action.callback + "` must take no parameters",
+                               where);
+            }
+            continue;
+        }
         if (action.kind == ActionKind::Focus || action.kind == ActionKind::Blur) {
             if (!starts_with(action.target, "ref::") || scope.ids.count(action.target) == 0) {
                 context.report("TESSERA_IR_UNRESOLVED",
