@@ -63,7 +63,10 @@ public:
     explicit GpuPathDocumentCache(std::uint64_t max_bytes = 8ULL * 1024ULL * 1024ULL);
 
     // The document for `key`'s geometry built for the bucket of `scale`, encoding `shapes` on a
-    // miss. Null when `scale` has no bucket. A hit returns the shared document and encodes nothing.
+    // miss. Null when `scale` has no bucket, when the encoder refuses the scene, or when one
+    // document's byte size exceeds `max_bytes` (it can never be cached; the caller keeps the CPU
+    // route and the cache is left untouched). A hit returns the shared document and encodes
+    // nothing.
     [[nodiscard]] std::shared_ptr<const GpuPathDocument>
     acquire(const PathTextureKey& key, std::span<const PathShape> shapes, float scale);
 

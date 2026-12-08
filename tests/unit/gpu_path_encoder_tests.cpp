@@ -359,12 +359,33 @@ void test_document() {
     expect(cache.acquire(key, shapes, 1.0f) != first, "a geometry version bump is a new document");
     expect(cache.acquire(key, shapes, 100.0f) == nullptr, "an out-of-range scale has no document");
 
-    path::GpuPathDocumentCache tiny(1);
+    // A single document larger than the whole budget must be rejected outright (#1513): inserting
+    // it would evict every other document and leave stats().bytes above max_bytes.
+    const std::uint64_t cost = document->byte_size();
+    path::GpuPathDocumentCache too_small(cost - 1U);
+    key.path_version = 3;
+    const auto rejected = too_small.acquire(key, shapes, 1.0f);
+    expect(rejected == nullptr, "a document larger than max_bytes is not cached");
+    expect(too_small.stats().bytes == 0U && too_small.stats().documents == 0U &&
+               too_small.stats().bytes <= cost - 1U,
+           "a rejected document leaves the byte budget untouched");
+
+    // One document fits exactly at max_bytes and is served from the cache on the next acquire.
+    path::GpuPathDocumentCache exact(cost);
+    const auto first_fit = exact.acquire(key, shapes, 1.0f);
+    const auto hit_fit = exact.acquire(key, shapes, 1.0f);
+    expect(first_fit && first_fit == hit_fit && exact.stats().hits == 1 &&
+               exact.stats().bytes == cost && exact.stats().bytes <= cost,
+           "a document that fits max_bytes is cached within budget");
+
+    // With room for only one document, a second bucket evicts the first (LRU still applies).
+    path::GpuPathDocumentCache tiny(cost);
     key.path_version = 1;
     (void)tiny.acquire(key, shapes, 1.0f);
     (void)tiny.acquire(key, shapes, 2.0f);
     expect(tiny.stats().documents == 1 && tiny.stats().evictions == 1,
            "the byte bound evicts the least recently used document");
+    expect(tiny.stats().bytes <= cost, "the eviction keeps the cache within its budget");
 }
 
 } // namespace
