@@ -95,7 +95,10 @@ Rules:
   distinction reads `status`.
 - `data` has a type only when the analyzer knows it: the `type` field of the entry (section 3.4) is the
   `ui/services.json` method's declared return type when that is `int`, `float`, `bool` or `string`, and
-  is omitted for any other result (a record, `void`). A `.data` read of an untyped resource validates
+  is omitted for any other result (a record, `void`) **unless** it is a declared record, alone or in
+  `list<>` or `optional<>` (issue #1525, ADR-108): then `type` is that spelling and `.data` publishes
+  through `ResourceState::value` (a typed in-place pointer, read by the generated `res_<name>_data()`
+  accessor; a view that holds another type reads as absent). A `.data` read of an untyped resource validates
   but is `TESSERA_CODEGEN_UNSUPPORTED`. `.error` is the failure text, a `string` for every resource
   (empty until a fetch fails). The key is checked against the method's parameters (decision 19): a
   scalar key for a one-parameter method, or a record whose fields are the parameter names, once
@@ -522,7 +525,7 @@ Decisions taken in #656 slice 3, conservative and recorded where they bind:
 10. **`type` of a resource.** The IR has no result type of its own, so the entry gets an optional `type`
     (section 3.4): the manifest method's declared return type when it is `int`, `float`, `bool` or
     `string`, omitted otherwise. Typed `.data` is a scalar in the view (`ResourceState::number` or
-    `text`); an untyped `.data` stays `TESSERA_CODEGEN_UNSUPPORTED`. `.error` generates for every
+    `text`); a list, record or optional of a declared record is typed too (#1525, `ResourceState::value`); an untyped `.data` stays `TESSERA_CODEGEN_UNSUPPORTED`. `.error` generates for every
     resource since #956 (`ResourceState::error`, a string; decision 16).
 11. **The `transition` behavior is registered, and the generated base does not attach it** (the reason is
     stated in section 10.3; #956 kept it and made target-less attach possible for the behaviors that can use it).

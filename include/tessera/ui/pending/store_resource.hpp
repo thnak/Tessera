@@ -55,6 +55,19 @@ public:
                              });
     }
 
+    // A resource whose published value is a `T` of any copyable type: a record, a list of records
+    // or an optional (issue #1525). `ResourceState::data_as<T>()` reads it in place; the pointer
+    // stays valid until the adapter's next successful read, like the scalar text.
+    template<typename T>
+    [[nodiscard]] static StoreResource value(const runtime::DataStore& store,
+                                             runtime::DataKey key) {
+        return StoreResource(store, std::move(key), runtime::detail::type_token<T>(),
+                             [](const void* value, ResourceState& state) noexcept {
+                                 state.value = value;
+                                 state.value_type = value_token<T>();
+                             });
+    }
+
     StoreResource(const StoreResource&) = delete;
     StoreResource& operator=(const StoreResource&) = delete;
 

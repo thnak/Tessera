@@ -184,6 +184,12 @@ bool uses_record_types(const ir::Component& component, const ir::IrModule& modul
             return true;
         }
     }
+    // A record-typed `useResource` data names the aggregate in its generated accessor (#1525).
+    for (const ir::Resource& resource : component.resources) {
+        if (find_record_type(module, innermost_record_name(resource.type)) != nullptr) {
+            return true;
+        }
+    }
     // A `useContext` of a record type (ADR-066 item 5): the consumer's environment field is that
     // aggregate.
     for (const ir::Environment& env : component.environment) {

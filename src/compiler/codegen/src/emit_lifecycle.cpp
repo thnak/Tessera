@@ -148,10 +148,15 @@ bool resource_dep_hash_expression(const ir::Component& component, const std::str
             expression = "static_cast<std::int64_t>(" + stem + "_state().number)";
         } else if (resource.type == "float") {
             expression = stem + "_state().number";
+        } else if (!resource.type.empty()) {
+            // A list, record or optional (issue #1525): the data changes exactly when the
+            // resource publishes a new epoch, so the epoch is the dependency.
+            expression = stem + "_state().epoch";
         } else {
             return fail(error, "effect dep `" + dep +
                                    "` reads the data of an untyped resource (the service method's "
-                                   "declared return type is not a scalar)");
+                                   "declared return type is neither a scalar nor a declared "
+                                   "record)");
         }
         return true;
     }

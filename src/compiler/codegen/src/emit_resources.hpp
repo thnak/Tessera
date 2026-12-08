@@ -8,6 +8,7 @@
 #include "emit_dynamic.hpp"
 
 #include <cstddef>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -23,6 +24,12 @@
 namespace tessera::compiler::codegen::internal {
 
 [[nodiscard]] bool uses_resources(const ir::Component& component);
+
+// The C++ read of a `res::<name>.status|error|data[.field]` reference id (ADR-067 item 1,
+// pending-ui-v1.md section 3.4, issue #1525). `.status` and `.error` generate for every resource;
+// `.data` only for a typed one: the scalar the view publishes, or the in-place list, record or
+// optional through the generated `res_<name>_data()` accessor (the zero value while absent).
+[[nodiscard]] ExprEmission emit_resource_ref(const std::string& id, const ir::Component& component);
 
 // `res_feed` for `res::feed`: the stem of the generated members (`res_feed_view_`,
 // `res_feed_status()`, `bind_res_feed()`).
@@ -57,7 +64,8 @@ void emit_pending_dirty_mark(CppWriter& writer, const std::vector<std::string>& 
 void emit_resource_sync_line(CppWriter& writer, const ir::Component& component);
 
 void emit_resource_fields(CppWriter& writer, const ir::Component& component);
-void emit_resource_declarations(CppWriter& writer, const ir::Component& component);
+void emit_resource_declarations(CppWriter& writer, const ir::Component& component,
+                                std::span<const ir::RecordType> records);
 [[nodiscard]] bool emit_resource_sources(CppWriter& writer, const ir::Component& component,
                                          const DynamicPlan& plan, std::string& error);
 

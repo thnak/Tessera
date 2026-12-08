@@ -5,6 +5,7 @@
 
 #include "tessera/compiler/ir/suspense_reads.hpp"
 #include "validate_internal.hpp"
+#include "validate_record_detail.hpp"
 
 #include <string>
 #include <string_view>
@@ -135,12 +136,18 @@ void validate_resources(ValidationContext& context, const ComponentScope& scope,
                                "`, which this component does not declare",
                            resource.source);
         }
-        if (!resource.type.empty() && resource.type != "int" && resource.type != "float" &&
-            resource.type != "bool" && resource.type != "string") {
+        // The data type is a scalar or a declared record, alone or inside `list<>`/`optional<>`
+        // (ADR-108 slice 1, issue #1525).
+        if (const std::string_view base = innermost_type(resource.type);
+            !base.empty() && base != "int" && base != "float" && base != "bool" &&
+            base != "string" && find_declared_type(context, base) == nullptr) {
             context.report("TESSERA_IR_UNSUPPORTED",
                            "resource `" + resource.id + "` has data type `" + resource.type +
-                               "`; V1 types a resource's data as int, float, bool or string",
+                               "`; a resource's data is a scalar or a declared record, alone or "
+                               "in list<> or optional<>",
                            resource.source);
+        } else if (!base.empty()) {
+            context.used_types.insert(std::string(base));
         }
         if (resource.method.empty()) {
             context.report("TESSERA_IR_MALFORMED",

@@ -190,7 +190,10 @@ std::optional<std::string> ComponentNames::resolve(std::string_view source_name)
             continue;
         }
         const std::string_view member = source_name.substr(resource.size() + 1);
-        if (member == "status" || member == "data" || member == "error") {
+        // `feed.data.title` is a field of a record-typed `.data` (issue #1525); the IR validator
+        // checks the path against the record type.
+        if (member == "status" || member == "data" || member == "error" ||
+            member.substr(0, 5) == "data.") {
             return "res::" + resource + "." + std::string(member);
         }
     }

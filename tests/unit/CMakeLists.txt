@@ -3061,6 +3061,14 @@ target_link_libraries(lowering_resource_tests PRIVATE tessera_lowering tessera_i
 
 add_test(NAME lowering_resource COMMAND lowering_resource_tests)
 
+# Issue #1525: `useResource` data of a list, record or optional record.
+add_executable(lowering_resource_data_tests
+    lowering_resource_data_tests.cpp)
+
+target_link_libraries(lowering_resource_data_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+add_test(NAME lowering_resource_data COMMAND lowering_resource_data_tests)
+
 add_executable(lowering_hooks_reject_tests
     lowering_hooks_reject_tests.cpp)
 

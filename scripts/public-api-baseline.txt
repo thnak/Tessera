@@ -4406,6 +4406,7 @@ header include/tessera/ui/pending/resource_view.hpp
 class include/tessera/ui/pending/resource_view.hpp tessera::ui::pending::ResourceView
 struct include/tessera/ui/pending/resource_view.hpp tessera::ui::pending::ResourceState
 function include/tessera/ui/pending/resource_view.hpp tessera::ui::pending::mix_signature
+function include/tessera/ui/pending/resource_view.hpp tessera::ui::pending::value_token
 
 header include/tessera/ui/pending/store_resource.hpp
 class include/tessera/ui/pending/store_resource.hpp tessera::ui::pending::StoreResource

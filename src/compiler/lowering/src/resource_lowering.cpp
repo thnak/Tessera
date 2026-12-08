@@ -111,6 +111,36 @@ bool check_key_types(HookState& state, const LoweredHooks& out,
     return true;
 }
 
+// The record a `.data` type bottoms out in: `list<Item>` and `optional<Item>` unwrap, any depth.
+std::string_view data_base_type(std::string_view type) {
+    for (const std::string_view wrapper :
+         {std::string_view("list<"), std::string_view("optional<")}) {
+        if (type.size() > wrapper.size() && type.substr(0, wrapper.size()) == wrapper &&
+            type.back() == '>') {
+            return data_base_type(type.substr(wrapper.size(), type.size() - wrapper.size() - 1));
+        }
+    }
+    return type;
+}
+
+// The IR type of `.data`: a scalar, or a declared record alone or inside `list<>`/`optional<>`
+// (issue #1525). Empty when the method's type resolves to none of those, which keeps the
+// `.data` read validating but ungenerated, as before.
+std::string resolved_data_type(const HookLoweringContext& context, const std::string& declared) {
+    const std::string_view base = data_base_type(declared);
+    if (base == "int" || base == "float" || base == "bool" || base == "string") {
+        return declared;
+    }
+    if (context.records != nullptr) {
+        for (const ir::RecordType& record : *context.records) {
+            if (record.name == base) {
+                return declared;
+            }
+        }
+    }
+    return {};
+}
+
 } // namespace
 
 void lower_resource_hook(HookState& state, std::size_t index, LoweredHooks& out,
@@ -136,7 +166,7 @@ void lower_resource_hook(HookState& state, std::size_t index, LoweredHooks& out,
     resource.service = "svc::" + info->service_binding;
     resource.method = info->method;
     resource.suspend = info->suspend;
-    resource.type = info->type;
+    resource.type = resolved_data_type(context, info->type);
     resource.source = to_source_span(context.source_map, statement.span, context.file);
     const jsx::Expr& key = *info->key;
     if (key.kind == jsx::ExprKind::Object) {

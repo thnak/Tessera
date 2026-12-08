@@ -469,7 +469,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     if (!plan.groups.empty() || !plan.lists.empty()) {
         emit_dynamic_declarations(writer, plan);
     }
-    emit_pending_declarations(writer, component, plan);
+    emit_pending_declarations(writer, component, plan, module.types);
     for (const ir::Handler& handler : component.handlers) {
         const std::optional<PayloadParams> params = handler_params(handler, capture_table);
         if (!params) {
