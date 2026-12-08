@@ -69,6 +69,12 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   compatibility matrix. A number value stays a bare number (`{"--gap": 8}` lowers to `8`, never
   `8px`), because the using property's substitution adds the unit. The value is a string or a pure
   expression; it applies to the node's own style and inherits to descendants at run time.
+- State and prop values reach a stylesheet only through such a custom property
+  (`style={{ "--w": width }}` read by `width: var(--w)`), because the keys of `style` stay static
+  (`TESSERA_JSX_SUBSET_STYLE_DYNAMIC`). The generated update path rewrites the inline declaration
+  only when its dependency cells are dirty, and the write marks the style domain only when the text
+  changed ([ADR-112](../../decisions/ADR-112-dynamic-style-values-via-custom-properties.md); porting
+  `sx` objects: [guide](../guides/sx-to-stylesheet.md)).
 
 ### 10.4 Children and conditional rendering
 

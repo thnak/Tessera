@@ -7,6 +7,7 @@
 // and a person see the same verdict.
 
 #include "port_check.hpp"
+#include "sx_classify.hpp"
 
 #include <cstdio>
 #include <fstream>
@@ -41,9 +42,63 @@ bool read_file(const std::string& path, std::string& out, std::string& error) {
     return true;
 }
 
+constexpr std::string_view kSxUsage =
+    "usage: tessera sx-classify <file|-> [--class <name>]\n"
+    "\n"
+    "  Reads the object literal of a MUI-style sx prop (or `(theme) => ({ ... })`) from <file>\n"
+    "  (`-` is stdin) and prints a stylesheet class, the style attribute carrying its dynamic\n"
+    "  values as CSS custom properties, and the theme tokens it reads (ADR-112).\n"
+    "  Exits 0 when everything was classified, 1 when some entries need manual work, and 2 when\n"
+    "  the input cannot be read or parsed.\n";
+
+int run_sx_classify(int argc, char** argv) {
+    std::string path;
+    tessera::port_check::SxOptions options;
+    for (int index = 2; index < argc; ++index) {
+        const std::string_view argument = argv[index];
+        if (argument == "--help" || argument == "-h") {
+            std::cout << kSxUsage;
+            return 0;
+        }
+        if (argument == "--class" && index + 1 < argc) {
+            options.class_name = argv[++index];
+        } else if (path.empty() && (argument == "-" || argument.front() != '-')) {
+            path = std::string(argument);
+        } else {
+            std::cerr << "sx-classify: unexpected argument " << argument << "\n" << kSxUsage;
+            return 2;
+        }
+    }
+    if (path.empty()) {
+        std::cerr << kSxUsage;
+        return 2;
+    }
+    std::string text;
+    if (path == "-") {
+        std::ostringstream buffer;
+        buffer << std::cin.rdbuf();
+        text = buffer.str();
+    } else {
+        std::string error;
+        if (!read_file(path, text, error)) {
+            std::cerr << "sx-classify: " << error << "\n";
+            return 2;
+        }
+    }
+    const tessera::port_check::SxResult result = tessera::port_check::classify_sx(text, options);
+    std::cout << tessera::port_check::render_sx_text(result);
+    if (!result.error.empty()) {
+        return 2;
+    }
+    return result.manual.empty() ? 0 : 1;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::string_view(argv[1]) == "sx-classify") {
+        return run_sx_classify(argc, argv);
+    }
     std::string project;
     bool json = false;
     // ADR-058 spells it `tessera port-check`, and this binary *is* `tessera` today: there is no

@@ -15,7 +15,10 @@ target_compile_features(tessera_port_check PRIVATE cxx_std_23)
 # (CMake refuses that, and duplicating the file list would let the two drift).
 add_library(tessera_port_check_core STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/port_check.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/class_table.cpp)
+    ${CMAKE_CURRENT_SOURCE_DIR}/class_table.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sx_names.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sx_parse.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/sx_classify.cpp)
 target_include_directories(tessera_port_check_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(tessera_port_check_core PUBLIC cxx_std_23)
 target_link_libraries(tessera_port_check PRIVATE tessera_port_check_core)
@@ -24,4 +27,9 @@ if (TESSERA_BUILD_TESTS)
     add_executable(port_check_tests ${CMAKE_CURRENT_SOURCE_DIR}/port_check_tests.cpp)
     target_link_libraries(port_check_tests PRIVATE tessera_port_check_core)
     add_test(NAME port_check COMMAND port_check_tests)
+
+    # `tessera sx-classify` (ADR-112, issue #1534).
+    add_executable(sx_classify_tests ${CMAKE_CURRENT_SOURCE_DIR}/sx_classify_tests.cpp)
+    target_link_libraries(sx_classify_tests PRIVATE tessera_port_check_core)
+    add_test(NAME sx_classify COMMAND sx_classify_tests)
 endif ()
