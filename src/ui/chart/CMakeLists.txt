@@ -40,6 +40,8 @@ add_library(tessera_chart STATIC
     chart_text_draw.cpp
     chart_text_format.cpp
     chart_text_layout.cpp
+    chart_tree_edge.cpp
+    chart_tree_layout.cpp
     line_chart.cpp
     options_chart.cpp
     options_chart_animation.cpp
@@ -80,6 +82,13 @@ add_library(tessera_chart_tween STATIC chart_tween.cpp)
 target_include_directories(tessera_chart_tween PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_tween PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tessera_animation)
+
+# TreeChart (docs/design/chart-companion-types.md section 3): the scene component over the pure
+# layout and edge units. A separate target so tessera_chart keeps no scene dependency.
+add_library(tessera_chart_tree STATIC tree_chart.cpp tree_chart_input.cpp)
+target_include_directories(tessera_chart_tree PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_tree PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_tree PUBLIC tessera_chart tessera_chart_tween tessera_scene)
 
 add_library(tessera_chart_tween_loop STATIC chart_tween_bridge.cpp)
 target_include_directories(tessera_chart_tween_loop PUBLIC ${PROJECT_SOURCE_DIR}/include)

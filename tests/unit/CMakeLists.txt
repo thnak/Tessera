@@ -4231,6 +4231,8 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
                                chart_pattern chart_gradient chart_shape chart_curve chart_options_fill
                                chart_sankey chart_sankey_draw chart_sankey_tween
                                chart_text chart_text_draw chart_options_text)
+                               chart_pattern chart_gradient chart_shape chart_curve
+                               chart_options_fill chart_tree_layout chart_tree_edge)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
@@ -4260,6 +4262,10 @@ add_executable(chart_interaction_tests chart_interaction_tests.cpp)
 target_link_libraries(chart_interaction_tests PRIVATE
     tessera_chart tessera_chart_host tessera_rhi_null tessera_accessibility)
 add_test(NAME chart_interaction COMMAND chart_interaction_tests)
+# TreeChart scene component: structure, tween, pan/zoom, windowing, keyboard (headless).
+add_executable(tree_chart_tests tree_chart_tests.cpp)
+target_link_libraries(tree_chart_tests PRIVATE tessera_chart_tree)
+add_test(NAME tree_chart COMMAND tree_chart_tests)
 
 # ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
 # idle zero-wake guarantee and the runtime-loop bridge.

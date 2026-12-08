@@ -3236,6 +3236,21 @@ function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::build_ch
 function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::chart_datum_at
 function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::format_chart_value
 
+header include/tessera/ui/chart/chart_tree_edge.hpp
+struct include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::TreeEdgeOptions
+enum include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::TreeEdgeStyle
+function include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::route_tree_edge
+function include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::tree_edge_anchors
+
+header include/tessera/ui/chart/chart_tree_layout.hpp
+struct include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeLayoutOptions
+struct include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeLayoutResult
+struct include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeNodeSize
+enum include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeDirection
+enum include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeLayoutStatus
+function include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::layout_tree
+constant include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::kTreeNoParent
+
 header include/tessera/ui/chart/chart_tween.hpp
 class include/tessera/ui/chart/chart_tween.hpp tessera::ui::chart::ChartTween
 struct include/tessera/ui/chart/chart_tween.hpp tessera::ui::chart::ChartAnimationOptions
@@ -3289,6 +3304,15 @@ struct include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartConfig
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
 struct include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineConfig
+
+header include/tessera/ui/chart/tree_chart.hpp
+class include/tessera/ui/chart/tree_chart.hpp tessera::ui::FocusManager
+class include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChart
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartItem
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartNodeText
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartOptions
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartTextSlot
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartView
 
 header include/tessera/ui/devtools/compiler_error_overlay.hpp
 class include/tessera/ui/devtools/compiler_error_overlay.hpp tessera::ui::devtools::BoundaryOverlaySink

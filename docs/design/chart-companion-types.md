@@ -11,7 +11,7 @@ layout, tidy tree layout, critical path, technical indicators) are textbook meth
 their published descriptions.
 
 Status words are the same as in the parity note (**done**, **unit**, **engine**, **planned**,
-**blocked**). Nothing here is built yet.
+**blocked**). TreeChart's foundation is built (section 3); the rest is not.
 
 ## 1. Shared prerequisites
 
@@ -54,9 +54,41 @@ component (avatar, text, badge, button) with normal layout, input and accessibil
 - **Interaction:** expand and collapse with a tween, pan and zoom, fit to view, keyboard navigation with
   `aria-expanded`, selection and a callback per node.
 - **Scale:** windowing of off-screen nodes for trees with thousands of nodes.
-- **TSX shape:** `<TreeChart data={...}>{(node) => <NodeCard .../>}</TreeChart>`; a node template is a slot
-  of the library component, subject to the slot and list-record rules of the subset (record-typed props
-  are the same gap as the options record).
+- **TSX shape (planned, out of scope of the foundation):** `<TreeChart data={...}>{(node) => <NodeCard .../>}</TreeChart>`;
+  a node template is a slot of the library component, subject to the slot and list-record rules of the
+  subset (record-typed props are the same gap as the options record). Until that gap closes the
+  component is used from C++ (below).
+
+### 3.1 Status and evidence
+
+The C++ component is `TreeChart` (`include/tessera/ui/chart/tree_chart.hpp`, target
+`tessera_chart_tree`): a viewport node, a content node with one transform, and one absolutely
+positioned wrapper per realized item that carries the user's subtree from a `NodeBuilder`. Placement is
+style driven (the ordinary style and layout passes place the wrappers); node sizes come from the items
+(an app that wants measured sizes measures the content with the layout engine and passes them in).
+
+| Feature | Status | Evidence |
+| --- | --- | --- |
+| Tidy layout, four directions, gaps, variable sizes, collapsed subtrees | done | `chart_tree_layout_tests` (exact_small, drawing_rules, directions, collapsed_subtrees, identical_subtrees) |
+| Linear time, no recursion: 100,000 deep, wide, binary and random trees | done | `chart_tree_layout_tests` (large_trees) |
+| Error statuses (empty, forest, cycle, bad parent, size mismatch) | done | `chart_tree_layout_tests` (statuses) |
+| Edge routing: straight, cubic, orthogonal, per direction | done | `chart_tree_edge_tests` |
+| Scene component: real subtrees, roles, aria-level/posinset/setsize/expanded | done | `tree_chart_tests` (structure) |
+| Expand and collapse, tween under `ChartTween`, reduced motion, idle | done | `tree_chart_tests` (collapse_snap, tweened) |
+| Pan, zoom about a point, clamp, fit to view | done | `tree_chart_tests` (view) |
+| Windowing of off-screen nodes (builder runs on entry, subtree dropped on exit), 10,000 nodes | done | `tree_chart_tests` (windowing, big_shapes) |
+| Keyboard navigation, roving tab stop, focus, reveal; direction aware | done | `tree_chart_tests` (keyboard, keyboard_reveal_and_hit) |
+| Placed-node pixels (transform, windowing, collapse) | done | `tree_chart_golden` (lavapipe, `tests/golden/gpu/tree_chart`) |
+| Edge drawing in the scene (a path layer under the nodes) | planned | the routes exist (`TreeChart::edge_path`); a scene path paint layer is the open step |
+| Pointer wiring (click selects/toggles, drag pans, wheel zooms) | planned | `hit_item`, `toggle`, `pan_by`, `zoom_at` exist; the router glue is open |
+| Selection state and per-node callback beyond expand/active | planned | `on_expanded_changed`, `on_active_changed` exist |
+| TSX `<TreeChart>` surface | blocked | record-typed props and slot templates, same gap as the options record |
+
+Keyboard map (top-to-bottom; the arrows follow the layout axes in the other directions): the key towards
+the children expands a collapsed node and otherwise moves to the first child, the key towards the root
+moves to the parent, the cross keys move between siblings without wrapping, Home goes to the root, End
+to the last shown node, Enter and Space toggle. Collapsing an ancestor of the active node moves the
+active node and focus to that ancestor.
 
 ## 4. GanttChart
 
