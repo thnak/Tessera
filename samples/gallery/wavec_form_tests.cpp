@@ -132,6 +132,9 @@ void test_combobox() {
     f.edit_text("Ha");
     check(input_text(*input) == "Ha", "combobox: typing edits the text: " + input_text(*input));
     check(f.open_in(OverlayLayer::Overlay) == 0, "combobox: typing opens nothing");
+    // The list narrows to the typed text (ADR-100); clear it so the keyboard checks below see every
+    // row, as they did before filtering existed.
+    f.edit_text("");
 
     f.key(key::kArrowDown);
     check(f.open_in(OverlayLayer::Overlay) == 1, "combobox: ArrowDown in the input opens the list");
