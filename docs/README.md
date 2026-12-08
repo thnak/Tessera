@@ -102,7 +102,7 @@ This page is the map and reading order for the framework.
 - [`specs/virtualization-v1.md`](specs/virtualization-v1.md) — virtualized lists/grids,
   recycling, scroll anchoring, accessibility
 - [`specs/chart-series-v1.md`](specs/chart-series-v1.md) — chart series sample storage (#182):
-  overwrite-oldest ring, spans; decimation + Sparkline/Line rasters: [`specs/chart-line-v1.md`](specs/chart-line-v1.md); chart TSX parts and BarChart: [`specs/chart-components-v1.md`](specs/chart-components-v1.md)
+  overwrite-oldest ring, spans; decimation + Sparkline/Line rasters: [`specs/chart-line-v1.md`](specs/chart-line-v1.md); chart TSX parts and BarChart: [`specs/chart-components-v1.md`](specs/chart-components-v1.md); options-object chart API (nice/time scales, bar/scatter layout, probes): [`design/chart-options-api.md`](design/chart-options-api.md)
 - [`specs/chart-node-v1.md`](specs/chart-node-v1.md) — chart nodes: retained segment geometry,
   damage rects, the hybrid immediate hook, frame-budget metrics (#183), streaming dashboard sample (#184)
 - [`specs/memory-model-v1.md`](specs/memory-model-v1.md) — ownership, allocators, frame/GPU
