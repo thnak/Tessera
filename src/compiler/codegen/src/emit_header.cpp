@@ -497,5 +497,4 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     file.text = std::move(writer.text);
     return true;
 }
-
 } // namespace tessera::compiler::codegen::internal

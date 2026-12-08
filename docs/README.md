@@ -168,7 +168,7 @@ This page is the map and reading order for the framework.
   intrinsic elements, rejected constructs, diagnostics, error-tolerant parsing, limits (sections 10-18); formatter (comment rules, style table, CSS, tessera.json, `tessera fmt`): [`specs/source-format-v1.md`](specs/source-format-v1.md)
 - [`specs/jsx-intrinsics-v1/`](specs/jsx-intrinsics-v1/README.md) — intrinsic element table: children,
   props, events and payloads, refs, IR lowering, lowercase HTML aliases, React compatibility,
-  machine-readable form (folder with index); `Image onLoad`/`onError` deliver the paint sink's load outcome per resolved selection from the flush ([ADR-101](../decisions/ADR-101-image-load-events.md))
+  machine-readable form (folder with index); `Image onLoad`/`onError` deliver the paint sink's load outcome per resolved selection from the flush ([ADR-098](../decisions/ADR-098-image-load-events.md))
 - [`specs/view-transitions-v1.md`](specs/view-transitions-v1.md) — window-wide transitions
   (`startViewTransition`, theme circle reveal, shader effects like glitch)
 - [`specs/overlays-and-layers-v1.md`](specs/overlays-and-layers-v1.md) — overlay/modal/popover/
