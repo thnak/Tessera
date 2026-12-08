@@ -5,10 +5,14 @@
 # third-party rasterizer type, so the library needs only tessera_path. The retained box chart node
 # (chart_node.hpp) stays header-only.
 add_library(tessera_chart STATIC
+    chart_bar_layout.cpp
     chart_decimate.cpp
+    chart_layout_probe.cpp
     chart_pie.cpp
     chart_probe.cpp
     chart_raster.cpp
+    chart_scale.cpp
+    chart_scatter_layout.cpp
     chart_surface.cpp
     line_chart.cpp
     pie_chart.cpp
