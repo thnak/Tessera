@@ -15,6 +15,7 @@ Nothing below is called done unless a test exists for it.
 | line, area, sparkline | done | `ChartSurface` line/area rasters, `Sparkline`, `LineChart`, `AreaChart` |
 | pie, donut | done | `chart_pie.hpp`; on-chart labels are #1128 |
 | bar and column: grouped, stacked, 100% stacked, horizontal, negatives | done | `OptionsChartRaster` draws `layout_bars` through the path seam; tests `chart_options` (grouped_and_negative, stacked_and_full, horizontal), `chart_options_golden` (bar_light, bar_dark, bar_variants_light) |
+| line and area through the options record | done (static) | `OptionsChartRaster` draws one point per category with curve, stroke, dash, markers and area fill; no tween yet (section 3 last row); tests `chart_options_fill` (`line_and_area`, `raster`), `chart_options_fill_golden` (`dashed_lines_light`, `markers_light`, `gradient_light`) |
 | scatter, bubble | done | `layout_scatter` drawn as circles; tests `chart_options` (scatter_and_bubble), `chart_options_golden` (scatter_light, scatter_dark, bubble_light) |
 | options record, validation diagnostics, TSX `Chart` surface | done | `chart_options.hpp` (`ChartSpec`, `validate_chart_options`); `Chart.tsx`; tests `chart_options` (validation, surface_flow), `gallery_chart_options_runtime` |
 | radialBar, gauge | planned | arcs through the path seam; `Gauge` TSX is a bar today |
@@ -30,23 +31,31 @@ Nothing below is called done unless a test exists for it.
 ## 2. Fill, stroke and pattern (rendering features)
 
 The question "can a bar take a pattern: dashed lines, stripes, a background image" is answered by what
-the engine has. ApexCharts `fill.type` is solid, gradient, image or pattern; `stroke` has width, curve,
-`dashArray`, `lineCap`.
+the engine has. `fill.type` is solid, gradient, image or pattern; `stroke` has width, curve,
+`dashArray`, `lineCap`. The options chart draws through the CPU path seam (`path_model.hpp`: solid fills
+and basic strokes, no gradient and no dash), so the chart layer generates the geometry itself in pure
+units, each with its own test executable: `chart_pattern.hpp` (hatch), `chart_gradient.hpp` (stepped
+bands), `chart_shape.hpp` (rounded bars, markers), `chart_curve.hpp` (curves, dashes, the GPU stroke
+hook). `OptionsChartRaster` composes them; the record fields are `options.fill`, `options.stroke`,
+`options.markers`, `plotOptions.bar.border_radius*` and `options.grid.stroke_dash_array` with validation
+codes `TESSERA_CHART_FILL`, `_FILL_IGNORED`, `_STROKE`, `_DASH_ARRAY`, `_MARKER`, `_BAR_RADIUS`
+(test `chart_options_fill`, `validation`). Pixels: `chart_options_fill_golden` (CPU ThorVG bit-exact, plus a
+lavapipe check that hosted surfaces equal the CPU composite) in `tests/golden/baseline/chart_options_fill/`.
 
-| Feature | Status | How |
+| Feature | Status | How, and the test beside it |
 | --- | --- | --- |
-| Solid fill, per-point colors, series palettes, monochrome theme | planned | theme tokens (`tchart-s1..s4` today); palette of more than four colors is a token addition |
-| Gradient fill (linear, vertical, with stops and opacity) | engine | `background-image` linear/radial/conic gradients are applied; the path seam has no gradient (`path_model.hpp`), so path fills need either a gradient on the path layer or a masked gradient box |
-| Stroke width, `lineCap`, line join | engine | path stroke exists |
-| Dashed and dotted lines (`stroke.dashArray`), forecast dashes | engine | the GPU path scene takes up to 8 dash entries and an animatable phase (`gpu_path_scene.hpp`, `write_dash_offsets`); the chart layer passes `dashArray` through |
-| Curves: smooth, straight, stepline, monotone | planned | line raster has straight segments; spline and step generation is a pure unit |
-| Pattern fills: verticalLines, horizontalLines, slantedLines, squares, circles | planned | a `chart_pattern` unit generates hatch geometry clipped analytically to a bar rectangle or pie sector, drawn as paths; no `repeating-linear-gradient()` exists in the stylesheet engine, and adding it is the alternative (#1309) |
+| Solid fill, per-point colors, series palettes, monochrome theme | planned | theme tokens and `options.colors` give series colors today; per-point colors and a monochrome ramp are planned |
+| Opacity (`fill.opacity`), gradient to transparent for area | done | `fill.opacity` scales a solid bar, a scatter mark or an area (unset keeps 1 for bars, 0.8 for bubbles, 0.35 for area); tests `chart_options_fill` (`solid_opacity_and_stripes_and_dash`, `markers`, `line_and_area`) |
+| Gradient fill (linear, vertical or horizontal, two stops with opacity) | done | no gradient paint exists in the path seam and the stylesheet gradients paint boxes, so the shape outline is cut into stepped bands (about one per 2 px, at most 48), interior edges snapped to whole pixels so there is no seam; works for bars (rounded too) and area. Tests `chart_gradient` (`tiling`, `horizontal_and_limits`, `concave`), `chart_options_fill` (`gradient_bars`, `line_and_area`), `chart_options_fill_golden` (`gradient_light`). Multi-stop gradients and radial gradients are planned |
+| Stroke width, `lineCap`, line join | done | `stroke.width` and `cap` on line and area (join is round); tests `chart_options_fill` (`line_and_area`) |
+| Dashed and dotted lines (`stroke.dashArray`) | done | the CPU seam has no dash style, so the polyline is cut into its on pieces analytically; `chart_gpu_stroke` builds the GPU path scene shape with the same pattern (up to 8 entries, odd repeats), but no GPU chart route draws it yet. Tests `chart_curve` (`dashes`, `polyline_dashes`, `patterns_and_gpu`), `chart_options_fill` (`line_and_area`), `chart_options_fill_golden` (`dashed_lines_light`). Forecast dashes (a dash style per segment range) are planned |
+| Curves: smooth, straight, stepline, monotone | done | `ChartCurve`: Catmull-Rom, monotone cubic (no overshoot), step, straight, with gaps splitting runs; tests `chart_curve` (`straight_and_gaps`, `smooth`, `monotone`, `stepline_and_area`, `flatten`), `chart_options_fill` (`line_and_area`) |
+| Pattern fills: verticalLines, horizontalLines, slantedLines, squares, circles | done for bars; unit for pie and donut sectors | `chart_pattern`: lines clipped exactly to a rectangle, a rounded outline or a sector; squares and circles clipped to a rectangle or outline, whole-element rule in a sector. Anchored at the plot origin so bars line up and an animated bar reveals a fixed pattern. Tests `chart_pattern` (all functions), `chart_options_fill` (`pattern_bars`, `animated_frames_match_final`), `chart_options_fill_golden` (`pattern_lines_light`, `pattern_dots_light`, `pattern_dark`). Drawing a pattern on a pie sector waits for pie and donut in the options record; pattern on an area is planned (warning `TESSERA_CHART_FILL_IGNORED`) |
 | Image fill (`fill.image`) | blocked | `url()` in `background-image` is not supported (#1309) |
 | Drop shadow on series (`dropShadow`) | engine | `filter: drop-shadow()` and `box-shadow` are applied; per-path shadows need a layer per series |
-| Markers (size, shape, hover size, per-point) | planned | glyph shapes as paths |
-| Opacity and `fillOpacity`, gradient to transparent for area | planned | alpha in the gradient stops |
-| Rounded bars (`borderRadius`, `borderRadiusApplication`) | planned | rounded rectangle for the bar record |
-| Grid: row/column lines, alternating row stripes, padding, dashed grid | planned | the grid is five hairlines today (`ChartGrid`); tick-driven grid follows `chart_nice_ticks` |
+| Markers (shape, size) | done | circle, square, diamond, triangle, cross as path shapes, on line and area (`markers.size` above 0) and scatter and bubble (`markers.shape`); tests `chart_shape` (`markers`), `chart_options_fill` (`markers`, `line_and_area`), `chart_options_fill_golden` (`markers_light`, `scatter_diamond_light`). Hover size and per-point markers are planned |
+| Rounded bars (`borderRadius`, `borderRadiusApplication`) | done | `border_radius`, application end or around, and in a stack the last segment only or all; tests `chart_shape` (`radii`, `outline`), `chart_options_fill` (`rounded_bars`), `chart_options_fill_golden` (`rounded_bars_light`) |
+| Grid: dashed, alternating row stripes | done | `grid.stroke_dash_array`, `grid.row_stripes`; tests `chart_options_fill` (`solid_opacity_and_stripes_and_dash`), `chart_options_fill_golden` (`dashed_lines_light`). Column stripes and grid padding are planned |
 
 ## 3. Animation (required; unit done, wired into every chart surface kind)
 
@@ -165,7 +174,8 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 1. Options record schema, TSX `Chart`, drawing of bar and scatter through the path seam, goldens (landed;
    see [`chart-options-api.md`](chart-options-api.md) section 5 for the honest form).
 2. `ChartTween` (section 3), because every later type should be born animated.
-3. Pattern and gradient fill units (section 2), `borderRadius`, markers, curves, dashed grid.
+3. Pattern and gradient fill units (section 2), `borderRadius`, markers, curves, dashed grid (landed; the
+   pattern on a pie sector is a unit until pie and donut come through the options record).
 4. Legend toggles, tooltip surface, annotations, axis variants and formatters.
 5. New types in this order: radialBar, heatmap, candlestick, radar, polarArea, treemap, rangeBar,
    boxPlot, funnel, mixed and multi-axis.

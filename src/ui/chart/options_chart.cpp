@@ -13,7 +13,8 @@ namespace tessera::ui::chart {
 namespace {
 
 bool drawable_type(ChartType type) noexcept {
-    return type == ChartType::Bar || type == ChartType::Scatter || type == ChartType::Bubble;
+    return type == ChartType::Bar || type == ChartType::Scatter || type == ChartType::Bubble ||
+           type == ChartType::Line || type == ChartType::Area;
 }
 
 // The first reason the spec cannot be drawn by this raster, or empty.

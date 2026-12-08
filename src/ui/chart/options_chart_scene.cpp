@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "options_chart_internal.hpp"
 #include "tessera/ui/chart/chart_scale.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 
@@ -8,51 +9,9 @@
 #include <limits>
 
 namespace tessera::ui::chart {
-namespace {
+namespace detail {
 
-using path::PathSegment;
-using path::PointF;
-using path::SegmentKind;
 using rendering::rhi::Rect;
-
-constexpr float kCircleKappa = 0.5522847498f;
-
-void add_rect(path::Path& p, const Rect& r) {
-    const float x1 = r.x + r.width;
-    const float y1 = r.y + r.height;
-    p.segments.push_back({SegmentKind::move_to, {r.x, r.y}, {}, {}});
-    p.segments.push_back({SegmentKind::line_to, {x1, r.y}, {}, {}});
-    p.segments.push_back({SegmentKind::line_to, {x1, y1}, {}, {}});
-    p.segments.push_back({SegmentKind::line_to, {r.x, y1}, {}, {}});
-    p.segments.push_back({SegmentKind::close, {}, {}, {}});
-}
-
-void add_circle(path::Path& p, PointF c, float r) {
-    const float k = r * kCircleKappa;
-    p.segments.push_back({SegmentKind::move_to, {c.x + r, c.y}, {}, {}});
-    p.segments.push_back(
-        {SegmentKind::cubic_to, {c.x + r, c.y + k}, {c.x + k, c.y + r}, {c.x, c.y + r}});
-    p.segments.push_back(
-        {SegmentKind::cubic_to, {c.x - k, c.y + r}, {c.x - r, c.y + k}, {c.x - r, c.y}});
-    p.segments.push_back(
-        {SegmentKind::cubic_to, {c.x - r, c.y - k}, {c.x - k, c.y - r}, {c.x, c.y - r}});
-    p.segments.push_back(
-        {SegmentKind::cubic_to, {c.x + k, c.y - r}, {c.x + r, c.y - k}, {c.x + r, c.y}});
-    p.segments.push_back({SegmentKind::close, {}, {}, {}});
-}
-
-path::PathShape solid(path::Rgba8 color) {
-    path::PathShape shape;
-    shape.paint.fill = color;
-    return shape;
-}
-
-// A forced bound wins over the nice scale; an inverted pair falls back to the scale.
-struct Domain {
-    double min = 0.0;
-    double max = 1.0;
-    std::vector<double> ticks;
-};
 
 Domain make_domain(const ChartNiceScale& scale, std::optional<double> lo,
                    std::optional<double> hi) {
@@ -77,46 +36,67 @@ float pixel_of(double v, double lo, double hi, float from, float to) {
     return from + static_cast<float>(t) * (to - from);
 }
 
-// A one-pixel rule at a pixel position, snapped so it is crisp.
-Rect hrule(const Rect& plot, float y) {
-    return {plot.x, std::floor(y), plot.width, 1.0f};
-}
-Rect vrule(const Rect& plot, float x) {
-    return {std::floor(x), plot.y, 1.0f, plot.height};
+namespace {
+
+void add_rect(path::Path& p, const Rect& r) {
+    append_rounded_rect(p, r, {});
 }
 
-struct Extent {
-    double lo = std::numeric_limits<double>::infinity();
-    double hi = -std::numeric_limits<double>::infinity();
-    void add(double v) {
-        if (std::isfinite(v)) {
-            lo = std::min(lo, v);
-            hi = std::max(hi, v);
-        }
+// A one-pixel rule at a pixel position, snapped so it is crisp; dashed along its length when the
+// pattern is not empty (the dash pieces are rectangles, since the CPU path seam has no dash style).
+void add_rule(path::Path& p, const Rect& plot, float at, bool horizontal,
+              const std::vector<float>& pattern) {
+    const float length = horizontal ? plot.width : plot.height;
+    const float snapped = std::floor(at);
+    for (const ChartDashSpan& span : dash_spans(length, pattern)) {
+        const float w = span.to - span.from;
+        add_rect(p, horizontal ? Rect{plot.x + span.from, snapped, w, 1.0f}
+                               : Rect{snapped, plot.y + span.from, 1.0f, w});
     }
-    [[nodiscard]] bool empty() const {
-        return lo > hi;
-    }
-};
+}
+
+} // namespace
 
 void grid_and_axes(OptionsChartScene& scene, const ChartSpec& spec, const OptionsChartPalette& pal,
                    bool value_vertical, bool numeric_x) {
     const Rect& p = scene.plot;
     if (spec.options.grid.show) {
+        const std::vector<float> dash = chart_dash_pattern(spec.options.grid.stroke_dash_array);
+        if (spec.options.grid.row_stripes) {
+            path::PathShape stripes = solid(with_opacity(pal.grid, 0.5f));
+            for (std::size_t i = 0; i + 1 < scene.value_ticks.size(); i += 2) {
+                const double a = scene.value_ticks[i];
+                const double b = scene.value_ticks[i + 1];
+                if (value_vertical) {
+                    const float y1 = pixel_of(a, scene.value_min, scene.value_max, p.bottom(), p.y);
+                    const float y0 = pixel_of(b, scene.value_min, scene.value_max, p.bottom(), p.y);
+                    add_rect(stripes.path, {p.x, y0, p.width, y1 - y0});
+                } else {
+                    const float x0 = pixel_of(a, scene.value_min, scene.value_max, p.x, p.right());
+                    const float x1 = pixel_of(b, scene.value_min, scene.value_max, p.x, p.right());
+                    add_rect(stripes.path, {x0, p.y, x1 - x0, p.height});
+                }
+            }
+            if (!stripes.path.segments.empty()) {
+                scene.shapes.push_back(std::move(stripes));
+            }
+        }
         path::PathShape grid = solid(pal.grid);
         for (const double t : scene.value_ticks) {
             if (value_vertical) {
-                add_rect(grid.path,
-                         hrule(p, pixel_of(t, scene.value_min, scene.value_max, p.bottom(), p.y)));
+                add_rule(grid.path, p,
+                         pixel_of(t, scene.value_min, scene.value_max, p.bottom(), p.y), true,
+                         dash);
             } else {
-                add_rect(grid.path,
-                         vrule(p, pixel_of(t, scene.value_min, scene.value_max, p.x, p.right())));
+                add_rule(grid.path, p,
+                         pixel_of(t, scene.value_min, scene.value_max, p.x, p.right()), false,
+                         dash);
             }
         }
         if (numeric_x) {
             for (const double t : scene.x_ticks) {
-                add_rect(grid.path,
-                         vrule(p, pixel_of(t, scene.x_min, scene.x_max, p.x, p.right())));
+                add_rule(grid.path, p, pixel_of(t, scene.x_min, scene.x_max, p.x, p.right()), false,
+                         dash);
             }
         }
         if (!grid.path.segments.empty()) {
@@ -137,13 +117,13 @@ void grid_and_axes(OptionsChartScene& scene, const ChartSpec& spec, const Option
             add_rect(axes.path, {p.x, p.y, 1.0f, p.height});
         }
         if (spec.options.xaxis.show) {
-            add_rect(axes.path,
-                     hrule(p, pixel_of(0.0, scene.value_min, scene.value_max, p.bottom(), p.y)));
+            add_rule(axes.path, p, pixel_of(0.0, scene.value_min, scene.value_max, p.bottom(), p.y),
+                     true, {});
         }
     } else {
         if (spec.options.yaxis.show) {
-            add_rect(axes.path,
-                     vrule(p, pixel_of(0.0, scene.value_min, scene.value_max, p.x, p.right())));
+            add_rule(axes.path, p, pixel_of(0.0, scene.value_min, scene.value_max, p.x, p.right()),
+                     false, {});
         }
         if (spec.options.xaxis.show) {
             add_rect(axes.path, {p.x, p.bottom() - 1.0f, p.width, 1.0f});
@@ -153,6 +133,15 @@ void grid_and_axes(OptionsChartScene& scene, const ChartSpec& spec, const Option
         scene.shapes.push_back(std::move(axes));
     }
 }
+
+} // namespace detail
+
+namespace {
+
+using detail::Domain;
+using detail::Extent;
+using detail::make_domain;
+using detail::pixel_of;
 
 void build_bars(OptionsChartScene& scene, const ChartSpec& spec, const OptionsChartPalette& pal) {
     const ChartOptions& o = spec.options;
@@ -201,7 +190,7 @@ void build_bars(OptionsChartScene& scene, const ChartSpec& spec, const OptionsCh
     scene.value_max = d.max;
     scene.value_ticks = d.ticks;
     const bool vertical = !o.bar.horizontal;
-    grid_and_axes(scene, spec, pal, vertical, false);
+    detail::grid_and_axes(scene, spec, pal, vertical, false);
     scene.static_shapes = scene.shapes.size();
     scene.horizontal = !vertical;
     scene.baseline = vertical ? pixel_of(0.0, d.min, d.max, scene.plot.bottom(), scene.plot.y)
@@ -221,20 +210,13 @@ void build_bars(OptionsChartScene& scene, const ChartSpec& spec, const OptionsCh
     in.group_gap = o.bar.group_gap;
     scene.bars = layout_bars(in);
 
-    std::vector<path::PathShape> per_series;
-    per_series.reserve(count);
-    for (std::size_t s = 0; s < count; ++s) {
-        per_series.push_back(solid(pal.series[s % pal.series.size()]));
-    }
+    std::vector<detail::BarDraw> draws;
+    draws.reserve(scene.bars.size());
     for (const ChartBarRect& bar : scene.bars) {
-        if (bar.rect.width > 0.0f && bar.rect.height > 0.0f) {
-            add_rect(per_series[bar.series].path, bar.rect);
-        }
+        draws.push_back({bar.series, bar.category, bar.rect, 1.0f});
     }
-    for (path::PathShape& shape : per_series) {
-        if (!shape.path.segments.empty()) {
-            scene.shapes.push_back(std::move(shape));
-        }
+    for (path::PathShape& shape : detail::make_bar_shapes(spec, pal, scene, draws)) {
+        scene.shapes.push_back(std::move(shape));
     }
 }
 
@@ -266,7 +248,7 @@ void build_scatter(OptionsChartScene& scene, const ChartSpec& spec,
     scene.value_min = dy.min;
     scene.value_max = dy.max;
     scene.value_ticks = dy.ticks;
-    grid_and_axes(scene, spec, pal, true, true);
+    detail::grid_and_axes(scene, spec, pal, true, true);
     scene.static_shapes = scene.shapes.size();
     scene.baseline = scene.plot.bottom();
 
@@ -291,13 +273,9 @@ void build_scatter(OptionsChartScene& scene, const ChartSpec& spec,
             in.size_max = zs.hi;
         }
         in.points = points;
-        path::Rgba8 color = pal.series[s % pal.series.size()];
-        if (bubble) {
-            color.a = 204;
-        }
-        path::PathShape shape = solid(color);
+        path::PathShape shape = detail::solid(detail::mark_color(spec, pal, s));
         for (const ChartScatterMark& mark : layout_scatter(in)) {
-            add_circle(shape.path, mark.center, mark.radius);
+            detail::append_mark(shape.path, spec, mark.center, mark.radius);
             ChartScatterMark stored = mark;
             scene.marks.push_back(stored);
             scene.mark_series.push_back(s);
@@ -334,7 +312,8 @@ OptionsChartScene build_options_chart_scene(const ChartSpec& spec, std::uint32_t
     const auto w = static_cast<float>(width);
     const auto h = static_cast<float>(height);
     const bool drawable = spec.type == ChartType::Bar || spec.type == ChartType::Scatter ||
-                          spec.type == ChartType::Bubble;
+                          spec.type == ChartType::Bubble || spec.type == ChartType::Line ||
+                          spec.type == ChartType::Area;
     if (!drawable || has_chart_errors(validate_chart_options(spec)) || w <= 2.0f * inset + 2.0f ||
         h <= 2.0f * inset + 2.0f) {
         return scene;
@@ -343,6 +322,8 @@ OptionsChartScene build_options_chart_scene(const ChartSpec& spec, std::uint32_t
     const OptionsChartPalette pal = options_chart_palette(spec.options);
     if (spec.type == ChartType::Bar) {
         build_bars(scene, spec, pal);
+    } else if (spec.type == ChartType::Line || spec.type == ChartType::Area) {
+        detail::build_line_chart(scene, spec, pal);
     } else {
         build_scatter(scene, spec, pal);
     }

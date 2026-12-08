@@ -136,7 +136,14 @@ The closest honest form of `<Chart type options series />` that the current subs
   into plot geometry (`build_options_chart_scene`, pure: nice scales, `layout_bars`, `layout_scatter`) and
   fills it through the path seam into a retained RGBA8 image (rect and circle subpaths, one shape per
   series; gridlines and axis rules as one-pixel rectangles). It redraws only when the spec changed.
-  Bar, scatter and bubble only; the other types are refused with `TESSERA_CHART_TYPE_UNSUPPORTED`.
+  Bar, scatter, bubble, line and area; pie and donut are refused with `TESSERA_CHART_TYPE_UNSUPPORTED`.
+  Line and area draw static (no tween yet).
+- **Fill, stroke, pattern.** `options.fill` (solid, stepped gradient, hatch pattern, opacity), `options.stroke`
+  (width, curve, dash array, cap), `options.markers`, `plotOptions.bar.border_radius` (application, stacked
+  rule) and `options.grid` (`stroke_dash_array`, `row_stripes`) are record fields validated by
+  `TESSERA_CHART_FILL`, `_FILL_IGNORED`, `_STROKE`, `_DASH_ARRAY`, `_MARKER` and `_BAR_RADIUS`. Their geometry is
+  four pure units (`chart_pattern.hpp`, `chart_gradient.hpp`, `chart_shape.hpp`, `chart_curve.hpp`); the
+  tracker with the tests is [`chart-apexcharts-parity.md`](chart-apexcharts-parity.md) section 2.
 - **Accessibility.** The surface box is a named `img`; its description lists every series with its
   per-point values ("Revenue: Q1 10, Q2 -5, Q3 20"), at most 200 points then "and N more".
 - **Not built here.** Text (tick labels, data labels, legend text), tooltips, hover. Animation of bars and marks is section 4. The

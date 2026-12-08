@@ -10,7 +10,11 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
+#include "tessera/ui/chart/chart_curve.hpp"
+#include "tessera/ui/chart/chart_gradient.hpp"
+#include "tessera/ui/chart/chart_pattern.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
+#include "tessera/ui/chart/chart_shape.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
@@ -60,6 +64,52 @@ struct ChartBarOptions {
     ChartStackType stack_type = ChartStackType::Normal;
     float column_width = 70.0f; // percent of a category band the bars use (ApexCharts columnWidth)
     float group_gap = 0.0f;     // fraction of a grouped slot left empty between bars, 0 to 0.95
+    // Corner radius of a bar in pixels (borderRadius; 0 is square) and where it applies
+    // (borderRadiusApplication "end" or "around"; in a stack, "last" rounds only the outermost
+    // segment of each side and "all" every segment).
+    float border_radius = 0.0f;
+    ChartBarRadiusApplication border_radius_application = ChartBarRadiusApplication::End;
+    ChartBarRadiusStacked border_radius_stacked = ChartBarRadiusStacked::Last;
+};
+
+enum class ChartFillType : std::uint8_t { Solid, Gradient, Pattern };
+
+// options.fill. Solid fills with the series colour; Gradient steps the series colour from
+// `opacity_from` at the top (or left) edge of the shape to `opacity_to` at the bottom (or right)
+// edge, towards `to_color` when set (chart_gradient.hpp says why stepped bands); Pattern hatches
+// the shape with `pattern` in the series colour over a faint base of `pattern_background` opacity
+// (chart_pattern.hpp). Drawn for bars (all three), and for area (Solid and Gradient). `opacity`
+// unset keeps each type's own default: 1 for a bar, 0.8 for a bubble, 0.35 for an area.
+struct ChartGradientOptions {
+    ChartGradientDirection direction = ChartGradientDirection::Vertical;
+    float opacity_from = 0.9f;
+    float opacity_to = 0.15f;
+    std::optional<path::Rgba8> to_color;
+};
+
+struct ChartFillOptions {
+    ChartFillType type = ChartFillType::Solid;
+    std::optional<float> opacity;
+    ChartGradientOptions gradient;
+    ChartPatternStyle pattern;
+    float pattern_background = 0.18f;
+};
+
+// options.stroke: the line of a line or area chart. `dash_array` is the on/off lengths in pixels
+// (at most path::kGpuMaxDashEntries entries, an odd count repeats, empty is solid).
+struct ChartStrokeOptions {
+    float width = 2.0f;
+    ChartCurve curve = ChartCurve::Straight;
+    std::vector<float> dash_array;
+    path::LineCap cap = path::LineCap::butt;
+};
+
+// options.markers: the glyph at each point. `size` is the half extent in pixels (see
+// append_marker); a line or area chart draws markers only when size is above 0, a scatter or
+// bubble chart always draws its marks and uses only `shape`.
+struct ChartMarkerOptions {
+    ChartMarkerShape shape = ChartMarkerShape::Circle;
+    float size = 0.0f;
 };
 
 struct ChartLegendOptions {
@@ -77,6 +127,10 @@ struct ChartTooltipOptions {
 
 struct ChartGridOptions {
     bool show = true;
+    // grid.strokeDashArray: on/off lengths of the grid lines in pixels; empty is solid.
+    std::vector<float> stroke_dash_array;
+    // Alternate bands between the value ticks tinted, a striped grid (grid.row.colors).
+    bool row_stripes = false;
 };
 
 enum class ChartThemeMode : std::uint8_t { Light, Dark };
@@ -105,6 +159,9 @@ struct ChartOptions {
     ChartDataLabelsOptions data_labels;
     ChartTooltipOptions tooltip;
     ChartGridOptions grid;
+    ChartFillOptions fill;
+    ChartStrokeOptions stroke;
+    ChartMarkerOptions markers;
     ChartThemeOptions theme;
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series
     // beyond the list wraps around.
@@ -151,6 +208,17 @@ struct ChartDiagnostic {
 //   dynamic_speed,
 //                                    hover) that is negative, non-finite or over
 //                                    kMaxChartAnimationMs
+//   TESSERA_CHART_FILL               fill.opacity or a gradient opacity outside 0..1, a pattern
+//                                    spacing outside 2..64, a pattern line width or element size
+//                                    outside 0.25..32
+//   TESSERA_CHART_FILL_IGNORED       a gradient or pattern fill on a type that cannot draw it
+//                                    (warning)
+//   TESSERA_CHART_STROKE             stroke.width outside 0..32 or not finite, or a dash entry that
+//                                    is negative or not finite
+//   TESSERA_CHART_DASH_ARRAY         more than 8 dash entries (the rest are dropped), a dash array
+//                                    of all zeros, or grid.stroke_dash_array likewise (warning)
+//   TESSERA_CHART_MARKER             markers.size outside 0..64 or not finite
+//   TESSERA_CHART_BAR_RADIUS         border_radius outside 0..200 or not finite
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

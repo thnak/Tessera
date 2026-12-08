@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/rendering/path/gpu_path_scene.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
 
 #include <algorithm>
@@ -113,6 +114,81 @@ void check_animations(const ChartAnimationOptions& a, Sink& sink) {
     check_time(a.hover_ms, "hover_ms", sink);
 }
 
+bool unit_range(float v) noexcept {
+    return std::isfinite(v) && v >= 0.0f && v <= 1.0f;
+}
+
+void check_dash(const std::vector<float>& dash, const std::string& path, Sink& sink) {
+    for (std::size_t i = 0; i < dash.size(); ++i) {
+        if (!std::isfinite(dash[i]) || dash[i] < 0.0f) {
+            sink.error("TESSERA_CHART_STROKE", std::format("{}[{}]", path, i),
+                       "a dash entry is a length in pixels, finite and not negative");
+            return;
+        }
+    }
+    if (dash.size() > path::kGpuMaxDashEntries) {
+        sink.warning("TESSERA_CHART_DASH_ARRAY", path,
+                     std::format("at most {} dash entries are used", path::kGpuMaxDashEntries));
+    } else if (!dash.empty() && std::ranges::all_of(dash, [](float v) { return v == 0.0f; })) {
+        sink.warning("TESSERA_CHART_DASH_ARRAY", path, "an all-zero dash array draws solid");
+    }
+}
+
+void check_styles(const ChartSpec& spec, Sink& sink) {
+    const ChartOptions& o = spec.options;
+    const ChartFillOptions& f = o.fill;
+    if (f.opacity.has_value() && !unit_range(*f.opacity)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.opacity", "opacity is between 0 and 1");
+    }
+    if (!unit_range(f.gradient.opacity_from) || !unit_range(f.gradient.opacity_to)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.gradient",
+                   "a gradient opacity is between 0 and 1");
+    }
+    if (!unit_range(f.pattern_background)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern_background",
+                   "the pattern background opacity is between 0 and 1");
+    }
+    if (!(std::isfinite(f.pattern.spacing) && f.pattern.spacing >= kMinPatternSpacing &&
+          f.pattern.spacing <= kMaxPatternSpacing)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern.spacing",
+                   std::format("pattern spacing is between {:g} and {:g} pixels",
+                               kMinPatternSpacing, kMaxPatternSpacing));
+    }
+    if (!(std::isfinite(f.pattern.line_width) && f.pattern.line_width >= 0.25f &&
+          f.pattern.line_width <= 32.0f)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern.line_width",
+                   "pattern line_width is between 0.25 and 32 pixels");
+    }
+    if (!(std::isfinite(f.pattern.element_size) && f.pattern.element_size >= 0.0f &&
+          f.pattern.element_size <= 32.0f)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern.element_size",
+                   "pattern element_size is between 0 and 32 pixels (0 is half the spacing)");
+    }
+    const bool bar = spec.type == ChartType::Bar;
+    const bool area = spec.type == ChartType::Area;
+    if ((f.type == ChartFillType::Pattern && !bar) ||
+        (f.type == ChartFillType::Gradient && !bar && !area)) {
+        sink.warning("TESSERA_CHART_FILL_IGNORED", "options.fill.type",
+                     std::format("a {} chart does not draw this fill type; it is drawn solid",
+                                 chart_type_name(spec.type)));
+    }
+    if (!(std::isfinite(o.stroke.width) && o.stroke.width >= 0.0f && o.stroke.width <= 32.0f)) {
+        sink.error("TESSERA_CHART_STROKE", "options.stroke.width",
+                   "stroke width is between 0 and 32 pixels");
+    }
+    check_dash(o.stroke.dash_array, "options.stroke.dash_array", sink);
+    check_dash(o.grid.stroke_dash_array, "options.grid.stroke_dash_array", sink);
+    if (!(std::isfinite(o.markers.size) && o.markers.size >= 0.0f && o.markers.size <= 64.0f)) {
+        sink.error("TESSERA_CHART_MARKER", "options.markers.size",
+                   "marker size is between 0 and 64 pixels");
+    }
+    if (!(std::isfinite(o.bar.border_radius) && o.bar.border_radius >= 0.0f &&
+          o.bar.border_radius <= 200.0f)) {
+        sink.error("TESSERA_CHART_BAR_RADIUS", "options.plotOptions.bar.border_radius",
+                   "border_radius is between 0 and 200 pixels");
+    }
+}
+
 } // namespace
 
 std::string_view chart_type_name(ChartType type) noexcept {
@@ -154,6 +230,7 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
                    "group_gap is a fraction between 0 and 0.95");
     }
     check_animations(o.animations, sink);
+    check_styles(spec, sink);
     return std::move(sink.out);
 }
 

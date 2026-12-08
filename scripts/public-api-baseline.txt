@@ -2809,6 +2809,21 @@ enum include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::ChartBarO
 function include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::chart_category_band
 function include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::layout_bars
 
+header include/tessera/ui/chart/chart_curve.hpp
+struct include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartDashSpan
+enum include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartCurve
+alias include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::build_area_path
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::build_curve_path
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_curve_name
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_dash_array_valid
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_dash_pattern
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_gpu_stroke
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::dash_polyline
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::dash_spans
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::flatten_segments
+constant include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::kMaxChartDashSpans
+
 header include/tessera/ui/chart/chart_decimate.hpp
 struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::ChartColumnMap
 struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::DecimatedPoint
@@ -2833,6 +2848,17 @@ function include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::rects_t
 function include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::segment_box
 function include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::union_rect
 
+header include/tessera/ui/chart/chart_gradient.hpp
+struct include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::ChartGradientBand
+struct include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::ChartGradientSpec
+enum include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::ChartGradientDirection
+alias include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::clip_polygon_to_slab
+function include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::gradient_bands
+function include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::mix_rgba
+constant include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::kMaxGradientBands
+constant include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::kMinGradientBandPx
+
 header include/tessera/ui/chart/chart_layout_probe.hpp
 struct include/tessera/ui/chart/chart_layout_probe.hpp tessera::ui::chart::ChartLayoutHit
 function include/tessera/ui/chart/chart_layout_probe.hpp tessera::ui::chart::probe_bar
@@ -2851,16 +2877,21 @@ header include/tessera/ui/chart/chart_options.hpp
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartBarOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDataLabelsOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDiagnostic
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartFillOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartGradientOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartGridOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartLegendOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartMarkerOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartSeriesSpec
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartSpec
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartStrokeOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartThemeOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartTooltipOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartXAxisOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartYAxisOptions
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDiagnosticSeverity
+enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartFillType
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartStackType
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartThemeMode
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartType
@@ -2870,6 +2901,24 @@ function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::chart_ty
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::has_chart_errors
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::validate_chart_options
 constant include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::kMaxChartAnimationMs
+
+header include/tessera/ui/chart/chart_pattern.hpp
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartHatch
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartHatchLine
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartPatternStyle
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartSector
+enum include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartPatternKind
+alias include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::chart_pattern_from_name
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::chart_pattern_name
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_convex
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_rect
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_sector
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_shapes
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::point_in_sector
+constant include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::kMaxHatchElements
+constant include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::kMaxPatternSpacing
+constant include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::kMinPatternSpacing
 
 header include/tessera/ui/chart/chart_pie.hpp
 struct include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::PieGeometry
@@ -2925,6 +2974,20 @@ function include/tessera/ui/chart/chart_scatter_layout.hpp tessera::ui::chart::l
 header include/tessera/ui/chart/chart_series.hpp
 class include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSeriesRing
 struct include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSample
+
+header include/tessera/ui/chart/chart_shape.hpp
+struct include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartCornerRadii
+enum include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartBarRadiusApplication
+enum include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartBarRadiusStacked
+enum include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartMarkerShape
+alias include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::append_marker
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::append_rounded_rect
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::bar_corner_radii
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::chart_marker_from_name
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::chart_marker_name
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::clamp_corner_radii
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::rounded_rect_polygon
 
 header include/tessera/ui/chart/chart_surface.hpp
 class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurface

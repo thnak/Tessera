@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: MIT
 //
 // Options-object chart raster (docs/design/chart-options-api.md): bars (grouped, stacked, 100%
-// stacked, horizontal, negatives) and scatter / bubble drawn from a ChartSpec into a retained
-// RGBA8 image through the path seam. Like the pie raster there is no column ring: the image is a
-// function of the spec, so update() redraws it when the spec changed and does nothing otherwise.
+// stacked, horizontal, negatives), scatter / bubble, and line / area drawn from a ChartSpec into a
+// retained RGBA8 image through the path seam. Like the pie raster there is no column ring: the
+// image is a function of the spec, so update() redraws it when the spec changed and does nothing
+// otherwise.
 //
 // The pure half is build_options_chart_scene: spec and size in, plot geometry and path shapes out,
 // with no rasterizer. It composes chart_scale.hpp (nice axes), chart_bar_layout.hpp and
@@ -20,7 +21,13 @@
 // animating() and update() redraws; while the tween runs the image comes from the tweened records
 // (options_chart_animation.hpp), and once it ends from the final scene, so the last frame is
 // bit-identical to a never-animated chart. A chart with animations off, or a tween that is idle,
-// does nothing in advance() and update(). Line, area, pie and donut animation stays open.
+// does nothing in advance() and update(). Line and area draw static (their animation stays open, as
+// does pie and donut, which keep their own factories).
+//
+// Fill, stroke and pattern (docs/design/chart-apexcharts-parity.md section 2): options.fill (solid,
+// stepped gradient bands, hatch patterns), plotOptions.bar.border_radius, options.stroke (curve,
+// width, dash), options.markers and options.grid.stroke_dash_array are drawn by this raster from
+// the pure units chart_pattern.hpp, chart_gradient.hpp, chart_shape.hpp and chart_curve.hpp.
 
 #pragma once
 
@@ -69,10 +76,13 @@ struct OptionsChartScene {
     // Where bars grow from, raster pixels: the y of value 0 (vertical bars) or its x (horizontal).
     float baseline = 0.0f;
     bool horizontal = false; // bars grow along x
+    // Line and area charts: per series, one point per category in raster pixels; a gap (a missing
+    // or non-finite value) has a NaN y.
+    std::vector<std::vector<path::PointF>> line_points;
 };
 
-// Geometry for a bar, scatter or bubble spec; an empty scene (no shapes) for any other type, a
-// spec with errors, or a raster too small to hold the inset plot.
+// Geometry for a bar, scatter, bubble, line or area spec; an empty scene (no shapes) for any other
+// type, a spec with errors, or a raster too small to hold the inset plot.
 [[nodiscard]] OptionsChartScene
 build_options_chart_scene(const ChartSpec& spec, std::uint32_t width, std::uint32_t height);
 

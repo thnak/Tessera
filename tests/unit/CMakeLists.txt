@@ -4227,7 +4227,9 @@ add_test(NAME chart_series_ring COMMAND chart_series_ring_tests)
 
 # Options-object chart API foundations (docs/design/chart-options-api.md): nice/time axis scales,
 # bar layout, scatter/bubble layout and their probes. Pure geometry, one executable per area.
-foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout chart_layout_probe)
+foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout chart_layout_probe
+                               chart_pattern chart_gradient chart_shape chart_curve
+                               chart_options_fill)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)

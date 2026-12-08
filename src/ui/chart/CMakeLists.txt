@@ -6,20 +6,27 @@
 # (chart_node.hpp) stays header-only.
 add_library(tessera_chart STATIC
     chart_bar_layout.cpp
+    chart_curve.cpp
     chart_decimate.cpp
+    chart_gradient.cpp
     chart_layout_probe.cpp
     chart_options.cpp
+    chart_pattern.cpp
+    chart_pattern_region.cpp
     chart_pie.cpp
     chart_probe.cpp
     chart_raster.cpp
     chart_scale.cpp
     chart_scatter_layout.cpp
+    chart_shape.cpp
     chart_surface.cpp
     line_chart.cpp
     options_chart.cpp
     options_chart_animation.cpp
     options_chart_describe.cpp
+    options_chart_line.cpp
     options_chart_scene.cpp
+    options_chart_style.cpp
     pie_chart.cpp
     sparkline.cpp)
 
@@ -178,6 +185,20 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(chart_anim_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-anim-golden: skipped")
 
+    # Fill, stroke and pattern pixels of the options chart: analytic checks, determinism, ThorVG
+    # goldens and the hosted Vulkan (lavapipe) equality. Regenerate:
+    # `chart_options_fill_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_options_fill_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_options_fill_golden_tests.cpp)
+    target_include_directories(chart_options_fill_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_options_fill_golden_tests PRIVATE
+        TESSERA_CHART_FILL_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_options_fill")
+    target_link_libraries(chart_options_fill_golden_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
+    add_test(NAME chart_options_fill_golden COMMAND chart_options_fill_golden_tests)
+    set_tests_properties(chart_options_fill_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-options-fill-golden: skipped")
+
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests
     # --update-goldens` on the reference host.
@@ -200,7 +221,7 @@ if (TESSERA_BUILD_TESTS)
     function(tessera_chart_link_vulkan_tests)
         if (TARGET tessera_rhi_vulkan)
             foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests
-                         chart_options_golden_tests)
+                         chart_options_golden_tests chart_options_fill_golden_tests)
                 target_link_libraries(${test} PRIVATE tessera_rhi_vulkan tessera_paint)
                 target_compile_definitions(${test} PRIVATE TESSERA_TEST_HAS_VULKAN)
             endforeach()
