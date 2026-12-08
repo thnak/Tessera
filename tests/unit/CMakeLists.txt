@@ -4347,7 +4347,9 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
                                chart_sankey chart_sankey_draw chart_sankey_tween
                                chart_text chart_text_draw chart_options_text
                                chart_tree_layout chart_tree_edge
-                               chart_companion_text chart_sankey_text tree_chart_text)
+                               chart_companion_text chart_sankey_text tree_chart_text
+                               chart_map_projection chart_map_arc chart_map_geo chart_map_choropleth
+                               chart_map_hex)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
