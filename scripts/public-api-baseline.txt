@@ -151,6 +151,11 @@ struct include/tessera/appfw/background_job_host.hpp tessera::appfw::HeadlessJob
 enum include/tessera/appfw/background_job_host.hpp tessera::appfw::JobHostPhase
 function include/tessera/appfw/background_job_host.hpp tessera::appfw::to_string
 
+header include/tessera/appfw/cookie_jar.hpp
+class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieHttpService
+class include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJar
+struct include/tessera/appfw/cookie_jar.hpp tessera::appfw::CookieJarConfig
+
 header include/tessera/appfw/filesystem_fake.hpp
 class include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FakeFileSystem
 struct include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FakeFileCall
@@ -242,6 +247,29 @@ struct include/tessera/appfw/link_router.hpp tessera::appfw::LinkPolicy
 struct include/tessera/appfw/link_router.hpp tessera::appfw::LinkResult
 enum include/tessera/appfw/link_router.hpp tessera::appfw::LinkOutcome
 function include/tessera/appfw/link_router.hpp tessera::appfw::link_outcome_name
+
+header include/tessera/appfw/live_codec.hpp
+class include/tessera/appfw/live_codec.hpp tessera::appfw::LiveCodec
+struct include/tessera/appfw/live_codec.hpp tessera::appfw::LiveEvent
+struct include/tessera/appfw/live_codec.hpp tessera::appfw::SignalRConfig
+function include/tessera/appfw/live_codec.hpp tessera::appfw::make_envelope_codec
+function include/tessera/appfw/live_codec.hpp tessera::appfw::make_signalr_json_codec
+
+header include/tessera/appfw/live_fake.hpp
+class include/tessera/appfw/live_fake.hpp tessera::appfw::FakeLiveTransport
+
+header include/tessera/appfw/live_service.hpp
+class include/tessera/appfw/live_service.hpp tessera::appfw::LiveService
+struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveConfig
+struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveMessage
+struct include/tessera/appfw/live_service.hpp tessera::appfw::LiveStats
+enum include/tessera/appfw/live_service.hpp tessera::appfw::LiveStatus
+function include/tessera/appfw/live_service.hpp tessera::appfw::live_status_name
+
+header include/tessera/appfw/live_transport.hpp
+class include/tessera/appfw/live_transport.hpp tessera::appfw::LiveTransport
+class include/tessera/appfw/live_transport.hpp tessera::appfw::LiveTransportSink
+struct include/tessera/appfw/live_transport.hpp tessera::appfw::LiveEndpoint
 
 header include/tessera/appfw/message_format.hpp
 class include/tessera/appfw/message_format.hpp tessera::appfw::ParsedMessage

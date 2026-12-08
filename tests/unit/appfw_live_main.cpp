@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: MIT
+//
+// ADR-112 live service entry point (docs/specs/live-v1.md): codecs, service, opt-in cookie jar, one
+// TU per component, all on the data-layer suite's deterministic stack.
+
+#include "appfw_live_support.hpp"
+
+#include <iostream>
+
+namespace live_test {
+int run_codec_tests();
+int run_service_tests();
+int run_cookie_tests();
+} // namespace live_test
+
+int main() {
+    (void)live_test::run_codec_tests();
+    (void)live_test::run_service_tests();
+    (void)live_test::run_cookie_tests();
+    if (net_test::g_failures != 0) {
+        std::cerr << "appfw_live: " << net_test::g_failures << " failure(s)\n";
+        return 1;
+    }
+    std::cout << "appfw_live: ok\n";
+    return 0;
+}

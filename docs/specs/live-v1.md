@@ -1,0 +1,78 @@
+# Live connection service v1
+
+Normative API of [ADR-112](../../decisions/ADR-112-live-service.md) (issue #1535). Headers are under
+`include/tessera/appfw/`; the module is the `tessera_appfw_live` library (the cookie jar is in
+`tessera_appfw_net`). Everything runs on the UI thread, never blocks, and reads time only from the
+injected `Clock`.
+
+## 1. Transport seam (`live_transport.hpp`)
+
+`LiveTransport::connect(endpoint, sink)` returns false when refused before anything started (the sink
+is then never called); otherwise exactly one `on_open` or `on_closed` follows. `send` is false with no
+open connection. `close()` ends the connection and no sink call follows it. A frame is one complete
+text message. `FakeLiveTransport` (`live_fake.hpp`) drives `open`, `frame`, `drop` and
+`refuse_next(n)` from the test.
+
+## 2. Dialects (`live_codec.hpp`)
+
+| | envelope | signalr json (v1) |
+|---|---|---|
+| handshake | none | `{"protocol":"json","version":1}` + 0x1E, reply `{}` or `{"error":...}` |
+| subscribe | `{"op":"subscribe","topic":t}` | invocation `Subscribe` (configurable) with `[t]` |
+| message | `{"topic":t,"data":D}` | invocation, `target` = topic, one argument = payload, several = array |
+| liveness | `{"op":"ping"}` / pong | type 6 ping answered by type 6 |
+| close | `{"op":"close","reason":r}` | type 7 with `error` |
+
+A payload is canonical JSON text. A malformed record is a `Malformed` event (counted, never fatal) and
+does not abort the rest of its frame. Types 2-5 of SignalR are ignored.
+
+## 3. `LiveService` (`live_service.hpp`)
+
+- `start()` / `stop()`: idempotent; `stop()` cancels every timer and closes the transport (status
+  `Closed`); `start()` again begins fresh with a zero failure count.
+- `status()`: `Observable<LiveStatus>` over `Idle, Connecting, Connected, Reconnecting, Polling,
+  Closed`. `Connecting` also covers the SignalR handshake: topics are not sent before it completes.
+- `subscribe(topic)`: reference counted; the same topic returns the same `Observable<LiveMessage>*`.
+  Empty topic: error `invalid_topic`. The first reference sends the subscribe frame (immediately when
+  usable, else at the next open); the last `unsubscribe` sends the unsubscribe frame and destroys the
+  observable. `LiveMessage{payload, sequence}`: latest payload and a 1-based per-topic count.
+- `invalidate_on(topic, matcher)`: see section 5. Error `missing_scope` for a matcher without type or
+  scope. The topic stays subscribed while it has a matcher.
+- A message for a topic with no reference and no matcher is dropped uncounted.
+
+## 4. Reconnect and polling
+
+After a connection ends or an attempt fails: `failures += 1` (reset to 0 first when the connection had
+been usable), status `Reconnecting`, and the next attempt is `min(max, initial * multiplier^(failures-1))`
+seconds later (defaults 0.5, 30, 2). `jitter_fraction` with an injected `random01` scales the delay by
+`1 - fraction * random01()`; without a source there is no jitter. When `polling_after_failures`
+(default 3; 0 disables) is reached the status is `Polling`: all matchers are invalidated at once and
+`on_poll` runs, then again every `poll_interval_seconds`; reconnect attempts continue. A connection
+that becomes usable cancels polling. `server_timeout_seconds` (default 0 = off) is the silence
+watchdog; a drop it causes counts in `watchdog_drops`. A full timer queue is counted in
+`timer_refusals`.
+
+## 5. Invalidation to query refresh
+
+For each message of a mapped topic, `QueryClient::invalidate(matcher)` runs for every matcher of the
+topic, before any coalescing (`LiveService::stats().invalidations` counts calls). After a reconnect
+that follows an earlier usable connection (`resyncs`) every matcher of every topic is invalidated once.
+Without `set_query_client` nothing is invalidated.
+
+## 6. Cookie jar (`cookie_jar.hpp`), opt-in
+
+`CookieHttpService(inner, jar)` is an `HttpService` decorator: it adds `Cookie` from the jar unless
+the caller set one, and on `submit` stores every `Set-Cookie` of the final response (`send` only adds
+the header, like `InterceptedHttpService`). `CookieJar`: in memory; `Domain` must domain-match the
+host and contain a dot (or equal the host); `Path` defaults to the request directory; `Secure` is
+refused from, and never sent over, cleartext; `__Secure-` needs `Secure`; `__Host-` needs `Secure`,
+no `Domain` and path `/`; `Max-Age <= 0` deletes; same name+domain+path replaces; the oldest cookie
+is evicted past `max_cookies`. Ignored by design: `Expires` (a cookie without `Max-Age` lives for the
+process), `SameSite` (every request is first-party), public suffixes. Cookie values are never logged.
+
+## 7. Tests
+
+`appfw_live` (`tests/unit/appfw_live_*.cpp`): codecs, handshake gating, subscription reference
+counting, backoff growth, cap and reset, jitter, polling entry and exit, polling interval, message and
+resync invalidation, watchdog, stop/restart, destruction cancelling timers, and the cookie jar and
+wrapper. All on `ManualClock`, `FakeNet` and `FakeLiveTransport`.
