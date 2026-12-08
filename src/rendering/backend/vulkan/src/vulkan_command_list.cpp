@@ -295,54 +295,6 @@ void VulkanCommandList::draw(std::uint32_t vertex_count, std::uint32_t first_ver
     vkCmdDraw(buffer_, vertex_count, 1, first_vertex, 0);
 }
 
-void VulkanCommandList::copy_target_to_buffer(const rhi::RenderTarget& target,
-                                              rhi::Buffer& buffer) {
-    if (!usable()) {
-        return;
-    }
-    const auto* vulkan_target = &vulkan_cast<const VulkanRenderTarget>(target);
-    auto* vulkan_buffer = &vulkan_cast<VulkanBuffer>(buffer);
-    if (vulkan_target->presentable()) {
-        throw std::runtime_error("copy_target_to_buffer: swapchain images are not readable");
-    }
-
-    if (!recording_) {
-        VkCommandBufferBeginInfo begin_info{};
-        begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
-        begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-        check_vk(vkBeginCommandBuffer(buffer_, &begin_info), "vkBeginCommandBuffer(copy)");
-        recording_ = true;
-        record_timestamp_begin();
-    }
-
-    VkBufferImageCopy copy{};
-    copy.bufferOffset = 0;
-    copy.bufferRowLength = 0;
-    copy.bufferImageHeight = 0;
-    copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
-    copy.imageSubresource.mipLevel = 0;
-    copy.imageSubresource.baseArrayLayer = 0;
-    copy.imageSubresource.layerCount = 1;
-    copy.imageExtent = {vulkan_target->extent().width, vulkan_target->extent().height, 1};
-
-    // The readable image is in TRANSFER_SRC after a render pass, a region copy or a blit; after a
-    // bind_sampled_target it is SHADER_READ_ONLY. Read it back through a transition instead of
-    // assuming the transfer state, so sampling and readback can alternate on one target (RHI 1.3).
-    const VkImageLayout readable_layout = vulkan_target->image_layout();
-    if (readable_layout != VK_IMAGE_LAYOUT_UNDEFINED &&
-        readable_layout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL) {
-        const LayoutSource from = source_for_layout(readable_layout);
-        record_image_transition(buffer_, vulkan_target->readback_image(), readable_layout,
-                                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, from.access,
-                                VK_ACCESS_TRANSFER_READ_BIT, from.stage,
-                                VK_PIPELINE_STAGE_TRANSFER_BIT);
-        vulkan_target->mark_image_layout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
-    }
-
-    vkCmdCopyImageToBuffer(buffer_, vulkan_target->readback_image(),
-                           VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkan_buffer->handle(), 1, &copy);
-}
-
 void VulkanCommandList::blit_target(const rhi::RenderTarget& source,
                                     const rhi::RenderTarget& destination, rhi::Filter filter) {
     if (!usable()) {

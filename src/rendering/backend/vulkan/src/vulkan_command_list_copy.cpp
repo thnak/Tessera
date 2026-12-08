@@ -2,7 +2,9 @@
 //
 // CommandList::copy_target_region on Vulkan: render-target region -> render-target region with
 // vkCmdCopyImage, including the image-layout transitions the RHI contract hides. This is the
-// isolated-layer seam of docs/design/gpu/offscreen-layers.md (issue #242).
+// isolated-layer seam of docs/design/gpu/offscreen-layers.md (issue #242). It also holds
+// copy_target_to_buffer (the whole-target readback), whose buffer-usage and size checks must match
+// the other backends (issue #1492).
 //
 // Layout bookkeeping: end_render_pass() leaves an offscreen target in TRANSFER_SRC_OPTIMAL, with
 // the color write made available to a transfer read. That is exactly the state this operation
@@ -85,6 +87,67 @@ VkImageCopy image_copy(const rhi::Scissor& region, rhi::Offset2D offset) {
 }
 
 } // namespace
+
+void VulkanCommandList::copy_target_to_buffer(const rhi::RenderTarget& target,
+                                              rhi::Buffer& buffer) {
+    if (!usable()) {
+        return;
+    }
+    const auto* vulkan_target = &vulkan_cast<const VulkanRenderTarget>(target);
+    auto* vulkan_buffer = &vulkan_cast<VulkanBuffer>(buffer);
+    if (vulkan_target->presentable()) {
+        throw std::runtime_error("copy_target_to_buffer: swapchain images are not readable");
+    }
+    // The same two preconditions every other backend enforces (d3d12_command_list_copy.cpp,
+    // webgpu_command_list.cpp): a readback buffer, at least as large as the tightly packed image.
+    // Without them vkCmdCopyImageToBuffer writes past a too-small buffer or into one without
+    // TRANSFER_DST usage, and Vulkan does not enable robust buffer access (issue #1492).
+    if (vulkan_buffer->usage() != rhi::BufferUsage::Readback) {
+        throw std::invalid_argument("copy_target_to_buffer: the buffer is not a Readback buffer");
+    }
+    const rhi::Extent2D extent = vulkan_target->extent();
+    const std::size_t row_bytes =
+        static_cast<std::size_t>(extent.width) * rhi::texture_format_bytes(vulkan_target->format());
+    if (vulkan_buffer->size() < row_bytes * extent.height) {
+        throw std::invalid_argument("copy_target_to_buffer: the buffer is smaller than the target");
+    }
+
+    if (!recording_) {
+        VkCommandBufferBeginInfo begin_info{};
+        begin_info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
+        begin_info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
+        check_vk(vkBeginCommandBuffer(buffer_, &begin_info), "vkBeginCommandBuffer(copy)");
+        recording_ = true;
+        record_timestamp_begin();
+    }
+
+    VkBufferImageCopy copy{};
+    copy.bufferOffset = 0;
+    copy.bufferRowLength = 0;
+    copy.bufferImageHeight = 0;
+    copy.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+    copy.imageSubresource.mipLevel = 0;
+    copy.imageSubresource.baseArrayLayer = 0;
+    copy.imageSubresource.layerCount = 1;
+    copy.imageExtent = {extent.width, extent.height, 1};
+
+    // The readable image is in TRANSFER_SRC after a render pass, a region copy or a blit; after a
+    // bind_sampled_target it is SHADER_READ_ONLY. Read it back through a transition instead of
+    // assuming the transfer state, so sampling and readback can alternate on one target (RHI 1.3).
+    const VkImageLayout readable_layout = vulkan_target->image_layout();
+    if (readable_layout != VK_IMAGE_LAYOUT_UNDEFINED &&
+        readable_layout != VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL) {
+        const LayoutSource from = source_for_layout(readable_layout);
+        record_image_transition(buffer_, vulkan_target->readback_image(), readable_layout,
+                                VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, from.access,
+                                VK_ACCESS_TRANSFER_READ_BIT, from.stage,
+                                VK_PIPELINE_STAGE_TRANSFER_BIT);
+        vulkan_target->mark_image_layout(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL);
+    }
+
+    vkCmdCopyImageToBuffer(buffer_, vulkan_target->readback_image(),
+                           VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, vulkan_buffer->handle(), 1, &copy);
+}
 
 void VulkanCommandList::copy_target_region(const rhi::RenderTarget& source,
                                            const rhi::Scissor& source_region,

@@ -280,6 +280,12 @@ Invariants:
 - `set_viewport`/`set_scissor` are explicit; there is no hidden default in the RHI.
 - `push_constants` size must match `PipelineDesc::push_constant_size`.
 - `copy_target_to_buffer` and `copy_target_region` happen outside the render pass.
+- `copy_target_to_buffer(target, buffer)` reads the target's 1-sample image (a 4x target's resolve
+  image) back into `buffer`, tightly packed. Every backend refuses a buffer that is not a
+  `BufferUsage::Readback` buffer or one smaller than `width * height * bytes-per-pixel` with
+  `std::invalid_argument` before it records the copy, so a short buffer can never become a
+  device-side out-of-bounds write (`d3d12_command_list_copy.cpp`, `webgpu_command_list.cpp`, and the
+  Vulkan `vulkan_command_list_copy.cpp`, which does not enable robust buffer access; issue #1492).
 - `copy_target_region(source, source_region, destination, destination_offset)` copies an integer
   pixel region 1:1 (no scale/filter) and is the RHI half of the isolated-layer seam
   ([`offscreen-layers.md`](offscreen-layers.md)): the batched renderer ends its pass, copies what
@@ -401,6 +407,11 @@ issue #681: a 2048 page write is 3.8-5.9 ms, a 512 page 0.2-0.4 ms).
   caller that tracks a dirty rectangle does not special-case "nothing changed".
 - Same restrictions as `write`: not valid for multisampled textures, and a mipmapped texture is
   immutable (section 5.2).
+- `Device::create_texture` with `pixels` and a non-zero `TextureDesc::row_pitch` obeys the same
+  pitch rule: a pitch smaller than one image row (`extent.width * bytes-per-pixel`) throws
+  `std::invalid_argument`, so a creation-time upload cannot size its staging buffer below the image
+  while telling the copy the rows are wider (Vulkan does not enable robust buffer access; issue
+  #1493). A `row_pitch` of 0 still means tightly packed.
 - Vulkan stages only the region's bytes (rows repacked into mapped staging memory when the source is
   pitched) and copies with an image offset, so staging and the transfer scale with the rectangle.
   WebGPU passes the origin and the pitch to `writeTexture`; Metal uses `replaceRegion`.

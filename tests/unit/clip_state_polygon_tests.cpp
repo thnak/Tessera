@@ -5,6 +5,7 @@
 
 #include "tessera/rendering/gpu/clip_state_table.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <iostream>
 #include <string>
@@ -141,6 +142,49 @@ void test_frame_pool_limit() {
            "the degraded record is a bounding box");
 }
 
+// #1491: the shader indexes `sets[pc.clip_set]` with no bounds check, and Vulkan does not enable
+// robust buffer access. A frame that interns more distinct folds than `kMaxClipSets` must still
+// pack a valid index: the table stops growing and the overflow falls back to set 0.
+void test_set_table_is_bounded() {
+    gpu::ClipStateTable table;
+    table.reset();
+    constexpr std::uint32_t kOverflow = 4;
+    std::uint32_t worst_index = 0;
+    bool overflow_seen = false;
+    for (std::uint32_t index = 0; index < clip::kMaxClipSets + kOverflow; ++index) {
+        // A push/pop pair with a different rect each time makes every fold a new interned set.
+        const auto pushed = table.push(
+            clip::make_rounded_rect(rhi::Rect{static_cast<float>(index), 0.0f, 10.0f, 10.0f}, 0.0f,
+                                    0.0f, 0.0f, 0.0f),
+            kBase);
+        worst_index = std::max(worst_index, pushed.set);
+        if (index + 1 >= clip::kMaxClipSets) {
+            // Past the capacity the table keeps what it has and reports the empty set; the draw's
+            // scissor still bounds every pixel, so only the shader refinement is dropped.
+            overflow_seen = overflow_seen || pushed.set == 0;
+        }
+        (void)table.pop(kBase);
+    }
+    expect(worst_index < clip::kMaxClipSets,
+           "every interned index stays inside the shader's sets[] array");
+    expect(table.interned_count() <= clip::kMaxClipSets,
+           "the table never grows past kMaxClipSets entries");
+    expect(overflow_seen, "the overflow past kMaxClipSets falls back to set 0");
+
+    // pack_push_constants is the last place an index can reach the shader, so it clamps
+    // independently of how the index was produced.
+    gpu::Batched2DPushConstants push;
+    // The table now holds `kMaxClipSets` entries (0..kMaxClipSets-1); anything at or past the count
+    // is out of range.
+    table.pack_push_constants(clip::kMaxClipSets, rhi::Extent2D{320, 200}, 1.0f, push);
+    expect(push.clip_set == 0,
+           "an out-of-range index packs as set 0, never a stale or overflowing value");
+    table.pack_push_constants(clip::kMaxClipSets + 7, rhi::Extent2D{320, 200}, 1.0f, push);
+    expect(push.clip_set == 0, "a far out-of-range index also packs as set 0");
+    table.pack_push_constants(1, rhi::Extent2D{320, 200}, 1.0f, push);
+    expect(push.clip_set == 1, "an in-range index is packed unchanged");
+}
+
 void test_degenerate() {
     gpu::ClipStateTable table;
     table.reset();
@@ -176,6 +220,7 @@ int main() {
     test_pool_and_dedupe();
     test_polygon_over_the_vertex_limit();
     test_frame_pool_limit();
+    test_set_table_is_bounded();
     test_degenerate();
     test_shapes_nest_with_rounded_clips();
     if (g_failures != 0) {

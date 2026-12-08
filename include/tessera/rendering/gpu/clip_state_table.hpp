@@ -100,7 +100,9 @@ public:
     }
 
     // Packs `index` into the batch push-constant block. Pure: it reads the table and the frame
-    // viewport, so the caller decides when to record the constant write.
+    // viewport, so the caller decides when to record the constant write. An index outside the
+    // table's initialised range packs as 0, because the shader indexes `sets[clip_set]` without a
+    // bounds check (issue #1491).
     void pack_push_constants(std::uint32_t index, rhi::Extent2D viewport, float aa_radius,
                              Batched2DPushConstants& out) const;
 
@@ -123,6 +125,9 @@ private:
     [[nodiscard]] std::int64_t pool_vertices(std::span<const clip::ClipVertex> vertices);
     // Recomputes the fold from the stack and interns it.
     void rebuild();
+    // Returns the index of `records` in the table, appending it when new. The table never grows
+    // past `clip::kMaxClipSets` entries: once full, a new fold returns 0 (the empty set) rather
+    // than an index the shader's `sets[]` array does not have (issue #1491).
     std::uint32_t intern(const std::vector<clip::ClipRecord>& records);
     // Rebuilds `flat_records_` and `set_ranges_` from `sets_`, once per frame after the last push.
     void flatten() const;
