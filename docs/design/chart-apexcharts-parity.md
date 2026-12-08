@@ -25,6 +25,7 @@ Nothing below is called done unless a test exists for it.
 | candlestick (and OHLC) | done (own raster) | `StockChartRaster` ([`chart-companion-types.md`](chart-companion-types.md) section 2): `layout_candles` records, hollow-up cue, volume pane, indicators, last-price marker; no text and not yet a `ChartSurface` factory or TSX element; tests `stock_candles` (`test_candlestick_layout`, `test_hollow_cue_and_ohlc`), `stock_chart` (`test_cues_and_marker`), `stock_chart_golden` (`stock_candles_light`, `stock_log_dark`) |
 | boxPlot | planned | quartile glyph layout |
 | rangeBar, rangeArea, timeline (Gantt-like) | planned | extends `layout_bars` with a start value |
+| Gantt foundation (tasks, dependencies, critical path, calendar, timeline, routing, edit rules, path-drawn raster) | unit | [`chart-companion-types.md`](chart-companion-types.md) section 4.1; tests `gantt_model`, `gantt_graph`, `gantt_calendar`, `gantt_edit`, `gantt_layout`, `gantt_draw`, `gantt_golden`; UI wiring and text are planned |
 | funnel, pyramid | planned | bar variants |
 | mixed (line + column + area), multi-axis | planned | several layouts on shared or separate scales |
 | synced charts, brush (range selector chart) | planned | shared selection state between two surfaces |

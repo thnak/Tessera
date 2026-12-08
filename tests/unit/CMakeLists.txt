@@ -4273,6 +4273,15 @@ foreach (stock_area IN ITEMS stock_candles stock_indicators stock_calendar stock
     target_link_libraries(${stock_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${stock_area} COMMAND ${stock_area}_tests)
 endforeach()
+# GanttChart foundation (docs/design/chart-companion-types.md section 4): task model and diagnostics,
+# dependency graph and critical path, calendar and timeline, scheduling and editing, layout and
+# routing, drawing and the retained raster. Pure units, one executable per area.
+foreach (gantt_area IN ITEMS gantt_model gantt_graph gantt_calendar gantt_edit gantt_layout gantt_draw)
+    add_executable(${gantt_area}_tests ${gantt_area}_tests.cpp)
+    target_link_libraries(${gantt_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${gantt_area} COMMAND ${gantt_area}_tests)
+endforeach()
+set_tests_properties(gantt_layout gantt_graph PROPERTIES TIMEOUT 120)
 
 # ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
 # idle zero-wake guarantee and the runtime-loop bridge.

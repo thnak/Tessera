@@ -42,6 +42,15 @@ add_library(tessera_chart STATIC
     chart_text_layout.cpp
     chart_tree_edge.cpp
     chart_tree_layout.cpp
+    gantt_calendar.cpp
+    gantt_draw.cpp
+    gantt_edit.cpp
+    gantt_graph.cpp
+    gantt_layout.cpp
+    gantt_model.cpp
+    gantt_raster.cpp
+    gantt_route.cpp
+    gantt_timeline.cpp
     line_chart.cpp
     options_chart.cpp
     options_chart_animation.cpp
@@ -281,6 +290,17 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME stock_chart_golden COMMAND stock_chart_golden_tests)
     set_tests_properties(stock_chart_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "stock-chart-golden: skipped")
+    # Gantt pixels (docs/design/chart-companion-types.md section 4): analytic colors, determinism and
+    # ThorVG goldens in tests/golden/baseline/gantt/. Regenerate: `gantt_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(gantt_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/gantt_golden_tests.cpp)
+    target_include_directories(gantt_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(gantt_golden_tests PRIVATE
+        TESSERA_GANTT_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/gantt")
+    target_link_libraries(gantt_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME gantt_golden COMMAND gantt_golden_tests)
+    set_tests_properties(gantt_golden PROPERTIES SKIP_REGULAR_EXPRESSION "gantt-golden: skipped")
 
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests

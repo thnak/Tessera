@@ -128,6 +128,36 @@ Project schedules: tasks, groups, milestones, dependencies, progress, a timeline
   editing is optional and off by default.
 - **Accessibility:** a data table fallback (tasks as rows) and per-task names with dates and progress.
 
+### 4.1 Implementation status (foundation: pure units, no UI wiring yet)
+
+Names are in `tessera::ui::chart`, files `include/tessera/ui/chart/gantt_*.hpp` and `src/ui/chart/gantt_*.cpp`;
+the time types are those of [`chart-time-model.md`](chart-time-model.md) (`Instant`, `DateOnly`, zones;
+a date-granular task is built with `gantt_task_on_days`, a zone gives local midnights).
+
+| Piece | Status | Where, and the test beside it |
+| --- | --- | --- |
+| Task model `{id, label, start, end, progress, group, dependsOn, milestone}`, link kinds FS, SS, FF, SF with lag | unit | `gantt_model.hpp`; test `gantt_model` |
+| Validation diagnostics: `TESSERA_CHART_GANTT_CYCLE`, `_DUPLICATE_ID`, `_EMPTY_ID`, `_UNKNOWN_DEPENDENCY`, `_RANGE`, `_PROGRESS`, `_MILESTONE` | unit | `validate_gantt_tasks`; test `gantt_model` (validation, cycles) |
+| Dependency graph, topological order, cycle detection (reports one cycle) | unit | `gantt_graph.hpp`; test `gantt_graph` (topology, cycle_report) |
+| Critical path: forward and backward pass over all four link kinds with lag, slack per task, one longest chain | unit | `compute_gantt_critical_path`; test `gantt_graph` (classic_network, link_kinds, parallel_critical) |
+| Working-day calendar (weekday mask, holidays), add and count working days, non-working spans | unit | `gantt_calendar.hpp`; test `gantt_calendar` (working_days, shading) |
+| Timeline scale: day, week, month, quarter, year cells in the zone's civil calendar (23-hour DST day), scale from pixel width, today marker from an explicit `now` | unit | `gantt_timeline.hpp`; test `gantt_calendar` (cells, dst_cells, scale_and_today) |
+| Rows (group headers, tasks), bars, progress, milestone diamonds, group summary bars, grid, weekend shading | unit | `gantt_layout.hpp`; test `gantt_layout` (rows_and_bars, narrow_cases) |
+| Dependency arrow routing: orthogonal, per link kind, detours around the bars of rows in between | unit | `gantt_route.hpp`; test `gantt_layout` (route_shapes, kinds_around_a_long_bar, simple_routes) |
+| Scheduling helper: push dependents later when a task moves (pure) | unit | `gantt_push_dependents`; test `gantt_edit` (push_all_kinds, push_chain) |
+| Edit unit: move, resize start, resize end with snapping, minimum duration, window, predecessor limits, milestone rule | unit | `apply_gantt_edit`; test `gantt_edit` (move_edits, resize_edits, end_links_limit_resize) |
+| Drawing through the path seam, no text: bars with a solid done part and a hatched remainder (`chart_pattern`, `chart_shape`), diamonds, arrows, shading, today line; retained raster that redraws only on change | unit | `gantt_draw.hpp`, `gantt_raster.hpp`; tests `gantt_draw` (shapes, hashing, retained_raster) |
+| Pixels | unit | `gantt_golden` (analytic colors, two-rasterizer determinism, goldens `project_light`, `project_dark`, `dependencies_light` in `tests/golden/baseline/gantt/`) |
+| 5,000 tasks: graph, critical path, layout and every route (orthogonal, no bar crossed), deterministic | unit | tests `gantt_graph` (large_project), `gantt_layout` (determinism_and_scale) |
+| Task table, header text, zoom levels, scroll sync, drag and link-drawing UI, keyboard moves, data-table fallback, virtualized rows | planned | needs text in charts and the UI wiring of section 1 |
+
+Limits to know: the edit snap is in 24-hour steps (a zone with DST passes a delta that already counts
+civil days); a task never moves earlier by itself (dependents are pushed later only); the critical path is
+relative to the project (earliest unconstrained start is 0) and counts every zero-slack task; day shading
+is skipped when a day is narrower than `min_shading_day_px` (default 3) or the view needs more than
+4,096 day cells; a route that has to pass bars of other rows detours sideways past them, so a long dependency
+can run far to the left or right of its two bars (the 5,000-task test checks that no route crosses a bar).
+
 ## 5. SankeyChart
 
 Flows between nodes.

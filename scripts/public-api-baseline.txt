@@ -3275,6 +3275,84 @@ struct include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::ChartWindow
 function include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::apply_chart_window
 function include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::chart_domain
 
+header include/tessera/ui/chart/gantt_calendar.hpp
+struct include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::GanttCalendar
+struct include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::GanttSpan
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_add_working_days
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_non_working_spans
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_weekday
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_working_days_between
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::make_gantt_calendar
+constant include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::kMaxGanttCells
+
+header include/tessera/ui/chart/gantt_draw.hpp
+struct include/tessera/ui/chart/gantt_draw.hpp tessera::ui::chart::GanttStyle
+function include/tessera/ui/chart/gantt_draw.hpp tessera::ui::chart::gantt_shapes
+function include/tessera/ui/chart/gantt_draw.hpp tessera::ui::chart::gantt_shapes_hash
+
+header include/tessera/ui/chart/gantt_edit.hpp
+struct include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditConstraints
+struct include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditResult
+enum include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditKind
+enum include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditStatus
+function include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::apply_gantt_edit
+function include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::gantt_push_dependents
+
+header include/tessera/ui/chart/gantt_graph.hpp
+struct include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::GanttCriticalPath
+struct include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::GanttEdge
+struct include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::GanttGraph
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::build_gantt_graph
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::compute_gantt_critical_path
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::gantt_required_start_us
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::gantt_sat_add
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::gantt_sat_sub
+
+header include/tessera/ui/chart/gantt_layout.hpp
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttBar
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttGroupBar
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttLayout
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttLayoutOptions
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttRow
+enum include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttRowKind
+function include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::layout_gantt
+constant include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::kGanttNoTask
+
+header include/tessera/ui/chart/gantt_model.hpp
+struct include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttDependency
+struct include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttDiagnostic
+struct include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttTask
+enum include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttLinkKind
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_duration_us
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_link_from_name
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_link_name
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_task_diagnostics
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_task_on_days
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::validate_gantt_tasks
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttCycle
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttDuplicateId
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttEmptyId
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttMilestone
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttProgress
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttRange
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttUnknownDependency
+
+header include/tessera/ui/chart/gantt_raster.hpp
+class include/tessera/ui/chart/gantt_raster.hpp tessera::ui::chart::GanttRaster
+struct include/tessera/ui/chart/gantt_raster.hpp tessera::ui::chart::GanttRasterUpdate
+
+header include/tessera/ui/chart/gantt_route.hpp
+struct include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::GanttRoute
+struct include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::GanttRouteContext
+function include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::gantt_route_dependency
+
+header include/tessera/ui/chart/gantt_timeline.hpp
+struct include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::GanttTimelineCell
+enum include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::GanttScale
+function include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::gantt_scale_for_pixels
+function include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::gantt_timeline_cells
+function include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::gantt_today_x
+
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
 struct include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartConfig
