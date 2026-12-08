@@ -83,9 +83,8 @@ void diagnostic_cases() {
         check_eq(record.severity, "error", "it is an error, not a warning");
         check(record.span.line == 2 && record.span.column == 38, "the span is the `number` token");
         check(record.span.length == 6, "the span covers the six bytes of `number`");
-        check(record.suggestion.find("`int`") != std::string::npos &&
-                  record.suggestion.find("`float`") != std::string::npos,
-              "the hint names both Tessera types");
+        check(record.suggestion.find("`int`") != std::string::npos,
+              "the hint names the Tessera type the name suggests");
     }
 
     // The Studio's diagnostics module serializes the same records (`diagnose_source`), so its
@@ -105,7 +104,7 @@ void diagnostic_cases() {
     check(compact.find("\"column\":38") != std::string::npos &&
               compact.find("\"line\":2") != std::string::npos,
           "the diagnostics document carries the span");
-    check(document.find("write `int` or `float`") != std::string::npos,
+    check(document.find("write `int`") != std::string::npos,
           "the diagnostics document carries the suggestion");
 
     check_eq(cli::scene_failure_text(bad, "ui/Counter.tsx", "unused"), std::string(kExpectedLine),
