@@ -252,8 +252,8 @@ void test_ref_focus_codegen_uses_the_focus_manager() {
     }
 }
 
-// A focus call inside an `if` branch (PinInput moves focus only when a character was typed) must still
-// declare the focus manager the generated branch uses.
+// A focus call inside an `if` branch (PinInput moves focus only when a character was typed) must
+// still declare the focus manager the generated branch uses.
 void test_ref_focus_in_if_branch_declares_the_focus_manager() {
     std::unique_ptr<FileFixture> keep;
     auto lowered = lower_page(ref_page("if (count === 0) { target.focus(); }"), keep);

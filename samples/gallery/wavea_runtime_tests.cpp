@@ -62,7 +62,6 @@ std::size_t count_class(const std::vector<ui::Node*>& nodes, std::string_view na
         nodes.begin(), nodes.end(), [&](const ui::Node* node) { return has_class(*node, name); }));
 }
 
-
 std::size_t count_role(const std::vector<ui::Node*>& nodes, std::string_view role) {
     return static_cast<std::size_t>(std::count_if(
         nodes.begin(), nodes.end(), [&](const ui::Node* node) { return node->role() == role; }));
@@ -90,7 +89,8 @@ int main() {
     walk(root, nodes);
 
     check(count_role(nodes, "table") == 1, "one table");
-    check(count_role(nodes, "row") == 3, "three table rows: " + std::to_string(count_role(nodes, "row")));
+    check(count_role(nodes, "row") == 3,
+          "three table rows: " + std::to_string(count_role(nodes, "row")));
     check(count_role(nodes, "columnheader") == 2, "two column headers");
     check(count_role(nodes, "cell") == 4, "four table cells");
     check(count_role(nodes, "toolbar") == 1, "one toolbar");

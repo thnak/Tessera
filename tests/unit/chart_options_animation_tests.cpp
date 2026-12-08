@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: MIT
-//
-// Options chart animation (docs/design/chart-apexcharts-parity.md section 3): the animations
-// record and its validation, the initial Grow draw of bars and scatter marks at fixed instants,
-// the final frame equal to a never-animated chart, the set_spec tween by source index, reduced
-// motion, and the idle chart that wakes nothing. Time is an explicit dt (the loop tests use a
-// ManualClock); no wall clock. Pixels are covered by tests/gpu/chart_options_golden_tests.cpp.
+// Options chart animation (parity doc section 3): the animations record and validation, the initial
+// Grow draw at fixed instants, final frame equal to a static chart, the set_spec tween, reduced
+// motion and the idle chart. Explicit dt (ManualClock in the loop tests), no wall clock. Pixels:
+// tests/gpu/chart_options_golden_tests.cpp.
 
 #include "tessera/rendering/null/null_device.hpp"
 #include "tessera/runtime/clock.hpp"

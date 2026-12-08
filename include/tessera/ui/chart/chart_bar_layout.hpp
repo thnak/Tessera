@@ -11,13 +11,14 @@
 #include "tessera/rendering/rhi/types.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <span>
 #include <vector>
 
 namespace tessera::ui::chart {
 
-enum class ChartBarMode { Grouped, Stacked, Stacked100 };
-enum class ChartBarOrientation { Vertical, Horizontal };
+enum class ChartBarMode : std::uint8_t { Grouped, Stacked, Stacked100 };
+enum class ChartBarOrientation : std::uint8_t { Vertical, Horizontal };
 
 struct ChartBarLayoutInput {
     rendering::rhi::Rect plot;

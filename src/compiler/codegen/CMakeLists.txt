@@ -58,6 +58,7 @@ add_library(tessera_codegen STATIC
     src/emit_image.cpp
     src/form_binding.cpp
     src/emit_header.cpp
+    src/emit_focus.cpp
     src/emit_item_captures.cpp
     src/emit_item_props.cpp
     src/emit_lifecycle.cpp

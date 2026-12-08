@@ -17,7 +17,6 @@
 #include "ControlsPage.hpp"
 #include "DashPage.hpp"
 #include "DisplayPage.hpp"
-#include "WaveAPage.hpp"
 #include "FormPage.hpp"
 #include "FoundationsPage.hpp"
 #include "Gallery.hpp"
@@ -30,6 +29,7 @@
 #include "SwatchPage.hpp"
 #include "TablesPage.hpp"
 #include "TagsPage.hpp"
+#include "WaveAPage.hpp"
 #include "WidgetsPage.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -71,9 +71,9 @@ template<typename Page> struct Scene {
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
 inline constexpr std::array<std::string_view, 19> kPageNames{
-    "buttons", "safe-area",   "form",    "dash",   "swatch",   "icons",
-    "lists",   "controls",    "tables",  "tags",   "settings", "display",
-    "charts",  "foundations", "widgets", "inputs", "hotkeys", "wavea", "chart-options"};
+    "buttons",  "safe-area", "form",    "dash",     "swatch",       "icons",  "lists",
+    "controls", "tables",    "tags",    "settings", "display",      "charts", "foundations",
+    "widgets",  "inputs",    "hotkeys", "wavea",    "chart-options"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.

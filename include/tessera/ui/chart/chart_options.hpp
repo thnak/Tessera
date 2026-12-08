@@ -14,6 +14,7 @@
 #include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -21,7 +22,7 @@
 
 namespace tessera::ui::chart {
 
-enum class ChartType { Bar, Line, Area, Scatter, Bubble, Pie, Donut };
+enum class ChartType : std::uint8_t { Bar, Line, Area, Scatter, Bubble, Pie, Donut };
 
 // One series. A category chart (bar, line, area, pie, donut) reads `data` (the y value per
 // category, a non-finite value is a gap); a scatter or bubble chart reads `points` (x, y and an
@@ -48,7 +49,10 @@ struct ChartYAxisOptions {
     bool show = true;
 };
 
-enum class ChartStackType { Normal, Full }; // ApexCharts stackType "normal" and "100"
+enum class ChartStackType : std::uint8_t {
+    Normal,
+    Full
+}; // ApexCharts stackType "normal" and "100"
 
 struct ChartBarOptions {
     bool horizontal = false;
@@ -75,7 +79,7 @@ struct ChartGridOptions {
     bool show = true;
 };
 
-enum class ChartThemeMode { Light, Dark };
+enum class ChartThemeMode : std::uint8_t { Light, Dark };
 
 struct ChartThemeOptions {
     ChartThemeMode mode = ChartThemeMode::Light;
@@ -118,7 +122,7 @@ struct ChartSpec {
     ChartOptions options;
 };
 
-enum class ChartDiagnosticSeverity { Error, Warning };
+enum class ChartDiagnosticSeverity : std::uint8_t { Error, Warning };
 
 struct ChartDiagnostic {
     ChartDiagnosticSeverity severity = ChartDiagnosticSeverity::Error;
