@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/appfw/live_codec.hpp"
-
 #include "tessera/harness/json_parse.hpp"
 #include "tessera/harness/json_value.hpp"
 #include "tessera/harness/json_write.hpp"
@@ -177,8 +176,8 @@ private:
             return;
         }
         const auto* list = arguments->as_array();
-        out.push_back(message(std::string(target),
-                              list->size() == 1 ? write_json(list->front()) : write_json(*arguments)));
+        out.push_back(message(std::string(target), list->size() == 1 ? write_json(list->front())
+                                                                     : write_json(*arguments)));
     }
 
     static std::string invocation(const std::string& target, std::string_view topic) {

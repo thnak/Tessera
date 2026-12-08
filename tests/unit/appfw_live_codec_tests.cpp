@@ -33,8 +33,7 @@ void envelope_encodes_and_decodes() {
 
 void signalr_handshake_and_invocations() {
     auto codec = appfw::make_signalr_json_codec();
-    expect(codec->handshake() == rs(R"({"protocol":"json","version":1})"),
-           "the handshake request");
+    expect(codec->handshake() == rs(R"({"protocol":"json","version":1})"), "the handshake request");
     expect(codec->subscribe("t") == rs(R"({"type":1,"target":"Subscribe","arguments":["t"]})"),
            "subscribe is a hub invocation");
 

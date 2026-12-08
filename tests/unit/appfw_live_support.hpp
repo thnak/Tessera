@@ -31,8 +31,8 @@ inline appfw::LiveConfig default_config() {
 struct Live {
     explicit Live(std::unique_ptr<appfw::LiveCodec> codec = appfw::make_envelope_codec(),
                   appfw::LiveConfig config = default_config())
-        : service(transport, std::move(codec), stack.harness.clock, stack.harness.timers,
-                  scheduler, std::move(config)) {
+        : service(transport, std::move(codec), stack.harness.clock, stack.harness.timers, scheduler,
+                  std::move(config)) {
         service.set_query_client(&stack.client);
     }
 

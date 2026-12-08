@@ -121,3 +121,10 @@ Open and exact: (1) the rest of async effects, Decision 2 (awaiting a typed serv
 `Application`/`Window` next to `TimerHost`); (2) done (`useTimeout` / `useInterval` / `useDebouncedValue` are shim rewrites, #1526); (3) providing
 `TimerHost` from `Application`/`Window`; (4) per-surface occlusion pause and the `keepAlive` opt-out (only the
 app-level `Suspended` pause exists today); (5) a compile-time warning for a literal interval below the clamp.
+
+## Owner decisions (2026-12-08)
+
+- One root-level `TaskScope` with a cancel token per effect is accepted for `AsyncEffectHost` (the deviation from one scope per
+  component); each effect is still cancelled on a dependency change and on unmount.
+- `useTimeout`, `useInterval` and `useDebouncedValue` stay bare-name compiler rewrites. Move them to an importable package hook once
+  packages can export hooks.

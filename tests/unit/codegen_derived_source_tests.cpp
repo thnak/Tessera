@@ -150,8 +150,9 @@ void test_derived_source_shapes() {
         std::vector<ir::ExprPtr> predicate_args;
         predicate_args.push_back(ir::make_ref("prop::rows"));
         predicate_args.push_back(ir::make_ref("row"));
-        module.components[0].root.children[0].loop->source = ir::make_list_filter(
-            ir::make_ref("prop::rows"), "row", ir::make_call("includes", std::move(predicate_args)));
+        module.components[0].root.children[0].loop->source =
+            ir::make_list_filter(ir::make_ref("prop::rows"), "row",
+                                 ir::make_call("includes", std::move(predicate_args)));
         const auto result = generate_base(module);
         check(result.has_value(), "a list `includes` filter generates");
         if (result) {

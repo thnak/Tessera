@@ -2,7 +2,8 @@
 //
 // The seam under `LiveService` (ADR-112, issue #1535): one live, text-framed, bidirectional
 // connection. A WebSocket back end plugs in here; the service never sees a socket, a thread or a
-// platform header, so the whole state machine is tested against `FakeLiveTransport` with no network.
+// platform header, so the whole state machine is tested against `FakeLiveTransport` with no
+// network.
 //
 // Contract for an implementation:
 //   * `connect` never blocks. It returns false when the attempt is refused before anything started

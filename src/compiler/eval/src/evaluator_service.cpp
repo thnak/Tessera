@@ -90,8 +90,8 @@ std::expected<void, EvalError> Evaluator::run_host_action(const ir::Action& acti
     if (action.kind != ir::ActionKind::CallService) {
         // Focus is host state, not a state/anim value, and `stopPropagation` ends a scene dispatch
         // (ADR-100): the evaluator has no scene, so both are no-ops here. A timer (ADR-104) needs a
-        // loop and a clock, which a design-time evaluation has not, so it is a no-op too, and so is the
-        // `await` of an async effect (ADR-104), whose steps would run on that loop.
+        // loop and a clock, which a design-time evaluation has not, so it is a no-op too, and so is
+        // the `await` of an async effect (ADR-104), whose steps would run on that loop.
         return {};
     }
     // ADR-050 section 3.1 item 4: the arguments are evaluated in call order even without a sink, so

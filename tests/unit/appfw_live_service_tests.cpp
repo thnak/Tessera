@@ -23,7 +23,8 @@ void connects_and_reports_status() {
     live.service.start();
     live.flush();
     expect(live.status() == LiveStatus::Connecting, "connecting after start");
-    expect(live.transport.connecting() && live.transport.last_endpoint().url == "wss://live.example/hub",
+    expect(live.transport.connecting() &&
+               live.transport.last_endpoint().url == "wss://live.example/hub",
            "the configured endpoint is used");
     live.transport.open();
     live.flush();
@@ -77,9 +78,11 @@ void signalr_handshake_gates_the_connection() {
     live.flush();
     expect(live.status() == LiveStatus::Connected, "connected after the reply");
     expect(live.transport.sent().size() == 2 &&
-               live.transport.sent()[1] == rs(R"({"type":1,"target":"Subscribe","arguments":["price"]})"),
+               live.transport.sent()[1] ==
+                   rs(R"({"type":1,"target":"Subscribe","arguments":["price"]})"),
            "topics are subscribed after the handshake");
-    live.transport.frame(rs(R"({"type":1,"target":"price","arguments":[42]})") + rs(R"({"type":6})"));
+    live.transport.frame(rs(R"({"type":1,"target":"price","arguments":[42]})") +
+                         rs(R"({"type":6})"));
     live.flush();
     expect(live.transport.sent().back() == rs(R"({"type":6})"), "a ping is answered");
     expect(live.service.stats().messages == 1, "the invocation was delivered as a message");
@@ -216,7 +219,8 @@ void messages_invalidate_queries() {
     data_test::pump(live.stack);
     expect(!live.service.invalidate_on("orders", QueryMatcher{"items", "", ""}).has_value(),
            "a matcher without a scope is an error value");
-    expect(!live.service.invalidate_on("", items_matcher()).has_value(), "an empty topic is refused");
+    expect(!live.service.invalidate_on("", items_matcher()).has_value(),
+           "an empty topic is refused");
     expect(live.service.invalidate_on("orders", items_matcher()).has_value(), "valid mapping");
     live.connect();
     expect(live.transport.sent().size() == 1, "a mapped topic is subscribed with no observer");

@@ -89,3 +89,6 @@ which ADR-052 made opt-in rather than implicit.
    `polling_after_failures` consecutive failures and its users do not see a stale screen. A client that was
    connected and then dropped follows the same rule. Follow-up: the `Polling` status gains a reason
    (`NeverConnected` or `Dropped`) so a UI can tell them apart; it is not built yet.
+3. **TLS back end: mbedTLS** (Apache-2.0, statically linked) for `wss://` and `https://`, chosen over OpenSSL 3 (heavier to vendor
+   and build statically) and per-OS stacks (a different TLS stack per platform). It needs its own ADR and the
+   `dependencies.md` and `THIRD_PARTY_NOTICES.md` rows; until then `wss://` stays refused.

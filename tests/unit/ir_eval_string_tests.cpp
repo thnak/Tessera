@@ -77,8 +77,10 @@ int main() {
             return ir::make_array(std::move(items));
         };
         is_bool(call("includes", numbers(), ir::make_literal(2.5)), true, "a float member");
-        is_bool(call("includes", numbers(), ir::make_literal(std::int64_t{1})), true, "an int member");
-        is_bool(call("includes", numbers(), ir::make_literal(std::int64_t{3})), false, "a non-member");
+        is_bool(call("includes", numbers(), ir::make_literal(std::int64_t{1})), true,
+                "an int member");
+        is_bool(call("includes", numbers(), ir::make_literal(std::int64_t{3})), false,
+                "a non-member");
     }
     is_bool(call("endsWith", text("report.pdf"), text(".pdf")), true, "endsWith matches");
     is_bool(call("endsWith", text("pdf"), text("report.pdf")), false,

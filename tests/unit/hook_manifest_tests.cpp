@@ -215,9 +215,8 @@ bool test_behavior_lowering() {
                 "useElementSize is a one-target behavior hook with width and height") &&
          ok;
     const auto* title = manifest->find("useDocumentTitle");
-    ok = expect(title != nullptr && title->provider == "document_title" &&
-                    title->outputs.empty() && title->params.size() == 1 &&
-                    title->params.front().kind == "options",
+    ok = expect(title != nullptr && title->provider == "document_title" && title->outputs.empty() &&
+                    title->params.size() == 1 && title->params.front().kind == "options",
                 "useDocumentTitle is an output-less behavior hook over a title option") &&
          ok;
     // `useOverflow` (issue #634): one target, two numeric options, two outputs.

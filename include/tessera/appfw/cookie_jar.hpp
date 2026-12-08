@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
 //
 // `CookieJar` and `CookieHttpService`: the OPT-IN cookie jar of ADR-112 (issue #1535). The net
-// module has no implicit jar (networking-v1 non-goal, ADR-052); an app that talks to a cookie-session
-// backend wraps its `HttpService` in `CookieHttpService` and shares one `CookieJar`. Nothing else
-// changes: without the wrapper no cookie is stored or sent.
+// module has no implicit jar (networking-v1 non-goal, ADR-052); an app that talks to a
+// cookie-session backend wraps its `HttpService` in `CookieHttpService` and shares one `CookieJar`.
+// Nothing else changes: without the wrapper no cookie is stored or sent.
 //
 // Deliberate scope (a native app, not a browser):
 //   * in memory only. Nothing is persisted, so no cookie outlives the process; a persistent session
 //     belongs in the secret store, not here;
-//   * RFC 6265 storage and matching for Domain, Path, Max-Age, Secure, HttpOnly (kept, informational:
+//   * RFC 6265 storage and matching for Domain, Path, Max-Age, Secure, HttpOnly (kept,
+//   informational:
 //     there is no script to hide it from), the `__Secure-` and `__Host-` prefixes, replacement by
 //     (name, domain, path) and Max-Age <= 0 deletion. `Expires` and `SameSite` are ignored: a
 //     cookie without Max-Age is a session cookie (bounded by the process), and every request is

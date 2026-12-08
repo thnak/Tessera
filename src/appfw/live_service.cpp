@@ -108,13 +108,13 @@ bool LiveService::unsubscribe(const std::string& topic) {
 }
 
 std::expected<void, runtime::DataError> LiveService::invalidate_on(const std::string& topic,
-                                                                    QueryMatcher matcher) {
+                                                                   QueryMatcher matcher) {
     if (topic.empty()) {
         return std::unexpected(runtime::DataError{"invalid_topic", "topic name is empty"});
     }
     if (!matcher.valid()) {
-        return std::unexpected(
-            runtime::DataError{"missing_scope", "an invalidation matcher needs a type and a scope"});
+        return std::unexpected(runtime::DataError{
+            "missing_scope", "an invalidation matcher needs a type and a scope"});
     }
     const bool was_wired = topics_.contains(topic) && topics_.at(topic)->wired();
     Topic& entry = topic_entry(topic);
@@ -154,9 +154,9 @@ double LiveService::next_reconnect_delay_seconds() const noexcept {
     if (failures_ == 0) {
         return 0.0;
     }
-    const double raw = config_.reconnect_initial_seconds *
-                       std::pow(std::max(1.0, config_.reconnect_multiplier),
-                                static_cast<double>(failures_ - 1));
+    const double raw =
+        config_.reconnect_initial_seconds *
+        std::pow(std::max(1.0, config_.reconnect_multiplier), static_cast<double>(failures_ - 1));
     return std::min(raw, config_.reconnect_max_seconds);
 }
 

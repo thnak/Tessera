@@ -28,9 +28,8 @@ std::string lower(std::string_view text) {
 }
 
 bool has_control(std::string_view text) {
-    return std::any_of(text.begin(), text.end(), [](unsigned char c) {
-        return c == 0 || c == '\r' || c == '\n';
-    });
+    return std::any_of(text.begin(), text.end(),
+                       [](unsigned char c) { return c == 0 || c == '\r' || c == '\n'; });
 }
 
 bool starts_with(std::string_view text, std::string_view prefix) {
@@ -172,10 +171,9 @@ bool CookieJar::store(const NetUrl& url, std::string_view set_cookie) {
     }
     purge_expired();
     if (cookies_.size() >= config_.max_cookies) {
-        const auto oldest = std::min_element(cookies_.begin(), cookies_.end(),
-                                             [](const Cookie& a, const Cookie& b) {
-                                                 return a.created < b.created;
-                                             });
+        const auto oldest = std::min_element(
+            cookies_.begin(), cookies_.end(),
+            [](const Cookie& a, const Cookie& b) { return a.created < b.created; });
         cookies_.erase(oldest);
     }
     cookies_.push_back(std::move(cookie));
@@ -244,9 +242,8 @@ runtime::Task<NetResult> CookieHttpService::send(NetRequest request,
     return inner_->send(std::move(request), std::move(token));
 }
 
-std::expected<NetTicket, NetError> CookieHttpService::submit(NetRequest request,
-                                                             runtime::CancellationToken token,
-                                                             Callback on_done) {
+std::expected<NetTicket, NetError>
+CookieHttpService::submit(NetRequest request, runtime::CancellationToken token, Callback on_done) {
     attach(request);
     std::string url = request.url;
     CookieJar* jar = jar_;

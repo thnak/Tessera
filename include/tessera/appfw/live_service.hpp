@@ -53,8 +53,8 @@ enum class LiveStatus : std::uint8_t {
 [[nodiscard]] const char* live_status_name(LiveStatus status) noexcept;
 
 struct LiveMessage {
-    std::string payload;         // JSON text
-    std::uint64_t sequence = 0;  // 1-based count of messages on this topic
+    std::string payload;        // JSON text
+    std::uint64_t sequence = 0; // 1-based count of messages on this topic
 
     [[nodiscard]] bool operator==(const LiveMessage&) const = default;
 };
@@ -77,16 +77,16 @@ struct LiveConfig {
 };
 
 struct LiveStats {
-    std::uint64_t connects = 0;        // attempts started
-    std::uint64_t opens = 0;           // connections that became usable
-    std::uint64_t failures = 0;        // attempts that ended without becoming usable, plus drops
+    std::uint64_t connects = 0; // attempts started
+    std::uint64_t opens = 0;    // connections that became usable
+    std::uint64_t failures = 0; // attempts that ended without becoming usable, plus drops
     std::uint64_t messages = 0;
     std::uint64_t malformed = 0;
-    std::uint64_t invalidations = 0;   // matcher invalidations issued
-    std::uint64_t resyncs = 0;         // reconnects that re-invalidated every matcher
+    std::uint64_t invalidations = 0; // matcher invalidations issued
+    std::uint64_t resyncs = 0;       // reconnects that re-invalidated every matcher
     std::uint64_t polls = 0;
     std::uint64_t watchdog_drops = 0;
-    std::uint64_t timer_refusals = 0;  // the timer queue was full: a reconnect did not arm
+    std::uint64_t timer_refusals = 0; // the timer queue was full: a reconnect did not arm
 };
 
 class LiveService final : public LiveTransportSink {
@@ -121,7 +121,7 @@ public:
     // Every message of `topic` invalidates `matcher`. The topic is subscribed on the wire for as
     // long as it has a matcher. An invalid matcher (no type or scope) is an error value.
     [[nodiscard]] std::expected<void, runtime::DataError> invalidate_on(const std::string& topic,
-                                                                         QueryMatcher matcher);
+                                                                        QueryMatcher matcher);
 
     [[nodiscard]] const LiveStats& stats() const noexcept {
         return stats_;
@@ -178,8 +178,8 @@ private:
     LiveStats stats_;
 
     bool running_ = false;
-    bool active_ = false;   // a transport connection exists (pending or open)
-    bool usable_ = false;   // handshake complete, topics may be sent
+    bool active_ = false; // a transport connection exists (pending or open)
+    bool usable_ = false; // handshake complete, topics may be sent
     bool has_been_usable_ = false;
     std::uint32_t failures_ = 0;
     double last_frame_seconds_ = 0.0;

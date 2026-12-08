@@ -111,8 +111,8 @@ template<typename T>
     return text.find(part) != std::string::npos;
 }
 
-// `list.includes(element)` (ADR-111): membership by `==`. The IR evaluator compares numbers by value
-// too, so the two agree. A `const char*` element converts to the list's element type.
+// `list.includes(element)` (ADR-111): membership by `==`. The IR evaluator compares numbers by
+// value too, so the two agree. A `const char*` element converts to the list's element type.
 template<typename T, typename U>
 [[nodiscard]] bool string_includes(const std::vector<T>& list, const U& element) {
     for (const T& item : list) {

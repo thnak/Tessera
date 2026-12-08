@@ -94,3 +94,9 @@ Reading the code first, most of the mechanism already exists:
   dynamic value on a known property.
 - A frame-level test that drives a state change through a real `FramePipeline` and asserts the
   layout/paint split for a custom property that feeds `width` versus `color`.
+
+## Owner decision: palette token names
+
+Project themes define the `sx` palette tokens as `--color-primary-main`, `--shape-border-radius` and so on, as the classifier
+and the guide emit them. Check the names against the ADR-064 theme token naming when a theme is first written, and
+rename in the classifier and guide together if they differ.

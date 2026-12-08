@@ -24,7 +24,8 @@ void stores_and_sends_matching_cookies() {
     expect(jar.header_for("https://api.example/v1/x") == "theme=dark; sid=abc",
            "the longer path comes first");
     expect(jar.header_for("https://api.example/other") == "sid=abc", "path matching");
-    expect(jar.header_for("https://other.example/v1/x").empty(), "host-only cookies stay on the host");
+    expect(jar.header_for("https://other.example/v1/x").empty(),
+           "host-only cookies stay on the host");
     expect(jar.header_for("https://api.example/v1x").find("theme") == std::string::npos,
            "a path prefix must end at a segment boundary");
 }
@@ -96,7 +97,8 @@ void wrapper_adds_and_learns() {
     expect(done && jar.size() == 2, "Set-Cookie headers of the response are stored");
 
     harness.fake.push_response(net_test::response_with(200, "ok"));
-    (void)service.submit(net_test::request_for("https://api.example/me"), {}, [](appfw::NetResult) {});
+    (void)service.submit(net_test::request_for("https://api.example/me"), {},
+                         [](appfw::NetResult) {});
     net_test::pump(harness);
     const auto& received = harness.fake.received();
     const std::string* cookie = appfw::find_header(received.back().headers, "Cookie");
