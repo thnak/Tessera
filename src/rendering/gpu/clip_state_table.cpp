@@ -197,6 +197,15 @@ std::uint32_t ClipStateTable::intern(const std::vector<clip::ClipRecord>& record
             return index;
         }
     }
+    if (sets_.size() >= clip::kMaxClipSets) {
+        // The buffer's `sets` array has exactly `kMaxClipSets` entries and Vulkan does not enable
+        // robust buffer access, so the index packed into the push constant must never reach it. A
+        // frame that interns more sets than fit keeps the ones already interned and falls back to
+        // set 0 (the empty set) for the overflow: the draw then relies on its scissor alone, which
+        // the renderer maintains from every clip's bounding box, so nothing paints outside a clip
+        // (issue #1491).
+        return 0;
+    }
     sets_.push_back(records);
     return static_cast<std::uint32_t>(sets_.size() - 1);
 }
@@ -252,8 +261,13 @@ void ClipStateTable::pack_push_constants(std::uint32_t index, rhi::Extent2D view
     out.viewport_width = static_cast<float>(viewport.width);
     out.viewport_height = static_cast<float>(viewport.height);
     out.aa_radius = aa_radius;
-    // The shader reads the records from the buffer; the block carries only which set to read.
-    out.clip_set = index;
+    // The shader reads the records from the buffer; the block carries only which set to read. Clamp
+    // here as well as in intern(): the shader indexes `sets[pc.clip_set]` with no bounds check on a
+    // device without robust buffer access, so no caller-supplied index may leave the table's
+    // initialized range. An out-of-range index means "no shader refinement", which is set 0 (issue
+    // #1491).
+    const auto set_count = static_cast<std::uint32_t>(sets_.size());
+    out.clip_set = index < set_count ? index : 0;
 }
 
 } // namespace tessera::rendering::gpu

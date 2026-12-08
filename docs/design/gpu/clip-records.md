@@ -59,7 +59,10 @@ offsets; see [gradients.md](gradients.md).
 Capacities are `kMaxClipRecords = 256` and `kMaxClipSets = 256`: 16 KB of records plus 4 KB of sets,
 so 20 KB per frame in flight. A frame that interns more than either keeps the sets that fit; the
 renderer's scissor still bounds every draw, so dropping a set's shader refinement can only paint
-inside the scissor, never outside it.
+inside the scissor, never outside it. The shader indexes `sets[pc.clip_set]` with no bounds check and
+Vulkan does not enable robust buffer access, so the packed index must always name an entry the
+buffer has: past `kMaxClipSets` the table stops interning and `intern`/`pack_push_constants` fall
+back to set 0 (the empty set), never an index past the array (issue #1491).
 
 ## 3. What the shader does
 

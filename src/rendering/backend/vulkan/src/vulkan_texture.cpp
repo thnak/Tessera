@@ -5,6 +5,7 @@
 #include "vulkan_scope_guard.hpp"
 
 #include <chrono>
+#include <limits>
 #include <stdexcept>
 #include <utility>
 
@@ -55,6 +56,26 @@ std::unique_ptr<rhi::Texture> VulkanDevice::create_texture(const rhi::TextureDes
     if (desc.levels > 1 && !supports_texture_mipmaps(desc.format)) {
         throw std::runtime_error("create_texture: mip chains are not supported for this format");
     }
+    // A pitched upload must carry at least one full image row per row, the same rule write_region
+    // enforces through checked_region_pitch. Without the check a short row_pitch sizes the staging
+    // buffer below width * height * bytes-per-pixel while `bufferRowLength` below says the rows are
+    // only row_pitch / bpp texels apart, so vkCmdCopyBufferToImage reads past the end of the
+    // staging buffer. Vulkan does not enable robust buffer access, so this is an out-of-bounds
+    // device read. Validated before any image/view/sampler exists so a refusal leaves nothing to
+    // release (issue #1493).
+    const std::size_t bpp = bytes_per_pixel(desc.format);
+    std::size_t row_pitch = desc.row_pitch;
+    if (desc.pixels != nullptr) {
+        const rhi::TextureRegion full{0, 0, desc.extent.width, desc.extent.height};
+        row_pitch = rhi::checked_region_pitch(desc.extent, bpp, full, desc.row_pitch);
+        if (desc.extent.height != 0 &&
+            row_pitch > std::numeric_limits<std::size_t>::max() / desc.extent.height) {
+            // The staged bytes must not wrap: a wrapped size would let a short staging buffer carry
+            // a much larger copy, the same out-of-bounds read in a different shape.
+            throw std::invalid_argument("create_texture: row pitch overflows the staging size");
+        }
+    }
+    const std::size_t staging_size = row_pitch * desc.extent.height;
     const std::uint32_t levels = desc.levels;
     const VkFormat format = to_vk_format(desc.format);
 
@@ -164,11 +185,6 @@ std::unique_ptr<rhi::Texture> VulkanDevice::create_texture(const rhi::TextureDes
     sampler_guard.dismiss();
     view_guard.dismiss();
     image_guard.dismiss();
-
-    const std::size_t bpp = bytes_per_pixel(desc.format);
-    const std::size_t row_pitch =
-        desc.row_pitch != 0 ? desc.row_pitch : static_cast<std::size_t>(desc.extent.width) * bpp;
-    const std::size_t staging_size = row_pitch * desc.extent.height;
 
     if (desc.pixels != nullptr && staging_size > 0) {
         auto staging = create_buffer({staging_size, rhi::BufferUsage::Staging});

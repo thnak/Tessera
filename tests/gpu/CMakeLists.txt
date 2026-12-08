@@ -1147,6 +1147,17 @@ if (TARGET tessera_rhi_vulkan)
     add_test(NAME vulkan_async_submit COMMAND vulkan_async_submit_tests)
     # The device prints validation warnings/errors as "[vulkan] ..."; any of them is a failure.
     set_tests_properties(vulkan_async_submit PROPERTIES FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
+
+    # Seam validation parity (#1492, #1493): copy_target_to_buffer refuses a non-Readback or
+    # undersized buffer, and create_texture refuses a row pitch shorter than one image row, before
+    # either records an out-of-bounds Vulkan command. Skips without a Vulkan device.
+    add_executable(vulkan_seam_validation_tests
+        vulkan/vulkan_seam_validation_tests.cpp)
+    target_link_libraries(vulkan_seam_validation_tests PRIVATE tessera_rhi_vulkan)
+    add_test(NAME vulkan_seam_validation COMMAND vulkan_seam_validation_tests)
+    set_tests_properties(vulkan_seam_validation PROPERTIES
+        SKIP_REGULAR_EXPRESSION "vulkan_seam_validation: skipped"
+        FAIL_REGULAR_EXPRESSION "\\[vulkan\\]")
 endif()
 
 # Metal compute (issue #946): the same kernels and exact results as compute_conformance, from the
