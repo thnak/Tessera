@@ -111,6 +111,26 @@ void test_field_identity_is_checked() {
         field_node(module, 1).props["name"] = text("email");
         check_rejected(module, "must be unique", "duplicate Field names are rejected");
     }
+    {
+        // #1508: the name is emitted into a C++ string literal, so a quote, a backslash or a
+        // control byte would end the literal and inject code. Rejected at collection instead.
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props["name"] = text("x\"; int injected = 0; //\n");
+        check_rejected(module, "cannot be emitted as a C++ string literal",
+                       "a quote and a newline in a Field name are rejected");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props["name"] = text("back\\slash");
+        check_rejected(module, "cannot be emitted as a C++ string literal",
+                       "a backslash in a Field name is rejected");
+    }
+    {
+        ir::IrModule module = make_forms_module();
+        field_node(module, 0).props["name"] = text("tab\there");
+        check_rejected(module, "cannot be emitted as a C++ string literal",
+                       "a control character in a Field name is rejected");
+    }
 }
 
 void test_seeds_are_validated() {

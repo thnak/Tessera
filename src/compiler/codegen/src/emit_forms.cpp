@@ -27,6 +27,18 @@ std::string field_adapter(unsigned ordinal, const FormFieldBinding& field) {
     return form_field_adapter(ordinal, field.symbol);
 }
 
+// A Field `name` also lands in a generated `//` comment. collect_form_plan() rejects control bytes,
+// but a plan built by another caller must not be able to split a comment either.
+std::string comment_text(std::string_view text) {
+    std::string out(text);
+    for (char& c : out) {
+        if (static_cast<unsigned char>(c) < 0x20) {
+            c = '?';
+        }
+    }
+    return out;
+}
+
 const FormFieldBinding* first_text_field(const FormBinding& form) {
     for (const FormFieldBinding& field : form.fields) {
         if (field.text_widget) {
@@ -40,8 +52,8 @@ void add_field_line(CppWriter& writer, const FormBinding& form, const FormFieldB
     const std::string member = form_field_member(form.ordinal, field.symbol, "id");
     writer.line("if (" + member + " == tessera::ui::forms::kInvalidFieldId) {");
     ++writer.indent;
-    writer.line(member + " = this->" + form.symbol + "controller_->add_field(\"" + field.name +
-                "\", tessera::ui::forms::FormValue::from_string(\"\"))");
+    writer.line(member + " = this->" + form.symbol + "controller_->add_field(" +
+                escape_string(field.name) + ", tessera::ui::forms::FormValue::from_string(\"\"))");
     writer.line("    .value_or(tessera::ui::forms::kInvalidFieldId);");
     --writer.indent;
     writer.line("}");
@@ -49,7 +61,7 @@ void add_field_line(CppWriter& writer, const FormBinding& form, const FormFieldB
 
 void emit_seed_field(CppWriter& writer, const FormBinding& form, const FormFieldBinding& field) {
     const std::string member = form_field_member(form.ordinal, field.symbol, "id");
-    writer.line("if (name == \"" + field.name + "\") {");
+    writer.line("if (name == " + escape_string(field.name) + ") {");
     ++writer.indent;
     writer.line(member + " = id;");
     --writer.indent;
@@ -180,7 +192,7 @@ void emit_form_declarations(CppWriter& writer, const FormPlan& plan) {
         writer.line("// a pristine form does not show its Required rule (forms v1 section 2).");
         writer.line("bool " + form.symbol + "errors_visible_ = false;");
         for (const FormFieldBinding& field : form.fields) {
-            writer.line("// Field `" + field.name + "` (pre-order index " +
+            writer.line("// Field `" + comment_text(field.name) + "` (pre-order index " +
                         std::to_string(field.ordinal) + ").");
             writer.line("tessera::ui::forms::FieldId " +
                         form_field_member(form.ordinal, field.symbol, "id") +
@@ -352,7 +364,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
         writer.open("void " + component.name +
                     "::" + form_method(form.ordinal, "apply_form_fields") + "()");
         for (const FormFieldBinding& field : form.fields) {
-            writer.line("// Field `" + field.name +
+            writer.line("// Field `" + comment_text(field.name) +
                         "` resolves value/error/errors from the controller.");
             emit_field_refresh(writer, form, field);
         }
@@ -400,7 +412,7 @@ bool emit_form_source(CppWriter& writer, const ir::Component& component, const F
                 (first ? "if (result.first_invalid == " : "} else if (result.first_invalid == ") +
                 form_field_member(form.ordinal, field.symbol, "id") + ") {");
             ++writer.indent;
-            writer.line("this->" + form.symbol + "report_ = \"" + field.name + "\";");
+            writer.line("this->" + form.symbol + "report_ = " + escape_string(field.name) + ";");
             writer.line("focus_generated_field(this->" + form.symbol + "focus_,");
             writer.line("    this->" + form_field_member(form.ordinal, field.symbol, "widget") +
                         ");");

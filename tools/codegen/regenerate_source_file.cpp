@@ -60,12 +60,19 @@ lowering::ModuleSource SourceFile::module_source() const {
 
 namespace {
 
-void finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_t index,
+bool finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_t index,
                 const internal::ProjectIdentity& identity, const jsx::FrontEndOptions& options,
-                const services::ServicesManifest* services, std::set<std::size_t>& visiting) {
+                const services::ServicesManifest* services, std::set<std::size_t>& visiting,
+                std::size_t depth, std::size_t& too_deep) {
     SourceFile& file = *sources[index];
+    // A finished file (a shared import reached again) and a file already on the walk (a cycle)
+    // finish without recursing, so neither is charged against the depth budget.
     if (file.finished() || !visiting.insert(index).second) {
-        return;
+        return true;
+    }
+    if (depth > kMaxImportChainDepth) {
+        too_deep = index;
+        return false;
     }
     if (file.parsed.root != nullptr) {
         // The imports bound to a declaring file, as (index, import specifier): the importer is
@@ -89,7 +96,10 @@ void finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
                 continue;
             }
             const auto at = static_cast<std::size_t>(found - sources.begin());
-            finish_one(sources, at, identity, options, services, visiting);
+            if (!finish_one(sources, at, identity, options, services, visiting, depth + 1,
+                            too_deep)) {
+                return false;
+            }
             if ((*found)->parsed.root != nullptr) {
                 jsx::collect_imported_namespaces(*file.parsed.root, *(*found)->parsed.root,
                                                  item.source, namespaces);
@@ -110,17 +120,34 @@ void finish_one(std::span<const std::unique_ptr<SourceFile>> sources, std::size_
         }
     }
     file.finish(identity.limits, options, services);
+    return true;
 }
 
 } // namespace
 
-void finish_sources(std::span<const std::unique_ptr<SourceFile>> sources,
+bool finish_sources(std::span<const std::unique_ptr<SourceFile>> sources,
                     const internal::ProjectIdentity& identity, const jsx::FrontEndOptions& options,
                     const services::ServicesManifest* services) {
     std::set<std::size_t> visiting;
+    std::size_t too_deep = 0;
     for (std::size_t index = 0; index < sources.size(); ++index) {
-        finish_one(sources, index, identity, options, services, visiting);
+        if (!finish_one(sources, index, identity, options, services, visiting, 0, too_deep)) {
+            // Leave the diagnostic on the file rather than reporting here: the driver's own loop
+            // over the analyses reports the first diagnostic of each file (regenerate.cpp), so the
+            // runaway chain is a diagnostic there without the driver needing a new exit path.
+            SourceFile& file = *sources[too_deep];
+            file.analyzed.diagnostics.push_back(jsx::Diagnostic{
+                "TESSERA_CG_IMPORT_CHAIN_TOO_DEEP",
+                jsx::Severity::Error,
+                "the import chain is deeper than the compiler follows; flatten the imports",
+                file.map.resolve(jsx::Span{}),
+                {},
+                std::nullopt,
+                file.path});
+            return false;
+        }
     }
+    return true;
 }
 
 } // namespace tessera::compiler::codegen::cli::detail
