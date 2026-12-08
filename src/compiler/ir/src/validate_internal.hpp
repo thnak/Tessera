@@ -136,6 +136,22 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
 void validate_record_position(ValidationContext& context, const ComponentScope& scope,
                               const Expr* expr, const std::string& declared_type,
                               const SourceSpan& where);
+// ADR-102: a prop of a Component node whose declared type is a record, a `list<Record>` or an
+// `optional<Record>`. A record value (or an array of them) must be of exactly that record; a
+// reference or any other pure expression runs the ordinary rules. Returns false, validating
+// nothing, when `declared_type` names no declared record: the caller then runs the ordinary
+// expression rules, which reject a record value in that position.
+[[nodiscard]] bool validate_record_prop_value(ValidationContext& context,
+                                              const ComponentScope& scope, const LocalNames& locals,
+                                              const Expr& expr, const std::string& declared_type,
+                                              const SourceSpan& where);
+// The same for the prop `name` of the Component `node`, looking the declared type up in the callee.
+// False when the callee or the prop is unknown or the type is no record, so the ordinary prop rules
+// (which reject a record value) still apply.
+[[nodiscard]] bool validate_component_record_prop(ValidationContext& context,
+                                                  const ComponentScope& scope,
+                                                  const LocalNames& locals, const Node& node,
+                                                  const std::string& name, const Expr& value);
 // Section 4.3: a dotted `ref` into a declared record must name a member the record has.
 void validate_reference_member(ValidationContext& context, const ComponentScope& scope,
                                std::string_view id, const SourceSpan& where);

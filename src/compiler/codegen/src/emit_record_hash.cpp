@@ -54,7 +54,10 @@ bool emit_value_hash(CppWriter& writer, std::string_view type, const std::string
         // An optional member: presence is part of the value; the inner value follows when set.
         writer.line("hash = tessera::ui::effect_hash(hash, " + access + ".has_value());");
         writer.open("if (" + access + ".has_value())");
-        if (!emit_value_hash(writer, element, "*" + access, module, depth, error)) {
+        // `(*access)` keeps `.size()` of an optional list on the list, not the optional.
+        const std::string held =
+            inner_of(element, "list<").empty() ? "*" + access : "(*" + access + ")";
+        if (!emit_value_hash(writer, element, held, module, depth, error)) {
             return false;
         }
         writer.close("");
@@ -62,7 +65,10 @@ bool emit_value_hash(CppWriter& writer, std::string_view type, const std::string
     }
     if (find_record_type(module, type) != nullptr) {
         // A nested record folds its own field-wise hash in as a 64-bit value.
-        writer.line("hash = tessera::ui::effect_hash(hash, hash_value(" + access + "));");
+        // A nested record's hash is a `uint64_t`, which no `effect_hash` overload takes exactly;
+        // the cast picks the `int64_t` one instead of leaving the call ambiguous (ADR-102).
+        writer.line("hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(" +
+                    access + ")));");
         return true;
     }
     if (string_like(type)) {

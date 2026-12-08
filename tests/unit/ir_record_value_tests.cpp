@@ -248,7 +248,8 @@ void test_record_dynamic_field_values() {
             },
             std::string(kUnsupported));
     }
-    // A `list<record>` member is declarable, but an array of records is not an array of literals.
+    // An array of records in a `list<int>` member is a type mismatch (ADR-102 lets a `list<Record>`
+    // member hold records of its element record; `sizes` is a list of int).
     {
         std::vector<ir::ExprPtr> items;
         items.push_back(size_record(1, 2));
@@ -261,7 +262,7 @@ void test_record_dynamic_field_values() {
                 m.components[0].props[1].default_value =
                     ir::make_record("Style", std::move(fields));
             },
-            std::string(kUnsupported));
+            std::string("TESSERA_IR_RECORD_VALUE;"));
     }
 }
 

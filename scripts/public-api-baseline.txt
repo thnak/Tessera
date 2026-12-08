@@ -3275,6 +3275,23 @@ constant include/tessera/ui/chart/chart_raster.hpp tessera::ui::chart::kMaxChart
 header include/tessera/ui/chart/chart_raster_upload.hpp
 function include/tessera/ui/chart/chart_raster_upload.hpp tessera::ui::chart::upload_chart_raster
 
+header include/tessera/ui/chart/chart_record.hpp
+class include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::Sink
+struct include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::ChartRecordResult
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_color_from_text
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_curve_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_fill_type_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_legend_position_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_marker_shape_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_spec_from_records
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_stack_type_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_text_align_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::chart_theme_mode_from_name
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::set
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::set_axis
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::set_floats
+function include/tessera/ui/chart/chart_record.hpp tessera::ui::chart::record_detail::set_named
+
 header include/tessera/ui/chart/chart_render.hpp
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::chart_apply_opacity
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart
@@ -5712,6 +5729,9 @@ prop packages/tessera-ui/Card.tsx Card.variant
 component packages/tessera-ui/Chart.tsx Chart
 prop packages/tessera-ui/Chart.tsx Chart.id
 prop packages/tessera-ui/Chart.tsx Chart.label
+prop packages/tessera-ui/Chart.tsx Chart.options
+prop packages/tessera-ui/Chart.tsx Chart.series
+prop packages/tessera-ui/Chart.tsx Chart.type
 
 component packages/tessera-ui/ChartAxisX.tsx ChartAxisX
 prop packages/tessera-ui/ChartAxisX.tsx ChartAxisX.end

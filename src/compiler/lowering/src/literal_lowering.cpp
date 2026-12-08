@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 
 namespace tessera::compiler::lowering::internal {
 namespace {
@@ -68,6 +69,23 @@ ir::ExprPtr lower_literal(LoweringState& state, const jsx::Expr& expr) {
         return ir::make_literal(expr.boolean);
     case jsx::ExprKind::Null:
         return ir::make_literal(ir::Null{});
+    case jsx::ExprKind::Unary: {
+        // ADR-102: `-5` in a record field or a list element is one negative literal, because a
+        // record field takes literals and an array of literals only. The operand is a number.
+        if (expr.text != "-" || expr.operands.size() != 1 || !expr.operands[0] ||
+            expr.operands[0]->kind != jsx::ExprKind::Number) {
+            fail(state, kLiteral, "the literal expression has an unexpected kind", expr.span);
+            return nullptr;
+        }
+        ir::ExprPtr magnitude = lower_literal(state, *expr.operands[0]);
+        if (!magnitude) {
+            return nullptr;
+        }
+        if (const auto* integer = std::get_if<std::int64_t>(&magnitude->literal)) {
+            return ir::make_literal(-*integer);
+        }
+        return ir::make_literal(-std::get<double>(magnitude->literal));
+    }
     default:
         fail(state, kLiteral, "the literal expression has an unexpected kind", expr.span);
         return nullptr;

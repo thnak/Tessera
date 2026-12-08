@@ -131,8 +131,11 @@ struct ExprEmission {
 // Emits an initializer expression: a state/prop/animated initial value position, where an IR array
 // literal becomes a braced C++ list (`std::vector<std::string> items_ = {"a", "b"};`). Everywhere
 // else `emit_expr` rejects an array literal loudly.
+// `records` (ADR-102) is the module's record table: a record value names the C++ type of an
+// optional list member from it. Empty keeps every caller that has no table as it was.
 [[nodiscard]] ExprEmission emit_initializer_expr(const ir::Expr& expr,
-                                                 const ir::Component& component);
+                                                 const ir::Component& component,
+                                                 std::span<const ir::RecordType> records = {});
 
 // True when `expr` reads a prop of its component (a `prop::` ref anywhere in the tree). A state
 // whose initial reads a prop cannot take it in a member initializer: the owner writes the prop in

@@ -56,6 +56,20 @@ struct CssModuleUse {
     std::string local; // the authored class name
 };
 
+// ADR-102: one declared prop of a component, as an instance of it sees it: the name and the IR type
+// (`options`, `ChartOptions`). A caller needs only these to lower an object literal passed to the
+// prop, so the table does not carry defaults or the callee's AST.
+struct CalleeProp {
+    std::string name;
+    std::string type;
+};
+
+// The declared props of every project component, by IR component id (`comp::<Name>`). Built by
+// `lower_project` before any component is lowered, so a caller reaches the type of a callee in
+// another file. Null in the single-component entry points, where an object literal on a component
+// reference stays unsupported.
+using CalleeProps = std::unordered_map<std::string, std::vector<CalleeProp>>;
+
 // One component: its AST item, the analysis of that item, and where its spans live. The analysis
 // must be the one produced from `component`; `source_map` must be the map of the same source.
 struct HookLoweringContext {
@@ -97,6 +111,9 @@ struct HookLoweringContext {
     // The names of the string props among them that are declared as a literal union (an enum-like
     // value): a prop's IR type is plain `string`, so `useDeferredValue` needs this (#960).
     const std::vector<std::string>* enum_like_props = nullptr;
+    // ADR-102: the declared props of every project component, so an object literal (or an array of
+    // them) on a component reference lowers against the callee's record-typed prop.
+    const CalleeProps* callee_props = nullptr;
 };
 
 // What an event attribute value resolves to (docs/specs/ir-v1.md sections 2.1 and 6).

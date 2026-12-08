@@ -462,9 +462,27 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             if (!field.value) {
                 return fail("record `" + expr.type + "` field `" + field.name + "` has no value");
             }
-            const ExprEmission value = emit_initializer_expr(*field.value, component);
+            ExprEmission value = emit_initializer_expr(*field.value, component, records);
             if (!value.error.empty()) {
                 return value;
+            }
+            // A braced list does not convert to `std::optional<std::vector<T>>` (the optional's
+            // converting constructor is explicit), so an optional list member names its vector
+            // (ADR-102: `series: { data?: float[] }`).
+            if (field.value->kind == ir::ExprKind::Array) {
+                for (const ir::RecordType& record : records) {
+                    if (record.name != expr.type) {
+                        continue;
+                    }
+                    for (const ir::RecordMember& member : record.members) {
+                        if (member.name == field.name && member.optional) {
+                            if (const std::optional<std::string> held =
+                                    cpp_type(member.type, records)) {
+                                value.text = *held + value.text;
+                            }
+                        }
+                    }
+                }
             }
             if (i != 0) {
                 text += ", ";

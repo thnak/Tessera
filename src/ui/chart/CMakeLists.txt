@@ -34,6 +34,7 @@ add_library(tessera_chart STATIC
     chart_pattern.cpp
     chart_pattern_region.cpp
     chart_pie.cpp
+    chart_record.cpp
     chart_sankey.cpp
     chart_sankey_place.cpp
     chart_sankey_raster.cpp

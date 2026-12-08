@@ -17,17 +17,18 @@ ExprEmission fail(std::string message) {
 
 } // namespace
 
-ExprEmission emit_initializer_expr(const ir::Expr& expr, const ir::Component& component) {
+ExprEmission emit_initializer_expr(const ir::Expr& expr, const ir::Component& component,
+                                   std::span<const ir::RecordType> records) {
     if (expr.kind != ir::ExprKind::Array) {
         // A record value is an initializer form too (`Size{.w = 1}`), never a bare expression.
-        return emit_expr(expr, component);
+        return emit_expr(expr, component, {}, records);
     }
     std::string text = "{";
     for (std::size_t i = 0; i < expr.operands.size(); ++i) {
         if (!expr.operands[i]) {
             return fail("an array initial has a missing element");
         }
-        const ExprEmission element = emit_expr(*expr.operands[i], component);
+        const ExprEmission element = emit_expr(*expr.operands[i], component, {}, records);
         if (!element.error.empty()) {
             return element;
         }

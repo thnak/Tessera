@@ -78,6 +78,7 @@ add_library(tessera_codegen STATIC
     src/emit_node_support.cpp
     src/emit_prop_values.cpp
     src/emit_props.cpp
+    src/emit_record_props.cpp
     src/emit_provider_push.cpp
     src/emit_virtual.cpp
     src/emit_virtual_geometry.cpp
@@ -3169,5 +3170,8 @@ if (TESSERA_BUILD_TESTS)
         # not move) and one real negative compile whose diagnostics must name TSX lines, not lines
         # of the generated base. Kept in its own file so this list stays readable.
         include(${CMAKE_CURRENT_SOURCE_DIR}/line_map_tests.cmake)
+
+        # ADR-102: object-literal record props on a component reference (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)
     endif ()
 endif ()
