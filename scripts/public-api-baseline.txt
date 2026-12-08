@@ -3130,6 +3130,85 @@ struct include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::ChartLegend
 function include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::apply_legend
 function include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::legend_items
 
+header include/tessera/ui/chart/chart_map_arc.hpp
+struct include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::MapArcOptions
+alias include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::MapPolylineSet
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_angular_distance_deg
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_arc
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_flow_beads
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_polyline_length
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_polyline_point_at
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_project_polylines
+function include/tessera/ui/chart/chart_map_arc.hpp tessera::ui::chart::map_route
+
+header include/tessera/ui/chart/chart_map_choropleth.hpp
+struct include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::BubbleOptions
+struct include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::ChoroplethLayout
+struct include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::ChoroplethOptions
+struct include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::ChoroplethRegion
+struct include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::MapBubble
+struct include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::MapTableRow
+enum include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::MapNavDirection
+function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::choropleth_navigate
+function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::choropleth_region_at
+function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::choropleth_table
+function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::layout_choropleth
+function include/tessera/ui/chart/chart_map_choropleth.hpp tessera::ui::chart::layout_map_bubbles
+
+header include/tessera/ui/chart/chart_map_drill.hpp
+class include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::MapDrillState
+struct include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::MapDrillCrumb
+enum include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::MapDrillKey
+function include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::map_drill_key
+function include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::map_zoom_progress
+function include/tessera/ui/chart/chart_map_drill.hpp tessera::ui::chart::map_zoom_rect
+
+header include/tessera/ui/chart/chart_map_geo.hpp
+class include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapGeometryRegistry
+struct include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapDatum
+struct include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapGeometry
+struct include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapJoin
+struct include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapJoinOptions
+struct include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapPolygon
+struct include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::MapRegion
+function include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::map_geometry_points
+function include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::map_join
+function include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::map_region_index
+constant include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::kMapDrill
+constant include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::kMapGeometry
+constant include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::kMapJoinDuplicate
+constant include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::kMapJoinFuzzy
+constant include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::kMapJoinUnmatched
+constant include/tessera/ui/chart/chart_map_geo.hpp tessera::ui::chart::kMapValue
+
+header include/tessera/ui/chart/chart_map_hex.hpp
+class include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapTileLayoutRegistry
+struct include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapTile
+struct include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapTileCell
+struct include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapTileLayout
+struct include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapTileMapLayout
+struct include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapTileOptions
+enum include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::MapCellShape
+function include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::layout_tile_map
+function include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::map_cell_center
+function include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::map_cell_polygon
+function include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::map_morph_ring
+function include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::map_resample_ring
+function include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::tile_map_cell_at
+constant include/tessera/ui/chart/chart_map_hex.hpp tessera::ui::chart::kMapLayout
+
+header include/tessera/ui/chart/chart_map_projection.hpp
+struct include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::MapLonLat
+struct include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::MapProjectionSpec
+struct include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::MapTransform
+struct include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::MapXY
+enum include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::MapProjectionKind
+function include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::map_fit
+function include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::map_project
+function include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::map_unproject
+function include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::map_wrap_longitude
+constant include/tessera/ui/chart/chart_map_projection.hpp tessera::ui::chart::kMapMaxMercatorLatitude
+
 header include/tessera/ui/chart/chart_matrix.hpp
 struct include/tessera/ui/chart/chart_matrix.hpp tessera::ui::chart::MatrixDataTable
 struct include/tessera/ui/chart/chart_matrix.hpp tessera::ui::chart::MatrixGuide

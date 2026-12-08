@@ -27,6 +27,12 @@ add_library(tessera_chart STATIC
     chart_treemap.cpp
     chart_keynav.cpp
     chart_layout_probe.cpp
+    chart_map_arc.cpp
+    chart_map_choropleth.cpp
+    chart_map_drill.cpp
+    chart_map_geo.cpp
+    chart_map_hex.cpp
+    chart_map_projection.cpp
     chart_legend.cpp
     chart_options.cpp
     chart_overlay.cpp
