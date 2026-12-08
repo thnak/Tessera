@@ -233,6 +233,9 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
         std::cout << "chart-options-fill-golden: wrote " << baseline.string() << "\n";
         return expect(wrote != 0, "baseline written");
     }
+    // ThorVG's dash walker is not bit-stable across CPUs (FMA / vector width): the dashed panel
+    // is compared within a small per-channel tolerance, every other panel stays bit-exact.
+    const std::uint32_t tolerance = name == "dashed_lines_light" ? 24 : 0;
     int width = 0;
     int height = 0;
     int channels = 0;
@@ -246,9 +249,12 @@ bool check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
     stbi_image_free(decoded);
     const auto diff = tessera::rendering::golden::compare_rgba(
         {panel.width(), panel.height()}, pixels,
-        {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
+        {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected,
+        tolerance);
     return expect(diff.mismatched == 0 && !diff.size_mismatch,
-                  (name + " matches the baseline bit-exactly").c_str());
+                  (name + " matches the baseline (" + std::to_string(diff.mismatched) +
+                   " pixels differ by more than " + std::to_string(tolerance) + ")")
+                      .c_str());
 }
 
 #ifdef TESSERA_TEST_HAS_VULKAN
