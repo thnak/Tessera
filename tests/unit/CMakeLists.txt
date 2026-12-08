@@ -112,6 +112,15 @@ target_link_libraries(jsx_react_core_tests PRIVATE tessera_jsx_frontend)
 
 add_test(NAME jsx_react_core COMMAND jsx_react_core_tests)
 
+# ADR-111 items 1-5: block-body `useMemo` folding, the `number` fix-it hints and the codes and hints
+# of the forms that stay rejected (array spread, `Set`, handler loops).
+add_executable(jsx_language_gap_tests
+    jsx_language_gap_tests.cpp)
+
+target_link_libraries(jsx_language_gap_tests PRIVATE tessera_jsx_frontend)
+
+add_test(NAME jsx_language_gap COMMAND jsx_language_gap_tests)
+
 find_package(Threads REQUIRED)
 
 add_executable(jsx_concurrent_tests
@@ -3111,6 +3120,14 @@ add_executable(lowering_control_tests
 target_link_libraries(lowering_control_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_control COMMAND lowering_control_tests)
+
+# ADR-111 item 2: block-body `useMemo` folded before lowering.
+add_executable(lowering_block_memo_tests
+    lowering_block_memo_tests.cpp)
+
+target_link_libraries(lowering_block_memo_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_block_memo COMMAND lowering_block_memo_tests)
 
 # Slice 8 virtual collections, split from `lowering_control_tests` when that file reached the
 # 500-line limit.

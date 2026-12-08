@@ -170,12 +170,13 @@ later pass sees the ordinary form it already handles. A form outside them keeps
 | Source | Safe lowering | Condition |
 |---|---|---|
 | `const v = useMemo(() => <PureExpr>, [deps])` | `const v = <PureExpr>` (a `LocalDecl`, inlined, decision 8) | arrow with an expression body that is a pure expression; the dependency list is **checked for agreement, not exactness** (section 4.2.1). The memo's only effect in React is skipping recomputation, which a pure inlined expression does not need |
+| `const v = useMemo(() => { const a = x; return f(a); }, [x])` | `const v = f(x)` (the block is folded, ADR-111 item 2) | only `const` locals then one `return <PureExpr>;`; no repeated local, no inner arrow parameter named like a local, no markup, at most 2048 nodes |
 | `const f = useCallback(() => setN(n + 1), [n])` | `const f = () => setN(n + 1)`, a reusable inline handler (decision 4) | the arrow body is made of setter calls only (subset 9.2) |
 | `// Note: bind::x` + `const f = useCallback((e: TextChangeEvent): void => {...}, [])` | the native handler form (subset 9.3) | the annotation sits before the `const`; deps checked for agreement |
 | `useReducer`, `useContext`, `useTransition`, `useDeferredValue`, `forwardRef` | not safe | They need switch statements, context or different timing. `useReducer` and `useContext` are ADR-066 items 4 and 5; `useTransition` and `useDeferredValue` are ADR-067 |
 
 `TESSERA_REACT_UNSUPPORTED_API` stays for the unsafe rows and for any `useMemo`/`useCallback` outside
-the first three rows. The subset spec section 7 table carries the two forms.
+the first four rows. The subset spec section 7 table carries the two forms.
 
 #### 4.2.1 The dependency list is compared, not obeyed (issue #829)
 

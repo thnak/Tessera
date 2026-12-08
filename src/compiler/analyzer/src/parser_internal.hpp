@@ -21,6 +21,10 @@ namespace tessera::compiler::jsx {
 // uppercase rule only in the sense that a core hook is never declared in a project file.
 [[nodiscard]] bool is_hook_declaration_name(std::string_view name);
 
+// parser_number_hint.cpp (ADR-111 item 5): the `TESSERA_JSX_TYPE_NUMBER` fix-it for the type
+// written next to `name` (a member, a state variable); empty `name` gives the neutral hint.
+[[nodiscard]] std::string number_type_hint(std::string_view name);
+
 // Recursive-descent parser over the parser-driven Lexer. It holds one token of lookahead (`cur_`)
 // that was lexed in the mode the previous advance() asked for, so every consumption site states
 // the mode of the token that follows (see LexMode).
@@ -258,6 +262,9 @@ private:
     // `TESSERA_REACT_CUSTOM_HOOK` rejection and is parsed as a component, as before.
     bool custom_hooks_ = false;
     bool fatal_ = false;
+    // ADR-111 item 5: the member or variable a type is being written for, so a bare `number` can
+    // name the likely `int` or `float`. Empty outside a member type or a `const` statement.
+    std::string number_context_;
 };
 
 } // namespace tessera::compiler::jsx

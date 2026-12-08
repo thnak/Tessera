@@ -107,6 +107,10 @@ ExprPtr Parser::parse_rejected_keyword() {
     } else if (word == "enum" || word == "interface") {
         code = "TESSERA_JSX_SUBSET_TYPES";
         suggestion = "use the types of the subset specification, section 5";
+    } else if (word == "for" || word == "while" || word == "do") {
+        code = "TESSERA_JSX_SUBSET_STATEMENT";
+        suggestion = "render a list with `.map` and derive one with `filter`/`slice`; a loop in a "
+                     "handler stays in a native handler (ADR-111 item 1)";
     } else if (word != "type" && word != "as" && word != "from") {
         code = "TESSERA_JSX_SUBSET_STATEMENT";
         suggestion = "use `?:`, `&&` and `.map` inside JSX";

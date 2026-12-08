@@ -440,7 +440,8 @@ void report_unknown_hook(Context& ctx, std::string_view name, jsx::Span span) {
     if (unsupported) {
         ctx.error("TESSERA_REACT_UNSUPPORTED_API",
                   "`" + std::string(name) + "` is not supported in V1", span,
-                  "compute the value in a `const`; state updates are batched already");
+                  "compute the value in a `const`; state updates are batched already. A memo body "
+                  "may be `{ const a = ...; return expr; }` (no other statement, no markup)");
         return;
     }
     // ADR-104: the timer hooks are not built in; they are the timer forms of an effect.

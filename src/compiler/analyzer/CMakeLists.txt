@@ -21,6 +21,8 @@ add_library(tessera_jsx_frontend STATIC
     src/parser_lazy.cpp
     src/parser_module.cpp
     src/parser_component.cpp
+    src/parser_memo.cpp
+    src/parser_number_hint.cpp
     src/parser_reducer.cpp
     src/parser_hook.cpp
     src/hook_expansion.cpp
