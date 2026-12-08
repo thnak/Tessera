@@ -1,0 +1,37 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Toolbar look (issue #240, ADR-047 item 5): a compact row on a raised surface with a hairline
+   under it, theme tokens only. The row mirrors in RTL. Parts: `ttb`, `ttb-group`, `ttb-sep`. */
+
+.ttb {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+  background-color: var(--surface-raised);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttb-group {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ttb-sep {
+  flex-shrink: 0;
+  width: var(--border-width);
+  height: var(--control-height-compact);
+  margin: 0px var(--space-2);
+  background-color: var(--border);
+}

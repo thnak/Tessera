@@ -1,0 +1,18 @@
+CopyButton registration note
+
+(a) CSS file: packages/tessera-ui/copybutton.css
+
+(b) Gallery page "CopyButton" (state: useState<boolean> copied, failed; the page calls useClipboard({ text: "npm i tessera" }) only in a section it mounts on demand, or just sets the flags):
+<CopyButton label="Copy command" onCopy={() => setCopied(true)} copied={copied} />
+<CopyButton label="Copy secondary" variant="secondary" size="sm" onCopy={() => setCopied(true)} />
+<CopyButton label="Copy done" copied={true} copiedLabel="Copied!" onCopy={() => {}} />
+<CopyButton label="Copy bad" failed={true} onCopy={() => {}} />
+<CopyButton label="Copy off" disabled={true} onCopy={() => setCopied(true)} />
+
+(c) Headless test expectations:
+- Each is role "button" named by its label; aria-disabled "true" only on "Copy off".
+- Click or Space/Enter on "Copy command" calls onCopy: the flag flips and the button text shows "Copied" with a check glyph.
+- When copied or failed: a "status" named "Copied" (or "Copied!", "Copy failed") exists; when idle there is no "status".
+- Disabled click never calls onCopy.
+- Text is the failed label when failed is true even if copied is also true.
+- library_controls_style: copybutton.css has no color literals.

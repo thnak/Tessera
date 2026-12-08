@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The BottomNavigation look (issue #240, ADR-047 item 5): a full-width row of equal items on a raised
+   surface, the selected item in the accent, theme tokens only. The host writes the safe-area insets
+   as padding (SafeArea), so the surface reaches the window edge. `.tbn.tsafe` outranks safe-area.css's
+   `.tsafe` so the bar does not grow. `tbni-on`/`tbni-off` carry the state, `tbni-disabled`
+   replaces `tbni-enabled` (no rule). */
+
+.tbn,
+.tbn.tsafe {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 0;
+  flex-shrink: 0;
+  align-items: stretch;
+  background-color: var(--surface-raised);
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+  font-family: var(--font-sans);
+  color: var(--on-surface-muted);
+}
+
+.tbni {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-basis: 0px;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  padding: var(--space-2) var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tbni-on {
+  color: var(--accent);
+}
+
+.tbni:hover {
+  background-color: var(--surface-sunken);
+}
+
+.tbni:active {
+  background-color: var(--surface-pressed);
+}
+
+.tbni:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tbni-disabled {
+  opacity: 0.4;
+  cursor: default;
+}

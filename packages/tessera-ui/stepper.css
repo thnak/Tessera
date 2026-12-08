@@ -1,0 +1,146 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Stepper look (V1 widget set): numbered circles joined by a line. `tstep-<state>` is one of
+   done, current, upcoming, error; `tstep-more` has no rule. Horizontal puts the rail (marker and
+   line) above the text and lets each step but the last grow; vertical puts the rail in a column
+   beside the text. Theme tokens only. */
+
+.tstp {
+  display: flex;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface);
+}
+
+.tstp-horizontal {
+  flex-direction: row;
+  align-items: flex-start;
+}
+
+.tstp-vertical {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.tstep {
+  display: flex;
+}
+
+.tstp-horizontal .tstep {
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-2);
+}
+
+.tstp-horizontal .tstep-last {
+  flex-grow: 0;
+}
+
+.tstp-vertical .tstep {
+  flex-direction: row;
+  gap: var(--space-3);
+}
+
+.tstep-rail {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.tstp-horizontal .tstep-rail {
+  flex-direction: row;
+  width: 100%;
+}
+
+.tstp-vertical .tstep-rail {
+  flex-direction: column;
+  align-self: stretch;
+}
+
+.tstep-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-height-compact);
+  height: var(--control-height-compact);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-label);
+}
+
+.tstep-line {
+  flex-grow: 1;
+  background-color: var(--border);
+}
+
+.tstp-horizontal .tstep-line {
+  height: 2px;
+  min-width: var(--space-4);
+}
+
+.tstp-vertical .tstep-line {
+  width: 2px;
+  min-height: var(--space-4);
+}
+
+.tstep-last .tstep-line {
+  display: none;
+}
+
+.tstep-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tstp-vertical .tstep-text {
+  padding-bottom: var(--space-3);
+}
+
+.tstep-title {
+  font-weight: 600;
+}
+
+.tstep-desc {
+  color: var(--on-surface-muted);
+}
+
+.tstep-upcoming .tstep-marker {
+  background-color: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--on-surface-muted);
+}
+
+.tstep-upcoming .tstep-title {
+  color: var(--on-surface-muted);
+}
+
+.tstep-current .tstep-marker {
+  background-color: var(--surface);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tstep-done .tstep-marker {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tstep-done .tstep-line {
+  background-color: var(--accent);
+}
+
+.tstep-error .tstep-marker {
+  background-color: var(--danger);
+  border-color: var(--danger);
+  color: var(--on-danger);
+}
+
+.tstep-error .tstep-title {
+  color: var(--danger);
+}

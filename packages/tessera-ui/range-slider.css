@@ -1,0 +1,59 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The RangeSlider look: the Range track (240 px wide, 4 px bars, 16 px thumbs) with a second thumb.
+   The rest, fill and rest bars share the width by flex-grow; the fill between the thumbs is the
+   accent. Theme tokens only. */
+
+.trs {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  width: 240px;
+  min-height: var(--control-height-compact);
+  margin-bottom: var(--space-2);
+  cursor: pointer;
+}
+
+.trs-track {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-grow: 1;
+  height: 16px;
+}
+
+.trs-fill {
+  height: 4px;
+  background-color: var(--accent);
+}
+
+.trs-rest {
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--border-strong);
+}
+
+.trs-thumb {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--accent);
+  border-radius: 8px;
+  background-color: var(--surface-raised);
+}
+
+.trs-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.trs-thumb:hover {
+  opacity: 0.92;
+}
+
+.trs-thumb:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}

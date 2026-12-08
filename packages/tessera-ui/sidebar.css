@@ -1,0 +1,104 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Sidebar and NavigationRail look (issue #240, ADR-047 item 5): a column on a raised surface,
+   the selected item marked by a sunken fill and an accent icon, theme tokens only. `tsb-expanded`
+   and `tsb-collapsed` carry the width; `tsbi-on`/`tsbi-off` the selection; `tsbi-disabled`
+   replaces `tsbi-enabled` (no rule). The collapsed rail hides labels through a descendant rule. */
+
+.tsb {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background-color: var(--surface-raised);
+  border-inline-end-width: var(--border-width);
+  border-inline-end-style: solid;
+  border-inline-end-color: var(--border);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tsb-expanded {
+  width: 240px;
+}
+
+.tsb-collapsed {
+  width: 56px;
+  align-items: center;
+}
+
+.tsbg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+}
+
+.tsbg-caption {
+  padding: var(--space-1) var(--control-padding-x-compact);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tsb-collapsed .tsbg {
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+  align-items: center;
+}
+
+.tsb-collapsed .tsbg-caption {
+  display: none;
+}
+
+.tsbi {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tsb-collapsed .tsbi {
+  justify-content: center;
+  width: var(--control-height);
+  padding: 0px;
+}
+
+.tsb-collapsed .tsbi-label {
+  display: none;
+}
+
+.tsbi-label {
+  flex-grow: 1;
+}
+
+.tsbi-on {
+  background-color: var(--surface-sunken);
+  color: var(--accent);
+}
+
+.tsbi:hover {
+  background-color: var(--surface-sunken);
+}
+
+.tsbi:active {
+  background-color: var(--surface-pressed);
+}
+
+.tsbi:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tsbi-disabled {
+  opacity: 0.4;
+  cursor: default;
+}

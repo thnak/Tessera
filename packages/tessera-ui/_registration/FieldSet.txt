@@ -1,0 +1,19 @@
+FieldSet registration note
+
+(a) CSS file: packages/tessera-ui/fieldset.css
+
+(b) Gallery page "FieldSet":
+<FieldSet label="Contact" description="How we reach you">
+  <TextField label="Email" />
+</FieldSet>
+<FieldSet label="Notifications" disabled={true}>
+  <Switch label="Email alerts" onToggle={() => {}} disabled={true} />
+</FieldSet>
+<FieldSet label="Plain"><Text>No description</Text></FieldSet>
+
+(c) Headless test expectations:
+- Each FieldSet exposes role "group" named by its label ("Contact", "Notifications", "Plain").
+- aria-disabled is "true" only on "Notifications".
+- The legend Text with the label is present; the description Text exists only when non-empty.
+- No FieldSet is focusable (no tab stop); the child controls are.
+- library_controls_style: fieldset.css has no color literals.

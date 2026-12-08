@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Breadcrumb look (ADR-064 item 3): a single row of muted links, a muted separator after each
+   and the current step in the full text color. Theme tokens only; the row is a flex row, so it
+   mirrors in RTL. `tbc-item-link`/`tbc-item-current` carry the state (no rule). */
+
+.tbc {
+  display: flex;
+  flex-direction: row;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface-muted);
+}
+
+.tbc-list {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 0px;
+  padding: 0px;
+}
+
+.tbc-item {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}
+
+.tbc-link {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-1);
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.tbc-link:hover {
+  background-color: var(--surface-hover);
+}
+
+.tbc-link:active {
+  background-color: var(--surface-pressed);
+}
+
+.tbc-link:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tbc-current {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-1);
+  font-weight: var(--font-weight-semibold);
+  color: var(--on-surface);
+}
+
+.tbc-sep {
+  padding: 0px var(--space-1);
+  color: var(--on-surface-muted);
+}

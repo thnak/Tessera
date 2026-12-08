@@ -1,0 +1,18 @@
+(a) CSS: packages/tessera-ui/range-slider.css (parts trs, trs-track, trs-rest, trs-fill, trs-thumb)
+
+(b) Gallery page snippet (TSX):
+<RangeSlider label="Price" defaultLow={20} defaultHigh={80} />
+<RangeSlider label="Stepped" min={0} max={50} step={5} defaultLow={10} defaultHigh={40} />
+<RangeSlider label="Disabled" disabled={true} defaultLow={30} defaultHigh={60} />
+<RangeSlider label="Controlled" controlled={true} low={lo} high={hi}
+  onChangeLow={(v: int) => setLo(v)} onChangeHigh={(v: int) => setHi(v)} />
+
+(c) Headless test expectations:
+- group named "Price" containing two sliders named "Price minimum" and "Price maximum"
+- minimum: aria-valuenow 20, aria-valuemin 0, aria-valuemax 80; maximum: aria-valuenow 80, aria-valuemin 20, aria-valuemax 100
+- focus minimum, ArrowRight -> 21; End -> 80 (stops at high); focus maximum, Home -> 80 (stops at low); thumbs never cross
+- "Stepped": ArrowRight on minimum adds 5; PageUp adds 50 then clamps
+- pointer press left of low moves the low thumb, right of high moves the high thumb; drag continues on that thumb
+- onChangeLow / onChangeHigh fire only when the value changes
+- "Disabled": aria-disabled on both thumbs, no callbacks
+- controlled: values follow the caller

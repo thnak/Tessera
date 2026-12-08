@@ -1,0 +1,67 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The PinInput look: a row of 40 px wide cells, each a bordered single-character input with the text
+   centered. The intrinsic brings a 168 px minimum width, so the input rules reset it. `tpin-invalid`
+   turns the borders to the danger color; the error text is rendered below. Theme tokens only. */
+
+.tpin {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  margin-bottom: var(--space-3);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tpin-row {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+}
+
+.tpin-cell {
+  display: flex;
+  flex-shrink: 0;
+  width: 40px;
+  margin-right: var(--space-2);
+}
+
+.tpin-input {
+  box-sizing: border-box;
+  flex-shrink: 0;
+  width: 100%;
+  min-width: 0px;
+  min-height: var(--control-height);
+  padding: 0px;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tpin-input:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tpin-invalid .tpin-input {
+  border-color: var(--danger);
+}
+
+.tpin-error {
+  flex-shrink: 0;
+  margin-top: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--danger);
+}
+
+.tpin-disabled {
+  opacity: 0.4;
+}

@@ -1,0 +1,23 @@
+(a) CSS: packages/tessera-ui/toolbar.css (files: Toolbar.tsx, ToolbarGroup.tsx, ToolbarSeparator.tsx)
+
+(b) Gallery page "Toolbar":
+<Toolbar label="Text formatting">
+  <ToolbarGroup label="History">
+    <IconButton label="Undo" icon="lucide:undo" onPress={() => setLast("undo")} />
+    <IconButton label="Redo" icon="lucide:redo" onPress={() => setLast("redo")} disabled={true} />
+  </ToolbarGroup>
+  <ToolbarSeparator />
+  <ToolbarGroup label="Style">
+    <ToggleButton label="Bold" pressed={bold} onToggle={() => setBold(!bold)}>B</ToggleButton>
+  </ToolbarGroup>
+  <ToolbarSeparator />
+  <Button label="Share" onPress={() => setLast("share")}>Share</Button>
+</Toolbar>
+(adjust IconButton/ToggleButton/Button props and icon names to the actual siblings and icon set)
+
+(c) Headless expectations:
+- role toolbar named "Text formatting"; one Tab stop (focusGroup horizontal)
+- role group named "History" and "Style"
+- separators absent from the a11y tree
+- Right/Left rove between enabled controls; Home/End jump
+- disabled control (aria-disabled) never fires its callback

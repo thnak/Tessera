@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Section look (ADR-064 tier 6): a column with a header row (title and description on the left,
+   the action on the right) above the content. Theme tokens only. */
+
+.tsec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tsec-header {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.tsec-divided .tsec-header {
+  padding-bottom: var(--space-2);
+  border-width: 0px;
+  border-bottom-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+}
+
+.tsec-text {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+}
+
+.tsec-title {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  font-weight: 600;
+}
+
+.tsec-description {
+  color: var(--on-surface-muted);
+}
+
+.tsec-action {
+  display: flex;
+  flex-direction: row;
+}
+
+.tsec-content {
+  display: flex;
+  flex-direction: column;
+}

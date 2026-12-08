@@ -1,0 +1,89 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The CopyButton look (ADR-064 tier 2): the IconButton family's compact action with a text label.
+   `ghost` is quiet, `secondary` outlined; `tcb-copied` tints the text with the success token and
+   `tcb-failed` with the danger token. Theme tokens only. `tcb-disabled` replaces `tcb-enabled`,
+   `tcb-idle`/`tcb-ok` carry no rule. Part names `tcb`, `tcb-label` and `tcb-status` are public API. */
+
+.tcb-root {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.tcb {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  gap: var(--space-1);
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-md);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  cursor: pointer;
+}
+
+.tcb-sm {
+  min-height: var(--control-height-compact);
+}
+
+.tcb-ghost {
+  background-color: var(--surface);
+  border-color: var(--surface);
+  color: var(--on-surface);
+}
+
+.tcb-secondary {
+  background-color: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--on-surface);
+}
+
+.tcb-copied {
+  color: var(--success);
+}
+
+.tcb-failed {
+  color: var(--danger);
+}
+
+.tcb:hover {
+  opacity: 0.92;
+}
+
+.tcb-ghost:hover,
+.tcb-secondary:hover {
+  background-color: var(--surface-sunken);
+}
+
+.tcb-ghost:active,
+.tcb-secondary:active {
+  background-color: var(--surface-pressed);
+}
+
+.tcb:active {
+  opacity: 1;
+}
+
+.tcb:focus-visible {
+  border-color: var(--focus-ring);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tcb-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* The live region is empty text for the eye: its name is what a screen reader announces. */
+.tcb-status {
+  width: 0px;
+  height: 0px;
+}

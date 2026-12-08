@@ -1,0 +1,17 @@
+Timeline registration note
+(a) CSS: packages/tessera-ui/timeline.css (also Timeline.tsx, TimelineItem.tsx)
+(b) Gallery page "Timeline":
+  import { Timeline } from "tessera-ui/Timeline";
+  import { TimelineItem } from "tessera-ui/TimelineItem";
+  <Timeline label="Order history">
+    <TimelineItem time="09:00" title="Order placed" body="We received your order." />
+    <TimelineItem time="11:30" title="Packed" tone="accent" />
+    <TimelineItem time="Yesterday" title="Shipped" tone="success" body="Carrier: Example Post." />
+    <TimelineItem time="Today" title="Delayed" tone="warning" />
+    <TimelineItem title="Delivery failed" tone="danger" body="No one was home." last={true} />
+  </Timeline>
+(c) Headless expectations:
+  - list named "Order history" with 5 listitems
+  - items with empty time/body expose no extra text nodes (4th has no body, 5th no time)
+  - nothing focusable; no aria-current
+  - every class (ttl*) has a rule in timeline.css, including ttl-marker-<tone> for all five tones; no colour literals

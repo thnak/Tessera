@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Stat tile look (ADR-064 Data display): a bordered raised tile, muted label over a large value,
+   a change line whose tone is a role token (the glyph and the accessible name carry the direction), and
+   a trend slot. Theme tokens only. */
+
+.tstat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-4);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  font-family: var(--font-sans);
+  color: var(--on-surface);
+}
+
+.tstat-label {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.tstat-value {
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  color: var(--on-surface);
+}
+
+.tstat-delta {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tstat-delta-neutral {
+  color: var(--on-surface-muted);
+}
+
+.tstat-delta-success {
+  color: var(--success);
+}
+
+.tstat-delta-danger {
+  color: var(--danger);
+}
+
+.tstat-glyph,
+.tstat-delta-text {
+  color: inherit;
+}
+
+/* The slot is empty (zero height) unless the caller passes a child. */
+.tstat-trend {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+}

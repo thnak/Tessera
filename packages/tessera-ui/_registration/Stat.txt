@@ -1,0 +1,17 @@
+(a) css: packages/tessera-ui/stat.css
+
+(b) gallery page "stat" (or "data-display"):
+<Stat label="Revenue" value="$48,200" delta="+12.4%" trend="up" tone="success">
+  <Sparkline label="Revenue, 30 days" id="rev-spark" />
+</Stat>
+<Stat label="Churn" value="3.1%" delta="+0.4%" trend="up" tone="danger"></Stat>
+<Stat label="Latency" value="120 ms" delta="-8 ms" trend="down" tone="success"></Stat>
+<Stat label="Users" value="12,480" delta="0%" trend="flat"></Stat>
+<Stat label="Orders" value="942"></Stat>
+
+(c) headless expectations:
+- role group named "Revenue", contains text "Revenue" and "$48,200"
+- role img named "Up +12.4%", "Up +0.4%", "Down -8 ms", "Unchanged 0%"
+- no img for the Orders tile (no delta)
+- no focusable node in any tile
+- every class used (tstat*, tstat-delta-neutral|success|danger) has a rule; no color literals

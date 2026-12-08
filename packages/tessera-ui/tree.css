@@ -1,0 +1,74 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Tree look (ADR-064 tier 3): a column of rows, each nested group indented under its branch,
+   the selected row raised with an accent edge. Theme tokens only. `-open`/`-closed`/`-off`/
+   `-enabled` are state names with no rule. */
+
+.ttree {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttree-node {
+  display: flex;
+  flex-direction: column;
+}
+
+.ttree-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--space-2);
+  gap: var(--space-1);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--surface);
+  cursor: pointer;
+}
+
+.ttree-row:hover {
+  background-color: var(--surface-sunken);
+}
+
+.ttree-row:active {
+  background-color: var(--surface-pressed);
+}
+
+.ttree-row:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.ttree-row-on {
+  background-color: var(--surface-raised);
+  border-inline-start-color: var(--accent);
+}
+
+.ttree-twisty {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  color: var(--on-surface-muted);
+}
+
+.ttree-label {
+  color: var(--on-surface);
+}
+
+.ttree-group {
+  flex-direction: column;
+  padding-inline-start: var(--space-4);
+}
+
+.ttree-disabled {
+  opacity: 0.4;
+  cursor: default;
+}

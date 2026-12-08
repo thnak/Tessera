@@ -1,0 +1,16 @@
+(a) CSS: packages/tessera-ui/bottom-navigation.css (files: BottomNavigation.tsx, BottomNavigationItem.tsx). Also needs safe-area.css loaded only if SafeArea is used elsewhere; the host reads the safe-* class tokens regardless.
+
+(b) Gallery page "BottomNavigation" (state: tab string):
+<BottomNavigation label="Primary">
+  <BottomNavigationItem label="Home" icon="lucide:house" selected={tab === "home"} onSelect={() => setTab("home")} />
+  <BottomNavigationItem label="Search" icon="lucide:search" selected={tab === "search"} onSelect={() => setTab("search")} />
+  <BottomNavigationItem label="Library" icon="lucide:library" selected={tab === "library"} onSelect={() => setTab("library")} />
+  <BottomNavigationItem label="Profile" icon="lucide:user" onSelect={() => setTab("profile")} disabled={true} />
+</BottomNavigation>
+(show with 3, 4 and 5 items if desired)
+
+(c) Headless expectations:
+- role navigation named "Primary"
+- role button items named by label; selected one aria-current="page", others "false"
+- click/Enter/Space calls onSelect; disabled item does not and reports aria-disabled
+- bar node has classes tsafe, safe-edges-bottom+left+right (the host applies bottom padding from window metrics)

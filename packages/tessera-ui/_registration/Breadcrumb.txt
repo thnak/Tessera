@@ -1,0 +1,17 @@
+Breadcrumb + BreadcrumbItem
+(a) css: packages/tessera-ui/breadcrumb.css (files: Breadcrumb.tsx, BreadcrumbItem.tsx)
+(b) gallery usage:
+  import { Breadcrumb, BreadcrumbItem } from "tessera-ui";
+  const [where, setWhere] = useState<string>("Settings");
+  <Breadcrumb label="Breadcrumb">
+    <BreadcrumbItem label="Home" onFollow={() => setWhere("Home")} />
+    <BreadcrumbItem label="Library" onFollow={() => setWhere("Library")} separator=">" />
+    <BreadcrumbItem label="Settings" current={true} />
+  </Breadcrumb>
+  <Text>Went to {where}</Text>
+(c) headless expectations:
+  - a group named "Breadcrumb" containing a list with 3 listitems
+  - links named "Home" and "Library" (role link, focusable); no link named "Settings"
+  - the "Settings" item has aria-current="page" and is not focusable
+  - the separators are aria-hidden (absent from the a11y tree)
+  - click and Enter on "Library" call onFollow once; clicking the current item changes nothing
