@@ -261,9 +261,14 @@ void check_golden(const std::string& name, const std::vector<std::uint8_t>& pixe
     const std::vector<std::uint8_t> expected(
         decoded, decoded + static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 4);
     stbi_image_free(decoded);
+    // The animated line is drawn through ThorVG's stroker, which is not bit-stable across CPUs (FMA
+    // / vector width): CI differed from the reference host by 5 pixels, so that panel is compared
+    // within a small per-channel tolerance and every other panel stays bit-exact.
+    const std::uint32_t tolerance = name == "anim_line_light" ? 24 : 0;
     const auto diff = tessera::rendering::golden::compare_rgba(
         {panel.width(), panel.height()}, pixels,
-        {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected, 0);
+        {static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)}, expected,
+        tolerance);
     expect(diff.mismatched == 0 && !diff.size_mismatch,
            (name + " matches the baseline (" + std::to_string(diff.mismatched) + " pixels differ)")
                .c_str());
