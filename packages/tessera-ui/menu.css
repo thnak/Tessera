@@ -82,6 +82,14 @@
   color: var(--on-surface);
 }
 
+/* A component host box sizes to its content, so the row would hug its label and the shortcut would
+   sit next to it instead of at the trailing edge: contents makes the row the popup's flex item. */
+MenuItem,
+MenuGroup,
+MenuSeparator {
+  display: contents;
+}
+
 .tmenu-item {
   display: flex;
   flex-direction: row;

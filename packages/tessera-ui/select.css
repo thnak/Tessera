@@ -91,6 +91,12 @@
   color: var(--on-surface);
 }
 
+/* A component host box sizes to its content, so the row would hug its label instead of filling the
+   popup: contents makes the row the popup's flex item (the same rule as CalendarRow). */
+SelectOption {
+  display: contents;
+}
+
 .tsel-opt {
   display: flex;
   flex-direction: row;
