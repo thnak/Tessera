@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The non-template half of chart_record.hpp: the name tables and the colour parser of the
-// `Chart.tsx` options record (ADR-102). Pure and locale-free (ASCII only), so the same text maps to
+// `Chart.tsx` options record (ADR-103). Pure and locale-free (ASCII only), so the same text maps to
 // the same enum on every host.
 
 #include "tessera/ui/chart/chart_record.hpp"

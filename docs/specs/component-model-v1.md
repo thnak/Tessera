@@ -98,7 +98,7 @@ Rules:
   the prop's, or an argument whose type is not the prop's (an `int` widens into a `float`, nothing
   narrows) is `TESSERA_IR_UNSUPPORTED`/`TESSERA_IR_EVAL_TYPE`. `string` and records other than the
   payload records are not scalar payloads in V1 (the value would need a lifetime rule). Proposed, not enabled ([#1091](https://github.com/thnak/Tessera/issues/1091)): `callback<string>` as `std::function<void(std::string_view)>`, the view valid only for the call (as `TextChangeEvent.value` is); it needs an owner decision because it adds a payload kind to IR, lowering and codegen.
-- **A record-typed prop takes an object literal** (ADR-102). `<Chart options={{ ticks: 5, axis: { title: "Q" } }}
+- **A record-typed prop takes an object literal** (ADR-103). `<Chart options={{ ticks: 5, axis: { title: "Q" } }}
   series={[{ name: "A", data: [1, 2] }]} />`: the callee declares `options?: ChartOptions` and `series: Series[]` with
   type aliases, the caller writes the values, and no type is repeated at the call site. Fields are closed (an
   unknown key is an error), required unless declared `?`, and may read the caller's props and state. The generated

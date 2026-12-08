@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The bridge from the typed `options`, `series` and `type` props of `Chart.tsx` to a `ChartSpec`
-// (ADR-102, docs/design/chart-options-api.md). The TSX types (`ChartOptionsRec`, `ChartSeriesRec`,
+// (ADR-103, docs/design/chart-options-api.md). The TSX types (`ChartOptionsRec`, `ChartSeriesRec`,
 // ...) lower to aggregates the generated code declares in the project's namespace; this header
 // reads them by member name, so it names no generated type and links to nothing generated. A
 // member the TSX type does not have is a compile error at the call, which is what keeps the TSX

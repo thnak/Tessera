@@ -70,7 +70,7 @@ ir::ExprPtr lower_literal(LoweringState& state, const jsx::Expr& expr) {
     case jsx::ExprKind::Null:
         return ir::make_literal(ir::Null{});
     case jsx::ExprKind::Unary: {
-        // ADR-102: `-5` in a record field or a list element is one negative literal, because a
+        // ADR-103: `-5` in a record field or a list element is one negative literal, because a
         // record field takes literals and an array of literals only. The operand is a number.
         if (expr.text != "-" || expr.operands.size() != 1 || !expr.operands[0] ||
             expr.operands[0]->kind != jsx::ExprKind::Number) {

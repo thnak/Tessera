@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Build-time tool of the `codegen_record_prop` runtime test (ADR-102): it compiles a two-file TSX
+// Build-time tool of the `codegen_record_prop` runtime test (ADR-103): it compiles a two-file TSX
 // project that passes object literals and arrays of them to the record-typed props of a component
 // that lives in another file, once constant and once reading the caller's state. The runtime test
 // compiles the generated headers and checks the values the child sees and how often it is woken, so

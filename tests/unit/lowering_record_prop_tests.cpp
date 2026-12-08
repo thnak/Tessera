@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// ADR-102: an object literal (or an array of them) as a prop of a component reference. The callee
+// ADR-103: an object literal (or an array of them) as a prop of a component reference. The callee
 // declares the prop with a record type (`options?: ChartOptions`, `series: Series[]`); the caller
 // writes `<Chart options={{ ... }} series={[{ ... }]} />`, and lowering reads the type from the
 // project-wide table of declared props, so the callee may be in another file.

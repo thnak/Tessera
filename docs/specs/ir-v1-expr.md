@@ -121,10 +121,10 @@ Adding a function to this table is a change to this specification and to the eva
 - No spread, no computed keys, no shorthand with a function value (the rule of
   [`jsx-subset-v1.md`](jsx-subset-v1.md) section 8.3 is unchanged).
 - **Where a record value is allowed.** Only a `useState` initial of a record type, a prop default of
-  a record type, a field of another record value, or (ADR-102, below) a record-typed prop of a Component node. A record
+  a record type, a field of another record value, or (ADR-103, below) a record-typed prop of a Component node. A record
   value anywhere else (a binary operand, a condition, a template part, an event payload) is `TESSERA_IR_RECORD_VALUE` and only its members
   take part.
-- **Component props (ADR-102).** A prop of a Component node whose callee declares it as a record, a
+- **Component props (ADR-103).** A prop of a Component node whose callee declares it as a record, a
   `list<Record>` or an `optional<Record>` is a fourth record-value position. The value is a `record` of exactly
   the declared record (an `array` of them for a list), validated like a prop default but with the caller's
   scope and loop names, since a field may be a pure expression of the caller. A record value on any other prop

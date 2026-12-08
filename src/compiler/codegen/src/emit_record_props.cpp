@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-102: how `apply_props()` writes a record-valued prop of a component instance (an object
+// ADR-103: how `apply_props()` writes a record-valued prop of a component instance (an object
 // literal, a list of them or an optional one). Split from emit_props.cpp, which owns the value and
 // callback guards, so each file stays one responsibility.
 

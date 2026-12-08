@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 
-# ADR-102: an object literal (or an array of them) as a prop of a component reference, end to end.
+# ADR-103: an object literal (or an array of them) as a prop of a component reference, end to end.
 # `codegen_record_prop_emit` compiles a two-file TSX project through the real front end and writes
 # the generated headers at build time; `codegen_record_prop_runtime_tests` compiles them, builds the
 # page and checks the values the child sees. A pure emit test (golden text of the guard forms) is

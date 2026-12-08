@@ -335,7 +335,7 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
     }
     std::vector<CssModuleUse> css_uses;
     std::vector<LoweringWarning> component_warnings; // issue #1209
-    // ADR-102: the declared props of every project component, built before any component is
+    // ADR-103: the declared props of every project component, built before any component is
     // lowered so a caller reaches the record type of a callee in another file.
     std::vector<internal::CalleeFile> callee_files;
     for (const FileEntry& entry : state.files) {

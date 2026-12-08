@@ -41,7 +41,7 @@ enum class PropGuard : std::uint8_t { None, Value, Callback };
 [[nodiscard]] PropGuard prop_guard(std::string_view ir_type,
                                    std::span<const ir::RecordType> records = {});
 
-// ADR-102: true when `ir_type` is a declared record, or a `list<>`/`optional<>` of one. Such a prop
+// ADR-103: true when `ir_type` is a declared record, or a `list<>`/`optional<>` of one. Such a prop
 // is written once when its value is constant and compared with `==` (the generated defaulted
 // equality) when it is not.
 [[nodiscard]] bool is_record_valued_prop(std::string_view ir_type,
@@ -49,12 +49,12 @@ enum class PropGuard : std::uint8_t { None, Value, Callback };
 
 // The caller-struct member that guards one instance prop: apply_props() guards every assignment, a
 // value prop stores its last FNV-1a hash, a callback prop a one-shot bound flag, and a
-// record-valued prop (ADR-102) a bound flag for its constant form (docs/design/compiler.md section
+// record-valued prop (ADR-103) a bound flag for its constant form (docs/design/compiler.md section
 // 11).
 void emit_prop_guard_member(CppWriter& writer, const ComponentInstance& instance,
                             const PropBinding& binding, std::span<const ir::RecordType> records);
 
-// Writes one record-valued instance prop (ADR-102): once when the value is constant, else compared
+// Writes one record-valued instance prop (ADR-103): once when the value is constant, else compared
 // with `==` and moved in only on a change, marking every leaf dirty bit and scheduling the child.
 // `value_text` is the C++ initializer of the value. `first_build` is the lazy branch's first push,
 // which writes unconditionally and does not schedule.

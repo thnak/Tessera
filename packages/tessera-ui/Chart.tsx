@@ -17,7 +17,7 @@
 // name is `label` and whose value text lists every series with its per-point values, set by the
 // host from the spec.
 
-// ADR-102: the options object as a typed record prop. `<Chart label id type="bar" series={[...]}
+// ADR-103: the options object as a typed record prop. `<Chart label id type="bar" series={[...]}
 // options={{ ... }} />` lowers to aggregates the generated base keeps (`options()`, `series()`,
 // `type()`), and `chart_spec_from_records` (tessera/ui/chart/chart_record.hpp) turns them into a
 // `ChartSpec` for `ChartSurface::make_options` / `set_spec`. Fields are closed (an unknown key is a

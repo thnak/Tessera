@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// ADR-102 end to end: the headers `codegen_record_prop_emit` generated from two TSX files compile
+// ADR-103 end to end: the headers `codegen_record_prop_emit` generated from two TSX files compile
 // against the real component runtime, and an object literal (or an array of them) on a component
 // reference reaches the child as the aggregate the callee declared.
 //

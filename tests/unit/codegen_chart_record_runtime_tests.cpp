@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// ADR-102, the first consumer: `<Chart type options series />` written as TSX, compiled from the
+// ADR-103, the first consumer: `<Chart type options series />` written as TSX, compiled from the
 // real `packages/tessera-ui/Chart.tsx`. The page's generated headers are built against the
 // component runtime, and `chart_spec_from_records` maps what the `Chart` instances hold to a
 // `ChartSpec`: every option group of the TSX record reaches the C++ options, a series with

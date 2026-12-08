@@ -66,7 +66,7 @@ bool emit_value_hash(CppWriter& writer, std::string_view type, const std::string
     if (find_record_type(module, type) != nullptr) {
         // A nested record folds its own field-wise hash in as a 64-bit value.
         // A nested record's hash is a `uint64_t`, which no `effect_hash` overload takes exactly;
-        // the cast picks the `int64_t` one instead of leaving the call ambiguous (ADR-102).
+        // the cast picks the `int64_t` one instead of leaving the call ambiguous (ADR-103).
         writer.line("hash = tessera::ui::effect_hash(hash, static_cast<std::int64_t>(hash_value(" +
                     access + ")));");
         return true;

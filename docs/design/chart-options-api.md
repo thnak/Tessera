@@ -130,7 +130,7 @@ The closest honest form of `<Chart type options series />` that the current subs
   path. So the spec lives in the developer-owned C++ class (ADR-040): it builds a `ChartSpec`, calls
   `ChartSurface::make_options(device, rasterizer, {w, h, spec}, label)`, registers it with
   `ChartSurfaceHost::attach_by_id(root, id, surface)` and swaps data with `surface.set_spec(next)`.
-  **Update (ADR-102):** a JSX prop may now carry a record, so `Chart` declares optional `type`, `options` and `series`
+  **Update (ADR-103):** a JSX prop may now carry a record, so `Chart` declares optional `type`, `options` and `series`
   props (`ChartOptionsRec`, `ChartSeriesRec[]` in `Chart.tsx`) and the shape above is literal TSX. The generated base holds
   the aggregates and `chart_spec_from_records` ([`chart_record.hpp`](../../include/tessera/ui/chart/chart_record.hpp))
   maps them to a `ChartSpec` (omitted members keep the C++ defaults, a bad name or colour is a

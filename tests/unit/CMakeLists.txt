@@ -4956,7 +4956,7 @@ endforeach ()
 add_executable(chart_export_tests chart_export_tests.cpp)
 target_link_libraries(chart_export_tests PRIVATE tessera_chart tessera_chart_export_png tessera_rhi_null)
 add_test(NAME chart_export COMMAND chart_export_tests)
-# ADR-102: an object literal (or an array of them) as a prop of a component reference, lowered
+# ADR-103: an object literal (or an array of them) as a prop of a component reference, lowered
 # against the callee's record-typed prop and validated by the IR validator.
 add_executable(lowering_record_prop_tests lowering_record_prop_tests.cpp)
 target_link_libraries(lowering_record_prop_tests PRIVATE tessera_lowering tessera_ir tessera_ir_ids)

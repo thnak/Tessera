@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Shared driver of the ADR-102 emit tools (`codegen_record_prop_emit`,
+// Shared driver of the ADR-103 emit tools (`codegen_record_prop_emit`,
 // `codegen_chart_record_emit`): compiles a small TSX project through the real front end (parse,
 // hook expansion, analyse, lower, generate) and writes the generated headers into a directory. With
 // `--check <golden-dir>` the text is compared with the committed golden; with `--write

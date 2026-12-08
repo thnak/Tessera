@@ -248,7 +248,7 @@ void test_record_dynamic_field_values() {
             },
             std::string(kUnsupported));
     }
-    // An array of records in a `list<int>` member is a type mismatch (ADR-102 lets a `list<Record>`
+    // An array of records in a `list<int>` member is a type mismatch (ADR-103 lets a `list<Record>`
     // member hold records of its element record; `sizes` is a list of int).
     {
         std::vector<ir::ExprPtr> items;

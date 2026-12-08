@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// Build-time tool of the `codegen_chart_record` runtime test (ADR-102): it compiles the real
+// Build-time tool of the `codegen_chart_record` runtime test (ADR-103): it compiles the real
 // `packages/tessera-ui/Chart.tsx` (its path is TESSERA_CHART_TSX) with a page that writes the
 // first consumer's form, `<Chart type options series />`, for a bar chart with every option group
 // and for a scatter chart, and writes the generated headers. The runtime test builds the page and

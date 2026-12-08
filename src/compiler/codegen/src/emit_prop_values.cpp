@@ -70,7 +70,7 @@ bool is_declared_record(std::string_view type, std::span<const ir::RecordType> r
 bool prop_value_matches(std::string_view type, const ir::Expr& expr,
                         std::span<const ir::RecordType> records) {
     // ADR-051: a record-typed prop takes a record value of exactly that record (the IR validator
-    // has already checked the field set and the member types). ADR-102: `optional<Record>` takes
+    // has already checked the field set and the member types). ADR-103: `optional<Record>` takes
     // one too (or a reference or null), and a `list<Record>` an array of them.
     if (is_declared_record(type, records)) {
         return expr.kind == ir::ExprKind::Record ? expr.type == type

@@ -95,7 +95,7 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::Record:
         return true;
     case ExprKind::Array:
-        // An array of literals of the element type, or (ADR-102, `list<Record>` members such as
+        // An array of literals of the element type, or (ADR-103, `list<Record>` members such as
         // `Image sources`) an array of record values of that element record. Anything else is the
         // unsupported-form rule rather than a value/type mismatch.
         for (const ExprPtr& item : value.operands) {
@@ -245,7 +245,7 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
         }
         if (field.value->kind == ExprKind::Array) {
             // An array of literals of the element type, or of record values of the element
-            // record (ADR-102). The element check keeps a `list<Slide>` from holding a `Size`.
+            // record (ADR-103). The element check keeps a `list<Slide>` from holding a `Size`.
             if (!value_matches(context, *field.value, member->type)) {
                 context.report("TESSERA_IR_RECORD_VALUE",
                                "field `" + field.name + "` of record `" + expr.type +

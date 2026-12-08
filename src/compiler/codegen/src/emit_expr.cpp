@@ -468,7 +468,7 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
             }
             // A braced list does not convert to `std::optional<std::vector<T>>` (the optional's
             // converting constructor is explicit), so an optional list member names its vector
-            // (ADR-102: `series: { data?: float[] }`).
+            // (ADR-103: `series: { data?: float[] }`).
             if (field.value->kind == ir::ExprKind::Array) {
                 for (const ir::RecordType& record : records) {
                     if (record.name != expr.type) {

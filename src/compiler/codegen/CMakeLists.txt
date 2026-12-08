@@ -3171,7 +3171,7 @@ if (TESSERA_BUILD_TESTS)
         # of the generated base. Kept in its own file so this list stays readable.
         include(${CMAKE_CURRENT_SOURCE_DIR}/line_map_tests.cmake)
 
-        # ADR-102: object-literal record props on a component reference (emit tool + runtime).
+        # ADR-103: object-literal record props on a component reference (emit tool + runtime).
         include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)
     endif ()
 endif ()

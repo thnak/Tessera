@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Developer class of the `Dash` fixture (ADR-040, ADR-102): the page that passes object literals
+// Developer class of the `Dash` fixture (ADR-040, ADR-103): the page that passes object literals
 // to `Plot`.
 #pragma once
 

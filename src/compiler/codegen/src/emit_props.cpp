@@ -362,7 +362,7 @@ bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
                                  "::" + dirty_bit_name("prop::" + binding.name) + ");";
         // The child runs from its own ticket, in this same flush pass (ADR-056 decision 3).
         const std::string schedule = member_prefix + "schedule_update();";
-        // ADR-102: a record, a list of records or an optional record (emit_record_props.cpp).
+        // ADR-103: a record, a list of records or an optional record (emit_record_props.cpp).
         if (is_record_valued_prop(binding.type, records)) {
             emit_record_instance_prop(writer, records, instance, binding, value.text, first_build);
             close_dirty_gate(writer, gated);

@@ -136,7 +136,7 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
 void validate_record_position(ValidationContext& context, const ComponentScope& scope,
                               const Expr* expr, const std::string& declared_type,
                               const SourceSpan& where);
-// ADR-102: a prop of a Component node whose declared type is a record, a `list<Record>` or an
+// ADR-103: a prop of a Component node whose declared type is a record, a `list<Record>` or an
 // `optional<Record>`. A record value (or an array of them) must be of exactly that record; a
 // reference or any other pure expression runs the ordinary rules. Returns false, validating
 // nothing, when `declared_type` names no declared record: the caller then runs the ordinary

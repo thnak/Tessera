@@ -56,7 +56,7 @@ struct CssModuleUse {
     std::string local; // the authored class name
 };
 
-// ADR-102: one declared prop of a component, as an instance of it sees it: the name and the IR type
+// ADR-103: one declared prop of a component, as an instance of it sees it: the name and the IR type
 // (`options`, `ChartOptions`). A caller needs only these to lower an object literal passed to the
 // prop, so the table does not carry defaults or the callee's AST.
 struct CalleeProp {
@@ -111,7 +111,7 @@ struct HookLoweringContext {
     // The names of the string props among them that are declared as a literal union (an enum-like
     // value): a prop's IR type is plain `string`, so `useDeferredValue` needs this (#960).
     const std::vector<std::string>* enum_like_props = nullptr;
-    // ADR-102: the declared props of every project component, so an object literal (or an array of
+    // ADR-103: the declared props of every project component, so an object literal (or an array of
     // them) on a component reference lowers against the callee's record-typed prop.
     const CalleeProps* callee_props = nullptr;
 };

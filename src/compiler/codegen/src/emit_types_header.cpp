@@ -43,7 +43,7 @@ namespace {
 // a codegen error: the IR validator has already rejected the unsupported shapes.
 std::optional<std::string> record_member_type(const ir::RecordMember& member,
                                               const ir::IrModule& module) {
-    // `module.types` lets a `list<Record>` member (ADR-102, `series: { points: Point[] }`) name its
+    // `module.types` lets a `list<Record>` member (ADR-103, `series: { points: Point[] }`) name its
     // element record; the plain scalar and list forms map as before.
     if (const std::optional<std::string> mapped = cpp_type(member.type, module.types)) {
         return member.optional ? "std::optional<" + *mapped + ">" : mapped;
@@ -115,7 +115,7 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
     writer.open("namespace gen");
     // The aggregate structs first, so the hash helpers below can name any record. A by-value member
     // (`Axis axis`, `std::optional<Axis>`) needs its type complete where it is declared, so the
-    // structs follow dependency order (ADR-102): a record comes after every record it holds, and
+    // structs follow dependency order (ADR-103): a record comes after every record it holds, and
     // `types` order (by name) breaks ties.
     for (const ir::RecordType* record_ptr : declaration_order(module)) {
         const ir::RecordType& record = *record_ptr;

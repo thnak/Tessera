@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Developer class of the `Plot` fixture (ADR-040, ADR-102): the record-typed props `options` and
+// Developer class of the `Plot` fixture (ADR-040, ADR-103): the record-typed props `options` and
 // `series` are read through the generated accessors. Developer code goes here; the base is
 // regenerated wholesale.
 #pragma once

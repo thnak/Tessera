@@ -1,4 +1,4 @@
-# ADR-102: Record-typed component props (object literals on a component reference)
+# ADR-103: Record-typed component props (object literals on a component reference)
 
 - Status: **Accepted** (implemented 2026-12-08; the owner's ask was the typed `options` prop of `<Chart>` and the
   data-series props of the companion charts)

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// ADR-102: an object literal (or an array of them) on a component reference lowers to a record
+// ADR-103: an object literal (or an array of them) on a component reference lowers to a record
 // value (or a list of them) of the callee's declared prop type. Kept apart from
 // component_lowering.cpp, which owns the attribute dispatch, so each file stays one responsibility.
 
@@ -46,7 +46,7 @@ bool is_object_array_value(const jsx::Expr& value) {
                        });
 }
 
-// ADR-102: an object literal (or an array of them) on a component reference lowers to a record
+// ADR-103: an object literal (or an array of them) on a component reference lowers to a record
 // value (or a list of them) of the callee's declared prop type. The caller's own names resolve
 // field values, so `options={{ max: props.max }}` reads the cell it names; the callee's AST is
 // never needed because the project-wide table of declared props carries the type.
