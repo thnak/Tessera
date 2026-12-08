@@ -1,0 +1,64 @@
+DateRangePicker, RangeCalendar, RangeMonth, RangeRow, RangeDay, TimePicker, TimePanel, TimeColumn, TimeCell, DateTimePicker
+(a) CSS: packages/tessera-ui/rangecalendar.css (RangeCalendar, RangeMonth, RangeRow, RangeDay), daterangepicker.css (DateRangePicker),
+    timepicker.css (TimePicker, TimePanel, TimeColumn, TimeCell: the ttp-* and ttm-* parts), datetimepicker.css (DateTimePicker).
+    Add all four to the library sheet list next to calendar.css and datepicker.css. DateTimePicker also needs calendar.css and timepicker.css.
+    Register components: RangeDay, RangeRow, RangeMonth, RangeCalendar, DateRangePicker, TimeCell, TimeColumn, TimePanel, TimePicker, DateTimePicker
+      (imports resolve through "./RangeDay", "./RangeRow", "./RangeMonth", "./RangeCalendar", "./TimeCell", "./TimeColumn", "./TimePanel";
+       DateTimePicker also imports "./Calendar", an existing registered component).
+    Docs: docs/specs/components/{RangeCalendar,DateRangePicker,TimePicker,DateTimePicker}.md go into the component-spec list of docs/README.md
+      (after Calendar and DatePicker).
+    Tests: already appended to tests/unit/CMakeLists.txt in this change (block "Date range, time and date-time library components"):
+      library_daterange_time (lowering, identity, validation, codegen) and range_time_math (arithmetic vs tessera::time::DateOnly).
+      Both pass on thnak-remote (Release, gcc).
+    public-api baseline: scripts/public-api-baseline.txt may need --update for the ten new components and four sheets.
+    No new C++ source: the date and time math is pure TSX.
+(b) Gallery page "DateRange":
+  import { DateRangePicker } from "tessera-ui/DateRangePicker"; import { RangeCalendar } from "tessera-ui/RangeCalendar";
+  import { TimePicker } from "tessera-ui/TimePicker"; import { DateTimePicker } from "tessera-ui/DateTimePicker";
+  const [s, setS] = useState<int>(20261208); const [e, setE] = useState<int>(20261212);
+  const [t, setT] = useState<int>(1430); const [d, setD] = useState<int>(20261208);
+  <DateRangePicker label="Stay" controlled start={s} end={e} today={20261208} min={20261201} minDays={2} maxDays={14}
+                   onStartChange={(k: int) => setS(k)} onEndChange={(k: int) => setE(k)} />
+  <DateRangePicker label="Trip" months={1} firstDay={0} />
+  <RangeCalendar label="Booking" months={2} defaultStart={20261215} defaultEnd={20261220} today={20261208} />
+  <TimePicker label="Start time" controlled value={t} step={5} onChange={(k: int) => setT(k)} />
+  <TimePicker label="Alarm" twelveHour seconds defaultValue={73005} />
+  <TimePicker label="Opening" inline min={900} max={1730} step={15} defaultValue={930} />
+  <DateTimePicker label="Meeting" zone="Europe/Paris" today={20261208} now={915} defaultDate={0}
+                  onDateChange={(k: int) => setD(k)} onTimeChange={(k: int) => setT(k)}>
+    <Button label="Tomorrow 09:00" onPress={() => { setD(20261209); setT(900); }}><Text>Tomorrow 09:00</Text></Button>
+  </DateTimePicker>
+  (For the Button preset to drive the picker, make the picker controlled: controlled date={d} time={t}. TimePicker sentinel: no time = 999999, the default.
+   Check that an array literal prop value is accepted by the page; the defaults are used otherwise.)
+(c) Headless expectations (unverified at runtime; the compile-time half is library_daterange_time):
+  RangeCalendar / DateRangePicker
+  - DateRangePicker "Stay" start 20261208 end 20261212: button named "Stay", aria-expanded false, text "2026-12-08 – 2026-12-12". Click -> dialog "Stay" with two month groups
+    "Stay, 2026-12" and "Stay, 2027-01"; "2026-12-08" has ", Range start" in its name and its gridcell aria-selected true, as do 09 to 12; "2026-12-12" is named ", Range end".
+  - min 20261201: "2026-11-30" does not exist in December; the previous-month button is aria-disabled in December 2026.
+  - With the popup open and no anchor: click "2026-12-20" -> the popup stays open, onStartChange/onEndChange NOT called, the committed range unchanged.
+    Hover (PointerEnter) or focus "2026-12-24" -> cells 20 to 24 aria-selected (preview); the committed range text is unchanged.
+    Click "2026-12-24" -> onStartChange(20261220) then onEndChange(20261224) once each, onComplete once, popup closed, text updated, focus on the field.
+  - Reversed: click "2026-12-24" then "2026-12-20" -> same result (start 20261220, end 20261224).
+  - Same day twice (minDays 1) -> start = end, one-day range; with minDays 2 the anchor's own cell and the next day are aria-disabled while waiting, a day two apart is enabled.
+  - maxDays 14: with the anchor at 20261208, "2026-12-22" is enabled and "2026-12-23" is aria-disabled and never picked.
+  - Escape while an anchor waits: the anchor clears (and the popup closes, no stopPropagation yet); reopen -> no preview band.
+  - months=1: only "Stay, 2026-12"; both nav buttons present; PageDown in the grid shows January 2027 and rolls the year; with two months the first block has only "previous", the second only "next".
+  - Controlled with the app ignoring the callbacks: the text never changes.
+  - Day 2024-02-29: February 2024 has 29 days; the span rule across it counts 29 Feb (e.g. 2024-02-28 to 2024-03-01 = 3 days).
+  TimePicker
+  - "Start time" value 1430 step 5: button text "14:30"; click -> dialog "Start time" with listboxes "Hour" (24 options), "Minute" (12 options: 00,05,...55), focus inside the popup.
+    Option "14" and "30" aria-selected true. Click minute "45" -> onChange(1445) once, popup stays open; Done closes it; Escape closes without change.
+  - twelveHour seconds defaultValue 73005 (73005 as hhmmss is 07:30:05): text "7:30:05 AM"; listboxes Hour (12 options: 12,01..11 shown as 12,1..11), Minute, Second, and an AM/PM listbox; click "PM" -> value 193005 (+12 h), text "7:30:05 PM".
+  - Inline "Opening" min 900 max 1730 step 15: no button and no dialog; the hour options 0 to 8 and 18 to 23 are aria-disabled, "09" and "17" enabled; minute options for hour 17 above 30 are disabled
+    (1730 max) and choosing hour 17 from 09:45 keeps minutes within range (clamped to 17:30 if the minute is above 30); onChange only reports in-range values.
+  - Typeahead: focus the Hour listbox, type "1" then "4" -> onChange(1430) style value with hour 14; type "9" then "9": the second 9 restarts (hour 9); type "7" in the Minute listbox with step 15 -> minute 0 (snapped down).
+  - Value 999999 (default): text "Select a time", no option aria-selected; picking hour "10" gives 1000.
+  - Arrows move within a column only (focusGroup vertical); Tab moves to the next column; Enter or Space on an option picks it; a disabled option is skipped.
+  DateTimePicker
+  - Field "Meeting" with defaultDate 0 and no time: text "Select date and time" then zone "Europe/Paris". Click -> dialog "Meeting" with a presets group (Now, Clear, the slot's Button), a Calendar and the time columns.
+  - Click "Now" -> onDateChange(20261208), onTimeChange(915), field text "2026-12-08 09:15". Click "Clear" -> onDateChange(0), onTimeChange(999999), placeholder again.
+  - Pick a day only -> text "2026-12-15 --:--"; pick hour and minute -> "2026-12-15 09:15"; the popover stays open until Done or Escape; Escape returns focus to the field.
+  - Without today/now props the Now preset is not rendered; Clear always is.
+Blockers/notes: scalar callbacks only (the range pair is two events); prop defaults must be literals so "no time" is 999999, not -1, and a max of 0 is unbounded; the compiler base has no
+  string includes (TimeColumn uses parseIntOr) and no e.stopPropagation() (Escape in a range grid also closes the popup); a Calendar range mode (the parallel agent's Range contract) can replace
+  RangeDay later without changing the picker API; DateTimePicker uses only Calendar's present public props (value, controlled, today, min, max, firstDay, weekdays, monthNames, onPick).

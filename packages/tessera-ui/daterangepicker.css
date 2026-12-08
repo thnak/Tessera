@@ -1,0 +1,65 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The DateRangePicker look (docs/specs/components/DateRangePicker.md): a bordered field row (value
+   text, caret glyph) like the DatePicker's, and a raised popup around the RangeCalendar
+   (rangecalendar.css). The popup is placed by the overlay host. Theme tokens only. */
+
+.tdr {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.tdr-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 240px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.tdr-field:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tdr-open {
+  border-color: var(--accent);
+}
+
+.tdr-empty .tdr-value {
+  color: var(--on-surface-muted);
+}
+
+.tdr-glyph {
+  margin-inline-start: var(--space-2);
+  color: var(--on-surface-muted);
+}
+
+.tdr-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tdr-pop {
+  display: flex;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}

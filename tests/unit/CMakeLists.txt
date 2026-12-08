@@ -4925,3 +4925,13 @@ add_test(NAME map_golden COMMAND map_golden_tests)
 add_executable(viewer3d_camera_tests viewer3d_camera_tests.cpp)
 target_include_directories(viewer3d_camera_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME viewer3d_camera COMMAND viewer3d_camera_tests)
+# Date range, time and date-time library components (wave C step 2): the compile-time proof and the
+# integer arithmetic proof against tessera::time::DateOnly.
+add_executable(library_daterange_time_tests library_daterange_time_tests.cpp)
+target_link_libraries(library_daterange_time_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_daterange_time_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_daterange_time COMMAND library_daterange_time_tests)
+add_executable(range_time_math_tests range_time_math_tests.cpp)
+target_link_libraries(range_time_math_tests PRIVATE tessera_time)
+add_test(NAME range_time_math COMMAND range_time_math_tests)
