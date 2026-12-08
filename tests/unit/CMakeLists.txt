@@ -4925,3 +4925,13 @@ add_test(NAME map_golden COMMAND map_golden_tests)
 add_executable(viewer3d_camera_tests viewer3d_camera_tests.cpp)
 target_include_directories(viewer3d_camera_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME viewer3d_camera COMMAND viewer3d_camera_tests)
+
+# Matrix chart group (docs/design/chart-matrix-types.md): heatmap, treemap, box plot, range bar, range
+# area and timeline layout units, the scene (text, RTL, keyboard links, a11y) and the raster (reveal,
+# update tween, hover, drill-down) over a recording rasterizer.
+foreach (chart_matrix_area IN ITEMS chart_heatmap chart_treemap chart_boxplot chart_range_bar
+                                    chart_range_area chart_matrix chart_matrix_raster)
+    add_executable(${chart_matrix_area}_tests ${chart_matrix_area}_tests.cpp)
+    target_link_libraries(${chart_matrix_area}_tests PRIVATE tessera_chart tessera_chart_tween_loop)
+    add_test(NAME ${chart_matrix_area} COMMAND ${chart_matrix_area}_tests)
+endforeach ()

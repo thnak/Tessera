@@ -20,11 +20,11 @@ Nothing below is called done unless a test exists for it.
 | options record, validation diagnostics, TSX `Chart` surface | done | `chart_options.hpp` (`ChartSpec`, `validate_chart_options`); `Chart.tsx`; tests `chart_options` (validation, surface_flow), `gallery_chart_options_runtime` |
 | radialBar, gauge | planned | arcs through the path seam; `Gauge` TSX is a bar today |
 | polarArea, radar | planned | polar layout unit, then path drawing |
-| heatmap | planned | cell grid layout with a color scale (sequential, ranges) |
-| treemap | planned | squarified layout unit |
+| heatmap | partial | `layout_heatmap` (sequential and range scales, no-data cells), scene, reveal and update tween, hover, keyboard, tooltip, labels, legend, RTL, dark; not yet an options-record type or TSX element; [`chart-matrix-types.md`](chart-matrix-types.md); tests `chart_heatmap`, `chart_matrix`, `chart_matrix_raster`, `chart_matrix_golden` |
+| treemap | partial | `squarify`, nested groups, `TreemapDrill` drill-down with a zoom tween and breadcrumb; same coverage as heatmap; tests `chart_treemap`, `chart_matrix`, `chart_matrix_raster` (`test_drill_and_keyboard`), `chart_matrix_golden` |
 | candlestick (and OHLC) | done (own raster) | `StockChartRaster` ([`chart-companion-types.md`](chart-companion-types.md) section 2): `layout_candles` records, hollow-up cue, volume pane, indicators, last-price marker; no text and not yet a `ChartSurface` factory or TSX element; tests `stock_candles` (`test_candlestick_layout`, `test_hollow_cue_and_ohlc`), `stock_chart` (`test_cues_and_marker`), `stock_chart_golden` (`stock_candles_light`, `stock_log_dark`) |
-| boxPlot | planned | quartile glyph layout |
-| rangeBar, rangeArea, timeline (Gantt-like) | planned | extends `layout_bars` with a start value |
+| boxPlot | partial | `summarize_boxplot`, `layout_boxplot` (vertical and horizontal, outliers, given summaries); same coverage as heatmap; tests `chart_boxplot`, `chart_matrix`, `chart_matrix_raster`, `chart_matrix_golden` |
+| rangeBar, rangeArea, timeline (Gantt-like) | partial | `layout_range_bars` (grouped, overlap, lanes; numeric and zone-aware time axis), `layout_range_area` (gaps, curves, midline); same coverage as heatmap; tests `chart_range_bar`, `chart_range_area`, `chart_matrix`, `chart_matrix_raster`, `chart_matrix_golden` |
 | Gantt foundation (tasks, dependencies, critical path, calendar, timeline, routing, edit rules, path-drawn raster) | unit | [`chart-companion-types.md`](chart-companion-types.md) section 4.1; tests `gantt_model`, `gantt_graph`, `gantt_calendar`, `gantt_edit`, `gantt_layout`, `gantt_draw`, `gantt_golden`; UI wiring and text are planned |
 | funnel, pyramid | planned | bar variants |
 | mixed (line + column + area), multi-axis | planned | several layouts on shared or separate scales |
