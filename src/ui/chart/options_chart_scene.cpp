@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "options_chart_composed.hpp"
 #include "options_chart_internal.hpp"
 #include "tessera/ui/chart/chart_annotation_layout.hpp"
 #include "tessera/ui/chart/chart_scale.hpp"
@@ -302,6 +303,9 @@ OptionsChartPalette options_chart_palette(const ChartOptions& options) {
         p.series = {{37, 99, 235, 255}, {22, 163, 74, 255},  {217, 119, 6, 255},
                     {220, 38, 38, 255}, {124, 58, 237, 255}, {8, 145, 178, 255}};
     }
+    if (options.theme.monochrome.enabled && options.colors.empty()) {
+        p.series = chart_monochrome_ramp(options.theme.monochrome, p.series.front());
+    }
     p.grid = dark ? path::Rgba8{226, 232, 240, 38} : path::Rgba8{15, 23, 42, 34};
     p.axis = dark ? path::Rgba8{226, 232, 240, 150} : path::Rgba8{15, 23, 42, 140};
     return p;
@@ -313,7 +317,9 @@ OptionsChartScene build_in_plot(const ChartSpec& spec, const rendering::rhi::Rec
                                 const OptionsChartPalette& pal) {
     OptionsChartScene scene;
     scene.plot = plot;
-    if (spec.type == ChartType::Bar) {
+    if (chart_is_composed(spec)) {
+        detail::build_composed_chart(scene, spec, pal);
+    } else if (spec.type == ChartType::Bar) {
         build_bars(scene, spec, pal);
     } else if (spec.type == ChartType::Line || spec.type == ChartType::Area) {
         detail::build_line_chart(scene, spec, pal);
@@ -344,12 +350,17 @@ OptionsChartScene build_options_chart_scene(const ChartSpec& spec, std::uint32_t
     if (text != nullptr && text->backend != nullptr) {
         // The tick labels follow from the scale, which does not depend on the plot size: lay the
         // text out against this first scene, then build again inside the plot it leaves.
-        ChartTextLayout layout =
-            layout_chart_text(spec, detail::chart_text_axes(spec, scene, *text), *text,
-                              detail::text_palette(spec.options, pal), width, height);
+        const ChartSpec layout_spec =
+            scene.composed ? detail::composed_layout_spec(spec) : ChartSpec{};
+        ChartTextLayout layout = layout_chart_text(
+            scene.composed ? layout_spec : spec, detail::chart_text_axes(spec, scene, *text), *text,
+            detail::text_palette(spec.options, pal), width, height);
         if (layout.plot.width > 0.0f) {
             scene = build_in_plot(spec, layout.plot, pal);
             scene.text = std::move(layout);
+            if (scene.composed) {
+                detail::composed_text_post_layout(scene, spec, pal, *text, width, height);
+            }
             detail::add_text_overlays(scene, spec, pal, *text, width, height);
         }
     }

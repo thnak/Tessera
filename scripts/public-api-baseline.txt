@@ -2915,6 +2915,23 @@ enum include/tessera/ui/chart/chart_annotations.hpp tessera::ui::chart::ChartAnn
 constant include/tessera/ui/chart/chart_annotations.hpp tessera::ui::chart::kMaxChartAnnotationImageSide
 constant include/tessera/ui/chart/chart_annotations.hpp tessera::ui::chart::kMaxChartAnnotationsPerKind
 
+header include/tessera/ui/chart/chart_axis.hpp
+struct include/tessera/ui/chart/chart_axis.hpp tessera::ui::chart::ChartAxis
+struct include/tessera/ui/chart/chart_axis.hpp tessera::ui::chart::ChartAxisInput
+function include/tessera/ui/chart/chart_axis.hpp tessera::ui::chart::chart_log_ticks
+function include/tessera/ui/chart/chart_axis.hpp tessera::ui::chart::make_chart_axis
+
+header include/tessera/ui/chart/chart_axis_options.hpp
+struct include/tessera/ui/chart/chart_axis_options.hpp tessera::ui::chart::ChartAxisCrosshairOptions
+struct include/tessera/ui/chart/chart_axis_options.hpp tessera::ui::chart::ChartMonochromeOptions
+enum include/tessera/ui/chart/chart_axis_options.hpp tessera::ui::chart::ChartAxisScale
+enum include/tessera/ui/chart/chart_axis_options.hpp tessera::ui::chart::ChartTickPlacement
+function include/tessera/ui/chart/chart_axis_options.hpp tessera::ui::chart::chart_monochrome_ramp
+constant include/tessera/ui/chart/chart_axis_options.hpp tessera::ui::chart::kMaxMonochromeSteps
+
+header include/tessera/ui/chart/chart_axis_tween.hpp
+class include/tessera/ui/chart/chart_axis_tween.hpp tessera::ui::chart::ChartAxisTween
+
 header include/tessera/ui/chart/chart_bar_layout.hpp
 struct include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::ChartBand
 struct include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::ChartBarLayoutInput
@@ -2952,6 +2969,17 @@ function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::c
 function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::chart_time_label
 function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::companion_text_palette
 function include/tessera/ui/chart/chart_companion_text.hpp tessera::ui::chart::layout_companion_tooltip
+
+header include/tessera/ui/chart/chart_composed.hpp
+struct include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::ChartTickLabelRef
+enum include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::ChartSeriesKind
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::chart_axis_count
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::chart_has_kind
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::chart_is_composed
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::chart_series_axis
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::chart_series_kind
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::chart_y_axis_options
+function include/tessera/ui/chart/chart_composed.hpp tessera::ui::chart::validate_chart_composition
 
 header include/tessera/ui/chart/chart_curve.hpp
 struct include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartDashSpan
@@ -3419,6 +3447,13 @@ header include/tessera/ui/chart/chart_surface_scene.hpp
 class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::restore_chart_surfaces
+
+header include/tessera/ui/chart/chart_sync.hpp
+class include/tessera/ui/chart/chart_sync.hpp tessera::ui::chart::ChartInteraction
+class include/tessera/ui/chart/chart_sync.hpp tessera::ui::chart::ChartSyncGroup
+struct include/tessera/ui/chart/chart_sync.hpp tessera::ui::chart::ChartSyncResult
+enum include/tessera/ui/chart/chart_sync.hpp tessera::ui::chart::ChartSyncRole
+function include/tessera/ui/chart/chart_sync.hpp tessera::ui::chart::sync_chart
 
 header include/tessera/ui/chart/chart_text.hpp
 class include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextBackend

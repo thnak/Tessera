@@ -38,7 +38,10 @@
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/chart/chart_axis.hpp"
+#include "tessera/ui/chart/chart_axis_tween.hpp"
 #include "tessera/ui/chart/chart_bar_layout.hpp"
+#include "tessera/ui/chart/chart_composed.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
 #include "tessera/ui/chart/chart_overlay_model.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
@@ -99,6 +102,17 @@ struct OptionsChartScene {
     // marks, counted in static_shapes); this holds what is drawn over the marks, the words and
     // the images.
     ChartAnnotationDraw annotations;
+    // Composed (mixed) charts (chart_composed.hpp, docs/design/chart-axes-composition.md); the
+    // fields above are filled too: bars hold the column series, line_points every series (empty for
+    // a column series), marks the line and area points as hover targets, value_min, value_max and
+    // value_ticks axis 0 and baseline its zero line.
+    bool composed = false;
+    std::vector<ChartAxis> axes;              // one per value axis
+    std::vector<ChartSeriesKind> series_kind; // per spec series
+    std::vector<std::size_t> series_axis;
+    std::vector<std::ptrdiff_t> series_below; // stacked area: the series under this one, or -1
+    std::vector<float> category_frac;         // 0..1 along the category axis, per category
+    std::vector<ChartTickLabelRef> tick_labels;
 };
 
 // What an options chart shows instead of its data (options.no_data, options.loading;
@@ -163,7 +177,8 @@ public:
     bool advance(double dt_ms);
     // True while a tween has time left: the host needs a frame per tick until it turns false.
     [[nodiscard]] bool animating() const noexcept {
-        return tween_.is_active() || highlight_value_ != highlight_target_ || loading_animates();
+        return tween_.is_active() || axis_tween_.active() ||
+               highlight_value_ != highlight_target_ || loading_animates();
     }
     // The host's prefers-reduced-motion: the end state at once, whatever the spec asks.
     void set_reduced_motion(bool reduced);
@@ -249,6 +264,7 @@ private:
     [[nodiscard]] OptionsChartStateView state_view() const;
     [[nodiscard]] bool replace_spec(ChartSpec spec, bool animate,
                                     std::vector<ChartDiagnostic>* diagnostics);
+    void premultiply_for_next_pass();
 
     path::PathRasterizer* rasterizer_;
     OptionsChartConfig config_; // config_.spec is the resolved spec (responsive rules applied)
@@ -256,6 +272,8 @@ private:
     OptionsChartScene scene_;
     std::vector<std::uint8_t> pixels_;
     ChartTween tween_;
+    ChartAxisTween axis_tween_; // gridlines and tick labels of a composed chart rescale
+    std::vector<ChartTextRun> moved_runs_;
     ChartOverlayModel overlay_;
     bool text_failed_ = false;
     bool rendered_ = false;

@@ -4343,6 +4343,14 @@ foreach (chart_polar_area IN ITEMS chart_polar chart_polar_draw chart_polar_text
     add_test(NAME ${chart_polar_area} COMMAND ${chart_polar_area}_tests)
 endforeach()
 
+# Axes and composition (docs/design/chart-axes-composition.md): the axis scales and the rescale tween,
+# the composed (mixed) options chart scene, text, animation and tooltip, and the synced charts.
+foreach (chart_axes_area IN ITEMS chart_axis chart_composed chart_composed_text chart_composed_anim chart_composed_interact chart_sync)
+    add_executable(${chart_axes_area}_tests ${chart_axes_area}_tests.cpp)
+    target_link_libraries(${chart_axes_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_axes_area} COMMAND ${chart_axes_area}_tests)
+endforeach()
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)
