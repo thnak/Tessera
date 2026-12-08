@@ -56,6 +56,8 @@ add_library(tessera_codegen STATIC
     src/emit_vector.cpp
     src/emit_vector_stroke.cpp
     src/emit_image.cpp
+    # Image load outcome (#1358, ADR-098): tracker declarations and the flush-time dispatcher.
+    src/emit_image_load.cpp
     src/form_binding.cpp
     src/emit_header.cpp
     src/emit_focus.cpp

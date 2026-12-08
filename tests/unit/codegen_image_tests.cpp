@@ -309,6 +309,50 @@ void test_srcset_with_fallback_src() {
     }
 }
 
+// `Image onLoad`/`onError` (#1358, ADR-098): each adapted node gets a tracker member, its pending
+// report, the tracker armed in build() with the observer pointer set on the payload, and a
+// dispatch_image_loads() definition that flush_update() calls at its top (outside paint).
+void test_image_load_events_wire_trackers() {
+    const ir::IrModule module = tessera::test::codegen_image::make_image_load_module();
+    const codegen::CodegenResult result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "the image-load module generates: " + first_error(result));
+    if (!result) {
+        return;
+    }
+    const std::string source = concatenated(*result);
+    check(contains(source, "#include \"tessera/ui/paint/image_load.hpp\""),
+          "the tracker header is included");
+    // Node 2 (onLoad) and node 3 (onError): a tracker member, the two pending flags, an index.
+    check(contains(source,
+                   "std::optional<tessera::ui::paint::ImageLoadTracker> image_load_tracker_2_;"),
+          "node 2 declares a tracker");
+    check(contains(source,
+                   "std::optional<tessera::ui::paint::ImageLoadTracker> image_load_tracker_3_;"),
+          "node 3 declares a tracker");
+    check(contains(source, "bool image_load_pending_2_ = false;"), "node 2's load pending flag");
+    check(contains(source, "std::size_t image_load_index_2_ = 0;"), "node 2's recorded index");
+    check(contains(source, "bool image_error_pending_3_ = false;"), "node 3's error pending flag");
+    check(contains(source, "void dispatch_image_loads();"), "the dispatcher is declared");
+    // The tracker is armed before the payload moves, and the observer points at it.
+    check(contains(source, "tessera_tracker_2->set_handlers("),
+          "the tracker's handlers are installed");
+    check(contains(source, "paint_node_2.image_mut().load_observer = &*tessera_tracker_2;"),
+          "node 2's payload carries the tracker");
+    check(contains(source, "paint_node_3.image_mut().load_observer = &*tessera_tracker_3;"),
+          "node 3's payload carries the tracker");
+    // The flush dispatch calls each handler with the recorded report.
+    check(contains(source, "void GalleryBase<Self>::dispatch_image_loads()"),
+          "the dispatcher is defined");
+    check(contains(source, "handler_1(tessera::ui::ImageLoadEvent{static_cast<int>(this->"
+                           "image_load_index_2_)});"),
+          "the onLoad handler gets the recorded index");
+    check(contains(source, "handler_2(tessera::ui::Event{});"),
+          "the onError handler gets an empty payload (its method takes the Event form)");
+    check(contains(source, "this->image_load_pending_2_ = false;"),
+          "the pending flag is cleared before the handler runs");
+    check(contains(source, "dispatch_image_loads();"), "flush_update calls the dispatcher");
+}
+
 } // namespace
 
 int main() {
@@ -331,6 +375,7 @@ int main() {
     test_srcset_mixed_kinds_rejected();
     test_srcset_bad_descriptor_rejected();
     test_srcset_with_fallback_src();
+    test_image_load_events_wire_trackers();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";
         return 1;

@@ -252,7 +252,7 @@ bool emit_structured_sources(CppWriter& writer, const ir::Node& node, const std:
 }
 
 bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view variable,
-                      std::string& error) {
+                      std::string& error, unsigned image_load_ordinal) {
     const bool structured = !node.image_sources.empty();
     // The literal `src` (when present) is the last fallback; a `srcSet` alone is valid. A
     // structured `sources` list supplies the whole payload instead.
@@ -391,6 +391,25 @@ bool emit_image_paint(CppWriter& writer, const ir::Node& node, std::string_view 
                            : fit_mode == FitMode::Fill ? "Fill"
                                                        : "None";
         writer.line(paint + ".image_mut().fit = tessera::ui::paint::ImageFit::" + name + ";");
+    }
+    if (image_load_ordinal != 0) {
+        // The sink reports the load outcome through this borrowed tracker (#1358, ADR-098). The
+        // tracker OUTLIVES the node (it is a member of the component, built in place and never
+        // moved while mounted), so its address is stable. `emplace()` runs once: re-emplacing would
+        // reset the dedup chain and re-fire an outcome the host already saw. The handlers only
+        // record the report and schedule a flush; the handler itself runs in
+        // dispatch_image_loads() at the top of the next flush, never inside the paint pass.
+        const std::string suffix = std::to_string(image_load_ordinal);
+        const std::string tracker = "tessera_tracker_" + suffix;
+        writer.line("auto& " + tracker + " = this->image_load_tracker_" + suffix + "_;");
+        writer.line("if (!" + tracker + ") { " + tracker + ".emplace(); }");
+        writer.line(tracker + "->set_handlers(");
+        writer.line("    [this](std::size_t index) { this->image_load_pending_" + suffix +
+                    "_ = true; this->image_load_index_" + suffix +
+                    "_ = index; this->schedule_update(); },");
+        writer.line("    [this]() { this->image_error_pending_" + suffix +
+                    "_ = true; this->schedule_update(); });");
+        writer.line(paint + ".image_mut().load_observer = &*" + tracker + ";");
     }
     writer.line(std::string(variable) + "->set_paint_data(std::move(" + paint + "));");
     return true;

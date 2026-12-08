@@ -30,6 +30,8 @@ constexpr PayloadRecord kPayloads[] = {
     {"WheelEvent", "WheelEventInfo", "wheel_event_info"},
     // Delivered by layout observation, not a scene Event: the converter is never applied.
     {"SizeChangeEvent", "SizeChangeEvent", ""},
+    // Delivered by the paint sink through ImageLoadTracker, not a scene Event (#1358).
+    {"ImageLoadEvent", "ImageLoadEvent", ""},
     {"AnimationEvent", "AnimationEventInfo", "animation_event_info"},
     {"TransitionEvent", "TransitionEventInfo", "transition_event_info"},
     {"ErrorInfo", "ErrorInfo", "error_info"},
@@ -275,12 +277,20 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             continue;
         }
         const bool size_change = jsx_name == "onSizeChange";
-        if (size_change && in_item_template) {
-            return fail(error, "`onSizeChange` inside a virtual item template is not supported yet "
-                               "(a realized row would need its own observation)");
+        // `onLoad`/`onError` are the image load outcome only on an `Image` node (#1358, ADR-098).
+        // ErrorBoundary also declares `onError` (with an ErrorInfo payload), which keeps its own
+        // path; another element naming `onLoad` has no scene EventType and is rejected below.
+        const bool image_node = node.kind == ir::NodeKind::Image;
+        const bool image_load = image_node && jsx_name == "onLoad";
+        const bool image_load_error = image_node && jsx_name == "onError";
+        if ((size_change || image_load || image_load_error) && in_item_template) {
+            return fail(error, "`" + jsx_name +
+                                   "` inside a virtual item template is not "
+                                   "supported yet (a realized row would need its own observation)");
         }
-        const EventTypeMapping* mapping = size_change ? nullptr : find_event_type(jsx_name);
-        if (mapping == nullptr && !size_change) {
+        const EventTypeMapping* mapping =
+            (size_change || image_load || image_load_error) ? nullptr : find_event_type(jsx_name);
+        if (mapping == nullptr && !size_change && !image_load && !image_load_error) {
             return fail(error, "event `" + jsx_name + "` has no scene EventType in this slice");
         }
         const std::vector<ir::Param>* params = nullptr;
@@ -303,6 +313,10 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
             if (!handler->captures.empty() && size_change) {
                 return fail(error, "`onSizeChange` inside a virtual item template is not supported "
                                    "yet (a realized row would need its own observation)");
+            }
+            if (!handler->captures.empty() && (image_load || image_load_error)) {
+                return fail(error, "`" + jsx_name +
+                                       "` inside a virtual item template is not supported yet");
             }
             capturing_handler = handler->captures.empty() ? nullptr : handler;
             params = &handler->params;
@@ -345,6 +359,37 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                                     "size.content_width, size.content_height}"
                                   : "tessera::ui::Event{}") +
                            ");";
+            adapters.push_back(std::move(adapter));
+            continue;
+        }
+        if (image_load || image_load_error) {
+            // The load outcome (#1358, ADR-098): the tracker's thunk records the report and the
+            // generated dispatch_image_loads() calls the handler after paint. Neither is a scene
+            // Event, so `event_type` stays empty and emit_event_adapters writes the tracker form.
+            if (image_load_error) {
+                if (typed) {
+                    return fail(error, "`onError` takes no payload; only `onLoad` passes an index");
+                }
+                adapter.image_load_error = true;
+                adapter.method = method;
+                adapter.function = "image_error_" + std::to_string(ordinal);
+                // The declared handler method takes the generated `(const Event&)` form (no
+                // payload); the thunk and dispatch pass an empty Event, matching a scene event
+                // with no payload.
+                adapter.call = "component->" + method + "(tessera::ui::Event{});";
+            } else {
+                if (typed && params->front().type != "ImageLoadEvent") {
+                    return fail(error, "`onLoad` handler parameter must be an ImageLoadEvent");
+                }
+                adapter.image_load = true;
+                adapter.function = "image_load_" + std::to_string(ordinal);
+                adapter.image_load_typed = typed;
+                adapter.method = method;
+                adapter.call = "component->" + method + "(" +
+                               (typed ? "tessera::ui::ImageLoadEvent{static_cast<int>(index)}"
+                                      : "tessera::ui::Event{}") +
+                               ");";
+            }
             adapters.push_back(std::move(adapter));
             continue;
         }
@@ -412,14 +457,19 @@ void emit_event_adapters(CppWriter& writer, std::string_view component_name,
         if (adapter.item_capture) {
             continue; // emitted by emit_item_capture_adapters, whose context is the item record
         }
-        writer.open("void " + adapter.function +
-                    (adapter.size_change
-                         ? "(void* context, const tessera::ui::layout::SizeChange& size)"
-                         : "(void* context, const tessera::ui::Event& event)"));
+        const std::string thunk_params =
+            adapter.size_change  ? "(void* context, const tessera::ui::layout::SizeChange& size)"
+            : adapter.image_load ? "(void* context, std::size_t index)"
+            : adapter.image_load_error ? "(void* context)"
+                                       : "(void* context, const tessera::ui::Event& event)";
+        writer.open("void " + adapter.function + thunk_params);
         writer.line("auto* component = static_cast<" + std::string(component_name) +
                     "*>(context);");
         if (adapter.size_change && !adapter.reads_size) {
             writer.line("(void)size; // the handler takes no payload");
+        }
+        if (adapter.image_load && adapter.call.find("index") == std::string::npos) {
+            writer.line("(void)index; // the handler takes no index");
         }
         writer.line(adapter.call);
         writer.close("");

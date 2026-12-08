@@ -8,7 +8,6 @@
 #
 # path lines
 src/app/window.cpp 519
-src/compiler/codegen/src/emit_header.cpp 501
 src/compiler/lowering/src/module_lowering.cpp 566
 src/platform/linux/window.cpp 757
 src/platform/windows/window.cpp 608

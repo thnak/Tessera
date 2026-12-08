@@ -71,6 +71,12 @@ constexpr TypeField kSizeChangeFields[] = {
     {"contentHeight", "float"},
 };
 
+// The winning candidate of an image draw (#1358, ADR-098), an index into the draw's candidate
+// list (0 for a single-source image).
+constexpr TypeField kImageLoadFields[] = {
+    {"index", "int"},
+};
+
 constexpr TypeField kAnimationFields[] = {
     {"animationName", "string"},
     {"elapsedTime", "float"},
@@ -94,7 +100,7 @@ template<std::size_t N> constexpr std::span<const TypeField> fields(const TypeFi
     return std::span<const TypeField>(list, N);
 }
 
-constexpr std::array<TypeRecord, 15> kTypeRecords{{
+constexpr std::array<TypeRecord, 16> kTypeRecords{{
     {"PointerEvent", fields(kPointerFields), "",
      "Node-local logical pixels; button 0 left, 1 middle, 2 right."},
     {"ClickEvent", fields(kClickFields), "",
@@ -116,6 +122,9 @@ constexpr std::array<TypeRecord, 15> kTypeRecords{{
      "held modifier keys."},
     {"SizeChangeEvent", fields(kSizeChangeFields), "",
      "Border-box and content-box size in logical px; delivered by layout observation."},
+    {"ImageLoadEvent", fields(kImageLoadFields), "",
+     "Index into the draw's candidate list of the source that loaded; delivered by the paint sink "
+     "(#1358)."},
     {"AnimationEvent", fields(kAnimationFields), "",
      "Seconds in elapsedTime; delivered from the animation runtime at a tick boundary."},
     {"TransitionEvent", fields(kTransitionFields), "",
