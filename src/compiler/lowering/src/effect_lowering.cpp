@@ -60,6 +60,7 @@ std::optional<std::string> dependency_id(const rules::ComponentAnalysis& analysi
 } // namespace
 
 void lower_pending_effects(HookState& state, LoweredHooks& out) {
+    state.out = &out;
     for (const PendingEffect& pending : state.pending_effects) {
         const jsx::Expr& arrow = *pending.arrow;
         // With a cleanup the arrow's last statement is that `return`, which is no action.
@@ -93,6 +94,7 @@ void lower_pending_effects(HookState& state, LoweredHooks& out) {
             to_source_span(state.context.source_map, pending.cleanup->span, state.context.file));
     }
     state.pending_effects.clear();
+    state.out = nullptr;
 }
 
 void lower_effect_hook(HookState& state, std::size_t index, LoweredHooks& out) {

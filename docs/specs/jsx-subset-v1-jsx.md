@@ -205,7 +205,7 @@ and no silent skipping.
 | `class`, `this`, `new`, `extends` | `TESSERA_JSX_SUBSET_CLASS` | Use function components |
 | `let`, `var`, reassignment, `++`, `--`, `+=` and other assignment operators | `TESSERA_JSX_SUBSET_MUTATION` | Use `const` and setters |
 | `if`, `for`, `while`, `do`, `switch`, `try`, `throw`, labels in a component body | `TESSERA_JSX_SUBSET_STATEMENT` | Use `?:`, `&&`, `.map` in JSX |
-| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)) |
+| `async`, `await`, `yield`, generators, promises | `TESSERA_JSX_SUBSET_ASYNC` | Use async data primitives ([`async-data-v1.md`](async-data-v1.md)); async effects are designed in [ADR-104](../../decisions/ADR-104-timers-and-async-in-effects.md), not available yet |
 | `import()`, `require`, default import/export, `import * as` | `TESSERA_JSX_SUBSET_IMPORT` | Use named imports |
 | Custom hooks | supported | Expanded at each call site ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
 | Context, `createContext`, `useContext`, suspense, portals | `TESSERA_REACT_UNSUPPORTED_API` | Use services and overlays ([`overlays-and-layers-v1.md`](overlays-and-layers-v1.md)) |
@@ -232,7 +232,7 @@ and no silent skipping.
 | `useState([])` or `useState({})` with no type argument | `TESSERA_JSX_TYPE_STATE_UNTYPED` | Write `useState<Item[]>([])` or `useState<Item>({})` |
 | Reading an animated value (`v.value`) | `TESSERA_JSX_SUBSET_ANIMATED_READ` | Pass the animated value whole (section 7) |
 | `return` inside an effect body other than the final cleanup | `TESSERA_REACT_EFFECT_RETURN` | Use the cleanup form (section 7) |
-| `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback` (bare or on `window`), `useAnimationFrame`/`useFrame`/`useTick` | `TESSERA_REACT_TIMING_API` | ADR-090: CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028). `setTimeout`/`setInterval` get no dedicated code |
+| `requestAnimationFrame`, `cancelAnimationFrame`, `requestIdleCallback` (bare or on `window`), `useAnimationFrame`/`useFrame`/`useTick` | `TESSERA_REACT_TIMING_API` | ADR-090: CSS `transition`/`@keyframes`, `useAnimatedValue`, `startViewTransition`, or a custom native element (ADR-028). `setTimeout`/`setInterval` get no dedicated code; they are accepted in an effect body (section 12.1) |
 | `el.animate(...)`, `el.getAnimations()` | `TESSERA_REACT_WEB_ANIMATIONS_API` | ADR-090: CSS `transition`/`@keyframes`, or `useAnimatedValue` |
 | Unknown `use...` hook name | `TESSERA_REACT_UNKNOWN_HOOK` | Use a core hook or a manifest hook (sections 7 and 7.1) |
 | Known hook not in `ui.hooks.allowed` | `TESSERA_REACT_HOOK_NOT_ALLOWED` | Add it to `ui.hooks.allowed`, or remove the call (warning when `ui.hooks.strict` is `false`) |
@@ -248,6 +248,33 @@ and no silent skipping.
 | Children on a leaf intrinsic or on a component without a `children: Children` prop | `TESSERA_JSX_CHILDREN_NOT_ALLOWED` | Remove them, or declare the prop (sections 5, 10.4) |
 | Operand or argument type mismatch | `TESSERA_JSX_TYPE_MISMATCH` | Convert explicitly or fix the type |
 | Exceeding a parser limit | `TESSERA_JSX_LIMIT_*` | Split the file or simplify the expression (section 15) |
+
+### 12.1 Timers in effects (ADR-104)
+
+A `useEffect` body with no `// Note: bind::<id>` annotation may hold timers, next to the setter, dispatch and service
+calls it already allows (jsx-subset-v1.md section 9.2). Implemented; the design and its limits are
+[ADR-104](../../decisions/ADR-104-timers-and-async-in-effects.md).
+
+```tsx
+useEffect(() => {
+  const t = setTimeout(() => setToast(false), 3000);
+  return () => clearTimeout(t); // optional: the effect owns the timer already
+}, [toast]);
+useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inline handler
+```
+
+- **Forms.** `setTimeout(cb, ms)` and `setInterval(cb, ms)` as top-level statements, optionally `const t = ...`;
+  `clearTimeout(t)` / `clearInterval(t)` only on a handle the same effect stored. `cb` is a parameterless arrow of
+  setter, dispatch and service calls, or the name of an inline handler (never a native `bind::` handler, never another
+  timer). `ms` is a pure expression whose reads are effect dependencies (`TESSERA_REACT_EFFECT_DEPS` is unchanged).
+  A component symbol named `setTimeout` shadows the global. Any other use keeps the effect needing a native region.
+- **Lifetime.** The effect owns what it starts: its cleanup, a change of its dependencies and unmount cancel its timers,
+  and the next run starts them again. No handle id is exposed.
+- **Clock.** Deadlines are on the injected clock and the loop's timer queue, through the `TimerHost` service the
+  component requires (`tessera.timers`, added implicitly): no wall-clock read, a static UI idles until the next
+  deadline, a `Suspended` app holds the timers. An interval below 50 ms runs at 50 ms (ADR-090: not a frame driver).
+- **Not yet** (ADR-104 follow-up): `useTimeout`, `useInterval`, `useDebouncedValue`; the occlusion pause and its
+  `keepAlive` opt-out. `await` in an effect is designed (ADR-104 decision 2) and still `TESSERA_JSX_SUBSET_ASYNC`.
 
 ## 13. Diagnostics
 

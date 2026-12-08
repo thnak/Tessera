@@ -224,6 +224,18 @@ target_link_libraries(ir_validate_resource_tests PRIVATE tessera_ir)
 
 add_test(NAME ir_validate_resource COMMAND ir_validate_resource_tests)
 
+# ADR-104 (issue #1526): the timer actions of an effect and the rule that an effect owns them.
+add_executable(ir_validate_timer_tests
+    ir_validate_timer_tests.cpp
+    ir_samples.cpp
+    ir_samples_resource.cpp
+    ir_samples_rich.cpp
+    ir_samples_valid.cpp)
+
+target_link_libraries(ir_validate_timer_tests PRIVATE tessera_ir)
+
+add_test(NAME ir_validate_timer COMMAND ir_validate_timer_tests)
+
 add_executable(ir_construct_tests
     ir_construct_tests.cpp
     ir_samples.cpp
@@ -329,6 +341,14 @@ add_executable(rules_effect_deps_tests
 target_link_libraries(rules_effect_deps_tests PRIVATE tessera_react_rules)
 
 add_test(NAME rules_effect_deps COMMAND rules_effect_deps_tests)
+
+# ADR-104 (issue #1526): timers in an inline effect body.
+add_executable(rules_timer_tests
+    rules_timer_tests.cpp)
+
+target_link_libraries(rules_timer_tests PRIVATE tessera_react_rules)
+
+add_test(NAME rules_timer COMMAND rules_timer_tests)
 
 # Issue #829: `useMemo`/`useCallback` dependency lists are compared with the inferred set and warn
 # on a mismatch (never an error), unlike the exact `useEffect` rule above.
@@ -2952,6 +2972,14 @@ add_executable(lowering_hooks_tests
 target_link_libraries(lowering_hooks_tests PRIVATE tessera_lowering)
 
 add_test(NAME lowering_hooks COMMAND lowering_hooks_tests)
+
+# ADR-104 (issue #1526): timers in an inline effect lower to `startTimer` / `clearTimer`.
+add_executable(lowering_timer_tests
+    lowering_timer_tests.cpp)
+
+target_link_libraries(lowering_timer_tests PRIVATE tessera_lowering)
+
+add_test(NAME lowering_timer COMMAND lowering_timer_tests)
 
 # `environment` hook lowering (docs/specs/jsx-subset-v1.md section 7.1, issue #692): a TSX
 # `useBreakpoint()`/`useTheme()` call becomes an IR `environment[]` entry with the provider, the type

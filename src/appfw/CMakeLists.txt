@@ -18,6 +18,7 @@ add_library(tessera_appfw_core STATIC
     service_runner.cpp
     service_runner_sequence.cpp
     task_scope.cpp
+    timer_host.cpp
     window_registry.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
@@ -529,6 +530,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_task_scope_tests PRIVATE tessera_appfw_core)
     add_test(NAME appfw_task_scope COMMAND appfw_task_scope_tests)
+    # ADR-104 (issue #1526): `TimerHost`, the timers an effect starts, on the injected clock and the
+    # loop's timer queue.
+    add_executable(appfw_timer_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/timer_host_tests.cpp)
+    target_link_libraries(appfw_timer_host_tests PRIVATE tessera_appfw_core)
+    add_test(NAME appfw_timer_host COMMAND appfw_timer_host_tests)
     # Issue #453: the in-process background policy (checkpoint, timer pause, scope cancel).
     add_executable(appfw_background_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_background_tests.cpp)

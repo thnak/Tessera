@@ -240,19 +240,90 @@ private:
     const Expr* valid_ = nullptr;
 };
 
-// An effect with no annotation needs no native region when its body and its cleanup (#1235) are
-// both setter, dispatch and service calls. The cleanup is the body's last statement, so the body
-// proper is every statement before it; it may be empty when the effect only has a cleanup.
-bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
-    if (effect.cleanup == nullptr) {
-        return is_setter_only(ctx, *effect.body);
+// ADR-104: the timer calls an effect body may hold. The callee must be the global (a component
+// symbol of the same name shadows it), so a user's own `setTimeout` handler is never mistaken.
+bool is_global_call(const Context& ctx, const Expr& expr, std::string_view first,
+                    std::string_view second) {
+    if (expr.kind != ExprKind::Call || expr.operands.empty() || !expr.operands[0] ||
+        expr.operands[0]->kind != ExprKind::Identifier) {
+        return false;
     }
+    const std::string& name = expr.operands[0]->text;
+    return (name == first || name == second) && ctx.out.find(name) == nullptr;
+}
+
+// The callback of a timer: a parameterless arrow made of setter calls only, or the name of a
+// declared inline handler. A native (`bind::`) handler is not accepted: the timer runs inside the
+// generated base, which has no thunk to the developer class for it.
+bool is_timer_callback(const Context& ctx, const Expr& callback) {
+    if (callback.kind == ExprKind::Arrow) {
+        return callback.params.empty() && is_setter_only(ctx, callback);
+    }
+    if (callback.kind != ExprKind::Identifier) {
+        return false;
+    }
+    const Symbol* symbol = ctx.out.find(callback.text);
+    if (symbol == nullptr || symbol->kind != SymbolKind::Handler ||
+        symbol->statement == kNoStatement) {
+        return false;
+    }
+    const jsx::Statement& declaration = ctx.item.body[symbol->statement];
+    const ArrowInfo* info = declaration.init ? ctx.out.find_arrow(declaration.init.get()) : nullptr;
+    return info != nullptr && info->role == ArrowRole::InlineHandler &&
+           declaration.init->params.empty();
+}
+
+// `setTimeout(cb, ms)` / `setInterval(cb, ms)`.
+bool is_timer_start_call(const Context& ctx, const Expr& expr) {
+    return is_global_call(ctx, expr, "setTimeout", "setInterval") && expr.operands.size() == 3 &&
+           expr.operands[1] && expr.operands[2] && is_timer_callback(ctx, *expr.operands[1]);
+}
+
+// `clearTimeout(t)` / `clearInterval(t)` on a handle an earlier statement of the same effect
+// stored. The handle is never a value: it only names the call site.
+bool is_timer_clear_call(const Context& ctx, const Expr& expr,
+                         const std::vector<std::string>& handles) {
+    return is_global_call(ctx, expr, "clearTimeout", "clearInterval") &&
+           expr.operands.size() == 2 && expr.operands[1] &&
+           expr.operands[1]->kind == ExprKind::Identifier &&
+           std::find(handles.begin(), handles.end(), expr.operands[1]->text) != handles.end();
+}
+
+// One statement of an inline effect body or cleanup: a handler statement, a timer start (also as
+// `const t = setTimeout(...)`, which records the handle) or a clear of a recorded handle.
+bool is_effect_statement(const Context& ctx, const Expr& statement,
+                         std::vector<std::string>& handles) {
+    if (statement.kind == ExprKind::Const && statement.operands.size() == 1 &&
+        statement.operands[0] && is_timer_start_call(ctx, *statement.operands[0])) {
+        handles.push_back(statement.text);
+        return true;
+    }
+    return is_timer_start_call(ctx, statement) || is_timer_clear_call(ctx, statement, handles) ||
+           is_handler_statement(ctx, statement);
+}
+
+// An effect with no annotation needs no native region when its body and its cleanup (#1235) are
+// both setter, dispatch, service and timer calls. The cleanup is the body's last statement, so the
+// body proper is every statement before it; it may be empty when the effect only has a cleanup.
+bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
+    std::vector<std::string> handles;
     const auto& statements = effect.body->operands;
+    const auto body_end = effect.cleanup == nullptr ? statements.end() : statements.end() - 1;
+    if (effect.cleanup == nullptr && statements.empty()) {
+        return false;
+    }
     const bool body_ok =
-        std::all_of(statements.begin(), statements.end() - 1, [&](const jsx::ExprPtr& statement) {
-            return statement && is_handler_statement(ctx, *statement);
+        std::all_of(statements.begin(), body_end, [&](const jsx::ExprPtr& statement) {
+            return statement && is_effect_statement(ctx, *statement, handles);
         });
-    return body_ok && is_setter_only(ctx, *effect.cleanup);
+    if (!body_ok || effect.cleanup == nullptr) {
+        return body_ok;
+    }
+    const auto& cleanup = effect.cleanup->operands;
+    return !cleanup.empty() &&
+           std::all_of(cleanup.begin(), cleanup.end(), [&](const jsx::ExprPtr& statement) {
+               return statement && is_effect_statement(ctx, *statement, handles);
+           });
 }
 
 void classify_effects(Context& ctx) {

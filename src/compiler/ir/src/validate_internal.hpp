@@ -83,6 +83,9 @@ void validate_expr(ValidationContext& context, const ComponentScope& scope,
 void require_expr(ValidationContext& context, const ComponentScope& scope, const LocalNames& locals,
                   const Expr* expr, const SourceSpan& where, const std::string& what,
                   bool record_value_allowed = false);
+// ADR-104: timer actions belong to an effect (validate_timers.cpp).
+void validate_timer_use(ValidationContext& context, const Component& component);
+
 void validate_actions(ValidationContext& context, const ComponentScope& scope,
                       const LocalNames& locals, const std::vector<Action>& actions,
                       const SourceSpan& where);

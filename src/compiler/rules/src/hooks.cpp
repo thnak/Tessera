@@ -443,6 +443,14 @@ void report_unknown_hook(Context& ctx, std::string_view name, jsx::Span span) {
                   "compute the value in a `const`; state updates are batched already");
         return;
     }
+    // ADR-104: the timer hooks are not built in; they are the timer forms of an effect.
+    if (name == "useTimeout" || name == "useInterval" || name == "useDebouncedValue") {
+        ctx.error("TESSERA_REACT_UNKNOWN_HOOK",
+                  "`" + std::string(name) + "` is not a built-in hook", span,
+                  "start the timer in an effect: `useEffect(() => { setInterval(tick, ms); }, "
+                  "[ms]);` (ADR-104, jsx-subset-v1-jsx.md section 12.1)");
+        return;
+    }
     // ADR-090: a per-frame hook is the `requestAnimationFrame` family, not a typo.
     if (name == "useAnimationFrame" || name == "useFrame" || name == "useTick") {
         ctx.error("TESSERA_REACT_TIMING_API",

@@ -11,6 +11,7 @@
 #include "emit_overlay.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
+#include "emit_timers.hpp"
 #include "emit_types_header.hpp"
 
 #include <optional>
@@ -426,17 +427,16 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         const std::string hash = "dep_hash_" + std::to_string(i) + "(*this)";
         writer.line("// " + effect.id + " (" + effect.handler +
                     (effect.cleanup.empty() ? "" : ", " + effect.cleanup) + ")");
-        if (!effect.cleanup.empty()) {
+        // ADR-104: the timers an effect started end with the run that started them, so a changed
+        // dependency cancels them before the effect starts them again.
+        const std::vector<std::string> disarms = timer_disarm_lines(component, effect);
+        if (!effect.cleanup.empty() || !disarms.empty()) {
             std::string call;
-            if (!cleanup_call(bindings, effect, call, error)) {
+            if (!effect.cleanup.empty() && !cleanup_call(bindings, effect, call, error)) {
                 return false;
             }
-            writer.line("if (" + state + ".active && " + state + ".deps_hash != " + hash + ") {");
-            ++writer.indent;
-            writer.line(call);
-            writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
-            --writer.indent;
-            writer.line("}");
+            emit_effect_teardown(writer, state + ".active && " + state + ".deps_hash != " + hash,
+                                 state, call, disarms);
         }
         writer.line("if (tessera::ui::effect_needs_run(" + state + ", " + hash + ")) {");
         ++writer.indent;
@@ -464,20 +464,16 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     for (std::size_t i = component.effects.size(); i-- > 0;) {
         const ir::Effect& effect = component.effects[i];
         const std::string state = effect_state_name(effect.id);
-        if (effect.cleanup.empty()) {
+        const std::vector<std::string> disarms = timer_disarm_lines(component, effect);
+        if (effect.cleanup.empty() && disarms.empty()) {
             writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
             continue;
         }
         std::string call;
-        if (!cleanup_call(bindings, effect, call, error)) {
+        if (!effect.cleanup.empty() && !cleanup_call(bindings, effect, call, error)) {
             return false;
         }
-        writer.line("if (" + state + ".active) {");
-        ++writer.indent;
-        writer.line(call);
-        writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
-        --writer.indent;
-        writer.line("}");
+        emit_effect_teardown(writer, state + ".active", state, call, disarms);
     }
     unmount_items();
     instance_calls("unmount", true);

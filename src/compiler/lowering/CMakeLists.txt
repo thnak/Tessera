@@ -10,6 +10,7 @@
 set(_tessera_lowering_core_sources
     src/binding_lowering.cpp
     src/effect_lowering.cpp
+    src/timer_lowering.cpp
     src/call_lowering.cpp
     src/component_lowering.cpp
     src/component_names.cpp

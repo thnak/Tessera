@@ -74,36 +74,6 @@ bool spring_option(const jsx::Expr& value, ir::SpringTiming& spring) {
     return true;
 }
 
-// The `handler::N` of the parameterless inline handler `name` declared in this component, or
-// nullopt for anything else (undeclared, native `bind::`, with parameters, not an arrow). The id
-// is derived from the declaration order exactly as `lower_hooks` numbers inline handlers, so a
-// handler declared after the setter call resolves without lowering it first, and a handler that
-// completes into itself needs no recursion.
-std::optional<std::string> declared_inline_handler_id(const HookState& state,
-                                                      const std::string& name) {
-    unsigned number = 0;
-    for (const jsx::Statement& statement : state.context.component.body) {
-        if (!statement.init || statement.init->kind != jsx::ExprKind::Arrow ||
-            statement.names.empty() || !statement.bind_id.empty()) {
-            continue;
-        }
-        const rules::ArrowInfo* info = state.context.analysis.find_arrow(statement.init.get());
-        if (info == nullptr || info->role != rules::ArrowRole::InlineHandler) {
-            continue;
-        }
-        ++number;
-        const bool named = std::find(statement.names.begin(), statement.names.end(), name) !=
-                           statement.names.end();
-        if (named) {
-            if (!statement.init->params.empty()) {
-                return std::nullopt;
-            }
-            return "handler::" + std::to_string(number);
-        }
-    }
-    return std::nullopt;
-}
-
 // The options of an animated-value setter (jsx-subset-v1.md section 7): `animate` (boolean),
 // `duration` (a non-negative number literal, milliseconds), `easing` (a string literal),
 // `spring` (`true` or an object of number literals) and `onComplete` (the name of a parameterless
@@ -149,7 +119,7 @@ bool animated_options(HookState& state, const jsx::Expr& options, ir::Action& ac
         } else if (is_spring && spring_option(*value, action.spring.emplace())) {
             seen_spring = true;
         } else if (is_on_complete && value->kind == jsx::ExprKind::Identifier) {
-            std::optional<std::string> id = declared_inline_handler_id(state, value->text);
+            std::optional<std::string> id = inline_handler_id(state, value->text);
             if (!id) {
                 fail_hook(state, "TESSERA_IR_UNSUPPORTED",
                           "onComplete `" + value->text +
@@ -368,6 +338,13 @@ std::vector<ir::Action> lower_statements(HookState& state, const jsx::Expr& arro
                 fail_hook(state, "TESSERA_IR_MALFORMED", "a handler local needs one initializer",
                           statement_ptr->span);
                 return actions;
+            }
+            // ADR-104: `const t = setTimeout(...)` is a timer start that stores its handle.
+            if (lower_timer_const(state, *statement_ptr, names, actions)) {
+                if (state.error) {
+                    return actions;
+                }
+                continue;
             }
             names.add_const_local(statement_ptr->text, statement_ptr->operands[0].get());
             continue;
