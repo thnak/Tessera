@@ -185,7 +185,7 @@ This page is the map and reading order for the framework.
 - [`specs/i18n-v1.md`](specs/i18n-v1.md) — locale negotiation, ICU catalogs, formatting, RTL, pseudo-localization
 - [`specs/accessibility-v1.md`](specs/accessibility-v1.md) — semantics/roles/actions/focus/
   announcements/platform bridges/tests
-- [`specs/networking-v1.md`](specs/networking-v1.md) — the `net` module: `fetch`-shaped interface, normative behavior, back ends and contract suite (ADR-052)
+- [`specs/networking-v1.md`](specs/networking-v1.md) — the `net` module: `fetch`-shaped interface, normative behavior, back ends and contract suite (ADR-052); typed queries, mutations and interceptors over it: [`specs/query-v1.md`](specs/query-v1.md) (ADR-108)
 - [`specs/async-data-v1.md`](specs/async-data-v1.md) — resource cache, fetch policy, mutations,
   offline, pagination; pending UI (accepted, normative, #656 implemented but `.error`): [`specs/pending-ui-v1.md`](specs/pending-ui-v1.md)
 - [`specs/devtools-protocol-v1.md`](specs/devtools-protocol-v1.md) — local inspector, events,

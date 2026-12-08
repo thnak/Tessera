@@ -158,6 +158,12 @@ alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileReadResult
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileResult
 alias include/tessera/appfw/filesystem_fake.hpp tessera::appfw::FileSystem
 
+header include/tessera/appfw/http_interceptors.hpp
+class include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptedHttpService
+class include/tessera/appfw/http_interceptors.hpp tessera::appfw::detail::InterceptCore
+struct include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptStats
+struct include/tessera/appfw/http_interceptors.hpp tessera::appfw::InterceptorConfig
+
 header include/tessera/appfw/http_service.hpp
 class include/tessera/appfw/http_service.hpp tessera::appfw::HttpService
 struct include/tessera/appfw/http_service.hpp tessera::appfw::NetTicket
@@ -488,6 +494,24 @@ header include/tessera/appfw/plural_rules.hpp
 enum include/tessera/appfw/plural_rules.hpp tessera::appfw::PluralCategory
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category
 function include/tessera/appfw/plural_rules.hpp tessera::appfw::plural_category_name
+
+header include/tessera/appfw/query_client.hpp
+class include/tessera/appfw/query_client.hpp tessera::appfw::QueryClient
+class include/tessera/appfw/query_client.hpp tessera::appfw::detail::QueryCore
+struct include/tessera/appfw/query_client.hpp tessera::appfw::QuerySpec
+struct include/tessera/appfw/query_client.hpp tessera::appfw::QueryStats
+
+header include/tessera/appfw/query_mutation.hpp
+class include/tessera/appfw/query_mutation.hpp tessera::appfw::Mutation
+struct include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationSpec
+struct include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationState
+struct include/tessera/appfw/query_mutation.hpp tessera::appfw::detail::MutationCore
+enum include/tessera/appfw/query_mutation.hpp tessera::appfw::MutationStatus
+
+header include/tessera/appfw/query_types.hpp
+struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryId
+struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryMatcher
+struct include/tessera/appfw/query_types.hpp tessera::appfw::QueryPolicy
 
 header include/tessera/appfw/router_service.hpp
 class include/tessera/appfw/router_service.hpp tessera::appfw::NavRouterService

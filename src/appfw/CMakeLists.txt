@@ -185,6 +185,11 @@ add_library(tessera_appfw_net STATIC
     net_types.cpp
     net_url.cpp
     net_url_resolve.cpp
+    # The typed data layer (ADR-108): queries and mutations over HttpService + DataStore, and the
+    # interceptor wrapper (Accept-Language, Bearer, single-flight 401 refresh).
+    query_client.cpp
+    query_mutation.cpp
+    http_interceptors.cpp
     # The libcurl back end's error table (issue #836): pure, so every lane tests it.
     net_curl_map.cpp)
 
@@ -631,6 +636,16 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(appfw_loopback_server_tests PRIVATE ws2_32)
     endif ()
     add_test(NAME appfw_loopback_server COMMAND appfw_loopback_server_tests)
+
+    add_executable(appfw_data_layer_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_query_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_mutation_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_interceptor_tests.cpp)
+    target_include_directories(appfw_data_layer_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_data_layer_tests PRIVATE tessera_appfw_net tessera_runtime)
+    add_test(NAME appfw_data_layer COMMAND appfw_data_layer_tests)
 
     add_executable(appfw_net_winhttp_map_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_net_winhttp_map_tests.cpp)
