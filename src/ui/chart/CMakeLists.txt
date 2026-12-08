@@ -165,6 +165,19 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(chart_options_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-options-golden: skipped")
 
+    # Pie, line and area animation contact sheets (parity doc section 3): ThorVG goldens at fixed
+    # instants, finished cell equal to the static render. Regenerate: `chart_anim_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(chart_anim_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_anim_golden_tests.cpp)
+    target_include_directories(chart_anim_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_anim_golden_tests PRIVATE
+        TESSERA_CHART_ANIM_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_anim")
+    target_link_libraries(chart_anim_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME chart_anim_golden COMMAND chart_anim_golden_tests)
+    set_tests_properties(chart_anim_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-anim-golden: skipped")
+
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests
     # --update-goldens` on the reference host.

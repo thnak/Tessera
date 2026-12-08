@@ -110,6 +110,12 @@ public:
         return running_ || hover_active_;
     }
 
+    // True while some key holds a non-zero emphasis (a hover in, held or fading out). The tween is
+    // idle (is_active() false) once the hover settles, but a held emphasis still has to be drawn.
+    [[nodiscard]] bool has_emphasis() const noexcept {
+        return !hovers_.empty();
+    }
+
     [[nodiscard]] std::span<const ChartTweenRecord> records() const noexcept {
         return current_;
     }

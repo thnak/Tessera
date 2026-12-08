@@ -91,7 +91,8 @@ public:
     [[nodiscard]] bool set_spec(const ChartSpec& spec,
                                 std::vector<ChartDiagnostic>* diagnostics = nullptr);
 
-    // Chart animation (options surfaces; the other kinds are static and answer false). The host
+    // Chart animation (options, pie, line and area surfaces when their config opts in; sparkline
+    // surfaces are static and answer false). Line and area animate only their first draw. The host
     // calls advance(dt_ms) once per frame while animating() and then update(): advance() only moves
     // the tween, update() redraws and uploads what it changed. A static chart, an idle tween and
     // a non-positive dt do nothing, so nothing is scheduled and nothing is presented. Use either
@@ -101,6 +102,18 @@ public:
     [[nodiscard]] bool animating() const noexcept;
     // The host's prefers-reduced-motion preference: animation shows its end state at once.
     void set_reduced_motion(bool reduced);
+
+    // Hover emphasis for options (bar, scatter, bubble) and pie surfaces: `x`, `y` are in raster
+    // pixels (the space of quads(); divide a node-local pointer by the box-to-raster scale first).
+    // The item under the point is emphasised by a short tween that advance() runs; a miss clears
+    // it. True when the hovered item changed, so the host should call update() (and, while
+    // animating(), advance()). Line, area and sparkline surfaces have no hover (the nearest-sample
+    // crosshair of chart_probe.hpp is the overlay's job) and answer false. Hover works with
+    // animations off too, then instantly.
+    bool set_hover_point(float x, float y);
+    bool clear_hover();
+    // Opacity of the picture: below 1 while an area chart fades in during its initial draw.
+    [[nodiscard]] float opacity() const noexcept;
 
     ~ChartSurface();
     ChartSurface(const ChartSurface&) = delete;

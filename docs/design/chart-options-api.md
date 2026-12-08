@@ -101,6 +101,11 @@ negative, non-finite or over `kMaxChartAnimationMs` (60000). The host's reduced-
 - While the tween runs the image is drawn from the tweened records (`options_chart_animated_shapes`);
   when it ends, from the final scene itself, so the last frame is bit-identical to a chart that never
   animated. The scene (`scene()`) and the probes always describe the final geometry.
+- Hover: `ChartSurface::set_hover_point(x, y)` (raster pixels) probes the final geometry
+  (`probe_bar`, `probe_scatter`) and calls `ChartTween::set_hover` with the item's key; the hovered
+  bar or mark grows by 2 px and `clear_hover()` (or a miss) fades it out. The line, area and pie
+  rasters take their own `animations` in `LineChartConfig` and `PieChartConfig` (opt in) and the
+  same `advance`/`animating` pair; a streaming line animates only its first draw.
 
 ## 5. Step 1: record, validation, TSX surface, drawing
 
@@ -143,7 +148,7 @@ The closest honest form of `<Chart type options series />` that the current subs
 ## 6. Open
 
 The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
-[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed and is wired into the bar, scatter and bubble surface (section 4); line, area, pie and donut animation stays open until those types draw through the options record, and hover emphasis is not wired to the probes yet.
+[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed and is wired into the bar, scatter and bubble surface (section 4), the line and area reveal, the pie and donut sweep, and hover emphasis through the probes; the TSX `animations` prop for those components is still open.
 
 - Annotation and legend-toggle units; label formatting (number and date formats); text drawing for
   tick labels and data labels.

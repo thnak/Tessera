@@ -13,6 +13,7 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_pie.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
+#include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -36,6 +37,10 @@ struct PieChartConfig {
     // accessibility text (an empty or missing name reads "slice N").
     std::vector<path::Rgba8> colors;
     std::vector<std::string> labels;
+    // Sweep-in on the first draw and a tween between value sets (docs/design/
+    // chart-apexcharts-parity.md section 3): opt-in, so a pie that does not ask redraws at once
+    // as before. Hover emphasis (set_hover_point) works with animation off too, then instantly.
+    ChartAnimationOptions animations{.enabled = false};
 };
 
 class PieChartRaster final {
@@ -50,6 +55,28 @@ public:
     [[nodiscard]] ChartRasterUpdate update(std::span<const float> values);
     void invalidate() noexcept {
         invalid_ = true;
+    }
+
+    // Animation: the first update() starts the sweep, a later change of values tweens the slice
+    // angles. The host calls advance(dt_ms) per frame while animating(), then update(). While a
+    // tween runs (or a hover is held) the image is drawn from the tweened angles; otherwise from
+    // the final slices, so the last frame equals a never-animated pie bit for bit. A static pie,
+    // an idle tween and a non-positive dt do nothing.
+    bool advance(double dt_ms);
+    [[nodiscard]] bool animating() const noexcept {
+        return tween_.is_active();
+    }
+    void set_reduced_motion(bool reduced);
+    // Hover emphasis: the slice under `point` (raster pixels) gains emphasis and the others dim;
+    // a miss clears the hover. True when the hovered slice changed (the next update() redraws).
+    // Needs one update() first (no slices before it).
+    bool set_hover_point(path::PointF point);
+    bool clear_hover();
+    [[nodiscard]] std::optional<std::size_t> hovered_slice() const noexcept {
+        return hover_;
+    }
+    [[nodiscard]] const ChartTween& tween() const noexcept {
+        return tween_;
     }
 
     // The slice under `point` (raster pixels) of the last drawn values, or nothing.
@@ -75,6 +102,8 @@ public:
     }
 
 private:
+    void sync_tween();
+
     path::PathRasterizer* rasterizer_;
     PieChartConfig config_;
     PieGeometry geometry_;
@@ -82,6 +111,11 @@ private:
     std::vector<PieSlice> slices_;
     std::vector<float> drawn_;
     std::vector<path::PathShape> shapes_;
+    std::vector<ChartTweenRecord> records_;
+    ChartTween tween_;
+    std::optional<std::size_t> hover_;
+    bool tween_ready_ = false;
+    bool host_reduced_motion_ = false;
     bool rendered_ = false;
     bool invalid_ = false;
 };

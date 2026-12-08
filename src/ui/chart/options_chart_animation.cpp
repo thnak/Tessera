@@ -16,6 +16,9 @@ using path::SegmentKind;
 using rendering::rhi::Rect;
 
 constexpr float kCircleKappa = 0.5522847498f;
+// Hover emphasis at full strength, in pixels: a bar grows by this on every side, a mark's radius by
+// it.
+constexpr float kHoverGrowPx = 2.0f;
 
 // The same subpath shapes as the static scene (options_chart_scene.cpp), so equal records draw
 // equal paths.
@@ -114,10 +117,12 @@ options_chart_animated_shapes(const ChartSpec& spec, const OptionsChartScene& sc
             faded.push_back(solid(c));
             target = &faded.back().path;
         }
+        const float grow = kHoverGrowPx * rec.emphasis;
         if (bars) {
-            add_rect(*target, rec.rect);
+            add_rect(*target, {rec.rect.x - grow, rec.rect.y - grow, rec.rect.width + 2.0f * grow,
+                               rec.rect.height + 2.0f * grow});
         } else {
-            add_circle(*target, rec.center, rec.radius);
+            add_circle(*target, rec.center, rec.radius + grow);
         }
     }
     for (path::PathShape& shape : per_series) {

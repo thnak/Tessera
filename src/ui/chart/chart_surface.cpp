@@ -40,6 +40,16 @@ public:
         return false;
     }
     virtual void set_reduced_motion(bool) {}
+    // Hover emphasis (pie, bar, scatter and bubble charts); a miss or an unsupported kind is false.
+    virtual bool set_hover_point(path::PointF) {
+        return false;
+    }
+    virtual bool clear_hover() {
+        return false;
+    }
+    [[nodiscard]] virtual float opacity() const noexcept {
+        return 1.0f;
+    }
 };
 
 namespace {
@@ -75,6 +85,19 @@ class LineSource final : public ChartSurface::Source {
 public:
     LineSource(path::PathRasterizer& rasterizer, const LineChartConfig& config)
         : raster_(rasterizer, config) {}
+    // Only the initial reveal animates; every appended sample shows at once (line_chart.hpp).
+    bool advance(double dt_ms) override {
+        return raster_.advance(dt_ms);
+    }
+    bool animating() const noexcept override {
+        return raster_.animating();
+    }
+    void set_reduced_motion(bool reduced) override {
+        raster_.set_reduced_motion(reduced);
+    }
+    float opacity() const noexcept override {
+        return raster_.opacity();
+    }
     ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
         return raster_.update(rings);
     }
@@ -103,6 +126,21 @@ public:
     PieSource(path::PathRasterizer& rasterizer, const PieChartConfig& config)
         : raster_(rasterizer, config),
           values_(config.colors.size(), 0.0f) {}
+    bool advance(double dt_ms) override {
+        return raster_.advance(dt_ms);
+    }
+    bool animating() const noexcept override {
+        return raster_.animating();
+    }
+    void set_reduced_motion(bool reduced) override {
+        raster_.set_reduced_motion(reduced);
+    }
+    bool set_hover_point(path::PointF point) override {
+        return raster_.set_hover_point(point);
+    }
+    bool clear_hover() override {
+        return raster_.clear_hover();
+    }
     ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) override {
         read(rings);
         return raster_.update(values_);
@@ -194,6 +232,12 @@ public:
     }
     void set_reduced_motion(bool reduced) override {
         raster_.set_reduced_motion(reduced);
+    }
+    bool set_hover_point(path::PointF point) override {
+        return raster_.set_hover_point(point);
+    }
+    bool clear_hover() override {
+        return raster_.clear_hover();
     }
 
 private:
@@ -288,6 +332,18 @@ bool ChartSurface::animating() const noexcept {
 
 void ChartSurface::set_reduced_motion(bool reduced) {
     source_->set_reduced_motion(reduced);
+}
+
+bool ChartSurface::set_hover_point(float x, float y) {
+    return source_->set_hover_point({x, y});
+}
+
+bool ChartSurface::clear_hover() {
+    return source_->clear_hover();
+}
+
+float ChartSurface::opacity() const noexcept {
+    return source_->opacity();
 }
 
 bool ChartSurface::set_value(std::size_t index, float value) noexcept {

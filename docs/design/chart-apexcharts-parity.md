@@ -48,16 +48,15 @@ the engine has. ApexCharts `fill.type` is solid, gradient, image or pattern; `st
 | Rounded bars (`borderRadius`, `borderRadiusApplication`) | planned | rounded rectangle for the bar record |
 | Grid: row/column lines, alternating row stripes, padding, dashed grid | planned | the grid is five hairlines today (`ChartGrid`); tick-driven grid follows `chart_nice_ticks` |
 
-## 3. Animation (required; unit done, options-chart surface wiring done for bars and scatter)
+## 3. Animation (required; unit done, wired into every chart surface kind)
 
 ApexCharts animates in three ways: the initial draw (bars grow, lines draw, pie sectors sweep), dynamic
 updates (tween from old to new data), and hover or selection emphasis. Options: `animations.enabled`,
-`speed`, `delay`, `animateGradually`, `dynamicAnimation`, `easing`. Today no chart code has any
-animation; the engine has the animation runtime, easing curves, a spring integrator, reduced-motion
+`speed`, `delay`, `animateGradually`, `dynamicAnimation`, `easing`. The engine has the animation runtime, easing curves, a spring integrator, reduced-motion
 clamping and the runtime-loop wake bridge, and the GPU path scene already supports an animated dash
 phase (a line-draw effect without re-encoding geometry).
 
-Design (decided here; the unit is implemented in `chart_tween.hpp` and wired into the options chart surface for bars, scatter and bubble; line, area, pie and donut animation is still open):
+Design (decided here; the unit is implemented in `chart_tween.hpp` and wired into the options chart surface for bars, scatter and bubble, into the line and area rasters (reveal) and into the pie and donut raster (sweep, update tween, hover)):
 
 - A `ChartTween` unit in C++ interpolates the **data and the layout records** (bar height, point y,
   sector angle, path length), not CSS properties. CSS cannot reach them: SVG property animation is #1322
@@ -71,7 +70,23 @@ Design (decided here; the unit is implemented in `chart_tween.hpp` and wired int
 - Hover emphasis: a short tween of opacity and size, driven by the probe units.
 - Reduced motion: show the end state at once. Idle chart: no tween running means no wake, zero presents.
 - Options: `animations: { enabled, speed, delay, gradually, dynamic }` in the options record.
-- Evidence: contact-sheet goldens `anim_bar_light` and `anim_scatter_light` (instants 0, 300, 600 ms and finished; `tests/golden/baseline/chart_options/`, test `chart_options_golden`).
+- Line and area: the raster is a retained RGBA8 column ring, not a path scene, so the initial draw is a
+  left-to-right reveal that clips the texture quads over the columns that hold data (an area also fades
+  in through `ChartSurface::opacity()`); no pixel is redrawn, only the quads and the tint change. The
+  dash-phase form of `ChartTween` (`line_draw_dash_phase`) stays for a path-scene line. Only the
+  first draw animates: the streaming line over `ChartSeriesRing` shows every appended sample at once
+  and never tweens per sample. Opt in with `LineChartConfig::animations` (off by default, so existing
+  charts and goldens are unchanged).
+- Pie and donut: `PieChartConfig::animations` (opt in). The first update sweeps the sectors open from
+  the start angle; a later change of the values tweens the sector angles (`dynamic`). The drawn image
+  comes from tweened angles while a tween runs and from the final slices otherwise.
+- Hover: `ChartSurface::set_hover_point(x, y)` / `clear_hover()` (raster pixels) run the probe units
+  (`probe_bar`, `probe_scatter`, `pie_slice_at`) and `ChartTween::set_hover`. A hovered bar grows by
+  2 px per side and a mark's radius by 2 px; a pie sector grows into the one pixel of margin while the
+  other sectors dim by 40 percent. A held hover is drawn though the tween is idle (`has_emphasis()`),
+  works with animations off (then instantly), and leaving restores the static scene bit for bit. Line,
+  area and sparkline surfaces have no hover; the crosshair is the tooltip overlay's job (section 5).
+- Evidence: contact-sheet goldens `anim_bar_light` and `anim_scatter_light` (instants 0, 300, 600 ms and finished; `tests/golden/baseline/chart_options/`, test `chart_options_golden`), and `anim_pie_light`, `anim_line_light`, `anim_area_light` (`tests/golden/baseline/chart_anim/`, test `chart_anim_golden`).
 
 Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart_tween`):
 
@@ -96,7 +111,16 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | Reduced motion from the host (`ChartSurface::set_reduced_motion`) or the record; mid-flight flip | done | `chart_options_animation` (`reduced_motion_end_state`) |
 | `ChartSurface::advance(dt_ms)` / `animating()`; `ChartSurfaceHost::tick` advances attached surfaces; `tick_chart_surface` wakes the loop only while animating; a static chart schedules nothing | done | `chart_options_animation` (`idle_wakes_nothing`, `host_drives_the_tween`) |
 | Contact-sheet goldens of bar and scatter at fixed instants (light) | done | `chart_options_golden` (`anim_bar_light`, `anim_scatter_light`) |
-| Line draw, pie/donut sweep, area-fill tweens through the surface; hover emphasis wiring; TSX `animations` prop; spring easing option | planned | unit tests exist (`line_draw_dash_phase`, `sweep_sectors`, `hover_emphasis`); the options chart does not draw those types yet |
+| Line and area initial reveal through `ChartSurface` (opt in; area fades in); instants 0, 25, 50, 75 percent and end | done | `chart_line_anim` (`line_reveal_instants`, `area_fade`) |
+| Line and area final frame equals the non-animated chart; streaming samples never tween | done | `chart_line_anim` (`line_final_equals_static`, `streaming_never_animates`); `chart_anim_golden` (finished cell equals the static render) |
+| Line and area reduced motion, idle zero-wake, host damage only while revealing | done | `chart_line_anim` (`reduced_motion`, `surface_idle_and_loop`, `host_damages_while_revealing`) |
+| Pie and donut sweep at instants; final frame equals the static pie | done | `chart_pie_anim` (`sweep_sectors_at_instants`, `final_equals_static`) |
+| Pie and donut value-update tween, `dynamic: false`, reduced motion, idle pie | done | `chart_pie_anim` (`update_tween`, `reduced_motion`, `idle_pie_does_nothing`) |
+| Hover emphasis of options bars, scatter marks and bubbles via the probes; held hover; leave restores static | done | `chart_hover` (`bar_hover`, `scatter_hover`, `hover_with_animation_off`) |
+| Hover emphasis of pie and donut sectors (grow, dim others) | done | `chart_pie_anim` (`hover_emphasis`) |
+| `ChartSurface::set_hover_point` / `clear_hover` / `opacity`; host damages only while a hover runs | done | `chart_hover` (`surface_entry_points`, `host_damages_only_while_hover_runs`) |
+| Contact-sheet goldens of pie, line and area at fixed instants (light) | done | `chart_anim_golden` (`anim_pie_light`, `anim_line_light`, `anim_area_light`) |
+| TSX `animations` prop on LineChart, AreaChart, PieChart, DonutChart; spring easing option; hover marker on line points | planned | the TSX components do not pass the record yet |
 
 ## 4. Axes, labels and scales
 

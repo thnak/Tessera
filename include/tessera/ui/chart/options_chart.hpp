@@ -34,6 +34,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <string>
 #include <vector>
@@ -116,6 +117,15 @@ public:
     [[nodiscard]] const ChartTween& tween() const noexcept {
         return tween_;
     }
+    // Hover emphasis (probe_bar / probe_scatter -> ChartTween::set_hover): the bar or mark under
+    // `point` (raster pixels, the space of scene().bars and scene().marks) grows and the rest stay
+    // as they are; a miss clears the hover. True when the hovered item changed, so the next
+    // update() redraws. Needs one update() first. Works with animations off too, then instantly.
+    bool set_hover_point(path::PointF point);
+    bool clear_hover();
+    [[nodiscard]] std::optional<std::size_t> hovered_key() const noexcept {
+        return hover_key_;
+    }
 
     [[nodiscard]] const ChartSpec& spec() const noexcept {
         return config_.spec;
@@ -145,6 +155,7 @@ private:
     bool scene_ready_ = false; // the tween holds a first state
     bool host_reduced_motion_ = false;
     ChartType scene_type_ = ChartType::Bar;
+    std::optional<std::size_t> hover_key_; // a tween key, see options_chart_key
 };
 
 } // namespace tessera::ui::chart

@@ -27,7 +27,7 @@ namespace tessera::ui::chart {
 inline std::size_t paint_chart_surface(ChartSurface& surface, const rendering::rhi::Rect& box,
                                        paint::PaintSink& sink, float opacity = 1.0f) {
     rendering::rhi::Texture* texture = surface.texture();
-    const float alpha = std::clamp(opacity, 0.0f, 1.0f);
+    const float alpha = std::clamp(opacity * surface.opacity(), 0.0f, 1.0f);
     if (texture == nullptr || !(box.width > 0.0f) || !(box.height > 0.0f) || !(alpha > 0.0f) ||
         surface.width() == 0) {
         return 0;

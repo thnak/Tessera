@@ -4250,6 +4250,15 @@ target_link_libraries(chart_options_animation_tests PRIVATE
     tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
 add_test(NAME chart_options_animation COMMAND chart_options_animation_tests)
 
+# Line, area and pie animation, and hover emphasis of the options chart and pie (parity doc
+# section 3): fixed-instant tests, final-frame equality, idle zero-wake, hover tween.
+foreach (chart_anim_area IN ITEMS chart_line_anim chart_pie_anim chart_hover)
+    add_executable(${chart_anim_area}_tests ${chart_anim_area}_tests.cpp)
+    target_link_libraries(${chart_anim_area}_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
+    add_test(NAME ${chart_anim_area} COMMAND ${chart_anim_area}_tests)
+endforeach()
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)

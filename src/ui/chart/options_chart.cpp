@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/chart/chart_layout_probe.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/options_chart_animation.hpp"
 
@@ -92,6 +93,40 @@ bool OptionsChartRaster::advance(double dt_ms) {
     return true;
 }
 
+bool OptionsChartRaster::set_hover_point(path::PointF point) {
+    if (!scene_ready_ || spec_changed_) {
+        return false; // no marks of this spec to probe yet
+    }
+    std::optional<std::size_t> key;
+    if (config_.spec.type == ChartType::Bar) {
+        if (const auto hit = probe_bar(scene_.bars, point)) {
+            key = options_chart_key(hit->series, hit->category);
+        }
+    } else if (const auto hit = probe_scatter(scene_.marks, point)) {
+        key = options_chart_key(scene_.mark_series[hit->index], scene_.marks[hit->index].index);
+    }
+    if (!key.has_value()) {
+        return clear_hover();
+    }
+    if (hover_key_ == key) {
+        return false;
+    }
+    hover_key_ = key;
+    tween_.set_hover(*key, true);
+    invalid_ = true;
+    return true;
+}
+
+bool OptionsChartRaster::clear_hover() {
+    if (!hover_key_.has_value()) {
+        return false;
+    }
+    hover_key_.reset();
+    tween_.clear_hover();
+    invalid_ = true;
+    return true;
+}
+
 ChartRasterUpdate OptionsChartRaster::update() {
     ChartRasterUpdate result;
     if (!invalid_ && rendered_) {
@@ -116,11 +151,13 @@ ChartRasterUpdate OptionsChartRaster::update() {
     }
     // A running tween draws its own records; an idle one draws the final scene itself, which is
     // what makes the last frame bit-identical to a chart that never animated.
+    // A held hover emphasis is drawn from the records too, though the tween is idle.
+    const bool dynamic = tween_.is_active() || tween_.has_emphasis();
     std::vector<path::PathShape> animated;
-    if (tween_.is_active()) {
+    if (dynamic) {
         animated = options_chart_animated_shapes(config_.spec, scene_, tween_.records());
     }
-    const std::vector<path::PathShape>& shapes = tween_.is_active() ? animated : scene_.shapes;
+    const std::vector<path::PathShape>& shapes = dynamic ? animated : scene_.shapes;
     const path::Rgba8 bg = config_.background;
     for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
         pixels_[i] = bg.r;
