@@ -182,6 +182,17 @@ bool parse_field(const ir::Node& node, unsigned ordinal, FormFieldBinding& field
         return fail(error, "a Field inside a Form needs a string-literal `name`; the controller "
                            "resolves the field by that path");
     }
+    // The name reaches a generated C++ string literal (and a `//` comment); a quote, a backslash or
+    // a control byte would end the literal and inject code (#1508). The emitter escapes too, but
+    // rejecting here reports the offending prop instead of shipping the escaped name.
+    for (const char c : *name) {
+        const auto byte = static_cast<unsigned char>(c);
+        if (c == '"' || c == '\\' || byte < 0x20 || byte == 0x7f) {
+            return fail(error, "a Field inside a Form has a `name` with a character that cannot be "
+                               "emitted as a C++ string literal (a quote, a backslash or a control "
+                               "character)");
+        }
+    }
     field.name = std::string(*name);
     field.symbol = form_symbol(field.name);
     field.widget_ordinal = node.children.empty() ? 0 : ordinal + 1;

@@ -66,11 +66,22 @@ private:
     bool finished_ = false;
 };
 
+// The import-chain depth budget of finish_sources() (issue #1520). The walk follows a chain at most
+// this many links deep and reports the file that crossed it rather than recursing until the stack
+// overflows.
+inline constexpr std::size_t kMaxImportChainDepth = 256;
+
 // Finishes deferred files in import order (issue #1113): for each file, the files it imports are
 // finished first and the stores they declare are bound to its imports, then its own expansion and
 // analysis run. Import paths resolve as the driver's import closure does (`import_target`). An
 // import cycle is left to the lowering's cycle diagnostic.
-void finish_sources(std::span<const std::unique_ptr<SourceFile>> sources,
+//
+// The walk follows an import chain at most `kMaxImportChainDepth` deep (issue #1520). A deeper
+// chain stops there and leaves a `TESSERA_CG_IMPORT_CHAIN_TOO_DEEP` error on the file at the depth
+// that exceeded the budget, so the driver's existing analysis-diagnostic loop reports it instead of
+// the walk recursing until the stack overflows. The bool is informational (false once the budget
+// was crossed); the failure reaches the run through that diagnostic, not a new driver path.
+bool finish_sources(std::span<const std::unique_ptr<SourceFile>> sources,
                     const internal::ProjectIdentity& identity, const jsx::FrontEndOptions& options,
                     const services::ServicesManifest* services);
 

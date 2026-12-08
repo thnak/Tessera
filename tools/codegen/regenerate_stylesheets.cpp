@@ -13,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 
 namespace tessera::compiler::codegen::cli::internal {
@@ -38,6 +39,29 @@ fs::path importer_on_disk(const Options& options, std::string_view importer) {
 bool already_collected(const std::vector<StylesheetSource>& sheets, std::string_view path) {
     return std::any_of(sheets.begin(), sheets.end(),
                        [&](const StylesheetSource& sheet) { return sheet.path == path; });
+}
+
+// The canonical form of a path, for the containment check; nullopt on a filesystem error.
+std::optional<fs::path> canonical_path(const fs::path& path) {
+    std::error_code error;
+    fs::path canonical = fs::weakly_canonical(path, error);
+    if (error) {
+        return std::nullopt;
+    }
+    return canonical;
+}
+
+// True when `target` is `root` or below it, comparing path components (so `/a/b` is inside `/a`
+// but `/a-b` is not).
+bool is_inside(const fs::path& root, const fs::path& target) {
+    auto root_part = root.begin();
+    auto target_part = target.begin();
+    for (; root_part != root.end(); ++root_part, ++target_part) {
+        if (target_part == target.end() || *root_part != *target_part) {
+            return false;
+        }
+    }
+    return true;
 }
 
 } // namespace
@@ -73,12 +97,29 @@ bool collect_stylesheets(std::span<const std::unique_ptr<detail::SourceFile>> so
                           .lexically_normal();
             // A stylesheet path is untrusted project input: a symlink along it must not take the
             // build outside the project root (#1475).
-            if (project_paths && !inside_project_root(identity, on_disk)) {
-                report(outcome, true,
-                       path + ":1:1: TESSERA_SEC_PATH_ESCAPE: the stylesheet `" + path +
-                           "` resolves outside the project root");
-                outcome.exit_code = 1;
-                return false;
+            if (project_paths) {
+                if (!inside_project_root(identity, on_disk)) {
+                    report(outcome, true,
+                           path + ":1:1: TESSERA_SEC_PATH_ESCAPE: the stylesheet `" + path +
+                               "` resolves outside the project root");
+                    outcome.exit_code = 1;
+                    return false;
+                }
+            } else {
+                // Unsalted mode has no project-relative path to build from, so the import is
+                // resolved on disk; a `..` chain must not let it name a file outside the root
+                // (#1509). The salted branch is already contained by `join_project_path`.
+                const std::optional<fs::path> canonical_root = canonical_path(identity.root);
+                const std::optional<fs::path> canonical_import = canonical_path(on_disk);
+                if (!canonical_root || !canonical_import ||
+                    !is_inside(*canonical_root, *canonical_import)) {
+                    report(outcome, true,
+                           path + ":1:1: TESSERA_SEC_PATH_ESCAPE: the stylesheet import `" +
+                               item.source + "` leaves the project root `" +
+                               identity.root.generic_string() + "`");
+                    outcome.exit_code = 1;
+                    return false;
+                }
             }
             std::optional<std::string> text = read_file(on_disk);
             if (!text) {

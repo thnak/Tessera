@@ -3113,6 +3113,56 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME codegen_cli
         COMMAND codegen_cli_tests ${_tessera_codegen_demo_src} $<TARGET_FILE:tessera_codegen_cli>)
 
+    # Import safety of the CLI (issues #1509, #1520): a stylesheet import cannot read outside the
+    # project root, and an over-deep import chain is a diagnostic rather than a stack overflow. In
+    # process, no subprocess: it runs the real `cli::run()`, so it works in a confined sandbox.
+    add_executable(codegen_import_safety_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_import_safety_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostics_json.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnostic_record.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/diagnose.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_source_file.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_inputs.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_stylesheets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_text.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_images.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_locales.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_emit.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/style_coverage.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_catalog.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/regenerate_developer.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_identity.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_config.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/project_assets.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_manifest.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_manifest.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_load.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_merge.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_resources.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_shaders.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_emit.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/elements_manifest.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/add_on_capabilities.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/package_version.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components.cpp
+        ${PROJECT_SOURCE_DIR}/tools/codegen/emit_library_components_expr.cpp)
+    target_include_directories(codegen_import_safety_tests
+        PRIVATE ${PROJECT_SOURCE_DIR}/tools/codegen)
+    target_link_libraries(codegen_import_safety_tests PRIVATE
+        tessera_codegen
+        tessera_harness
+        tessera_services_manifest
+        tessera_ir_ids
+        tessera_lowering
+        tessera_css_module
+        tessera_style
+        tessera_image)
+    add_test(NAME codegen_import_safety
+        COMMAND codegen_import_safety_tests
+                ${CMAKE_CURRENT_BINARY_DIR}/codegen_import_safety_tests-work)
+
     # A warning-only run exits 0 (#1299 decision 2). Its own executable rather than another block in
     # `codegen_cli_tests`, which is at its 500-line budget: one contract, one subject.
     add_executable(codegen_cli_warning_tests
