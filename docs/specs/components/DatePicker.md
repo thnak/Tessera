@@ -73,8 +73,10 @@ Composes `Calendar`, `<Overlay>`, `View`, `Text`; hooks `useState`, `useRef`.
 
 ## 9. Current state
 
-Implemented, pending verification. Gaps: the popup's Calendar is built once, so a later open shows the
+Implemented, and run headless (see the runtime run at the end of this section). Gaps: the popup's Calendar is built once, so a later open shows the
 month last visited rather than the selected month; no `aria-haspopup` prop exists; no typed input.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: the field button `aria-expanded` and the placeholder; open mounts a `dialog` named by the label holding the calendar with focus inside; a day before `min` is disabled and keeps the popup open; Escape closes without a change; picking from the keyboard reports `20261215`, closes, shows `2026-12-15` and returns focus to the field; an outside press closes. Component fixes: `onChange` was guarded by `k !== current` after `setOwn(k)` had already made them equal, so it never fired (the call now comes first), and the `▾` glyph is not in the gallery font (a tofu box), so the field draws `v` like Select. The popup's Calendar still shows the month last visited, as noted above.
 
 ## 10. Decisions and open questions
 

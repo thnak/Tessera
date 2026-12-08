@@ -18,3 +18,4 @@ Select + SelectOption
   - disabled Select never opens; value text is aria-live polite.
 (d) Covered by tests/unit/library_menu_select_tests.cpp (see _registration/Menu.txt (d)).
 (e) docs/README.md: see _registration/Menu.txt (e).
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

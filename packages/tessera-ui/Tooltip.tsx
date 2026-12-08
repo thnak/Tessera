@@ -12,16 +12,18 @@
 // `--motion-slow` (an animation delay), staying transparent until then; reduced motion shows it
 // at once. Escape dismisses it (the host's dismissal calls `onDismiss`).
 //
-// JSX-subset limits (the spec records each): `onFocus`/`onBlur` are delivered to a focusable node only
+// `side` (`top` default, `bottom`, `start`, `end`; ADR-100) is a prop handed to `<Overlay>` as an
+// expression, read when the hint opens.
+// JSX-subset limit (the spec records it): `onFocus`/`onBlur` are delivered to a focusable node only
 // and do not bubble from a descendant, so keyboard focus on a wrapped control does not show the hint
-// (hover only); `side` is a literal, so the hint is always above the trigger.
+// (hover only); ADR-100 did not change focus delivery.
 // Parts: `ttip-root`, `ttip-trigger`, `ttip` and `ttip-<delay>`, from `tooltip.css`.
 
 import { Children, useId, useRef, useState } from "tessera";
 
-export type TooltipProps = { text: string; delay?: string; children: Children };
+export type TooltipProps = { text: string; delay?: string; side?: string; children: Children };
 
-export function Tooltip({ text, delay = "normal", children }: TooltipProps) {
+export function Tooltip({ text, delay = "normal", side = "top", children }: TooltipProps) {
   const [shown, setShown] = useState<bool>(false);
   const trigger = useRef<View>(null);
   const hintId = useId();
@@ -40,7 +42,7 @@ export function Tooltip({ text, delay = "normal", children }: TooltipProps) {
         open={shown}
         anchor={trigger}
         layer="tooltip"
-        side="top"
+        side={side}
         align="center"
         gap={6}
         focus="none"

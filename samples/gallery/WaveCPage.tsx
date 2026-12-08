@@ -2,9 +2,9 @@
 
 // The wave C gallery page: the overlay components (Dialog, Popover, Tooltip, Menu, Select, ComboBox,
 // Toast) and the date components (Calendar, DatePicker). Every overlay opens on the window's overlay
-// host; the page holds only state, no appearance logic. It is generated and compiled with the
-// gallery (a codegen proof for every component), but not yet in the page table: the window scene has
-// no OverlayHost wired, so showing it is the next slice (docs/design/overlay-lowering.md).
+// host; the page holds only state, no appearance logic. It is `--page wavec`: the gallery's `Scene`
+// mounts it over the window's OverlayHost (`Scene::mount_overlays`, page_table.hpp), and
+// `wavec_runtime_tests` runs it headless.
 
 import { Button } from "./Button";
 import { Dialog } from "./Dialog";

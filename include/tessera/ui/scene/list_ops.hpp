@@ -101,6 +101,16 @@ template<typename T>
     return text.starts_with(prefix);
 }
 
+[[nodiscard]] inline bool string_endsWith(const std::string& text, const std::string& suffix) {
+    return text.ends_with(suffix);
+}
+
+// `text.includes(part)`: byte-wise substring test; the empty string is in every string, as in
+// JavaScript. Case folding is the author's call (`toLowerCase` on both sides).
+[[nodiscard]] inline bool string_includes(const std::string& text, const std::string& part) {
+    return text.find(part) != std::string::npos;
+}
+
 // `length(text)`: the number of Unicode code points, saturating at the `int` maximum. A UTF-8
 // continuation byte (`10xxxxxx`) never starts a code point, so the count is one per
 // non-continuation byte. The IR evaluator counts the same way, so the two agree byte for byte.

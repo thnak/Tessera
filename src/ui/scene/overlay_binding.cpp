@@ -28,6 +28,59 @@ OverlayBinding::~OverlayBinding() {
     state_->unmount = nullptr;
 }
 
+OverlaySide overlay_side_from_token(std::string_view token, OverlaySide fallback) {
+    if (token == "top") {
+        return OverlaySide::Top;
+    }
+    if (token == "bottom") {
+        return OverlaySide::Bottom;
+    }
+    if (token == "start") {
+        return OverlaySide::Start;
+    }
+    if (token == "end") {
+        return OverlaySide::End;
+    }
+    if (token == "center") {
+        return OverlaySide::Center;
+    }
+    return fallback;
+}
+
+OverlayAlign overlay_align_from_token(std::string_view token, OverlayAlign fallback) {
+    if (token == "start") {
+        return OverlayAlign::Start;
+    }
+    if (token == "center") {
+        return OverlayAlign::Center;
+    }
+    if (token == "end") {
+        return OverlayAlign::End;
+    }
+    return fallback;
+}
+
+void OverlayBinding::set_side(OverlaySide side) {
+    if (!base_.placement) {
+        base_.placement = OverlayPlacement{};
+    }
+    base_.placement->side = side;
+}
+
+void OverlayBinding::set_align(OverlayAlign align) {
+    if (!base_.placement) {
+        base_.placement = OverlayPlacement{};
+    }
+    base_.placement->align = align;
+}
+
+void OverlayBinding::set_gap(float gap) {
+    if (!base_.placement) {
+        base_.placement = OverlayPlacement{};
+    }
+    base_.placement->gap = gap < 0.0f ? 0.0f : gap;
+}
+
 void OverlayBinding::set_content(std::function<void(Node&)> content) {
     state_->content = std::move(content);
 }

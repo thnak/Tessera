@@ -102,7 +102,7 @@ This page is the map and reading order for the framework.
 - [`specs/virtualization-v1.md`](specs/virtualization-v1.md) — virtualized lists/grids,
   recycling, scroll anchoring, accessibility
 - [`specs/chart-series-v1.md`](specs/chart-series-v1.md) — chart series sample storage (#182):
-  overwrite-oldest ring, spans; decimation + Sparkline/Line rasters: [`specs/chart-line-v1.md`](specs/chart-line-v1.md); chart TSX parts and BarChart: [`specs/chart-components-v1.md`](specs/chart-components-v1.md); options-object chart API (nice/time scales, bar/scatter layout, probes): [`design/chart-options-api.md`](design/chart-options-api.md), [`design/chart-apexcharts-parity.md`](design/chart-apexcharts-parity.md), [`design/chart-companion-types.md`](design/chart-companion-types.md), [`design/chart-time-model.md`](design/chart-time-model.md), chart text (labels, titles, legend, data labels in the retained image): [`design/chart-text.md`](design/chart-text.md), [`design/chart-interaction.md`](design/chart-interaction.md)
+  overwrite-oldest ring, spans; decimation + Sparkline/Line rasters: [`specs/chart-line-v1.md`](specs/chart-line-v1.md); chart TSX parts and BarChart: [`specs/chart-components-v1.md`](specs/chart-components-v1.md); options-object chart API (nice/time scales, bar/scatter layout, probes): [`design/chart-options-api.md`](design/chart-options-api.md), [`design/chart-apexcharts-parity.md`](design/chart-apexcharts-parity.md), [`design/chart-companion-types.md`](design/chart-companion-types.md), [`design/chart-time-model.md`](design/chart-time-model.md), chart text (labels, titles, legend, data labels in the retained image): [`design/chart-text.md`](design/chart-text.md), [`design/chart-interaction.md`](design/chart-interaction.md); raster map (Web-Mercator tiles, tile-source seam, async loader, bounded cache, markers): [`design/map-component.md`](design/map-component.md), [`specs/components/Map.md`](specs/components/Map.md), [ADR-101](../decisions/ADR-101-raster-map-component.md)
 - [`specs/chart-node-v1.md`](specs/chart-node-v1.md) — chart nodes: retained segment geometry,
   damage rects, the hybrid immediate hook, frame-budget metrics (#183), streaming dashboard sample (#184)
 - [`specs/memory-model-v1.md`](specs/memory-model-v1.md) — ownership, allocators, frame/GPU
@@ -329,7 +329,7 @@ This page is the map and reading order for the framework.
   (issue #197)
 - [`design/shell-module.md`](design/shell-module.md) — the `shell` module: the policy/back-end
   split, capability negotiation, the path rule, capability handles, and the Win32 back end (#450)- [`design/native-render-surfaces.md`](design/native-render-surfaces.md) — typed refs to native
-  render surfaces drawn through the RHI: lifecycle, threading, dirty/idle rules (ADR-050 section 7)
+  render surfaces drawn through the RHI: lifecycle, threading, dirty/idle rules (ADR-050 section 7); also [`design/viewer3d.md`](design/viewer3d.md), the glTF 3D viewer proposal (ADR-099: loader choice, additive RHI 1.27, composition, goldens, budgets, a11y, phased plan)
 - [`design/service-resolve-benchmark.md`](design/service-resolve-benchmark.md) — measured cost of
   resolving app services (per call, per mount, cache effects, virtual vs static dispatch)
 - [`design/observable.md`](design/observable.md) — `Observable<T>`: coalescing over

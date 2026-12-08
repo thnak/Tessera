@@ -118,6 +118,31 @@ void test_derived_source_shapes() {
                   "the nested derivation emits the inner slice inside the outer filter");
         }
     }
+    // ADR-100: `rows.filter(row => row.toLowerCase().includes(query.toLowerCase()))`, the typing
+    // filter of a ComboBox, and `endsWith`.
+    for (const char* predicate_name : {"includes", "endsWith"}) {
+        ir::IrModule module = make_filtered_module();
+        const auto lowered = [](const char* ref) {
+            std::vector<ir::ExprPtr> args;
+            args.push_back(ir::make_ref(ref));
+            return ir::make_call("toLowerCase", std::move(args));
+        };
+        std::vector<ir::ExprPtr> predicate_args;
+        predicate_args.push_back(lowered("row"));
+        predicate_args.push_back(lowered("prop::query"));
+        module.components[0].root.children[0].loop->source =
+            ir::make_list_filter(ir::make_ref("prop::rows"), "row",
+                                 ir::make_call(predicate_name, std::move(predicate_args)));
+        const auto result = generate_base(module);
+        check(result.has_value(), std::string("a `") + predicate_name + "` filter generates");
+        if (result) {
+            const std::string want = std::string("tessera::ui::string_") + predicate_name +
+                                     "(tessera::ui::string_toLowerCase(row), "
+                                     "tessera::ui::string_toLowerCase(prop_query_))";
+            check((*result)[0].text.find(want) != std::string::npos,
+                  std::string("the filter emits the `") + predicate_name + "` helper: " + want);
+        }
+    }
 }
 
 } // namespace

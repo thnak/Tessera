@@ -105,7 +105,7 @@ Composes `SelectOption` (public: the row component), `View`/`Text` and `Overlay`
 
 ## 9. Current state
 
-Implemented, pending verification. Gaps:
+Implemented, and run headless (see the runtime run at the end of this section). Gaps:
 
 - **Focus enters on the first enabled option**, not the chosen one: `OverlayFocus` has no "selected"
   mode and `autoFocus` is a literal.
@@ -113,6 +113,8 @@ Implemented, pending verification. Gaps:
 - **Position, not string, values** (see section 3); a string-valued API waits on #1091 and array indexing.
 - **Popup width** is a minimum (180px), not the trigger's width: the overlay host has no match-anchor-width mode.
 - **Arrows wrap** (engine behavior).
+
+**Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded`, a `listbox` named by the label with four `option`s, `aria-selected` only on the chosen one, Cherry `aria-disabled`; Home, Down (skipping Cherry), Up, End and typeahead; a click on Cherry reports nothing and keeps the popup open; Escape closes without `onChange`; Enter on Date reports 4, closes and returns focus to the trigger; a press outside closes. Keyboard activation of an option is the engine's synthesized click (see Menu).
 
 ## 10. Decisions and open questions
 

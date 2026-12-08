@@ -103,7 +103,7 @@ template. Hooks: `useState`. Used by `DatePicker`.
 
 ## 9. Current state
 
-Implemented, pending verification. Gaps:
+Implemented, and run headless (see the runtime run at the end of this section). Gaps:
 
 - **Keyboard grid navigation relies on `focusGroup="both"`**: arrows move in document order and wrap
   inside the month; they do not cross into the previous or next month (PageUp/PageDown do). Roving by
@@ -113,6 +113,8 @@ Implemented, pending verification. Gaps:
   name is built from ints. No string split, so no typed date input (see DatePicker).
 - No `aria-haspopup` prop exists (used by DatePicker).
 - One date only; no range, no week numbers, no outside-month days.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: December 2026 title, Monday-first headers, one blank cell before Tue 1, 31 day buttons and none from the neighbouring months, the sixth row collapsed, today `aria-current=date`, the value's cell `aria-selected`, previous disabled at the minimum month and next at the maximum, a click reports the key, arrows move focus among days, PageDown shows January 2027 and PageUp returns. Bugs the run found and fixed in the component: the row and the day are component hosts, which size to their content, so every cell of a row stacked at one x (`calendar.css` now sets `display: contents` on `CalendarRow` and `CalendarDay`, the same rule `Stack` uses); a handler that sets the year and then the month re-renders in between and read a stale derived value, so the month never changed (one `monthIndex` state now); the uncontrolled `onChange` guard ran after `setOwn` and never fired (the call now comes first); `PageUp` and `PageDown` were handled on the grid, but a key binding fires on the focused day only, so they are handled on each day (`onPage`). After a month change the focused day button is replaced, so focus is not kept across PageUp or PageDown. Feb 2024 and Feb 2100 and the 29-day check are not on the page (the pure date math has `calendar_math_tests`).
 
 ## 10. Decisions and open questions
 

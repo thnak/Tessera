@@ -17,12 +17,14 @@ namespace {
 constexpr std::string_view kBinaryOps[] = {
     "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||"};
 constexpr std::string_view kUnaryOps[] = {"!", "-", "+"};
-// ir-v1.md section 4.2. The last six are the total string methods of ADR-066 item 3; each takes its
-// receiver as the first argument, so a method call and a function call are one shape.
+// ir-v1.md section 4.2. The string methods (ADR-066 item 3, plus `endsWith`/`includes` of ADR-100)
+// each take their receiver as the first argument, so a method call and a function call are one
+// shape.
 constexpr std::string_view kFunctions[] = {
-    "min",        "max",     "clamp",   "abs",          "floor",       "ceil",        "round",
-    "toInt",      "toFloat", "length",  "formatNumber", "trim",        "toUpperCase", "toLowerCase",
-    "startsWith", "slice",   "toFixed", "parseIntOr",   "parseFloatOr"};
+    "min",          "max",         "clamp",      "abs",    "floor",        "ceil",
+    "round",        "toInt",       "toFloat",    "length", "formatNumber", "trim",
+    "toUpperCase",  "toLowerCase", "startsWith", "slice",  "toFixed",      "parseIntOr",
+    "parseFloatOr", "endsWith",    "includes"};
 constexpr std::string_view kPrimitiveTypes[] = {"bool",  "int",    "float",    "string",
                                                 "color", "length", "node_ref", "children"};
 

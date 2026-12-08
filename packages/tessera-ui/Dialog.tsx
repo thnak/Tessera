@@ -12,9 +12,10 @@
 // empty string hides it) and the action buttons call `onClose`, `onSecondary` and `onPrimary`.
 // `size` is `sm`, `md` or `lg` (a width tier).
 //
-// JSX-subset limits (the spec records each): `<Overlay>` takes `dismissOnEscape`, `dismissOnOutside`
-// and `persistent` as literals only, so the modal-layer defaults (Escape closes, an outside press does
-// not) are fixed; the footer is two action props, not a slot, because a component has one Slot.
+// Dismissal (ADR-100): `dismissOnEscape` (default true) and `dismissOnOutside` (default false, the
+// modal layer's own default) are props handed to `<Overlay>` as expressions, so an alert dialog that
+// only its buttons may close sets both false. The footer is two action props, not a slot, because a
+// component has one Slot.
 // Parts: `tdlg-root`, `tdlg`, `tdlg-<size>`, `tdlg-header`, `tdlg-title`, `tdlg-close`,
 // `tdlg-description`, `tdlg-body` and `tdlg-footer`, from `dialog.css`.
 
@@ -26,6 +27,8 @@ export type DialogProps = {
   title: string;
   description?: string;
   size?: string;
+  dismissOnEscape?: boolean;
+  dismissOnOutside?: boolean;
   closeLabel?: string;
   primaryLabel?: string;
   secondaryLabel?: string;
@@ -40,6 +43,8 @@ export function Dialog({
   title,
   description = "",
   size = "md",
+  dismissOnEscape = true,
+  dismissOnOutside = false,
   closeLabel = "Close",
   primaryLabel = "",
   secondaryLabel = "",
@@ -57,6 +62,8 @@ export function Dialog({
         side="center"
         align="center"
         focus="content"
+        dismissOnEscape={dismissOnEscape}
+        dismissOnOutside={dismissOnOutside}
         id="dialog"
         onDismiss={() => {
           onClose && onClose();

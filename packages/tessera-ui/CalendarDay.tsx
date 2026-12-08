@@ -9,6 +9,8 @@
 // `button` named by the ISO date (locale-neutral); a disabled day is `aria-disabled` (the runtime
 // skips it) and never calls `onSelect`. Parts: `tcal-cell`, `tcal-day`, `tcal-day-<state>`.
 
+import { KeyEvent } from "tessera";
+
 export type CalendarDayProps = {
   year: int;
   month: int;
@@ -20,6 +22,7 @@ export type CalendarDayProps = {
   max: int;
   disabled: boolean;
   onSelect: (value: int) => void;
+  onPage: (step: int) => void;
 };
 
 export function CalendarDay({
@@ -33,6 +36,7 @@ export function CalendarDay({
   max,
   disabled,
   onSelect,
+  onPage,
 }: CalendarDayProps) {
   const inMonth = off >= 1 && off <= dim;
   const key = year * 10000 + month * 100 + off;
@@ -55,6 +59,10 @@ export function CalendarDay({
           aria-current={isToday ? "date" : "false"}
           className={`tcal-day ${selected ? "tcal-day-selected" : "tcal-day-plain"} ${isToday ? "tcal-day-today" : "tcal-day-other"} ${out ? "tcal-day-disabled" : "tcal-day-enabled"}`}
           onClick={() => !out && onSelect(key)}
+          onKeyDown={(e: KeyEvent) => {
+            e.key === "PageUp" && onPage(-1);
+            e.key === "PageDown" && onPage(1);
+          }}
         >
           <Text>{off}</Text>
         </View>

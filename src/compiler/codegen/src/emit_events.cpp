@@ -140,6 +140,15 @@ std::string handler_type(std::string_view ir_type) {
     return mapped ? *mapped : std::string();
 }
 
+std::string stop_clear(std::string_view owner) {
+    return std::string(owner) + "->stop_propagation_requested_ = false;";
+}
+
+std::string stop_readback(std::string_view owner) {
+    const std::string flag = std::string(owner) + "->stop_propagation_requested_";
+    return "if (" + flag + ") { " + flag + " = false; event.stop_propagation(); }";
+}
+
 std::string method_name(std::string_view id) {
     std::string out;
     for (const char c : id) {
@@ -295,6 +304,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         }
         const std::vector<ir::Param>* params = nullptr;
         std::string method;
+        bool stops = false;
         const ir::Handler* capturing_handler = nullptr;
         if (starts_with(target, "handler::")) {
             const ir::Handler* handler = find_handler(component, target);
@@ -319,6 +329,7 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
                                        "` inside a virtual item template is not supported yet");
             }
             capturing_handler = handler->captures.empty() ? nullptr : handler;
+            stops = handler_stops_propagation(*handler);
             params = &handler->params;
             method = method_name(handler->id);
         } else if (starts_with(target, "bind::")) {
@@ -400,6 +411,12 @@ bool collect_event_adapters(const ir::Node& node, const ir::Component& component
         adapter.event_type = "tessera::ui::EventType::" + std::string(mapping->enum_name);
         adapter.function = adapter_function_name(ordinal, jsx_name);
         adapter.call = "component->" + method + "(" + conversion + ");";
+        adapter.stops = stops;
+        if (stops) {
+            // Cleared first: another path (a reducer dispatch) may have run the same handler.
+            adapter.call =
+                stop_clear("component") + " " + adapter.call + " " + stop_readback("component");
+        }
         if (capturing_handler != nullptr) {
             // The item-scoped adapter calls the handler with its captures first, so it is never
             // installed by `emit_event_adapters`; the free function is emitted beside them and the

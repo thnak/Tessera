@@ -23,7 +23,8 @@
 //                      inputs (TextField, TextAreaField, List; #240), hotkeys (useHotkeys, #1200),
 //                      display (Badge, Divider, Card, Avatar, Skeleton, Spinner; #240) or
 //                      charts (BarChart and the shared chart parts; #1076) or
-//                      foundations (Heading, VisuallyHidden, Stack; #240)
+//                      foundations (Heading, VisuallyHidden, Stack; #240) or
+//                      wavec (the overlay and date components; click a trigger with --click)
 //   --device D         none (default), notch, gesture, keyboard or fold: scripts the window metrics
 //                      a SafeArea reads (insets, cutout, keyboard, hinge) and, unless --width and
 //                      --height are given, the window size of that device
@@ -237,7 +238,12 @@ int run_capture(const Args& args, const Resources& resources, Scene& scene) {
     options.scheduler = &scene.scheduler;
     const tessera::ui::assets::AssetBundle vector_bundle = gallery::gen::vector_assets::bundle();
     options.vector_assets = &vector_bundle;
-    options.configure_host = [&](tessera::app::AppHost& host) { configure(host, resources, args); };
+    options.configure_host = [&](tessera::app::AppHost& host) {
+        configure(host, resources, args);
+        // An overlay page (wavec) mounts over the host's overlay layer; other pages ignore it.
+        scene.mount_overlays(host.overlays());
+    };
+    options.before_teardown = [&](tessera::app::AppHost&) { scene.unmount_overlays(); };
     options.advance_seconds = static_cast<double>(args.advance_ms) / 1000.0;
     const std::optional<tessera::app::CapturedFrame> frame =
         tessera::app::capture_frame(scene.root, make_sheet(resources), options, [&] {
@@ -280,6 +286,8 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
         return 0;
     }
     configure(host.host(), resources, args);
+    // Declared after the window so it unmounts first: the entries close on the window's host.
+    const gallery::OverlayMount overlay_mount(scene, host.host().overlays());
     apply_state(scene.root, args.state);
     // The library controls (Button on usePressFeedback) are inert until attached to the window's
     // input router; the binding also refreshes them after every input batch (issue #1183).
@@ -305,7 +313,7 @@ int run_window(const Args& args, const Resources& resources, Scene& scene) {
            "               [--text-scale 100|125|150] [--rtl] [--state none|hover|active|focus]\n"
            "               [--page "
            "buttons|safe-area|form|dash|swatch|icons|lists|controls|tables|tags|settings|display|"
-           "wavea|"
+           "wavea|wavec|"
            "charts|foundations|widgets|inputs|hotkeys|chart-options] "
            "[--device "
            "none|notch|gesture|keyboard|fold]\n"

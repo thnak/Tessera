@@ -82,6 +82,14 @@
   color: var(--on-surface);
 }
 
+/* A component host box sizes to its content, so the row would hug its label and the shortcut would
+   sit next to it instead of at the trailing edge: contents makes the row the popup's flex item. */
+MenuItem,
+MenuGroup,
+MenuSeparator {
+  display: contents;
+}
+
 .tmenu-item {
   display: flex;
   flex-direction: row;
@@ -120,6 +128,17 @@
   color: var(--on-surface-muted);
   font-size: var(--font-size-label);
   line-height: var(--line-height-label);
+}
+
+.tmenu-item-chevron {
+  margin-inline-start: auto;
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}
+
+/* A submenu is one more popup, mounted by its own item beside the parent. */
+.tmenu-submenu {
+  min-width: 160px;
 }
 
 .tmenu-item-disabled {

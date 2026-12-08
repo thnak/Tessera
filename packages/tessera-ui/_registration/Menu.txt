@@ -18,7 +18,8 @@ Menu + MenuItem + MenuGroup + MenuSeparator
   - ArrowDown on the focused trigger opens; second click closes; Escape / outside press closes and focus returns to the trigger.
   - Focus moves to the first enabled menuitem; Down/Up rove (Delete is skipped), Home/End jump, typing "a" focuses "Archive".
   - Enter / Space / click on "Open" calls its onSelect once, then the menu closes (picked == "open").
-  - Disabled item: aria-disabled=true, onSelect not called, keyboard cannot reach it. KNOWN: a pointer click on it also closes the menu (spec section 9).
+  - Disabled item: aria-disabled=true, onSelect not called, keyboard cannot reach it, and a pointer click on it leaves the menu open (the item stops the click, ADR-100).
+  - <MenuItem label="Share" submenu> with child items: click / Enter / ArrowRight opens a second menu entry to the end side of the item, the parent stays open; ArrowLeft / Escape closes only the submenu and focus returns to the item; choosing a submenu entry closes the submenu but not the parent (spec section 9).
   - MenuSeparator absent from the a11y tree. Disabled Menu never opens.
 (d) Unit test (new file, already written): tests/unit/library_menu_select_tests.cpp. Add to tests/unit/CMakeLists.txt:
   add_executable(library_menu_select_tests library_menu_select_tests.cpp)
@@ -28,3 +29,4 @@ Menu + MenuItem + MenuGroup + MenuSeparator
   (Verified on thnak-remote: lowers, validates, generates; passes.)
 (e) docs/README.md: add docs/specs/components/Menu.md, Select.md, ComboBox.md (check_docs.py reports exactly these three orphans).
     Optional: mark docs/specs/components/DropdownMenu.md and Selector.md as superseded by Menu.md / Select.md.
+(g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

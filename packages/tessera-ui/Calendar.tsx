@@ -22,7 +22,7 @@
 // keyboard click), PageUp/PageDown change the month from anywhere in the grid. Parts: `tcal`,
 // `tcal-head`, `tcal-nav`, `tcal-title`, `tcal-grid`, `tcal-row`, `tcal-weekday`, plus CalendarRow's and CalendarDay's.
 
-import { KeyEvent, useState } from "tessera";
+import { useState } from "tessera";
 import { CalendarRow } from "./CalendarRow";
 
 export type CalendarProps = {
@@ -76,13 +76,18 @@ export function Calendar({
   onPick,
 }: CalendarProps) {
   const seed = viewDate > 0 ? viewDate : value > 0 ? value : defaultValue > 0 ? defaultValue : today > 0 ? today : 19700101;
-  const [viewY, setViewY] = useState<int>(toInt(floor(seed / 10000)));
-  const [viewM, setViewM] = useState<int>(
-    toInt(floor((seed - 10000 * toInt(floor(seed / 10000))) / 100))
+  // One state for the shown month (year * 12 + month - 1): a handler that set a year and a month
+  // separately would read the second one after the first had already re-rendered.
+  const [monthIndex, setMonthIndex] = useState<int>(
+    toInt(floor(seed / 10000)) * 12 + toInt(
+      floor((seed - 10000 * toInt(floor(seed / 10000))) / 100)
+    ) - 1
   );
   const [own, setOwn] = useState<int>(defaultValue);
   const [rows, setRows] = useState<int[]>([0, 1, 2, 3, 4, 5]);
   const current = controlled ? value : own;
+  const viewY = toInt(floor(monthIndex / 12));
+  const viewM = monthIndex - 12 * viewY + 1;
   const first = clamp(firstDay, 0, 6);
   const y4 = viewY - 4 * toInt(floor(viewY / 4));
   const y100 = viewY - 100 * toInt(floor(viewY / 100));
@@ -114,10 +119,7 @@ export function Calendar({
           aria-label={prevLabel}
           aria-disabled={prevOff}
           className={`tcal-nav ${prevOff ? "tcal-nav-disabled" : "tcal-nav-enabled"}`}
-          onClick={() => {
-            !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
-            !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
-          }}
+          onClick={() => !prevOff && setMonthIndex(monthIndex - 1)}
         >
           <Text aria-hidden={true}>‹</Text>
         </View>
@@ -133,27 +135,12 @@ export function Calendar({
           aria-label={nextLabel}
           aria-disabled={nextOff}
           className={`tcal-nav ${nextOff ? "tcal-nav-disabled" : "tcal-nav-enabled"}`}
-          onClick={() => {
-            !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);
-            !nextOff && setViewM(viewM === 12 ? 1 : viewM + 1);
-          }}
+          onClick={() => !nextOff && setMonthIndex(monthIndex + 1)}
         >
           <Text aria-hidden={true}>›</Text>
         </View>
       </View>
-      <View
-        role="grid"
-        aria-label={label}
-        focusGroup="both"
-        windowing="off"
-        className="tcal-grid"
-        onKeyDown={(e: KeyEvent) => {
-          e.key === "PageUp" && !prevOff && setViewY(viewM === 1 ? viewY - 1 : viewY);
-          e.key === "PageUp" && !prevOff && setViewM(viewM === 1 ? 12 : viewM - 1);
-          e.key === "PageDown" && !nextOff && setViewY(viewM === 12 ? viewY + 1 : viewY);
-          e.key === "PageDown" && !nextOff && setViewM(viewM === 12 ? 1 : viewM + 1);
-        }}
-      >
+      <View role="grid" aria-label={label} focusGroup="both" windowing="off" className="tcal-grid">
         <View role="row" className="tcal-row tcal-weekdays">
           {weekdays.slice(first, 7).map((d) => (
             <View key={d} role="columnheader" aria-label={d} className="tcal-weekday">
@@ -179,9 +166,13 @@ export function Calendar({
             min={min}
             max={max}
             disabled={disabled}
+            onPage={(step: int) => {
+              step < 0 && !prevOff && setMonthIndex(monthIndex - 1);
+              step > 0 && !nextOff && setMonthIndex(monthIndex + 1);
+            }}
             onSelect={(k: int) => {
-              !disabled && setOwn(k);
               !disabled && k !== current && onChange(k);
+              !disabled && setOwn(k);
               !disabled && onPick(k);
             }}
           />

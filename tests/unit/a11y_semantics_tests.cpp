@@ -78,6 +78,7 @@ bool actions_and_states() {
     decorated.set_aria("aria-current", "page");
     decorated.set_aria("aria-checked", "mixed");
     decorated.set_aria("aria-expanded", "true");
+    decorated.set_aria("aria-haspopup", "menu");
     decorated.set_bounds({0, 150, 20, 20});
 
     // A field whose value failed validation: `aria-invalid` is an error state, not an attribute
@@ -113,6 +114,9 @@ bool actions_and_states() {
                       tessera::ui::a11y::has_state(decorated_node.states, State::Expanded) &&
                       tessera::ui::a11y::has_state(decorated_node.states, State::Current),
                   "aria states") &&
+           expect(tessera::ui::a11y::has_state(decorated_node.states, State::HasPopup) &&
+                      !tessera::ui::a11y::has_state(button_node.states, State::HasPopup),
+                  "aria-haspopup marks a popup trigger") &&
            expect(tessera::ui::a11y::has_state(invalid_node.states, State::Invalid),
                   "aria-invalid marks the node invalid") &&
            expect(!tessera::ui::a11y::has_state(button_node.states, State::Invalid),

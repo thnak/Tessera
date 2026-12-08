@@ -104,6 +104,9 @@ enum class State : std::uint32_t {
     Current = 1U << 6, // aria-current set to anything but "false"; no platform bridge maps it yet
     Invalid = 1U << 7, // aria-invalid="true": the value is in an error state (an input's state,
                        // never the message's — a themed message is styled by its part, not this)
+    HasPopup =
+        1U
+        << 8, // aria-haspopup set to anything but "false" (ADR-100); no platform bridge maps it yet
 };
 
 constexpr State operator|(State lhs, State rhs) {

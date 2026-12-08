@@ -186,6 +186,7 @@ export interface CommonProps {
   'aria-disabled'?: boolean;
   'aria-selected'?: boolean;
   'aria-expanded'?: boolean;
+  'aria-haspopup'?: "false" | "true" | "menu" | "listbox" | "tree" | "grid" | "dialog";
   'aria-busy'?: boolean;
   'aria-invalid'?: boolean;
   'aria-readonly'?: boolean;

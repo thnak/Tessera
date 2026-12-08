@@ -1,9 +1,16 @@
 # gallery
 
 The component gallery and the native parity page (`--page form` paints `FormPage.tsx` with the engine).
-It has several screens (`Gallery`, `DashPage`, `FormPage`, `SafeAreaPage`, `SwatchPage`: every colour token of a theme, painted with the bundled Plex font pack; `ListsPage`: the `ul`/`ol` markers and inline `sub`/`sup`/`small`; `TablesPage`: the `table` tags with spans, collapsed borders and fixed layout; `TagsPage`: `input` checkbox/radio/range, `progress`, `meter` and `details` written as lowercase tags; `WidgetsPage`: Tabs, IconButton, Link, Chip (one removable), Banner and EmptyState; `InputsPage`: TextField, TextAreaField and List), so it deliberately has no `tessera.json`: a project names one entry, and without one the Studio offers the screens as a choice
+It has several screens (`Gallery`, `DashPage`, `FormPage`, `SafeAreaPage`, `SwatchPage`: every colour token of a theme, painted with the bundled Plex font pack; `ListsPage`: the `ul`/`ol` markers and inline `sub`/`sup`/`small`; `TablesPage`: the `table` tags with spans, collapsed borders and fixed layout; `TagsPage`: `input` checkbox/radio/range, `progress`, `meter` and `details` written as lowercase tags; `WidgetsPage`: Tabs, IconButton, Link, Chip (one removable), Banner and EmptyState; `InputsPage`: TextField, TextAreaField and List; `WaveCPage` (`--page wavec`): Dialog, Popover, Tooltip, Menu, Select, ComboBox, Toast, Calendar and DatePicker, which open on the window's overlay host), so it deliberately has no `tessera.json`: a project names one entry, and without one the Studio offers the screens as a choice
 and copies `packages/tessera-ui/Button.tsx` next to them the way `CMakeLists.txt` does for the native build.
 
 On the web (issue #1023) the same pages are the `gallery_web` target of the `wasm-webgpu` preset: `web_main.cpp` runs
 them on the web app driver, and the page, theme and density come from the URL query
 (`?page=form&theme=instrument-dark`). See [web-target.md](../../docs/design/web-target.md).
+
+An overlay page (`wavec`) mounts after the window's `AppHost` exists: `Scene::mount_overlays` provides the host's
+`OverlayHost` as the `OverlayService` and mounts the page over it (`main.cpp` capture and window drivers, `web_main.cpp`),
+and unmounts it before the window dies. `gallery_wavec_runtime_tests` (`wavec_*_tests.cpp`) runs the wave C components
+headless over the same stylesheets and checks open/close, focus, dismissal, keyboard and the toast timer; the
+`wavec_*` lavapipe goldens show one overlay open (Dialog and Toast are not golden cases: their triggers are library
+Buttons, which press through a behavior binding the capture driver does not attach).

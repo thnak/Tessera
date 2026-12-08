@@ -82,6 +82,9 @@ A `call` expression may name only the functions in this table. They are pure, to
 | `formatNumber(x, decimals)` | `(int or float, int) -> string` | Fixed-point text with `decimals` digits after a `.` separator (`decimals` is clamped to 0..20), correctly rounded from the exact value of `x` with ties away from zero; no thousands separator; `NaN`, `Infinity`, `-Infinity` as in section 4.1 |
 | `parseIntOr(text, fallback)` | `(string, int) -> int` | The strict whole-string parse (below); `fallback` when `text` does not parse |
 | `parseFloatOr(text, fallback)` | `(string, float) -> float` | The strict whole-string parse (below); `fallback` when `text` does not parse |
+| `trim(s)`, `toUpperCase(s)`, `toLowerCase(s)` | `string -> string` | ADR-066 item 3. `trim` removes ASCII whitespace at both ends; the case folds change ASCII letters only and pass every other byte through, so the result is a pure function of the bytes |
+| `startsWith(s, prefix)`, `endsWith(s, suffix)`, `includes(s, part)` | `(string, string) -> bool` | ADR-066 item 3 (`startsWith`), ADR-100 (`endsWith`, `includes`). Byte-wise and case-sensitive; the empty string is a prefix, a suffix and a part of every string. Case-insensitive matching is `includes(toLowerCase(a), toLowerCase(b))`. In source they are methods, `s.endsWith(x)`, with the receiver as the first argument; `includes` on a list has no IR form |
+| `slice(s, start[, end])`, `toFixed(x, decimals)` | string / number forms | ADR-066 item 3; the list form of `slice` is the `listSlice` kind |
 
 The parse behind `parseIntOr`/`parseFloatOr` (issue #803) is **whole-string, not a leading scan**:
 `text` is trimmed of ASCII whitespace, then must be *entirely* a number — an optional `+`/`-` sign
@@ -470,8 +473,8 @@ keep this normative spec under the size limit.
 - Virtual collection data source/paging and nested virtualization
   ([`virtualization-v1.md`](virtualization-v1.md)); source-map format and `#line` emission; whether
   styles are inlined as tokens or referenced by compiled rule ids.
-- Expression extensions beyond the functions of section 4.2 (string methods such as
-  `toUpperCase`, `trim`, `startsWith`); locale-aware formatting.
+- Expression extensions beyond the functions of section 4.2 (a locale-aware or Unicode-aware case
+  fold, a regular-expression match, `indexOf`); locale-aware formatting.
 - Incremental IR diffs for hot reload.
 - Record values: the dynamic field values the first slice rejects (section 4.3), and a `list<record>`
   member's value form (declarable now, no value form yet). ADR-051 lists lowering, codegen and

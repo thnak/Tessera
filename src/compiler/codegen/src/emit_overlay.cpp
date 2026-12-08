@@ -312,6 +312,38 @@ bool emit_overlay_update(CppWriter& writer, const ir::Component& component, cons
             const std::string ref = "this->" + member_name(anchor);
             writer.line(binding + "->set_anchor(" + ref + " != nullptr ? " + ref + "->id() : 0);");
         }
+        // ADR-100: an expression-valued option is handed to the binding before the `open` edge, so
+        // the entry that opens this frame reads the current value. A literal was written into the
+        // base spec at mount and emits nothing here.
+        struct Reactive {
+            const char* prop;
+            const char* setter;
+            const char* wrap_open;
+            const char* wrap_close;
+        };
+        static constexpr Reactive kReactive[] = {
+            {"side", "set_side", "tessera::ui::overlay_side_from_token(",
+             ", tessera::ui::OverlaySide::Bottom)"},
+            {"align", "set_align", "tessera::ui::overlay_align_from_token(",
+             ", tessera::ui::OverlayAlign::Center)"},
+            {"gap", "set_gap", "static_cast<float>(", ")"},
+            {"dismissOnEscape", "set_dismiss_on_escape", "static_cast<bool>(", ")"},
+            {"dismissOnOutside", "set_dismiss_on_outside", "static_cast<bool>(", ")"},
+            {"persistent", "set_persistent", "static_cast<bool>(", ")"},
+        };
+        for (const Reactive& option : kReactive) {
+            const ir::Expr* value = prop_of(node, option.prop);
+            if (value == nullptr || value->kind == ir::ExprKind::Literal) {
+                continue;
+            }
+            const ExprEmission emitted = emit_expr(*value, component);
+            if (!emitted.error.empty()) {
+                return fail(error, "the `" + std::string(option.prop) + "` of `" + node.id +
+                                       "`: " + emitted.error);
+            }
+            writer.line(binding + "->" + option.setter + "(" + option.wrap_open + emitted.text +
+                        option.wrap_close + ");");
+        }
         writer.line(binding + "->update(static_cast<bool>(" + condition.text + "));");
         writer.close("");
     }

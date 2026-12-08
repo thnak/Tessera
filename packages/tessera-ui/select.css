@@ -91,6 +91,12 @@
   color: var(--on-surface);
 }
 
+/* A component host box sizes to its content, so the row would hug its label instead of filling the
+   popup: contents makes the row the popup's flex item (the same rule as CalendarRow). */
+SelectOption {
+  display: contents;
+}
+
 .tsel-opt {
   display: flex;
   flex-direction: row;
@@ -130,6 +136,11 @@
 .tsel-opt.tsel-opt-on:hover {
   background-color: var(--surface-sunken);
   border-inline-start-color: var(--accent);
+}
+
+/* A ComboBox row the typed text filters out (ADR-100): out of layout, focus and the a11y tree. */
+.tsel-opt.tsel-opt-hidden {
+  display: none;
 }
 
 .tsel-opt.tsel-opt-disabled {

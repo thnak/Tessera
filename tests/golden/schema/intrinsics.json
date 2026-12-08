@@ -2074,6 +2074,20 @@
     },
     {
       "default": "false",
+      "lowersTo": "props.aria-haspopup",
+      "name": "aria-haspopup",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "the control opens a popup of that kind (Menu, Select and ComboBox triggers); \"false\" and empty are not popups",
+      "type": "\"false\" | \"true\" | \"menu\" | \"listbox\" | \"tree\" | \"grid\" | \"dialog\"",
+      "value": "expr"
+    },
+    {
+      "default": "false",
       "lowersTo": "props.aria-busy",
       "name": "aria-busy",
       "notOn": [
@@ -4054,14 +4068,14 @@
           "name": "side",
           "note": "with no anchor, the window edge the overlay sits against",
           "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | \"center\"",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "default": "\"center\"",
           "lowersTo": "props.align",
           "name": "align",
           "type": "\"start\" | \"center\" | \"end\"",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "default": "0",
@@ -4069,7 +4083,7 @@
           "name": "gap",
           "note": "logical pixels, at least 0",
           "type": "float",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "lowersTo": "props.focus",
@@ -4082,20 +4096,20 @@
           "lowersTo": "props.dismissOnEscape",
           "name": "dismissOnEscape",
           "type": "bool",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "lowersTo": "props.dismissOnOutside",
           "name": "dismissOnOutside",
           "type": "bool",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "default": "false",
           "lowersTo": "props.persistent",
           "name": "persistent",
           "type": "bool",
-          "value": "literal"
+          "value": "expr"
         },
         {
           "default": "0",

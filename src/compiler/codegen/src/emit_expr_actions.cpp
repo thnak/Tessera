@@ -178,6 +178,13 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
     if (action.kind == ir::ActionKind::CallProp) {
         return emit_call_prop(action, component, params, body, error);
     }
+    // ADR-100: the handler records the request; the event adapter that called it ends the
+    // dispatch once it returns (emit_events.cpp), because a typed payload parameter no longer
+    // carries the scene event.
+    if (action.kind == ir::ActionKind::StopPropagation) {
+        body += "stop_propagation_requested_ = true;\n";
+        return true;
+    }
     // ADR-066 item 4: a `dispatch({ type: "x" })` runs the handler the reducer's dispatch table
     // maps that literal to. Which handler it is decided at generation time, so there is no run-time
     // lookup and no payload: the generated call is the case's own method.

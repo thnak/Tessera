@@ -286,8 +286,37 @@ bool removed_hover_target_is_not_returned() {
 }
 } // namespace
 
+// Generated `onPointerEnter` / `onPointerLeave` handlers are event bindings: they run on the node
+// that was entered or left (once each, Target only), not only the `Node::on_event` listeners.
+bool boundary_bindings_run() {
+    struct Counts {
+        int enter = 0;
+        int leave = 0;
+    } counts;
+    Node root(40);
+    root.set_bounds({0, 0, 200, 200});
+    auto panel_ptr = std::make_unique<Node>(41);
+    panel_ptr->set_bounds({10, 10, 80, 80});
+    Node& panel = root.add_child(std::move(panel_ptr));
+    const bool bound =
+        panel.bind_event(
+            EventType::PointerEnter,
+            [](void* user, const Event&) { ++static_cast<Counts*>(user)->enter; }, &counts) &&
+        panel.bind_event(
+            EventType::PointerLeave,
+            [](void* user, const Event&) { ++static_cast<Counts*>(user)->leave; }, &counts);
+    InputRouter router;
+    router.dispatch(root, pointer(InputEventType::PointerMove, 20, 20));
+    router.dispatch(root, pointer(InputEventType::PointerMove, 30, 30));
+    router.dispatch(root, pointer(InputEventType::PointerMove, 150, 150));
+    return expect(bound, "the bindings attach") &&
+           expect(counts.enter == 1, "the enter binding runs once for the entered node") &&
+           expect(counts.leave == 1, "the leave binding runs once for the left node");
+}
+
 int main() {
-    if (!pointer_boundary_events() || !removed_hover_target_is_not_returned()) {
+    if (!pointer_boundary_events() || !removed_hover_target_is_not_returned() ||
+        !boundary_bindings_run()) {
         return 1;
     }
 

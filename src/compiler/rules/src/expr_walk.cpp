@@ -67,11 +67,11 @@ private:
 
     void visit_call(const Expr& call) {
         const Expr& callee = *call.operands[0];
-        const bool skipped =
-            !options_.include_callees &&
-            (callee.kind == ExprKind::Identifier ||
-             (callee.kind == ExprKind::Member &&
-              (callee.text == "set" || callee.text == "focus" || callee.text == "blur")));
+        const bool skipped = !options_.include_callees &&
+                             (callee.kind == ExprKind::Identifier ||
+                              (callee.kind == ExprKind::Member &&
+                               (callee.text == "set" || callee.text == "focus" ||
+                                callee.text == "blur" || callee.text == "stopPropagation")));
         if (!skipped) {
             (*this)(callee);
         }

@@ -30,7 +30,11 @@
 #include "TablesPage.hpp"
 #include "TagsPage.hpp"
 #include "WaveAPage.hpp"
+#include "WaveCPage.hpp"
 #include "WidgetsPage.hpp"
+#include "tessera/appfw/overlay_service.hpp"
+#include "tessera/appfw/service_context.hpp"
+#include "tessera/ui/overlay/overlay.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
 
@@ -47,19 +51,85 @@ namespace gallery {
 // one number.
 constexpr tessera::ui::NodeId kRootId = 900;
 
+// Whether a page has overlay components (Dialog, Popover, Menu, ...): their generated bases resolve
+// `appfw::OverlayService` at mount, so the page mounts only once the window's OverlayHost exists
+// (`Scene::mount_overlays`). Every other page mounts in the scene's constructor as before.
+template<typename Page> inline constexpr bool kNeedsOverlays = std::is_same_v<Page, WaveCPage>;
+
 // One generated page in a scene root. `Page` is `gallery::Gallery`, `gallery::SafeAreaPage`, and so
 // on. It exists so `run_capture` and `run_window` stay templates over "a page in a root" rather
 // than knowing every page type.
 template<typename Page> struct Scene {
     Scene() {
         page.build(root);
-        page.mount();
+        if constexpr (!kNeedsOverlays<Page>) {
+            page.mount();
+        }
         page.attach_scheduler(scheduler);
+    }
+
+    ~Scene() {
+        unmount_overlays();
+    }
+    Scene(const Scene&) = delete;
+    Scene& operator=(const Scene&) = delete;
+
+    // Mounts an overlay page over the window's host (`AppHost::overlays()`): provides the host as
+    // the OverlayService, resolves it into the page's components, then renders once because the
+    // first render ran in build() before any service existed. No-op for a page without overlays.
+    // The host must stay alive until `unmount_overlays()`, which a binding needs to close its
+    // entry, so a driver calls it (or holds the `OverlayMount`) before the window dies.
+    void mount_overlays(tessera::ui::OverlayHost& host) {
+        if constexpr (kNeedsOverlays<Page>) {
+            if (overlays_mounted_) {
+                return;
+            }
+            overlay_service_.emplace(host);
+            (void)services_.provide<tessera::appfw::OverlayService>(*overlay_service_);
+            (void)services_.freeze();
+            page.mount(services_);
+            page.update();
+            overlays_mounted_ = true;
+        } else {
+            (void)host;
+        }
+    }
+
+    void unmount_overlays() {
+        if constexpr (kNeedsOverlays<Page>) {
+            if (overlays_mounted_) {
+                page.unmount();
+                overlays_mounted_ = false;
+            }
+        }
     }
 
     tessera::ui::Node root{kRootId};
     Page page;
     tessera::ui::UpdateScheduler scheduler;
+
+private:
+    tessera::appfw::ServiceContext services_;
+    std::optional<tessera::appfw::HostOverlayService> overlay_service_;
+    bool overlays_mounted_ = false;
+};
+
+// Scope guard for a driver: mounts an overlay page on `host` and unmounts it when the scope ends,
+// declared after the window so it dies before the host its entries close on.
+template<typename Page> class OverlayMount {
+public:
+    OverlayMount(Scene<Page>& scene, tessera::ui::OverlayHost& host)
+        : scene_(scene) {
+        scene_.mount_overlays(host);
+    }
+    ~OverlayMount() {
+        scene_.unmount_overlays();
+    }
+    OverlayMount(const OverlayMount&) = delete;
+    OverlayMount& operator=(const OverlayMount&) = delete;
+
+private:
+    Scene<Page>& scene_;
 };
 
 // The page names `--page` accepts, in the order the usage text lists them: `buttons` first because
@@ -70,10 +140,10 @@ template<typename Page> struct Scene {
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 19> kPageNames{
-    "buttons",  "safe-area", "form",    "dash",     "swatch",       "icons",  "lists",
-    "controls", "tables",    "tags",    "settings", "display",      "charts", "foundations",
-    "widgets",  "inputs",    "hotkeys", "wavea",    "chart-options"};
+inline constexpr std::array<std::string_view, 20> kPageNames{
+    "buttons",  "safe-area", "form",    "dash",     "swatch",        "icons",  "lists",
+    "controls", "tables",    "tags",    "settings", "display",       "charts", "foundations",
+    "widgets",  "inputs",    "hotkeys", "wavea",    "chart-options", "wavec"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -121,6 +191,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<SettingsPage>{});
     } else if (name == "wavea") {
         visit(std::type_identity<WaveAPage>{});
+    } else if (name == "wavec") {
+        visit(std::type_identity<WaveCPage>{});
     } else if (name == "display") {
         visit(std::type_identity<DisplayPage>{});
     } else if (name == "charts") {
@@ -164,6 +236,9 @@ public:
     virtual ~AnyScene() = default;
     [[nodiscard]] virtual tessera::ui::Node& root() = 0;
     [[nodiscard]] virtual tessera::ui::UpdateScheduler& scheduler() = 0;
+    // See `Scene::mount_overlays`: the window's host, once it exists; unmounted before it dies.
+    virtual void mount_overlays(tessera::ui::OverlayHost& host) = 0;
+    virtual void unmount_overlays() = 0;
 };
 
 template<typename Page> class PageScene final : public AnyScene {
@@ -173,6 +248,12 @@ public:
     }
     [[nodiscard]] tessera::ui::UpdateScheduler& scheduler() override {
         return scene_.scheduler;
+    }
+    void mount_overlays(tessera::ui::OverlayHost& host) override {
+        scene_.mount_overlays(host);
+    }
+    void unmount_overlays() override {
+        scene_.unmount_overlays();
     }
 
 private:

@@ -7,6 +7,7 @@
 // host cannot give it a content root. The IR is checked by the validator and against a golden JSON.
 
 #include "lowering_module_test_util.hpp"
+#include "tessera/compiler/codegen/codegen.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
@@ -230,6 +231,90 @@ void test_rejections() {
            "", "onDismiss takes a setter arrow");
 }
 
+// ADR-100: `side`, `align`, `gap` and the dismissal flags are expressions, so a Popover can take
+// its placement and a Dialog its dismiss flags as props. A literal still gets the closed-token
+// check.
+constexpr std::string_view kReactive =
+    "export function Pop({ side, gap, modal }: { side: string, gap: float, modal: bool }) {\n"
+    "  const [open, setOpen] = useState<bool>(false);\n"
+    "  const triggerRef = useRef<Button>(null);\n"
+    "  return (\n"
+    "    <View>\n"
+    "      <Button ref={triggerRef} onClick={() => setOpen(true)}><Text>Open</Text></Button>\n"
+    "      <Overlay open={open} anchor={triggerRef} side={side} align={modal ? \"center\" : "
+    "\"start\"}\n"
+    "               gap={gap} dismissOnEscape={!modal} dismissOnOutside={!modal} "
+    "persistent={modal}\n"
+    "               onDismiss={() => setOpen(false)}>\n"
+    "        <View><Text>Panel</Text></View>\n"
+    "      </Overlay>\n"
+    "    </View>\n"
+    "  );\n"
+    "}\n";
+
+void test_reactive_options() {
+    Project project;
+    project.add(parse_file("ui/Pop.tsx", std::string(kReactive)));
+    auto lowered = project.lower("overlay");
+    check(lowered.has_value(), "reactive options lower: " + first_message(lowered));
+    if (!lowered) {
+        return;
+    }
+    ir::IrModule module = into_module(std::move(*lowered));
+    check_eq(validation_codes(module), "", "the module validates");
+    const ir::Node* overlay = find_overlay(module.components.front().root);
+    check(overlay != nullptr, "the Overlay node is present");
+    if (overlay == nullptr) {
+        return;
+    }
+    for (const char* name :
+         {"side", "align", "gap", "dismissOnEscape", "dismissOnOutside", "persistent"}) {
+        const ir::Expr* value = prop(*overlay, name);
+        check(value != nullptr && value->kind != ir::ExprKind::Literal,
+              std::string("`") + name + "` stays an expression in the IR");
+    }
+    const auto generated = tessera::compiler::codegen::generate(module, {}, std::nullopt);
+    check(generated.has_value(), "the reactive overlay generates");
+    if (!generated) {
+        return;
+    }
+    std::string text;
+    for (const auto& file : *generated) {
+        text += file.text;
+    }
+    const auto has = [&](std::string_view needle, std::string_view why) {
+        check(text.find(needle) != std::string::npos,
+              std::string(why) + ": " + std::string(needle));
+    };
+    has("_binding_->set_side(tessera::ui::overlay_side_from_token(", "side is mapped");
+    has("_binding_->set_align(tessera::ui::overlay_align_from_token(", "align is mapped");
+    has("_binding_->set_gap(static_cast<float>(", "gap is handed over");
+    has("_binding_->set_dismiss_on_escape(static_cast<bool>(", "escape flag");
+    has("_binding_->set_dismiss_on_outside(static_cast<bool>(", "outside flag");
+    has("_binding_->set_persistent(static_cast<bool>(", "persistent flag");
+    const auto setter = text.find("set_persistent(static_cast<bool>(");
+    const auto update = text.find("_binding_->update(");
+    check(setter != std::string::npos && update != std::string::npos && setter < update,
+          "the options are handed over before the open edge");
+    check(text.find("base.dismiss_on_escape") == std::string::npos &&
+              text.find("placement.side") == std::string::npos,
+          "an expression writes nothing into the static base spec");
+}
+
+void test_reactive_rejections() {
+    // A literal keeps its closed set, and the literal-only props stay literal.
+    expect("", "<View><Overlay open={open} side=\"left\"><View /></Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "a literal side is still a closed token");
+    expect("", "<View><Overlay open={open} dismissOnEscape=\"yes\"><View /></Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "a string flag is refused");
+    expect("",
+           "<View><Overlay open={open} layer={open ? \"modal\" : \"overlay\"}><View "
+           "/></Overlay></View>",
+           "TESSERA_IR_UNSUPPORTED", "layer stays a literal");
+    expect("", "<View><Overlay open={open} dismissOnEscape={open}><View /></Overlay></View>", "",
+           "a state cell is a valid flag");
+}
+
 // The validator is the second line: a hand-built or mutated IR with the same mistakes is refused.
 void test_validator_rules() {
     const auto mutated = [](auto&& mutate) {
@@ -249,6 +334,14 @@ void test_validator_rules() {
              "TESSERA_IR_OVERLAY;", "an anchor that names no ref is refused");
     check_eq(mutated([](ir::Node& node) { node.props["layer"] = ir::make_literal(true); }),
              "TESSERA_IR_OVERLAY;", "a non-string layer is refused");
+    check_eq(
+        mutated([](ir::Node& node) { node.props["dismissOnEscape"] = ir::make_literal("yes"); }),
+        "TESSERA_IR_OVERLAY;", "a literal flag of the wrong kind is refused");
+    check_eq(mutated([](ir::Node& node) {
+                 node.props["side"] = ir::make_ref("state::open");
+                 node.props["persistent"] = ir::make_ref("state::open");
+             }),
+             "", "an expression side and flag are accepted");
     check_eq(mutated([](ir::Node& node) { node.events["onClick"] = "handler::1"; }),
              "TESSERA_IR_OVERLAY;", "an event other than onDismiss is refused");
     check_eq(mutated([](ir::Node& node) { node.condition = ir::make_literal(true); }),
@@ -285,6 +378,8 @@ int main() {
     test_lowering();
     test_no_overlay_writes_no_service();
     test_rejections();
+    test_reactive_options();
+    test_reactive_rejections();
     test_validator_rules();
     test_golden();
     return finish("lowering overlay tests");

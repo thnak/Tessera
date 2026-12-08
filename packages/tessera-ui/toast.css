@@ -40,8 +40,16 @@
   line-height: var(--line-height-body);
 }
 
+/* Longhands, not the `animation` shorthand: the card sets `animation-duration` inline from its
+   `duration` prop, and the engine parses a shorthand wholesale (the longhands are read only when
+   `animation-name` is set), so an inline duration would be ignored next to a shorthand. */
 .ttst-timed {
-  animation: ttst-life 5s linear 1 forwards;
+  animation-name: ttst-life;
+  animation-duration: 5s;
+  animation-timing-function: linear;
+  animation-iteration-count: 1;
+  animation-fill-mode: forwards;
+  animation-play-state: running;
 }
 
 .ttst-timed:hover,

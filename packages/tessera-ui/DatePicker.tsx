@@ -74,6 +74,7 @@ export function DatePicker({
         tabIndex={0}
         aria-label={label}
         aria-expanded={open ? "true" : "false"}
+        aria-haspopup="dialog"
         aria-disabled={disabled}
         className={`tdp-field ${disabled ? "tdp-disabled" : "tdp-enabled"} ${open ? "tdp-open" : "tdp-closed"} ${current > 0 ? "tdp-filled" : "tdp-empty"}`}
         onClick={() => !disabled && setOpen(!open)}
@@ -81,7 +82,7 @@ export function DatePicker({
         <Text className="tdp-value">
           {current > 0 ? `${y}-${m < 10 ? "0" : ""}${m}-${d < 10 ? "0" : ""}${d}` : placeholder}
         </Text>
-        <Text aria-hidden={true} className="tdp-glyph">▾</Text>
+        <Text aria-hidden={true} className="tdp-glyph">v</Text>
       </View>
       <Overlay
         open={open}
@@ -106,8 +107,8 @@ export function DatePicker({
             weekdays={weekdays}
             monthNames={monthNames}
             onPick={(k: int) => {
-              setOwn(k);
               k !== current && onChange(k);
+              setOwn(k);
               setOpen(false);
             }}
           />

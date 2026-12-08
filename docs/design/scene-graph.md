@@ -156,9 +156,15 @@ ninth binding returns `false`. `unbind_event` removes the first binding for a ty
 `clear_event_bindings` removes all; binding and unbinding mark no dirty domain. `on_event` user
 listeners run first at the Target phase, then `run_event_bindings` invokes every binding registered
 for `event.type` in registration order, then bubbling continues. A binding receives a read-only
-`const Event&`, so it cannot consume the event or change `handled`/`prevent_default`; the route log
+`const Event&`, so it cannot consume the event or change `handled`/`prevent_default`; the one request it may
+make is `stop_propagation()` (a const call on a `mutable` flag; the node-space copy of a pointer event hands
+it back, ADR-100), which a generated `e.stopPropagation()` makes after its handler returns; the route log
 is identical when no binding is installed. `Click` is the one event whose bindings also run on every
-ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)).
+ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
+(`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) run the bindings of the node they are
+dispatched to (not of the ancestors an over/out bubbles through), so an `onPointerEnter` handler runs;
+a key event reaches only the focused node's bindings, so an ancestor's `onKeyDown` never sees a key
+pressed on a descendant.
 
 ## Tests
 

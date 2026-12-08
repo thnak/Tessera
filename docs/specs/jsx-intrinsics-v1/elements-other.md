@@ -184,16 +184,19 @@ overlay content root while `open` is true.
 | `open` | bool | yes | - | E | `props.open` | The only input that opens or closes the overlay (controlled, as `checked` is for `Switch`) |
 | `anchor` | name of a `useRef` | no | window | N | `props.anchor` (the `ref::` id, a literal) | The ref must be attached to an element of the same component (`TESSERA_IR_UNRESOLVED`). Absent: a window anchor |
 | `layer` | `"overlay"`, `"modal"`, `"tooltip"`, `"toast"` | no | `"overlay"` | L | `props.layer` | A closed token |
-| `side` | `"top"`, `"bottom"`, `"start"`, `"end"`, `"center"` | no | `"bottom"` | L | `props.side` | With no `anchor`, the window edge the overlay sits against |
-| `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | L | `props.align` | |
-| `gap` | number | no | `0` | L | `props.gap` | Logical pixels, at least 0 |
+| `side` | `"top"`, `"bottom"`, `"start"`, `"end"`, `"center"` | no | `"bottom"` | E | `props.side` | With no `anchor`, the window edge the overlay sits against. A string-token expression (ADR-100); a literal is a closed token, a runtime value outside the set keeps the default |
+| `align` | `"start"`, `"center"`, `"end"` | no | `"center"` | E | `props.align` | As `side` |
+| `gap` | number | no | `0` | E | `props.gap` | Logical pixels, at least 0 (a negative runtime value is clamped to 0; a negative literal is `TESSERA_IR_UNSUPPORTED`) |
 | `focus` | `"content"`, `"none"` | no | layer default | L | `props.focus` | |
-| `dismissOnEscape`, `dismissOnOutside` | bool | no | layer default | L | `props.<name>` | |
-| `persistent` | bool | no | `false` | L | `props.persistent` | |
+| `dismissOnEscape`, `dismissOnOutside` | bool | no | layer default | E | `props.<name>` | A bool expression (ADR-100), so a Dialog can take them as props. Absent: the layer default |
+| `persistent` | bool | no | `false` | E | `props.persistent` | A bool expression (ADR-100) |
 | `priority` | int | no | `0` | L | `props.priority` | Orders entries of one layer |
 | `id` | string | no | - | L | `props.id` | The content root id and its `aria-label`; not the common selector `id` |
 | `onDismiss` | handler, no payload | no | - | H | `events.onDismiss` | Runs when the host closes the entry (Escape, back, outside press, blur); the component sets its state |
 
+- The expression-valued props (`side`, `align`, `gap`, the three flags) are read when the entry opens,
+  before the `open` edge of the same update; like `anchor`, a change while the entry is open does not
+  reconfigure it (close and reopen). The other props stay literal: they are identity or structure.
 - Children: exactly one element (`TESSERA_JSX_CHILDREN_COUNT`), not conditional, looped or a fragment.
   Wrap siblings in a `View`.
 - Placement: an `Overlay` is a child of a container, never the component root, and never inside a

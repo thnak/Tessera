@@ -42,6 +42,9 @@ struct CaptureOptions {
     // Runs once on the freshly built host, before the first frame: where a tool installs the
     // embedded stylesheets and theme asset or activates a theme (`AppHost::set_theme`).
     std::function<void(AppHost&)> configure_host;
+    // Runs once after the captured frame, while the host is still alive: where a tool unmounts what
+    // borrowed the host (an overlay page whose bindings close their entries on it).
+    std::function<void(AppHost&)> before_teardown;
     // The embedded assets a `Path` / SVG node names, as in `WindowOptions`. Borrowed. A capture
     // rasterizes on ThorVG only, so its pixels stay the deterministic golden bytes.
     const ui::assets::AssetBundle* vector_assets = nullptr;

@@ -422,6 +422,14 @@ target_link_libraries(click_synthesis_tests PRIVATE tessera_scene)
 
 add_test(NAME click_synthesis COMMAND click_synthesis_tests)
 
+# ADR-100: a binding's read-only event may still be asked to stop propagating.
+add_executable(event_stop_propagation_tests
+    event_stop_propagation_tests.cpp)
+
+target_link_libraries(event_stop_propagation_tests PRIVATE tessera_scene)
+
+add_test(NAME event_stop_propagation COMMAND event_stop_propagation_tests)
+
 add_executable(double_click_tests
     double_click_tests.cpp)
 
@@ -2988,12 +2996,20 @@ add_test(NAME lowering_pending COMMAND lowering_pending_tests)
 add_executable(lowering_overlay_tests
     lowering_overlay_tests.cpp)
 
-target_link_libraries(lowering_overlay_tests PRIVATE tessera_lowering tessera_ir_ids)
+target_link_libraries(lowering_overlay_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
 
 target_compile_definitions(lowering_overlay_tests PRIVATE
     TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
 
 add_test(NAME lowering_overlay COMMAND lowering_overlay_tests)
+
+# ADR-100: `e.stopPropagation()` from TSX: lowering, validator, codegen.
+add_executable(lowering_stop_propagation_tests
+    lowering_stop_propagation_tests.cpp)
+
+target_link_libraries(lowering_stop_propagation_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+
+add_test(NAME lowering_stop_propagation COMMAND lowering_stop_propagation_tests)
 
 # Issue #656 slice 3: `useResource` and `useDeferredValue` from TSX (analysis, lowering, validator).
 add_executable(lowering_resource_tests
@@ -3992,6 +4008,14 @@ target_link_libraries(ir_eval_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval COMMAND ir_eval_tests)
 
+# ADR-100: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).
+add_executable(ir_eval_string_tests
+    ir_eval_string_tests.cpp)
+
+target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
+
+add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
+
 # ADR-051 slice 5: record values in the evaluator. Split out of ir_eval_tests.cpp when that file
 # crossed the 500-line hard limit.
 add_executable(ir_eval_record_tests
@@ -4875,10 +4899,29 @@ target_link_libraries(image_load_tests PRIVATE tessera_paint)
 add_test(NAME image_load COMMAND image_load_tests)
 
 # Overlay and date library components (wave C): each lowers with its page, validates and generates C++.
-foreach (library_area IN ITEMS library_menu_select library_calendar_toast)
+foreach (library_area IN ITEMS library_menu_select library_calendar_toast library_map)
     add_executable(${library_area}_tests ${library_area}_tests.cpp)
     target_link_libraries(${library_area}_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
     target_compile_definitions(${library_area}_tests PRIVATE
         TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
     add_test(NAME ${library_area} COMMAND ${library_area}_tests)
 endforeach ()
+
+# Raster map engine (ADR-100, docs/design/map-component.md): tile math and source seam, viewport,
+# bounded cache, async loader on a manual executor, MapView input/animation/idle/a11y, and a
+# bit-exact CPU golden from procedural tiles (no network, no GPU). Regenerate the golden with
+# `map_golden_tests --update-goldens` on the reference host.
+foreach (map_area IN ITEMS map_tile_math map_viewport map_tile_cache map_tile_loader map_view)
+    add_executable(${map_area}_tests ${map_area}_tests.cpp)
+    target_link_libraries(${map_area}_tests PRIVATE tessera_map)
+    add_test(NAME ${map_area} COMMAND ${map_area}_tests)
+endforeach()
+add_executable(map_golden_tests map_golden_tests.cpp)
+target_compile_definitions(map_golden_tests PRIVATE
+    TESSERA_MAP_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/map")
+target_link_libraries(map_golden_tests PRIVATE tessera_map tessera_golden tessera_stb)
+add_test(NAME map_golden COMMAND map_golden_tests)
+# 3D viewer orbit camera math (ADR-099, docs/design/viewer3d.md slice 0): header-only, no GPU.
+add_executable(viewer3d_camera_tests viewer3d_camera_tests.cpp)
+target_include_directories(viewer3d_camera_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME viewer3d_camera COMMAND viewer3d_camera_tests)

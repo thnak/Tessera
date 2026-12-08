@@ -158,9 +158,9 @@ Gaps against sections 3 to 6:
 - **`menuitem` exists as a role; the popup's role does not help the rows.** `menuitem` and `menu` are
   role tokens and have accessibility rows, but `menuitemcheckbox`, `menuitemradio` and `separator`
   are not tokens, so a checkable menu item and a group divider are out of v1.
-- **Key activation is the Item's.** `ClickSynthesizer::keyboard_activatable` does not list
-  `menuitem`, so Enter or Space on a focused Item produces no synthesized click. FR3 depends on the
-  Item's own key handler.
+- **Key activation.** `ClickSynthesizer::keyboard_activatable` lists `menuitem` and `option` since the wave
+  C runtime run ([Menu](Menu.md) section 9), so Enter or Space on a focused `menuitem` is a synthesized
+  click and an item needs no key handler of its own.
 - **`wrap: false` is not honoured by the engine.** `useListFocus` accepts a `wrap` option
   (`roving_focus.cpp` names it among the option names), but `FocusManager::move_in_focus_group`
   always wraps: `index = (at + 1) % items.size()`. FR6 cannot be met until the manager reads the

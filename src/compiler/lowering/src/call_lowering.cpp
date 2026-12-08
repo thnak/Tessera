@@ -26,8 +26,9 @@ constexpr std::string_view kFunctions[] = {"min", "max", "clamp", "abs", "floor"
 // ADR-066 item 3: the total string methods. Each is total (never throws) and locale-independent, so
 // it is a pure function of its receiver and arguments like the numeric ones. `slice` is shared with
 // the list form: the receiver's type decides which IR kind it lowers to.
-constexpr std::string_view kStringMethods[] = {"trim",       "toUpperCase", "toLowerCase",
-                                               "startsWith", "slice",       "toFixed"};
+// `includes` and `endsWith` (ADR-100) join `startsWith` as the total string predicates.
+constexpr std::string_view kStringMethods[] = {
+    "trim", "toUpperCase", "toLowerCase", "startsWith", "endsWith", "includes", "slice", "toFixed"};
 
 bool is_pure_function(std::string_view name) {
     for (const std::string_view function : kFunctions) {
@@ -210,7 +211,8 @@ ir::ExprPtr lower_call(LoweringState& state, const jsx::Expr& expr) {
         fail(state, kUnsupported,
              "`." + callee.text +
                  "` is not a pure method; V1 accepts `filter`, `slice`, `trim`, `toUpperCase`, "
-                 "`toLowerCase`, `startsWith` and `toFixed` (ir-v1.md section 4.2)",
+                 "`toLowerCase`, `startsWith`, `endsWith`, `includes` and `toFixed` (ir-v1.md "
+                 "section 4.2)",
              callee.span);
         return nullptr;
     }

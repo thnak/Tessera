@@ -1,0 +1,21 @@
+Map
+(a) CSS: packages/tessera-ui/map.css (file: Map.tsx). Add it to the library sheet list next to chart.css.
+    Register component: Map. No imports.
+    Engine: new library tessera_map is already added to CMakeLists.txt (add_subdirectory(src/ui/map)); tests are in
+    tests/unit/CMakeLists.txt (map_* and library_map). Docs: docs/specs/components/Map.md, docs/design/map-component.md,
+    decisions/ADR-101-raster-map-component.md (indexed in docs/README.md and decisions/README.md).
+    No new dependency: dependencies.md and THIRD_PARTY_NOTICES need no entry (no tiles, no map data, no network code).
+(b) Gallery page "Map" (needs the surface host, not written yet). Developer class sketch:
+    struct Pending { rt::CompletionQueue ui; } ; auto view = std::make_unique<MapView>(procedural_source(),
+        procedural_fetcher(), ui, cfg);   // swap in the app's own TileSource + fetcher for real tiles
+    view->add_marker({1, {47.37, 8.54}, "Zurich", {}, 8});
+    <Map label="Swiss cities" id="map-main" attribution="Procedural test tiles, no map data"
+         onZoomIn={() => bind::zoom(true)} onZoomOut={() => bind::zoom(false)} />
+(c) Headless expectations (unverified at runtime; the engine part is verified by the map_* tests):
+    - group named "Swiss cities" containing a focusable group (the surface) with the same name and two buttons "Zoom in", "Zoom out".
+    - the attribution text is present and visible.
+    - Tab enters the surface; arrows pan; "+" zooms; the host publishes MapView::accessibility() value and live text.
+    - a settled map presents nothing (zero presents while idle).
+Blockers/notes: "application" is not in the TSX role token list (common-and-events 1.1, closed at 36), so the surface box is
+role group; markers and the tile source cannot be props (scalar props only), they are C++; samples/gallery registration
+(CMakeLists.txt, resources.cpp) and tests/unit/library_controls_style_tests.cpp lists are shared files left to the integrator.

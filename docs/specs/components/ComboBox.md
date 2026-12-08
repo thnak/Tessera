@@ -17,8 +17,8 @@ verified_by: [library_menu_select (lowering, validation, codegen, class coverage
 |---|---|---|
 | Props | `label`, `options`, `disabledOptions`, `defaultText`, `placeholder`, `disabled`, `onChange` | FR1-FR7 |
 | Behavior | A text input with a listbox of suggestions on the overlay host; choosing writes the label into the input | FR1-FR5 |
-| Accessibility | `textbox` input, `button` toggle, `listbox` popup | AR1-AR3 |
-| Filtering | **Blocked**: the language has no string match | section 9 |
+| Accessibility | `textbox` input, `button` toggle with `aria-haspopup="listbox"`, `listbox` popup | AR1-AR3 |
+| Filtering | The typed text hides rows whose label does not contain it (`includes`, case-insensitive) | FR8 |
 
 ## 2. Intent and ownership
 
@@ -48,7 +48,7 @@ position and the open state. Does not own placement or dismissal (the overlay ho
 | FR5 | Escape, an outside press and a blur MUST close the popup; focus returns to where it was. | Host contract |
 | FR6 | The listbox MUST be a `focusGroup="vertical"` with `typeahead`; focus enters on open. | Engine behavior |
 | FR7 | A disabled ComboBox MUST NOT open and MUST report `aria-disabled`. | Disabled contract |
-| FR8 (not met) | The list SHOULD narrow to the options matching the typed text. | Blocked, section 9 |
+| FR8 | While the text was typed by hand (no option chosen), a row whose label does not contain the text, compared case-insensitively, MUST be hidden (`tsel-opt-hidden`: out of layout, focus and the a11y tree). After a choice every row shows. | Narrowing without changing positions: `onChange` and `disabledOptions` keep the positions of `options` |
 
 States: open `tcbx-open` (accent field border), chosen `aria-selected`/`tsel-opt-on`, disabled
 `aria-disabled`/`tcbx-disabled`. ORD1: disabled beats open.
@@ -79,20 +79,24 @@ Composes `TextInput`, `SelectOption`, `Overlay`; hooks `useState`, `useRef`; req
 | FR2, FR6, FR7, AR1, AR2 | `library_menu_select` (Overlay, TextInput, roles) | wrong IR |
 | Section 6 | `library_menu_select` class coverage of `combobox.css` | unstyled class |
 | FR1, FR3-FR5 | Evidence gap: headless test pending registration (`_registration/ComboBox.txt`) | wrong state |
-| FR8 | Not met: blocker | popup does not narrow |
+| FR8 | `library_menu_select` (each row's `hidden` is `includes` over two `toLowerCase`), `ir_eval` (`includes`), `codegen_derived_source` | every row shows |
 
 ## 9. Current state
 
-Partial. **Blocker: no filtering.** Narrowing needs a string predicate in the expression language
-(`startsWith` or `includes`; listed open in [ir-v1-expr.md](../ir-v1-expr.md) section 14), and
-`.map` bodies cannot index arrays. Once a predicate exists, the change is one expression: wrap each
-row in `style={{ display: matches ? "flex" : "none" }}` (a hidden row leaves layout, focus and the a11y
-tree). Other gaps: no `combobox` role token (the field is a `textbox`), no `aria-activedescendant`
+Partial, and run headless (see the runtime run at the end of this section).  Filtering is implemented (ADR-100): `includes` is a string method of the expression language
+([ir-v1-expr.md](../ir-v1-expr.md) section 4.2), and each `SelectOption` gets `hidden` when no option is chosen
+and its lowercased label does not contain the lowercased text. Rows are hidden, not removed from the list, because
+`.map` bodies cannot index arrays and the position `onChange` reports (and `disabledOptions` uses) must stay the
+position in `options`. The match is ASCII case-insensitive (`toLowerCase` folds ASCII only) and a substring, not a
+prefix. Typing does not open the popup (DEC1), so narrowing shows once it is opened with ArrowDown or the toggle; a
+focus move into the listbox leaves the input. The toggle carries `aria-haspopup="listbox"`. Other gaps: no `combobox` role token (the field is a `textbox`), no `aria-activedescendant`
 (focus moves into the listbox, so the input loses it while the list is open), `onChange` reports
 positions only (string payloads need #1091), the popup width is a minimum, arrows wrap.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: a text input named by the label and an options toggle (`<label> options`); typing edits the text and opens nothing; ArrowDown in the input opens the listbox and focus enters it; Down roves and wraps past the disabled Hoi An to Hanoi; typeahead; choosing Hue writes it into the input and closes; Escape closes and focus returns to the toggle; typing after a choice clears `aria-selected`; an outside press closes. Filtering while typing stays the documented blocker.
 
 ## 10. Decisions and open questions
 
 - DEC1: ArrowDown or the toggle opens, typing does not, because a popup that opens while typing would
-  take focus from the input (`focus="content"` is a literal) and there is no filtering to justify it yet.
-- Open: a string predicate; a `combobox` role; `aria-activedescendant`.
+  take focus from the input (`focus="content"` is a literal, ADR-100 did not change `focus`).
+- Open: opening on typing with `focus="none"`; a `combobox` role; `aria-activedescendant`.

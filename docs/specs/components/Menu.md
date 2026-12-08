@@ -18,9 +18,9 @@ Implements the draft [DropdownMenu](DropdownMenu.md) contract on the declarative
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | Menu: `label`, `triggerLabel`, `disabled`, Children; MenuItem: `label`, `shortcut`, `disabled`, `onSelect`; MenuGroup: `label`, Children; MenuSeparator: none | FR1-FR9 |
+| Props | Menu: `label`, `triggerLabel`, `disabled`, `align`, Children; MenuItem: `label`, `shortcut`, `disabled`, `submenu`, `onSelect`, Children (the submenu); MenuGroup: `label`, Children; MenuSeparator: none | FR1-FR11 |
 | Behavior | The trigger opens a `menu` popup; activating an item runs it and closes; roving focus and typeahead | FR1-FR8 |
-| Accessibility | `button` trigger with `aria-expanded`, `menu` popup, `menuitem` rows, `group` | AR1-AR5 |
+| Accessibility | `button` trigger with `aria-expanded` and `aria-haspopup="menu"`, `menu` popup, `menuitem` rows, `group` | AR1-AR5 |
 | Overlay | One non-modal `overlay`-layer entry anchored to the trigger the component owns | section 7 |
 | Themeability | `menu.css`, theme tokens only | FR9 |
 | Compatibility | Part names and prop names are API | section 6 |
@@ -40,11 +40,14 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 |---|---|---|---|---|
 | Menu `label` | string | required | Name of the trigger and the popup | n/a |
 | `triggerLabel` | string | `""` (uses `label`) | Visible trigger text | n/a |
+| `align` | `start`, `center`, `end` | `start` | Which edge of the trigger the popup lines up with (an expression of `<Overlay>`, ADR-100) | Unknown token keeps `center` |
 | `disabled` | bool | false | The trigger does not open; stays focusable | n/a |
 | Children | MenuItem, MenuGroup, MenuSeparator | required | The popup content | n/a |
 | MenuItem `label` | string | required | Row text, accessible name, typeahead key | n/a |
 | `shortcut` | string | `""` | Trailing hint text; registers no accelerator | n/a |
-| MenuItem `disabled` | bool | false | No activation, skipped by the arrows | n/a |
+| MenuItem `disabled` | bool | false | No activation, skipped by the arrows; its click does not close the menu | n/a |
+| MenuItem `submenu` | bool | false | The item opens a nested menu holding its children to its end side; it reports `aria-haspopup="menu"` and `aria-expanded` and never calls `onSelect` | n/a |
+| MenuItem children | MenuItem, MenuGroup, MenuSeparator | none | The submenu content; ignored unless `submenu` | n/a |
 | `onSelect` | `() => void` | none | Runs once per activation | n/a |
 | MenuGroup `label` | string | required | Group name and visible heading | n/a |
 
@@ -60,6 +63,8 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 | FR6 | A disabled item MUST NOT call `onSelect` and MUST be skipped by the arrows. | Disabled contract |
 | FR7 | A disabled Menu MUST NOT open (`open && !disabled`) and MUST report `aria-disabled`. | Disabled contract |
 | FR8 | A MenuSeparator MUST be `presentation`, hidden from the a11y tree and unfocusable. | Not a stop |
+| FR10 | A click on a disabled item, and a click, Enter or Space on a submenu item, MUST stop propagating (`e.stopPropagation()`, ADR-100) so the popup's close never runs and the menu stays open. | Exact disabled clicks and submenus |
+| FR11 | A submenu MUST open to the end side of its item (a second `<Overlay>` anchored to the item) on a click, Enter, Space or ArrowRight; ArrowLeft, Escape or an outside press MUST close it and return focus to the item; choosing one of its entries MUST close the submenu. | Nested menu pattern |
 | FR9 | Every popup rule MUST sit on the node's own class, never under `.tmenu`. | The popup is mounted outside the Menu's subtree |
 
 | State | Carried by | Painted by |
@@ -108,27 +113,30 @@ Composes `View`/`Text` and the `Overlay` element; hooks: `useState`, `useRef`. R
 |---|---|---|---|
 | FR2, FR5, FR7, FR8, AR1, AR2 | `library_menu_select` (Overlay node, anchor, roles, service) | static | wrong IR |
 | FR9, section 6 | `library_menu_select` class coverage of `menu.css` | static | unstyled class |
+| FR10, FR11 | `library_menu_select` (the item's handler holds `stopPropagation`, the submenu Overlay is `end`/`start` with a `menu` child, `align` is an expression), `lowering_stop_propagation`, `event_stop_propagation` (the request survives the binding copy and stops the bubble), `overlay_binding` (reactive options) | the menu closes on a disabled click |
 | FR1, FR3, FR4, FR6, AR3 | Evidence gap: headless test pending registration (`_registration/Menu.txt`) | open, closed, disabled | wrong state |
 
 ## 9. Current state
 
-Implemented, pending verification. Gaps, each a V1 language or engine limit, not a hack:
+Implemented and run headless (see the runtime run at the end of this section). Remaining gaps, each a V1 language or engine limit, not a hack:
 
-- **No submenu.** A submenu is an `Overlay` inside a row; the host handles nested entries correctly
-  (a press in the child is not outside the parent), but the parent closes on any click that bubbles to
-  its popup, and a click on the submenu row would close the whole menu. Fixing it needs either context
-  (the child closes its parent) or `stopPropagation` in TSX (native-only today, react-compat Q3), plus
-  a rule for a parent that closes while the child is open.
-- **A click on a disabled item also closes the menu**, for the same reason (the bubble reaches the popup).
-  Keyboard is exact: a disabled item cannot hold focus.
-- **`align` is fixed** at `start`: `Overlay`'s `align` is a literal and cannot follow a prop.
+- **Choosing a submenu entry closes the submenu, not the parent.** The submenu is mounted by its own item in
+  the host beside the parent popup, so a click inside it never bubbles to the parent's close handler, and no context
+  reaches a slot child's Menu (component-model-v1.md section 1). The parent closes on Escape, an outside press or its
+  next activation. Every item also carries an `<Overlay>` (closed unless `submenu`), the cost of one binding per item.
 - **Arrows wrap** (`FocusManager` always wraps; `wrap: false` of the draft spec is not honored).
 - **No separator or checkable roles** (`separator`, `menuitemcheckbox`, `menuitemradio` are not tokens).
-- **No `aria-haspopup`** (not in the V1 aria set).
-- **Typeahead matches `aria-label`**, so a row's label is its key.
+- **Keyboard close is unverified headless.** Bindings of ancestors run for `Click`, not for key events
+  (scene-graph.md section 6), so the popup's Enter/Space close and the item's `stopPropagation` on those keys are
+  exact only if the key reaches the popup; the headless test pending registration decides.
+- Done by ADR-100: a disabled item's click no longer closes the menu; `align` is a prop; the trigger carries
+  `aria-haspopup="menu"`; a submenu exists.
+
+**Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded`, one overlay entry holding a `menu` named by the label, the separator hidden from the tree, the disabled item `aria-disabled`; focus enters on Open; Down, Up, Home, End and typeahead move among enabled items (Delete is skipped); Enter selects and closes; a click selects and closes; ArrowDown on the focused trigger opens; Escape closes and focus returns to the trigger; an outside press closes. Findings that changed code: a generated key binding fires on the focused node only (it does not bubble), so the popup's own `onKeyDown` never saw Enter or Space from an item and the menu stayed open after a keyboard selection. Engine fix: `ClickSynthesizer` now activates a focused `menuitem` or `option` from Enter and Space (the WAI-ARIA patterns), so an item has one `onClick` for pointer and keyboard and the click bubbles to the popup, which closes. `MenuItem` lost its `onKeyDown` and the popup its key handler (a key handler on both would select twice).
 
 ## 10. Decisions and open questions
 
 - DEC1: close on activation by bubbling to the popup, because a slot child cannot reach its Menu.
 - DEC2: the trigger is owned by the Menu (overlay-lowering.md open point c): no ref crosses a prop.
-- Open: context or `stopPropagation` to unlock submenus and exact disabled clicks.
+- DEC3: submenus are a `submenu` flag on `MenuItem`, not a new component, so the registry and the gallery keep one name per concept.
+- Open: a context so a nested choice closes its ancestors.

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "event_bindings.hpp"
 #include "tessera/rendering/rhi/types.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node.hpp"
@@ -34,6 +35,8 @@ bool carries_pointer_position(EventType type) {
     }
 }
 
+} // namespace
+
 // Generated bindings read `x`/`y` as node-local logical px (jsx-intrinsics-v1 common-and-events
 // section 2), so a handler can turn a pointer position into a fraction of its own box (a slider
 // track). Dispatch carries scene coordinates, which `Node::on_event` listeners keep; only the
@@ -52,9 +55,12 @@ void run_bindings_in_node_space(const Node& node, const Event& event) {
     Event local = event;
     inverse.transform_point(event.x, event.y, local.x, local.y);
     node.run_event_bindings(local);
+    // The one thing a binding may do to the event is end its propagation (ADR-100), so that
+    // request is carried back from the node-space copy.
+    if (local.stopped) {
+        event.stop_propagation();
+    }
 }
-
-} // namespace
 
 bool dispatch_event_to(Node& target, Event& event) {
     std::size_t depth = 0;
@@ -89,7 +95,8 @@ bool dispatch_event_to(Node& target, Event& event) {
         return true;
     }
     // Generated bindings run after the node's own listeners and before bubbling. They receive a
-    // read-only copy, so they cannot consume the event (docs/design/scene-graph.md section 6).
+    // read-only copy, so they cannot consume the event (docs/design/scene-graph.md section 6); the
+    // single exception is stop_propagation(), which a binding may request (ADR-100).
     run_bindings_in_node_space(target, event);
     if (event.stopped) {
         return true;

@@ -391,6 +391,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("    focus_manager_ = manager;");
         writer.line("}");
     }
+    emit_stop_propagation_field(writer, component);
     writer.line("void build(tessera::ui::Node& parent);");
     if (component_takes_children(component)) {
         writer.line(
@@ -496,5 +497,4 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     file.text = std::move(writer.text);
     return true;
 }
-
 } // namespace tessera::compiler::codegen::internal

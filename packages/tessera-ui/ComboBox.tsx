@@ -10,11 +10,13 @@
 // rove, Home and End jump), returns to where it was on close, and Escape, an outside press and a
 // blur dismiss it.
 //
-// BLOCKER (spec section 9): the popup lists every option and does not narrow while the user types,
-// because the expression language has no string match (`startsWith`/`includes` are open in
-// ir-v1-expr.md section 14, array indexing is rejected). The one-line change when one exists is the
-// `display` of each row (see `shown` in the spec). The role `combobox` is not a token either, so
-// the field is a `textbox` and the chevron a `button` named "<label> options".
+// Filtering (ADR-100): while the text was typed by hand (`chosen` is 0) a row whose label does not
+// contain the text, compared case-insensitively with `includes`, gets `tsel-opt-hidden`
+// (`display: none`), which takes it out of layout, focus and the accessibility tree. Rows are
+// hidden rather than filtered out of the list so the position reported by `onChange` and the
+// positions of `disabledOptions` stay those of `options`. The role `combobox` is not a token, so
+// the field is a `textbox` and the chevron a `button` named "<label> options" with
+// `aria-haspopup="listbox"`.
 //
 // Parts: `tcbx`, `tcbx-label`, `tcbx-field`, `tcbx-input`, `tcbx-toggle`, from `combobox.css`; the
 // popup and rows reuse `tsel-popup`, `tsel-opt` from `select.css`, which must be registered too.
@@ -67,6 +69,7 @@ export function ComboBox({
           tabIndex={0}
           aria-label={label + " options"}
           aria-expanded={open ? "true" : "false"}
+          aria-haspopup="listbox"
           aria-disabled={disabled}
           className="tcbx-toggle"
           onClick={() => !disabled && setOpen(!open)}
@@ -97,6 +100,7 @@ export function ComboBox({
               key={i}
               label={option}
               selected={i + 1 === chosen}
+              hidden={chosen === 0 && !option.toLowerCase().includes(text.toLowerCase())}
               disabled={length(disabledOptions.filter((d) => d === i + 1)) > 0}
               onSelect={() => {
                 setText(option);

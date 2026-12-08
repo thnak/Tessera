@@ -124,6 +124,9 @@ std::optional<CapturedFrame> capture_frame(ui::Node& root, ui::style::CompiledSt
     frame.height = extent.height;
     frame.rgba.resize(bytes);
     readback->read(frame.rgba.data(), frame.rgba.size());
+    if (options.before_teardown) {
+        options.before_teardown(host);
+    }
     return frame;
 }
 

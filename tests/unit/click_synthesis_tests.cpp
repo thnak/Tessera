@@ -289,7 +289,7 @@ bool role_keyboard() {
         bool enter;
     };
     for (const Case& c : {Case{"switch", true}, Case{"checkbox", false}, Case{"radio", false},
-                          Case{"button", true}}) {
+                          Case{"button", true}, Case{"menuitem", true}, Case{"option", true}}) {
         Scene scene;
         InputRouter router;
         scene.plain->set_role(c.role);

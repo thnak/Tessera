@@ -165,6 +165,50 @@ void test_unmount_hook_returns_the_content() {
     expect(f.host->overlays().size() == 0, "the entry closed with its owner");
 }
 
+// ADR-100: the reactive options are read at the open edge, and a bad token keeps the fallback.
+void test_reactive_options() {
+    using tessera::ui::OverlayAlign;
+    using tessera::ui::OverlaySide;
+    expect(tessera::ui::overlay_side_from_token("top", OverlaySide::Bottom) == OverlaySide::Top &&
+               tessera::ui::overlay_side_from_token("end", OverlaySide::Bottom) ==
+                   OverlaySide::End &&
+               tessera::ui::overlay_side_from_token("sideways", OverlaySide::Start) ==
+                   OverlaySide::Start,
+           "side tokens map, an unknown one keeps the fallback");
+    expect(
+        tessera::ui::overlay_align_from_token("end", OverlayAlign::Center) == OverlayAlign::End &&
+            tessera::ui::overlay_align_from_token("", OverlayAlign::Start) == OverlayAlign::Start,
+        "align tokens map, an unknown one keeps the fallback");
+
+    Fixture f;
+    Node& anchor = add_anchor(f);
+    f.frame();
+    OverlayBinding binding(f.host->overlays(), {});
+    binding.set_content([](Node& content) { box(content, kContent); });
+    binding.set_anchor(kAnchor);
+    binding.set_side(OverlaySide::Bottom);
+    binding.set_gap(0.0f);
+    binding.set_dismiss_on_escape(false);
+    binding.update(true);
+    f.frame();
+    Node* below = f.host->overlays().content(binding.handle());
+    expect(below != nullptr && near(below->world_bounds().y, 100.0f), "side bottom places below");
+    expect(!f.host->overlays().handle_escape() && binding.is_open(),
+           "dismissOnEscape=false keeps the entry open on Escape");
+
+    binding.update(false);
+    f.frame();
+    binding.set_side(OverlaySide::End);
+    binding.set_dismiss_on_escape(true);
+    binding.update(true);
+    f.frame();
+    Node* beside = f.host->overlays().content(binding.handle());
+    const auto anchor_box = anchor.world_bounds();
+    expect(beside != nullptr && beside->world_bounds().x >= anchor_box.x + anchor_box.width - 0.5f,
+           "the new side applies on reopen: the content now sits past the anchor's end edge");
+    expect(f.host->overlays().handle_escape(), "dismissOnEscape=true dismisses on Escape");
+}
+
 } // namespace
 
 int main() {
@@ -174,6 +218,7 @@ int main() {
     test_dismissal_reaches_owner();
     test_destruction_closes();
     test_unmount_hook_returns_the_content();
+    test_reactive_options();
     if (failures != 0) {
         std::cerr << "overlay_binding: " << failures << " failure(s)\n";
         return 1;

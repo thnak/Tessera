@@ -75,6 +75,14 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
         return symbol != nullptr && symbol->kind == SymbolKind::AnimatedValue;
     }
+    // ADR-100: `e.stopPropagation()` on the handler's event parameter. A parameter is not an
+    // analysed symbol, so the receiver must simply not be one; lowering checks it is the arrow's
+    // own first parameter.
+    if (callee.kind == ExprKind::Member && callee.text == "stopPropagation" &&
+        expr.operands.size() == 1 && !callee.operands.empty() &&
+        callee.operands[0]->kind == ExprKind::Identifier) {
+        return ctx.out.find(callee.operands[0]->text) == nullptr;
+    }
     // `r.focus()` / `r.blur()` on a `useRef` name (issue #226).
     if (callee.kind == ExprKind::Member && (callee.text == "focus" || callee.text == "blur") &&
         !callee.operands.empty() && callee.operands[0]->kind == ExprKind::Identifier) {

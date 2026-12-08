@@ -308,7 +308,8 @@ if (EMSCRIPTEN)
         tessera_text_edit
         tessera_animation
         tessera_style
-        tessera_css_module)
+        tessera_css_module
+        tessera_appfw_core)
     target_compile_definitions(gallery_web PRIVATE
         TESSERA_GALLERY_FONT="/gallery/IBMPlexSans-Regular.ttf"
         TESSERA_GALLERY_SAFE_AREA_CSS="/gallery/safe-area.css"
@@ -357,6 +358,7 @@ target_link_libraries(gallery PRIVATE
     tessera_animation
     tessera_style
     tessera_css_module
+    tessera_appfw_core
     tessera_harness_capture
     tessera_stb)
 target_compile_definitions(gallery PRIVATE
@@ -397,7 +399,7 @@ if (TESSERA_BUILD_TESTS)
     # The page types are generated components: a Form page pulls in the text-input runtime even
     # though the test never types, because the table instantiates every page's Scene.
     target_link_libraries(gallery_page_table_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
-        tessera_animation tessera_layout tessera_virtual)
+        tessera_animation tessera_layout tessera_virtual tessera_appfw_core)
     target_include_directories(gallery_page_table_tests PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR} ${_gallery_gen})
     target_compile_features(gallery_page_table_tests PRIVATE cxx_std_23)
@@ -463,6 +465,21 @@ if (TESSERA_BUILD_TESTS)
     target_include_directories(gallery_wavea_runtime_tests PRIVATE ${_gallery_gen})
     target_compile_features(gallery_wavea_runtime_tests PRIVATE cxx_std_23)
     add_test(NAME gallery_wavea_runtime COMMAND gallery_wavea_runtime_tests)
+
+    # Runtime proof of the wave C overlay and date components through the generated `WaveCPage`
+    # over the window's AppHost, OverlayHost and OverlayService: open/close, focus, dismissal,
+    # keyboard, the toast timer on the manual clock and calendar navigation. No GPU. The gallery's
+    # own stylesheets are loaded (resources.cpp), so the placement and the CSS timer are the real ones.
+    add_executable(gallery_wavec_runtime_tests wavec_runtime_tests.cpp wavec_overlay_tests.cpp
+                   wavec_form_tests.cpp wavec_fixture.cpp resources.cpp form_module.cpp ${_gallery_outputs})
+    get_target_property(_gallery_defs gallery COMPILE_DEFINITIONS)
+    target_compile_definitions(gallery_wavec_runtime_tests PRIVATE ${_gallery_defs})
+    target_link_libraries(gallery_wavec_runtime_tests PRIVATE tessera_scene tessera_behavior tessera_text_edit
+        tessera_animation tessera_layout tessera_virtual tessera_appfw_core tessera_app_window
+        tessera_style tessera_css_module)
+    target_include_directories(gallery_wavec_runtime_tests PRIVATE ${_gallery_gen})
+    target_compile_features(gallery_wavec_runtime_tests PRIVATE cxx_std_23)
+    add_test(NAME gallery_wavec_runtime COMMAND gallery_wavec_runtime_tests)
     # Headless contract of the foundations components (issue #240): heading levels, the visually
     # hidden text kept in the tree, and Stack parts, through the generated page.
     add_executable(gallery_foundations_runtime_tests foundations_runtime_tests.cpp ${_gallery_outputs})
@@ -629,6 +646,23 @@ if (TESSERA_BUILD_TESTS)
             list(APPEND _gallery_cases
                 "safe_area_${_device}_${_theme}|--page safe-area --device ${_device} --theme instrument-${_theme}")
         endforeach ()
+    endforeach ()
+    # The wave C page with one overlay open: the capture clicks the trigger (--click CLASS[:N], an
+    # accessibility activation) and the host mounts the entry before the captured frame. Dialog and
+    # Toast are not here: their triggers are library Buttons, which press through the behavior
+    # binding the capture driver does not attach (the click would open nothing).
+    foreach (_case "closed|" "popover|--click tpop-trigger" "menu|--click tmenu-trigger"
+                   "select|--click tsel-trigger" "combobox|--click tcbx-toggle"
+                   "datepicker|--click tdp-field")
+        string(REPLACE "|" ";" _wc_parts "${_case}")
+        list(GET _wc_parts 0 _wc_name)
+        list(LENGTH _wc_parts _wc_len)
+        set(_wc_click "")
+        if (_wc_len GREATER 1)
+            list(GET _wc_parts 1 _wc_click)
+        endif ()
+        list(APPEND _gallery_cases
+            "wavec_${_wc_name}|--page wavec --width 560 --height 760 ${_wc_click}")
     endforeach ()
     foreach (_case IN LISTS _gallery_cases)
         string(REPLACE "|" ";" _parts "${_case}")

@@ -55,6 +55,13 @@ public:
                                                                                    scene_.page);
     }
 
+    void mount_overlays(ui::OverlayHost& host) override {
+        scene_.mount_overlays(host);
+    }
+    void unmount_overlays() override {
+        scene_.unmount_overlays();
+    }
+
 private:
     gallery::Scene<Page> scene_;
 };
@@ -68,6 +75,12 @@ std::unique_ptr<WebScene> make_web_scene(std::string_view name) {
 }
 
 struct GalleryApp {
+    // The page's overlay entries close on the driver's host, so they go while it still lives.
+    ~GalleryApp() {
+        if (scene != nullptr) {
+            scene->unmount_overlays();
+        }
+    }
     gallery::Args args;
     gallery::Resources resources;
     // `Node` keeps a view of its class name, so the text outlives the scene.
@@ -160,6 +173,9 @@ int main() {
         if (!host.set_theme(state.args.theme)) {
             std::fprintf(stderr, "web_gallery: unknown theme `%s`\n", state.args.theme.c_str());
         }
+        // An overlay page (wavec) mounts here: the window's host exists now, the first frame has
+        // not run.
+        state.scene->mount_overlays(host.overlays());
     };
     state.driver = app::WebAppDriver::create(
         state.scene->root(), gallery::make_sheet(state.resources), std::move(options), state.host);

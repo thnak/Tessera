@@ -12,9 +12,14 @@
 // a `focusGroup="vertical"` with `typeahead`: one tab stop, Up and Down rove (disabled items are
 // skipped, the engine wraps), Home and End jump, a printable key moves to the next item whose label
 // starts with it. An activation closes the menu: a slot child cannot read its Menu (no context,
-// component-model-v1.md section 1), so the close is the popup's own `onClick` and Enter/Space
-// `onKeyDown`, which the activation reaches by bubbling after the item's `onSelect` has run.
-// Known limits (spec section 9): no submenu, a click on a disabled item also closes, `align` is fixed.
+// component-model-v1.md section 1), so the close is the popup's own `onClick`, which the activation
+// reaches by bubbling after the item's `onSelect` has run. Enter and Space on a focused item arrive
+// as that same click (the engine activates a `menuitem` from the keyboard); a key handler on the
+// popup would never run, because a generated key binding fires on the focused node only.
+// A disabled item and a submenu item stop their click (`e.stopPropagation()`, ADR-100), so it never
+// reaches the popup and the menu stays open. `align` (`start` default, `center`, `end`) is a prop
+// handed to `<Overlay>` as an expression. Known limits (spec section 9): choosing an entry of a
+// submenu closes the submenu only, and arrows wrap.
 //
 // Accessibility: the trigger is a `button` named by `label` with `aria-expanded`; the popup is a
 // `menu` named by `label`. Parts: `tmenu`, `tmenu-trigger`, `tmenu-trigger-label`, `tmenu-chevron`,
@@ -26,10 +31,17 @@ export type MenuProps = {
   label: string;
   triggerLabel?: string;
   disabled?: boolean;
+  align?: string;
   children: Children;
 };
 
-export function Menu({ label, triggerLabel = "", disabled = false, children }: MenuProps) {
+export function Menu({
+  label,
+  triggerLabel = "",
+  disabled = false,
+  align = "start",
+  children,
+}: MenuProps) {
   const [open, setOpen] = useState<bool>(false);
   const triggerRef = useRef<View>(null);
   return (
@@ -40,6 +52,7 @@ export function Menu({ label, triggerLabel = "", disabled = false, children }: M
         tabIndex={0}
         aria-label={label}
         aria-expanded={open ? "true" : "false"}
+        aria-haspopup="menu"
         aria-disabled={disabled}
         className="tmenu-trigger"
         onClick={() => !disabled && setOpen(!open)}
@@ -53,7 +66,7 @@ export function Menu({ label, triggerLabel = "", disabled = false, children }: M
         anchor={triggerRef}
         layer="overlay"
         side="bottom"
-        align="start"
+        align={align}
         gap={4}
         focus="content"
         id="menu"
@@ -66,7 +79,6 @@ export function Menu({ label, triggerLabel = "", disabled = false, children }: M
           typeahead
           className="tmenu-popup"
           onClick={() => setOpen(false)}
-          onKeyDown={(e: KeyEvent) => (e.key === "Enter" || e.key === " ") && setOpen(false)}
         >
           {children}
         </View>
