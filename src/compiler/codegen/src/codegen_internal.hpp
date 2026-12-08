@@ -347,4 +347,28 @@ struct VectorAsset;
 [[nodiscard]] std::string emit_vector_assets_header(std::string_view module_name,
                                                     std::span<const VectorAsset> assets);
 
+// An injective C++ identifier fragment for a CSS custom property name (`--pad-x`): letters and
+// digits stay, every other byte becomes `_` plus a code (`-` is `_d`, `_` is `_u`, anything
+// else `_xHH`). The older `-`/`:` to `_` fold maps `--pad-x` and `--pad_x` to one member, which
+// is a duplicate-declaration compile error in generated code (ADR-113).
+[[nodiscard]] inline std::string custom_property_fragment(std::string_view name) {
+    constexpr std::string_view kHex = "0123456789ABCDEF";
+    std::string out;
+    for (const char raw : name) {
+        const auto c = static_cast<unsigned char>(raw);
+        if ((c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+            out += raw;
+        } else if (c == '-') {
+            out += "_d";
+        } else if (c == '_') {
+            out += "_u";
+        } else {
+            out += "_x";
+            out += kHex[c >> 4];
+            out += kHex[c & 0xF];
+        }
+    }
+    return out;
+}
+
 } // namespace tessera::compiler::codegen::internal

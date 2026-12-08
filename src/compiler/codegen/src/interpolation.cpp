@@ -190,6 +190,9 @@ std::string metadata_member(const DynamicMetadata& entry) {
         return base + "role";
     case MetadataField::Style: {
         std::string name = "style_";
+        if (entry.name.starts_with("--")) {
+            return base + name + custom_property_fragment(entry.name);
+        }
         for (const char c : entry.name) {
             name += (c == '-' || c == ':') ? '_' : c;
         }

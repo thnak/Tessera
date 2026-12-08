@@ -2233,6 +2233,14 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME codegen_list_metadata COMMAND codegen_list_metadata_tests)
 
+    # ADR-113 (#1534): dynamic custom properties in an inline `style` get distinct generated members.
+    add_executable(codegen_custom_property_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_property_tests.cpp)
+
+    target_link_libraries(codegen_custom_property_tests PRIVATE tessera_codegen)
+
+    add_test(NAME codegen_custom_property COMMAND codegen_custom_property_tests)
+
     # Issue #830: a derived (`listFilter`/`listSlice`) `.map` source, split from
     # `codegen_dynamic_tests` when that file reached the 500-line limit.
     add_executable(codegen_derived_source_tests
