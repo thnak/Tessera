@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// The fixed vocabulary of MUI `sx` that `sx_classify.cpp` maps (ADR-112): shorthand keys, which
+// The fixed vocabulary of MUI `sx` that `sx_classify.cpp` maps (ADR-113): shorthand keys, which
 // properties take the 8px spacing unit or a fraction-as-percent, and the breakpoints.
 
 #pragma once

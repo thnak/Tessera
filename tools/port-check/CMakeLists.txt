@@ -28,7 +28,7 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(port_check_tests PRIVATE tessera_port_check_core)
     add_test(NAME port_check COMMAND port_check_tests)
 
-    # `tessera sx-classify` (ADR-112, issue #1534).
+    # `tessera sx-classify` (ADR-113, issue #1534).
     add_executable(sx_classify_tests ${CMAKE_CURRENT_SOURCE_DIR}/sx_classify_tests.cpp)
     target_link_libraries(sx_classify_tests PRIVATE tessera_port_check_core)
     add_test(NAME sx_classify COMMAND sx_classify_tests)

@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: MIT
 //
-// `tessera sx-classify` (ADR-112, issue #1534): classifies the entries of a MUI-style `sx` object
+// `tessera sx-classify` (ADR-113, issue #1534): classifies the entries of a MUI-style `sx` object
 // into the three things a Tessera port can do with them, so a port author gets a stylesheet class
 // and a `style` attribute instead of a rewrite by hand.
 //
 //   static      a literal value     -> a declaration in the class rule
 //   theme       a palette/spacing   -> a declaration that reads a theme token (`var(--color-...)`)
 //   dynamic     a state/prop value  -> a custom property in `style={{ "--x": expr }}` plus a
-//                                      declaration `prop: var(--x)` (the ADR-112 contract)
+//                                      declaration `prop: var(--x)` (the ADR-113 contract)
 //   responsive  `{ xs, md }`        -> the base rule plus `@media (min-width: ...)` rules
 //
 // Anything else (spread, computed key, an unrecognised callback) is reported as manual work with a

@@ -2206,7 +2206,7 @@ if (TESSERA_BUILD_TESTS)
 
     add_test(NAME codegen_list_metadata COMMAND codegen_list_metadata_tests)
 
-    # ADR-112 (#1534): dynamic custom properties in an inline `style` get distinct generated members.
+    # ADR-113 (#1534): dynamic custom properties in an inline `style` get distinct generated members.
     add_executable(codegen_custom_property_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/codegen_custom_property_tests.cpp)
 

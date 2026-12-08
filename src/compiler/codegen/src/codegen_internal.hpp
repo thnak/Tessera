@@ -350,7 +350,7 @@ struct VectorAsset;
 // An injective C++ identifier fragment for a CSS custom property name (`--pad-x`): letters and
 // digits stay, every other byte becomes `_` plus a code (`-` is `_d`, `_` is `_u`, anything
 // else `_xHH`). The older `-`/`:` to `_` fold maps `--pad-x` and `--pad_x` to one member, which
-// is a duplicate-declaration compile error in generated code (ADR-112).
+// is a duplicate-declaration compile error in generated code (ADR-113).
 [[nodiscard]] inline std::string custom_property_fragment(std::string_view name) {
     constexpr std::string_view kHex = "0123456789ABCDEF";
     std::string out;

@@ -2,7 +2,7 @@
 
 How to move MUI-style `sx` and emotion objects to Tessera: a stylesheet class for what is static, a
 theme token for what comes from the palette, and a CSS custom property for what depends on state or
-props ([ADR-112](../../decisions/ADR-112-dynamic-style-values-via-custom-properties.md)).
+props ([ADR-113](../../decisions/ADR-113-dynamic-style-values-via-custom-properties.md)).
 
 ## 1. Dynamic values: custom properties
 

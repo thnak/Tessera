@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Dynamic style values through CSS custom properties (ADR-112, issue #1534): a generated component
+// Dynamic style values through CSS custom properties (ADR-113, issue #1534): a generated component
 // writes `style={{"--w": width}}` as one inline custom property per update, and the stylesheet
 // consumes it with `width: var(--w)`. This pins the two halves the engine owns: the write marks
 // the style domain only when the value really changed, and the new value reaches a descendant (any

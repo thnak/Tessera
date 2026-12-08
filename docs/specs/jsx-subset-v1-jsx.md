@@ -73,7 +73,7 @@ Child       = JsxElement | JsxText | "{" ChildExpr "}" ;
   (`style={{ "--w": width }}` read by `width: var(--w)`), because the keys of `style` stay static
   (`TESSERA_JSX_SUBSET_STYLE_DYNAMIC`). The generated update path rewrites the inline declaration
   only when its dependency cells are dirty, and the write marks the style domain only when the text
-  changed ([ADR-112](../../decisions/ADR-112-dynamic-style-values-via-custom-properties.md); porting
+  changed ([ADR-113](../../decisions/ADR-113-dynamic-style-values-via-custom-properties.md); porting
   `sx` objects: [guide](../guides/sx-to-stylesheet.md)).
 
 ### 10.4 Children and conditional rendering

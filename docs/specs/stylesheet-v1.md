@@ -529,7 +529,7 @@ matches):**
 Style is the first dirty domain in the runtime pipeline. See
 [`dirty-rendering.md`](../design/dirty-rendering.md) for the full model.
 
-- A class/id/attribute/inline-style/part/theme change marks the node `StyleDirty`. An inline custom property (`style={{ "--w": width }}`) is an inline-style change: marked only when its text changed, inherited by descendants, and split into layout/paint on the resolved values ([ADR-112](../../decisions/ADR-112-dynamic-style-values-via-custom-properties.md)).
+- A class/id/attribute/inline-style/part/theme change marks the node `StyleDirty`. An inline custom property (`style={{ "--w": width }}`) is an inline-style change: marked only when its text changed, inherited by descendants, and split into layout/paint on the resolved values ([ADR-113](../../decisions/ADR-113-dynamic-style-values-via-custom-properties.md)).
 - The input pseudo-state dispatcher marks `StyleDirty` for `:hover`/`:active`/`:focus`/
   `:focus-visible` changes before style resolution.
 - The resolver computes the new `ComputedStyle`, then compares the layout and paint groups with

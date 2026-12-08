@@ -47,7 +47,7 @@ constexpr std::string_view kSxUsage =
     "\n"
     "  Reads the object literal of a MUI-style sx prop (or `(theme) => ({ ... })`) from <file>\n"
     "  (`-` is stdin) and prints a stylesheet class, the style attribute carrying its dynamic\n"
-    "  values as CSS custom properties, and the theme tokens it reads (ADR-112).\n"
+    "  values as CSS custom properties, and the theme tokens it reads (ADR-113).\n"
     "  Exits 0 when everything was classified, 1 when some entries need manual work, and 2 when\n"
     "  the input cannot be read or parsed.\n";
 

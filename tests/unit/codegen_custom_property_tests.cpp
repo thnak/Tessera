@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 
-// Dynamic custom properties in an inline `style` (ADR-112, issue #1534): two custom properties on
+// Dynamic custom properties in an inline `style` (ADR-113, issue #1534): two custom properties on
 // one node whose names differ only by `-` versus `_` used to fold to one generated member (a
 // duplicate declaration in the output). The names are now encoded injectively, and a dynamic
 // custom property reaches `set_inline_style` under its own name. The `Dynamic` fixture is shared

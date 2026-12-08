@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// A small reader for the object literal of a MUI-style `sx` prop (ADR-112, issue #1534). It is not
+// A small reader for the object literal of a MUI-style `sx` prop (ADR-113, issue #1534). It is not
 // a JavaScript parser: it understands exactly the shapes an `sx` object takes (identifier, string
 // and computed keys, nested objects, spreads, and arbitrary value expressions it keeps as text)
 // so `tessera sx-classify` can classify each entry without linking the JSX front end.

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// `tessera sx-classify` (ADR-112, issue #1534). The assertions are the classification contract: a
+// `tessera sx-classify` (ADR-113, issue #1534). The assertions are the classification contract: a
 // literal becomes a declaration, a palette or theme callback becomes a token read, a state/prop
 // expression becomes a custom property consumed by `var()`, and nothing it cannot map is dropped
 // silently.

@@ -1780,7 +1780,7 @@ target_link_libraries(style_var_tests PRIVATE tessera_style)
 
 add_test(NAME style_var COMMAND style_var_tests)
 
-# Dynamic style values through inline custom properties (ADR-112, issue #1534).
+# Dynamic style values through inline custom properties (ADR-113, issue #1534).
 add_executable(style_custom_dynamic_tests
     style_custom_dynamic_tests.cpp)
 

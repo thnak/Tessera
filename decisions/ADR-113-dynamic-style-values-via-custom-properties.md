@@ -1,4 +1,4 @@
-# ADR-112: Dynamic style values through CSS custom properties, and the sx classifier
+# ADR-113: Dynamic style values through CSS custom properties, and the sx classifier
 
 - Status: **Accepted** (the custom-property path is implemented end to end; the `sx` classifier ships as `tessera sx-classify`; the items under Follow-up are specified, not built)
 - Date: 2026-12-08
