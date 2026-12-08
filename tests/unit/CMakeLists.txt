@@ -4941,6 +4941,20 @@ target_compile_definitions(map_golden_tests PRIVATE
     TESSERA_MAP_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/map")
 target_link_libraries(map_golden_tests PRIVATE tessera_map tessera_golden tessera_stb)
 add_test(NAME map_golden COMMAND map_golden_tests)
+# Data grid models (ADR-109, docs/specs/components/DataGrid.md): paging, sort state, selection by id,
+# column sizing and keyboard row movement. Pure C++, no scene.
+foreach (grid_area IN ITEMS data_grid_page_model data_grid_sort_state data_grid_selection_model data_grid_column_sizing data_grid_row_cursor)
+    add_executable(${grid_area}_tests ${grid_area}_tests.cpp)
+    target_link_libraries(${grid_area}_tests PRIVATE tessera_data_grid)
+    add_test(NAME ${grid_area} COMMAND ${grid_area}_tests)
+endforeach ()
+# The DataGrid component set lowers as one project and generates C++ (the compile-time half of its
+# verification; the behavior half is gallery_datagrid_runtime).
+add_executable(library_data_grid_tests library_data_grid_tests.cpp)
+target_link_libraries(library_data_grid_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_data_grid_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_data_grid COMMAND library_data_grid_tests)
 # 3D viewer orbit camera math (ADR-099, docs/design/viewer3d.md slice 0): header-only, no GPU.
 add_executable(viewer3d_camera_tests viewer3d_camera_tests.cpp)
 target_include_directories(viewer3d_camera_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
