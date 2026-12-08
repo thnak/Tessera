@@ -151,6 +151,33 @@ Text { font-size: 14px; }
         }
     }
 
+    // Issue #1487: the style-tree walks hold one C++ frame per level, so a scene deeper than the
+    // walk budget must stop descending at `kMaxStyleTreeDepth` rather than recurse without bound.
+    // Here the scene is only one level past the cap (safe to build and tear down), but the walk
+    // must already refuse to capture a node past the cap — the behavioral signature of the bound.
+    // Remove the depth check and this node gets a view again, so the test fails.
+    {
+        Node deep_root(10'000);
+        deep_root.set_element_kind("View");
+        Node* cursor = &deep_root;
+        const std::size_t kDeep = tessera::ui::style::kMaxStyleTreeDepth + 8;
+        for (std::size_t i = 0; i < kDeep; ++i) {
+            auto child = std::make_unique<Node>(20'000 + i);
+            child->set_element_kind("View");
+            cursor = &cursor->add_child(std::move(child));
+        }
+        Node& at_cap = *deep_root.children().front(); // depth 1, well inside the budget
+        Node& past_cap = *cursor;                     // depth kDeep, past the budget
+        SceneStyleTree deep_tree(deep_root);
+        if (!expect(deep_tree.view(deep_root) != nullptr,
+                    "a deep scene's root still gets a style view") ||
+            !expect(deep_tree.view(at_cap) != nullptr, "a node inside the budget is captured") ||
+            !expect(deep_tree.view(past_cap) == nullptr,
+                    "a node past kMaxStyleTreeDepth is not captured (the walk stopped)")) {
+            return 6;
+        }
+    }
+
     std::cout << "scene_style_metadata: ok\n";
     return 0;
 }

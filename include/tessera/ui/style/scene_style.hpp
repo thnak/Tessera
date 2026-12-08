@@ -19,6 +19,13 @@
 
 namespace tessera::ui::style {
 
+// The depth budget of the style-tree walks (build, append, reconcile, refresh), the same cap the
+// snapshot/a11y/harness walks apply (`kMaxSnapshotDepth`). A scene deeper than this is refused
+// rather than recursed into without bound (issue #1487): the walks hold one C++ frame per level, so
+// a scene deeper than the stack allows would overflow it. 512 is far past any real UI tree and well
+// inside an 8 MB stack.
+inline constexpr std::size_t kMaxStyleTreeDepth = 512;
+
 // Materializes selector-matching views for a scene subtree so the stylesheet engine can evaluate
 // scene nodes without owning them. The view exposes tree structure, pseudo-state, and the element
 // metadata the scene already stores (docs/design/scene-graph.md section 5): `tag` from
@@ -175,19 +182,21 @@ private:
     };
 
     void build(const Node& node, StyleNode* parent);
-    void build_node(const Node& node, StyleNode* parent, std::size_t parent_slot);
+    void build_node(const Node& node, StyleNode* parent, std::size_t parent_slot,
+                    std::size_t depth);
     // Appends one slot for `node` and fills its view; the caller links it to its parent's children.
     std::size_t add_slot(const Node& node, StyleNode* parent, std::size_t parent_slot);
     // Appends slots for `node` and everything under it, linked to `parent`.
-    std::size_t append_subtree(const Node& node, StyleNode* parent, std::size_t parent_slot);
-    bool reconcile_below(const Node& node);
+    std::size_t append_subtree(const Node& node, StyleNode* parent, std::size_t parent_slot,
+                               std::size_t depth);
+    bool reconcile_below(const Node& node, std::size_t depth);
     bool reconcile_parent(const Node& node);
     // Retires `slot` and every slot under it. Reads only the slot tables, never the nodes: a
     // retired node may already be freed.
     void retire_subtree(std::size_t slot);
     void drop_style(std::size_t slot);
     void fill_view(Entry& entry, const Node& node, StyleNode* parent);
-    void refresh(const Node& node, StyleNode* parent);
+    void refresh(const Node& node, StyleNode* parent, std::size_t depth);
     // Re-reads one node's view and drops its memo; returns its entry (null when not captured).
     Entry* refresh_one(const Node& node, StyleNode* parent);
     [[nodiscard]] StyleNode* mutable_view(const Node& node);
