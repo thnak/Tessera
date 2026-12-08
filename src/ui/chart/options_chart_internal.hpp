@@ -81,4 +81,15 @@ void append_mark(path::Path& out, const ChartSpec& spec, path::PointF center, fl
 void build_line_chart(OptionsChartScene& scene, const ChartSpec& spec,
                       const OptionsChartPalette& pal);
 
+// Text (options_chart_text.cpp, docs/design/chart-text.md): the colours of titles and labels for a
+// theme, the axis labels a built scene implies, and the overlay a laid-out scene needs (legend
+// swatch shapes, data label runs).
+[[nodiscard]] ChartTextPalette text_palette(const ChartOptions& options,
+                                            const OptionsChartPalette& pal);
+[[nodiscard]] ChartTextAxes chart_text_axes(const ChartSpec& spec, const OptionsChartScene& scene,
+                                            const ChartTextContext& context);
+void add_text_overlays(OptionsChartScene& scene, const ChartSpec& spec,
+                       const OptionsChartPalette& pal, const ChartTextContext& context,
+                       std::uint32_t width, std::uint32_t height);
+
 } // namespace tessera::ui::chart::detail

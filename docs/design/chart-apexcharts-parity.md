@@ -139,10 +139,16 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | Datetime axis | unit | `chart_time_ticks` (UTC); time zones and locales are planned (needs i18n date formats, #1084) |
 | Category axis | unit | `chart_category_band` |
 | Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants |
-| Axis titles, label rotation, label trimming, tick placement, crosshair on axis | planned | text layout through the existing text path |
-| Formatters (number, currency, date) | planned | depends on #1084 |
-| Data labels (position, offset, formatter, background) | unit | anchors exist; the option is in the record (`dataLabels.enabled`) but nothing is drawn: the path seam has no text |
-| Axis lines and gridlines at nice ticks (no tick labels yet) | done | gridlines at `chart_nice_ticks`, zero baseline; tests `chart_options_golden` (bar_light, scatter_light). Labels need text drawing and stay planned |
+| Tick labels on both axes (numeric ticks from `chart_nice_ticks`, category labels, horizontal bar swap) | done | glyph runs composited into the chart image ([`chart-text.md`](chart-text.md)); tests `chart_options_text` (`plot_and_ticks`, `axes_by_type`), `chart_text` (`margins_and_ticks`), `chart_text_golden` (`labels_light`, `labels_dark`) |
+| Axis titles (x and y, the y title rotated) | done | tests `chart_text` (`axis_titles`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`labels_light`) |
+| Label rotation, trimming (`max_length`, band ellipsis), hide overlapping by a uniform stride | done | tests `chart_text` (`rotation_trim_skip`), `chart_text_draw` (`quarter_turns`, `free_rotation`), `chart_text_golden` (`axis_labels_light`) |
+| Tick placement options, crosshair on axis | planned | the crosshair is the tooltip overlay's job (section 5) |
+| Formatters: number (decimals, thousands, compact K/M/B/T, prefix, suffix, separators) | done | locale-free; tests `chart_text` (`number_format`, `label_hook_and_ticks`), `chart_options_text` (`formats`), `chart_text_golden` (`labels_light`: `$2K` ticks, `data_labels_light`: `1,715`) |
+| Formatters: date | unit | the hook `ChartLabelFormat::hook` is in place and tested (`chart_text`, `label_hook_and_ticks`); the datetime formatter is the time model's work |
+| Data labels (position End, Center, Base; offset; number format; bar, line, area, scatter, bubble) | done | headroom reserved so the tallest label is not cut; inside labels that do not fit are dropped; drawn once the initial tween ends; tests `chart_options_text` (`data_labels`, `raster_pixels`), `chart_text` (`reserves`), `chart_text_golden` (`data_labels_light`). Label background and per-series options are planned |
+| Text options validation (font size, number format, rotation, trim, legend marker, data label offset) | done | `TESSERA_CHART_FONT_SIZE`, `_NUMBER_FORMAT`, `_LABEL_ROTATE`, `_LABEL_TRIM`, `_LEGEND`, `_DATA_LABELS`, `_TEXT_IGNORED`; test `chart_options_text` (`validation`) |
+| Text at device resolution (`ChartTextContext::scale`) and determinism | done | integer compositing, bit-exact; tests `chart_text` (`scale_limits_and_determinism`), `chart_text_draw` (`clipping_and_determinism`), `chart_options_text` (`raster_pixels`), `chart_text_golden` (`scaled_2x_light`) |
+| Axis lines and gridlines at nice ticks | done | gridlines at `chart_nice_ticks`, zero baseline; tests `chart_options_golden` (bar_light, scatter_light) |
 
 ## 5. Interaction
 
@@ -150,6 +156,7 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | --- | --- | --- |
 | Tooltip (shared, follow cursor, fixed position, custom content) | unit | content records, crosshair lines and overlay anchor (`chart_tooltip.hpp`, `ChartSurfaceHost::tooltip_overlay`); the tests are `chart_tooltip` (`bar_tooltips`, `line_tooltips`, `scatter_tooltips`) and `chart_interaction` (`host_wiring`); drawing the tooltip surface (text) is #1128 |
 | Hover and selection states (`states.hover/active`, `filter`) | planned | tween (section 3) plus probe |
+| Legend drawing (position top, bottom, left, right; swatch and name per series; wrap; `show`) | done | tests `chart_text` (`legend`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`legend_positions_light`, `labels_light`) |
 | Legend (position, markers, click to toggle, hover to highlight) | unit | toggle model, series filtering before layout, colours pinned, hover dim, items as data (`chart_legend.hpp`); tests `chart_tooltip` (`legend_model`), `chart_interaction` (`legend_flow`, `surface_wiring`); drawing the legend and its position are planned |
 | Zoom, pan, selection zoom (wheel, drag, pinch, reset, min/max clamps, tween, reduced motion) | done | `ChartViewport`, `apply_chart_window`, `ChartInteraction`; tests `chart_viewport` (`zoom_keeps_the_anchor`, `clamps`, `pan_follows_the_drag`, `pinch_from_the_start_window`, `tween_instants`, `reduced_motion_and_disabled`, `windowing`), `chart_interaction` (`zoom_flow`, `zoom_animation`, `pan_and_brush`, `gestures`). The toolbar buttons are planned |
 | Brush selection model (handles, body, new window, keyboard) | done | `ChartBrush`; tests `chart_viewport` (`brush_model`, `brush_keyboard`), `chart_interaction` (`pan_and_brush`, `keyboard_flow`). Drawing the brush, a brush chart and synced charts are planned |
@@ -163,11 +170,12 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Annotations: y line, x line, range band, point, text, image | planned | value-to-pixel map on the same scale |
-| Title, subtitle, no-data message, loading state | planned | text and `EmptyState` |
+| Title and subtitle (left, centre, right; sizes) | done | tests `chart_text` (`titles`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`labels_light`) |
+| No-data message, loading state | planned | text and `EmptyState` |
 | Responsive breakpoints (`responsive`) | planned | maps to `@media` and container queries rather than a second options branch |
 | Theme (light, dark, palette, monochrome), RTL, locales | planned | theme tokens, `direction` inheritance |
 | Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing` |
-| Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200); tests `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
+| Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200; with text it also leads with the title and subtitle and ends with the axis titles); tests `chart_options_text` (`titles_legend_describe`) and `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
 | Accessibility: data table fallback, per-point focus children | planned | extends the chart node accessibility of #1086 |
 
 ## 7. Order of work

@@ -146,7 +146,8 @@ The closest honest form of `<Chart type options series />` that the current subs
   tracker with the tests is [`chart-apexcharts-parity.md`](chart-apexcharts-parity.md) section 2.
 - **Accessibility.** The surface box is a named `img`; its description lists every series with its
   per-point values ("Revenue: Q1 10, Q2 -5, Q3 20"), at most 200 points then "and N more".
-- **Not built here.** Text (tick labels, data labels, legend text), tooltips, hover. Animation of bars and marks is section 4. The
+- **Text.** Tick labels, axis titles, the title and subtitle, the legend and data labels are glyph runs composited into this same image when the config names a text backend; see [`chart-text.md`](chart-text.md) for the design (why in the image and not as scene text), the layout rules and the options.
+- **Not built here.** Tooltips. Animation of bars and marks is section 4. The
   gallery page `--page chart-options` reserves three boxes; the pixels are the
   `chart_options_golden` goldens in `tests/golden/baseline/chart_options/` (CPU ThorVG bit-exact, plus
   a lavapipe check that hosted surfaces equal the CPU composite), because the gallery driver does
@@ -157,7 +158,7 @@ The closest honest form of `<Chart type options series />` that the current subs
 The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
 [`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed and is wired into the bar, scatter and bubble surface (section 4), the line and area reveal, the pie and donut sweep, and hover emphasis through the probes; the TSX `animations` prop for those components is still open.
 
-- Annotation and legend-toggle units; label formatting (number and date formats); text drawing for
-  tick labels and data labels.
+- Annotation and legend-toggle units; the date formatter for tick labels (the hook exists, see
+  [`chart-text.md`](chart-text.md)).
 - Line, area, pie and donut through the options record (they keep their own factories today).
 - An object literal as a JSX prop (see section 5).

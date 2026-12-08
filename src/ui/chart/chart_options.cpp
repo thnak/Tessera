@@ -215,6 +215,69 @@ void check_interaction(const ChartSpec& spec, Sink& sink) {
     }
 }
 
+void check_font(float size, const char* path, Sink& sink) {
+    if (!(std::isfinite(size) && size >= 6.0f && size <= 72.0f)) {
+        sink.error("TESSERA_CHART_FONT_SIZE", path, "a font size is between 6 and 72 pixels");
+    }
+}
+
+void check_number_format(const ChartNumberFormat& f, const std::string& path, Sink& sink) {
+    if (f.decimals < -1 || f.decimals > 10) {
+        sink.error("TESSERA_CHART_NUMBER_FORMAT", path + ".decimals",
+                   "decimals is -1 (automatic) or 0 to 10");
+    }
+    if (f.decimal_separator.empty() || f.decimal_separator.size() > 8 ||
+        f.thousands_separator.size() > 8) {
+        sink.error("TESSERA_CHART_NUMBER_FORMAT", path + ".decimal_separator",
+                   "the decimal separator is 1 to 8 bytes and the thousands separator at most 8");
+    }
+}
+
+void check_axis_labels(const ChartAxisLabelOptions& l, const std::string& path, bool bottom,
+                       Sink& sink) {
+    check_font(l.font_size, (path + ".font_size").c_str(), sink);
+    check_number_format(l.format.number, path + ".format", sink);
+    if (!(std::isfinite(l.rotate) && l.rotate >= -90.0f && l.rotate <= 90.0f)) {
+        sink.error("TESSERA_CHART_LABEL_ROTATE", path + ".rotate",
+                   "rotate is degrees between -90 and 90");
+    } else if (l.rotate != 0.0f && !bottom) {
+        sink.warning("TESSERA_CHART_TEXT_IGNORED", path + ".rotate",
+                     "only the bottom axis rotates its labels");
+    }
+    if (l.max_length < 0 || l.max_length > 1000) {
+        sink.error("TESSERA_CHART_LABEL_TRIM", path + ".max_length",
+                   "max_length is 0 (no limit) to 1000 characters");
+    }
+}
+
+// Text options (docs/design/chart-text.md): sizes, formats, rotation, legend and data labels.
+void check_text(const ChartSpec& spec, Sink& sink) {
+    const ChartOptions& o = spec.options;
+    check_axis_labels(o.xaxis.labels, "options.xaxis.labels", true, sink);
+    check_axis_labels(o.yaxis.labels, "options.yaxis.labels", false, sink);
+    check_font(o.xaxis.title.font_size, "options.xaxis.title.font_size", sink);
+    check_font(o.yaxis.title.font_size, "options.yaxis.title.font_size", sink);
+    check_font(o.title.font_size, "options.title.font_size", sink);
+    check_font(o.subtitle.font_size, "options.subtitle.font_size", sink);
+    check_font(o.legend.font_size, "options.legend.font_size", sink);
+    check_font(o.data_labels.font_size, "options.data_labels.font_size", sink);
+    check_number_format(o.data_labels.format.number, "options.data_labels.format", sink);
+    if (!(std::isfinite(o.legend.marker_size) && o.legend.marker_size >= 2.0f &&
+          o.legend.marker_size <= 32.0f)) {
+        sink.error("TESSERA_CHART_LEGEND", "options.legend.marker_size",
+                   "the legend marker size is between 2 and 32 pixels");
+    }
+    if (!(std::isfinite(o.data_labels.offset) && o.data_labels.offset >= 0.0f &&
+          o.data_labels.offset <= 64.0f)) {
+        sink.error("TESSERA_CHART_DATA_LABELS", "options.data_labels.offset",
+                   "the data label offset is between 0 and 64 pixels");
+    }
+    if (o.data_labels.enabled && (spec.type == ChartType::Pie || spec.type == ChartType::Donut)) {
+        sink.warning("TESSERA_CHART_TEXT_IGNORED", "options.data_labels.enabled",
+                     "pie and donut labels are drawn by their own surface (issue #1128)");
+    }
+}
+
 } // namespace
 
 std::string_view chart_type_name(ChartType type) noexcept {
@@ -258,6 +321,7 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
     check_animations(o.animations, sink);
     check_styles(spec, sink);
     check_interaction(spec, sink);
+    check_text(spec, sink);
     return std::move(sink.out);
 }
 

@@ -100,6 +100,7 @@ void build_line_chart(OptionsChartScene& scene, const ChartSpec& spec,
     scene.value_ticks = d.ticks;
     grid_and_axes(scene, spec, pal, true, false);
     scene.static_shapes = scene.shapes.size();
+    scene.categories = categories;
     scene.baseline = pixel_of(0.0, d.min, d.max, scene.plot.bottom(), scene.plot.y);
 
     const auto n = static_cast<float>(std::max<std::size_t>(categories, 1));

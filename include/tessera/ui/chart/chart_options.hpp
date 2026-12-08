@@ -15,6 +15,7 @@
 #include "tessera/ui/chart/chart_pattern.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
 #include "tessera/ui/chart/chart_shape.hpp"
+#include "tessera/ui/chart/chart_text_options.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
@@ -44,6 +45,8 @@ struct ChartXAxisOptions {
     std::optional<double> max;
     int tick_amount = 6;
     bool show = true;
+    ChartAxisLabelOptions labels; // bottom axis tick labels
+    ChartAxisTitleOptions title;
 };
 
 struct ChartYAxisOptions {
@@ -51,6 +54,8 @@ struct ChartYAxisOptions {
     std::optional<double> max;
     int tick_amount = 6;
     bool show = true;
+    ChartAxisLabelOptions labels; // left axis tick labels
+    ChartAxisTitleOptions title;
 };
 
 enum class ChartStackType : std::uint8_t {
@@ -116,8 +121,14 @@ struct ChartMarkerOptions {
 // ApexCharts default); None leaves the series alone (the legendClick event still fires).
 enum class ChartLegendItemClick : std::uint8_t { Toggle, None };
 
+// Drawn only when the chart has a text backend (OptionsChartConfig::text); a series is an entry
+// with its colour swatch and its name ("Series N" when unnamed).
 struct ChartLegendOptions {
     bool show = true;
+    ChartLegendPosition position = ChartLegendPosition::Bottom;
+    float font_size = 12.0f;
+    float marker_size = 10.0f; // the square swatch side, in pixels
+
     ChartLegendItemClick on_item_click = ChartLegendItemClick::Toggle;
     // legend.onItemHover.highlightDataSeries: hovering an item dims the other series.
     bool highlight_on_hover = true;
@@ -125,6 +136,10 @@ struct ChartLegendOptions {
 
 struct ChartDataLabelsOptions {
     bool enabled = false;
+    ChartLabelFormat format;
+    float font_size = 11.0f;
+    ChartDataLabelPosition position = ChartDataLabelPosition::Auto;
+    float offset = 4.0f; // gap between the mark and an outside label, in pixels
 };
 
 // tooltip: `shared` lists every series at the pointed x, otherwise the one nearest the pointer;
@@ -199,6 +214,8 @@ struct ChartOptions {
     ChartStrokeOptions stroke;
     ChartMarkerOptions markers;
     ChartThemeOptions theme;
+    ChartTitleOptions title;
+    ChartTitleOptions subtitle = {"", ChartTextAlign::Left, 12.0f};
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series
     // beyond the list wraps around.
     std::vector<rendering::path::Rgba8> colors;
@@ -259,6 +276,13 @@ struct ChartDiagnostic {
 //   TESSERA_CHART_ZOOM_IGNORED       zoom or selection on a pie or donut chart (warning)
 //   TESSERA_CHART_SELECTION          selection bounds not finite, or x_min not below x_max
 //   TESSERA_CHART_TOOLTIP            tooltip.fixed with a non-finite position
+//   TESSERA_CHART_FONT_SIZE          a text font size outside 6..72 pixels or not finite
+//   TESSERA_CHART_NUMBER_FORMAT      decimals outside -1..10, an empty or over-long separator
+//   TESSERA_CHART_LABEL_ROTATE       labels.rotate outside -90..90 or not finite
+//   TESSERA_CHART_LABEL_TRIM         labels.max_length outside 0..1000
+//   TESSERA_CHART_LEGEND             legend.marker_size outside 2..32 or not finite
+//   TESSERA_CHART_DATA_LABELS        data_labels.offset outside 0..64 or not finite
+//   TESSERA_CHART_TEXT_IGNORED       a text option the chart type cannot use (warning)
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

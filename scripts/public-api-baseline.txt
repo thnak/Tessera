@@ -3154,6 +3154,44 @@ class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::Chart
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::restore_chart_surfaces
 
+header include/tessera/ui/chart/chart_text.hpp
+class include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextBackend
+struct include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextBitmap
+struct include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextRun
+enum include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextAnchor
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::chart_tick_decimals
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::chart_utf8_length
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::chart_utf8_prefix
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::draw_chart_text
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::format_chart_label
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::format_chart_number
+
+header include/tessera/ui/chart/chart_text_font.hpp
+class include/tessera/ui/chart/chart_text_font.hpp tessera::ui::chart::FontChartTextBackend
+
+header include/tessera/ui/chart/chart_text_layout.hpp
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartAxisLabels
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartLegendSwatch
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextAxes
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextContext
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextLayout
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextPalette
+function include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::chart_text_clamp_x
+function include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::chart_text_run
+function include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::layout_chart_text
+constant include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::kChartTextInset
+
+header include/tessera/ui/chart/chart_text_options.hpp
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartAxisLabelOptions
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartAxisTitleOptions
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartLabelFormat
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartNumberFormat
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartTitleOptions
+enum include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartDataLabelPosition
+enum include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartLegendPosition
+enum include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartTextAlign
+alias include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartLabelHook
+
 header include/tessera/ui/chart/chart_time_axis.hpp
 struct include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartTimeStep
 struct include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartZonedTimeTicks

@@ -36,6 +36,10 @@ add_library(tessera_chart STATIC
     chart_tooltip.cpp
     chart_viewport.cpp
     chart_window.cpp
+    chart_text_axis.cpp
+    chart_text_draw.cpp
+    chart_text_format.cpp
+    chart_text_layout.cpp
     line_chart.cpp
     options_chart.cpp
     options_chart_animation.cpp
@@ -43,6 +47,7 @@ add_library(tessera_chart STATIC
     options_chart_line.cpp
     options_chart_scene.cpp
     options_chart_style.cpp
+    options_chart_text.cpp
     pie_chart.cpp
     sparkline.cpp)
 
@@ -53,6 +58,13 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
 # tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
+
+# The text engine's ChartTextBackend (docs/design/chart-text.md): HarfBuzz shaping and FreeType glyphs.
+# Separate so tessera_chart keeps no text dependency.
+add_library(tessera_chart_text STATIC chart_text_font.cpp)
+target_include_directories(tessera_chart_text PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_text PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_text PUBLIC tessera_chart tessera_text)
 
 # Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
 add_library(tessera_chart_host STATIC chart_surface_host.cpp chart_surface_host_input.cpp)
@@ -226,6 +238,21 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_options_fill_golden COMMAND chart_options_fill_golden_tests)
     set_tests_properties(chart_options_fill_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-options-fill-golden: skipped")
+
+    # Text on the options chart (docs/design/chart-text.md): pixels through ThorVG and the real font,
+    # analytic ink checks, determinism and goldens in tests/golden/baseline/chart_text/. Regenerate:
+    # `chart_text_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_text_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_text_golden_tests.cpp)
+    target_include_directories(chart_text_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_text_golden_tests PRIVATE
+        TESSERA_CHART_TEXT_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_text"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_text_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_text_golden COMMAND chart_text_golden_tests)
+    set_tests_properties(chart_text_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-text-golden: skipped")
 
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests

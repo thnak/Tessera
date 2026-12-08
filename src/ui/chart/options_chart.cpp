@@ -128,6 +128,23 @@ bool OptionsChartRaster::clear_hover() {
     return true;
 }
 
+// Legend swatches, then the text over the marks: titles, axis labels, legend names and, once the
+// tween has settled, the data labels (their anchors are the final geometry).
+void OptionsChartRaster::draw_text() {
+    text_failed_ = false;
+    const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
+                                    config_.width, config_.height, config_.width * 4U};
+    if (!scene_.overlay.empty()) {
+        text_failed_ = !rasterizer_->rasterize(scene_.overlay, target).has_value();
+    }
+    const std::span<std::uint8_t> image(pixels_.data(), pixels_.size());
+    draw_chart_text(*config_.text.backend, scene_.text.runs, image, config_.width, config_.height);
+    if (!tween_.is_active()) {
+        draw_chart_text(*config_.text.backend, scene_.data_labels, image, config_.width,
+                        config_.height);
+    }
+}
+
 ChartRasterUpdate OptionsChartRaster::update() {
     ChartRasterUpdate result;
     if (!invalid_ && rendered_) {
@@ -135,7 +152,9 @@ ChartRasterUpdate OptionsChartRaster::update() {
     }
     if (spec_changed_ || !scene_ready_) {
         const bool type_changed = scene_ready_ && scene_type_ != config_.spec.type;
-        scene_ = build_options_chart_scene(config_.spec, config_.width, config_.height);
+        scene_ =
+            build_options_chart_scene(config_.spec, config_.width, config_.height,
+                                      config_.text.backend != nullptr ? &config_.text : nullptr);
         scene_type_ = config_.spec.type;
         ChartAnimationOptions options = config_.spec.options.animations;
         options.reduced_motion = options.reduced_motion || host_reduced_motion_;
@@ -174,6 +193,10 @@ ChartRasterUpdate OptionsChartRaster::update() {
         const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                         config_.width, config_.height, config_.width * 4U};
         result.failed = !rasterizer_->rasterize(shapes, target).has_value();
+    }
+    if (!result.failed && config_.text.backend != nullptr) {
+        draw_text();
+        result.failed = text_failed_;
     }
     rendered_ = !result.failed;
     invalid_ = result.failed;

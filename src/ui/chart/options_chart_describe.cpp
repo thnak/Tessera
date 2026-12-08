@@ -17,7 +17,14 @@ std::string value_text(double v) {
 } // namespace
 
 std::string describe_options_chart(const ChartSpec& spec) {
-    std::string text = std::format("{} chart", chart_type_name(spec.type));
+    const ChartOptions& o = spec.options;
+    std::string text;
+    if (!o.title.text.empty()) {
+        text = o.title.text + (o.subtitle.text.empty() ? "" : " - " + o.subtitle.text) + ". ";
+    } else if (!o.subtitle.text.empty()) {
+        text = o.subtitle.text + ". ";
+    }
+    text += std::format("{} chart", chart_type_name(spec.type));
     if (spec.series.empty()) {
         return text + ", no data";
     }
@@ -54,6 +61,12 @@ std::string describe_options_chart(const ChartSpec& spec) {
     }
     if (listed < total) {
         text += std::format(" and {} more.", total - listed);
+    }
+    if (!o.xaxis.title.text.empty()) {
+        text += std::format(" X axis: {}.", o.xaxis.title.text);
+    }
+    if (!o.yaxis.title.text.empty()) {
+        text += std::format(" Y axis: {}.", o.yaxis.title.text);
     }
     return text;
 }

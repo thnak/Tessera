@@ -192,6 +192,7 @@ void build_bars(OptionsChartScene& scene, const ChartSpec& spec, const OptionsCh
     const bool vertical = !o.bar.horizontal;
     detail::grid_and_axes(scene, spec, pal, vertical, false);
     scene.static_shapes = scene.shapes.size();
+    scene.categories = categories;
     scene.horizontal = !vertical;
     scene.baseline = vertical ? pixel_of(0.0, d.min, d.max, scene.plot.bottom(), scene.plot.y)
                               : pixel_of(0.0, d.min, d.max, scene.plot.x, scene.plot.right());
@@ -305,8 +306,26 @@ OptionsChartPalette options_chart_palette(const ChartOptions& options) {
     return p;
 }
 
+namespace {
+
+OptionsChartScene build_in_plot(const ChartSpec& spec, const rendering::rhi::Rect& plot,
+                                const OptionsChartPalette& pal) {
+    OptionsChartScene scene;
+    scene.plot = plot;
+    if (spec.type == ChartType::Bar) {
+        build_bars(scene, spec, pal);
+    } else if (spec.type == ChartType::Line || spec.type == ChartType::Area) {
+        detail::build_line_chart(scene, spec, pal);
+    } else {
+        build_scatter(scene, spec, pal);
+    }
+    return scene;
+}
+
+} // namespace
+
 OptionsChartScene build_options_chart_scene(const ChartSpec& spec, std::uint32_t width,
-                                            std::uint32_t height) {
+                                            std::uint32_t height, const ChartTextContext* text) {
     OptionsChartScene scene;
     const float inset = kOptionsChartInset;
     const auto w = static_cast<float>(width);
@@ -318,14 +337,19 @@ OptionsChartScene build_options_chart_scene(const ChartSpec& spec, std::uint32_t
         h <= 2.0f * inset + 2.0f) {
         return scene;
     }
-    scene.plot = {inset, inset, w - 2.0f * inset, h - 2.0f * inset};
     const OptionsChartPalette pal = options_chart_palette(spec.options);
-    if (spec.type == ChartType::Bar) {
-        build_bars(scene, spec, pal);
-    } else if (spec.type == ChartType::Line || spec.type == ChartType::Area) {
-        detail::build_line_chart(scene, spec, pal);
-    } else {
-        build_scatter(scene, spec, pal);
+    scene = build_in_plot(spec, {inset, inset, w - 2.0f * inset, h - 2.0f * inset}, pal);
+    if (text != nullptr && text->backend != nullptr) {
+        // The tick labels follow from the scale, which does not depend on the plot size: lay the
+        // text out against this first scene, then build again inside the plot it leaves.
+        ChartTextLayout layout =
+            layout_chart_text(spec, detail::chart_text_axes(spec, scene, *text), *text,
+                              detail::text_palette(spec.options, pal), width, height);
+        if (layout.plot.width > 0.0f) {
+            scene = build_in_plot(spec, layout.plot, pal);
+            scene.text = std::move(layout);
+            detail::add_text_overlays(scene, spec, pal, *text, width, height);
+        }
     }
     return scene;
 }
