@@ -115,6 +115,11 @@ precedence over a pending deep-link/notification activation are defined in
 - Do not restore secure text values, clipboard contents, or undo history by default.
 - Redact paths/user data in diagnostics; snapshots are app-private.
 - Validate all restored ids/params/paths; never trust the blob.
+- A restored entry's params are validated against the current route table's declared types
+  (`int`/`uuid`/`enum`/`string`), with the same rule a deep link's path goes through; an entry
+  whose value does not parse is dropped like an unknown route (section 7.1's "drop incompatible
+  entries, keep a safe root"). State keys are app-defined and have no declared schema, so they are
+  carried as-is.
 - Logout clears user-scoped snapshots; shared-device safety.
 - Corrupt/partial snapshots are discarded, never executed.
 

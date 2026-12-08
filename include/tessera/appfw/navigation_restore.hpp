@@ -172,11 +172,14 @@ struct RestorePolicy {
 [[nodiscard]] std::expected<std::string, RestoreError>
 encode_nav_snapshot(const NavSnapshot& snapshot);
 
-// Decodes and validates against `table`. The table is needed for two things the spec requires and a
-// fingerprint cannot do: the identity check (navigation-v1.md section 5's "only if the route table
-// ... still matches") and the per-entry pruning of a route id the table no longer has
-// (section 10.1's "invalid entries are dropped or replaced by the route root";
-// state-restoration-v1.md section 7.1's "drop incompatible entries"). `dropped` reports the second.
+// Decodes and validates against `table`. The table is needed for what a fingerprint cannot do: the
+// identity check (navigation-v1.md section 5's "only if the route table ... still matches") and the
+// per-entry pruning of an entry the table cannot accept (section 10.1's "invalid entries are
+// dropped or replaced by the route root"; state-restoration-v1.md section 7.1's "drop incompatible
+// entries"). An entry is pruned when its route id is gone *or* its `params` do not pass the typed
+// validation the matcher applies to a path (state-restoration-v1.md section 6's "validate all
+// restored ids/params/paths; never trust the blob"), so a tampered snapshot cannot install a value
+// that violates a declared `Int`/`Uuid`/`Enum`. `dropped` reports both; the rest still restores.
 [[nodiscard]] std::expected<DecodedSnapshot, RestoreError>
 decode_nav_snapshot(std::string_view text, const RouteTable& table,
                     const RestorePolicy& policy = {});

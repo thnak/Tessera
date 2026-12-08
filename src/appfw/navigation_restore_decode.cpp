@@ -237,11 +237,12 @@ decode_nav_snapshot(std::string_view text, const RouteTable& table, const Restor
             continue;
         }
         // navigation-v1.md section 10.1: "invalid entries are dropped or replaced by the route
-        // root", and state-restoration-v1.md section 7.1: "drop incompatible entries". A route the
-        // table no longer has is exactly "a flow that no longer exists": the entry is dropped
-        // rather than installed, so a restore cannot install a screen name the table cannot
-        // resolve.
-        if (table.find(entry->route_id) == nullptr) {
+        // root"; state-restoration-v1.md section 6: "validate all restored ids/params/paths; never
+        // trust the blob". An unknown route id, or a param that fails its declared
+        // `Int`/`Uuid`/`Enum` type, drops the entry (counted) rather than installing it; the rest
+        // of the stack still restores.
+        if (auto validated = table.validate_entry_params(entry->route_id, entry->params);
+            !validated.has_value()) {
             ++decoded.dropped;
             continue;
         }
