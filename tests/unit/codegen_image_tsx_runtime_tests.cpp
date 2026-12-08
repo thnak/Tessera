@@ -12,6 +12,7 @@
 // so the assertion is about the paint selection, not layout.
 
 #include "GalleryImg.hpp"
+#include "ImageLoadProbe.hpp"
 #include "tessera/ui/paint/image_media.hpp"
 #include "tessera/ui/paint/image_source.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -20,6 +21,7 @@
 #include <iostream>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace {
@@ -137,11 +139,64 @@ void test_generated_img_selects_a_narrow_source() {
     }
 }
 
+// The load-outcome seam (#1358, ADR-098), end to end: the generated `ImageLoadProbe` builds two
+// `Image` nodes with an armed tracker whose payload names it as `load_observer`. Driving the
+// observer directly (the sink does the same after a decode) records the report and schedules a
+// flush; the generated `flush_update()` dispatches it, so the onLoad state sees the winning index
+// and the onError state flips. Reports recorded during paint must NOT run the handler then.
+void test_generated_image_load_dispatch() {
+    demo::ImageLoadProbe component;
+    Node root(902);
+    component.build(root);
+    check(root.children().size() == 1, "the probe builds one root view");
+    if (root.children().empty() || root.children().front()->children().size() != 2) {
+        check(false, "the probe builds two images");
+        return;
+    }
+    Node& loaded = *root.children().front()->children()[0];
+    Node& failed = *root.children().front()->children()[1];
+    check(loaded.paint_data().has_value() && failed.paint_data().has_value(),
+          "both image nodes carry a payload");
+    if (!loaded.paint_data().has_value() || !failed.paint_data().has_value()) {
+        return;
+    }
+    paint::ImageLoadObserver* load_observer = loaded.paint_data()->image().load_observer;
+    paint::ImageLoadObserver* error_observer = failed.paint_data()->image().load_observer;
+    check(load_observer != nullptr, "the onLoad node's payload carries a tracker");
+    check(error_observer != nullptr, "the onError node's payload carries a tracker");
+    if (load_observer == nullptr || error_observer == nullptr) {
+        return;
+    }
+    // Before any report the handler state is the initial value.
+    check(std::get<int>(component.snapshot_state()[0].value) == -1, "loaded starts at -1");
+    // A paint-time report only records; the handler has not run (state still -1).
+    load_observer->on_image_load(paint::ImageLoadReport{paint::ImageLoadOutcome::loaded, 2, 0xA});
+    check(std::get<int>(component.snapshot_state()[0].value) == -1,
+          "the handler does not run inside the report (paint)");
+    // The next flush dispatches it with the recorded index.
+    component.flush_update();
+    check(std::get<int>(component.snapshot_state()[0].value) == 2,
+          "flush_update runs onLoad with the recorded index");
+    // A repeated report for the same selection is deduped by the tracker: no second handler call.
+    load_observer->on_image_load(paint::ImageLoadReport{paint::ImageLoadOutcome::loaded, 2, 0xA});
+    component.flush_update();
+    check(std::get<int>(component.snapshot_state()[0].value) == 2,
+          "a repeated report of the same selection does not re-fire onLoad");
+    // The error node: an exhausted chain flips the onError state after the flush.
+    check(!std::get<bool>(component.snapshot_state()[1].value), "failed starts false");
+    error_observer->on_image_load(
+        paint::ImageLoadReport{paint::ImageLoadOutcome::exhausted, 0, 0xB});
+    component.flush_update();
+    check(std::get<bool>(component.snapshot_state()[1].value),
+          "flush_update runs onError once the chain is exhausted");
+}
+
 } // namespace
 
 int main() {
     test_generated_img_selects_by_sizes();
     test_generated_img_selects_a_narrow_source();
+    test_generated_image_load_dispatch();
     if (failures != 0) {
         std::cerr << failures << " failure(s)\n";
         return 1;

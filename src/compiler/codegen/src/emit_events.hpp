@@ -74,6 +74,14 @@ struct EventAdapter {
     // `event_type` is empty (emit_layout_observe.hpp).
     bool size_change = false;
     bool reads_size = false; // the handler takes the SizeChangeEvent payload
+    // `onLoad`/`onError` (#1358, ADR-098): not a scene event. `function` is the thunk the node's
+    // ImageLoadTracker installs (`void(void*, std::size_t)` / `void(void*)`); `event_type` is
+    // empty. `image_load` is the onLoad side (the handler takes the winning source index),
+    // `image_load_error` the onError side (no payload).
+    bool image_load = false;
+    bool image_load_error = false;
+    bool image_load_typed = false; // the onLoad handler takes the ImageLoadEvent payload (`method`
+                                   // below names the handler dispatch_image_loads() calls)
     // Issue #1199: a handler bound to a scene event of a list-template node that reads the loop
     // item/index (`Handler::captures`). The adapter's context is then the item record's adapter
     // object, not the owner component, so a click on any template node runs the right item's values

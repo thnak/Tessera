@@ -706,14 +706,14 @@
           "suggestion": "no V1 meaning"
         },
         {
-          "kind": "reject",
+          "kind": "keep",
           "name": "onLoad",
-          "suggestion": "no V1 meaning"
+          "note": "the Image onLoad event: the winning candidate index (#1358)"
         },
         {
-          "kind": "reject",
+          "kind": "keep",
           "name": "onError",
-          "suggestion": "no V1 meaning; use ErrorBoundary"
+          "note": "the Image onError event: no candidate loaded (#1358)"
         }
       ],
       "status": "mapped",
@@ -3270,6 +3270,15 @@
           "payload": "SizeChangeEvent"
         },
         {
+          "name": "onLoad",
+          "note": "the winning source index, once per resolved selection (#1358)",
+          "payload": "ImageLoadEvent"
+        },
+        {
+          "name": "onError",
+          "note": "every matching candidate failed, once per resolved selection (#1358)"
+        },
+        {
           "name": "onAnimationStart",
           "note": "bubbles; from the animation runtime at a tick boundary",
           "payload": "AnimationEvent"
@@ -5406,6 +5415,16 @@
       ],
       "name": "SizeChangeEvent",
       "note": "Border-box and content-box size in logical px; delivered by layout observation."
+    },
+    {
+      "fields": [
+        {
+          "name": "index",
+          "type": "int"
+        }
+      ],
+      "name": "ImageLoadEvent",
+      "note": "Index into the draw's candidate list of the source that loaded; delivered by the paint sink (#1358)."
     },
     {
       "fields": [

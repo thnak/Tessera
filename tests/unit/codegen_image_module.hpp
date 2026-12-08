@@ -150,4 +150,57 @@ inline ir::IrModule make_srcset_module(std::string src_set, std::string sizes = 
     return module;
 }
 
+// One `Image` binding `onLoad` (a typed `ImageLoadEvent` handler) and one binding `onError`
+// (parameterless): the load-outcome events (#1358, ADR-098). The module carries the two handlers so
+// codegen wires a tracker per node and dispatch_image_loads() calls each handler.
+inline ir::IrModule make_image_load_module() {
+    ir::IrModule module;
+    module.name = "gallery";
+
+    ir::Component component;
+    component.id = "comp::Gallery";
+    component.component_id = "1";
+    component.name = "Gallery";
+    component.source = span(0, 200, 1, 1);
+
+    ir::Handler on_load;
+    on_load.id = "handler::1";
+    on_load.params.push_back(ir::Param{"e", "ImageLoadEvent"});
+    on_load.source = span(20, 5, 2, 3);
+    on_load.actions.push_back(ir::Action{});
+    on_load.actions.back().kind = ir::ActionKind::Set;
+    on_load.actions.back().target = "state::loaded";
+    on_load.actions.back().value = ir::make_ref("e.index");
+    component.handlers.push_back(std::move(on_load));
+
+    ir::Handler on_error;
+    on_error.id = "handler::2";
+    on_error.source = span(40, 5, 3, 3);
+    on_error.actions.push_back(ir::Action{});
+    on_error.actions.back().kind = ir::ActionKind::Set;
+    on_error.actions.back().target = "state::failed";
+    on_error.actions.back().value = ir::make_literal(true);
+    component.handlers.push_back(std::move(on_error));
+
+    component.state.push_back(
+        {"state::loaded", "loaded", "int", ir::make_literal(std::int64_t{0})});
+    component.state.push_back({"state::failed", "failed", "bool", ir::make_literal(false)});
+
+    ir::Node root = leaf(ir::NodeKind::View, "node::1", "1");
+    ir::Node loaded = leaf(ir::NodeKind::Image, "node::2", "2");
+    loaded.props["src"] = text("assets/hero.png");
+    loaded.props["alt"] = text("Hero");
+    loaded.events.emplace("onLoad", "handler::1");
+    root.children.push_back(std::move(loaded));
+    ir::Node failed = leaf(ir::NodeKind::Image, "node::3", "3");
+    failed.props["src"] = text("assets/missing.png");
+    failed.props["alt"] = text("Missing");
+    failed.events.emplace("onError", "handler::2");
+    root.children.push_back(std::move(failed));
+    component.root = std::move(root);
+
+    module.components.push_back(std::move(component));
+    return module;
+}
+
 } // namespace tessera::test::codegen_image

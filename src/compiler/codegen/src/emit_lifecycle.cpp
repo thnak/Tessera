@@ -237,8 +237,8 @@ bool emit_dep_hash(CppWriter& writer, const ir::Component& component, const ir::
 bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
                     const std::vector<const ir::Binding*>& bindings,
                     const std::vector<ComponentInstance>& instances, const DynamicPlan& plan,
-                    const std::vector<ControlledInput>& controlled_inputs, CppWriter& writer,
-                    std::string& error) {
+                    const std::vector<ControlledInput>& controlled_inputs, bool has_image_loads,
+                    CppWriter& writer, std::string& error) {
     const bool item_instances = plan_has_item_instances(plan);
     // A lazy branch joins the owner's lifecycle when it is built, so the owner keeps its flags.
     const bool owner_flags = item_instances || plan.has_lazy_branches();
@@ -286,6 +286,15 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     };
     // A hand call of update() evaluates every binding (ADR-056 decision 7); the scheduler runs
     // flush_update(), which evaluates only the dirty ones.
+    // Image load outcome (#1358, ADR-098): a tracker that fired during paint only recorded the
+    // report and called schedule_update(); the handler runs here, at the top of the flush, so it is
+    // never mid-paint. The line is emitted only for a component that binds one, so every other
+    // base keeps its bytes.
+    const auto dispatch_image_loads = [&]() {
+        if (has_image_loads) {
+            writer.line("dispatch_image_loads();");
+        }
+    };
     const auto hand_update = [&]() {
         writer.open("void " + component.name + "::update()");
         writer.line("mark_all_dirty();");
@@ -338,6 +347,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
             writer.line("");
             hand_update();
             writer.open("void " + component.name + "::flush_update()");
+            dispatch_image_loads();
             emit_resource_sync_line(writer, component);
             writer.line("update_effects();");
             writer.line("apply_state();");
@@ -368,6 +378,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         writer.line("");
         hand_update();
         writer.open("void " + component.name + "::flush_update()");
+        dispatch_image_loads();
         emit_resource_sync_line(writer, component);
         writer.line("update_effects();");
         writer.line("apply_state();");
@@ -440,6 +451,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
 
     hand_update();
     writer.open("void " + component.name + "::flush_update()");
+    dispatch_image_loads();
     emit_resource_sync_line(writer, component);
     writer.line("update_effects();");
     writer.line("apply_state();");

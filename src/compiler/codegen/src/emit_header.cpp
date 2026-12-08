@@ -12,6 +12,7 @@
 #include "emit_events.hpp"
 #include "emit_forms.hpp"
 #include "emit_handler_captures.hpp"
+#include "emit_image_load.hpp"
 #include "emit_item_captures.hpp"
 #include "emit_layout_observe.hpp"
 #include "emit_observables.hpp"
@@ -166,8 +167,20 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("#include \"tessera/ui/scene/behavior_forward.hpp\"");
     }
     const bool observes = observes_size(component, module);
+    // One adapter collection serves both the image-load declarations (#1358) and the layout
+    // observation declarations; the same walk, so the ordinals agree with emit_source's.
+    std::vector<EventAdapter> header_adapters;
+    unsigned header_ordinal = 0;
+    if (!collect_event_adapters(component.root, component, bindings, controlled_inputs,
+                                header_ordinal, header_adapters, error, &plan)) {
+        return false;
+    }
+    const bool has_image_loads = component_has_image_loads(header_adapters);
     if (observes) {
         writer.line("#include \"tessera/ui/layout/layout_observer.hpp\"");
+    }
+    if (has_image_loads) {
+        writer.line("#include \"tessera/ui/paint/image_load.hpp\"");
     }
     // `environment` hook values (issue #692): the consumer set the host pushes a new class through.
     if (has_environment(component)) {
@@ -456,14 +469,11 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     emit_environment_declarations(writer, component, module);
     emit_snapshot_declaration(writer);
     if (observes) {
-        std::vector<EventAdapter> observed;
-        unsigned ordinal = 0;
-        if (!collect_event_adapters(component.root, component, bindings, controlled_inputs, ordinal,
-                                    observed, error, &plan)) {
-            return false;
-        }
-        emit_size_observation_declarations(writer, component, module, observed);
+        emit_size_observation_declarations(writer, component, module, header_adapters);
     }
+    // One tracker member per adapted image node, its pending report, and the flush-time dispatch
+    // (#1358, ADR-098). Emitted only for a component that binds one; every other base is unchanged.
+    emit_image_load_declarations(writer, header_adapters);
     if (!plan.groups.empty() || !plan.lists.empty()) {
         emit_dynamic_declarations(writer, plan);
     }

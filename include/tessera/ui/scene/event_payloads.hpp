@@ -128,6 +128,13 @@ struct SizeChangeEvent {
     float content_height = 0.0f;
 };
 
+// Image load-outcome payload (#1358, ADR-098): the index of the candidate that loaded, into the
+// draw's candidate list (0 for a single-source image). Delivered by the generated component's
+// `dispatch_image_loads()`, deferred out of the paint pass; never a scene `Event`.
+struct ImageLoadEvent {
+    int index = 0;
+};
+
 // Wheel payload (EventType::Wheel, jsx-intrinsics-v1 common-and-events.md section 2): the platform
 // wheel delta in wheel units with the web sign (positive `delta_y` scrolls content down), and the
 // held modifier keys. `prevent_default` is what suppresses the default scroll, so a handler that

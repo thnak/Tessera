@@ -27,8 +27,14 @@ namespace tessera::compiler::codegen::internal {
 // `fit="contain"` (the default) is the content-box draw the sink already performs, so it emits
 // nothing; every other `fit` value is rejected here, not silently ignored (`cover`/`fill`/`none`
 // need a source-rectangle contract the draw does not carry yet).
+//
+// `image_load_ordinal` is the node's pre-order ordinal when it has `onLoad`/`onError` (#1358), 0
+// otherwise. When set, the emitted block arms the generated tracker's handlers (record the report
+// and `schedule_update()`) and points the payload's `load_observer` at it, before `set_paint_data`
+// moves the payload into the node.
 [[nodiscard]] bool emit_image_paint(CppWriter& writer, const ir::Node& node,
-                                    std::string_view variable, std::string& error);
+                                    std::string_view variable, std::string& error,
+                                    unsigned image_load_ordinal = 0);
 
 // Emits `alt` as the node's accessible name (`aria-label`), the channel the accessibility tree
 // resolves a name from (accessibility-v1 section 2). `alt=""` marks the image decorative: the node

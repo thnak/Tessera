@@ -28,6 +28,12 @@ inline constexpr EventRow kScrollEvents[] = {
 
 inline constexpr EventRow kImageEvents[] = {
     {"onSizeChange", "SizeChangeEvent", "layout observation; no bubbling, not a pointer event"},
+    // The paint sink's load outcome (#1358, ADR-098), delivered once per resolved source
+    // selection (the matching candidate chain plus the winning candidate). `onLoad` takes the
+    // winning candidate index; `onError` takes no payload and fires only when the whole matching
+    // chain failed.
+    {"onLoad", "ImageLoadEvent", "the winning source index, once per resolved selection (#1358)"},
+    {"onError", "", "every matching candidate failed, once per resolved selection (#1358)"},
 };
 
 inline constexpr EventRow kPathEvents[] = {

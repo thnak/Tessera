@@ -427,6 +427,41 @@ void test_style_property_kinds() {
              "{\"kind\":\"literal\",\"value\":\"#fff\"}", "backgroundColor becomes kebab-case");
 }
 
+// `Image onLoad`/`onError` (issue #1358, ADR-098): both are schema events of the Image row now, so
+// they lower like any other event into `node.events`, and the img alias keeps them rather than
+// rejecting them as HTML_ATTR. `onLoad` takes the ImageLoadEvent payload (the winning candidate
+// index), `onError` takes none.
+void test_image_load_events_lower() {
+    const auto fixture =
+        parse(component("  const [loaded, setLoaded] = useState<int>(0);\n",
+                        "<Image src=\"a.png\" alt=\"\" onLoad={(e) => setLoaded(e.index)} />"));
+    const auto result = lower(*fixture);
+    check(result.has_value(), "Image onLoad lowers: " + describe_errors(*fixture, result));
+    if (result) {
+        const ir::Node& root = result->component.root;
+        check_eq(root.events.at("onLoad"), "handler::1", "the Image takes the load outcome");
+        check(result->component.handlers.size() == 1 &&
+                  result->component.handlers[0].params.size() == 1 &&
+                  result->component.handlers[0].params[0].type == "ImageLoadEvent",
+              "the onLoad arrow parameter is typed by ImageLoadEvent");
+    }
+    const auto img =
+        parse(component("  const [failed, setFailed] = useState<bool>(false);\n",
+                        "<img src=\"b.png\" alt=\"\" onError={() => setFailed(true)} />"));
+    const auto img_result = lower(*img);
+    check(img_result.has_value(), "img onError lowers: " + describe_errors(*img, img_result));
+    if (img_result) {
+        check_eq(img_result->component.root.events.at("onError"), "handler::1",
+                 "the img alias keeps onError and lowers it to the Image event");
+    }
+    // `onLoad` takes at most the one payload parameter; a parameterless handler is also valid.
+    const auto bare = parse(component("  const [n, setN] = useState<int>(0);\n",
+                                      "<Image src=\"c.png\" alt=\"\" onLoad={() => setN(1)} />"));
+    const auto bare_result = lower(*bare);
+    check(bare_result.has_value(),
+          "a parameterless onLoad lowers: " + describe_errors(*bare, bare_result));
+}
+
 } // namespace
 
 int main() {
@@ -445,5 +480,6 @@ int main() {
     test_leaf_and_scroll_elements();
     test_spread_object_literal();
     test_style_property_kinds();
+    test_image_load_events_lower();
     return finish("lowering nodes tests");
 }
