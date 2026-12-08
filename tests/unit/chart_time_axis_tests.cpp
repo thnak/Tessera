@@ -238,10 +238,11 @@ void zoom_sweep() {
                             mapping_ok = mapping_ok && next && t <= *next;
                         }
 #ifdef __SIZEOF_INT128__
-                        const auto reference = static_cast<std::int64_t>(
-                            static_cast<tessera::time_test::U128>(t.micros() - view.origin.micros()) *
-                            static_cast<std::uint64_t>(kWidth) /
-                            static_cast<std::uint64_t>(view.span_us));
+                        const auto reference =
+                            static_cast<std::int64_t>(static_cast<tessera::time_test::U128>(
+                                                          t.micros() - view.origin.micros()) *
+                                                      static_cast<std::uint64_t>(kWidth) /
+                                                      static_cast<std::uint64_t>(view.span_us));
                         mapping_ok = mapping_ok && *px == reference;
 #endif
                     }

@@ -48,7 +48,8 @@ void mul_div_exact() {
         const std::uint64_t a = state % (d + 1); // a <= d
         state = state * 6364136223846793005ULL + 1442695040888963407ULL;
         const std::uint64_t w = state >> 33; // below 2^31
-        const auto expected = static_cast<std::uint64_t>(static_cast<tessera::time_test::U128>(a) * w / d);
+        const auto expected =
+            static_cast<std::uint64_t>(static_cast<tessera::time_test::U128>(a) * w / d);
         wide_ok = wide_ok && chart_time_mul_div_floor(a, w, d) == expected;
     }
     expect(wide_ok, "mul_div_floor equals the 128-bit reference over 20000 random cases");
