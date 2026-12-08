@@ -6019,7 +6019,6 @@ prop packages/tessera-ui/CopyButton.tsx CopyButton.onCopy
 prop packages/tessera-ui/CopyButton.tsx CopyButton.size
 prop packages/tessera-ui/CopyButton.tsx CopyButton.variant
 
-<<<<<<< HEAD
 component packages/tessera-ui/Countdown.tsx Countdown
 prop packages/tessera-ui/Countdown.tsx Countdown.announce
 prop packages/tessera-ui/Countdown.tsx Countdown.doneLabel
@@ -6031,7 +6030,7 @@ prop packages/tessera-ui/Countdown.tsx Countdown.showSeconds
 prop packages/tessera-ui/Countdown.tsx Countdown.target
 prop packages/tessera-ui/Countdown.tsx Countdown.targetTime
 prop packages/tessera-ui/Countdown.tsx Countdown.units
-=======
+
 component packages/tessera-ui/DataGrid.tsx DataGrid
 prop packages/tessera-ui/DataGrid.tsx DataGrid.children
 prop packages/tessera-ui/DataGrid.tsx DataGrid.columnCount
@@ -6082,7 +6081,6 @@ prop packages/tessera-ui/DataGridRow.tsx DataGridRow.onSelect
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.rowId
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selectable
 prop packages/tessera-ui/DataGridRow.tsx DataGridRow.selected
->>>>>>> 08956815 (feat(library): DataGrid components, data grid models and gallery page (#1531, ADR-109))
 
 component packages/tessera-ui/DatePicker.tsx DatePicker
 prop packages/tessera-ui/DatePicker.tsx DatePicker.clearLabel
