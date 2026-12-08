@@ -77,10 +77,15 @@ which ADR-052 made opt-in rather than implicit.
 4. Offline signal integration (reconnect on network return instead of backoff only).
 5. Cookie persistence through the secret store, and `Expires` parsing, if an app needs them.
 
-## Questions for the owner
+## Owner decisions
 
-1. WebSocket back end: vendor one (a small MIT library) or use each OS stack as ADR-052 does for
-   HTTP? WinHTTP and Apple have native WebSocket; Linux has none in the system libcurl on older
-   distros.
-2. Should `Polling` also be entered immediately when the first connect is refused (as built), or only
-   after a first success (react-query-like)?
+1. **WebSocket back end: vendor one library, statically linked.** A small MIT or BSD library, so native
+   behaves and tests the same on Windows, Linux and macOS (no OS stack differences, and older distro
+   libcurl has no WebSocket). The Wasm build uses the browser `WebSocket` behind the same `LiveTransport`
+   seam, so the choice stays swappable. Adding it needs the rows in `docs/specs/dependencies.md` and
+   `THIRD_PARTY_NOTICES.md`, and no LGPL/GPL.
+2. **Polling does not wait for a first success.** Failures count from the first attempt, so a server that
+   never accepts a connection (for example a proxy that blocks WebSocket) still falls back to polling after
+   `polling_after_failures` consecutive failures and its users do not see a stale screen. A client that was
+   connected and then dropped follows the same rule. Follow-up: the `Polling` status gains a reason
+   (`NeverConnected` or `Dropped`) so a UI can tell them apart; it is not built yet.
