@@ -45,7 +45,8 @@ SankeyRaster::SankeyRaster(path::PathRasterizer& rasterizer, std::uint32_t width
     pixels_.resize(static_cast<std::size_t>(width) * height * 4U);
 }
 
-ChartRasterUpdate SankeyRaster::draw(const SankeyScene& scene, const SankeyDrawOptions& options) {
+ChartRasterUpdate SankeyRaster::draw(const SankeyScene& scene, const SankeyDrawOptions& options,
+                                     const ChartTextOverlay& text) {
     ChartRasterUpdate result;
     for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
         pixels_[i] = background_.r;
@@ -107,6 +108,9 @@ ChartRasterUpdate SankeyRaster::draw(const SankeyScene& scene, const SankeyDrawO
         shapes.push_back(std::move(shape));
     }
     submit(shapes);
+    if (!result.failed && text.backend != nullptr) {
+        draw_chart_text(*text.backend, text.runs, pixels_, width_, height_);
+    }
     return result;
 }
 

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/chart/stock_chart.hpp"
+#include "tessera/ui/chart/stock_chart_text.hpp"
 
 #include <algorithm>
 #include <stdexcept>
@@ -68,7 +69,15 @@ ChartRasterUpdate StockChartRaster::update() {
     if (!invalid_ && rendered_) {
         return result;
     }
-    scene_ = build_stock_chart_scene(config_.spec, config_.width, config_.height);
+    StockTextInset inset;
+    if (config_.text.backend != nullptr) {
+        // The label room depends on the labels, which depend on the scene: measure on a scene with
+        // no inset (the ticks do not depend on the margins), then build the real one.
+        inset = stock_chart_text_inset(
+            config_.spec, build_stock_chart_scene(config_.spec, config_.width, config_.height),
+            config_.text);
+    }
+    scene_ = build_stock_chart_scene(config_.spec, config_.width, config_.height, inset);
     scene_ready_ = true;
     const path::Rgba8 bg = config_.background;
     for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
@@ -85,6 +94,12 @@ ChartRasterUpdate StockChartRaster::update() {
         const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                         config_.width, config_.height, config_.width * 4U};
         result.failed = !rasterizer_->rasterize(scene_.shapes, target).has_value();
+    }
+    if (!result.failed && config_.text.backend != nullptr) {
+        const std::vector<ChartTextRun> runs =
+            stock_chart_text_runs(config_.spec, scene_, config_.text,
+                                  stock_chart_text_palette(config_.spec), config_.width);
+        draw_chart_text(*config_.text.backend, runs, pixels_, config_.width, config_.height);
     }
     rendered_ = !result.failed;
     invalid_ = result.failed;

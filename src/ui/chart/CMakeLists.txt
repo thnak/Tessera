@@ -25,6 +25,7 @@ add_library(tessera_chart STATIC
     chart_sankey.cpp
     chart_sankey_place.cpp
     chart_sankey_raster.cpp
+    chart_sankey_text.cpp
     chart_sankey_ribbon.cpp
     chart_sankey_tween.cpp
     chart_probe.cpp
@@ -40,6 +41,7 @@ add_library(tessera_chart STATIC
     chart_viewport.cpp
     chart_window.cpp
     chart_text_axis.cpp
+    companion_text.cpp
     chart_text_draw.cpp
     chart_text_format.cpp
     chart_text_layout.cpp
@@ -53,6 +55,7 @@ add_library(tessera_chart STATIC
     gantt_model.cpp
     gantt_raster.cpp
     gantt_route.cpp
+    gantt_text.cpp
     gantt_timeline.cpp
     line_chart.cpp
     options_chart.cpp
@@ -64,12 +67,14 @@ add_library(tessera_chart STATIC
     options_chart_text.cpp
     pie_chart.cpp
     sparkline.cpp
+    tree_chart_text.cpp
     stock_calendar.cpp
     stock_candles.cpp
     stock_chart.cpp
     stock_chart_scene.cpp
     stock_chart_shapes.cpp
     stock_chart_spec.cpp
+    stock_chart_text.cpp
     stock_indicators.cpp
     stock_readout.cpp)
 
@@ -297,6 +302,22 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_overlay_golden COMMAND chart_overlay_golden_tests)
     set_tests_properties(chart_overlay_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-overlay-golden: skipped")
+
+    # Companion chart text (StockChart, GanttChart, TreeChart, SankeyChart labels and readouts):
+    # analytic ink checks, determinism and ThorVG goldens with the real font in
+    # tests/golden/baseline/chart_companion_text/. Regenerate: `chart_companion_text_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(chart_companion_text_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_companion_text_golden_tests.cpp)
+    target_include_directories(chart_companion_text_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_companion_text_golden_tests PRIVATE
+        TESSERA_COMPANION_TEXT_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_companion_text"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_companion_text_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_companion_text_golden COMMAND chart_companion_text_golden_tests)
+    set_tests_properties(chart_companion_text_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-companion-text-golden: skipped")
     # StockChart pixels (candles, OHLC, volume, indicator panes, log and business-time axes):
     # analytic checks, determinism, the streamed-equals-final check and ThorVG goldens.
     # Regenerate: `stock_chart_golden_tests --update-goldens` on the reference host.

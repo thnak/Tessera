@@ -2,11 +2,13 @@
 //
 // A retained RGBA8 raster of a Gantt layout drawn through the path seam (any PathRasterizer): the
 // background, then gantt_shapes. update() redraws only when the shapes differ from the last draw,
-// so an unchanged chart costs a hash, not a rasterization. The size obeys the chart raster limits.
+// so an unchanged chart costs a hash, not a rasterization. A text overlay (gantt_text.hpp) is
+// composited after the shapes and takes part in the hash. The size obeys the chart raster limits.
 
 #pragma once
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/ui/chart/chart_companion_text.hpp"
 #include "tessera/ui/chart/gantt_draw.hpp"
 
 #include <cstdint>
@@ -41,7 +43,8 @@ public:
         return draws_;
     }
 
-    [[nodiscard]] GanttRasterUpdate update(const GanttLayout& layout, const GanttStyle& style);
+    [[nodiscard]] GanttRasterUpdate update(const GanttLayout& layout, const GanttStyle& style,
+                                           const ChartTextOverlay& text = {});
 
 private:
     path::PathRasterizer* rasterizer_;
@@ -50,6 +53,7 @@ private:
     bool valid_ = false;
     bool has_drawn_ = false;
     std::uint64_t last_hash_ = 0;
+    std::uint64_t last_text_hash_ = 0;
     std::uint32_t last_background_ = 0;
     std::uint32_t draws_ = 0;
     std::vector<std::uint8_t> pixels_;

@@ -11,13 +11,14 @@ layout, tidy tree layout, critical path, technical indicators) are textbook meth
 their published descriptions.
 
 Status words are the same as in the parity note (**done**, **unit**, **engine**, **planned**,
-**blocked**). Sections 2 (Stock) and 3 (Tree) have their foundations built; the rest is not.
+**blocked**). Sections 2 (Stock) and 3 (Tree) have their foundations built; the labels of all four
+companions (Stock, Gantt, Tree and Sankey) are drawn through the chart text facility, see the text rows.
 
 ## 1. Shared prerequisites
 
 | Need | Status | Notes |
 | --- | --- | --- |
-| Text inside charts (labels, axis text, node text) | blocked | the path seam has no text; options charts draw no labels today. Use the text engine (`src/ui/text`) for retained text boxes laid over the raster, or scene nodes for node content (Tree, Gantt rows) |
+| Text inside charts (labels, axis text, node text) | unit | the chart text facility (`chart_text.hpp`, `chart_text_layout.hpp`) draws runs into a retained raster; the four companions use it through `chart_companion_text.hpp` (time labels from the zone ticks, ellipsis fit, readout panel). Scene-based charts (the `TreeChart` component) keep real text nodes |
 | Datetime scale and ticks | unit | `chart_time_ticks` (UTC) and `chart_zoned_time_ticks`; the time types, zones and precision rules are in [`chart-time-model.md`](chart-time-model.md); locale formats wait for #1084 |
 | Zoom, pan, brush, synced charts | planned | parity note section 5; Stock and Gantt both need them |
 | Tooltip surface, legend toggles, annotations | planned | parity note sections 5 and 6 |
@@ -30,7 +31,8 @@ Candlestick and OHLC with a volume pane, indicators and a business-time axis. It
 the core set, so it ships first. It is its own raster, `StockChartRaster` (`stock_chart.hpp`), not a
 `ChartType` of the options chart, because its data (OHLCV bars on a time axis) and its panes differ; the
 record follows the options conventions (plain data, `validate_stock_chart` with `TESSERA_CHART_STOCK_*`
-codes, a pure `build_stock_chart_scene`, a retained RGBA8 image from the path seam). No text is drawn.
+codes, a pure `build_stock_chart_scene`, a retained RGBA8 image from the path seam). Text is drawn when
+`StockChartConfig::text` names a text backend (see the text row below).
 
 | Piece | Status | Where, and the test beside it |
 | --- | --- | --- |
@@ -44,7 +46,8 @@ codes, a pure `build_stock_chart_scene`, a retained RGBA8 image from the path se
 | Validation diagnostics `TESSERA_CHART_STOCK_*` | done | `validate_stock_chart`; `stock_chart` (`test_validation`) |
 | Streaming: the last candle updates in place, new bars append, `max_bars` bounds memory, no per-tick animation | done | `stock_append`, `StockChartRaster::append`; `stock_candles` (`test_append`), `stock_chart` (`test_raster_and_streaming`, `test_max_bars_and_set_spec`), `stock_chart_golden` (streamed equals final) |
 | Line and area close-price types, volume colours by theme options | planned | |
-| Axis labels, price and time text, OHLC text readout | blocked | text in charts (section 1) |
+| Axis labels, price and time text, indicator names | done | `stock_chart_text.hpp`: price labels left of the pane, volume maximum, RSI levels, pane names, indicator legend in line colours, time labels from `chart_zoned_time_ticks` (or session opens) via `chart_time_label`, thinned and clamped; the raster reserves the margin (`StockTextInset`); `stock_chart_text` (margins_and_labels, time_labels, panes_and_names, raster), goldens `stock_light`, `stock_dark` |
+| OHLC text readout | done | `stock_readout_lines` (time, O/H/L/C, volume, change) into `layout_companion_tooltip`; `stock_chart_text` (readout), goldens show it over the pane |
 | Wheel zoom, drag pan, brush navigator, synced panes | planned | parity note section 5 |
 | Initial candle grow, tween of the live candle, incremental indicator update | planned | the live candle is drawn in its new state; every tick recomputes indicators in O(n times period) |
 | `ChartSurface` factory, TSX element, accessibility text | planned | `describe_stock_chart` does not exist yet |
@@ -101,6 +104,7 @@ style driven (the ordinary style and layout passes place the wrappers); node siz
 | Keyboard navigation, roving tab stop, focus, reveal; direction aware | done | `tree_chart_tests` (keyboard, keyboard_reveal_and_hit) |
 | Placed-node pixels (transform, windowing, collapse) | done | `tree_chart_golden` (lavapipe, `tests/golden/gpu/tree_chart`) |
 | Edge drawing in the scene (a path layer under the nodes) | planned | the routes exist (`TreeChart::edge_path`); a scene path paint layer is the open step |
+| Node labels in a retained raster (centred in the node box under the view transform, ellipsis cut, size and viewport rules, node readout) | done | `tree_chart_text.hpp` over `layout_tree` rects and `TreeChartItem::label`; `tree_chart_text` (all functions), goldens `tree_light`, `tree_dark` (the scene component itself keeps its real text nodes) |
 | Pointer wiring (click selects/toggles, drag pans, wheel zooms) | planned | `hit_item`, `toggle`, `pan_by`, `zoom_at` exist; the router glue is open |
 | Selection state and per-node callback beyond expand/active | planned | `on_expanded_changed`, `on_active_changed` exist |
 | TSX `<TreeChart>` surface | blocked | record-typed props and slot templates, same gap as the options record |
@@ -146,10 +150,11 @@ a date-granular task is built with `gantt_task_on_days`, a zone gives local midn
 | Dependency arrow routing: orthogonal, per link kind, detours around the bars of rows in between | unit | `gantt_route.hpp`; test `gantt_layout` (route_shapes, kinds_around_a_long_bar, simple_routes) |
 | Scheduling helper: push dependents later when a task moves (pure) | unit | `gantt_push_dependents`; test `gantt_edit` (push_all_kinds, push_chain) |
 | Edit unit: move, resize start, resize end with snapping, minimum duration, window, predecessor limits, milestone rule | unit | `apply_gantt_edit`; test `gantt_edit` (move_edits, resize_edits, end_links_limit_resize) |
-| Drawing through the path seam, no text: bars with a solid done part and a hatched remainder (`chart_pattern`, `chart_shape`), diamonds, arrows, shading, today line; retained raster that redraws only on change | unit | `gantt_draw.hpp`, `gantt_raster.hpp`; tests `gantt_draw` (shapes, hashing, retained_raster) |
+| Drawing through the path seam: bars with a solid done part and a hatched remainder (`chart_pattern`, `chart_shape`), diamonds, arrows, shading, today line; retained raster that redraws only on change | unit | `gantt_draw.hpp`, `gantt_raster.hpp`; tests `gantt_draw` (shapes, hashing, retained_raster) |
+| Text: timeline header labels per scale, task and group names (right of the bar, else left, else inside cut to fit), milestone labels, task readout (dates, progress, critical path); the raster composites the runs and redraws when they change | unit | `gantt_text.hpp`, `GanttRaster::update(layout, style, overlay)`; test `gantt_text` (header_labels, names, cell_labels, task_lines, raster_overlay), goldens `gantt_light`, `gantt_dark` |
 | Pixels | unit | `gantt_golden` (analytic colors, two-rasterizer determinism, goldens `project_light`, `project_dark`, `dependencies_light` in `tests/golden/baseline/gantt/`) |
 | 5,000 tasks: graph, critical path, layout and every route (orthogonal, no bar crossed), deterministic | unit | tests `gantt_graph` (large_project), `gantt_layout` (determinism_and_scale) |
-| Task table, header text, zoom levels, scroll sync, drag and link-drawing UI, keyboard moves, data-table fallback, virtualized rows | planned | needs text in charts and the UI wiring of section 1 |
+| Task table, zoom levels, scroll sync, drag and link-drawing UI, keyboard moves, data-table fallback, virtualized rows | planned | needs the UI wiring of section 1 |
 
 Limits to know: the edit snap is in 24-hour steps (a zone with DST passes a delta that already counts
 civil days); a task never moves earlier by itself (dependents are pushed later only); the critical path is
@@ -171,14 +176,15 @@ Flows between nodes.
 - **Interaction:** hover highlights a node and its links (dim the rest by opacity tween), tooltip with the
   value and share, optional node dragging that re-routes links, keyboard focus per node and link.
 - **Rendering:** ribbons are filled paths with gradient from source to target color (gradient fill is the
-  parity note's section 2 item); labels need text (section 1).
+  parity note's section 2 item); labels come from `chart_sankey_text.hpp`.
 - **Animation:** ribbons grow from the source side; update tween by node id.
 
 ### 5.1 Status
 
-The foundation is a pure layout unit plus drawing, probe, hover data and an update tween. Text labels,
-node dragging, keyboard focus, tooltips and the ribbon grow-in are not built. Evidence per row (ctest names
-`chart_sankey`, `chart_sankey_draw`, `chart_sankey_tween`, `chart_sankey_golden`):
+The foundation is a pure layout unit plus drawing, probe, hover data, an update tween and text (node labels and the hover readout). Node dragging,
+keyboard focus and the ribbon grow-in are not built. Evidence per row (ctest names `chart_sankey`,
+`chart_sankey_draw`, `chart_sankey_tween`, `chart_sankey_golden`, `chart_sankey_text`; the text pixels of
+all four companions are the goldens of `chart_companion_text_golden`):
 
 | Feature | Status | Test (function) |
 | --- | --- | --- |
@@ -195,11 +201,12 @@ node dragging, keyboard focus, tooltips and the ribbon grow-in are not built. Ev
 | Hover highlight as data (dim the others) | done | `chart_sankey_draw` (`highlight`, `scene`) |
 | Retained raster through the path seam: source-to-target stepped gradient (`chart_gradient`) or solid fallback, nodes as rects | done | `chart_sankey_draw` (`raster`), `chart_sankey_golden` (`analytic`, golden `sankey_panel`) |
 | Update tween by node id (move, grow in, shrink out), hover dimming tween, reduced motion, idle zero-wake | done | `chart_sankey_tween` (all functions) |
-| Labels, tooltip, node dragging, keyboard focus, ribbon grow-in from the source | planned | needs the chart text unit and the interaction layer |
+| Node labels (beside the node, flipped or cut at the edges, one per column slot, optional values), hover readout lines (node in and out, link value and share of the source), composited by `SankeyRaster::draw` | done | `chart_sankey_text.hpp`; `chart_sankey_text` (sides, values_and_ids, flipping_and_trimming, overlap_rule, tooltips, raster_overlay), goldens `sankey_light`, `sankey_dark` |
+| Node dragging, keyboard focus, ribbon grow-in from the source | planned | needs the interaction layer |
 
 ## 6. Order of work and evidence
 
-1. Text-in-chart (section 1) and zoom/pan/brush from the parity note: both unblock three of the four.
+1. Text-in-chart (section 1, done for the four companions) and zoom/pan/brush from the parity note: the text unblocked labels, the interaction layer is open.
 2. StockChart: candles, volume, indicators, crosshair, brush, streaming.
 3. TreeChart: layout unit, node templates, expand and collapse, pan and zoom.
 4. GanttChart: timeline scale, bars, dependencies, critical path, then editing.
