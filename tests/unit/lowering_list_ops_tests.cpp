@@ -77,11 +77,11 @@ void test_string_methods_lower_to_calls() {
 
 // ADR-111 item 3: `list.includes(x)` is the `includes` call with the list as its first argument.
 void test_list_includes_lowers_to_a_call() {
-    const auto fixture = parse("function A({ rows }: { rows: string[] }) {\n"
+    const auto fixture = parse("function A({ pick }: { pick: string }) {\n"
                                "  const [sel, setSel] = useState<string[]>([]);\n"
                                "  const act = () => {\n"
-                               "    if (sel.includes(rows[0])) {\n"
-                               "      setSel(sel.filter(s => s != rows[0]));\n"
+                               "    if (sel.includes(pick)) {\n"
+                               "      setSel(sel.filter(s => s !== pick));\n"
                                "    }\n"
                                "  };\n"
                                "  return <View onClick={act} />;\n"
