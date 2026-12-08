@@ -113,6 +113,17 @@ public:
     }
     // Zooms the x window to the brush selection (selection zoom).
     bool zoom_to_selection();
+    // Programmatic windows for synced charts (chart_sync.hpp), in domain units (category indices).
+    // set_brush_window moves the brush selection (false for an invalid window or no change);
+    // set_view_window zooms the x window, animated unless `animate` is false (needs zoom enabled).
+    bool set_brush_window(const ChartWindow& window);
+    bool set_view_window(const ChartWindow& window, bool animate = true);
+    // The pointer as a fraction of the plot width, nullopt without a pointer over the plot or when
+    // the pointer was set by set_pointer_fraction (so two synced charts do not echo each other).
+    // set_pointer_fraction puts the pointer at that fraction (nullopt removes it): the tooltip and
+    // the crosshair follow, as for a real pointer. True when the tooltip changed.
+    [[nodiscard]] std::optional<double> pointer_fraction() const;
+    bool set_pointer_fraction(std::optional<double> fraction);
     [[nodiscard]] const ChartBrush& brush() const noexcept {
         return brush_;
     }
@@ -186,6 +197,7 @@ private:
     std::vector<ChartFocus> selected_;
     ChartTooltip tooltip_;
     std::optional<rendering::path::PointF> pointer_;
+    std::optional<rendering::path::PointF> synced_pointer_; // set by set_pointer_fraction
     const ChartSpec* drawn_spec_ = nullptr;
     const OptionsChartScene* scene_ = nullptr;
     ChartTextContext text_;

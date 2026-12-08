@@ -5,6 +5,7 @@
 #include "tessera/runtime/task.hpp"
 #include "tessera/ui/forms/form_types.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -12,6 +13,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace tessera::ui::forms {
@@ -103,6 +105,18 @@ public:
     }
     void clear_form_issues() {
         form_issues_.clear();
+    }
+    // Adds a form-level issue (server errors with no matching field); false at max_form_issues.
+    // Code/message are truncated to their caps.
+    bool add_form_issue(FormIssue issue) {
+        if (form_issues_.size() >= config_.max_form_issues) {
+            return false;
+        }
+        issue.code.resize(std::min(issue.code.size(), config_.max_issue_code_bytes));
+        issue.message.resize(std::min(issue.message.size(), config_.max_issue_message_bytes));
+        issue.field = kInvalidFieldId;
+        form_issues_.push_back(std::move(issue));
+        return true;
     }
 
 private:

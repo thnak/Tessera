@@ -47,6 +47,25 @@ namespace tessera::compiler::lowering::internal {
                                                            const jsx::Expr& callee,
                                                            ComponentNames& names);
 
+// ADR-104: timers in an effect body. `is_timer_start_name` is true for the global `setTimeout` /
+// `setInterval` (a component symbol of the same name shadows it); `lower_timer_start` lowers one
+// such call to a `startTimer`; `lower_timer_call` also handles `clearTimeout` / `clearInterval`
+// and is null without an error for any other callee.
+[[nodiscard]] bool is_timer_start_name(const HookState& state, std::string_view name);
+[[nodiscard]] std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& call,
+                                                          ComponentNames& names);
+[[nodiscard]] std::optional<ir::Action> lower_timer_call(HookState& state, const jsx::Expr& call,
+                                                         const jsx::Expr& callee,
+                                                         ComponentNames& names);
+// `const t = setTimeout(...)` as the start action plus the stored handle. True when `statement`
+// (a `const` with one initializer) is such a call, consumed even when the lowering failed (the
+// error is in `state`); false for any other `const`.
+[[nodiscard]] bool lower_timer_const(HookState& state, const jsx::Expr& statement,
+                                     ComponentNames& names, std::vector<ir::Action>& actions);
+// The `handler::N` of the parameterless inline handler `name` declared in this component.
+[[nodiscard]] std::optional<std::string> inline_handler_id(const HookState& state,
+                                                           const std::string& name);
+
 // One call statement as an action: a setter, an animated-value `.set(...)`, a ref `focus`/`blur`,
 // or a callback prop. Shared by the body walk and by an `if` branch, so both accept exactly the
 // same calls. `arrow` is the handler the statement belongs to, which a callback call needs to check

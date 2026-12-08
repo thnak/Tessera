@@ -335,6 +335,17 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
     }
     std::vector<CssModuleUse> css_uses;
     std::vector<LoweringWarning> component_warnings; // issue #1209
+    // ADR-103: the declared props of every project component, built before any component is
+    // lowered so a caller reaches the record type of a callee in another file.
+    std::vector<internal::CalleeFile> callee_files;
+    for (const FileEntry& entry : state.files) {
+        callee_files.push_back(
+            internal::CalleeFile{*entry.source, entry.component_refs, entry.css_modules});
+    }
+    const CalleeProps callee_props =
+        records == nullptr
+            ? CalleeProps{}
+            : internal::build_callee_props(callee_files, types, records, anonymous_records);
     for (const std::size_t index : state.order) {
         const FileEntry& entry = state.files[index];
         const ModuleSource& source = *entry.source;
@@ -359,7 +370,10 @@ finish(ProjectState& state, std::string_view module_name, const TypeNameTable* t
                                               records,
                                               anonymous_records,
                                               entry.css_modules,
-                                              source.analysis};
+                                              source.analysis,
+                                              nullptr,
+                                              nullptr,
+                                              &callee_props};
             LoweredComponentResult component = lower_component(context);
             if (!component) {
                 if (!state.error && !component.error().empty()) {

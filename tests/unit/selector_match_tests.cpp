@@ -317,6 +317,48 @@ int main() {
         }
     }
 
+    // A selector with thousands of descendant compounds must not overflow the matcher's stack
+    // (issue #1510). The parser rejects it, so `matches` never recurses per compound; the
+    // assertion is that the call RETURNS AT ALL with a false answer.
+    {
+        std::string many_compounds;
+        for (int i = 0; i < 10000; ++i) {
+            many_compounds += i == 0 ? ".a" : " .a";
+        }
+        const auto parsed = parse_selector_list(many_compounds);
+        if (!expect(!parsed.ok, "a selector past the compound cap is refused by the parser")) {
+            return 20;
+        }
+        if (!expect(!matches(parsed.list, card), "a refused selector matches nothing")) {
+            return 21;
+        }
+    }
+
+    // A stylesheet blob (or any hand-built ComplexSelector) bypasses the parser, so `matches` must
+    // refuse a past-cap selector itself rather than recurse once per compound. This returns at all
+    // only because the matcher checks the cap; without it the call recursed until the stack
+    // overflowed.
+    {
+        using tessera::ui::style::Combinator;
+        using tessera::ui::style::ComplexSelector;
+        using tessera::ui::style::CompoundSelector;
+        using tessera::ui::style::symbols;
+        CompoundSelector compound;
+        compound.classes.push_back(symbols().intern("card"));
+        ComplexSelector oversized;
+        constexpr std::size_t kCompounds = 100000;
+        for (std::size_t i = 0; i < kCompounds; ++i) {
+            oversized.compounds.push_back(compound);
+            if (i + 1 < kCompounds) {
+                oversized.combinators.push_back(Combinator::Descendant);
+            }
+        }
+        if (!expect(!matches(oversized, card),
+                    "the matcher refuses a past-cap selector it is handed directly")) {
+            return 22;
+        }
+    }
+
     std::cout << "selector_match: ok\n";
     return 0;
 }

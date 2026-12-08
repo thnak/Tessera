@@ -16,6 +16,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <unordered_map>
 #include <vector>
 
 // Internal seam of node lowering (slice 7). Not installed; only src/compiler/lowering includes it.
@@ -123,6 +124,30 @@ enum class DeclaredPropsKind : std::uint8_t {
 // `enum_like`, when given, receives the names of the string props declared as a literal union.
 [[nodiscard]] DeclaredPropsKind lower_declared_props(NodeState& state, std::vector<ir::Prop>& props,
                                                      std::vector<std::string>* enum_like = nullptr);
+
+// ADR-103: an object literal, or an array containing one, as the value of a prop of a component
+// reference; lowered against the callee's declared prop type (record_prop_lowering.cpp).
+[[nodiscard]] bool is_object_array_value(const jsx::Expr& value);
+[[nodiscard]] bool lower_record_prop(NodeState& state, std::string_view name,
+                                     const jsx::Expr& value, jsx::Span span, ir::Node& node);
+
+// ADR-103: the declared props (name and IR type) of one component, for the project-wide callee
+// table a caller lowers an object literal against. Empty when the props have no resolvable object
+// type or do not lower; the component's own pass reports that error.
+[[nodiscard]] std::vector<CalleeProp> lower_callee_props(const HookLoweringContext& context);
+
+// One project file as the callee table sees it: its source and the names its components reference.
+struct CalleeFile {
+    const ModuleSource& source;
+    std::span<const ComponentRef> component_refs;
+    std::span<const CssModuleBinding> css_modules;
+};
+
+// The declared props of every component of `files`, by IR component id (ADR-103).
+[[nodiscard]] CalleeProps
+build_callee_props(std::span<const CalleeFile> files, const TypeNameTable* types,
+                   const std::vector<ir::RecordType>* records,
+                   const std::unordered_map<const jsx::TypeNode*, std::string>* anonymous_records);
 
 // Forwarding a callback prop of the component as the handler of an event (issue #286). `matched`
 // is false when `name` is not a prop at all (the caller reports its own "not a handler" error);

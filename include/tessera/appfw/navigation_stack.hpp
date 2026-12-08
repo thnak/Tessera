@@ -39,6 +39,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <expected>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -57,6 +58,10 @@ struct NavEntry {
     ParamMap params;
     StateMap
         state; // "serializable, opt-in restore" (section 10.1, G-13: UI state only, never data)
+    // The raw query of the location (`?page=2`), untrusted strings as `RouteMatch::query` has them
+    // and never merged into `params` (section 3). `set_query` edits it in place (ADR-105). Not part
+    // of a restore snapshot yet.
+    ParamMap query;
     Presentation presentation = Presentation::Page;
 
     [[nodiscard]] bool operator==(const NavEntry&) const = default;
@@ -71,11 +76,13 @@ struct RouteSnapshot {
     std::size_t depth = 0;
     std::uint64_t epoch = 0;
     bool at_root = true;
+    // A blocker is holding a request (ADR-105): the `blocker.state === "blocked"` of the TSX.
+    bool blocked = false;
 
     [[nodiscard]] bool operator==(const RouteSnapshot& other) const noexcept {
         return entry.entry_id == other.entry.entry_id && entry.route_id == other.entry.route_id &&
-               entry.params == other.entry.params && depth == other.depth &&
-               at_root == other.at_root;
+               entry.params == other.entry.params && entry.query == other.entry.query &&
+               depth == other.depth && at_root == other.at_root && blocked == other.blocked;
     }
 };
 
@@ -100,6 +107,9 @@ enum class BackOutcome : std::uint8_t {
     // policy
     // (window close, no-op, or an unsaved-work confirmation).
     AtRoot,
+    // A blocker holds the request (ADR-105): the stack is unchanged and the request waits for
+    // `proceed()` or `reset_block()`.
+    Blocked,
     // The stack was empty when back was requested. Defined behaviour, not undefined: the stack
     // never
     // underflows, and `Empty` is reachable only before the first `commit()` of a stack-less
@@ -115,6 +125,8 @@ enum class BackOutcome : std::uint8_t {
         return "dismissed-modal";
     case BackOutcome::AtRoot:
         return "at-root";
+    case BackOutcome::Blocked:
+        return "blocked";
     case BackOutcome::Empty:
         return "empty";
     }
@@ -123,9 +135,11 @@ enum class BackOutcome : std::uint8_t {
 
 // Whether `back()` consumed the request. A pop or a modal dismissal did; `AtRoot` and `Empty` did
 // not, so the system Back stays unhandled and the embedding host applies its exit policy
-// (studio-device-profiles-v1.md section 4, rule 1).
+// (studio-device-profiles-v1.md section 4, rule 1). A held back is consumed: the user's Back was
+// answered by the blocker's prompt, so the host must not also exit.
 [[nodiscard]] constexpr bool back_consumed(BackOutcome outcome) noexcept {
-    return outcome == BackOutcome::Popped || outcome == BackOutcome::DismissedModal;
+    return outcome == BackOutcome::Popped || outcome == BackOutcome::DismissedModal ||
+           outcome == BackOutcome::Blocked;
 }
 
 // What `push`/`replace` did, which is more than the error code: section 2's duplicate policy turns
@@ -196,6 +210,36 @@ public:
     // `path` resolves to.
     [[nodiscard]] std::expected<void, NavigationError> reset_to(std::string_view path);
 
+    // --- guards (section 4, ADR-105) -----------------------------------------------------------
+    //
+    // A blocker is the unsaved-changes guard: while `set_blocking(true)`, a push, replace, pop_to
+    // or back that would change the stack is held instead (`Blocked` / `BackOutcome::Blocked`), the
+    // stack stays as it was and `RouteSnapshot::blocked` publishes at the frame boundary, so the UI
+    // can ask. `proceed()` applies the held request; `reset_block()` drops it. One request is
+    // held, the latest. Duplicate-ignored pushes, `reset_to`, `replace_all` (restore) and
+    // `set_query` are not guarded: they are programmatic resets or do not leave the screen.
+    void set_blocking(bool blocking);
+    [[nodiscard]] bool blocking() const noexcept {
+        return blocking_;
+    }
+    [[nodiscard]] bool held() const noexcept {
+        return held_.has_value();
+    }
+    // Applies the held request past the blocker. `NothingHeld` when there is none; the request's
+    // own error (a table or stack change made it invalid since) otherwise.
+    [[nodiscard]] std::expected<void, NavigationError> proceed();
+    void reset_block();
+
+    // --- the query (ADR-105) -------------------------------------------------------------------
+
+    // Sets (or, for an empty value, removes) `key` in the active entry's query, in place: history
+    // does not grow, because a filter change is not a screen change. Bounded: `kMaxQueryKeys`
+    // keys, `kMaxQueryBytes` per key or value; over that is `CapacityExceeded`.
+    static constexpr std::size_t kMaxQueryKeys = 32;
+    static constexpr std::size_t kMaxQueryBytes = 2048;
+    [[nodiscard]] std::expected<void, NavigationError> set_query(std::string_view key,
+                                                                 std::string_view value);
+
     // --- per-entry state (section 8, G-13) ------------------------------------------------------
 
     // Section 10.1: `NavEntry.state` is "serializable, opt-in restore". The controller carries it
@@ -262,8 +306,25 @@ private:
         return ++last_entry_id_;
     }
 
+    // A request a blocker held: what `proceed()` replays.
+    struct Held {
+        enum class Kind : std::uint8_t { Record, Back, PopTo };
+        Kind kind = Kind::Record;
+        NavEntry entry;
+        bool replace = false;
+        std::uint64_t target = 0;
+    };
+    // True when a request must be held: blocking, and not replaying one.
+    [[nodiscard]] bool must_hold() const noexcept {
+        return blocking_ && !replaying_;
+    }
+    void hold(Held request);
+
     const RouteTable* table_ = nullptr;
     NavControllerConfig config_;
+    std::optional<Held> held_;
+    bool blocking_ = false;
+    bool replaying_ = false;
     std::vector<NavEntry> entries_;
     Observable<RouteSnapshot> route_;
     std::uint64_t epoch_ = 0;

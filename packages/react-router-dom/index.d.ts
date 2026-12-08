@@ -49,3 +49,19 @@ export function NavLink(props: {
   className?: string | ((state: { isActive: boolean }) => string);
   children?: unknown;
 }): unknown;
+
+/**
+ * @status supported. `const blocker = useBlocker(dirty);` with a name as the condition;
+ * `blocker.state === "blocked"`, `blocker.proceed()`, `blocker.reset()`. No function condition, no `location`.
+ */
+export function useBlocker(when: boolean): { state: "unblocked" | "blocked"; proceed(): void; reset(): void };
+/**
+ * @status supported. `const [searchParams, setSearchParams] = useSearchParams();`, `searchParams.get("k")` with
+ * a literal key (`""` when absent), `setSearchParams({ k: v })` one key per call (merges; `""` removes).
+ */
+export function useSearchParams(): [
+  { get(key: string): string },
+  (next: Record<string, string>) => void,
+];
+/** @status supported. Navigates when it mounts; `replace` is a flag or a boolean literal. */
+export function Navigate(props: { to: string; replace?: boolean }): unknown;

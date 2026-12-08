@@ -222,6 +222,9 @@ bool apply_expression(NodeState& state, std::string_view name, const jsx::Expr& 
     if (!check_prop_value(state, value, span)) {
         return false;
     }
+    if (value.kind == jsx::ExprKind::Object || is_object_array_value(value)) {
+        return lower_record_prop(state, name, value, span, node);
+    }
     ir::ExprPtr lowered = lower_node_expression(state, value);
     if (!lowered) {
         return false;

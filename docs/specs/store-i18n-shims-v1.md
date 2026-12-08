@@ -57,11 +57,10 @@ only (#1114).
 | `I18nextProvider`, `initReactI18next` | unsupported | the app root configures the service | none |
 | `init`, `use`, `createInstance` | unsupported | catalog is a build input (i18n-v1); plugins do not run (ADR-024) | none |
 
-A non-literal key, a namespace-prefixed key (`ns:key`), an empty key, a third argument (a default value or
-options), a values argument that is not an object literal of numbers and strings (a boolean, a nested
+A key that is neither a literal nor a prop typed as a union of literals (section 4.3), an empty key, a key with two `:`, an unsupported option (4.3), more than two arguments after the key, a values argument that is not an object literal of numbers and strings (a boolean, a nested
 object, a duplicate name; a field of a record-typed value is a number or string like any other read,
 issue #1245), `t` or `changeLanguage` used as a value, `changeLanguage` while rendering, an
-argument to `useTranslation` (a namespace), a pattern with a member other than `t` and `i18n`, any other
+argument to `useTranslation` that is not a namespace literal or an array of them, a pattern with a member other than `t` and `i18n`, any other
 use of `i18n` (a member other than `language` and `changeLanguage`, `i18n` passed as a value), and any of it
 inside a custom hook are `TESSERA_SHIM_FORM`.
 
@@ -135,6 +134,17 @@ MessageFormat engine, and the visible key on a miss, a malformed pattern or a re
   a real browser (the pattern text in the Scene view, the menu, the unused-key row, the key-error row that jumps to
   the `t()` call); it is developer-run like the other `workbench_*` probes and skips without the Wasm modules.
 - `Trans` and `withTranslation` stay unsupported.
+
+### 4.3 Namespaces, typed keys, default values (ADR-106, #1530)
+
+- **Namespaces.** The flat id of `ns:key` is `ns.key`; `useTranslation("ns")` (or an array of literals, first one used) sets the namespace of unprefixed keys, and the `{ ns: "x" }` option overrides it per call. A key with no namespace anywhere keeps its id.
+- **Typed keys.** `t(labelKey)` / `t(props.labelKey)` where the prop is declared `"a" | "b"` (inline or alias) lowers to a conditional chain of one `message` per literal; every literal is catalog-checked and counted as a used key; at most 64 alternatives.
+- **Forms of `t`.** `t(key)`, `t(key, values)`, `t(key, "Default")`, `t(key, "Default", values)`, `t(key, values, "Default")`; `values` may carry the options `ns` and `defaultValue` (string literals). `context`, `returnObjects`, `lng`, `lngs`, `fallbackLng`, `replace`, `interpolation`, `postProcess`, `joinArrays`, `ordinal`, `keySeparator`, `nsSeparator` are `TESSERA_SHIM_FORM`.
+- **Default value.** When the catalog is known and lacks the id, the call is the default text (a literal, or a template when it has `{{name}}` placeholders over the values); a catalog hit reads the catalog and ignores the default; with no catalog the id is read as a message.
+
+### 4.4 Importing an i18next catalog
+
+`jsx::import_i18next(json, ns, error)` (`i18next_import.hpp`) converts one i18next namespace file to the flat catalog of section 4.2: nested objects flatten with `.` under the `ns.` prefix, `{{name}}` becomes `{name}`, `key_zero|one|two|few|many|other` siblings fuse into `{count, plural, ...}` (a `count` placeholder becomes `#`), braces and apostrophes are ICU-quoted; non-strings, arrays, formats and plural groups without `_other` are skipped with a note. Tests: `shim_i18n_ns`, `i18next_import`.
 
 ## 5. Package manifest examples
 

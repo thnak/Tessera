@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "options_chart_composed.hpp"
 #include "tessera/ui/chart/chart_layout_probe.hpp"
 #include "tessera/ui/chart/chart_tooltip.hpp"
 
@@ -173,6 +174,80 @@ void fill_lines(const ChartSpec& spec, const OptionsChartScene& scene,
     tip.visible = !tip.entries.empty();
 }
 
+// A composed chart (columns, lines and areas): shared lists every drawn series at the category
+// nearest the pointer, otherwise the column under it or the nearest line or area point.
+void fill_composed(const ChartSpec& spec, const OptionsChartScene& scene,
+                   const OptionsChartPalette& pal, PointF pointer, bool shared, ChartTooltip& tip) {
+    const auto colour = [&](std::size_t s, std::size_t c) {
+        return detail::composed_point_color(spec, pal, s, c);
+    };
+    const auto centre = [&](std::size_t c) {
+        return scene.horizontal ? scene.plot.y + scene.category_frac[c] * scene.plot.height
+                                : scene.plot.x + scene.category_frac[c] * scene.plot.width;
+    };
+    if (!shared) {
+        std::size_t series = 0;
+        std::size_t category = 0;
+        PointF anchor;
+        double value = 0.0;
+        if (const auto mark = probe_scatter(scene.marks, pointer)) { // lines draw over the columns
+            series = scene.mark_series[mark->index];
+            category = scene.marks[mark->index].index;
+            anchor = mark->anchor;
+            value = datum(spec, series, category);
+        } else if (const auto hit = probe_bar(scene.bars, pointer)) {
+            series = hit->series;
+            category = hit->category;
+            anchor = hit->anchor;
+            value = scene.bars[hit->index].value;
+        } else {
+            return;
+        }
+        ChartTooltipEntry e = entry_for(spec, pal, series, category, value);
+        e.color = colour(series, category);
+        tip.entries.push_back(std::move(e));
+        tip.title = category_title(spec, category);
+        tip.crosshair = scene.horizontal ? ChartCrosshair{false, true, 0.0f, anchor.y}
+                                         : ChartCrosshair{true, false, anchor.x, 0.0f};
+        tip.position = anchor;
+        tip.visible = true;
+        return;
+    }
+    std::size_t category = 0;
+    float best = std::numeric_limits<float>::infinity();
+    for (std::size_t c = 0; c < scene.category_frac.size(); ++c) {
+        const float d = std::fabs(centre(c) - (scene.horizontal ? pointer.y : pointer.x));
+        if (d < best) {
+            best = d;
+            category = c;
+        }
+    }
+    if (!(best < std::numeric_limits<float>::infinity())) {
+        return;
+    }
+    for (std::size_t s = 0; s < spec.series.size(); ++s) {
+        const bool drawn =
+            scene.series_kind[s] == ChartSeriesKind::Bar
+                ? std::ranges::any_of(scene.bars,
+                                      [&](const ChartBarRect& b) {
+                                          return b.series == s && b.category == category;
+                                      })
+                : (category < scene.line_points[s].size() &&
+                   std::isfinite(scene.line_points[s][category].y));
+        if (drawn) {
+            ChartTooltipEntry e = entry_for(spec, pal, s, category, datum(spec, s, category));
+            e.color = colour(s, category);
+            tip.entries.push_back(std::move(e));
+        }
+    }
+    tip.title = category_title(spec, category);
+    const float c = centre(category);
+    tip.crosshair = scene.horizontal ? ChartCrosshair{false, true, 0.0f, c}
+                                     : ChartCrosshair{true, false, c, 0.0f};
+    tip.position = scene.horizontal ? PointF{pointer.x, c} : PointF{c, pointer.y};
+    tip.visible = !tip.entries.empty();
+}
+
 void fill_scatter(const ChartSpec& spec, const OptionsChartScene& scene,
                   const OptionsChartPalette& pal, PointF pointer, ChartTooltip& tip) {
     const auto hit = probe_scatter(scene.marks, pointer);
@@ -216,24 +291,41 @@ ChartTooltip build_impl(const ChartSpec& spec, const OptionsChartScene& scene, P
         return tip;
     }
     const OptionsChartPalette pal = options_chart_palette(spec.options);
-    switch (spec.type) {
-    case ChartType::Bar:
-        fill_bars(spec, scene, pal, pointer, shared, tip);
-        break;
-    case ChartType::Line:
-    case ChartType::Area:
-        fill_lines(spec, scene, pal, pointer, shared, tip);
-        break;
-    case ChartType::Scatter:
-    case ChartType::Bubble:
-        fill_scatter(spec, scene, pal, pointer, tip);
-        break;
-    case ChartType::Pie:
-    case ChartType::Donut:
-        break;
+    if (scene.composed) {
+        fill_composed(spec, scene, pal, pointer, shared, tip);
+    } else {
+        switch (spec.type) {
+        case ChartType::Bar:
+            fill_bars(spec, scene, pal, pointer, shared, tip);
+            break;
+        case ChartType::Line:
+        case ChartType::Area:
+            fill_lines(spec, scene, pal, pointer, shared, tip);
+            break;
+        case ChartType::Scatter:
+        case ChartType::Bubble:
+            fill_scatter(spec, scene, pal, pointer, tip);
+            break;
+        case ChartType::Pie:
+        case ChartType::Donut:
+        case ChartType::RadialBar: // the polar group has its own raster, hit model and keyboard
+        case ChartType::Gauge:     // (polar_chart.hpp)
+        case ChartType::PolarArea:
+        case ChartType::Radar:
+        case ChartType::Funnel:
+        case ChartType::Pyramid:
+            break;
+        }
     }
     if (!tip.visible) {
         return tip;
+    }
+    if (spec.options.xaxis.crosshair.enabled) { // a guide at the pointer on each enabled axis
+        tip.crosshair.vertical = true;
+    }
+    if (spec.options.yaxis.crosshair.enabled && !scene.horizontal) {
+        tip.crosshair.horizontal = true;
+        tip.crosshair.y = pointer.y;
     }
     if (opt.fixed) {
         tip.position = PointF{scene.plot.x + opt.fixed_x, scene.plot.y + opt.fixed_y};

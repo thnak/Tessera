@@ -28,8 +28,10 @@
 #include "emit_types_header.hpp"
 
 #include <optional>
+#include <set>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace tessera::compiler::codegen::internal {
 namespace {
@@ -41,7 +43,9 @@ namespace {
 // a codegen error: the IR validator has already rejected the unsupported shapes.
 std::optional<std::string> record_member_type(const ir::RecordMember& member,
                                               const ir::IrModule& module) {
-    if (const std::optional<std::string> mapped = cpp_type(member.type)) {
+    // `module.types` lets a `list<Record>` member (ADR-103, `series: { points: Point[] }`) name its
+    // element record; the plain scalar and list forms map as before.
+    if (const std::optional<std::string> mapped = cpp_type(member.type, module.types)) {
         return member.optional ? "std::optional<" + *mapped + ">" : mapped;
     }
     for (const ir::RecordType& record : module.types) {
@@ -50,6 +54,35 @@ std::optional<std::string> record_member_type(const ir::RecordMember& member,
         }
     }
     return std::nullopt;
+}
+
+// The records in declaration order: each after every record its members name by value, through any
+// `list<>`/`optional<>` wrapper. Depth-first over `types` order, so a module whose names already
+// sort in dependency order keeps its output, and the result is deterministic. The IR validator has
+// already rejected a cycle; a hand-built one would still terminate because a record is marked
+// before its members are visited.
+void visit_record(const ir::IrModule& module, const ir::RecordType& record,
+                  std::set<std::string_view>& seen, std::vector<const ir::RecordType*>& order) {
+    if (!seen.insert(record.name).second) {
+        return;
+    }
+    for (const ir::RecordMember& member : record.members) {
+        if (const ir::RecordType* held =
+                find_record_type(module, innermost_record_name(member.type))) {
+            visit_record(module, *held, seen, order);
+        }
+    }
+    order.push_back(&record);
+}
+
+std::vector<const ir::RecordType*> declaration_order(const ir::IrModule& module) {
+    std::set<std::string_view> seen;
+    std::vector<const ir::RecordType*> order;
+    order.reserve(module.types.size());
+    for (const ir::RecordType& record : module.types) {
+        visit_record(module, record, seen, order);
+    }
+    return order;
 }
 
 } // namespace
@@ -80,10 +113,12 @@ bool emit_types_header(const ir::IrModule& module, GeneratedFile& file, std::str
     writer.line("");
     writer.open("namespace " + module.name);
     writer.open("namespace gen");
-    // The aggregate structs first, so the hash helpers below can name a nested record that is
-    // declared later in `types` order. A by-value member needs the complete type only where the
-    // aggregate is used, not where it is declared (the same rule the emitted aggregate follows).
-    for (const ir::RecordType& record : module.types) {
+    // The aggregate structs first, so the hash helpers below can name any record. A by-value member
+    // (`Axis axis`, `std::optional<Axis>`) needs its type complete where it is declared, so the
+    // structs follow dependency order (ADR-103): a record comes after every record it holds, and
+    // `types` order (by name) breaks ties.
+    for (const ir::RecordType* record_ptr : declaration_order(module)) {
+        const ir::RecordType& record = *record_ptr;
         writer.line("// Record `" + record.name + "` (" + record.id + ").");
         writer.open("struct " + record.name);
         for (const ir::RecordMember& member : record.members) {

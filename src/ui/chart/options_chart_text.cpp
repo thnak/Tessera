@@ -5,6 +5,7 @@
 // is the glue that knows the scene (docs/design/chart-text.md).
 
 #include "chart_text_internal.hpp"
+#include "options_chart_composed.hpp"
 #include "options_chart_internal.hpp"
 #include "tessera/ui/chart/chart_shape.hpp"
 
@@ -184,6 +185,9 @@ ChartTextPalette text_palette(const ChartOptions& options, const OptionsChartPal
 ChartTextAxes chart_text_axes(const ChartSpec& spec, const OptionsChartScene& scene,
                               const ChartTextContext& context) {
     const ChartOptions& o = spec.options;
+    if (scene.composed) {
+        return composed_text_axes(spec, scene, context);
+    }
     ChartTextAxes axes;
     const bool scatter = spec.type == ChartType::Scatter || spec.type == ChartType::Bubble;
     if (scatter) {
@@ -233,9 +237,7 @@ void add_text_overlays(OptionsChartScene& scene, const ChartSpec& spec,
                    text_metrics(*context.backend, dl.font_size * scale),
                    dl.font_size * scale,
                    dl.offset * scale};
-    if (spec.type == ChartType::Bar) {
-        bar_labels(sink);
-    } else if (spec.type == ChartType::Line || spec.type == ChartType::Area) {
+    const auto line_labels = [&] {
         const float lift = sink.offset + spec.options.markers.size * scale;
         for (std::size_t s = 0; s < scene.line_points.size(); ++s) {
             for (std::size_t i = 0; i < scene.line_points[s].size(); ++i) {
@@ -246,6 +248,14 @@ void add_text_overlays(OptionsChartScene& scene, const ChartSpec& spec,
                 }
             }
         }
+    };
+    if (scene.composed) { // columns and lines in one plot
+        bar_labels(sink);
+        line_labels();
+    } else if (spec.type == ChartType::Bar) {
+        bar_labels(sink);
+    } else if (spec.type == ChartType::Line || spec.type == ChartType::Area) {
+        line_labels();
     } else {
         for (std::size_t i = 0; i < scene.marks.size(); ++i) {
             const ChartScatterMark& m = scene.marks[i];

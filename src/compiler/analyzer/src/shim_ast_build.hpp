@@ -72,6 +72,77 @@ namespace tessera::compiler::jsx::shim {
     return statement;
 }
 
+[[nodiscard]] inline ExprPtr make_boolean(bool value, const Span& span) {
+    auto expr = std::make_unique<Expr>();
+    expr->kind = ExprKind::Boolean;
+    expr->span = span;
+    expr->boolean = value;
+    return expr;
+}
+
+// `<service>.<method>(args...)`
+[[nodiscard]] inline ExprPtr make_method_call(const std::string& service, std::string method,
+                                              std::vector<ExprPtr> args, const Span& span) {
+    auto call = make_call(std::string(), span);
+    call->operands[0] = make_member(make_identifier(service, span), std::move(method), span);
+    for (ExprPtr& arg : args) {
+        call->height = std::max(call->height, arg->height + 1);
+        call->operands.push_back(std::move(arg));
+    }
+    return call;
+}
+
+// `() => { <statements> }`
+[[nodiscard]] inline ExprPtr make_block_arrow(std::vector<ExprPtr> statements, const Span& span) {
+    auto arrow = std::make_unique<Expr>();
+    arrow->kind = ExprKind::Arrow;
+    arrow->span = span;
+    arrow->arrow_block_body = true;
+    arrow->height = 2;
+    for (ExprPtr& statement : statements) {
+        arrow->height = std::max(arrow->height, statement->height + 1);
+        arrow->operands.push_back(std::move(statement));
+    }
+    return arrow;
+}
+
+[[nodiscard]] inline ExprPtr make_return(ExprPtr value, const Span& span) {
+    auto expr = std::make_unique<Expr>();
+    expr->kind = ExprKind::Return;
+    expr->span = span;
+    expr->height = value->height + 1;
+    expr->operands.push_back(std::move(value));
+    return expr;
+}
+
+// `useEffect(<body>, [deps...]);` as a statement; `cleanup` (may be null) is returned from it.
+[[nodiscard]] inline Statement make_effect(ExprPtr body_call, ExprPtr cleanup_call,
+                                           const std::vector<std::string>& deps, const Span& span) {
+    std::vector<ExprPtr> body;
+    body.push_back(std::move(body_call));
+    if (cleanup_call) {
+        std::vector<ExprPtr> cleanup;
+        cleanup.push_back(std::move(cleanup_call));
+        body.push_back(make_return(make_block_arrow(std::move(cleanup), span), span));
+    }
+    auto call = make_call("useEffect", span);
+    call->operands.push_back(make_block_arrow(std::move(body), span));
+    auto list = std::make_unique<Expr>();
+    list->kind = ExprKind::Array;
+    list->span = span;
+    list->height = 2;
+    for (const std::string& dep : deps) {
+        list->operands.push_back(make_identifier(dep, span));
+    }
+    call->operands.push_back(std::move(list));
+    call->height = 7;
+    Statement statement;
+    statement.kind = StatementKind::Expression;
+    statement.span = span;
+    statement.init = std::move(call);
+    return statement;
+}
+
 // `const <name> = useService<RouterService>();`
 [[nodiscard]] inline Statement make_router_service_binding(std::string name, const Span& span) {
     auto service = make_call("useService", span);

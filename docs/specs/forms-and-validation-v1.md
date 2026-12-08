@@ -4,7 +4,7 @@ Status: core model implemented (task-78: bounded field registry, synchronous rul
 validator seam, submit gating) and the compiler path implemented (task-90: `Field` resolves as a
 library component and its props are emitted through the ordinary component path; task-103: `Form`
 resolves as the second library component and codegen emits its form-state binding; widgets/a11y
-wiring still proposed). Big Steps C and F, defined in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step), section "Big
+wiring still proposed; ADR-107 adds the zod import, FieldArray and FormSession of section 10). Big Steps C and F, defined in [AGENTS.md](../../AGENTS.md#big-steps-group-work-dont-micro-step), section "Big
 Steps"). Decision:
 [ADR-029](../../decisions/ADR-029-interaction-completeness.md) (interaction completeness: text
 editing, scrolling, overlays, forms). Companion to
@@ -390,6 +390,72 @@ accessibility wiring are not part of this slice.
   dynamic `initial`/`required`/`validators`, an object-literal `initial` (needs object-literal
   lowering; `list<string>` pairs are the interim encoding), widget wrappers around a Field's input,
   and widgets/generated bindings beyond the text edit path.
+
+## 10. react-hook-form and zod bridge (ADR-107, #1532)
+
+Decision: [ADR-107](../../decisions/ADR-107-forms-bridge-react-hook-form-zod.md). The bridge is a
+*model mapping* over the core of section 8.1, in the `tessera_forms` library; it adds no runtime
+JavaScript. The front-end lowering of `useForm`/`register`/`Controller` is not part of this slice.
+
+| react-hook-form / zod | Tessera | Notes |
+|---|---|---|
+| `useForm()`, `formState.isDirty` | `Form` + `FormSession::is_dirty()` | any field's value differs from its initial |
+| `formState.isSubmitting/isSubmitted/submitCount` | `FormSession` | epoch-deduped; no wait on the UI thread |
+| `handleSubmit` | `FormSession::begin_submit()` then `finish_submit(epoch, errors)` | a second `begin` while in flight is deduped; a stale epoch is ignored |
+| `reset(values)` | `FormSession::reset(values)` | named fields get a new initial; unknown name rejects the whole reset; in-flight submit goes stale |
+| `setError`, server errors | `ServerError{path, code, message}` | known path -> field issue; unknown path -> form-level issue (G-11) |
+| `register("x")`, `Controller` | `Field name="x"` (section 5) | the controller binding of section 5.2 |
+| `useFieldArray` | `FieldArray` | stable row keys, `items[2].sku` paths, min/max rows, dirty vs baseline |
+| `zodResolver(schema)` | `import_zod_schema(text)` + `apply_schema(form, schema)` | text only; nothing is evaluated |
+
+`FormSession::begin_submit()` runs `Form::submit()`. react-hook-form validates every field on submit
+regardless of touch, so a ported form sets `FormConfig::require_touched_for_submit = false`.
+
+### 10.1 Schema import (subset)
+
+`import_zod_schema` scans the text of a `z.object({...})` expression. Supported:
+
+| zod | Rule matrix | Notes |
+|---|---|---|
+| `z.string().min(1)` / `.nonempty()` | `Required` | `min(n>1)` is `MinLength`; `max(n)` `MaxLength`; `length(n)` both |
+| `z.string().email()/.url()/.uuid()` | `Pattern` glob, code `email`/`url`/`uuid` | shape check, deliberately looser than the zod regex |
+| `.regex(/^AB-.*$/)` | `Pattern` | only anchors, literals, `.`, `.*`, `.+`; flags other than `u`, classes, groups: dropped |
+| `.startsWith/.endsWith/.includes(lit)` | `Pattern` | literal must not contain `*` or `?` |
+| `z.number().int().min/max/gt/gte/lt/lte/positive/...` | `NumericRange` | integer bounds only; non-`.int()` warns `float_number` |
+| `z.enum([...])`, `z.literal("x")` | `Custom` one-of (code `enum`) | at most 32 values |
+| `z.boolean()`, `z.literal(true)` | none, `Required` | |
+| `.optional()/.nullable()/.nullish()` | rules skip an empty value | `Required` is dropped |
+| `.default(x)` | initial value | literals only |
+| `z.object({...})` nested | dotted field names (`billing.city`) | depth <= 8 |
+| `.refine((d) => d.a === d.b)` on an object | `EqualTo` on the later field | any other refine/superRefine/transform is dropped |
+| `z.array(...).min/max/length/nonempty` | `SchemaArray` -> `FieldArray` | primitive element = column `value` |
+| second argument message (string or `{message}`) | issue message | the code stays the matrix code |
+
+- Anything else (`z.date`, `union`, unknown methods, non-glob regex, float bounds, more than 8 rules
+  on a field) is a `Warning` diagnostic with the field path and a stable code; the constraint is
+  dropped, never kept as a no-op, so the report names what is now server-side only. Syntax outside
+  the subset is an `Error` diagnostic and the import is partial (`ok()` is false).
+- Deterministic and bounded: no recursion beyond depth 8, every scan loop consumes input.
+- Tests: `forms_schema_import` (mapping, optional, messages, equality, arrays, diagnostics, rule
+  cap, syntax errors), `forms_field_array`, `forms_session`; `port_check` classifies
+  `react-hook-form`, `zod` and `@hookform/resolvers` (class D until the lowering exists).
+
+### 10.2 FieldArray
+
+A `FieldArray` owns rows; each row is a `Form` built from the same columns, so per-row rules,
+touched and issues work unchanged. Row keys (`RowKey`) are never reused. `append/prepend/insert`
+create rows (cap `FieldArrayConfig::max_rows`, default 64, lowered by a schema `max`); `remove`,
+`move`, `swap` keep the keys, so state follows the row. Removing below `min_rows` is allowed and
+reported as `ArrayIssue::TooFew`; the UI gates it. `dirty()` compares row keys and order with the
+baseline set at construction or `reset_to(rows)`; `reset_to` is atomic (a bad row leaves the old
+rows) and assigns fresh keys, `reset()` restores the baseline rows.
+
+### 10.3 Not in this slice
+
+`useForm`/`register`/`Controller`/`useFieldArray` lowering in the JSX front end and a TSX codemod,
+`watch`/`useWatch`, `mode` and `reValidateMode`, `trigger`, `setFocus`, async zod refinements,
+a `z.infer`-style typed value, `FieldArray` integration with the generated `Form` binding, and a
+float `NumericRange`.
 
 ## 9. Deferred/open questions
 

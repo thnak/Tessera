@@ -1,9 +1,14 @@
 # SPDX-License-Identifier: MIT
 
 add_library(tessera_forms STATIC
+    field_array.cpp
     form_async.cpp
     form_model.cpp
-    form_rules.cpp)
+    form_rules.cpp
+    form_session.cpp
+    schema_import.cpp
+    schema_methods.cpp
+    schema_rules.cpp)
 
 target_include_directories(tessera_forms PUBLIC
     ${PROJECT_SOURCE_DIR}/include)

@@ -335,15 +335,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
                     " (the instance owns its own state).");
         writer.line(instance.type_name + " " + instance_member(instance.ordinal) + ";");
         for (const PropBinding& binding : instance.props) {
-            // apply_props() guards every assignment: a value prop stores its last FNV-1a hash and a
-            // callback prop a one-shot bound flag (docs/design/compiler.md section 11).
-            if (binding.is_callback()) {
-                writer.line("bool " + prop_bound_member(instance.ordinal, binding.name) +
-                            " = false;");
-            } else if (prop_guard(binding.type) == PropGuard::Value) {
-                writer.line("std::uint64_t " + prop_guard_member(instance.ordinal, binding.name) +
-                            " = 0;");
-            }
+            emit_prop_guard_member(writer, instance, binding, module.types);
         }
     }
     for (const DynamicText& entry : dynamic_text) {
@@ -369,8 +361,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
         writer.line("// useEffect `" + effect.id +
                     "` state (deps hash, run counter, active flag).");
         writer.line("tessera::ui::EffectState " + member_name(effect.id) + "state_;");
-    }
-    // ADR-050 section 3.1 (AF5): the private typed slot of a component that declares a
+    } // ADR-050 section 3.1 (AF5): the private typed slot of a component that declares a
     // `useService` requirement. Emitted with the other fields so `apply_access` keeps it private.
     if (!emit_behavior_fields(writer, component, error)) {
         return false;

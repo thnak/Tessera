@@ -12,6 +12,7 @@
 #include "emit_props.hpp"
 #include "value_ops.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <map>
 #include <optional>
@@ -346,7 +347,7 @@ bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
             writer.line("}");
             continue;
         }
-        ExprEmission value = emit_initializer_expr(*binding.value, owner);
+        ExprEmission value = emit_initializer_expr(*binding.value, owner, records);
         if (!value.error.empty()) {
             return fail(error, value.error);
         }
@@ -361,6 +362,12 @@ bool emit_instance_props(CppWriter& writer, const ir::Component& owner,
                                  "::" + dirty_bit_name("prop::" + binding.name) + ");";
         // The child runs from its own ticket, in this same flush pass (ADR-056 decision 3).
         const std::string schedule = member_prefix + "schedule_update();";
+        // ADR-103: a record, a list of records or an optional record (emit_record_props.cpp).
+        if (is_record_valued_prop(binding.type, records)) {
+            emit_record_instance_prop(writer, records, instance, binding, value.text, first_build);
+            close_dirty_gate(writer, gated);
+            continue;
+        }
         // Value props are hash-guarded: an unchanged value copies and allocates nothing, the
         // same deterministic FNV-1a contract as apply_state() (docs/design/compiler.md 11).
         CppWriter guard;

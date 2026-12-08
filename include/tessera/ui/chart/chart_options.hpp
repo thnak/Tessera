@@ -10,11 +10,17 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
+#include "tessera/ui/chart/chart_annotations.hpp"
+#include "tessera/ui/chart/chart_axis_options.hpp"
 #include "tessera/ui/chart/chart_curve.hpp"
+#include "tessera/ui/chart/chart_empty_state.hpp"
 #include "tessera/ui/chart/chart_gradient.hpp"
 #include "tessera/ui/chart/chart_pattern.hpp"
+#include "tessera/ui/chart/chart_polar_options.hpp"
+#include "tessera/ui/chart/chart_responsive.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
 #include "tessera/ui/chart/chart_shape.hpp"
+#include "tessera/ui/chart/chart_states.hpp"
 #include "tessera/ui/chart/chart_text_options.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
 
@@ -27,7 +33,22 @@
 
 namespace tessera::ui::chart {
 
-enum class ChartType : std::uint8_t { Bar, Line, Area, Scatter, Bubble, Pie, Donut };
+enum class ChartType : std::uint8_t {
+    Bar,
+    Line,
+    Area,
+    Scatter,
+    Bubble,
+    Pie,
+    Donut,
+    // The polar group (chart_polar.hpp): drawn by PolarChartRaster, read from `options.polar`.
+    RadialBar,
+    Gauge,
+    PolarArea,
+    Radar,
+    Funnel,
+    Pyramid
+};
 
 // One series. A category chart (bar, line, area, pie, donut) reads `data` (the y value per
 // category, a non-finite value is a gap); a scatter or bubble chart reads `points` (x, y and an
@@ -40,6 +61,12 @@ struct ChartSeriesSpec {
     // controller sets it to the developer's index when it hides a series, so the tween keeps the
     // remaining series' marks (hiding series 0 must not morph series 1 into series 0).
     std::size_t key = static_cast<std::size_t>(-1);
+    // Mixed charts (chart-axes-composition.md): the drawn kind of this series (Bar, Line or Area)
+    // when it differs from the spec's type, the value axis it reads (0 is options.yaxis, n >= 1 is
+    // options.extra_yaxes[n - 1]) and one colour per category that overrides the series colour.
+    std::optional<ChartType> type = std::nullopt;
+    std::size_t y_axis = 0;
+    std::vector<path::Rgba8> point_colors{};
 };
 
 struct ChartXAxisOptions {
@@ -51,6 +78,10 @@ struct ChartXAxisOptions {
     bool show = true;
     ChartAxisLabelOptions labels; // bottom axis tick labels
     ChartAxisTitleOptions title;
+    bool reversed = false; // categories run right to left (also the RTL reading order)
+    bool opposite = false; // the axis, its labels and title sit above the plot
+    ChartTickPlacement tick_placement = ChartTickPlacement::Between;
+    ChartAxisCrosshairOptions crosshair{};
 };
 
 struct ChartYAxisOptions {
@@ -60,6 +91,11 @@ struct ChartYAxisOptions {
     bool show = true;
     ChartAxisLabelOptions labels; // left axis tick labels
     ChartAxisTitleOptions title;
+    ChartAxisScale scale = ChartAxisScale::Linear; // logarithmic axis
+    double log_base = 10.0;
+    bool reversed = false; // values grow downward
+    bool opposite = false; // the axis sits on the right of the plot
+    ChartAxisCrosshairOptions crosshair{};
 };
 
 enum class ChartStackType : std::uint8_t {
@@ -79,6 +115,8 @@ struct ChartBarOptions {
     float border_radius = 0.0f;
     ChartBarRadiusApplication border_radius_application = ChartBarRadiusApplication::End;
     ChartBarRadiusStacked border_radius_stacked = ChartBarRadiusStacked::Last;
+    // plotOptions.bar.distributed: each category takes its own palette colour (every series).
+    bool distributed = false;
 };
 
 enum class ChartFillType : std::uint8_t { Solid, Gradient, Pattern };
@@ -102,6 +140,10 @@ struct ChartFillOptions {
     ChartGradientOptions gradient;
     ChartPatternStyle pattern;
     float pattern_background = 0.18f;
+    // Per series (wrapping): the fill colour when it should differ from the stroke colour, and the
+    // fill opacity; empty uses the series colour and `opacity`. Drawn by the composed chart.
+    std::vector<path::Rgba8> colors{};
+    std::vector<float> opacities{};
 };
 
 // options.stroke: the line of a line or area chart. `dash_array` is the on/off lengths in pixels
@@ -201,6 +243,7 @@ enum class ChartThemeMode : std::uint8_t { Light, Dark };
 
 struct ChartThemeOptions {
     ChartThemeMode mode = ChartThemeMode::Light;
+    ChartMonochromeOptions monochrome{}; // series as shades of one colour (options.colors wins)
 };
 
 // The animation group of a record. Off by default: a chart animates only when its record opts in
@@ -229,6 +272,7 @@ struct ChartOptions {
     ChartStrokeOptions stroke;
     ChartMarkerOptions markers;
     ChartThemeOptions theme;
+    ChartPolarOptions polar; // radialBar, gauge, polarArea, radar, funnel, pyramid
     ChartTitleOptions title;
     ChartTitleOptions subtitle = {"", ChartTextAlign::Left, 12.0f};
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series
@@ -238,6 +282,18 @@ struct ChartOptions {
     // tween on set_spec. The host's reduced-motion preference is ChartSurface::set_reduced_motion;
     // 'animations.reduced_motion' set here wins too.
     ChartAnimationOptions animations = chart_animations_off();
+    // options.states (hover and active filters, dim others), options.annotations, the no-data and
+    // loading states, and the responsive rules; see their headers.
+    ChartStatesOptions states;
+    ChartAnnotations annotations;
+    ChartNoDataOptions no_data;
+    ChartLoadingOptions loading;
+    std::vector<ChartResponsiveRule> responsive;
+    // Further value axes (chart-axes-composition.md): axis n >= 1 is extra_yaxes[n - 1], chosen by
+    // ChartSeriesSpec::y_axis. Each has its own scale, bounds, labels and title.
+    std::vector<ChartYAxisOptions> extra_yaxes{};
+    // Area series stack (options.chart.stacked for areas); stack_type Full makes them 100%.
+    bool area_stacked = false;
 };
 
 // `<Chart type options series />` as one value.
@@ -298,6 +354,21 @@ struct ChartDiagnostic {
 //   TESSERA_CHART_LEGEND             legend.marker_size outside 2..32 or not finite
 //   TESSERA_CHART_DATA_LABELS        data_labels.offset outside 0..64 or not finite
 //   TESSERA_CHART_TEXT_IGNORED       a text option the chart type cannot use (warning)
+//   TESSERA_CHART_STATES             a states filter value or dim_others outside 0..1 or not finite
+//   TESSERA_CHART_ANNOTATION         a non-finite position, a band or line with a bad width or
+//                                    opacity, an image whose pixels do not match its size, or an
+//                                    annotation text with a non-finite position
+//   TESSERA_CHART_ANNOTATION_COUNT   more than kMaxChartAnnotationsPerKind of one kind (warning:
+//                                    the rest are not drawn)
+//   TESSERA_CHART_EMPTY_STATE        a no_data or loading font size outside 6..72, or a loading
+//                                    period outside 200..10000 ms
+//   TESSERA_CHART_RESPONSIVE         a rule with a non-finite or negative max_width, or an
+//                                    override outside its range (font_scale 0.5..2, tick amounts
+//                                    2..20, marker size 0..64, stroke width 0..32, column width
+//                                    1..100)
+//   TESSERA_CHART_ANIMATION          also: spring_damping outside 0.1..1 or not finite
+//   TESSERA_CHART_NO_SERIES and TESSERA_CHART_SERIES_DATA are warnings instead of errors while
+//   options.no_data.enabled or options.loading.enabled is set (the chart draws that state).
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

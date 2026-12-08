@@ -11,23 +11,22 @@ namespace {
 
 using Record = ChartTweenRecord;
 
+// Not clamped at 1: a spring overshoots its target. The finished tween returns the target through
+// mix's `done`, so the end is still exact.
 float lerp(float a, float b, float t) noexcept {
-    if (t <= 0.0f) {
-        return a;
-    }
-    return t >= 1.0f ? b : a + (b - a) * t;
+    return t <= 0.0f ? a : a + (b - a) * t;
 }
 
 // Interpolates every field; the end points are returned exactly so a finished tween equals its
-// target bit for bit.
-Record mix(const Record& from, const Record& to, float t) noexcept {
-    if (t <= 0.0f) {
+// target bit for bit. `done` is the raw progress reaching 1 (an eased t can pass 1 mid-flight).
+Record mix(const Record& from, const Record& to, float t, bool done) noexcept {
+    if (t <= 0.0f && !done) {
         Record r = from;
         r.life = to.life;
         r.emphasis = 0.0f;
         return r;
     }
-    if (t >= 1.0f) {
+    if (done) {
         Record r = to;
         r.emphasis = 0.0f;
         return r;
@@ -43,7 +42,11 @@ Record mix(const Record& from, const Record& to, float t) noexcept {
     r.y = lerp(from.y, to.y, t);
     r.start_angle = lerp(from.start_angle, to.start_angle, t);
     r.end_angle = lerp(from.end_angle, to.end_angle, t);
-    r.opacity = lerp(from.opacity, to.opacity, t);
+    r.opacity = std::clamp(lerp(from.opacity, to.opacity, t), 0.0f, 1.0f);
+    // An overshoot back through zero must not give a negative size.
+    r.radius = std::max(r.radius, 0.0f);
+    r.rect.width = std::max(r.rect.width, 0.0f);
+    r.rect.height = std::max(r.rect.height, 0.0f);
     r.emphasis = 0.0f;
     return r;
 }
@@ -74,6 +77,39 @@ float clamp01(double v) noexcept {
 }
 
 } // namespace
+
+float chart_spring_ease(float t, float damping_ratio) noexcept {
+    if (!(t > 0.0f)) {
+        return 0.0f;
+    }
+    if (t >= 1.0f) {
+        return 1.0f;
+    }
+    // Decay rate chosen so the envelope is under half a percent at t = 1.
+    constexpr double kDecay = 5.298;   // ln(1 / 0.005)
+    constexpr double kCritical = 7.43; // e^-w (1 + w) = 0.005
+    const float ratio = std::isfinite(damping_ratio) ? damping_ratio : 0.55f;
+    const double zeta = std::clamp<double>(ratio, 0.1, 1.0);
+    const double x = t;
+    double s = 0.0;
+    double end = 0.0;
+    if (zeta >= 1.0) {
+        s = 1.0 - std::exp(-kCritical * x) * (1.0 + kCritical * x);
+        end = 1.0 - std::exp(-kCritical) * (1.0 + kCritical);
+    } else {
+        const double w0 = kDecay / zeta;
+        const double wd = w0 * std::sqrt(1.0 - zeta * zeta);
+        const double k = zeta * w0 / wd;
+        s = 1.0 - std::exp(-kDecay * x) * (std::cos(wd * x) + k * std::sin(wd * x));
+        end = 1.0 - std::exp(-kDecay) * (std::cos(wd) + k * std::sin(wd));
+    }
+    return static_cast<float>(s + (1.0 - end) * x);
+}
+
+float chart_ease(const ChartAnimationOptions& options, float t) noexcept {
+    return options.spring ? chart_spring_ease(t, options.spring_damping)
+                          : animation::ease(options.easing, t);
+}
 
 bool ChartTween::snaps() const noexcept {
     return !options_.enabled || options_.reduced_motion;
@@ -109,7 +145,9 @@ void ChartTween::start(std::span<const ChartTweenRecord> final_records, ChartIni
         item.from = (animate && mode == ChartInitialDraw::Grow)
                         ? collapsed(item.to, baseline, false)
                         : item.to;
-        item.delay_ms = delay + static_cast<double>(i) * stagger;
+        // A line draw is one motion of the whole line: no per-item stagger.
+        item.delay_ms =
+            delay + (mode == ChartInitialDraw::LineDraw ? 0.0 : static_cast<double>(i) * stagger);
         total_ms_ = std::max(total_ms_, item.delay_ms + item_duration_ms_);
         items_.push_back(item);
     }
@@ -220,15 +258,17 @@ void ChartTween::refresh() {
         if (running_) {
             t = dur > 0.0 ? clamp01((elapsed_ms_ - item.delay_ms) / dur) : 1.0f;
             if (t > 0.0f && t < 1.0f) {
-                t = animation::ease(options_.easing, t);
+                t = chart_ease(options_, t);
             }
         }
-        current_[i] = mix(item.from, item.to, t);
+        const bool done = !running_ || dur <= 0.0 || (elapsed_ms_ - item.delay_ms) >= dur;
+        current_[i] = mix(item.from, item.to, t, done);
     }
     if (running_ && (mode_ == ChartInitialDraw::LineDraw || sweeping_)) {
         const float raw =
             dur > 0.0 ? clamp01((elapsed_ms_ - std::max(0.0, options_.delay_ms)) / dur) : 1.0f;
-        const float p = (raw > 0.0f && raw < 1.0f) ? animation::ease(options_.easing, raw) : raw;
+        const float p =
+            (raw > 0.0f && raw < 1.0f) ? std::clamp(chart_ease(options_, raw), 0.0f, 1.0f) : raw;
         if (mode_ == ChartInitialDraw::LineDraw) {
             line_progress_ = p;
         } else {

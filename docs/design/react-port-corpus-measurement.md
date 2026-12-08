@@ -137,6 +137,16 @@ initial and no type argument, functional state updaters, named function expressi
 a module-scope `const` array, an inline anonymous record type, `<select>`, and `children` typed as
 `ReactNode`.
 
+## ADR-111 follow-up (handler and state language gaps)
+
+Issue #1533 asked for handler control flow, block-body memo, spread, `Record`/`Set` state and `number` hints. Reading the
+code showed `if`/`else`/early `return` and record spread were already landed (ADR-066 items 2 and 3). ADR-111 landed
+the block-body `useMemo` fold and the `number` help text, and gave array spread, `Set<T>` and handler loops their own
+diagnostics. Five fixtures were added (`hooks/use-memo-block`, `handlers/handler-for-of`, `rejected/array-spread`,
+`rejected/set-state`, `rejected/bare-number`): 52 files became 57, front-end accepted 42 became 43, pipeline accepted 33
+became 34, and the only new acceptance is the memo. The numbers measure this repository's corpus, not the private admin app
+the issue came from; that app can only be measured by running `tessera_corpus_measure` over it locally.
+
 ## Limits of this measurement
 
 - 43 files, written by the author of the measurement from memory of common idioms. It is not a sample of

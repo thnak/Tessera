@@ -299,10 +299,10 @@ Hook calls are statements of these exact forms. Argument expressions are pure ex
 | State | `const [x, setX] = useState<T>(init);` | Exactly two names. `<T>` may be omitted when `init` is a string, boolean or `null` literal or a prop with a declared type; it is required when `init` is a number literal `init` must be pure |
 | Ref | `const r = useRef<ElementType>(null);` | `ElementType` is an intrinsic name (section 11). The initial value must be `null` |
 | Animated value | `const v = useAnimatedValue(init);` | `init` is a number literal or a pure expression of numbers. Handlers use `v.set(expr)` and `v.set(expr, { animate, duration, easing, spring, onComplete })`; the option rules, the accepted easings and the rejected forms are in [`animation.md`](../design/animation.md) section 6 and [`ir-v1.md`](ir-v1.md) section 2.1. Reading the value (`v.value` or any other member) is `TESSERA_JSX_SUBSET_ANIMATED_READ`; an animated value is passed whole as a prop or style value. The project owner decided this |
-| Effect | `useEffect(() => { ... }, [dep, ...]);` | The body is a native handler body (section 9.3), unless it is made of setter and service calls only, and so is its cleanup if it has one: then it needs no `// Note: bind::<id>` and lowers to an inline handler (#1228; `nav.open(id)` in `useEffect`, effect `handler` is a `handler::N`, and so is its `cleanup` when it returns one, #1235). Dependencies are names of props, state variables or animated values, and `obs.field` of a `useObservable` record (the effect re-runs when that field changes; the body must read the observable); an expression is not allowed. Exact matching is enforced as in [`component-model-v1.md`](component-model-v1.md) section 2. `useLayoutEffect` has the same form, accepted with `useEffect` timing (ADR-066 item 1): there is no browser paint to order against |
+| Effect | `useEffect(() => { ... }, [dep, ...]);` | The body is a native handler body (section 9.3), unless it is made of setter, service and timer calls only (`setTimeout`/`setInterval`/`clearTimeout`, owned by the effect: [`jsx-subset-v1-jsx.md`](jsx-subset-v1-jsx.md) section 12.1, ADR-104), and so is its cleanup if it has one: then it needs no `// Note: bind::<id>` and lowers to an inline handler (#1228; `nav.open(id)` in `useEffect`, effect `handler` is a `handler::N`, and so is its `cleanup` when it returns one, #1235). Dependencies are names of props, state variables or animated values, and `obs.field` of a `useObservable` record (the effect re-runs when that field changes; the body must read the observable); an expression is not allowed. Exact matching is enforced as in [`component-model-v1.md`](component-model-v1.md) section 2. `useLayoutEffect` has the same form, accepted with `useEffect` timing (ADR-066 item 1): there is no browser paint to order against |
 | Id | `const id = useId();` | A stable string from the instance identity and the call ordinal (ADR-066 item 1). No arguments, one name, read-only; its purpose is an `id`/`aria-labelledby` pair |
 | Pending UI | `const [isPending, startTransition] = useTransition();` `const feed = useResource(api.m, { k }, { suspend: true });` `const d = useDeferredValue(x);` | ADR-067, [`pending-ui-v1.md`](pending-ui-v1.md) sections 3, 5 and 6. `isPending` is a read-only bool (`beh::<isPending>.isPending`); `startTransition(() => setX(v))` is a handler statement, one parameterless arrow with one state-setter call, lowered to that `set` with `"transition": true` (any other form is `TESSERA_REACT_BIND_MISSING` or `TESSERA_IR_UNSUPPORTED`). `useResource` takes a method of a `useService` binding (never a URL), a pure key (a scalar or an object of scalars) and `{ suspend }` only; `feed.status`, `feed.data` and `feed.error` read it (`res::feed.*`; `error` is the failure text, `data` typed from the manifest method's scalar return), may be listed in an effect's dependencies, and the key must match the method's parameters (`TESSERA_REACT_HOOK_ARG`). `useDeferredValue` takes a `useState` name holding a bool, number or string-literal union, or a bool or number prop (any other type is `TESSERA_IR_UNSUPPORTED`); `d` is read-only |
-| Memo | `const v = useMemo(() => <PureExpr>, [deps]);` | The safe form only (ADR-066 item 1, [`react-compat.md`](jsx-intrinsics-v1/react-compat.md) section 4.2): the wrapped expression becomes the local, because a pure inlined expression needs no memo. The dependency list is compared with the inferred set and a mismatch warns `TESSERA_REACT_MEMO_DEPS`, never errors; an absent list is accepted (section 4.2.1). A block body keeps `TESSERA_REACT_UNSUPPORTED_API` |
+| Memo | `const v = useMemo(() => <PureExpr>, [deps]);` | The safe form only (ADR-066 item 1, [`react-compat.md`](jsx-intrinsics-v1/react-compat.md) section 4.2): the wrapped expression becomes the local, because a pure inlined expression needs no memo. The dependency list is compared with the inferred set and a mismatch warns `TESSERA_REACT_MEMO_DEPS`, never errors; an absent list is accepted (section 4.2.1). A block body of `const` locals and one `return <PureExpr>;` is folded into that one expression (ADR-111 item 2: last local first, so a local may read an earlier one); any other block body, a repeated local, a local shadowed by an inner arrow parameter, markup, or a result over 2048 nodes keeps `TESSERA_REACT_UNSUPPORTED_API` |
 | Callback | `const f = useCallback(() => <body>, [deps]);` | The safe form only: the wrapped arrow becomes the handler, because nothing here observes a function's identity. The body is classified like any declared handler (section 9). Its dependency list is checked like the memo's |
 
 - Library hooks declared in the built-in hook manifest (section 7.1) are also accepted. Any other name
@@ -455,13 +455,14 @@ A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice` 
 
 An object literal is accepted only as: the `style` attribute value (section 10.3), the `props`
 attribute of `CustomElement` ([`custom-elements-v1.md`](custom-elements-v1.md)), the `initial`
-attribute of library `Form` components, a `useState` initial of a declared record type, and a prop
-default whose type is a declared record (ADR-051). Keys are identifiers or string literals: no
-computed keys, no shorthand with a function value, no spread.
+attribute of library `Form` components, a `useState` initial or prop default of a declared record type
+(ADR-051), and a record-typed prop of a component reference (ADR-103). Keys are identifiers or
+string literals: no computed keys, no shorthand with a function value, no spread of a non-record. An array spread `[...a, x]` is `TESSERA_JSX_SUBSET_SPREAD` (ADR-111 item 3: it waits for a list-valued `set` and a `listConcat` expression).
 
-A record's field values are literals, nested record literals, or arrays of literals of the member's
-element type; a computed value is `TESSERA_IR_UNSUPPORTED`. A non-member/repeated key or a missing
-non-optional member is `TESSERA_IR_RECORD_VALUE`; the declaration supplies field order.
+A record's field values are literals (`-5` is one), nested records, arrays of literals or records of
+the member's element type, or a pure expression of the member type; a nested array is
+`TESSERA_IR_UNSUPPORTED`. A non-member/repeated key or a missing required member is
+`TESSERA_IR_RECORD_VALUE`; the declaration supplies field order.
 
 ## 9. Handlers
 
@@ -493,7 +494,7 @@ expressions, separated by `;`:
   `KeyEvent` `key` is compared with a W3C key-value string literal (`"Escape"`, `"ArrowDown"`, `" "`,
   a letter). It lowers to the IR action `guard`, and the generated code tests it with
   `tessera::ui::key_is`. A guard on a non-setter call is rejected.
-- No other statements: no loops, no declarations beyond `const`, no calls other than setters, `.set`,
+- No other statements: no loops (`for...of` over a list source is specified by ADR-111 item 1 and not accepted yet; the help text names it), no declarations beyond `const`, no calls other than setters, `.set`,
   `r.focus()`, `r.blur()`, `e.stopPropagation()` and calls of the component's own callback props (section 9.4). The front end
   lowers this form to IR and generates C++ for it; no developer member is required, and the designer
   runs it exactly as the generated code would. `startViewTransition(update, options)` accepts only a

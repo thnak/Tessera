@@ -39,6 +39,7 @@
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
+#include "emit_timers.hpp"
 #include "tessera/compiler/spelling.hpp"
 
 #include <algorithm>
@@ -188,6 +189,8 @@ bool emit_service_fields(CppWriter& writer, const ir::Component& component,
             "// ADR-050 section 3.1: the `useService<T>()` requirements. attach_services()");
         writer.line("// resolves each one exactly once and keeps only the typed pointer.");
         writer.line("std::tuple<" + pointer_list(component) + "> services_ = {};");
+        // ADR-104: the timers an effect starts are armed through the `TimerHost` requirement.
+        emit_timer_fields(writer, component);
     }
     if (forwards_services(instances)) {
         writer.line(

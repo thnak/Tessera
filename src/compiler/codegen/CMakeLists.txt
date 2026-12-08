@@ -43,6 +43,7 @@ add_library(tessera_codegen STATIC
     src/emit_observables.cpp
     src/emit_overlay.cpp
     src/emit_services.cpp
+    src/emit_timers.cpp
     src/emit_store.cpp
     src/emit_behavior_callbacks.cpp
     src/emit_behaviors.cpp
@@ -78,6 +79,7 @@ add_library(tessera_codegen STATIC
     src/emit_node_support.cpp
     src/emit_prop_values.cpp
     src/emit_props.cpp
+    src/emit_record_props.cpp
     src/emit_provider_push.cpp
     src/emit_virtual.cpp
     src/emit_virtual_geometry.cpp
@@ -975,6 +977,32 @@ if (TESSERA_BUILD_TESTS)
                 add_test(NAME codegen_services_tsx_runtime
                     COMMAND codegen_services_tsx_runtime_tests)
 
+                # ADR-104 (issue #1526): a component whose effects call `setInterval` / `setTimeout` is
+                # compiled through the real front end into `Ticker.g.hpp`, then mounted against a
+                # `TimerHost` on a `ManualClock`.
+                add_executable(codegen_timers_tsx_emit
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_timers_tsx_emit.cpp)
+                target_link_libraries(codegen_timers_tsx_emit PRIVATE
+                    tessera_codegen tessera_lowering tessera_jsx_frontend tessera_react_rules
+                    tessera_ir)
+                set(_tessera_timers_tsx_dir ${CMAKE_CURRENT_BINARY_DIR}/codegen_timers_tsx)
+                add_custom_command(
+                    OUTPUT ${_tessera_timers_tsx_dir}/Ticker.g.hpp
+                    COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_timers_tsx_dir}
+                    COMMAND codegen_timers_tsx_emit ${_tessera_timers_tsx_dir}
+                    DEPENDS codegen_timers_tsx_emit
+                    VERBATIM)
+                add_executable(codegen_timers_tsx_runtime_tests
+                    ${PROJECT_SOURCE_DIR}/tests/unit/codegen_timers_tsx_runtime_tests.cpp
+                    ${_tessera_timers_tsx_dir}/Ticker.g.hpp)
+                target_include_directories(codegen_timers_tsx_runtime_tests PRIVATE
+                    ${_tessera_timers_tsx_dir}
+                    ${_tessera_codegen_base_dev_dir}/timers_tsx)
+                target_link_libraries(codegen_timers_tsx_runtime_tests PRIVATE
+                    tessera_scene tessera_appfw_core)
+                target_compile_features(codegen_timers_tsx_runtime_tests PRIVATE cxx_std_23)
+                add_test(NAME codegen_timers_tsx_runtime COMMAND codegen_timers_tsx_runtime_tests)
+
                 # ADR-050 open question 6, `useObservable` from TSX: a component that reads two service
                 # observables in render is compiled through the real front end into `Header.g.hpp`,
                 # then driven against a hand-written `demo::Navigator` that owns the observables.
@@ -1049,6 +1077,9 @@ if (TESSERA_BUILD_TESTS)
                         ${_tessera_router_shim_dir}/Frame.g.hpp
                         ${_tessera_router_shim_dir}/Detail.g.hpp
                         ${_tessera_router_shim_dir}/Plain.g.hpp
+                        ${_tessera_router_shim_dir}/Guard.g.hpp
+                        ${_tessera_router_shim_dir}/Redirect.g.hpp
+                        ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp
                     COMMAND ${CMAKE_COMMAND} -E make_directory ${_tessera_router_shim_dir}
                     COMMAND codegen_router_shim_emit ${_tessera_router_shim_dir}
                     DEPENDS codegen_router_shim_emit
@@ -1058,7 +1089,10 @@ if (TESSERA_BUILD_TESTS)
                     ${_tessera_router_shim_dir}/Shell.g.hpp
                     ${_tessera_router_shim_dir}/Frame.g.hpp
                     ${_tessera_router_shim_dir}/Detail.g.hpp
-                    ${_tessera_router_shim_dir}/Plain.g.hpp)
+                    ${_tessera_router_shim_dir}/Plain.g.hpp
+                    ${_tessera_router_shim_dir}/Guard.g.hpp
+                    ${_tessera_router_shim_dir}/Redirect.g.hpp
+                    ${_tessera_router_shim_dir}/TesseraNavigateReplace.g.hpp)
                 target_include_directories(codegen_router_shim_runtime_tests PRIVATE
                     ${_tessera_router_shim_dir}
                     ${_tessera_codegen_base_dev_dir}/router_shim)
@@ -3239,5 +3273,8 @@ if (TESSERA_BUILD_TESTS)
         # not move) and one real negative compile whose diagnostics must name TSX lines, not lines
         # of the generated base. Kept in its own file so this list stays readable.
         include(${CMAKE_CURRENT_SOURCE_DIR}/line_map_tests.cmake)
+
+        # ADR-103: object-literal record props on a component reference (emit tool + runtime).
+        include(${CMAKE_CURRENT_SOURCE_DIR}/record_prop_tests.cmake)
     endif ()
 endif ()

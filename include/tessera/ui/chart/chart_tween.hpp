@@ -36,7 +36,21 @@ struct ChartAnimationOptions {
     // ease-in-out, the ApexCharts default.
     animation::Easing easing{animation::EasingKind::CubicBezier, 0.42f, 0.0f, 0.58f, 1.0f};
     bool reduced_motion = false; // the end state at once, whatever else is set
+    // Spring easing (animations.easing "spring"): replaces `easing` for the item tweens (initial
+    // draw, update, leave) with the step response of a damped spring, see chart_spring_ease. The
+    // hover emphasis keeps `easing` (a spring on a 150 ms emphasis only wobbles). Off by default.
+    bool spring = false;
+    float spring_damping = 0.55f; // damping ratio, 0.1..1: below 1 overshoots a little and settles
 };
+
+// The step response of a damped spring over normalised time: 0 at t = 0, exactly 1 at t >= 1, and
+// settled (within half a percent) by t = 1 before a linear correction closes the last gap. A
+// damping ratio below 1 overshoots the target on the way (a bar springs past its height and back);
+// 1 is critically damped (no overshoot). The ratio clamps to 0.1..1. Pure and deterministic.
+[[nodiscard]] float chart_spring_ease(float t, float damping_ratio) noexcept;
+
+// The easing the item tweens of `options` apply: the spring when enabled, otherwise `easing`.
+[[nodiscard]] float chart_ease(const ChartAnimationOptions& options, float t) noexcept;
 
 // One animated item. 'key' is the source index (a bar, a mark, a point, a sector), so the same
 // item matches across data updates. Every field is interpolated; a producer fills the ones its

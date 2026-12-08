@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 // Internal seam of slice 6: the first-error state shared by the parts of hook lowering. Not
@@ -40,6 +41,16 @@ struct HookState {
     // Issue #1196: the loop item/index names of the list template the handler is written in. They
     // resolve to themselves, like a handler parameter, so a handler may read them.
     std::vector<std::string> loop_locals{};
+    // ADR-104: set while the inline effects are lowered, so a timer callback can add its handler
+    // (and the timer host requirement) to the component. Null in every other lowering, where a
+    // timer is an error.
+    LoweredHooks* out = nullptr;
+    // The next `timer::<n>` call-site number, and the handles (`const t = setTimeout(...)`) the
+    // effect being lowered has stored: name and call-site id.
+    unsigned next_timer = 1;
+    std::vector<std::pair<std::string, std::string>> timer_handles{};
+    // True inside a timer callback, which may not start a timer itself.
+    bool in_timer_callback = false;
 };
 
 // Lowers the arrows queued by `lower_behavior_hook`, filling each behavior arg's handler id.

@@ -2,6 +2,7 @@
 
 #include "emit_prop_values.hpp"
 
+#include <algorithm>
 #include <cstdint>
 #include <string>
 #include <variant>
@@ -57,13 +58,28 @@ std::string_view literal_kind(const ir::LiteralValue& literal) {
     return "string";
 }
 
+namespace {
+
+bool is_declared_record(std::string_view type, std::span<const ir::RecordType> records) {
+    return std::any_of(records.begin(), records.end(),
+                       [&](const ir::RecordType& record) { return record.name == type; });
+}
+
+} // namespace
+
 bool prop_value_matches(std::string_view type, const ir::Expr& expr,
                         std::span<const ir::RecordType> records) {
     // ADR-051: a record-typed prop takes a record value of exactly that record (the IR validator
-    // has already checked the field set and the member types).
-    for (const ir::RecordType& record : records) {
-        if (record.name == type) {
-            return expr.kind == ir::ExprKind::Record && expr.type == record.name;
+    // has already checked the field set and the member types). ADR-103: `optional<Record>` takes
+    // one too (or a reference or null), and a `list<Record>` an array of them.
+    if (is_declared_record(type, records)) {
+        return expr.kind == ir::ExprKind::Record ? expr.type == type
+                                                 : expr.kind != ir::ExprKind::Literal;
+    }
+    if (type.size() > 10 && type.rfind("optional<", 0) == 0 && type.back() == '>') {
+        const std::string_view inner = type.substr(9, type.size() - 10);
+        if (is_declared_record(inner, records)) {
+            return expr.kind == ir::ExprKind::Record ? expr.type == inner : true;
         }
     }
     const std::string_view element = list_element(type);
@@ -74,8 +90,13 @@ bool prop_value_matches(std::string_view type, const ir::Expr& expr,
     if (expr.kind != ir::ExprKind::Array) {
         return expr.kind != ir::ExprKind::Literal;
     }
+    const bool record_element = is_declared_record(element, records);
     for (const ir::ExprPtr& item : expr.operands) {
-        if (item && !literal_matches(element, *item)) {
+        if (!item) {
+            continue;
+        }
+        if (record_element ? !(item->kind == ir::ExprKind::Record && item->type == element)
+                           : !literal_matches(element, *item)) {
             return false;
         }
     }

@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: MIT
+
+// Timers in an effect body (ADR-104, issue #1526): `setTimeout(cb, ms)` and `setInterval(cb, ms)`
+// become a `startTimer` action, `clearTimeout(t)` / `clearInterval(t)` a `clearTimer`. The rules
+// pass (rules/arrows.cpp) has already limited them to an inline effect body and its cleanup, so
+// what is checked here is what only lowering knows: the call site's id, the callback's handler and
+// that the callback is not itself a place a timer may start.
+
+#include "handler_control_internal.hpp"
+#include "tessera/compiler/lowering/source_span.hpp"
+#include "tessera/compiler/rules/analyze.hpp"
+
+#include <algorithm>
+#include <string>
+#include <string_view>
+#include <utility>
+
+namespace tessera::compiler::lowering::internal {
+namespace {
+
+constexpr std::string_view kTimerRule =
+    "a timer starts in a `useEffect` body, with an arrow of setter calls or the name of an inline "
+    "handler as the callback (docs/specs/jsx-subset-v1-jsx.md section 12.1)";
+
+ir::Service timer_host_service(HookState& state, const jsx::Expr& call) {
+    ir::Service service;
+    service.id = "svc::timer_host";
+    service.name = "timer_host";
+    service.type = "tessera::appfw::TimerHost";
+    service.header = "tessera/appfw/timer_host.hpp";
+    service.registry_id = "tessera.timers";
+    service.source = to_source_span(state.context.source_map, call.span, state.context.file);
+    return service;
+}
+
+} // namespace
+
+// The `handler::N` of the parameterless inline handler `name` declared in this component, or
+// nullopt for anything else (undeclared, native `bind::`, with parameters, not an arrow). The id
+// is derived from the declaration order exactly as `lower_hooks` numbers inline handlers, so a
+// handler declared after the setter call resolves without lowering it first, and a handler that
+// completes into itself needs no recursion.
+std::optional<std::string> inline_handler_id(const HookState& state, const std::string& name) {
+    unsigned number = 0;
+    for (const jsx::Statement& statement : state.context.component.body) {
+        if (!statement.init || statement.init->kind != jsx::ExprKind::Arrow ||
+            statement.names.empty() || !statement.bind_id.empty()) {
+            continue;
+        }
+        const rules::ArrowInfo* info = state.context.analysis.find_arrow(statement.init.get());
+        if (info == nullptr || info->role != rules::ArrowRole::InlineHandler) {
+            continue;
+        }
+        ++number;
+        const bool named = std::find(statement.names.begin(), statement.names.end(), name) !=
+                           statement.names.end();
+        if (named) {
+            if (!statement.init->params.empty()) {
+                return std::nullopt;
+            }
+            return "handler::" + std::to_string(number);
+        }
+    }
+    return std::nullopt;
+}
+
+bool is_timer_start_name(const HookState& state, std::string_view name) {
+    return (name == "setTimeout" || name == "setInterval") &&
+           state.context.analysis.find(std::string(name)) == nullptr;
+}
+
+std::optional<ir::Action> lower_timer_start(HookState& state, const jsx::Expr& call,
+                                            ComponentNames& names) {
+    const std::string& name = call.operands[0]->text;
+    if (state.out == nullptr || state.in_timer_callback) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + name + "` is only available in a `useEffect` body", call.span, kTimerRule);
+        return std::nullopt;
+    }
+    if (call.operands.size() != 3 || !call.operands[1] || !call.operands[2]) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED", "`" + name + "` takes a callback and a delay",
+                  call.span, kTimerRule);
+        return std::nullopt;
+    }
+    const jsx::Expr& callback = *call.operands[1];
+    std::string handler;
+    if (callback.kind == jsx::ExprKind::Arrow) {
+        state.in_timer_callback = true;
+        std::vector<ir::Action> actions =
+            lower_statements(state, callback, callback.operands.size());
+        state.in_timer_callback = false;
+        if (state.error) {
+            return std::nullopt;
+        }
+        if (const std::optional<jsx::Diagnostic> violation =
+                check_callback_calls(state.context, {}, actions, callback.span)) {
+            state.error = violation;
+            return std::nullopt;
+        }
+        handler = state.out->add_handler(
+            {}, std::move(actions),
+            to_source_span(state.context.source_map, callback.span, state.context.file));
+    } else if (callback.kind == jsx::ExprKind::Identifier) {
+        const std::optional<std::string> id = inline_handler_id(state, callback.text);
+        if (!id) {
+            fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                      "timer callback `" + callback.text +
+                          "` is not a parameterless inline handler declared in this component",
+                      callback.span, kTimerRule);
+            return std::nullopt;
+        }
+        handler = *id;
+    } else {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED", "the callback of `" + name + "` is an arrow",
+                  callback.span, kTimerRule);
+        return std::nullopt;
+    }
+    ir::ExprPtr delay = lower_component_expression(state, *call.operands[2], names);
+    if (!delay) {
+        return std::nullopt;
+    }
+    ir::Action action;
+    action.kind = ir::ActionKind::StartTimer;
+    action.target = "timer::" + std::to_string(state.next_timer++);
+    action.value = std::move(delay);
+    action.method = name == "setTimeout" ? "timeout" : "interval";
+    action.callback = std::move(handler);
+    // The generated component reaches the host through this requirement, so startup validation
+    // names a component that needs a `TimerHost` the composition root did not provide.
+    bool declared = false;
+    for (const ir::Service& service : state.out->services) {
+        declared = declared || service.id == "svc::timer_host";
+    }
+    if (!declared) {
+        state.out->services.push_back(timer_host_service(state, call));
+    }
+    return action;
+}
+
+bool lower_timer_const(HookState& state, const jsx::Expr& statement, ComponentNames& names,
+                       std::vector<ir::Action>& actions) {
+    const jsx::Expr& init = *statement.operands[0];
+    if (init.kind != jsx::ExprKind::Call || init.operands.empty() || !init.operands[0] ||
+        init.operands[0]->kind != jsx::ExprKind::Identifier ||
+        !is_timer_start_name(state, init.operands[0]->text)) {
+        return false;
+    }
+    std::optional<ir::Action> timer = lower_timer_start(state, init, names);
+    if (timer) {
+        state.timer_handles.emplace_back(statement.text, timer->target);
+        actions.push_back(std::move(*timer));
+    }
+    return true;
+}
+
+std::optional<ir::Action> lower_timer_call(HookState& state, const jsx::Expr& call,
+                                           const jsx::Expr& callee, ComponentNames& names) {
+    if (is_timer_start_name(state, callee.text)) {
+        return lower_timer_start(state, call, names);
+    }
+    if ((callee.text != "clearTimeout" && callee.text != "clearInterval") ||
+        state.context.analysis.find(callee.text) != nullptr) {
+        return std::nullopt; // not a timer call: the caller tries the other forms
+    }
+    if (call.operands.size() != 2 || !call.operands[1] ||
+        call.operands[1]->kind != jsx::ExprKind::Identifier) {
+        fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+                  "`" + callee.text + "` takes the handle of a timer this effect started",
+                  call.span, kTimerRule);
+        return std::nullopt;
+    }
+    for (auto it = state.timer_handles.rbegin(); it != state.timer_handles.rend(); ++it) {
+        if (it->first == call.operands[1]->text) {
+            ir::Action action;
+            action.kind = ir::ActionKind::ClearTimer;
+            action.target = it->second;
+            return action;
+        }
+    }
+    fail_hook(state, "TESSERA_IR_UNSUPPORTED",
+              "`" + call.operands[1]->text + "` is not the handle of a timer this effect started",
+              call.operands[1]->span, kTimerRule);
+    return std::nullopt;
+}
+
+} // namespace tessera::compiler::lowering::internal

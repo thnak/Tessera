@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "chart_surface_source.hpp"
+#include "tessera/ui/chart/chart_export.hpp"
 #include "tessera/ui/chart/chart_interaction.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
@@ -437,6 +438,9 @@ ChartSurfaceAccessibility ChartSurface::accessibility() const {
     a.label = label_;
     a.value = source_->describe(rings_);
     a.live = interaction_ != nullptr ? interaction_->live_text() : std::string{};
+    if (const OptionsChartRaster* options = source_->options_raster()) {
+        a.data_table = chart_data_table_text(chart_data_table(options->spec()));
+    }
     if (!a.value.empty()) {
         return a;
     }

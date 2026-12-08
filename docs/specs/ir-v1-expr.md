@@ -121,9 +121,16 @@ Adding a function to this table is a change to this specification and to the eva
 - No spread, no computed keys, no shorthand with a function value (the rule of
   [`jsx-subset-v1.md`](jsx-subset-v1.md) section 8.3 is unchanged).
 - **Where a record value is allowed.** Only a `useState` initial of a record type, a prop default of
-  a record type, or a field of another record value. A record value anywhere else (a binary operand,
-  a condition, a template part, an event payload) is `TESSERA_IR_RECORD_VALUE` and only its members
+  a record type, a field of another record value, or (ADR-103, below) a record-typed prop of a Component node. A record
+  value anywhere else (a binary operand, a condition, a template part, an event payload) is `TESSERA_IR_RECORD_VALUE` and only its members
   take part.
+- **Component props (ADR-103).** A prop of a Component node whose callee declares it as a record, a
+  `list<Record>` or an `optional<Record>` is a fourth record-value position. The value is a `record` of exactly
+  the declared record (an `array` of them for a list), validated like a prop default but with the caller's
+  scope and loop names, since a field may be a pure expression of the caller. A record value on any other prop
+  is still `TESSERA_IR_RECORD_VALUE`. A field of a `list<Record>` member holds an `array` of `record` values
+  of the element record. The lowering knows the callee's type from a project-wide table of declared props, so
+  the callee may be in another file.
 - **Dotted members.** A dotted `ref` into a declared record must name a member the record has
   (`TESSERA_IR_UNRESOLVED` otherwise), through any `optional<T>` wrapper; a `list<T>` member is not
   indexable in V1 (`TESSERA_IR_UNRESOLVED`). A dotted ref into a payload record is not member-checked

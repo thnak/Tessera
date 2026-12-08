@@ -13,6 +13,18 @@ add_library(tessera_chart STATIC
     chart_interaction.cpp
     chart_interaction_overlay.cpp
     chart_interaction_zoom.cpp
+    chart_boxplot.cpp
+    chart_heatmap.cpp
+    chart_matrix_common.cpp
+    chart_matrix_draw.cpp
+    chart_matrix_raster.cpp
+    chart_matrix_scene.cpp
+    chart_matrix_scene_glyph.cpp
+    chart_matrix_scene_grid.cpp
+    chart_matrix_text.cpp
+    chart_range_area.cpp
+    chart_range_bar.cpp
+    chart_treemap.cpp
     chart_keynav.cpp
     chart_layout_probe.cpp
     chart_legend.cpp
@@ -22,6 +34,7 @@ add_library(tessera_chart STATIC
     chart_pattern.cpp
     chart_pattern_region.cpp
     chart_pie.cpp
+    chart_record.cpp
     chart_sankey.cpp
     chart_sankey_place.cpp
     chart_sankey_raster.cpp
@@ -66,6 +79,15 @@ add_library(tessera_chart STATIC
     options_chart_style.cpp
     options_chart_text.cpp
     pie_chart.cpp
+    chart_polar_draw.cpp
+    chart_polar_layout.cpp
+    chart_polar_marks.cpp
+    chart_polar_options.cpp
+    chart_polar_surface.cpp
+    chart_polar_stack.cpp
+    chart_polar_text.cpp
+    polar_chart.cpp
+    polar_chart_text.cpp
     sparkline.cpp
     tree_chart_text.cpp
     stock_calendar.cpp
@@ -85,6 +107,39 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
 # tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
+# Axes and composition (docs/design/chart-axes-composition.md): log, reversed and opposite axes, mixed
+# series, the axis rescale tween, the axis crosshair, synced charts and the brush chart.
+target_sources(tessera_chart PRIVATE
+    chart_axis.cpp
+    chart_axis_tween.cpp
+    chart_composed.cpp
+    chart_overlay_axis.cpp
+    chart_sync.cpp
+    options_chart_composed.cpp
+    options_chart_composed_shapes.cpp
+    options_chart_composed_text.cpp)
+
+# States, annotations, empty states, responsive rules, the update API and their options-chart wiring
+# (docs/design/chart-states.md, chart-annotations.md, chart-responsive.md, chart-update-api.md).
+target_sources(tessera_chart PRIVATE
+    chart_annotation_image.cpp
+    chart_annotation_layout.cpp
+    chart_empty_state.cpp
+    chart_export.cpp
+    chart_options_extra.cpp
+    chart_responsive.cpp
+    chart_states.cpp
+    chart_update.cpp
+    options_chart_empty.cpp
+    options_chart_interact.cpp
+    options_chart_line_anim.cpp)
+
+# PNG export of an options chart (chart_export_png.hpp): needs the harness image codec, so it is its
+# own library and tessera_chart stays codec-free.
+add_library(tessera_chart_export_png STATIC chart_export_png.cpp)
+target_include_directories(tessera_chart_export_png PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_export_png PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_export_png PUBLIC tessera_chart tessera_harness_image)
 
 # The text engine's ChartTextBackend (docs/design/chart-text.md): HarfBuzz shaping and FreeType glyphs.
 # Separate so tessera_chart keeps no text dependency.
@@ -303,6 +358,37 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(chart_overlay_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-overlay-golden: skipped")
 
+    # Polar charts (radialBar, gauge, polarArea, radar, funnel, pyramid): light and dark, fills, RTL,
+    # the grow animation at fixed instants and hover tooltips through ThorVG and the real font.
+    # Goldens in tests/golden/baseline/chart_polar/. Regenerate:
+    # `chart_polar_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_polar_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_polar_golden_tests.cpp)
+    target_include_directories(chart_polar_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_polar_golden_tests PRIVATE
+        TESSERA_CHART_POLAR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_polar"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_polar_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_polar_golden COMMAND chart_polar_golden_tests)
+    set_tests_properties(chart_polar_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-polar-golden: skipped")
+    # Hover and selection states, annotations, no-data and loading states, responsive rules, the
+    # animated options line and the spring easing: lavapipe-free CPU goldens with the real font in
+    # tests/golden/baseline/chart_states/. Regenerate: `chart_states_golden_tests --update-goldens`
+    # on the reference host.
+    add_executable(chart_states_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_states_golden_tests.cpp)
+    target_include_directories(chart_states_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_states_golden_tests PRIVATE
+        TESSERA_CHART_STATES_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_states"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_states_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_states_golden COMMAND chart_states_golden_tests)
+    set_tests_properties(chart_states_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-states-golden: skipped")
+
     # Companion chart text (StockChart, GanttChart, TreeChart, SankeyChart labels and readouts):
     # analytic ink checks, determinism and ThorVG goldens with the real font in
     # tests/golden/baseline/chart_companion_text/. Regenerate: `chart_companion_text_golden_tests
@@ -318,6 +404,19 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_companion_text_golden COMMAND chart_companion_text_golden_tests)
     set_tests_properties(chart_companion_text_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-companion-text-golden: skipped")
+    # Matrix chart group pixels (heatmap, treemap, box plot, range bar, range area, timeline): analytic
+    # colours, determinism and ThorVG goldens with the real font in tests/golden/baseline/chart_matrix/.
+    # Regenerate: `chart_matrix_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_matrix_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_matrix_golden_tests.cpp)
+    target_compile_definitions(chart_matrix_golden_tests PRIVATE
+        TESSERA_MATRIX_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_matrix"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_matrix_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_matrix_golden COMMAND chart_matrix_golden_tests)
+    set_tests_properties(chart_matrix_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-matrix-golden: skipped")
     # StockChart pixels (candles, OHLC, volume, indicator panes, log and business-time axes):
     # analytic checks, determinism, the streamed-equals-final check and ThorVG goldens.
     # Regenerate: `stock_chart_golden_tests --update-goldens` on the reference host.
@@ -357,6 +456,21 @@ if (TESSERA_BUILD_TESTS)
         set_tests_properties(chart_area_golden PROPERTIES
             SKIP_REGULAR_EXPRESSION "chart-area-golden: skipped")
     endif()
+    # Axes and composition pixels (log, reversed, opposite and multiple axes, mixed series, per-point
+    # colours, monochrome, the rescale and reveal animation, synced charts and the brush chart): ThorVG
+    # goldens with the real font in tests/golden/baseline/chart_axes/. Regenerate:
+    # `chart_axes_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_axes_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_axes_golden_tests.cpp)
+    target_include_directories(chart_axes_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_axes_golden_tests PRIVATE
+        TESSERA_CHART_AXES_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_axes"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_axes_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_axes_golden COMMAND chart_axes_golden_tests)
+    set_tests_properties(chart_axes_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-axes-golden: skipped")
     # The Vulkan (lavapipe) halves of the golden tests. tessera_rhi_vulkan is created by a directory
     # added AFTER this one, so `if (TARGET tessera_rhi_vulkan)` here was always false and those
     # halves were never compiled; the deferred call runs once the whole tree is configured.

@@ -23,8 +23,11 @@
 // animating() and update() redraws; while the tween runs the image comes from the tweened records
 // (options_chart_animation.hpp), and once it ends from the final scene, so the last frame is
 // bit-identical to a never-animated chart. A chart with animations off, or a tween that is idle,
-// does nothing in advance() and update(). Line and area draw static (their animation stays open, as
-// does pie and donut, which keep their own factories).
+// does nothing in advance() and update(). Line and area animate through point records: a
+// left-to-right reveal on the first draw and a point tween on a data update (pie and donut keep
+// their own factories). Hover, selection and series highlight states, annotations, the no-data and
+// loading states, responsive rules and the update API are in chart-states.md, chart-annotations.md,
+// chart-responsive.md and chart-update-api.md.
 //
 // Fill, stroke and pattern (docs/design/chart-apexcharts-parity.md section 2): options.fill (solid,
 // stepped gradient bands, hatch patterns), plotOptions.bar.border_radius, options.stroke (curve,
@@ -35,13 +38,17 @@
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/rendering/rhi/types.hpp"
+#include "tessera/ui/chart/chart_axis.hpp"
+#include "tessera/ui/chart/chart_axis_tween.hpp"
 #include "tessera/ui/chart/chart_bar_layout.hpp"
+#include "tessera/ui/chart/chart_composed.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
 #include "tessera/ui/chart/chart_overlay_model.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
 #include "tessera/ui/chart/chart_text_layout.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
+#include "tessera/ui/chart/chart_update.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -91,7 +98,39 @@ struct OptionsChartScene {
     ChartTextLayout text;
     std::vector<ChartTextRun> data_labels;
     std::vector<path::PathShape> overlay;
+    // options.annotations (chart_annotation_layout.hpp): the bands are inside `shapes` (under the
+    // marks, counted in static_shapes); this holds what is drawn over the marks, the words and
+    // the images.
+    ChartAnnotationDraw annotations;
+    // Composed (mixed) charts (chart_composed.hpp, docs/design/chart-axes-composition.md); the
+    // fields above are filled too: bars hold the column series, line_points every series (empty for
+    // a column series), marks the line and area points as hover targets, value_min, value_max and
+    // value_ticks axis 0 and baseline its zero line.
+    bool composed = false;
+    std::vector<ChartAxis> axes;              // one per value axis
+    std::vector<ChartSeriesKind> series_kind; // per spec series
+    std::vector<std::size_t> series_axis;
+    std::vector<std::ptrdiff_t> series_below; // stacked area: the series under this one, or -1
+    std::vector<float> category_frac;         // 0..1 along the category axis, per category
+    std::vector<ChartTickLabelRef> tick_labels;
 };
+
+// What an options chart shows instead of its data (options.no_data, options.loading;
+// chart_empty_state.hpp). Loading wins over NoData; NoData needs no_data.enabled and no finite
+// value in any series.
+enum class ChartEmptyState : std::uint8_t { None, NoData, Loading };
+[[nodiscard]] bool chart_has_data(const ChartSpec& spec) noexcept;
+[[nodiscard]] ChartEmptyState chart_empty_state(const ChartSpec& spec) noexcept;
+
+// The held states a frame draws besides the tween records (options_chart_animation.hpp): the
+// selected keys, and the series identity being highlighted with its eased strength (0..1).
+struct OptionsChartStateView {
+    std::span<const std::size_t> selected;
+    std::optional<std::size_t> highlight_id;
+    float highlight = 0.0f;
+};
+// The opacity the series other than the highlighted one fall to.
+inline constexpr float kOptionsChartHighlightDim = 0.35f;
 
 // Geometry for a bar, scatter, bubble, line or area spec; an empty scene (no shapes) for any other
 // type, a spec with errors, or a raster too small to hold the inset plot. With a text context the
@@ -138,7 +177,8 @@ public:
     bool advance(double dt_ms);
     // True while a tween has time left: the host needs a frame per tick until it turns false.
     [[nodiscard]] bool animating() const noexcept {
-        return tween_.is_active();
+        return tween_.is_active() || axis_tween_.active() ||
+               highlight_value_ != highlight_target_ || loading_animates();
     }
     // The host's prefers-reduced-motion: the end state at once, whatever the spec asks.
     void set_reduced_motion(bool reduced);
@@ -153,6 +193,42 @@ public:
     bool clear_hover();
     [[nodiscard]] std::optional<std::size_t> hovered_key() const noexcept {
         return hover_key_;
+    }
+    // The tween key (options_chart_key) of the bar, mark or line point under `point` (raster
+    // pixels); a line or area point counts within 10 px (scaled by the text context's scale).
+    // nullopt for a miss, before the first update(), and in an empty state.
+    [[nodiscard]] std::optional<std::size_t> key_at(path::PointF point) const;
+
+    // Selection (options.states.active): a click on an item selects it, a click on a selected
+    // item clears it; options.states.allow_multiple_selection keeps the others. The selected items
+    // take the active filter and the others its dim_others, at once (a held state, not a tween).
+    // True when the selection changed, so the next update() redraws. Keys survive set_spec like
+    // the hover key; a key that no longer exists draws nothing.
+    bool toggle_select_point(path::PointF point);
+    bool set_selected_keys(std::vector<std::size_t> keys);
+    bool clear_selection();
+    [[nodiscard]] std::span<const std::size_t> selected_keys() const noexcept {
+        return selection_.keys();
+    }
+
+    // Series highlight (legend hover): the series in slot `series` stays and every other series
+    // eases to 35% opacity over animations.hover_ms (instantly with reduced motion or animations
+    // off); nullopt eases back. True when the target changed.
+    bool set_series_highlight(std::optional<std::size_t> series);
+    [[nodiscard]] std::optional<std::size_t> series_highlight() const noexcept;
+
+    // Dynamic updates (docs/design/chart-update-api.md), the ApexCharts updateSeries,
+    // updateOptions and appendData on the options record. Each replaces the held spec (validated
+    // like set_spec: false with the old spec kept, diagnostics filled) and the next update()
+    // tweens the drawn items to it by stable key; animate = false snaps instead.
+    bool update_series(std::vector<ChartSeriesSpec> series, bool animate = true,
+                       std::vector<ChartDiagnostic>* diagnostics = nullptr);
+    bool update_options(const ChartOptions& options, bool animate = true,
+                        std::vector<ChartDiagnostic>* diagnostics = nullptr);
+    bool append_data(const ChartAppend& append, bool animate = true,
+                     std::vector<ChartDiagnostic>* diagnostics = nullptr);
+    [[nodiscard]] ChartEmptyState empty_state() const noexcept {
+        return state_;
     }
 
     // The interaction overlay (chart_overlay.hpp): crosshair, hover markers, tooltip, brush and
@@ -181,12 +257,23 @@ public:
 private:
     void draw_text();
     void draw_overlay();
+    void rebuild_scene();
+    [[nodiscard]] bool single_pass() const noexcept;
+    [[nodiscard]] bool loading_animates() const noexcept;
+    bool advance_highlight(double dt_ms);
+    [[nodiscard]] OptionsChartStateView state_view() const;
+    [[nodiscard]] bool replace_spec(ChartSpec spec, bool animate,
+                                    std::vector<ChartDiagnostic>* diagnostics);
+    void premultiply_for_next_pass();
 
     path::PathRasterizer* rasterizer_;
-    OptionsChartConfig config_;
+    OptionsChartConfig config_; // config_.spec is the resolved spec (responsive rules applied)
+    ChartSpec authored_;        // the spec as the developer wrote it, with its responsive rules
     OptionsChartScene scene_;
     std::vector<std::uint8_t> pixels_;
     ChartTween tween_;
+    ChartAxisTween axis_tween_; // gridlines and tick labels of a composed chart rescale
+    std::vector<ChartTextRun> moved_runs_;
     ChartOverlayModel overlay_;
     bool text_failed_ = false;
     bool rendered_ = false;
@@ -196,6 +283,14 @@ private:
     bool host_reduced_motion_ = false;
     ChartType scene_type_ = ChartType::Bar;
     std::optional<std::size_t> hover_key_; // a tween key, see options_chart_key
+    ChartSelection selection_;
+    std::optional<std::size_t> highlight_id_; // a series identity (options_chart_series_id)
+    float highlight_value_ = 0.0f;
+    float highlight_target_ = 0.0f;
+    ChartEmptyState state_ = ChartEmptyState::None;
+    double loading_phase_ms_ = 0.0;
+    bool was_empty_ = false;
+    bool snap_next_ = false; // the next spec change snaps instead of tweening (animate = false)
 };
 
 } // namespace tessera::ui::chart

@@ -2233,6 +2233,84 @@
       "value": "expr"
     },
     {
+      "lowersTo": "props.aria-sort",
+      "name": "aria-sort",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "the sort state of a column header (a data grid sets it on the sorted `columnheader`)",
+      "type": "\"ascending\" | \"descending\" | \"none\" | \"other\"",
+      "value": "expr"
+    },
+    {
+      "lowersTo": "props.aria-multiselectable",
+      "name": "aria-multiselectable",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "a table or list whose rows can be selected more than one at a time",
+      "type": "bool",
+      "value": "expr"
+    },
+    {
+      "lowersTo": "props.aria-rowcount",
+      "name": "aria-rowcount",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "the number of rows of the whole result, header included, when only part of it is realized",
+      "type": "int",
+      "value": "expr"
+    },
+    {
+      "lowersTo": "props.aria-colcount",
+      "name": "aria-colcount",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "the number of columns of the whole table",
+      "type": "int",
+      "value": "expr"
+    },
+    {
+      "lowersTo": "props.aria-rowindex",
+      "name": "aria-rowindex",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "the 1-based position of a row in the whole result (header = 1)",
+      "type": "int",
+      "value": "expr"
+    },
+    {
+      "lowersTo": "props.aria-colindex",
+      "name": "aria-colindex",
+      "notOn": [
+        "Spacer",
+        "ErrorBoundary",
+        "Suspense",
+        "Overlay"
+      ],
+      "note": "the 1-based position of a cell in its row",
+      "type": "int",
+      "value": "expr"
+    },
+    {
       "lowersTo": "automationId",
       "name": "automationId",
       "note": "must equal the computed uiId (ir-v1 section 3.1)",

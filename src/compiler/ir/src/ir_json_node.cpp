@@ -212,6 +212,10 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "callService";
         } else if (action.kind == ActionKind::StopPropagation) {
             kind = "stopPropagation";
+        } else if (action.kind == ActionKind::StartTimer) {
+            kind = "startTimer";
+        } else if (action.kind == ActionKind::ClearTimer) {
+            kind = "clearTimer";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -227,6 +231,21 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         }
         // ADR-100: a stop-propagation action carries nothing but its optional guard.
         if (action.kind == ActionKind::StopPropagation) {
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // ADR-104: a timer start names its call site, the timer kind, the delay and the callback
+        // handler; a clear names only the call site.
+        if (action.kind == ActionKind::StartTimer || action.kind == ActionKind::ClearTimer) {
+            json.set("target", JsonValue::string(action.target));
+            if (action.kind == ActionKind::StartTimer) {
+                json.set("timer", JsonValue::string(action.method));
+                json.set("delayMs", value_to_json(action.value.get()));
+                json.set("callback", JsonValue::string(action.callback));
+            }
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }

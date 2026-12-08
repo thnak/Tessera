@@ -11,6 +11,7 @@
 // The pass is off by default (`FrontEndOptions::custom_hooks`): with it off this file does nothing
 // and the front end keeps the `TESSERA_REACT_CUSTOM_HOOK` rejection.
 
+#include "dom_substitutes.hpp"
 #include "hook_expansion_expander.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
 
@@ -140,6 +141,10 @@ ExpansionMetrics expand_custom_hooks(Module& module, const SourceMap& map,
     ExpansionMetrics metrics;
     // Shim packages (ADR-058 class B) are source-to-source too and independent of the custom-hook
     // switch: a shim import is checked and rewritten before any hook is expanded.
+    // ADR-110: a browser global is rejected with its replacement, and `useShortcut` becomes the
+    // `useHotkeys` behavior hook, before the other passes see either.
+    dom::reject_dom_access(module, sink);
+    dom::rewrite_shortcuts(module, sink);
     expand_shims(module, sink, options.catalog_keys, options.used_catalog_keys);
     if (!options.custom_hooks) {
         return metrics;

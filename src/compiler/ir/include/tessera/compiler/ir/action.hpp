@@ -44,7 +44,16 @@ enum class ActionKind : std::uint8_t {
     CallService,
     // ADR-100: `e.stopPropagation()` in a scene-event handler. No target, no value; it ends the
     // event's propagation once the handler returns, so a later `guard` or `if` still decides it.
-    StopPropagation
+    StopPropagation,
+    // ADR-104 (issue #1526): `setTimeout(cb, ms)` / `setInterval(cb, ms)` in a `useEffect` body.
+    // `target` is the call site's `timer::<n>` id, `value` the pure delay in milliseconds, `method`
+    // `timeout` or `interval` and `callback` the parameterless inline `handler::N` the timer runs.
+    // The effect owns the timer: its cleanup, a deps change and unmount cancel it, and starting it
+    // again restarts it. Valid only in a handler that is an effect's body.
+    StartTimer,
+    // `clearTimeout(t)` / `clearInterval(t)` on a handle the same effect stored: `target` is that
+    // call site's `timer::<n>` id. No value.
+    ClearTimer
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults
@@ -95,10 +104,13 @@ struct Action {
     // to the IR before this field existed.
     std::vector<Action> then_actions{};
     std::vector<Action> else_actions{};
-    // `CallService` only: the manifest method name and the argument expressions. Empty for every
-    // other kind, so an action without them is byte-identical to the IR before they existed.
+    // `CallService`: the manifest method name and the argument expressions; `StartTimer`: `timeout`
+    // or `interval` in `method`. Empty for every other kind, so an action without them is
+    // byte-identical to the IR before they existed.
     std::string method{};
     std::vector<ExprPtr> args{};
+    // `StartTimer` only: the `handler::N` the timer runs. Empty for every other kind.
+    std::string callback{};
 };
 
 } // namespace tessera::compiler::ir

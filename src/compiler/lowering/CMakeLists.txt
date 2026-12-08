@@ -10,6 +10,7 @@
 set(_tessera_lowering_core_sources
     src/binding_lowering.cpp
     src/effect_lowering.cpp
+    src/timer_lowering.cpp
     src/call_lowering.cpp
     src/component_lowering.cpp
     src/component_names.cpp
@@ -44,6 +45,7 @@ set(_tessera_lowering_core_sources
     src/project_path.cpp
     src/prop_records.cpp
     src/record_lowering.cpp
+    src/record_prop_lowering.cpp
     src/record_cost.cpp
     src/record_types.cpp
     src/reference_lowering.cpp

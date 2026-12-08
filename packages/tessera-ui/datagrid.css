@@ -1,0 +1,249 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The DataGrid look (ADR-109): a bordered frame of flex rows divided by hairlines, a sunken header
+   row, a raised selected row with an accent edge, a sort button and a resize grip in the header,
+   two densities and the loading and empty overlays. Theme tokens only. `-off`/`-idle`/`-none`
+   are state names with no rule. */
+
+/* A component host box sizes to its content, so a flex-grow or a width on the part inside never
+   reaches the row: the host is the flex item. The author type selector matches the host by
+   component name and contents makes the part's own box the flex item. A caller's row component
+   (the one that renders a DataGridRow inside a VirtualList) needs the same rule. */
+DataGrid,
+DataGridHeader,
+DataGridHeadCell,
+DataGridRow,
+DataGridCell {
+  display: contents;
+}
+
+.tdg {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+  margin-bottom: var(--space-4);
+}
+
+.tdg-frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+.tdg-grid {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The body rowgroup the caller writes (a `View` or a `VirtualList` with `role="rowgroup"`): a column
+   of rows. Each child is a component host around a row, so the hosts must not shrink either. A
+   scrolling body is given a height and `overflow-y: auto` by the caller. */
+.tdg-body {
+  display: flex;
+  flex-direction: column;
+}
+
+.tdg-body > * {
+  flex-shrink: 0;
+}
+
+.tdg-row {
+  display: flex;
+  flex-shrink: 0;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--surface);
+}
+
+.tdg-comfortable .tdg-row {
+  min-height: var(--control-height);
+}
+
+.tdg-compact .tdg-row {
+  min-height: 28px;
+}
+
+.tdg-head {
+  background-color: var(--surface-sunken);
+  border-inline-start-color: var(--surface-sunken);
+  color: var(--on-surface-muted);
+}
+
+.tdg-body-row:hover {
+  background-color: var(--surface-sunken);
+}
+
+.tdg-row-on {
+  background-color: var(--surface-raised);
+  border-inline-start-color: var(--accent);
+}
+
+.tdg-cell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-width: 0px;
+  position: relative;
+  padding: var(--space-2) var(--control-padding-x);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.tdg-compact .tdg-cell {
+  padding: var(--space-1) var(--space-2);
+}
+
+.tdg-fixed {
+  flex-grow: 0;
+  flex-shrink: 0;
+}
+
+.tdg-flex {
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+}
+
+.tdg-hcell {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: 700;
+}
+
+.tdg-align-start {
+  justify-content: flex-start;
+}
+
+.tdg-align-center {
+  justify-content: center;
+}
+
+.tdg-align-end {
+  justify-content: flex-end;
+}
+
+.tdg-sortbtn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--on-surface-muted);
+}
+
+.tdg-sort-on {
+  color: var(--on-surface);
+}
+
+.tdg-sortbtn:focus-visible {
+  outline-width: 2px;
+  outline-style: solid;
+  outline-color: var(--focus-ring);
+}
+
+.tdg-sorticon {
+  font-size: var(--font-size-label);
+}
+
+.tdg-grip {
+  position: absolute;
+  top: 0px;
+  bottom: 0px;
+  right: 0px;
+  width: 6px;
+  background-color: var(--border);
+}
+
+.tdg-grip:hover {
+  background-color: var(--accent);
+}
+
+.tdg-grip-active {
+  background-color: var(--accent);
+}
+
+.tdg-grip:focus-visible {
+  background-color: var(--accent);
+}
+
+.tdg-checkcell {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 36px;
+}
+
+.tdg-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-label);
+  color: var(--on-accent);
+}
+
+.tdg-check-on {
+  background-color: var(--accent);
+  border-color: var(--accent);
+}
+
+.tdg-overlay {
+  position: absolute;
+  top: 0px;
+  right: 0px;
+  bottom: 0px;
+  left: 0px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  color: var(--on-surface-muted);
+}
+
+.tdg-loading {
+  background-color: var(--surface);
+  opacity: 0.8;
+  color: var(--on-surface);
+}
+
+.tdg-empty {
+  top: var(--control-height);
+}
+
+.tdg-foot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--control-padding-x);
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+}
+
+.tdg-summary {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+}

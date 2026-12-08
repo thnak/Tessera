@@ -18,6 +18,7 @@ add_library(tessera_appfw_core STATIC
     service_runner.cpp
     service_runner_sequence.cpp
     task_scope.cpp
+    timer_host.cpp
     window_registry.cpp)
 
 target_include_directories(tessera_appfw_core PUBLIC
@@ -139,7 +140,8 @@ add_library(tessera_appfw_navigation STATIC
     navigation_restore_store.cpp
     navigation_route.cpp
     navigation_router_service.cpp
-    navigation_stack.cpp)
+    navigation_stack.cpp
+    navigation_guard.cpp)
 
 target_include_directories(tessera_appfw_navigation PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -183,6 +185,11 @@ add_library(tessera_appfw_net STATIC
     net_types.cpp
     net_url.cpp
     net_url_resolve.cpp
+    # The typed data layer (ADR-108): queries and mutations over HttpService + DataStore, and the
+    # interceptor wrapper (Accept-Language, Bearer, single-flight 401 refresh).
+    query_client.cpp
+    query_mutation.cpp
+    http_interceptors.cpp
     # The libcurl back end's error table (issue #836): pure, so every lane tests it.
     net_curl_map.cpp)
 
@@ -528,6 +535,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit)
     target_link_libraries(appfw_task_scope_tests PRIVATE tessera_appfw_core)
     add_test(NAME appfw_task_scope COMMAND appfw_task_scope_tests)
+    # ADR-104 (issue #1526): `TimerHost`, the timers an effect starts, on the injected clock and the
+    # loop's timer queue.
+    add_executable(appfw_timer_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/timer_host_tests.cpp)
+    target_link_libraries(appfw_timer_host_tests PRIVATE tessera_appfw_core)
+    add_test(NAME appfw_timer_host COMMAND appfw_timer_host_tests)
     # Issue #453: the in-process background policy (checkpoint, timer pause, scope cancel).
     add_executable(appfw_background_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_background_tests.cpp)
@@ -591,6 +604,16 @@ if (TESSERA_BUILD_TESTS)
         tessera_appfw_navigation tessera_scene tessera_runtime)
     add_test(NAME appfw_router_service COMMAND appfw_router_service_tests)
 
+    # The blocker, the query and the unload guard (ADR-105, issues #1528 and #1529): over the real
+    # controller and service, deterministic like the suites above.
+    add_executable(appfw_navigation_guard_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_guard_tests.cpp)
+    target_include_directories(appfw_navigation_guard_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_navigation_guard_tests PRIVATE
+        tessera_appfw_navigation tessera_scene tessera_runtime)
+    add_test(NAME appfw_navigation_guard COMMAND appfw_navigation_guard_tests)
+
     # Networking (issue #197, docs/specs/networking-v1.md): the contract suite of section 5, one TU
     # per acceptance group so a failure names the group. Deterministic end to end - `ManualClock` for
     # every instant, `ManualIoExecutor` for the I/O stage, `FakeNet` for the network, a hand-fired
@@ -613,6 +636,16 @@ if (TESSERA_BUILD_TESTS)
         target_link_libraries(appfw_loopback_server_tests PRIVATE ws2_32)
     endif ()
     add_test(NAME appfw_loopback_server COMMAND appfw_loopback_server_tests)
+
+    add_executable(appfw_data_layer_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_main.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_query_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_mutation_tests.cpp
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_data_layer_interceptor_tests.cpp)
+    target_include_directories(appfw_data_layer_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_data_layer_tests PRIVATE tessera_appfw_net tessera_runtime)
+    add_test(NAME appfw_data_layer COMMAND appfw_data_layer_tests)
 
     add_executable(appfw_net_winhttp_map_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_net_winhttp_map_tests.cpp)

@@ -138,7 +138,8 @@ private:
     [[nodiscard]] static bool is_host_action(ir::ActionKind kind) noexcept {
         return kind == ir::ActionKind::Focus || kind == ir::ActionKind::Blur ||
                kind == ir::ActionKind::CallProp || kind == ir::ActionKind::CallService ||
-               kind == ir::ActionKind::StopPropagation;
+               kind == ir::ActionKind::StopPropagation || kind == ir::ActionKind::StartTimer ||
+               kind == ir::ActionKind::ClearTimer;
     }
     [[nodiscard]] std::expected<void, EvalError> run_host_action(const ir::Action& action,
                                                                  const Scope& scope);

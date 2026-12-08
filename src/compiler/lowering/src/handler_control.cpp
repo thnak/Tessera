@@ -94,6 +94,12 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
         return lower_animated_set(state, statement, callee, names);
     }
     if (callee.kind == jsx::ExprKind::Identifier) {
+        // ADR-104: `setTimeout`, `setInterval`, `clearTimeout` and `clearInterval` in an effect
+        // body.
+        if (std::optional<ir::Action> timer = lower_timer_call(state, statement, callee, names);
+            timer || state.error) {
+            return timer;
+        }
         // ADR-067 item 4: `startTransition(() => setX(v))` is the setter call with a transition
         // mark, so it is matched before the plain setter path.
         std::optional<ir::Action> transition =
