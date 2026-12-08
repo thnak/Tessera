@@ -14,6 +14,7 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace {
 
@@ -90,6 +91,34 @@ void test_get_ir_tool() {
         expect(document.find("diagnostics") != nullptr,
                "mcp_compile: and its error text is the diagnostics document");
     }
+}
+
+// #1204: a store declared in a companion file binds, and the entry lowers to IR with the store.
+void test_get_ir_multi_file() {
+    constexpr std::string_view kCart = "import { create } from \"zustand\";\n"
+                                       "type Cart = { count: int };\n"
+                                       "export const useCart = create<Cart>()((set) => ({\n"
+                                       "  count: 0,\n"
+                                       "  add: (n: int) => set((s) => ({ count: s.count + n })),\n"
+                                       "}));\n";
+    constexpr std::string_view kBadge = "import { useCart } from \"./cart\";\n"
+                                        "export function Badge(): Node {\n"
+                                        "  const count = useCart((s) => s.count);\n"
+                                        "  return <Text>{count}</Text>;\n"
+                                        "}\n";
+    const std::vector<mcp::CompanionSource> companions{{"ui/cart.tsx", std::string(kCart)}};
+    const mcp::ToolResult bound = mcp::run_get_ir_project_tool(kBadge, "ui/Badge.tsx", companions);
+    expect(!bound.is_error, "mcp_compile: a store imported from a companion lowers: " + bound.text);
+    expect(bound.text.find("\"stores\"") != std::string::npos &&
+               bound.text.find("tessera.store.CartStore") != std::string::npos,
+           "mcp_compile: the IR carries the imported store");
+
+    // Without the companion nothing binds: the store hook is unknown, and the answer is the
+    // project diagnostics document with isError, never an empty module.
+    const mcp::ToolResult missing = mcp::run_get_ir_project_tool(kBadge, "ui/Badge.tsx", {});
+    expect(missing.is_error, "mcp_compile: a store import with no companion has no IR");
+    expect(missing.text.find("diagnostics") != std::string::npos,
+           "mcp_compile: and reports the diagnostics document");
 }
 
 void test_open_project_tool() {
@@ -173,6 +202,7 @@ void test_argument_validation() {
 int main() {
     test_diagnostics_tool();
     test_get_ir_tool();
+    test_get_ir_multi_file();
     test_open_project_tool();
     test_argument_validation();
     if (mcp_test::failures == 0) {

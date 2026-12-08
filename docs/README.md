@@ -145,7 +145,7 @@ This page is the map and reading order for the framework.
 - [`specs/pdf-viewer-v1.md`](specs/pdf-viewer-v1.md) — PdfViewer: engine seam, virtualized pages,
   security limits, phases (proposed, stage 6)
 - [`specs/text-editing-v1.md`](specs/text-editing-v1.md) — selection/caret/IME/undo/clipboard,
-  TextInput/TextArea, secure fields
+  TextInput/TextArea, secure fields; detail design in [`specs/text-editing-v1/detail-design.md`](specs/text-editing-v1/detail-design.md)
 - [`specs/scroll-and-gestures-v1.md`](specs/scroll-and-gestures-v1.md) — scroll physics, nested
   scroll, gesture arena, sticky/anchoring; [`specs/interaction-defaults-v1.md`](specs/interaction-defaults-v1.md) (Tessera-owned defaults, OS-consulted list)
 - [`specs/animation-v1.md`](specs/animation-v1.md) — transitions/springs, interaction feedback,

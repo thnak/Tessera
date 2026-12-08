@@ -6,6 +6,7 @@
 #include "project_tools.hpp"
 #include "query_tools.hpp"
 #include "session.hpp"
+#include "session_companions.hpp"
 #include "tessera/harness/json_write.hpp"
 #include "tool_registry.hpp"
 
@@ -342,6 +343,15 @@ std::expected<JsonValue, RpcError> McpSession::call_tool(const JsonValue& params
                          kInvalidParamsCode});
         }
         const std::string services_manifest = read_project_services_manifest(state_);
+        if (name == "get_ir" && (*arguments)->find("files") != nullptr) {
+            // Companion sources next to the text (#1204): the closure is walked as a project.
+            auto companions = parse_companion_files(*(*arguments)->find("files"));
+            if (!companions) {
+                return std::unexpected(companions.error());
+            }
+            return tool_result_json(
+                run_get_ir_project_tool(*source, file, *companions, services_manifest));
+        }
         const ToolResult result = name == "diagnostics"
                                       ? run_diagnostics_tool(*source, file, services_manifest)
                                       : run_get_ir_tool(*source, file, services_manifest);

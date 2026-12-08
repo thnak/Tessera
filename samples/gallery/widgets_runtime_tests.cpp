@@ -341,6 +341,22 @@ int main() {
     check(!f.page.tag(), "Enter on the remove button calls onRemove");
     check(count_role(f.root, "checkbox") == 3, "the removed Chip leaves the tree");
 
+    // Banner: the warning variant is an assertive live region, the success variant polite.
+    {
+        std::size_t assertive = 0;
+        std::size_t polite = 0;
+        const auto walk = [&](const auto& self, const ui::Node& node) -> void {
+            const std::string live = aria(node, "aria-live");
+            assertive += live == "assertive" ? 1 : 0;
+            polite += live == "polite" ? 1 : 0;
+            for (const auto& child : node.children()) {
+                self(self, *child);
+            }
+        };
+        walk(walk, f.root);
+        check(assertive == 1 && polite == 1, "warning Banner is assertive, success Banner polite");
+    }
+
     // Banner: Dismiss removes the warning Banner (the caller owns whether it renders).
     check(f.page.open(), "the Banner starts shown");
     f.click(kDismiss);

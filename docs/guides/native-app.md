@@ -102,7 +102,7 @@ Fixed directly while building the sample:
 - The context and accelerator dispatch reach nested components (#1216, #1217); the host drives `VirtualList` and a row can be a component (#1218, #1219).
 - The composition root reads its `SupportedLocale` table from the generated `notes_locales.hpp`
   instead of a hand-kept `kLocales` (#1234).
-- A `useEffect` whose body is setter and service calls needs no `bind::` region, and `[current.id]` lists a field of a `useObservable` record (#1228).
+- A `useEffect` whose body is setter and service calls (its `return () => ...` cleanup too, #1235) needs no `bind::` region, and `[current.id]` lists a field of a `useObservable` record (#1228).
 - The window no longer opens blank: the route is pushed, `--seed` applies and the first list sync
   realizes rows before the first layout (#1231).
 

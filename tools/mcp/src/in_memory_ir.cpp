@@ -7,6 +7,7 @@
 // the test drives both over one corpus so the two cannot drift silently.
 
 #include "in_memory_ir.hpp"
+#include "project_walk.hpp"
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/ir_json.hpp"
 #include "tessera/compiler/ir/module.hpp"
@@ -16,11 +17,13 @@
 #include "tessera/compiler/rules/analyze.hpp"
 #include "tessera/compiler/services/manifest.hpp"
 
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 namespace tessera::mcp {
 namespace {
@@ -67,6 +70,27 @@ bool deferred_identity(const ir::IrDiagnostic& diagnostic) {
            diagnostic.message.find("automationId") != std::string::npos;
 }
 
+// Assembles and validates the module both entry points lower into, so the single-text and the
+// multi-file form cannot differ in what reaches the wire.
+std::optional<std::string> finish_ir(lowering::LoweredModule lowered_module) {
+    ir::IrModule module;
+    module.name = lowered_module.name;
+    module.components = std::move(lowered_module.components);
+    module.bindings = std::move(lowered_module.bindings);
+    module.stylesheets = std::move(lowered_module.stylesheets);
+    module.types = std::move(lowered_module.types);
+    module.stores = std::move(lowered_module.stores);
+
+    // Unassigned ids are recorded through the same test the errors are, so asking for IR never
+    // circumnavigates a validation error the diagnostics tool would report.
+    for (const ir::IrDiagnostic& diagnostic : ir::validate(module)) {
+        if (!deferred_identity(diagnostic)) {
+            return std::nullopt;
+        }
+    }
+    return ir::write_ir_json(module);
+}
+
 } // namespace
 
 std::optional<std::string> lower_source_to_ir_json(std::string_view text, std::string_view file,
@@ -102,23 +126,38 @@ std::optional<std::string> lower_source_to_ir_json(std::string_view text, std::s
         return std::nullopt;
     }
 
-    lowering::LoweredModule lowered_module = std::move(*lowered);
-    ir::IrModule module;
-    module.name = lowered_module.name;
-    module.components = std::move(lowered_module.components);
-    module.bindings = std::move(lowered_module.bindings);
-    module.stylesheets = std::move(lowered_module.stylesheets);
-    module.types = std::move(lowered_module.types);
-    module.stores = std::move(lowered_module.stores);
+    return finish_ir(std::move(*lowered));
+}
 
-    // Unassigned ids are recorded through the same test the errors are, so asking for IR never
-    // circumnavigates a validation error the diagnostics tool would report.
-    for (const ir::IrDiagnostic& diagnostic : ir::validate(module)) {
-        if (!deferred_identity(diagnostic)) {
-            return std::nullopt;
-        }
+std::optional<std::string>
+lower_project_to_ir_json(const tessera::compiler::codegen::cli::ProjectInput& project) {
+    namespace cli = tessera::compiler::codegen::cli;
+    // The same walk the whole-project diagnostics run (one resolver, no second one): it expands
+    // the shims of every unit and binds a store import to the file that declares it.
+    cli::ProjectWalk walk(project);
+    if (!walk.has_entry() || !walk.run()) {
+        return std::nullopt;
     }
-    return ir::write_ir_json(module);
+    std::vector<lowering::ModuleSource> sources;
+    sources.reserve(walk.units().size());
+    for (const std::unique_ptr<cli::WalkUnit>& unit : walk.units()) {
+        sources.push_back(lowering::ModuleSource{unit->path, unit->parsed.root.get(),
+                                                 &unit->analyzed, unit->map.get()});
+    }
+    std::vector<lowering::StylesheetFile> sheets;
+    sheets.reserve(walk.sheets().size());
+    for (const cli::SheetUse& sheet : walk.sheets()) {
+        sheets.push_back(lowering::StylesheetFile{sheet.path, sheet.text});
+    }
+    lowering::ModuleLoweringResult lowered =
+        lowering::lower_project(std::span<const lowering::ModuleSource>(sources),
+                                module_name_for(cli::normalize_project_path(project.entry)),
+                                std::span<const lowering::PackageRoot>(),
+                                std::span<const lowering::StylesheetFile>(sheets));
+    if (!lowered) {
+        return std::nullopt;
+    }
+    return finish_ir(std::move(*lowered));
 }
 
 } // namespace tessera::mcp

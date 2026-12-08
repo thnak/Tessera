@@ -29,6 +29,7 @@ struct PendingCallback {
 struct PendingEffect {
     std::size_t effect = 0; // index into LoweredHooks::effects
     const jsx::Expr* arrow = nullptr;
+    const jsx::Expr* cleanup = nullptr; // the `return () => ...` arrow (#1235), or null
 };
 
 struct HookState {

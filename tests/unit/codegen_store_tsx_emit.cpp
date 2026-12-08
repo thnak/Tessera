@@ -28,25 +28,28 @@ namespace jsx = tessera::compiler::jsx;
 namespace lowering = tessera::compiler::lowering;
 namespace rules = tessera::compiler::rules;
 
-constexpr const char* kSource = "import { create } from \"zustand\";\n"
-                                "type Cart = { count: int; label: string };\n"
-                                "const useCart = create<Cart>()((set, get) => ({\n"
-                                "  count: 0,\n"
-                                "  label: \"cart\",\n"
-                                "  add: (n: int) => set((s) => ({ count: s.count + n })),\n"
-                                "  rename: (name: string) => set({ label: name }),\n"
-                                "  twice: () => set({ count: get().count * 2 }),\n"
-                                "  reset: () => set({ count: 0, label: \"cart\" }),\n"
-                                "}));\n"
-                                "export function Badge() {\n"
-                                "  const count = useCart((s) => s.count);\n"
-                                "  const label = useCart((s) => s.label);\n"
-                                "  const add = useCart((s) => s.add);\n"
-                                "  return <View onClick={() => add(3)}>\n"
-                                "    <Text>{label}</Text>\n"
-                                "    <Text>{`${count}`}</Text>\n"
-                                "  </View>;\n"
-                                "}\n";
+constexpr const char* kSource =
+    "import { create } from \"zustand\";\n"
+    "type Cart = { count: int; label: string };\n"
+    "const useCart = create<Cart>()((set, get) => ({\n"
+    "  count: 0,\n"
+    "  label: \"cart\",\n"
+    "  add: (n: int) => set((s) => ({ count: s.count + n })),\n"
+    "  rename: (name: string) => set({ label: name }),\n"
+    "  twice: () => set({ count: get().count * 2 }),\n"
+    "  reset: () => set({ count: 0, label: \"cart\" }),\n"
+    "}));\n"
+    "export function Badge() {\n"
+    "  const count = useCart((s) => s.count);\n"
+    "  const label = useCart((s) => s.label);\n"
+    "  const add = useCart((s) => s.add);\n"
+    "  const rename = useCart((s) => s.rename);\n"
+    "  return <View onClick={() => add(3)}>\n"
+    "    <Text>{label}</Text>\n"
+    "    <Text>{`${count}`}</Text>\n"
+    "    <TextInput onChange={(e: TextChangeEvent) => rename(e.value)} />\n"
+    "  </View>;\n"
+    "}\n";
 
 } // namespace
 

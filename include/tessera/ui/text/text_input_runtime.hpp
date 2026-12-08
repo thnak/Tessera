@@ -2,6 +2,7 @@
 
 #pragma once
 
+#include "tessera/hal/text_input.hpp"
 #include "tessera/ui/scene/event.hpp"
 #include "tessera/ui/scene/node_fwd.hpp"
 #include "tessera/ui/text/edit_controller.hpp"
@@ -100,6 +101,21 @@ public:
         return submit_on_enter_;
     }
 
+    // The input method's "delete surrounding text" (issue #1130): `before` bytes before the caret
+    // and `after` bytes after it, as one committed edit and so one `TextChange`. Gated on the
+    // node's focus bit like `handle_event`; false when nothing was deleted. Not routed through a
+    // scene event binding because the editor already takes six of a node's eight binding slots.
+    bool delete_surrounding(std::size_t before, std::size_t after);
+
+    // What the focused field holds, published to the platform's input method (keyboard layout,
+    // prediction/learning off for a secret). Defaults to Normal; the owner sets it once.
+    void set_purpose(hal::TextInputPurpose purpose) {
+        purpose_ = purpose;
+    }
+    [[nodiscard]] hal::TextInputPurpose purpose() const {
+        return purpose_;
+    }
+
     // Number of `TextChange` events emitted since construction (diagnostics/tests).
     [[nodiscard]] std::size_t change_events() const {
         return change_events_;
@@ -125,6 +141,7 @@ private:
     // the paint default, so a host that never wires a blink paints a steady caret.
     bool caret_blink_visible_ = true;
     bool submit_on_enter_ = false;
+    hal::TextInputPurpose purpose_ = hal::TextInputPurpose::Normal;
 };
 
 // Trampoline for a node event binding: forwards the bound scene event to the runtime. Declared

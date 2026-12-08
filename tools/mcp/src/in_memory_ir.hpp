@@ -2,6 +2,8 @@
 
 #pragma once
 
+#include "scene_project.hpp"
+
 #include <optional>
 #include <string>
 #include <string_view>
@@ -22,5 +24,11 @@ namespace tessera::mcp {
 [[nodiscard]] std::optional<std::string>
 lower_source_to_ir_json(std::string_view text, std::string_view file,
                         std::string_view services_manifest = {});
+
+// The multi-file form (#1204): lowers the closure of `project.entry` through the diagnostics
+// driver's `ProjectWalk`, so shims expand and a store import binds to its declaring file. Nullopt
+// when the walk or the lowering fails; `diagnose_project()` then has the document to return.
+[[nodiscard]] std::optional<std::string>
+lower_project_to_ir_json(const tessera::compiler::codegen::cli::ProjectInput& project);
 
 } // namespace tessera::mcp

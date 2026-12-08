@@ -83,6 +83,27 @@ public:
     [[nodiscard]] const hal::TextInputRect& last_text_input_rect() const noexcept {
         return last_text_input_rect_;
     }
+    // Records the input-method text context (issue #1130).
+    void set_text_input_surrounding(const hal::TextInputSurrounding& surrounding) override {
+        ++surrounding_requests_;
+        last_surrounding_ = surrounding;
+    }
+    void set_text_input_purpose(hal::TextInputPurpose purpose) override {
+        ++purpose_requests_;
+        last_purpose_ = purpose;
+    }
+    [[nodiscard]] std::size_t surrounding_requests() const noexcept {
+        return surrounding_requests_;
+    }
+    [[nodiscard]] std::size_t purpose_requests() const noexcept {
+        return purpose_requests_;
+    }
+    [[nodiscard]] const hal::TextInputSurrounding& last_surrounding() const noexcept {
+        return last_surrounding_;
+    }
+    [[nodiscard]] hal::TextInputPurpose last_purpose() const noexcept {
+        return last_purpose_;
+    }
     [[nodiscard]] bool supports_cursor() const noexcept override {
         return cursor_supported_;
     }
@@ -204,6 +225,10 @@ private:
     bool cursor_supported_ = true;
     bool pointer_capture_supported_ = true;
     std::size_t cursor_requests_ = 0;
+    std::size_t surrounding_requests_ = 0;
+    std::size_t purpose_requests_ = 0;
+    hal::TextInputSurrounding last_surrounding_{};
+    hal::TextInputPurpose last_purpose_ = hal::TextInputPurpose::Normal;
     std::size_t text_input_rect_requests_ = 0;
     hal::TextInputRect last_text_input_rect_{};
     // Defaults to a non-null opaque token, like the Win32 window's HWND; a test that models a

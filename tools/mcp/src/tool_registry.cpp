@@ -28,6 +28,31 @@ JsonValue boolean_property(std::string_view description) {
     return value;
 }
 
+// `get_ir`'s `files`: companion sources next to `source` (#1204).
+JsonValue files_property() {
+    JsonValue path = JsonValue::object();
+    path.set("type", JsonValue::string("string"));
+    JsonValue text = JsonValue::object();
+    text.set("type", JsonValue::string("string"));
+    JsonValue required = JsonValue::array();
+    required.push_back(JsonValue::string("path"));
+    required.push_back(JsonValue::string("text"));
+    JsonValue item = JsonValue::object();
+    item.set("type", JsonValue::string("object"));
+    item.set("properties", JsonValue::object(JsonValue::Object{{"path", std::move(path)},
+                                                               {"text", std::move(text)}}));
+    item.set("required", std::move(required));
+    JsonValue value = JsonValue::object();
+    value.set("type", JsonValue::string("array"));
+    value.set("items", std::move(item));
+    value.set(
+        "description",
+        JsonValue::string("Companion project files next to `source` (`path` project-relative, "
+                          "`text`): the closure of `file` is lowered as a project, so shims "
+                          "expand and a store imported from a companion binds. Optional."));
+    return value;
+}
+
 // `apply_edits`' `edits`: an array of designer-protocol TextEdits (section 3.3).
 JsonValue edits_property() {
     JsonValue file = JsonValue::object();
@@ -74,6 +99,11 @@ JsonValue::Object compile_properties(std::string_view source_description) {
                                                "defaults to `buffer.tsx`.")}};
 }
 
+JsonValue::Object with_files(JsonValue::Object properties) {
+    properties.emplace_back("files", files_property());
+    return properties;
+}
+
 std::vector<ToolDefinition> make_tools() {
     std::vector<ToolDefinition> list;
 
@@ -100,8 +130,8 @@ std::vector<ToolDefinition> make_tools() {
         "or the whole open project folder when `source` is omitted. Input that does not reach the "
         "IR returns the diagnostics document with `isError` instead of an empty module.",
         ToolStatus::Implemented, ToolSource::Compiler,
-        schema(compile_properties(
-            "The .tsx text to lower. Omit it to lower the open project folder."))});
+        schema(with_files(compile_properties(
+            "The .tsx text to lower. Omit it to lower the open project folder.")))});
     list.push_back(ToolDefinition{
         "generate",
         "Generate the C++ of the open project folder with the same driver as `tessera_codegen` "

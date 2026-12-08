@@ -344,6 +344,30 @@ void test_an_inline_effect_body() {
               generated->front().text.find("(tessera::ui::Event{});") != std::string::npos,
           "the generated update_effects() calls the inline handler");
 
+    // #1235: a setter-only cleanup is an inline handler too, run before the effect re-runs and on
+    // unmount, and a native cleanup keeps the effect native.
+    const std::string with_cleanup =
+        std::string(kBody) +
+        "  useEffect(() => { nav.push(title); return () => { nav.push(title); }; }, [title]);\n";
+    const ObservableFile cleaned(component(with_cleanup, kRoot), &manifest);
+    check(!cleaned.analyzed.has_errors(),
+          "an inline effect with a cleanup analyses: " + cleaned.first_code());
+    lowering::ModuleLoweringResult cleaned_lowered = lower(cleaned);
+    check(cleaned_lowered.has_value(), first_message(cleaned_lowered));
+    if (cleaned_lowered) {
+        const ir::Component* c = find_component(*cleaned_lowered, "Header");
+        check(c != nullptr && c->effects.size() == 1 &&
+                  c->effects.front().cleanup.rfind("handler::", 0) == 0 &&
+                  c->effects.front().cleanup != c->effects.front().handler &&
+                  cleaned_lowered->bindings.empty(),
+              "the cleanup is its own inline handler and owns no binding");
+        const ir::IrModule cleaned_module = to_module(cleaned_lowered);
+        const codegen::CodegenResult out = codegen::generate(cleaned_module, {}, std::nullopt);
+        check(out.has_value() && !out->empty() &&
+                  out->front().text.find("deps_hash !=") != std::string::npos,
+              "update_effects() runs the inline cleanup before the effect re-runs");
+    }
+
     // A body that is not setter and service calls still needs its native region.
     const std::string native =
         std::string(kBody) + "  useEffect(() => { remember(title); }, [title]);\n";

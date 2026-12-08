@@ -55,10 +55,9 @@ emulating a browser history:
 5. **`navigate` is dropped from an effect's dependency list.** React lint rules ask for it; here it is a
    service binding, not a value, so the pass removes it and the exact-dependency check runs on what
    is left.
-6. **Never silent.** Three codes: `TESSERA_SHIM_UNSUPPORTED` (outside the table, hint names the
+6. **Never silent.** Two codes: `TESSERA_SHIM_UNSUPPORTED` (outside the table, hint names the
    replacement), `TESSERA_SHIM_FORM` (a covered name in a form outside the table, such as
-   `navigate(2)` or a location object), `TESSERA_SHIM_PENDING` (in the table, lowering not landed, hint
-   names the form to use now).
+   `navigate(2)` or a location object).
 
 7. **The app root owns the route table; `<Routes>` selects, it does not declare.** One `RouteTable`
    and one `NavController` per window live in C++ (`navigation-v1.md` section 1, ADR-058 section 5),
@@ -148,7 +147,6 @@ restore through `NavRestoreStore`, and `RouterService` navigates on whatever sta
 
 ## Open
 
-- `useOutlet` (pending, #1186): the hook form of `Outlet`.
 - Outlet context across files, nested consumers and wider defaults (#1187): `T` must be declared where it is read.
 - A relative top-level `<Route path>` resolves against `/` (the app root's `Routes` has no parent route).
 - `aria-current="page"` on an active `NavLink`: needs `aria-current` as a closed-set V1 name with an

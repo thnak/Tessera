@@ -1,7 +1,6 @@
 // Typings of the react-router-dom shim (docs/specs/router-shim-v1.md). Only the names of the
 // coverage table are declared, so an editor flags the rest before the compiler does. `@status` is the
-// table's status column: `supported` lowers today, `pending` is recognised and is a
-// TESSERA_SHIM_PENDING diagnostic naming the form to use meanwhile (#1044).
+// table's status column: `supported` lowers today.
 
 /** @status supported. Call in a handler or an effect; never while rendering. */
 export type NavigateFunction = {
@@ -19,7 +18,7 @@ export function useParams(): Record<string, string>;
  * same file and the layout passes `<Outlet context={ctx} />` with `const ctx: Row = ...`.
  */
 export function useOutletContext<T>(): T;
-/** @status pending. Write `<Outlet />` where the child route shows (#1186). */
+/** @status supported. `const outlet = useOutlet();` in a layout that declares `children: Children`; `{outlet}` is its children slot. */
 export function useOutlet(): unknown;
 /** @status supported. Destructure only: `const { pathname, search, hash } = useLocation();`. */
 export function useLocation(): { pathname: string; search: string; hash: string };

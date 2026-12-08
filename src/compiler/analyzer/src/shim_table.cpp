@@ -38,10 +38,9 @@ constexpr Row kRows[] = {
      "const ctx = useOutletContext<Row>(); with <Outlet context={ctx} /> in the layout, ctx a "
      "typed "
      "const (a synthesized static context per value type)"},
-    {kRouter, "useOutlet", Pending,
-     "write <Outlet /> where the child route shows; the hook form (a value to place or test) has "
-     "no "
-     "lowering yet (#1186)"},
+    {kRouter, "useOutlet", Supported,
+     "const outlet = useOutlet(); with {outlet} placed in the layout (the same slot as <Outlet "
+     "/>)"},
     {kRouter, "useLocation", Supported,
      "const { pathname, search, hash } = useLocation(); (destructured, three members only)"},
     {kRouter, "BrowserRouter", Unsupported, kRootHint},

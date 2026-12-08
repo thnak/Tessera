@@ -20,6 +20,7 @@
 #include "shim_location.hpp"
 #include "shim_navlink.hpp"
 #include "shim_outlet_context.hpp"
+#include "shim_outlet_hook.hpp"
 #include "shim_routes.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
@@ -39,7 +40,6 @@ namespace tessera::compiler::jsx {
 namespace {
 
 constexpr std::string_view kForm = "TESSERA_SHIM_FORM";
-constexpr std::string_view kPending = "TESSERA_SHIM_PENDING";
 constexpr std::string_view kUnsupported = "TESSERA_SHIM_UNSUPPORTED";
 constexpr std::string_view kRouterService = "RouterService";
 
@@ -66,6 +66,7 @@ private:
         shim::rewrite_params(module_, sink_, params_local_);
         std::set<std::string> outlet_types;
         shim::rewrite_outlets(module_, sink_, outlet_local_, outlet_types);
+        shim::rewrite_outlet_hook(module_, sink_, outlet_hook_local_);
         shim::rewrite_outlet_reads(module_, sink_, outlet_context_local_, outlet_types);
         shim::synthesize_outlet_contexts(module_, sink_, outlet_types);
         shim::rewrite_routes(module_, sink_, route_locals_);
@@ -143,6 +144,8 @@ private:
                     location_local_ = std::string(name.local());
                 } else if (row->name == "Outlet") {
                     outlet_local_ = std::string(name.local());
+                } else if (row->name == "useOutlet") {
+                    outlet_hook_local_ = std::string(name.local());
                 } else if (row->name == "useOutletContext") {
                     outlet_context_local_ = std::string(name.local());
                 } else if (row->name == "useParams") {
@@ -160,10 +163,6 @@ private:
             } else if (package == shim::kI18nextPackage && row->name == shim::kChangeLanguage) {
                 i18n_.change_language = std::string(name.local());
             }
-            break;
-        case shim::Status::Pending:
-            sink_.error(kPending, where + " is covered by the shim but its lowering has not landed",
-                        name.span, std::string(row->hint));
             break;
         case shim::Status::Unsupported:
             sink_.error(kUnsupported, where + " is outside the shim", name.span,
@@ -441,6 +440,7 @@ private:
     std::string params_local_;
     std::string outlet_local_;
     std::string outlet_context_local_;
+    std::string outlet_hook_local_;
     std::string create_local_;
     shim::RouteLocals route_locals_;
     bool uses_nav_path_ = false; // the component being rewritten holds a NavLink

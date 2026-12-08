@@ -32,6 +32,8 @@ add_library(tessera_mcp_core STATIC
     src/query_tools.cpp
     src/serve_stdio.cpp
     src/session.cpp
+    # `get_ir` companion `files` argument validation, outside session.cpp's size budget.
+    src/session_companions.cpp
     src/tool_registry.cpp
     src/tool_session.cpp)
 

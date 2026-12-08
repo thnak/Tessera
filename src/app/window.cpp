@@ -157,9 +157,16 @@ WindowHost::Impl::Impl(ui::Node& root, ui::style::CompiledStyleSheet sheet,
     // Overlays see input first: Escape and back dismiss, a press outside closes popovers.
     pump.set_input_filter(
         [](void* user, ui::Node&, const ui::InputEvent& event) {
-            return static_cast<AppHost*>(user)->handle_overlay_input(event);
+            auto* self = static_cast<Impl*>(user);
+            // An input method's delete-surrounding goes to the focused field (issue #1130); the
+            // scene has no text layer, so it is applied here and never reaches the router.
+            if (event.type == ui::InputEventType::DeleteSurrounding) {
+                return detail::apply_delete_surrounding(
+                    self->pump.router().focus_manager().focused(), event);
+            }
+            return self->host->handle_overlay_input(event);
         },
-        host.get());
+        this);
     if (scheduler != nullptr) {
         host->set_update_scheduler(scheduler);
     }
@@ -202,49 +209,6 @@ WindowHost::Impl::~Impl() {
         (void)group->unregister_window(*owner);
         group->detach_window();
     }
-}
-
-// Parks on the bounded platform wait for at most `seconds` (already clamped by the caller). Returns
-// as soon as the window has an event and never sleeps past the deadline: the HAL wait slices at
-// 50 ms and re-checks. A zero budget still pumps the message queue without sleeping so a close
-// queued during a long idle is never missed.
-void WindowHost::Impl::idle(double seconds) {
-    if (!(seconds > 0.0) || !std::isfinite(seconds)) {
-        (void)window->wait_for_events(0.0);
-        return;
-    }
-    (void)hal::wait_for_events_until(*window, hal::steady_now_seconds() + seconds);
-}
-
-void WindowHost::Impl::release_in_flight(double budget_seconds) {
-    if (device != nullptr && device->status() == rhi::DeviceStatus::Lost) {
-        // A lost device never signals its fences, so polling would spin the UI thread for the whole
-        // budget. The generation is closed out instead: the RHI reclaims the command resources with
-        // the device, and every list from before the loss is unusable anyway.
-        for (auto& commands : in_flight) {
-            commands.reset();
-        }
-        return;
-    }
-    const double budget = budget_seconds > 0.0 ? budget_seconds : 0.0;
-    const double deadline = hal::steady_now_seconds() + budget;
-    for (auto& commands : in_flight) {
-        while (commands != nullptr && !commands->is_complete() &&
-               hal::steady_now_seconds() < deadline) {
-            (void)commands->wait(detail::kPollSliceMs);
-        }
-        commands.reset();
-    }
-}
-
-// Recreates the swapchain at the window's current physical size. OutOfDate means the surface
-// changed size; resize(extent()) would be the documented no-op and never clear the error.
-void WindowHost::Impl::recreate_swapchain() {
-    if (swapchain == nullptr) {
-        return;
-    }
-    const hal::WindowMetrics current = window->metrics();
-    swapchain->resize({current.physical_width, current.physical_height});
 }
 
 WindowHost::WindowHost(ui::Node& root, ui::style::CompiledStyleSheet sheet, WindowOptions options,

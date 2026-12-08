@@ -2,7 +2,7 @@
 
 Status: draft, implemented (issue #549, ADR-058 section 5 step 3; nested routes, `Outlet` and `useParams`, issue #1118). Rationale:
 [`design/router-shim.md`](../design/router-shim.md). Terms: **shim** and **coverage table** as in the
-design note; **pending** is a covered name whose lowering has not landed.
+design note.
 
 ## 1. Package
 
@@ -20,7 +20,7 @@ do not depend on the mapping; the mapping gives the editor the typings.
 
 ## 2. Coverage-table format (shared by every shim)
 
-One row per exported name: **Name**, **Status** (`supported`, `pending`, `unsupported`), **Form** (the
+One row per exported name: **Name**, **Status** (`supported`, `unsupported`), **Form** (the
 accepted spelling), **Lowering** (what it becomes). A name absent from the table is
 `TESSERA_SHIM_UNSUPPORTED`. The table's data lives in `src/compiler/analyzer/src/shim_table.cpp`; this
 spec and that file are the same facts and the shim tests name every row.
@@ -29,7 +29,6 @@ spec and that file are the same facts and the shim tests name every row.
 |---|---|---|
 | `TESSERA_SHIM_UNSUPPORTED` | an imported name that is outside the table or has status `unsupported` | the replacement or the section to read |
 | `TESSERA_SHIM_FORM` | a supported name written in a form outside the table | the accepted form |
-| `TESSERA_SHIM_PENDING` | an imported name with status `pending` | the form to write until it lands, and the issue |
 
 ## 3. Coverage table
 
@@ -42,7 +41,7 @@ spec and that file are the same facts and the shim tests name every row.
 | `Routes`, `Route` | supported | `<Routes>` holding `<Route path="/p" element={<X />} />`, `path` a static pattern of the app root's `RouteTable` (relative or absolute; a relative one resolves against the parent route, and at the top against `/`; absolute-under-parent when nested), `element` a JSX element; `<Route index element>` and `<Route path element>` with nested `Route` children (a layout, `path` optional); a `className` static string on a non-spliced `Routes` (issue #1237) | a `Fragment` (a `View` when `Routes` is the root or sits in an expression) of `tesseraRoutePattern === "/p" && <X />` children over `useObservable(router.pattern)`; the `className` is the wrapper `View`'s class; a layout shows for every pattern beneath it and receives the matching child as its children (section 4.1) |
 | `Outlet` | supported | `<Outlet />` inside an element of a layout component that declares `children: Children`; the one prop is `context={ctx}` (see `useOutletContext`) | the layout's `{children}` slot (section 4.1) |
 | `useOutletContext` | supported | `const ctx = useOutletContext<T>();` in a screen, with `<Outlet context={ctx} />` in the layout where `ctx` is a `const ctx: T = { ... };` of the layout body; `T` a scalar or a record of `bool`/`int`/`float`/`string`/`color`/`length` members (and optional members of any type) declared in the file that reads it | the layout's `<OutletContext_T.Provider value={...}>{children}</...>` and the screen's `useContext(OutletContext_T)` over one synthesized `createContext<T>(zero value)` per `T` (decision 11); a read under no provider sees the zero value |
-| `useOutlet` | pending | write `<Outlet />` where the child route shows | the hook form has no lowering yet (#1186) |
+| `useOutlet` | supported | `const outlet = useOutlet();` at the top of a layout component that declares `children: Children`, `outlet` read anywhere in the body or the returned JSX (issue #1186) | the binding is erased and each read is the layout's `children` slot, the same as `<Outlet />` |
 | `useLocation` | supported | `const { pathname, search, hash } = useLocation();`, destructured, those three members only | `useService<RouterService>()` plus `useObservable(router.pathname)` per name |
 | `useParams` | supported | `const { id, slug: s } = useParams();`, destructured; each name is a param the route's pattern declares (strings, as in react-router) | `useService<RouterService>()` plus `useObservable(router.param("id"))` per name, a keyed observable (section 4.3) |
 | `Link` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
@@ -161,6 +160,5 @@ controller features; the service navigates on the stack they produce.
 
 ## 7. Versioning
 
-The package version follows [`package-manifest-v1.md`](package-manifest-v1.md). Moving a name from
-pending to supported is additive; removing a supported name or changing its lowering is a new spec
+The package version follows [`package-manifest-v1.md`](package-manifest-v1.md). Adding a supported name is additive; removing a supported name or changing its lowering is a new spec
 version.

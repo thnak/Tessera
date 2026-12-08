@@ -232,13 +232,27 @@ private:
     const Expr* valid_ = nullptr;
 };
 
+// An effect with no annotation needs no native region when its body and its cleanup (#1235) are
+// both setter, dispatch and service calls. The cleanup is the body's last statement, so the body
+// proper is every statement before it; it may be empty when the effect only has a cleanup.
+bool inline_effect_shape(const Context& ctx, const EffectInfo& effect) {
+    if (effect.cleanup == nullptr) {
+        return is_setter_only(ctx, *effect.body);
+    }
+    const auto& statements = effect.body->operands;
+    const bool body_ok =
+        std::all_of(statements.begin(), statements.end() - 1, [&](const jsx::ExprPtr& statement) {
+            return statement && is_handler_statement(ctx, *statement);
+        });
+    return body_ok && is_setter_only(ctx, *effect.cleanup);
+}
+
 void classify_effects(Context& ctx) {
     for (auto& effect : ctx.out.effects) {
         add_arrow(ctx, *effect.body, ArrowRole::Effect, effect.bind_id);
         EffectReturnChecker checker(ctx, *effect.body);
         effect.cleanup = checker.find_cleanup();
-        effect.inline_body = effect.bind_id.empty() && effect.cleanup == nullptr &&
-                             is_setter_only(ctx, *effect.body);
+        effect.inline_body = effect.bind_id.empty() && inline_effect_shape(ctx, effect);
         if (effect.cleanup != nullptr) {
             add_arrow(ctx, *effect.cleanup, ArrowRole::Cleanup,
                       effect.bind_id.empty() ? std::string() : effect.bind_id + "_cleanup");

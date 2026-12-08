@@ -40,6 +40,23 @@ const ir::Binding* find_binding(const std::vector<const ir::Binding*>& bindings,
     return nullptr;
 }
 
+// The statement that runs an effect's cleanup: the inline handler member (#1235) or the
+// developer's `bind::` thunk.
+bool cleanup_call(const std::vector<const ir::Binding*>& bindings, const ir::Effect& effect,
+                  std::string& call, std::string& error) {
+    if (effect.cleanup.rfind("handler::", 0) == 0) {
+        call = method_name(effect.cleanup) + "(tessera::ui::Event{});";
+        return true;
+    }
+    const ir::Binding* cleanup = find_binding(bindings, effect.cleanup);
+    if (cleanup == nullptr) {
+        return fail(error,
+                    "effect `" + effect.id + "` names unknown cleanup `" + effect.cleanup + "`");
+    }
+    call = cleanup->region + "();";
+    return true;
+}
+
 // Resolves one effect dependency to its generated member and C++ type. A record-typed cell is
 // allowed (its type now has a generated `hash_value`, ADR-051 implementation note #834); the
 // caller picks the hash spelling from `is_record`.
@@ -390,14 +407,13 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         writer.line("// " + effect.id + " (" + effect.handler +
                     (effect.cleanup.empty() ? "" : ", " + effect.cleanup) + ")");
         if (!effect.cleanup.empty()) {
-            const ir::Binding* cleanup = find_binding(bindings, effect.cleanup);
-            if (cleanup == nullptr) {
-                return fail(error, "effect `" + effect.id + "` names unknown cleanup `" +
-                                       effect.cleanup + "`");
+            std::string call;
+            if (!cleanup_call(bindings, effect, call, error)) {
+                return false;
             }
             writer.line("if (" + state + ".active && " + state + ".deps_hash != " + hash + ") {");
             ++writer.indent;
-            writer.line(cleanup->region + "();");
+            writer.line(call);
             writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
             --writer.indent;
             writer.line("}");
@@ -430,14 +446,13 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
             writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
             continue;
         }
-        const ir::Binding* cleanup = find_binding(bindings, effect.cleanup);
-        if (cleanup == nullptr) {
-            return fail(error, "effect `" + effect.id + "` names unknown cleanup `" +
-                                   effect.cleanup + "`");
+        std::string call;
+        if (!cleanup_call(bindings, effect, call, error)) {
+            return false;
         }
         writer.line("if (" + state + ".active) {");
         ++writer.indent;
-        writer.line(cleanup->region + "();");
+        writer.line(call);
         writer.line("tessera::ui::effect_mark_cleaned(" + state + ");");
         --writer.indent;
         writer.line("}");

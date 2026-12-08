@@ -433,12 +433,6 @@ inline const std::vector<Case> kCases = {
             "  return <View/>;\n"
             "}\n",
             65, 34, 3),
-    fixture("TESSERA_SHIM_PENDING", "shim-pending", Entry::kExpansion,
-            "import { useOutlet } from \"react-router-dom\";\n"
-            "function A() {\n"
-            "  return <View/>;\n"
-            "}\n",
-            9, 9, 1),
     fixture("TESSERA_SHIM_UNSUPPORTED", "shim-unsupported", Entry::kExpansion,
             "import { BrowserRouter } from \"react-router-dom\";\n"
             "function A() {\n"
