@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/chart/chart_layout_probe.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/options_chart_animation.hpp"
 
@@ -12,7 +13,8 @@ namespace tessera::ui::chart {
 namespace {
 
 bool drawable_type(ChartType type) noexcept {
-    return type == ChartType::Bar || type == ChartType::Scatter || type == ChartType::Bubble;
+    return type == ChartType::Bar || type == ChartType::Scatter || type == ChartType::Bubble ||
+           type == ChartType::Line || type == ChartType::Area;
 }
 
 // The first reason the spec cannot be drawn by this raster, or empty.
@@ -92,6 +94,57 @@ bool OptionsChartRaster::advance(double dt_ms) {
     return true;
 }
 
+bool OptionsChartRaster::set_hover_point(path::PointF point) {
+    if (!scene_ready_ || spec_changed_) {
+        return false; // no marks of this spec to probe yet
+    }
+    std::optional<std::size_t> key;
+    if (config_.spec.type == ChartType::Bar) {
+        if (const auto hit = probe_bar(scene_.bars, point)) {
+            key = options_chart_key(hit->series, hit->category);
+        }
+    } else if (const auto hit = probe_scatter(scene_.marks, point)) {
+        key = options_chart_key(scene_.mark_series[hit->index], scene_.marks[hit->index].index);
+    }
+    if (!key.has_value()) {
+        return clear_hover();
+    }
+    if (hover_key_ == key) {
+        return false;
+    }
+    hover_key_ = key;
+    tween_.set_hover(*key, true);
+    invalid_ = true;
+    return true;
+}
+
+bool OptionsChartRaster::clear_hover() {
+    if (!hover_key_.has_value()) {
+        return false;
+    }
+    hover_key_.reset();
+    tween_.clear_hover();
+    invalid_ = true;
+    return true;
+}
+
+// Legend swatches, then the text over the marks: titles, axis labels, legend names and, once the
+// tween has settled, the data labels (their anchors are the final geometry).
+void OptionsChartRaster::draw_text() {
+    text_failed_ = false;
+    const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
+                                    config_.width, config_.height, config_.width * 4U};
+    if (!scene_.overlay.empty()) {
+        text_failed_ = !rasterizer_->rasterize(scene_.overlay, target).has_value();
+    }
+    const std::span<std::uint8_t> image(pixels_.data(), pixels_.size());
+    draw_chart_text(*config_.text.backend, scene_.text.runs, image, config_.width, config_.height);
+    if (!tween_.is_active()) {
+        draw_chart_text(*config_.text.backend, scene_.data_labels, image, config_.width,
+                        config_.height);
+    }
+}
+
 ChartRasterUpdate OptionsChartRaster::update() {
     ChartRasterUpdate result;
     if (!invalid_ && rendered_) {
@@ -99,7 +152,9 @@ ChartRasterUpdate OptionsChartRaster::update() {
     }
     if (spec_changed_ || !scene_ready_) {
         const bool type_changed = scene_ready_ && scene_type_ != config_.spec.type;
-        scene_ = build_options_chart_scene(config_.spec, config_.width, config_.height);
+        scene_ =
+            build_options_chart_scene(config_.spec, config_.width, config_.height,
+                                      config_.text.backend != nullptr ? &config_.text : nullptr);
         scene_type_ = config_.spec.type;
         ChartAnimationOptions options = config_.spec.options.animations;
         options.reduced_motion = options.reduced_motion || host_reduced_motion_;
@@ -116,11 +171,13 @@ ChartRasterUpdate OptionsChartRaster::update() {
     }
     // A running tween draws its own records; an idle one draws the final scene itself, which is
     // what makes the last frame bit-identical to a chart that never animated.
+    // A held hover emphasis is drawn from the records too, though the tween is idle.
+    const bool dynamic = tween_.is_active() || tween_.has_emphasis();
     std::vector<path::PathShape> animated;
-    if (tween_.is_active()) {
+    if (dynamic) {
         animated = options_chart_animated_shapes(config_.spec, scene_, tween_.records());
     }
-    const std::vector<path::PathShape>& shapes = tween_.is_active() ? animated : scene_.shapes;
+    const std::vector<path::PathShape>& shapes = dynamic ? animated : scene_.shapes;
     const path::Rgba8 bg = config_.background;
     for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
         pixels_[i] = bg.r;
@@ -136,6 +193,10 @@ ChartRasterUpdate OptionsChartRaster::update() {
         const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                         config_.width, config_.height, config_.width * 4U};
         result.failed = !rasterizer_->rasterize(shapes, target).has_value();
+    }
+    if (!result.failed && config_.text.backend != nullptr) {
+        draw_text();
+        result.failed = text_failed_;
     }
     rendered_ = !result.failed;
     invalid_ = result.failed;

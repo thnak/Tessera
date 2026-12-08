@@ -10,7 +10,12 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
+#include "tessera/ui/chart/chart_curve.hpp"
+#include "tessera/ui/chart/chart_gradient.hpp"
+#include "tessera/ui/chart/chart_pattern.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
+#include "tessera/ui/chart/chart_shape.hpp"
+#include "tessera/ui/chart/chart_text_options.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
@@ -40,6 +45,8 @@ struct ChartXAxisOptions {
     std::optional<double> max;
     int tick_amount = 6;
     bool show = true;
+    ChartAxisLabelOptions labels; // bottom axis tick labels
+    ChartAxisTitleOptions title;
 };
 
 struct ChartYAxisOptions {
@@ -47,6 +54,8 @@ struct ChartYAxisOptions {
     std::optional<double> max;
     int tick_amount = 6;
     bool show = true;
+    ChartAxisLabelOptions labels; // left axis tick labels
+    ChartAxisTitleOptions title;
 };
 
 enum class ChartStackType : std::uint8_t {
@@ -60,23 +69,117 @@ struct ChartBarOptions {
     ChartStackType stack_type = ChartStackType::Normal;
     float column_width = 70.0f; // percent of a category band the bars use (ApexCharts columnWidth)
     float group_gap = 0.0f;     // fraction of a grouped slot left empty between bars, 0 to 0.95
+    // Corner radius of a bar in pixels (borderRadius; 0 is square) and where it applies
+    // (borderRadiusApplication "end" or "around"; in a stack, "last" rounds only the outermost
+    // segment of each side and "all" every segment).
+    float border_radius = 0.0f;
+    ChartBarRadiusApplication border_radius_application = ChartBarRadiusApplication::End;
+    ChartBarRadiusStacked border_radius_stacked = ChartBarRadiusStacked::Last;
 };
 
+enum class ChartFillType : std::uint8_t { Solid, Gradient, Pattern };
+
+// options.fill. Solid fills with the series colour; Gradient steps the series colour from
+// `opacity_from` at the top (or left) edge of the shape to `opacity_to` at the bottom (or right)
+// edge, towards `to_color` when set (chart_gradient.hpp says why stepped bands); Pattern hatches
+// the shape with `pattern` in the series colour over a faint base of `pattern_background` opacity
+// (chart_pattern.hpp). Drawn for bars (all three), and for area (Solid and Gradient). `opacity`
+// unset keeps each type's own default: 1 for a bar, 0.8 for a bubble, 0.35 for an area.
+struct ChartGradientOptions {
+    ChartGradientDirection direction = ChartGradientDirection::Vertical;
+    float opacity_from = 0.9f;
+    float opacity_to = 0.15f;
+    std::optional<path::Rgba8> to_color;
+};
+
+struct ChartFillOptions {
+    ChartFillType type = ChartFillType::Solid;
+    std::optional<float> opacity;
+    ChartGradientOptions gradient;
+    ChartPatternStyle pattern;
+    float pattern_background = 0.18f;
+};
+
+// options.stroke: the line of a line or area chart. `dash_array` is the on/off lengths in pixels
+// (at most path::kGpuMaxDashEntries entries, an odd count repeats, empty is solid).
+struct ChartStrokeOptions {
+    float width = 2.0f;
+    ChartCurve curve = ChartCurve::Straight;
+    std::vector<float> dash_array;
+    path::LineCap cap = path::LineCap::butt;
+};
+
+// options.markers: the glyph at each point. `size` is the half extent in pixels (see
+// append_marker); a line or area chart draws markers only when size is above 0, a scatter or
+// bubble chart always draws its marks and uses only `shape`.
+struct ChartMarkerOptions {
+    ChartMarkerShape shape = ChartMarkerShape::Circle;
+    float size = 0.0f;
+};
+
+// legend.onItemClick: what a click on a legend item does. Toggle hides or shows the series (the
+// ApexCharts default); None leaves the series alone (the legendClick event still fires).
+enum class ChartLegendItemClick : std::uint8_t { Toggle, None };
+
+// Drawn only when the chart has a text backend (OptionsChartConfig::text); a series is an entry
+// with its colour swatch and its name ("Series N" when unnamed).
 struct ChartLegendOptions {
     bool show = true;
+    ChartLegendPosition position = ChartLegendPosition::Bottom;
+    float font_size = 12.0f;
+    float marker_size = 10.0f; // the square swatch side, in pixels
+
+    ChartLegendItemClick on_item_click = ChartLegendItemClick::Toggle;
+    // legend.onItemHover.highlightDataSeries: hovering an item dims the other series.
+    bool highlight_on_hover = true;
 };
 
 struct ChartDataLabelsOptions {
     bool enabled = false;
+    ChartLabelFormat format;
+    float font_size = 11.0f;
+    ChartDataLabelPosition position = ChartDataLabelPosition::Auto;
+    float offset = 4.0f; // gap between the mark and an outside label, in pixels
 };
 
+// tooltip: `shared` lists every series at the pointed x, otherwise the one nearest the pointer;
+// `follow_cursor` places the tooltip at the pointer instead of at the data anchor; `fixed` pins it
+// at (fixed_x, fixed_y), plot pixels (it wins over follow_cursor). See chart_tooltip.hpp.
 struct ChartTooltipOptions {
     bool enabled = true;
     bool shared = false;
+    bool follow_cursor = false;
+    bool fixed = false;
+    float fixed_x = 0.0f;
+    float fixed_y = 0.0f;
+};
+
+// options.chart.zoom: `type` is the zoomed axis (x, y or xy); `auto_scale` refits the y window to
+// the data inside the x window; `min_span` is the narrowest window as a fraction of the full
+// domain (so zoom never magnifies past it). See chart_viewport.hpp.
+enum class ChartZoomType : std::uint8_t { X, Y, XY };
+
+struct ChartZoomOptions {
+    bool enabled = false;
+    ChartZoomType type = ChartZoomType::X;
+    bool auto_scale = false;
+    double min_span = 0.02;
+};
+
+// options.chart.selection: a brush window over the x domain (category index range for a category
+// chart). `x_min` and `x_max` set the initial window; both unset starts with the whole domain.
+struct ChartSelectionOptions {
+    bool enabled = false;
+    std::optional<double> x_min;
+    std::optional<double> x_max;
 };
 
 struct ChartGridOptions {
     bool show = true;
+    // grid.strokeDashArray: on/off lengths of the grid lines in pixels; empty is solid.
+    std::vector<float> stroke_dash_array;
+    // Alternate bands between the value ticks tinted, a striped grid (grid.row.colors).
+    bool row_stripes = false;
 };
 
 enum class ChartThemeMode : std::uint8_t { Light, Dark };
@@ -104,8 +207,15 @@ struct ChartOptions {
     ChartLegendOptions legend;
     ChartDataLabelsOptions data_labels;
     ChartTooltipOptions tooltip;
+    ChartZoomOptions zoom;
+    ChartSelectionOptions selection;
     ChartGridOptions grid;
+    ChartFillOptions fill;
+    ChartStrokeOptions stroke;
+    ChartMarkerOptions markers;
     ChartThemeOptions theme;
+    ChartTitleOptions title;
+    ChartTitleOptions subtitle = {"", ChartTextAlign::Left, 12.0f};
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series
     // beyond the list wraps around.
     std::vector<rendering::path::Rgba8> colors;
@@ -151,6 +261,28 @@ struct ChartDiagnostic {
 //   dynamic_speed,
 //                                    hover) that is negative, non-finite or over
 //                                    kMaxChartAnimationMs
+//   TESSERA_CHART_FILL               fill.opacity or a gradient opacity outside 0..1, a pattern
+//                                    spacing outside 2..64, a pattern line width or element size
+//                                    outside 0.25..32
+//   TESSERA_CHART_FILL_IGNORED       a gradient or pattern fill on a type that cannot draw it
+//                                    (warning)
+//   TESSERA_CHART_STROKE             stroke.width outside 0..32 or not finite, or a dash entry that
+//                                    is negative or not finite
+//   TESSERA_CHART_DASH_ARRAY         more than 8 dash entries (the rest are dropped), a dash array
+//                                    of all zeros, or grid.stroke_dash_array likewise (warning)
+//   TESSERA_CHART_MARKER             markers.size outside 0..64 or not finite
+//   TESSERA_CHART_BAR_RADIUS         border_radius outside 0..200 or not finite
+//   TESSERA_CHART_ZOOM               zoom.min_span outside (0, 1] or not finite
+//   TESSERA_CHART_ZOOM_IGNORED       zoom or selection on a pie or donut chart (warning)
+//   TESSERA_CHART_SELECTION          selection bounds not finite, or x_min not below x_max
+//   TESSERA_CHART_TOOLTIP            tooltip.fixed with a non-finite position
+//   TESSERA_CHART_FONT_SIZE          a text font size outside 6..72 pixels or not finite
+//   TESSERA_CHART_NUMBER_FORMAT      decimals outside -1..10, an empty or over-long separator
+//   TESSERA_CHART_LABEL_ROTATE       labels.rotate outside -90..90 or not finite
+//   TESSERA_CHART_LABEL_TRIM         labels.max_length outside 0..1000
+//   TESSERA_CHART_LEGEND             legend.marker_size outside 2..32 or not finite
+//   TESSERA_CHART_DATA_LABELS        data_labels.offset outside 0..64 or not finite
+//   TESSERA_CHART_TEXT_IGNORED       a text option the chart type cannot use (warning)
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

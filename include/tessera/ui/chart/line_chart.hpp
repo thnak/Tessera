@@ -24,6 +24,7 @@
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
+#include "tessera/ui/chart/chart_tween.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -60,6 +61,12 @@ struct LineChartConfig {
     // raster, one decimation buffer and the same column ring; each is stroked (and filled) in
     // series order, so a later series paints over an earlier one.
     std::vector<LineSeriesStyle> extra_series;
+    // Initial draw (docs/design/chart-apexcharts-parity.md section 3): opt-in, off by default so
+    // a chart that does not ask draws exactly as before. When enabled the first drawn picture is
+    // revealed left to right over `speed_ms` (an area chart also fades in) by clipping the
+    // retained texture, so no pixel is redrawn. Only that first draw animates: samples appended
+    // later, scrolling and every streaming update show at once, never a tween per sample.
+    ChartAnimationOptions animations{.enabled = false};
 };
 
 class LineChartRaster final {
@@ -115,9 +122,21 @@ public:
     [[nodiscard]] std::uint32_t wrap() const noexcept {
         return static_cast<std::uint32_t>(left_ % config_.width);
     }
-    [[nodiscard]] ChartRasterQuads quads() const noexcept {
-        return make_chart_raster_quads(config_.width, wrap());
+    // The texture quads to draw: the whole ring, or while the initial draw runs only the revealed
+    // left part of the data (the quads are cut, their uv ranges with them).
+    [[nodiscard]] ChartRasterQuads quads() const noexcept;
+
+    // Initial-draw animation (LineChartConfig::animations). The host calls advance(dt_ms) per
+    // frame while animating(), then update(), which reports changed while the picture moves. A
+    // chart with animation off, an idle tween and a non-positive dt do nothing.
+    bool advance(double dt_ms);
+    [[nodiscard]] bool animating() const noexcept {
+        return tween_.is_active();
     }
+    // The host's prefers-reduced-motion: the end state at once.
+    void set_reduced_motion(bool reduced);
+    // Draw opacity of the texture: an area chart fades in with the reveal, otherwise 1.
+    [[nodiscard]] float opacity() const noexcept;
     [[nodiscard]] const ChartColumnMap& column_map() const noexcept {
         return map_;
     }
@@ -133,6 +152,8 @@ public:
     }
 
 private:
+    [[nodiscard]] ChartRasterUpdate draw(std::span<const ChartSeriesRing> rings);
+    [[nodiscard]] std::int64_t data_columns() const noexcept;
     void clear_columns(std::uint32_t x, std::uint32_t count) noexcept;
     void fill_scratch() noexcept;
     void raster_columns(std::int64_t first, std::int64_t end, ChartRasterUpdate& update,
@@ -160,6 +181,10 @@ private:
     std::vector<Rendered> rendered_series_;
     Stats stats_;
     std::int64_t left_ = 0;
+    ChartTween tween_;
+    bool animation_started_ = false;
+    bool animation_dirty_ = false;
+    bool host_reduced_motion_ = false;
     bool rendered_ = false;
     bool invalid_ = false;
 };

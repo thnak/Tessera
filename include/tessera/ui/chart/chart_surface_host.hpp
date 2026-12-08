@@ -29,6 +29,7 @@
 #pragma once
 
 #include "tessera/runtime/device_recovery.hpp"
+#include "tessera/ui/chart/chart_interaction.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
 #include "tessera/ui/chart/chart_surface_scene.hpp"
 #include "tessera/ui/paint/paint_pass.hpp"
@@ -36,6 +37,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -49,6 +51,17 @@ struct ChartHostConfig {
     // Minimum seconds between accessibility re-syncs of one chart. A sync allocates and a screen
     // reader should not be re-announced at the frame rate; 0 syncs on every changed tick.
     double a11y_interval_seconds = 0.5;
+};
+
+// What the host hands the overlay layer for the chart's tooltip: the data to show and where. The
+// tooltip surface itself is drawn on OverlayLayer::Tooltip (include/tessera/ui/overlay/overlay.hpp,
+// docs/specs/overlays-and-layers-v1.md): the owner opens an overlay anchored at `anchor` and mounts
+// the text from `tooltip` (series name, value, colour; text drawing is not done here). `anchor` is
+// a 1 px rect in the window's world coordinates.
+struct ChartTooltipOverlay {
+    bool visible = false;
+    rendering::rhi::Rect anchor;
+    const ChartTooltip* tooltip = nullptr; // valid until the next input or tick
 };
 
 struct ChartHostTick {
@@ -86,6 +99,16 @@ public:
     // false, so a static chart wakes nothing.
     [[nodiscard]] bool animating() const noexcept;
 
+    // Input routing for an options chart, in the window's world coordinates (the host maps them
+    // into the chart's raster pixels through the node's box). They need the surface to have drawn
+    // once. True when something visible changed (a tooltip, a hover, a window): the next tick()
+    // redraws it. False for a node with no options chart.
+    bool pointer_move(const Node& node, float world_x, float world_y);
+    bool pointer_leave(const Node& node);
+    bool wheel(const Node& node, float world_x, float world_y, double notches);
+    bool click(const Node& node, float world_x, float world_y);
+    [[nodiscard]] ChartTooltipOverlay tooltip_overlay(const Node& node) const;
+
     // `device` is only needed to finish a pending restore; null never restores.
     ChartHostTick tick(double dt, rendering::rhi::Device* device = nullptr);
 
@@ -122,6 +145,10 @@ private:
         bool a11y_dirty = false;
         std::unique_ptr<ChartAccessibilityBinding> binding;
     };
+
+    [[nodiscard]] const Entry* find(const Node& node) const noexcept;
+    [[nodiscard]] static std::optional<rendering::path::PointF>
+    to_raster(const Entry& entry, float world_x, float world_y) noexcept;
 
     ChartHostConfig config_;
     std::vector<Entry> entries_;

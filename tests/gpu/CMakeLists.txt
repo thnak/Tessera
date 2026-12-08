@@ -1307,6 +1307,26 @@ if (TARGET tessera_app_window)
         endif()
     endif()
 
+    # TreeChart scene golden (docs/design/chart-companion-types.md section 3): lavapipe lane only.
+    add_executable(tree_chart_golden_tests
+        tree_chart_golden_tests.cpp)
+    target_compile_definitions(tree_chart_golden_tests PRIVATE
+        TESSERA_TEST_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf"
+        TESSERA_TREE_CHART_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/gpu/tree_chart")
+    target_link_libraries(tree_chart_golden_tests PRIVATE
+        tessera_app_window tessera_chart_tree tessera_golden tessera_stb)
+    if (UNIX)
+        find_file(TESSERA_TREE_CHART_LAVAPIPE_ICD
+            NAMES lvp_icd.x86_64.json lvp_icd.json
+            PATHS /usr/share/vulkan/icd.d /etc/vulkan/icd.d)
+        if (TESSERA_TREE_CHART_LAVAPIPE_ICD)
+            add_test(NAME tree_chart_golden COMMAND tree_chart_golden_tests)
+            set_tests_properties(tree_chart_golden PROPERTIES
+                ENVIRONMENT "VK_ICD_FILENAMES=${TESSERA_TREE_CHART_LAVAPIPE_ICD}"
+                SKIP_REGULAR_EXPRESSION "skipped")
+        endif()
+    endif()
+
     add_executable(app_window_smoke_tests
         app_window_smoke_tests.cpp)
     target_compile_definitions(app_window_smoke_tests PRIVATE

@@ -101,6 +101,11 @@ negative, non-finite or over `kMaxChartAnimationMs` (60000). The host's reduced-
 - While the tween runs the image is drawn from the tweened records (`options_chart_animated_shapes`);
   when it ends, from the final scene itself, so the last frame is bit-identical to a chart that never
   animated. The scene (`scene()`) and the probes always describe the final geometry.
+- Hover: `ChartSurface::set_hover_point(x, y)` (raster pixels) probes the final geometry
+  (`probe_bar`, `probe_scatter`) and calls `ChartTween::set_hover` with the item's key; the hovered
+  bar or mark grows by 2 px and `clear_hover()` (or a miss) fades it out. The line, area and pie
+  rasters take their own `animations` in `LineChartConfig` and `PieChartConfig` (opt in) and the
+  same `advance`/`animating` pair; a streaming line animates only its first draw.
 
 ## 5. Step 1: record, validation, TSX surface, drawing
 
@@ -131,10 +136,18 @@ The closest honest form of `<Chart type options series />` that the current subs
   into plot geometry (`build_options_chart_scene`, pure: nice scales, `layout_bars`, `layout_scatter`) and
   fills it through the path seam into a retained RGBA8 image (rect and circle subpaths, one shape per
   series; gridlines and axis rules as one-pixel rectangles). It redraws only when the spec changed.
-  Bar, scatter and bubble only; the other types are refused with `TESSERA_CHART_TYPE_UNSUPPORTED`.
+  Bar, scatter, bubble, line and area; pie and donut are refused with `TESSERA_CHART_TYPE_UNSUPPORTED`.
+  Line and area draw static (no tween yet).
+- **Fill, stroke, pattern.** `options.fill` (solid, stepped gradient, hatch pattern, opacity), `options.stroke`
+  (width, curve, dash array, cap), `options.markers`, `plotOptions.bar.border_radius` (application, stacked
+  rule) and `options.grid` (`stroke_dash_array`, `row_stripes`) are record fields validated by
+  `TESSERA_CHART_FILL`, `_FILL_IGNORED`, `_STROKE`, `_DASH_ARRAY`, `_MARKER` and `_BAR_RADIUS`. Their geometry is
+  four pure units (`chart_pattern.hpp`, `chart_gradient.hpp`, `chart_shape.hpp`, `chart_curve.hpp`); the
+  tracker with the tests is [`chart-apexcharts-parity.md`](chart-apexcharts-parity.md) section 2.
 - **Accessibility.** The surface box is a named `img`; its description lists every series with its
   per-point values ("Revenue: Q1 10, Q2 -5, Q3 20"), at most 200 points then "and N more".
-- **Not built here.** Text (tick labels, data labels, legend text), tooltips, hover. Animation of bars and marks is section 4. The
+- **Text.** Tick labels, axis titles, the title and subtitle, the legend and data labels are glyph runs composited into this same image when the config names a text backend; see [`chart-text.md`](chart-text.md) for the design (why in the image and not as scene text), the layout rules and the options.
+- **Not built here.** Tooltips. Animation of bars and marks is section 4. The
   gallery page `--page chart-options` reserves three boxes; the pixels are the
   `chart_options_golden` goldens in `tests/golden/baseline/chart_options/` (CPU ThorVG bit-exact, plus
   a lavapipe check that hosted surfaces equal the CPU composite), because the gallery driver does
@@ -143,9 +156,9 @@ The closest honest form of `<Chart type options series />` that the current subs
 ## 6. Open
 
 The full feature list against ApexCharts, with the animation and fill/pattern design, is tracked in
-[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed and is wired into the bar, scatter and bubble surface (section 4); line, area, pie and donut animation stays open until those types draw through the options record, and hover emphasis is not wired to the probes yet.
+[`chart-apexcharts-parity.md`](chart-apexcharts-parity.md). The animation unit landed and is wired into the bar, scatter and bubble surface (section 4), the line and area reveal, the pie and donut sweep, and hover emphasis through the probes; the TSX `animations` prop for those components is still open.
 
-- Annotation and legend-toggle units; label formatting (number and date formats); text drawing for
-  tick labels and data labels.
+- Annotation and legend-toggle units; the date formatter for tick labels (the hook exists, see
+  [`chart-text.md`](chart-text.md)).
 - Line, area, pie and donut through the options record (they keep their own factories today).
 - An object literal as a JSX prop (see section 5).

@@ -23,11 +23,17 @@ void validate(const PieChartConfig& c) {
     }
 }
 
+// Emphasis in pixels of outer radius (the circle has one pixel of margin inside the raster) and the
+// share of alpha the other slices lose while one is hovered.
+constexpr float kPieHoverGrowPx = 1.0f;
+constexpr float kPieHoverDim = 0.4f;
+
 } // namespace
 
 PieChartRaster::PieChartRaster(path::PathRasterizer& rasterizer, const PieChartConfig& config)
     : rasterizer_(&rasterizer),
-      config_(config) {
+      config_(config),
+      tween_(config.animations) {
     validate(config_);
     const auto w = static_cast<float>(config_.width);
     const auto h = static_cast<float>(config_.height);
@@ -42,6 +48,7 @@ PieChartRaster::PieChartRaster(path::PathRasterizer& rasterizer, const PieChartC
     slices_.resize(n);
     drawn_.assign(n, 0.0f);
     shapes_.resize(n);
+    records_.resize(n);
     for (std::size_t i = 0; i < n; ++i) {
         shapes_[i].path.fill_rule =
             geometry_.inner_radius > 0.0f ? path::FillRule::even_odd : path::FillRule::non_zero;
@@ -49,6 +56,68 @@ PieChartRaster::PieChartRaster(path::PathRasterizer& rasterizer, const PieChartC
         shapes_[i].paint.fill = config_.colors[i];
     }
     invalid_ = true;
+}
+
+void PieChartRaster::sync_tween() {
+    for (std::size_t i = 0; i < slices_.size(); ++i) {
+        records_[i].key = i;
+        records_[i].start_angle = slices_[i].start;
+        records_[i].end_angle = slices_[i].end;
+    }
+    // start() also serves a pie with animation off: it snaps and, unlike update(), reuses its
+    // buffers, so a static pie keeps a steady state without allocation.
+    if (!tween_ready_ || !tween_.options().enabled) {
+        tween_.start(records_, tween_ready_ ? ChartInitialDraw::None : ChartInitialDraw::Sweep);
+    } else {
+        tween_.update(records_);
+    }
+    tween_ready_ = true;
+}
+
+bool PieChartRaster::advance(double dt_ms) {
+    if (!tween_.advance(dt_ms)) {
+        return false;
+    }
+    invalid_ = true;
+    return true;
+}
+
+void PieChartRaster::set_reduced_motion(bool reduced) {
+    host_reduced_motion_ = reduced;
+    ChartAnimationOptions options = config_.animations;
+    options.reduced_motion = options.reduced_motion || reduced;
+    const bool was_active = tween_.is_active();
+    tween_.set_options(std::move(options));
+    if (was_active && !tween_.is_active()) {
+        invalid_ = true; // snapped to the end state: redraw it
+    }
+}
+
+bool PieChartRaster::set_hover_point(path::PointF point) {
+    if (!tween_ready_) {
+        return false;
+    }
+    const std::optional<std::size_t> slice = slice_at(point);
+    if (!slice.has_value()) {
+        return clear_hover();
+    }
+    if (hover_ == slice) {
+        return false;
+    }
+    hover_ = slice;
+    tween_.set_hover(*slice, true);
+    invalid_ = true;
+    return true;
+}
+
+bool PieChartRaster::clear_hover() {
+    if (!hover_.has_value()) {
+        return false;
+    }
+    hover_.reset();
+    tween_.clear_hover();
+    invalid_ = true;
+    return true;
 }
 
 ChartRasterUpdate PieChartRaster::update(std::span<const float> values) {
@@ -60,17 +129,20 @@ ChartRasterUpdate PieChartRaster::update(std::span<const float> values) {
         const float v = i < values.size() ? values[i] : 0.0f;
         return (std::isfinite(v) && v > 0.0f) ? v : 0.0f;
     };
-    bool changed = invalid_ || !rendered_;
-    for (std::size_t i = 0; i < n && !changed; ++i) {
-        changed = cleaned(i) != drawn_[i];
+    bool values_changed = !tween_ready_;
+    for (std::size_t i = 0; i < n && !values_changed; ++i) {
+        values_changed = cleaned(i) != drawn_[i];
     }
-    if (!changed) {
+    if (!values_changed && !invalid_ && rendered_) {
         return result;
     }
-    for (std::size_t i = 0; i < n; ++i) {
-        drawn_[i] = cleaned(i);
+    if (values_changed) {
+        for (std::size_t i = 0; i < n; ++i) {
+            drawn_[i] = cleaned(i);
+        }
+        (void)compute_pie_slices(drawn_, geometry_, slices_);
+        sync_tween();
     }
-    (void)compute_pie_slices(drawn_, geometry_, slices_);
     const path::Rgba8 bg = config_.background;
     for (std::size_t i = 0; i + 3 < pixels_.size(); i += 4) {
         pixels_[i] = bg.r;
@@ -84,8 +156,32 @@ ChartRasterUpdate PieChartRaster::update(std::span<const float> values) {
     result.full = true;
     result.band_count = 1;
     result.bands[0] = ChartColumnBand{0, config_.width};
+    // A running tween draws its own angles; an idle one without emphasis draws the final slices,
+    // which is what makes the last frame bit-identical to a pie that never animated.
+    const bool dynamic = tween_.is_active() || tween_.has_emphasis();
+    const std::span<const ChartTweenRecord> tweened = tween_.records();
+    float strongest = 0.0f;
+    for (const ChartTweenRecord& rec : tweened) {
+        strongest = std::max(strongest, rec.emphasis);
+    }
     for (std::size_t i = 0; i < n; ++i) {
-        build_pie_slice_path(geometry_, slices_[i], shapes_[i].path);
+        shapes_[i].paint.fill = config_.colors[i];
+        if (dynamic && tweened.size() == n) {
+            // The hovered slice grows into the one pixel of margin; the others dim.
+            const ChartTweenRecord& rec = tweened[i];
+            PieSlice slice = slices_[i];
+            slice.start = rec.start_angle;
+            slice.end = rec.end_angle;
+            PieGeometry grown = geometry_;
+            grown.outer_radius += kPieHoverGrowPx * rec.emphasis;
+            path::Rgba8 color = config_.colors[i];
+            const float keep = 1.0f - kPieHoverDim * (strongest - rec.emphasis);
+            color.a = static_cast<std::uint8_t>(std::lround(static_cast<float>(color.a) * keep));
+            shapes_[i].paint.fill = color;
+            build_pie_slice_path(grown, slice, shapes_[i].path);
+        } else {
+            build_pie_slice_path(geometry_, slices_[i], shapes_[i].path);
+        }
         if (shapes_[i].path.segments.empty()) {
             continue; // a zero-sweep slice draws nothing
         }

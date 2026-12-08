@@ -101,7 +101,8 @@ LineChartRaster::LineChartRaster(path::PathRasterizer& rasterizer, const LineCha
       config_(config),
       map_{config.origin_time, config.pixels_per_second},
       y_map_(make_y_map(config)),
-      reach_(max_reach(config)) {
+      reach_(max_reach(config)),
+      tween_(config.animations) {
     validate(config);
     styles_.reserve(1 + config_.extra_series.size());
     styles_.push_back(LineSeriesStyle{config_.stroke, config_.fill});
@@ -235,6 +236,76 @@ ChartRasterUpdate LineChartRaster::update(const ChartSeriesRing& ring) {
 }
 
 ChartRasterUpdate LineChartRaster::update(std::span<const ChartSeriesRing> rings) {
+    ChartRasterUpdate result = draw(rings);
+    // The initial draw starts with the first picture, once. Later samples never restart it.
+    if (!animation_started_ && rendered_) {
+        animation_started_ = true;
+        tween_.start({}, ChartInitialDraw::LineDraw);
+        animation_dirty_ = animation_dirty_ || tween_.is_active();
+    }
+    if (animation_dirty_) {
+        animation_dirty_ = false;
+        result.changed = true; // the picture changed (clip, opacity) though no texel did
+    }
+    return result;
+}
+
+bool LineChartRaster::advance(double dt_ms) {
+    if (!tween_.advance(dt_ms)) {
+        return false;
+    }
+    animation_dirty_ = true;
+    return true;
+}
+
+void LineChartRaster::set_reduced_motion(bool reduced) {
+    host_reduced_motion_ = reduced;
+    ChartAnimationOptions options = config_.animations;
+    options.reduced_motion = options.reduced_motion || reduced;
+    const bool was_active = tween_.is_active();
+    tween_.set_options(std::move(options));
+    animation_dirty_ = animation_dirty_ || (was_active && !tween_.is_active());
+}
+
+float LineChartRaster::opacity() const noexcept {
+    return styles_.empty() || !config_.fill.has_value() ? 1.0f : tween_.line_progress();
+}
+
+std::int64_t LineChartRaster::data_columns() const noexcept {
+    std::int64_t last = left_;
+    for (const Rendered& r : rendered_series_) {
+        if (r.present) {
+            last = std::max(last, r.newest_column);
+        }
+    }
+    return std::clamp<std::int64_t>(last - left_ + 1, 1, config_.width);
+}
+
+ChartRasterQuads LineChartRaster::quads() const noexcept {
+    const ChartRasterQuads all = make_chart_raster_quads(config_.width, wrap());
+    const float progress = tween_.line_progress();
+    if (progress >= 1.0f) {
+        return all;
+    }
+    // Reveal over the columns that hold data, so a half-filled window is not "drawn" at half time.
+    const float limit = progress * static_cast<float>(data_columns());
+    ChartRasterQuads cut;
+    for (std::uint32_t i = 0; i < all.count; ++i) {
+        ChartRasterQuad q = all.quads[i];
+        if (q.dst_x >= limit) {
+            break;
+        }
+        if (q.dst_x + q.dst_width > limit) {
+            const float keep = (limit - q.dst_x) / q.dst_width;
+            q.u1 = q.u0 + (q.u1 - q.u0) * keep;
+            q.dst_width = limit - q.dst_x;
+        }
+        cut.quads[cut.count++] = q;
+    }
+    return cut;
+}
+
+ChartRasterUpdate LineChartRaster::draw(std::span<const ChartSeriesRing> rings) {
     ++stats_.updates;
     ChartRasterUpdate result;
     if (rings.size() != styles_.size()) {

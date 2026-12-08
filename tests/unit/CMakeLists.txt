@@ -4227,11 +4227,60 @@ add_test(NAME chart_series_ring COMMAND chart_series_ring_tests)
 
 # Options-object chart API foundations (docs/design/chart-options-api.md): nice/time axis scales,
 # bar layout, scatter/bubble layout and their probes. Pure geometry, one executable per area.
-foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout chart_layout_probe)
+foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout chart_layout_probe
+                               chart_pattern chart_gradient chart_shape chart_curve chart_options_fill
+                               chart_sankey chart_sankey_draw chart_sankey_tween
+                               chart_text chart_text_draw chart_options_text
+                               chart_tree_layout chart_tree_edge)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
 endforeach()
+
+# Time model (docs/design/chart-time-model.md): calendar and value types, strict ISO 8601, zones
+# with gap and overlap policies, then the chart view, zone-aware ticks and data-input diagnostics.
+foreach (time_area IN ITEMS time_calendar time_iso8601 time_zone)
+    add_executable(${time_area}_tests ${time_area}_tests.cpp)
+    target_link_libraries(${time_area}_tests PRIVATE tessera_time)
+    add_test(NAME ${time_area} COMMAND ${time_area}_tests)
+endforeach()
+foreach (chart_time_area IN ITEMS chart_time_view chart_time_axis chart_time_input)
+    add_executable(${chart_time_area}_tests ${chart_time_area}_tests.cpp)
+    target_link_libraries(${chart_time_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_time_area} COMMAND ${chart_time_area}_tests)
+endforeach()
+
+# Chart interaction foundation (docs/design/chart-interaction.md): viewport, brush, windowing,
+# tooltip, legend, keyboard navigation, and the controller wired through the surface and the host.
+foreach (chart_interact IN ITEMS chart_viewport chart_tooltip)
+    add_executable(${chart_interact}_tests ${chart_interact}_tests.cpp)
+    target_link_libraries(${chart_interact}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_interact} COMMAND ${chart_interact}_tests)
+endforeach()
+add_executable(chart_interaction_tests chart_interaction_tests.cpp)
+target_link_libraries(chart_interaction_tests PRIVATE
+    tessera_chart tessera_chart_host tessera_rhi_null tessera_accessibility)
+add_test(NAME chart_interaction COMMAND chart_interaction_tests)
+# TreeChart scene component: structure, tween, pan/zoom, windowing, keyboard (headless).
+add_executable(tree_chart_tests tree_chart_tests.cpp)
+target_link_libraries(tree_chart_tests PRIVATE tessera_chart_tree)
+add_test(NAME tree_chart COMMAND tree_chart_tests)
+# StockChart (docs/design/chart-companion-types.md section 2): glyph layout, indicators against
+# hand-computed series, the business-time scale, then the record, scene and streaming raster.
+foreach (stock_area IN ITEMS stock_candles stock_indicators stock_calendar stock_chart)
+    add_executable(${stock_area}_tests ${stock_area}_tests.cpp)
+    target_link_libraries(${stock_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${stock_area} COMMAND ${stock_area}_tests)
+endforeach()
+# GanttChart foundation (docs/design/chart-companion-types.md section 4): task model and diagnostics,
+# dependency graph and critical path, calendar and timeline, scheduling and editing, layout and
+# routing, drawing and the retained raster. Pure units, one executable per area.
+foreach (gantt_area IN ITEMS gantt_model gantt_graph gantt_calendar gantt_edit gantt_layout gantt_draw)
+    add_executable(${gantt_area}_tests ${gantt_area}_tests.cpp)
+    target_link_libraries(${gantt_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${gantt_area} COMMAND ${gantt_area}_tests)
+endforeach()
+set_tests_properties(gantt_layout gantt_graph PROPERTIES TIMEOUT 120)
 
 # ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
 # idle zero-wake guarantee and the runtime-loop bridge.
@@ -4249,6 +4298,15 @@ add_executable(chart_options_animation_tests chart_options_animation_tests.cpp)
 target_link_libraries(chart_options_animation_tests PRIVATE
     tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
 add_test(NAME chart_options_animation COMMAND chart_options_animation_tests)
+
+# Line, area and pie animation, and hover emphasis of the options chart and pie (parity doc
+# section 3): fixed-instant tests, final-frame equality, idle zero-wake, hover tween.
+foreach (chart_anim_area IN ITEMS chart_line_anim chart_pie_anim chart_hover)
+    add_executable(${chart_anim_area}_tests ${chart_anim_area}_tests.cpp)
+    target_link_libraries(${chart_anim_area}_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
+    add_test(NAME ${chart_anim_area} COMMAND ${chart_anim_area}_tests)
+endforeach()
 
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests

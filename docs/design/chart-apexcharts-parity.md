@@ -15,14 +15,17 @@ Nothing below is called done unless a test exists for it.
 | line, area, sparkline | done | `ChartSurface` line/area rasters, `Sparkline`, `LineChart`, `AreaChart` |
 | pie, donut | done | `chart_pie.hpp`; on-chart labels are #1128 |
 | bar and column: grouped, stacked, 100% stacked, horizontal, negatives | done | `OptionsChartRaster` draws `layout_bars` through the path seam; tests `chart_options` (grouped_and_negative, stacked_and_full, horizontal), `chart_options_golden` (bar_light, bar_dark, bar_variants_light) |
+| line and area through the options record | done (static) | `OptionsChartRaster` draws one point per category with curve, stroke, dash, markers and area fill; no tween yet (section 3 last row); tests `chart_options_fill` (`line_and_area`, `raster`), `chart_options_fill_golden` (`dashed_lines_light`, `markers_light`, `gradient_light`) |
 | scatter, bubble | done | `layout_scatter` drawn as circles; tests `chart_options` (scatter_and_bubble), `chart_options_golden` (scatter_light, scatter_dark, bubble_light) |
 | options record, validation diagnostics, TSX `Chart` surface | done | `chart_options.hpp` (`ChartSpec`, `validate_chart_options`); `Chart.tsx`; tests `chart_options` (validation, surface_flow), `gallery_chart_options_runtime` |
 | radialBar, gauge | planned | arcs through the path seam; `Gauge` TSX is a bar today |
 | polarArea, radar | planned | polar layout unit, then path drawing |
 | heatmap | planned | cell grid layout with a color scale (sequential, ranges) |
 | treemap | planned | squarified layout unit |
-| candlestick, boxPlot | planned | OHLC and quartile glyph layouts |
+| candlestick (and OHLC) | done (own raster) | `StockChartRaster` ([`chart-companion-types.md`](chart-companion-types.md) section 2): `layout_candles` records, hollow-up cue, volume pane, indicators, last-price marker; no text and not yet a `ChartSurface` factory or TSX element; tests `stock_candles` (`test_candlestick_layout`, `test_hollow_cue_and_ohlc`), `stock_chart` (`test_cues_and_marker`), `stock_chart_golden` (`stock_candles_light`, `stock_log_dark`) |
+| boxPlot | planned | quartile glyph layout |
 | rangeBar, rangeArea, timeline (Gantt-like) | planned | extends `layout_bars` with a start value |
+| Gantt foundation (tasks, dependencies, critical path, calendar, timeline, routing, edit rules, path-drawn raster) | unit | [`chart-companion-types.md`](chart-companion-types.md) section 4.1; tests `gantt_model`, `gantt_graph`, `gantt_calendar`, `gantt_edit`, `gantt_layout`, `gantt_draw`, `gantt_golden`; UI wiring and text are planned |
 | funnel, pyramid | planned | bar variants |
 | mixed (line + column + area), multi-axis | planned | several layouts on shared or separate scales |
 | synced charts, brush (range selector chart) | planned | shared selection state between two surfaces |
@@ -30,34 +33,41 @@ Nothing below is called done unless a test exists for it.
 ## 2. Fill, stroke and pattern (rendering features)
 
 The question "can a bar take a pattern: dashed lines, stripes, a background image" is answered by what
-the engine has. ApexCharts `fill.type` is solid, gradient, image or pattern; `stroke` has width, curve,
-`dashArray`, `lineCap`.
+the engine has. `fill.type` is solid, gradient, image or pattern; `stroke` has width, curve,
+`dashArray`, `lineCap`. The options chart draws through the CPU path seam (`path_model.hpp`: solid fills
+and basic strokes, no gradient and no dash), so the chart layer generates the geometry itself in pure
+units, each with its own test executable: `chart_pattern.hpp` (hatch), `chart_gradient.hpp` (stepped
+bands), `chart_shape.hpp` (rounded bars, markers), `chart_curve.hpp` (curves, dashes, the GPU stroke
+hook). `OptionsChartRaster` composes them; the record fields are `options.fill`, `options.stroke`,
+`options.markers`, `plotOptions.bar.border_radius*` and `options.grid.stroke_dash_array` with validation
+codes `TESSERA_CHART_FILL`, `_FILL_IGNORED`, `_STROKE`, `_DASH_ARRAY`, `_MARKER`, `_BAR_RADIUS`
+(test `chart_options_fill`, `validation`). Pixels: `chart_options_fill_golden` (CPU ThorVG bit-exact, plus a
+lavapipe check that hosted surfaces equal the CPU composite) in `tests/golden/baseline/chart_options_fill/`.
 
-| Feature | Status | How |
+| Feature | Status | How, and the test beside it |
 | --- | --- | --- |
-| Solid fill, per-point colors, series palettes, monochrome theme | planned | theme tokens (`tchart-s1..s4` today); palette of more than four colors is a token addition |
-| Gradient fill (linear, vertical, with stops and opacity) | engine | `background-image` linear/radial/conic gradients are applied; the path seam has no gradient (`path_model.hpp`), so path fills need either a gradient on the path layer or a masked gradient box |
-| Stroke width, `lineCap`, line join | engine | path stroke exists |
-| Dashed and dotted lines (`stroke.dashArray`), forecast dashes | engine | the GPU path scene takes up to 8 dash entries and an animatable phase (`gpu_path_scene.hpp`, `write_dash_offsets`); the chart layer passes `dashArray` through |
-| Curves: smooth, straight, stepline, monotone | planned | line raster has straight segments; spline and step generation is a pure unit |
-| Pattern fills: verticalLines, horizontalLines, slantedLines, squares, circles | planned | a `chart_pattern` unit generates hatch geometry clipped analytically to a bar rectangle or pie sector, drawn as paths; no `repeating-linear-gradient()` exists in the stylesheet engine, and adding it is the alternative (#1309) |
+| Solid fill, per-point colors, series palettes, monochrome theme | planned | theme tokens and `options.colors` give series colors today; per-point colors and a monochrome ramp are planned |
+| Opacity (`fill.opacity`), gradient to transparent for area | done | `fill.opacity` scales a solid bar, a scatter mark or an area (unset keeps 1 for bars, 0.8 for bubbles, 0.35 for area); tests `chart_options_fill` (`solid_opacity_and_stripes_and_dash`, `markers`, `line_and_area`) |
+| Gradient fill (linear, vertical or horizontal, two stops with opacity) | done | no gradient paint exists in the path seam and the stylesheet gradients paint boxes, so the shape outline is cut into stepped bands (about one per 2 px, at most 48), interior edges snapped to whole pixels so there is no seam; works for bars (rounded too) and area. Tests `chart_gradient` (`tiling`, `horizontal_and_limits`, `concave`), `chart_options_fill` (`gradient_bars`, `line_and_area`), `chart_options_fill_golden` (`gradient_light`). Multi-stop gradients and radial gradients are planned |
+| Stroke width, `lineCap`, line join | done | `stroke.width` and `cap` on line and area (join is round); tests `chart_options_fill` (`line_and_area`) |
+| Dashed and dotted lines (`stroke.dashArray`) | done | the CPU seam has no dash style, so the polyline is cut into its on pieces analytically; `chart_gpu_stroke` builds the GPU path scene shape with the same pattern (up to 8 entries, odd repeats), but no GPU chart route draws it yet. Tests `chart_curve` (`dashes`, `polyline_dashes`, `patterns_and_gpu`), `chart_options_fill` (`line_and_area`), `chart_options_fill_golden` (`dashed_lines_light`). Forecast dashes (a dash style per segment range) are planned |
+| Curves: smooth, straight, stepline, monotone | done | `ChartCurve`: Catmull-Rom, monotone cubic (no overshoot), step, straight, with gaps splitting runs; tests `chart_curve` (`straight_and_gaps`, `smooth`, `monotone`, `stepline_and_area`, `flatten`), `chart_options_fill` (`line_and_area`) |
+| Pattern fills: verticalLines, horizontalLines, slantedLines, squares, circles | done for bars; unit for pie and donut sectors | `chart_pattern`: lines clipped exactly to a rectangle, a rounded outline or a sector; squares and circles clipped to a rectangle or outline, whole-element rule in a sector. Anchored at the plot origin so bars line up and an animated bar reveals a fixed pattern. Tests `chart_pattern` (all functions), `chart_options_fill` (`pattern_bars`, `animated_frames_match_final`), `chart_options_fill_golden` (`pattern_lines_light`, `pattern_dots_light`, `pattern_dark`). Drawing a pattern on a pie sector waits for pie and donut in the options record; pattern on an area is planned (warning `TESSERA_CHART_FILL_IGNORED`) |
 | Image fill (`fill.image`) | blocked | `url()` in `background-image` is not supported (#1309) |
 | Drop shadow on series (`dropShadow`) | engine | `filter: drop-shadow()` and `box-shadow` are applied; per-path shadows need a layer per series |
-| Markers (size, shape, hover size, per-point) | planned | glyph shapes as paths |
-| Opacity and `fillOpacity`, gradient to transparent for area | planned | alpha in the gradient stops |
-| Rounded bars (`borderRadius`, `borderRadiusApplication`) | planned | rounded rectangle for the bar record |
-| Grid: row/column lines, alternating row stripes, padding, dashed grid | planned | the grid is five hairlines today (`ChartGrid`); tick-driven grid follows `chart_nice_ticks` |
+| Markers (shape, size) | done | circle, square, diamond, triangle, cross as path shapes, on line and area (`markers.size` above 0) and scatter and bubble (`markers.shape`); tests `chart_shape` (`markers`), `chart_options_fill` (`markers`, `line_and_area`), `chart_options_fill_golden` (`markers_light`, `scatter_diamond_light`). Hover size and per-point markers are planned |
+| Rounded bars (`borderRadius`, `borderRadiusApplication`) | done | `border_radius`, application end or around, and in a stack the last segment only or all; tests `chart_shape` (`radii`, `outline`), `chart_options_fill` (`rounded_bars`), `chart_options_fill_golden` (`rounded_bars_light`) |
+| Grid: dashed, alternating row stripes | done | `grid.stroke_dash_array`, `grid.row_stripes`; tests `chart_options_fill` (`solid_opacity_and_stripes_and_dash`), `chart_options_fill_golden` (`dashed_lines_light`). Column stripes and grid padding are planned |
 
-## 3. Animation (required; unit done, options-chart surface wiring done for bars and scatter)
+## 3. Animation (required; unit done, wired into every chart surface kind)
 
 ApexCharts animates in three ways: the initial draw (bars grow, lines draw, pie sectors sweep), dynamic
 updates (tween from old to new data), and hover or selection emphasis. Options: `animations.enabled`,
-`speed`, `delay`, `animateGradually`, `dynamicAnimation`, `easing`. Today no chart code has any
-animation; the engine has the animation runtime, easing curves, a spring integrator, reduced-motion
+`speed`, `delay`, `animateGradually`, `dynamicAnimation`, `easing`. The engine has the animation runtime, easing curves, a spring integrator, reduced-motion
 clamping and the runtime-loop wake bridge, and the GPU path scene already supports an animated dash
 phase (a line-draw effect without re-encoding geometry).
 
-Design (decided here; the unit is implemented in `chart_tween.hpp` and wired into the options chart surface for bars, scatter and bubble; line, area, pie and donut animation is still open):
+Design (decided here; the unit is implemented in `chart_tween.hpp` and wired into the options chart surface for bars, scatter and bubble, into the line and area rasters (reveal) and into the pie and donut raster (sweep, update tween, hover)):
 
 - A `ChartTween` unit in C++ interpolates the **data and the layout records** (bar height, point y,
   sector angle, path length), not CSS properties. CSS cannot reach them: SVG property animation is #1322
@@ -71,7 +81,23 @@ Design (decided here; the unit is implemented in `chart_tween.hpp` and wired int
 - Hover emphasis: a short tween of opacity and size, driven by the probe units.
 - Reduced motion: show the end state at once. Idle chart: no tween running means no wake, zero presents.
 - Options: `animations: { enabled, speed, delay, gradually, dynamic }` in the options record.
-- Evidence: contact-sheet goldens `anim_bar_light` and `anim_scatter_light` (instants 0, 300, 600 ms and finished; `tests/golden/baseline/chart_options/`, test `chart_options_golden`).
+- Line and area: the raster is a retained RGBA8 column ring, not a path scene, so the initial draw is a
+  left-to-right reveal that clips the texture quads over the columns that hold data (an area also fades
+  in through `ChartSurface::opacity()`); no pixel is redrawn, only the quads and the tint change. The
+  dash-phase form of `ChartTween` (`line_draw_dash_phase`) stays for a path-scene line. Only the
+  first draw animates: the streaming line over `ChartSeriesRing` shows every appended sample at once
+  and never tweens per sample. Opt in with `LineChartConfig::animations` (off by default, so existing
+  charts and goldens are unchanged).
+- Pie and donut: `PieChartConfig::animations` (opt in). The first update sweeps the sectors open from
+  the start angle; a later change of the values tweens the sector angles (`dynamic`). The drawn image
+  comes from tweened angles while a tween runs and from the final slices otherwise.
+- Hover: `ChartSurface::set_hover_point(x, y)` / `clear_hover()` (raster pixels) run the probe units
+  (`probe_bar`, `probe_scatter`, `pie_slice_at`) and `ChartTween::set_hover`. A hovered bar grows by
+  2 px per side and a mark's radius by 2 px; a pie sector grows into the one pixel of margin while the
+  other sectors dim by 40 percent. A held hover is drawn though the tween is idle (`has_emphasis()`),
+  works with animations off (then instantly), and leaving restores the static scene bit for bit. Line,
+  area and sparkline surfaces have no hover; the crosshair is the tooltip overlay's job (section 5).
+- Evidence: contact-sheet goldens `anim_bar_light` and `anim_scatter_light` (instants 0, 300, 600 ms and finished; `tests/golden/baseline/chart_options/`, test `chart_options_golden`), and `anim_pie_light`, `anim_line_light`, `anim_area_light` (`tests/golden/baseline/chart_anim/`, test `chart_anim_golden`).
 
 Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart_tween`):
 
@@ -96,44 +122,62 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | Reduced motion from the host (`ChartSurface::set_reduced_motion`) or the record; mid-flight flip | done | `chart_options_animation` (`reduced_motion_end_state`) |
 | `ChartSurface::advance(dt_ms)` / `animating()`; `ChartSurfaceHost::tick` advances attached surfaces; `tick_chart_surface` wakes the loop only while animating; a static chart schedules nothing | done | `chart_options_animation` (`idle_wakes_nothing`, `host_drives_the_tween`) |
 | Contact-sheet goldens of bar and scatter at fixed instants (light) | done | `chart_options_golden` (`anim_bar_light`, `anim_scatter_light`) |
-| Line draw, pie/donut sweep, area-fill tweens through the surface; hover emphasis wiring; TSX `animations` prop; spring easing option | planned | unit tests exist (`line_draw_dash_phase`, `sweep_sectors`, `hover_emphasis`); the options chart does not draw those types yet |
+| Line and area initial reveal through `ChartSurface` (opt in; area fades in); instants 0, 25, 50, 75 percent and end | done | `chart_line_anim` (`line_reveal_instants`, `area_fade`) |
+| Line and area final frame equals the non-animated chart; streaming samples never tween | done | `chart_line_anim` (`line_final_equals_static`, `streaming_never_animates`); `chart_anim_golden` (finished cell equals the static render) |
+| Line and area reduced motion, idle zero-wake, host damage only while revealing | done | `chart_line_anim` (`reduced_motion`, `surface_idle_and_loop`, `host_damages_while_revealing`) |
+| Pie and donut sweep at instants; final frame equals the static pie | done | `chart_pie_anim` (`sweep_sectors_at_instants`, `final_equals_static`) |
+| Pie and donut value-update tween, `dynamic: false`, reduced motion, idle pie | done | `chart_pie_anim` (`update_tween`, `reduced_motion`, `idle_pie_does_nothing`) |
+| Hover emphasis of options bars, scatter marks and bubbles via the probes; held hover; leave restores static | done | `chart_hover` (`bar_hover`, `scatter_hover`, `hover_with_animation_off`) |
+| Hover emphasis of pie and donut sectors (grow, dim others) | done | `chart_pie_anim` (`hover_emphasis`) |
+| `ChartSurface::set_hover_point` / `clear_hover` / `opacity`; host damages only while a hover runs | done | `chart_hover` (`surface_entry_points`, `host_damages_only_while_hover_runs`) |
+| Contact-sheet goldens of pie, line and area at fixed instants (light) | done | `chart_anim_golden` (`anim_pie_light`, `anim_line_light`, `anim_area_light`) |
+| TSX `animations` prop on LineChart, AreaChart, PieChart, DonutChart; spring easing option; hover marker on line points | planned | the TSX components do not pass the record yet |
 
 ## 4. Axes, labels and scales
 
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Nice numeric scale, tick amount, forced min/max | unit | `chart_nice_scale`, `chart_nice_ticks` |
-| Datetime axis | unit | `chart_time_ticks` (UTC); time zones and locales are planned (needs i18n date formats, #1084) |
+| Datetime axis | unit | `chart_time_ticks` (UTC); zone-aware ticks in `chart_zoned_time_ticks`; the business-time axis (sessions, holidays, zone, inverse, ticks) is `StockBusinessScale`, test `stock_calendar`; locales are planned (needs i18n date formats, #1084) |
 | Category axis | unit | `chart_category_band` |
-| Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants |
-| Axis titles, label rotation, label trimming, tick placement, crosshair on axis | planned | text layout through the existing text path |
-| Formatters (number, currency, date) | planned | depends on #1084 |
-| Data labels (position, offset, formatter, background) | unit | anchors exist; the option is in the record (`dataLabels.enabled`) but nothing is drawn: the path seam has no text |
-| Axis lines and gridlines at nice ticks (no tick labels yet) | done | gridlines at `chart_nice_ticks`, zero baseline; tests `chart_options_golden` (bar_light, scatter_light). Labels need text drawing and stay planned |
+| Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants; a log price axis exists for the stock chart only (`StockPriceMap`, tests `stock_candles` `test_log_map_and_band`, `stock_chart` `test_log_axis`) |
+| Tick labels on both axes (numeric ticks from `chart_nice_ticks`, category labels, horizontal bar swap) | done | glyph runs composited into the chart image ([`chart-text.md`](chart-text.md)); tests `chart_options_text` (`plot_and_ticks`, `axes_by_type`), `chart_text` (`margins_and_ticks`), `chart_text_golden` (`labels_light`, `labels_dark`) |
+| Axis titles (x and y, the y title rotated) | done | tests `chart_text` (`axis_titles`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`labels_light`) |
+| Label rotation, trimming (`max_length`, band ellipsis), hide overlapping by a uniform stride | done | tests `chart_text` (`rotation_trim_skip`), `chart_text_draw` (`quarter_turns`, `free_rotation`), `chart_text_golden` (`axis_labels_light`) |
+| Tick placement options, crosshair on axis | planned | the crosshair is the tooltip overlay's job (section 5) |
+| Formatters: number (decimals, thousands, compact K/M/B/T, prefix, suffix, separators) | done | locale-free; tests `chart_text` (`number_format`, `label_hook_and_ticks`), `chart_options_text` (`formats`), `chart_text_golden` (`labels_light`: `$2K` ticks, `data_labels_light`: `1,715`) |
+| Formatters: date | unit | the hook `ChartLabelFormat::hook` is in place and tested (`chart_text`, `label_hook_and_ticks`); the datetime formatter is the time model's work |
+| Data labels (position End, Center, Base; offset; number format; bar, line, area, scatter, bubble) | done | headroom reserved so the tallest label is not cut; inside labels that do not fit are dropped; drawn once the initial tween ends; tests `chart_options_text` (`data_labels`, `raster_pixels`), `chart_text` (`reserves`), `chart_text_golden` (`data_labels_light`). Label background and per-series options are planned |
+| Text options validation (font size, number format, rotation, trim, legend marker, data label offset) | done | `TESSERA_CHART_FONT_SIZE`, `_NUMBER_FORMAT`, `_LABEL_ROTATE`, `_LABEL_TRIM`, `_LEGEND`, `_DATA_LABELS`, `_TEXT_IGNORED`; test `chart_options_text` (`validation`) |
+| Text at device resolution (`ChartTextContext::scale`) and determinism | done | integer compositing, bit-exact; tests `chart_text` (`scale_limits_and_determinism`), `chart_text_draw` (`clipping_and_determinism`), `chart_options_text` (`raster_pixels`), `chart_text_golden` (`scaled_2x_light`) |
+| Axis lines and gridlines at nice ticks | done | gridlines at `chart_nice_ticks`, zero baseline; tests `chart_options_golden` (bar_light, scatter_light) |
 
 ## 5. Interaction
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Tooltip (shared, follow cursor, fixed position, custom content) | unit | `probe_*` hit tests; the tooltip surface is #1128 |
+| Tooltip (shared, follow cursor, fixed position, custom content) | unit | content records, crosshair lines and overlay anchor (`chart_tooltip.hpp`, `ChartSurfaceHost::tooltip_overlay`); the tests are `chart_tooltip` (`bar_tooltips`, `line_tooltips`, `scatter_tooltips`) and `chart_interaction` (`host_wiring`); drawing the tooltip surface (text) is #1128 |
 | Hover and selection states (`states.hover/active`, `filter`) | planned | tween (section 3) plus probe |
-| Legend (position, markers, click to toggle, hover to highlight) | planned | host filters the series list; the TSX `ChartLegend` is static today |
-| Zoom, pan, selection zoom, toolbar (zoom in/out, reset, pan) | planned | uses the gesture system |
-| Brush chart and synced charts | planned | shared selection |
-| Events (`click`, `mouseMove`, `legendClick`, `dataPointSelection`, `zoomed`) | planned | callbacks with scalar payloads, subject to the callback payload rules |
+| Legend drawing (position top, bottom, left, right; swatch and name per series; wrap; `show`) | done | tests `chart_text` (`legend`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`legend_positions_light`, `labels_light`) |
+| Legend (position, markers, click to toggle, hover to highlight) | unit | toggle model, series filtering before layout, colours pinned, hover dim, items as data (`chart_legend.hpp`); tests `chart_tooltip` (`legend_model`), `chart_interaction` (`legend_flow`, `surface_wiring`); drawing the legend and its position are planned |
+| Zoom, pan, selection zoom (wheel, drag, pinch, reset, min/max clamps, tween, reduced motion) | done | `ChartViewport`, `apply_chart_window`, `ChartInteraction`; tests `chart_viewport` (`zoom_keeps_the_anchor`, `clamps`, `pan_follows_the_drag`, `pinch_from_the_start_window`, `tween_instants`, `reduced_motion_and_disabled`, `windowing`), `chart_interaction` (`zoom_flow`, `zoom_animation`, `pan_and_brush`, `gestures`). The toolbar buttons are planned |
+| Brush selection model (handles, body, new window, keyboard) | done | `ChartBrush`; tests `chart_viewport` (`brush_model`, `brush_keyboard`), `chart_interaction` (`pan_and_brush`, `keyboard_flow`). Drawing the brush, a brush chart and synced charts are planned |
+| Events (`click`, `mouseMove`, `legendClick`, `dataPointSelection`, `zoomed`, `selection`) | done (C++) | scalar-payload records and handlers (`chart_events.hpp`); tests `chart_interaction` (`events_and_selection`, `legend_flow`, `zoom_flow`, `keyboard_flow`). The TSX props are planned |
 | Export (SVG, PNG, CSV) | planned | PNG from `capture_frame`; SVG and CSV are text writers |
-| Keyboard navigation of data points | planned | accessibility-tree children per point, a Tessera addition over ApexCharts |
+| Keyboard navigation of data points | done (model) | `ChartKeyNav`, live text through `aria-live`, children data with bounds; tests `chart_tooltip` (`keyboard_navigation`, `keynav_children`), `chart_interaction` (`keyboard_flow`, `surface_wiring`). Child nodes in the accessibility tree are planned |
+| Interaction options (`zoom`, `selection`, `tooltip`, `legend`) and validation | done | `chart_options.hpp`; test `chart_tooltip` (`option_validation`); design: [`chart-interaction.md`](chart-interaction.md) |
 
 ## 6. Annotations, titles and states
 
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Annotations: y line, x line, range band, point, text, image | planned | value-to-pixel map on the same scale |
-| Title, subtitle, no-data message, loading state | planned | text and `EmptyState` |
+| Title and subtitle (left, centre, right; sizes) | done | tests `chart_text` (`titles`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`labels_light`) |
+| No-data message, loading state | planned | text and `EmptyState` |
 | Responsive breakpoints (`responsive`) | planned | maps to `@media` and container queries rather than a second options branch |
 | Theme (light, dark, palette, monochrome), RTL, locales | planned | theme tokens, `direction` inheritance |
-| Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing` |
-| Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200); tests `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
+| Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing`; the stock chart has its own tick append, `StockChartRaster::append` (tests `stock_candles` `test_append`, `stock_chart` `test_raster_and_streaming`, `stock_chart_golden` streamed-equals-final) |
+| Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200; with text it also leads with the title and subtitle and ends with the axis titles); tests `chart_options_text` (`titles_legend_describe`) and `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
 | Accessibility: data table fallback, per-point focus children | planned | extends the chart node accessibility of #1086 |
 
 ## 7. Order of work
@@ -141,7 +185,8 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 1. Options record schema, TSX `Chart`, drawing of bar and scatter through the path seam, goldens (landed;
    see [`chart-options-api.md`](chart-options-api.md) section 5 for the honest form).
 2. `ChartTween` (section 3), because every later type should be born animated.
-3. Pattern and gradient fill units (section 2), `borderRadius`, markers, curves, dashed grid.
+3. Pattern and gradient fill units (section 2), `borderRadius`, markers, curves, dashed grid (landed; the
+   pattern on a pie sector is a unit until pie and donut come through the options record).
 4. Legend toggles, tooltip surface, annotations, axis variants and formatters.
 5. New types in this order: radialBar, heatmap, candlestick, radar, polarArea, treemap, rangeBar,
    boxPlot, funnel, mixed and multi-axis.
@@ -160,3 +205,8 @@ source to translate it; do not use the name "ApexCharts" in component, package o
 appears in design notes as a reference only); record any new reference in an ADR. Their license (a paid commercial license above a revenue
 threshold, restrictions on embedding and competing products) binds users of their code, not an
 independent implementation; confirm with counsel before a wide public release.
+
+## 9. Companion types
+
+Sankey, gantt, tree and stock charts (the ApexCharts family's separate products) are planned in
+[`chart-companion-types.md`](chart-companion-types.md), with the same provenance rules as section 8.

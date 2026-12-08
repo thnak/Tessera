@@ -6,22 +6,69 @@
 # (chart_node.hpp) stays header-only.
 add_library(tessera_chart STATIC
     chart_bar_layout.cpp
+    chart_curve.cpp
+    chart_brush.cpp
     chart_decimate.cpp
+    chart_gradient.cpp
+    chart_interaction.cpp
+    chart_interaction_zoom.cpp
+    chart_keynav.cpp
     chart_layout_probe.cpp
+    chart_legend.cpp
     chart_options.cpp
+    chart_pattern.cpp
+    chart_pattern_region.cpp
     chart_pie.cpp
+    chart_sankey.cpp
+    chart_sankey_place.cpp
+    chart_sankey_raster.cpp
+    chart_sankey_ribbon.cpp
+    chart_sankey_tween.cpp
     chart_probe.cpp
     chart_raster.cpp
     chart_scale.cpp
     chart_scatter_layout.cpp
+    chart_shape.cpp
+    chart_time_axis.cpp
+    chart_time_input.cpp
+    chart_time_view.cpp
     chart_surface.cpp
+    chart_tooltip.cpp
+    chart_viewport.cpp
+    chart_window.cpp
+    chart_text_axis.cpp
+    chart_text_draw.cpp
+    chart_text_format.cpp
+    chart_text_layout.cpp
+    chart_tree_edge.cpp
+    chart_tree_layout.cpp
+    gantt_calendar.cpp
+    gantt_draw.cpp
+    gantt_edit.cpp
+    gantt_graph.cpp
+    gantt_layout.cpp
+    gantt_model.cpp
+    gantt_raster.cpp
+    gantt_route.cpp
+    gantt_timeline.cpp
     line_chart.cpp
     options_chart.cpp
     options_chart_animation.cpp
     options_chart_describe.cpp
+    options_chart_line.cpp
     options_chart_scene.cpp
+    options_chart_style.cpp
+    options_chart_text.cpp
     pie_chart.cpp
-    sparkline.cpp)
+    sparkline.cpp
+    stock_calendar.cpp
+    stock_candles.cpp
+    stock_chart.cpp
+    stock_chart_scene.cpp
+    stock_chart_shapes.cpp
+    stock_chart_spec.cpp
+    stock_indicators.cpp
+    stock_readout.cpp)
 
 target_include_directories(tessera_chart PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -29,10 +76,17 @@ target_include_directories(tessera_chart PUBLIC
 target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
 # tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
-target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween)
+target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
+
+# The text engine's ChartTextBackend (docs/design/chart-text.md): HarfBuzz shaping and FreeType glyphs.
+# Separate so tessera_chart keeps no text dependency.
+add_library(tessera_chart_text STATIC chart_text_font.cpp)
+target_include_directories(tessera_chart_text PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_text PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_text PUBLIC tessera_chart tessera_text)
 
 # Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
-add_library(tessera_chart_host STATIC chart_surface_host.cpp)
+add_library(tessera_chart_host STATIC chart_surface_host.cpp chart_surface_host_input.cpp)
 target_include_directories(tessera_chart_host PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_host PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_host PUBLIC tessera_chart tessera_scene)
@@ -45,6 +99,13 @@ add_library(tessera_chart_tween STATIC chart_tween.cpp)
 target_include_directories(tessera_chart_tween PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_tween PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tessera_animation)
+
+# TreeChart (docs/design/chart-companion-types.md section 3): the scene component over the pure
+# layout and edge units. A separate target so tessera_chart keeps no scene dependency.
+add_library(tessera_chart_tree STATIC tree_chart.cpp tree_chart_input.cpp)
+target_include_directories(tessera_chart_tree PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_tree PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_tree PUBLIC tessera_chart tessera_chart_tween tessera_scene)
 
 add_library(tessera_chart_tween_loop STATIC chart_tween_bridge.cpp)
 target_include_directories(tessera_chart_tween_loop PUBLIC ${PROJECT_SOURCE_DIR}/include)
@@ -151,6 +212,18 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(chart_pie_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-pie-golden: skipped")
 
+    # Sankey pixels: analytic colours, determinism, ThorVG golden. Regenerate:
+    # `chart_sankey_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_sankey_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_sankey_golden_tests.cpp)
+    target_include_directories(chart_sankey_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_sankey_golden_tests PRIVATE
+        TESSERA_SANKEY_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_sankey")
+    target_link_libraries(chart_sankey_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME chart_sankey_golden COMMAND chart_sankey_golden_tests)
+    set_tests_properties(chart_sankey_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-sankey-golden: skipped")
+
     # Options-object chart pixels (bars, scatter, bubble): analytic colours, determinism, ThorVG
     # goldens and the hosted Vulkan (lavapipe) equality. Regenerate: `chart_options_golden_tests
     # --update-goldens` on the reference host.
@@ -164,6 +237,70 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_options_golden COMMAND chart_options_golden_tests)
     set_tests_properties(chart_options_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-options-golden: skipped")
+
+    # Pie, line and area animation contact sheets (parity doc section 3): ThorVG goldens at fixed
+    # instants, finished cell equal to the static render. Regenerate: `chart_anim_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(chart_anim_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_anim_golden_tests.cpp)
+    target_include_directories(chart_anim_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_anim_golden_tests PRIVATE
+        TESSERA_CHART_ANIM_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_anim")
+    target_link_libraries(chart_anim_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME chart_anim_golden COMMAND chart_anim_golden_tests)
+    set_tests_properties(chart_anim_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-anim-golden: skipped")
+
+    # Fill, stroke and pattern pixels of the options chart: analytic checks, determinism, ThorVG
+    # goldens and the hosted Vulkan (lavapipe) equality. Regenerate:
+    # `chart_options_fill_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_options_fill_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_options_fill_golden_tests.cpp)
+    target_include_directories(chart_options_fill_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_options_fill_golden_tests PRIVATE
+        TESSERA_CHART_FILL_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_options_fill")
+    target_link_libraries(chart_options_fill_golden_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
+    add_test(NAME chart_options_fill_golden COMMAND chart_options_fill_golden_tests)
+    set_tests_properties(chart_options_fill_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-options-fill-golden: skipped")
+
+    # Text on the options chart (docs/design/chart-text.md): pixels through ThorVG and the real font,
+    # analytic ink checks, determinism and goldens in tests/golden/baseline/chart_text/. Regenerate:
+    # `chart_text_golden_tests --update-goldens` on the reference host.
+    add_executable(chart_text_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_text_golden_tests.cpp)
+    target_include_directories(chart_text_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_text_golden_tests PRIVATE
+        TESSERA_CHART_TEXT_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_text"
+        TESSERA_CHART_TEXT_FONT="${PROJECT_SOURCE_DIR}/tests/fixtures/fonts/NotoSans-Regular.ttf")
+    target_link_libraries(chart_text_golden_tests PRIVATE
+        tessera_chart tessera_chart_text tessera_golden tessera_stb)
+    add_test(NAME chart_text_golden COMMAND chart_text_golden_tests)
+    set_tests_properties(chart_text_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-text-golden: skipped")
+    # StockChart pixels (candles, OHLC, volume, indicator panes, log and business-time axes):
+    # analytic checks, determinism, the streamed-equals-final check and ThorVG goldens.
+    # Regenerate: `stock_chart_golden_tests --update-goldens` on the reference host.
+    add_executable(stock_chart_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/stock_chart_golden_tests.cpp)
+    target_compile_definitions(stock_chart_golden_tests PRIVATE
+        TESSERA_STOCK_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/stock_chart")
+    target_link_libraries(stock_chart_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME stock_chart_golden COMMAND stock_chart_golden_tests)
+    set_tests_properties(stock_chart_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "stock-chart-golden: skipped")
+    # Gantt pixels (docs/design/chart-companion-types.md section 4): analytic colors, determinism and
+    # ThorVG goldens in tests/golden/baseline/gantt/. Regenerate: `gantt_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(gantt_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/gantt_golden_tests.cpp)
+    target_include_directories(gantt_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(gantt_golden_tests PRIVATE
+        TESSERA_GANTT_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/gantt")
+    target_link_libraries(gantt_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME gantt_golden COMMAND gantt_golden_tests)
+    set_tests_properties(gantt_golden PROPERTIES SKIP_REGULAR_EXPRESSION "gantt-golden: skipped")
 
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests
@@ -187,7 +324,7 @@ if (TESSERA_BUILD_TESTS)
     function(tessera_chart_link_vulkan_tests)
         if (TARGET tessera_rhi_vulkan)
             foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests
-                         chart_options_golden_tests)
+                         chart_options_golden_tests chart_options_fill_golden_tests)
                 target_link_libraries(${test} PRIVATE tessera_rhi_vulkan tessera_paint)
                 target_compile_definitions(${test} PRIVATE TESSERA_TEST_HAS_VULKAN)
             endforeach()

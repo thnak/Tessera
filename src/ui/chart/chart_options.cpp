@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/rendering/path/gpu_path_scene.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
 
 #include <algorithm>
@@ -113,6 +114,170 @@ void check_animations(const ChartAnimationOptions& a, Sink& sink) {
     check_time(a.hover_ms, "hover_ms", sink);
 }
 
+bool unit_range(float v) noexcept {
+    return std::isfinite(v) && v >= 0.0f && v <= 1.0f;
+}
+
+void check_dash(const std::vector<float>& dash, const std::string& path, Sink& sink) {
+    for (std::size_t i = 0; i < dash.size(); ++i) {
+        if (!std::isfinite(dash[i]) || dash[i] < 0.0f) {
+            sink.error("TESSERA_CHART_STROKE", std::format("{}[{}]", path, i),
+                       "a dash entry is a length in pixels, finite and not negative");
+            return;
+        }
+    }
+    if (dash.size() > path::kGpuMaxDashEntries) {
+        sink.warning("TESSERA_CHART_DASH_ARRAY", path,
+                     std::format("at most {} dash entries are used", path::kGpuMaxDashEntries));
+    } else if (!dash.empty() && std::ranges::all_of(dash, [](float v) { return v == 0.0f; })) {
+        sink.warning("TESSERA_CHART_DASH_ARRAY", path, "an all-zero dash array draws solid");
+    }
+}
+
+void check_styles(const ChartSpec& spec, Sink& sink) {
+    const ChartOptions& o = spec.options;
+    const ChartFillOptions& f = o.fill;
+    if (f.opacity.has_value() && !unit_range(*f.opacity)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.opacity", "opacity is between 0 and 1");
+    }
+    if (!unit_range(f.gradient.opacity_from) || !unit_range(f.gradient.opacity_to)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.gradient",
+                   "a gradient opacity is between 0 and 1");
+    }
+    if (!unit_range(f.pattern_background)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern_background",
+                   "the pattern background opacity is between 0 and 1");
+    }
+    if (!(std::isfinite(f.pattern.spacing) && f.pattern.spacing >= kMinPatternSpacing &&
+          f.pattern.spacing <= kMaxPatternSpacing)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern.spacing",
+                   std::format("pattern spacing is between {:g} and {:g} pixels",
+                               kMinPatternSpacing, kMaxPatternSpacing));
+    }
+    if (!(std::isfinite(f.pattern.line_width) && f.pattern.line_width >= 0.25f &&
+          f.pattern.line_width <= 32.0f)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern.line_width",
+                   "pattern line_width is between 0.25 and 32 pixels");
+    }
+    if (!(std::isfinite(f.pattern.element_size) && f.pattern.element_size >= 0.0f &&
+          f.pattern.element_size <= 32.0f)) {
+        sink.error("TESSERA_CHART_FILL", "options.fill.pattern.element_size",
+                   "pattern element_size is between 0 and 32 pixels (0 is half the spacing)");
+    }
+    const bool bar = spec.type == ChartType::Bar;
+    const bool area = spec.type == ChartType::Area;
+    if ((f.type == ChartFillType::Pattern && !bar) ||
+        (f.type == ChartFillType::Gradient && !bar && !area)) {
+        sink.warning("TESSERA_CHART_FILL_IGNORED", "options.fill.type",
+                     std::format("a {} chart does not draw this fill type; it is drawn solid",
+                                 chart_type_name(spec.type)));
+    }
+    if (!(std::isfinite(o.stroke.width) && o.stroke.width >= 0.0f && o.stroke.width <= 32.0f)) {
+        sink.error("TESSERA_CHART_STROKE", "options.stroke.width",
+                   "stroke width is between 0 and 32 pixels");
+    }
+    check_dash(o.stroke.dash_array, "options.stroke.dash_array", sink);
+    check_dash(o.grid.stroke_dash_array, "options.grid.stroke_dash_array", sink);
+    if (!(std::isfinite(o.markers.size) && o.markers.size >= 0.0f && o.markers.size <= 64.0f)) {
+        sink.error("TESSERA_CHART_MARKER", "options.markers.size",
+                   "marker size is between 0 and 64 pixels");
+    }
+    if (!(std::isfinite(o.bar.border_radius) && o.bar.border_radius >= 0.0f &&
+          o.bar.border_radius <= 200.0f)) {
+        sink.error("TESSERA_CHART_BAR_RADIUS", "options.plotOptions.bar.border_radius",
+                   "border_radius is between 0 and 200 pixels");
+    }
+}
+
+// options.zoom, options.selection and the tooltip placement (chart_viewport.hpp, chart_brush.hpp,
+// chart_tooltip.hpp).
+void check_interaction(const ChartSpec& spec, Sink& sink) {
+    const ChartOptions& o = spec.options;
+    const bool polar = spec.type == ChartType::Pie || spec.type == ChartType::Donut;
+    if (!(std::isfinite(o.zoom.min_span) && o.zoom.min_span > 0.0 && o.zoom.min_span <= 1.0)) {
+        sink.error("TESSERA_CHART_ZOOM", "options.chart.zoom.min_span",
+                   "zoom min_span is a fraction of the domain in (0, 1]");
+    }
+    if (polar && (o.zoom.enabled || o.selection.enabled)) {
+        sink.warning("TESSERA_CHART_ZOOM_IGNORED", "options.chart.zoom",
+                     "zoom and selection do not apply to a pie or donut chart");
+    }
+    const auto& sel = o.selection;
+    const bool lo_bad = sel.x_min && !std::isfinite(*sel.x_min);
+    const bool hi_bad = sel.x_max && !std::isfinite(*sel.x_max);
+    if (lo_bad || hi_bad || (sel.x_min && sel.x_max && !(*sel.x_min < *sel.x_max))) {
+        sink.error("TESSERA_CHART_SELECTION", "options.chart.selection",
+                   "selection x_min and x_max are finite and x_min is below x_max");
+    }
+    if (o.tooltip.fixed &&
+        !(std::isfinite(o.tooltip.fixed_x) && std::isfinite(o.tooltip.fixed_y))) {
+        sink.error("TESSERA_CHART_TOOLTIP", "options.tooltip.fixed", "fixed position is finite");
+    }
+}
+
+void check_font(float size, const char* path, Sink& sink) {
+    if (!(std::isfinite(size) && size >= 6.0f && size <= 72.0f)) {
+        sink.error("TESSERA_CHART_FONT_SIZE", path, "a font size is between 6 and 72 pixels");
+    }
+}
+
+void check_number_format(const ChartNumberFormat& f, const std::string& path, Sink& sink) {
+    if (f.decimals < -1 || f.decimals > 10) {
+        sink.error("TESSERA_CHART_NUMBER_FORMAT", path + ".decimals",
+                   "decimals is -1 (automatic) or 0 to 10");
+    }
+    if (f.decimal_separator.empty() || f.decimal_separator.size() > 8 ||
+        f.thousands_separator.size() > 8) {
+        sink.error("TESSERA_CHART_NUMBER_FORMAT", path + ".decimal_separator",
+                   "the decimal separator is 1 to 8 bytes and the thousands separator at most 8");
+    }
+}
+
+void check_axis_labels(const ChartAxisLabelOptions& l, const std::string& path, bool bottom,
+                       Sink& sink) {
+    check_font(l.font_size, (path + ".font_size").c_str(), sink);
+    check_number_format(l.format.number, path + ".format", sink);
+    if (!(std::isfinite(l.rotate) && l.rotate >= -90.0f && l.rotate <= 90.0f)) {
+        sink.error("TESSERA_CHART_LABEL_ROTATE", path + ".rotate",
+                   "rotate is degrees between -90 and 90");
+    } else if (l.rotate != 0.0f && !bottom) {
+        sink.warning("TESSERA_CHART_TEXT_IGNORED", path + ".rotate",
+                     "only the bottom axis rotates its labels");
+    }
+    if (l.max_length < 0 || l.max_length > 1000) {
+        sink.error("TESSERA_CHART_LABEL_TRIM", path + ".max_length",
+                   "max_length is 0 (no limit) to 1000 characters");
+    }
+}
+
+// Text options (docs/design/chart-text.md): sizes, formats, rotation, legend and data labels.
+void check_text(const ChartSpec& spec, Sink& sink) {
+    const ChartOptions& o = spec.options;
+    check_axis_labels(o.xaxis.labels, "options.xaxis.labels", true, sink);
+    check_axis_labels(o.yaxis.labels, "options.yaxis.labels", false, sink);
+    check_font(o.xaxis.title.font_size, "options.xaxis.title.font_size", sink);
+    check_font(o.yaxis.title.font_size, "options.yaxis.title.font_size", sink);
+    check_font(o.title.font_size, "options.title.font_size", sink);
+    check_font(o.subtitle.font_size, "options.subtitle.font_size", sink);
+    check_font(o.legend.font_size, "options.legend.font_size", sink);
+    check_font(o.data_labels.font_size, "options.data_labels.font_size", sink);
+    check_number_format(o.data_labels.format.number, "options.data_labels.format", sink);
+    if (!(std::isfinite(o.legend.marker_size) && o.legend.marker_size >= 2.0f &&
+          o.legend.marker_size <= 32.0f)) {
+        sink.error("TESSERA_CHART_LEGEND", "options.legend.marker_size",
+                   "the legend marker size is between 2 and 32 pixels");
+    }
+    if (!(std::isfinite(o.data_labels.offset) && o.data_labels.offset >= 0.0f &&
+          o.data_labels.offset <= 64.0f)) {
+        sink.error("TESSERA_CHART_DATA_LABELS", "options.data_labels.offset",
+                   "the data label offset is between 0 and 64 pixels");
+    }
+    if (o.data_labels.enabled && (spec.type == ChartType::Pie || spec.type == ChartType::Donut)) {
+        sink.warning("TESSERA_CHART_TEXT_IGNORED", "options.data_labels.enabled",
+                     "pie and donut labels are drawn by their own surface (issue #1128)");
+    }
+}
+
 } // namespace
 
 std::string_view chart_type_name(ChartType type) noexcept {
@@ -154,6 +319,9 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
                    "group_gap is a fraction between 0 and 0.95");
     }
     check_animations(o.animations, sink);
+    check_styles(spec, sink);
+    check_interaction(spec, sink);
+    check_text(spec, sink);
     return std::move(sink.out);
 }
 

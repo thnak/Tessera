@@ -2158,6 +2158,73 @@ struct include/tessera/testing/test_app.hpp tessera::testing::SettleConfig
 struct include/tessera/testing/test_app.hpp tessera::testing::SettleResult
 enum include/tessera/testing/test_app.hpp tessera::testing::SettleOutcome
 
+header include/tessera/time/civil.hpp
+struct include/tessera/time/civil.hpp tessera::time::CivilYmd
+function include/tessera/time/civil.hpp tessera::time::checked_add
+function include/tessera/time/civil.hpp tessera::time::checked_mul_positive
+function include/tessera/time/civil.hpp tessera::time::checked_sub
+function include/tessera/time/civil.hpp tessera::time::civil_from_days
+function include/tessera/time/civil.hpp tessera::time::days_from_civil
+function include/tessera/time/civil.hpp tessera::time::days_in_month
+function include/tessera/time/civil.hpp tessera::time::floor_div
+function include/tessera/time/civil.hpp tessera::time::floor_mod
+function include/tessera/time/civil.hpp tessera::time::is_leap_year
+function include/tessera/time/civil.hpp tessera::time::is_valid_civil_date
+constant include/tessera/time/civil.hpp tessera::time::kMaxYear
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerDay
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerHour
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerMinute
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerSecond
+constant include/tessera/time/civil.hpp tessera::time::kMinYear
+
+header include/tessera/time/date_only.hpp
+class include/tessera/time/date_only.hpp tessera::time::DateOnly
+
+header include/tessera/time/date_time_offset.hpp
+class include/tessera/time/date_time_offset.hpp tessera::time::DateTimeOffset
+constant include/tessera/time/date_time_offset.hpp tessera::time::kMaxOffsetMinutes
+
+header include/tessera/time/instant.hpp
+class include/tessera/time/instant.hpp tessera::time::Instant
+enum include/tessera/time/instant.hpp tessera::time::EpochUnit
+
+header include/tessera/time/iso8601.hpp
+alias include/tessera/time/iso8601.hpp tessera::time::TimeValue
+function include/tessera/time/iso8601.hpp tessera::time::format_date
+function include/tessera/time/iso8601.hpp tessera::time::format_date_time_offset
+function include/tessera/time/iso8601.hpp tessera::time::format_instant
+function include/tessera/time/iso8601.hpp tessera::time::format_local_date_time
+function include/tessera/time/iso8601.hpp tessera::time::format_utc_offset
+function include/tessera/time/iso8601.hpp tessera::time::parse_date
+function include/tessera/time/iso8601.hpp tessera::time::parse_date_time_offset
+function include/tessera/time/iso8601.hpp tessera::time::parse_instant
+function include/tessera/time/iso8601.hpp tessera::time::parse_local_date_time
+function include/tessera/time/iso8601.hpp tessera::time::parse_time_value
+function include/tessera/time/iso8601.hpp tessera::time::parse_utc_offset
+
+header include/tessera/time/local_date_time.hpp
+class include/tessera/time/local_date_time.hpp tessera::time::LocalDateTime
+
+header include/tessera/time/time_error.hpp
+struct include/tessera/time/time_error.hpp tessera::time::TimeError
+enum include/tessera/time/time_error.hpp tessera::time::TimeErrorCode
+function include/tessera/time/time_error.hpp tessera::time::time_error_name
+
+header include/tessera/time/time_zone.hpp
+class include/tessera/time/time_zone.hpp tessera::time::TimeZone
+struct include/tessera/time/time_zone.hpp tessera::time::CivilPolicy
+struct include/tessera/time/time_zone.hpp tessera::time::ResolvedInstant
+enum include/tessera/time/time_zone.hpp tessera::time::CivilChoice
+enum include/tessera/time/time_zone.hpp tessera::time::CivilKind
+
+header include/tessera/time/zone_database.hpp
+class include/tessera/time/zone_database.hpp tessera::time::UnavailableZoneDatabase
+class include/tessera/time/zone_database.hpp tessera::time::ZoneDatabase
+function include/tessera/time/zone_database.hpp tessera::time::parse_time_zone
+
+header include/tessera/time/zone_provider.hpp
+class include/tessera/time/zone_provider.hpp tessera::time::ZoneProvider
+
 header include/tessera/ui/accessibility/a11y_table.hpp
 enum include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::HeaderAxis
 function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::containing_table
@@ -2809,6 +2876,26 @@ enum include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::ChartBarO
 function include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::chart_category_band
 function include/tessera/ui/chart/chart_bar_layout.hpp tessera::ui::chart::layout_bars
 
+header include/tessera/ui/chart/chart_brush.hpp
+class include/tessera/ui/chart/chart_brush.hpp tessera::ui::chart::ChartBrush
+enum include/tessera/ui/chart/chart_brush.hpp tessera::ui::chart::ChartBrushHandle
+enum include/tessera/ui/chart/chart_brush.hpp tessera::ui::chart::ChartBrushStep
+
+header include/tessera/ui/chart/chart_curve.hpp
+struct include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartDashSpan
+enum include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::ChartCurve
+alias include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::build_area_path
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::build_curve_path
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_curve_name
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_dash_array_valid
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_dash_pattern
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::chart_gpu_stroke
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::dash_polyline
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::dash_spans
+function include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::flatten_segments
+constant include/tessera/ui/chart/chart_curve.hpp tessera::ui::chart::kMaxChartDashSpans
+
 header include/tessera/ui/chart/chart_decimate.hpp
 struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::ChartColumnMap
 struct include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::DecimatedPoint
@@ -2817,6 +2904,14 @@ function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::decimat
 function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::decimated_capacity
 function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::lower_bound_column
 function include/tessera/ui/chart/chart_decimate.hpp tessera::ui::chart::sample_range_for_columns
+
+header include/tessera/ui/chart/chart_events.hpp
+struct include/tessera/ui/chart/chart_events.hpp tessera::ui::chart::ChartDataPointSelectionEvent
+struct include/tessera/ui/chart/chart_events.hpp tessera::ui::chart::ChartEvents
+struct include/tessera/ui/chart/chart_events.hpp tessera::ui::chart::ChartLegendEvent
+struct include/tessera/ui/chart/chart_events.hpp tessera::ui::chart::ChartPointEvent
+struct include/tessera/ui/chart/chart_events.hpp tessera::ui::chart::ChartSelectionEvent
+struct include/tessera/ui/chart/chart_events.hpp tessera::ui::chart::ChartZoomEvent
 
 header include/tessera/ui/chart/chart_geometry.hpp
 class include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::ChartDamage
@@ -2833,11 +2928,45 @@ function include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::rects_t
 function include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::segment_box
 function include/tessera/ui/chart/chart_geometry.hpp tessera::ui::chart::union_rect
 
+header include/tessera/ui/chart/chart_gradient.hpp
+struct include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::ChartGradientBand
+struct include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::ChartGradientSpec
+enum include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::ChartGradientDirection
+alias include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::clip_polygon_to_slab
+function include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::gradient_bands
+function include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::mix_rgba
+constant include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::kMaxGradientBands
+constant include/tessera/ui/chart/chart_gradient.hpp tessera::ui::chart::kMinGradientBandPx
+
+header include/tessera/ui/chart/chart_interaction.hpp
+class include/tessera/ui/chart/chart_interaction.hpp tessera::ui::chart::ChartInteraction
+struct include/tessera/ui/chart/chart_interaction.hpp tessera::ui::GestureEvent
+enum include/tessera/ui/chart/chart_interaction.hpp tessera::ui::chart::ChartDragMode
+
+header include/tessera/ui/chart/chart_keynav.hpp
+class include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::ChartKeyNav
+struct include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::ChartFocus
+struct include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::ChartKeyNavChild
+struct include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::ChartKeyNavResult
+enum include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::ChartKey
+function include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::chart_keynav_children
+function include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::chart_point_bounds
+function include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::chart_point_count
+function include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::chart_point_label
+constant include/tessera/ui/chart/chart_keynav.hpp tessera::ui::chart::kMaxChartKeyNavChildren
+
 header include/tessera/ui/chart/chart_layout_probe.hpp
 struct include/tessera/ui/chart/chart_layout_probe.hpp tessera::ui::chart::ChartLayoutHit
 function include/tessera/ui/chart/chart_layout_probe.hpp tessera::ui::chart::probe_bar
 function include/tessera/ui/chart/chart_layout_probe.hpp tessera::ui::chart::probe_bar_category
 function include/tessera/ui/chart/chart_layout_probe.hpp tessera::ui::chart::probe_scatter
+
+header include/tessera/ui/chart/chart_legend.hpp
+class include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::ChartLegendState
+struct include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::ChartLegendItem
+function include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::apply_legend
+function include/tessera/ui/chart/chart_legend.hpp tessera::ui::chart::legend_items
 
 header include/tessera/ui/chart/chart_node.hpp
 class include/tessera/ui/chart/chart_node.hpp tessera::ui::chart::ChartNode
@@ -2851,25 +2980,52 @@ header include/tessera/ui/chart/chart_options.hpp
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartBarOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDataLabelsOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDiagnostic
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartFillOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartGradientOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartGridOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartLegendOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartMarkerOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartSelectionOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartSeriesSpec
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartSpec
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartStrokeOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartThemeOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartTooltipOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartXAxisOptions
 struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartYAxisOptions
+struct include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartZoomOptions
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartDiagnosticSeverity
+enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartFillType
+enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartLegendItemClick
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartStackType
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartThemeMode
 enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartType
+enum include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::ChartZoomType
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::chart_animations_off
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::chart_type_from_name
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::chart_type_name
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::has_chart_errors
 function include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::validate_chart_options
 constant include/tessera/ui/chart/chart_options.hpp tessera::ui::chart::kMaxChartAnimationMs
+
+header include/tessera/ui/chart/chart_pattern.hpp
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartHatch
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartHatchLine
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartPatternStyle
+struct include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartSector
+enum include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::ChartPatternKind
+alias include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::chart_pattern_from_name
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::chart_pattern_name
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_convex
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_rect
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_sector
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::hatch_shapes
+function include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::point_in_sector
+constant include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::kMaxHatchElements
+constant include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::kMaxPatternSpacing
+constant include/tessera/ui/chart/chart_pattern.hpp tessera::ui::chart::kMinPatternSpacing
 
 header include/tessera/ui/chart/chart_pie.hpp
 struct include/tessera/ui/chart/chart_pie.hpp tessera::ui::chart::PieGeometry
@@ -2909,6 +3065,46 @@ function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::chart_app
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart
 function include/tessera/ui/chart/chart_render.hpp tessera::ui::chart::paint_chart_immediate
 
+header include/tessera/ui/chart/chart_sankey.hpp
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyData
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyDiagnostic
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyLayout
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyLink
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyLinkLayout
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyNode
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyNodeLayout
+struct include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyOptions
+enum include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::SankeyAlign
+alias include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::layout_sankey
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyCycle
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyDuplicateId
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeySelfLink
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyUnknownNode
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kChartSankeyValue
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kMaxSankeyOrderSweeps
+constant include/tessera/ui/chart/chart_sankey.hpp tessera::ui::chart::kMaxSankeyRelaxIterations
+
+header include/tessera/ui/chart/chart_sankey_draw.hpp
+class include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyRaster
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyDrawLink
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyDrawNode
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyDrawOptions
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyHighlight
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyHit
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyRibbon
+struct include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::SankeyScene
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::build_sankey_ribbon_path
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::flatten_sankey_ribbon
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::make_sankey_scene
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_highlight
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_hit_test
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon
+function include/tessera/ui/chart/chart_sankey_draw.hpp tessera::ui::chart::sankey_ribbon_reach
+
+header include/tessera/ui/chart/chart_sankey_tween.hpp
+class include/tessera/ui/chart/chart_sankey_tween.hpp tessera::ui::chart::SankeyTween
+
 header include/tessera/ui/chart/chart_scale.hpp
 struct include/tessera/ui/chart/chart_scale.hpp tessera::ui::chart::ChartNiceScale
 struct include/tessera/ui/chart/chart_scale.hpp tessera::ui::chart::ChartTimeTicks
@@ -2926,7 +3122,22 @@ header include/tessera/ui/chart/chart_series.hpp
 class include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSeriesRing
 struct include/tessera/ui/chart/chart_series.hpp tessera::ui::chart::ChartSample
 
+header include/tessera/ui/chart/chart_shape.hpp
+struct include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartCornerRadii
+enum include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartBarRadiusApplication
+enum include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartBarRadiusStacked
+enum include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::ChartMarkerShape
+alias include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::append_marker
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::append_rounded_rect
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::bar_corner_radii
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::chart_marker_from_name
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::chart_marker_name
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::clamp_corner_radii
+function include/tessera/ui/chart/chart_shape.hpp tessera::ui::chart::rounded_rect_polygon
+
 header include/tessera/ui/chart/chart_surface.hpp
+class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartInteraction
 class include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurface
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceAccessibility
 struct include/tessera/ui/chart/chart_surface.hpp tessera::ui::chart::ChartSurfaceUpdate
@@ -2936,11 +3147,109 @@ class include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartS
 struct include/tessera/ui/chart/chart_surface_host.hpp tessera::rendering::RedrawPlan
 struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartHostConfig
 struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartHostTick
+struct include/tessera/ui/chart/chart_surface_host.hpp tessera::ui::chart::ChartTooltipOverlay
 
 header include/tessera/ui/chart/chart_surface_scene.hpp
 class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::restore_chart_surfaces
+
+header include/tessera/ui/chart/chart_text.hpp
+class include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextBackend
+struct include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextBitmap
+struct include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextRun
+enum include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::ChartTextAnchor
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::chart_tick_decimals
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::chart_utf8_length
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::chart_utf8_prefix
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::draw_chart_text
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::format_chart_label
+function include/tessera/ui/chart/chart_text.hpp tessera::ui::chart::format_chart_number
+
+header include/tessera/ui/chart/chart_text_font.hpp
+class include/tessera/ui/chart/chart_text_font.hpp tessera::ui::chart::FontChartTextBackend
+
+header include/tessera/ui/chart/chart_text_layout.hpp
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartAxisLabels
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartLegendSwatch
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextAxes
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextContext
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextLayout
+struct include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::ChartTextPalette
+function include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::chart_text_clamp_x
+function include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::chart_text_run
+function include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::layout_chart_text
+constant include/tessera/ui/chart/chart_text_layout.hpp tessera::ui::chart::kChartTextInset
+
+header include/tessera/ui/chart/chart_text_options.hpp
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartAxisLabelOptions
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartAxisTitleOptions
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartLabelFormat
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartNumberFormat
+struct include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartTitleOptions
+enum include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartDataLabelPosition
+enum include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartLegendPosition
+enum include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartTextAlign
+alias include/tessera/ui/chart/chart_text_options.hpp tessera::ui::chart::ChartLabelHook
+
+header include/tessera/ui/chart/chart_time_axis.hpp
+struct include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartTimeStep
+struct include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartZonedTimeTicks
+enum include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartTimeUnit
+function include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::chart_time_target_ticks
+function include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::chart_time_unit_name
+function include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::chart_zoned_time_ticks
+
+header include/tessera/ui/chart/chart_time_diagnostics.hpp
+struct include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::ChartTimeDiagnostic
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeEpochUnit
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeLocalWithoutZone
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeOrder
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeParse
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeSpan
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeZoneUnavailable
+
+header include/tessera/ui/chart/chart_time_input.hpp
+struct include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::ChartTimeZoneChoice
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_axis_zone
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_check_order
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_from_epoch
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_parse_value
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_resolve_value
+
+header include/tessera/ui/chart/chart_time_view.hpp
+struct include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::ChartTimeView
+struct include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::ChartTimeViewRepair
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_clamp_view
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_mul_div_floor
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_view_from_bounds
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_view_from_micros
+constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeDefaultSpanUs
+constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeMaxSpanUs
+constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeMinSpanUs
+
+header include/tessera/ui/chart/chart_tooltip.hpp
+struct include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::ChartCrosshair
+struct include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::ChartTooltip
+struct include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::ChartTooltipEntry
+function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::build_chart_tooltip
+function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::chart_datum_at
+function include/tessera/ui/chart/chart_tooltip.hpp tessera::ui::chart::format_chart_value
+
+header include/tessera/ui/chart/chart_tree_edge.hpp
+struct include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::TreeEdgeOptions
+enum include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::TreeEdgeStyle
+function include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::route_tree_edge
+function include/tessera/ui/chart/chart_tree_edge.hpp tessera::ui::chart::tree_edge_anchors
+
+header include/tessera/ui/chart/chart_tree_layout.hpp
+struct include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeLayoutOptions
+struct include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeLayoutResult
+struct include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeNodeSize
+enum include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeDirection
+enum include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::TreeLayoutStatus
+function include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::layout_tree
+constant include/tessera/ui/chart/chart_tree_layout.hpp tessera::ui::chart::kTreeNoParent
 
 header include/tessera/ui/chart/chart_tween.hpp
 class include/tessera/ui/chart/chart_tween.hpp tessera::ui::chart::ChartTween
@@ -2955,6 +3264,94 @@ class include/tessera/ui/chart/chart_tween_bridge.hpp tessera::runtime::RuntimeL
 struct include/tessera/ui/chart/chart_tween_bridge.hpp tessera::ui::chart::ChartTweenTickResult
 function include/tessera/ui/chart/chart_tween_bridge.hpp tessera::ui::chart::tick_chart_surface
 function include/tessera/ui/chart/chart_tween_bridge.hpp tessera::ui::chart::tick_chart_tween
+
+header include/tessera/ui/chart/chart_viewport.hpp
+class include/tessera/ui/chart/chart_viewport.hpp tessera::ui::chart::ChartViewport
+struct include/tessera/ui/chart/chart_viewport.hpp tessera::ui::chart::ChartWindow
+
+header include/tessera/ui/chart/chart_window.hpp
+struct include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::ChartDomain
+struct include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::ChartWindowedSpec
+function include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::apply_chart_window
+function include/tessera/ui/chart/chart_window.hpp tessera::ui::chart::chart_domain
+
+header include/tessera/ui/chart/gantt_calendar.hpp
+struct include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::GanttCalendar
+struct include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::GanttSpan
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_add_working_days
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_non_working_spans
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_weekday
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::gantt_working_days_between
+function include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::make_gantt_calendar
+constant include/tessera/ui/chart/gantt_calendar.hpp tessera::ui::chart::kMaxGanttCells
+
+header include/tessera/ui/chart/gantt_draw.hpp
+struct include/tessera/ui/chart/gantt_draw.hpp tessera::ui::chart::GanttStyle
+function include/tessera/ui/chart/gantt_draw.hpp tessera::ui::chart::gantt_shapes
+function include/tessera/ui/chart/gantt_draw.hpp tessera::ui::chart::gantt_shapes_hash
+
+header include/tessera/ui/chart/gantt_edit.hpp
+struct include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditConstraints
+struct include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditResult
+enum include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditKind
+enum include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::GanttEditStatus
+function include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::apply_gantt_edit
+function include/tessera/ui/chart/gantt_edit.hpp tessera::ui::chart::gantt_push_dependents
+
+header include/tessera/ui/chart/gantt_graph.hpp
+struct include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::GanttCriticalPath
+struct include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::GanttEdge
+struct include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::GanttGraph
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::build_gantt_graph
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::compute_gantt_critical_path
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::gantt_required_start_us
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::gantt_sat_add
+function include/tessera/ui/chart/gantt_graph.hpp tessera::ui::chart::gantt_sat_sub
+
+header include/tessera/ui/chart/gantt_layout.hpp
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttBar
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttGroupBar
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttLayout
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttLayoutOptions
+struct include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttRow
+enum include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::GanttRowKind
+function include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::layout_gantt
+constant include/tessera/ui/chart/gantt_layout.hpp tessera::ui::chart::kGanttNoTask
+
+header include/tessera/ui/chart/gantt_model.hpp
+struct include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttDependency
+struct include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttDiagnostic
+struct include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttTask
+enum include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::GanttLinkKind
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_duration_us
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_link_from_name
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_link_name
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_task_diagnostics
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::gantt_task_on_days
+function include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::validate_gantt_tasks
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttCycle
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttDuplicateId
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttEmptyId
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttMilestone
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttProgress
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttRange
+constant include/tessera/ui/chart/gantt_model.hpp tessera::ui::chart::kGanttUnknownDependency
+
+header include/tessera/ui/chart/gantt_raster.hpp
+class include/tessera/ui/chart/gantt_raster.hpp tessera::ui::chart::GanttRaster
+struct include/tessera/ui/chart/gantt_raster.hpp tessera::ui::chart::GanttRasterUpdate
+
+header include/tessera/ui/chart/gantt_route.hpp
+struct include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::GanttRoute
+struct include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::GanttRouteContext
+function include/tessera/ui/chart/gantt_route.hpp tessera::ui::chart::gantt_route_dependency
+
+header include/tessera/ui/chart/gantt_timeline.hpp
+struct include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::GanttTimelineCell
+enum include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::GanttScale
+function include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::gantt_scale_for_pixels
+function include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::gantt_timeline_cells
+function include/tessera/ui/chart/gantt_timeline.hpp tessera::ui::chart::gantt_today_x
 
 header include/tessera/ui/chart/line_chart.hpp
 class include/tessera/ui/chart/line_chart.hpp tessera::ui::chart::LineChartRaster
@@ -2985,6 +3382,78 @@ struct include/tessera/ui/chart/pie_chart.hpp tessera::ui::chart::PieChartConfig
 header include/tessera/ui/chart/sparkline.hpp
 class include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineRaster
 struct include/tessera/ui/chart/sparkline.hpp tessera::ui::chart::SparklineConfig
+
+header include/tessera/ui/chart/stock_calendar.hpp
+class include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockBusinessScale
+struct include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockBusinessTicks
+struct include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockCalendar
+struct include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockSession
+struct include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockSessionSpan
+enum include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockScaleError
+enum include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::StockTickKind
+function include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::stock_calendar_valid
+function include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::stock_weekday
+constant include/tessera/ui/chart/stock_calendar.hpp tessera::ui::chart::kStockMaxScaleDays
+
+header include/tessera/ui/chart/stock_candles.hpp
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockBar
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockCandle
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockCandleInput
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockPriceMap
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockSegment
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockVolumeBar
+struct include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockVolumeInput
+enum include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockAppendResult
+enum include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::StockGlyph
+alias include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::path
+function include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::layout_candles
+function include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::layout_volume
+function include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::stock_append
+function include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::stock_band_width
+function include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::stock_bar_valid
+function include/tessera/ui/chart/stock_candles.hpp tessera::ui::chart::stock_max_volume
+
+header include/tessera/ui/chart/stock_chart.hpp
+class include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartRaster
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartConfig
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartOptions
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartPalette
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartScene
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockChartSpec
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockIndicatorLines
+struct include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockIndicatorSpec
+enum include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockIndicatorKind
+enum include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::StockXMode
+function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::build_stock_chart_scene
+function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::stock_chart_palette
+function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::stock_indicator_resolved
+function include/tessera/ui/chart/stock_chart.hpp tessera::ui::chart::validate_stock_chart
+
+header include/tessera/ui/chart/stock_indicators.hpp
+struct include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::StockBollinger
+struct include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::StockMacd
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_bollinger
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_closes
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_ema
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_macd
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_rsi
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_sma
+function include/tessera/ui/chart/stock_indicators.hpp tessera::ui::chart::stock_vwap
+
+header include/tessera/ui/chart/stock_readout.hpp
+struct include/tessera/ui/chart/stock_readout.hpp tessera::ui::chart::StockLastPrice
+struct include/tessera/ui/chart/stock_readout.hpp tessera::ui::chart::StockReadout
+function include/tessera/ui/chart/stock_readout.hpp tessera::ui::chart::stock_last_price
+function include/tessera/ui/chart/stock_readout.hpp tessera::ui::chart::stock_readout_at
+
+header include/tessera/ui/chart/tree_chart.hpp
+class include/tessera/ui/chart/tree_chart.hpp tessera::ui::FocusManager
+class include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChart
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartItem
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartNodeText
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartOptions
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartTextSlot
+struct include/tessera/ui/chart/tree_chart.hpp tessera::ui::chart::TreeChartView
 
 header include/tessera/ui/devtools/compiler_error_overlay.hpp
 class include/tessera/ui/devtools/compiler_error_overlay.hpp tessera::ui::devtools::BoundaryOverlaySink
