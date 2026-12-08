@@ -4,7 +4,7 @@
     "wasm_gzip": 2060000,
     "js_gzip": 36000,
     "host_gzip": 4096,
-    "data_gzip": 112000,
+    "data_gzip": 120000,
     "first_frame_ms": 3000
   },
   "web_render": {

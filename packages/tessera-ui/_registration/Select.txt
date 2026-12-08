@@ -1,0 +1,20 @@
+Select + SelectOption
+(a) CSS: packages/tessera-ui/select.css (files: Select.tsx, SelectOption.tsx). select.css is also required by ComboBox.
+    Needs the window's OverlayService (built-in requirement; composition root provides OverlayHost).
+(b) Gallery page "Select":
+  import { Select } from "tessera-ui/Select";
+  const [fruit, setFruit] = useState<int>(2);
+  <Select label="Fruit" options={["Apple", "Banana", "Cherry", "Date"]} disabledOptions={[3]}
+          controlled value={fruit} onChange={(v: int) => setFruit(v)} />
+  <Select label="Size" options={["S", "M", "L"]} placeholder="Pick a size" />       {/* uncontrolled, value 0 */}
+  <Select label="Locked" options={["A"]} defaultValue={1} disabled />
+(c) Headless expectations (select_headless):
+  - trigger role button named by label; placeholder visible at value 0; aria-expanded false -> true on click and one overlay entry with role=listbox named by label.
+  - options are role=option; aria-selected true only on the chosen one; Cherry has aria-disabled=true.
+  - focus enters on the first enabled option; Down/Up skip Cherry; typing "d" focuses "Date"; Home/End jump.
+  - Enter / Space / click on "Date" calls onChange(4) once, trigger shows "Date", popup closes, focus back on the trigger.
+  - click on Cherry: no onChange, popup stays open. Escape / outside press closes without onChange.
+  - uncontrolled: chosen option sticks; controlled: shows value, only reports.
+  - disabled Select never opens; value text is aria-live polite.
+(d) Covered by tests/unit/library_menu_select_tests.cpp (see _registration/Menu.txt (d)).
+(e) docs/README.md: see _registration/Menu.txt (e).

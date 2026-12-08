@@ -36,6 +36,10 @@ struct ChartSeriesSpec {
     std::string name;
     std::vector<double> data;
     std::vector<ChartScatterPoint> points;
+    // Stable animation identity. Unset (npos) means the series' own index. The interaction
+    // controller sets it to the developer's index when it hides a series, so the tween keeps the
+    // remaining series' marks (hiding series 0 must not morph series 1 into series 0).
+    std::size_t key = static_cast<std::size_t>(-1);
 };
 
 struct ChartXAxisOptions {
@@ -121,6 +125,14 @@ struct ChartMarkerOptions {
 // ApexCharts default); None leaves the series alone (the legendClick event still fires).
 enum class ChartLegendItemClick : std::uint8_t { Toggle, None };
 
+// One legend entry as the controller hands it to the layout (chart_legend.hpp, apply_legend): the
+// full series list including hidden ones, so a hidden series can be shown again.
+struct ChartLegendEntry {
+    std::string name;
+    rendering::path::Rgba8 color;
+    bool hidden = false;
+};
+
 // Drawn only when the chart has a text backend (OptionsChartConfig::text); a series is an entry
 // with its colour swatch and its name ("Series N" when unnamed).
 struct ChartLegendOptions {
@@ -132,6 +144,9 @@ struct ChartLegendOptions {
     ChartLegendItemClick on_item_click = ChartLegendItemClick::Toggle;
     // legend.onItemHover.highlightDataSeries: hovering an item dims the other series.
     bool highlight_on_hover = true;
+    // Set by apply_legend, not by the developer: when non-empty the layout draws these entries
+    // (hidden ones struck through) instead of one per spec series.
+    std::vector<ChartLegendEntry> entries;
 };
 
 struct ChartDataLabelsOptions {

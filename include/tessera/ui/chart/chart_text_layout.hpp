@@ -63,12 +63,21 @@ struct ChartLegendSwatch {
     rendering::path::Rgba8 color;
 };
 
+// The clickable box of a legend entry (swatch, gap and name) and the series it stands for: the
+// index in options.legend.entries when set, otherwise in the spec's series.
+struct ChartLegendHit {
+    rendering::rhi::Rect rect;
+    std::size_t series = 0;
+};
+
 struct ChartTextLayout {
     rendering::rhi::Rect plot;      // raster pixels, what is left for the marks
     std::vector<ChartTextRun> runs; // draw order: title, axis labels and titles, legend
     std::vector<ChartLegendSwatch> swatches;
-    float x_rotation = 0.0f;        // degrees applied to the bottom labels
-    std::size_t x_labels_shown = 0; // after trimming and skipping
+    std::vector<ChartLegendHit> legend_hits;
+    std::vector<rendering::rhi::Rect> strikes; // lines through the names of hidden series
+    float x_rotation = 0.0f;                   // degrees applied to the bottom labels
+    std::size_t x_labels_shown = 0;            // after trimming and skipping
     std::size_t y_labels_shown = 0;
 };
 

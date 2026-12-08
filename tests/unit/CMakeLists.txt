@@ -4231,7 +4231,8 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
                                chart_pattern chart_gradient chart_shape chart_curve chart_options_fill
                                chart_sankey chart_sankey_draw chart_sankey_tween
                                chart_text chart_text_draw chart_options_text
-                               chart_tree_layout chart_tree_edge)
+                               chart_tree_layout chart_tree_edge
+                               chart_companion_text chart_sankey_text tree_chart_text)
     add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
     target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
@@ -4239,7 +4240,7 @@ endforeach()
 
 # Time model (docs/design/chart-time-model.md): calendar and value types, strict ISO 8601, zones
 # with gap and overlap policies, then the chart view, zone-aware ticks and data-input diagnostics.
-foreach (time_area IN ITEMS time_calendar time_iso8601 time_zone)
+foreach (time_area IN ITEMS time_calendar time_iso8601 time_zone calendar_math)
     add_executable(${time_area}_tests ${time_area}_tests.cpp)
     target_link_libraries(${time_area}_tests PRIVATE tessera_time)
     add_test(NAME ${time_area} COMMAND ${time_area}_tests)
@@ -4252,7 +4253,7 @@ endforeach()
 
 # Chart interaction foundation (docs/design/chart-interaction.md): viewport, brush, windowing,
 # tooltip, legend, keyboard navigation, and the controller wired through the surface and the host.
-foreach (chart_interact IN ITEMS chart_viewport chart_tooltip)
+foreach (chart_interact IN ITEMS chart_viewport chart_tooltip chart_overlay)
     add_executable(${chart_interact}_tests ${chart_interact}_tests.cpp)
     target_link_libraries(${chart_interact}_tests PRIVATE tessera_chart)
     add_test(NAME ${chart_interact} COMMAND ${chart_interact}_tests)
@@ -4267,7 +4268,7 @@ target_link_libraries(tree_chart_tests PRIVATE tessera_chart_tree)
 add_test(NAME tree_chart COMMAND tree_chart_tests)
 # StockChart (docs/design/chart-companion-types.md section 2): glyph layout, indicators against
 # hand-computed series, the business-time scale, then the record, scene and streaming raster.
-foreach (stock_area IN ITEMS stock_candles stock_indicators stock_calendar stock_chart)
+foreach (stock_area IN ITEMS stock_candles stock_indicators stock_calendar stock_chart stock_chart_text)
     add_executable(${stock_area}_tests ${stock_area}_tests.cpp)
     target_link_libraries(${stock_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${stock_area} COMMAND ${stock_area}_tests)
@@ -4275,7 +4276,7 @@ endforeach()
 # GanttChart foundation (docs/design/chart-companion-types.md section 4): task model and diagnostics,
 # dependency graph and critical path, calendar and timeline, scheduling and editing, layout and
 # routing, drawing and the retained raster. Pure units, one executable per area.
-foreach (gantt_area IN ITEMS gantt_model gantt_graph gantt_calendar gantt_edit gantt_layout gantt_draw)
+foreach (gantt_area IN ITEMS gantt_model gantt_graph gantt_calendar gantt_edit gantt_layout gantt_draw gantt_text)
     add_executable(${gantt_area}_tests ${gantt_area}_tests.cpp)
     target_link_libraries(${gantt_area}_tests PRIVATE tessera_chart)
     add_test(NAME ${gantt_area} COMMAND ${gantt_area}_tests)
@@ -4872,3 +4873,12 @@ add_executable(image_load_tests
 target_link_libraries(image_load_tests PRIVATE tessera_paint)
 
 add_test(NAME image_load COMMAND image_load_tests)
+
+# Overlay and date library components (wave C): each lowers with its page, validates and generates C++.
+foreach (library_area IN ITEMS library_menu_select library_calendar_toast)
+    add_executable(${library_area}_tests ${library_area}_tests.cpp)
+    target_link_libraries(${library_area}_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+    target_compile_definitions(${library_area}_tests PRIVATE
+        TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+    add_test(NAME ${library_area} COMMAND ${library_area}_tests)
+endforeach ()

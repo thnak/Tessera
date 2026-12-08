@@ -1,0 +1,26 @@
+Companion chart text (StockChart, GanttChart, TreeChart, SankeyChart labels and readouts)
+
+This is C++ engine work, not a TSX component: nothing to register in packages, samples/gallery or
+docs/README.md (no new doc pages; docs/design/chart-companion-types.md rows are updated).
+
+Integrator steps
+1. python -B scripts/check_public_api.py --update   (31 lines added, all additive: the new headers
+   chart_companion_text.hpp, stock_chart_text.hpp, gantt_text.hpp, tree_chart_text.hpp,
+   chart_sankey_text.hpp, plus StockTextInset, StockChartConfig::text, GanttRaster::update overlay
+   and SankeyRaster::draw overlay parameters).
+2. CMake is already registered: src/ui/chart/CMakeLists.txt (sources, golden target
+   chart_companion_text_golden) and tests/unit/CMakeLists.txt (chart_companion_text, chart_sankey_text,
+   tree_chart_text, stock_chart_text, gantt_text). Chart goldens live in src/ui/chart/CMakeLists.txt, not
+   tests/gpu/CMakeLists.txt, like chart_sankey_golden and stock_chart_golden.
+3. Goldens: tests/golden/baseline/chart_companion_text/{stock,gantt,tree,sankey}_{light,dark}.png were
+   generated on the Linux reference host (g++, ThorVG, NotoSans). Regenerate with
+   chart_companion_text_golden_tests --update-goldens.
+
+Headless test expectations
+- ctest -R "chart_companion_text|chart_sankey_text|tree_chart_text|stock_chart_text|gantt_text"
+- ctest -R chart_companion_text_golden   (skips when ThorVG is compiled out)
+
+Known limits
+- The TSX <TreeChart>/<StockChart>/<GanttChart>/<SankeyChart> surfaces are still blocked on
+  record-typed props; this only gives the raster side its text.
+- Labels are English, fixed order (locale formats wait for #1084).

@@ -1,0 +1,60 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Tooltip look (ADR-064 tier 6): a compact inverted hint (the on-surface color as fill, the surface
+   as text) so it reads against any page. The hover delay is a fade-in animation delay from the motion
+   tokens, because V1 TSX has no timer; the hint stays transparent until the delay passes. Theme tokens
+   only. */
+
+.ttip-root {
+  display: flex;
+}
+
+.ttip-trigger {
+  display: flex;
+  flex-direction: row;
+}
+
+.ttip {
+  display: flex;
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+  padding-inline-start: var(--space-2);
+  padding-inline-end: var(--space-2);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--surface);
+  background-color: var(--on-surface);
+  border-radius: var(--radius-md);
+  animation-name: ttip-in;
+  animation-duration: var(--motion-fast);
+  animation-timing-function: var(--motion-easing-decelerate);
+  animation-fill-mode: both;
+}
+
+.ttip-fast {
+  animation-delay: var(--motion-fast);
+}
+
+.ttip-normal {
+  animation-delay: var(--motion-normal);
+}
+
+.ttip-slow {
+  animation-delay: var(--motion-slow);
+}
+
+@keyframes ttip-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ttip {
+    animation: none;
+  }
+}

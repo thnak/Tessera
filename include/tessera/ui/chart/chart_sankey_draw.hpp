@@ -5,11 +5,13 @@
 // SankeyRaster fills the scene into a retained RGBA8 image through the path seam. A ribbon is a
 // cubic bezier band whose width is the link value times the layout scale; its colour runs from the
 // source node colour to the target node colour in stepped bands (chart_gradient.hpp), or is the
-// source colour alone when the gradient is off. No text: labels come from the chart text unit.
+// source colour alone when the gradient is off. Labels come from chart_sankey_text.hpp and are
+// composited over the image by draw().
 
 #pragma once
 
 #include "tessera/rendering/path/path_rasterizer.hpp"
+#include "tessera/ui/chart/chart_companion_text.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
 #include "tessera/ui/chart/chart_sankey.hpp"
 
@@ -102,9 +104,10 @@ public:
     SankeyRaster(path::PathRasterizer& rasterizer, std::uint32_t width, std::uint32_t height,
                  path::Rgba8 background = {0, 0, 0, 0});
 
-    // Clears and redraws the whole image: ribbons first, then nodes.
+    // Clears and redraws the whole image: ribbons first, then nodes, then the text overlay.
     [[nodiscard]] ChartRasterUpdate draw(const SankeyScene& scene,
-                                         const SankeyDrawOptions& options = {});
+                                         const SankeyDrawOptions& options = {},
+                                         const ChartTextOverlay& text = {});
 
     [[nodiscard]] std::span<const std::uint8_t> pixels() const noexcept {
         return pixels_;

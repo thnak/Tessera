@@ -18,6 +18,22 @@ constexpr float kHoverGrowPx = 2.0f;
 
 } // namespace
 
+std::size_t options_chart_series_id(const ChartSpec& spec, std::size_t slot) noexcept {
+    return slot < spec.series.size() && spec.series[slot].key != static_cast<std::size_t>(-1)
+               ? spec.series[slot].key
+               : slot;
+}
+
+std::optional<std::size_t> options_chart_series_slot(const ChartSpec& spec,
+                                                     std::size_t id) noexcept {
+    for (std::size_t slot = 0; slot < spec.series.size(); ++slot) {
+        if (options_chart_series_id(spec, slot) == id) {
+            return slot;
+        }
+    }
+    return std::nullopt;
+}
+
 std::vector<ChartTweenRecord> options_chart_records(const OptionsChartScene& scene) {
     std::vector<ChartTweenRecord> out;
     out.reserve(scene.bars.size() + scene.marks.size());
@@ -60,8 +76,10 @@ options_chart_animated_shapes(const ChartSpec& spec, const OptionsChartScene& sc
             const rendering::rhi::Rect rect{rec.rect.x - grow, rec.rect.y - grow,
                                             rec.rect.width + 2.0f * grow,
                                             rec.rect.height + 2.0f * grow};
-            draws.push_back({rec.key / kOptionsChartKeyStride, rec.key % kOptionsChartKeyStride,
-                             rect, rec.opacity});
+            const auto slot = options_chart_series_slot(spec, rec.key / kOptionsChartKeyStride);
+            if (slot) { // a hidden series' leaving bars are not drawn: the others tween around it
+                draws.push_back({*slot, rec.key % kOptionsChartKeyStride, rect, rec.opacity});
+            }
         }
         std::ranges::move(detail::make_bar_shapes(spec, pal, scene, draws),
                           std::back_inserter(shapes));
@@ -74,10 +92,11 @@ options_chart_animated_shapes(const ChartSpec& spec, const OptionsChartScene& sc
     }
     std::vector<path::PathShape> faded; // records not fully opaque: one shape each
     for (const ChartTweenRecord& rec : records) {
-        const std::size_t s = rec.key / kOptionsChartKeyStride;
-        if (s >= count || !(rec.radius > 0.0f) || !(rec.opacity > 0.0f)) {
+        const auto slot = options_chart_series_slot(spec, rec.key / kOptionsChartKeyStride);
+        if (!slot || !(rec.radius > 0.0f) || !(rec.opacity > 0.0f)) {
             continue;
         }
+        const std::size_t s = *slot;
         path::Path* target = &per_series[s].path;
         if (rec.opacity < 1.0f) {
             faded.push_back(

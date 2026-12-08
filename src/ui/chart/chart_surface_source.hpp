@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: MIT
+//
+// The implementation seam of ChartSurface (Sparkline, Line, Pie or options raster behind one
+// interface), split from chart_surface.cpp to keep that file under the size limit. Private: not
+// installed, not public API.
+
+#pragma once
+
+#include "tessera/ui/chart/chart_overlay_model.hpp"
+#include "tessera/ui/chart/chart_raster.hpp"
+#include "tessera/ui/chart/chart_surface.hpp"
+#include "tessera/ui/chart/options_chart.hpp"
+
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+namespace tessera::ui::chart {
+
+class ChartSurface::Source {
+public:
+    virtual ~Source() = default;
+    [[nodiscard]] virtual ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) = 0;
+    virtual void invalidate() noexcept = 0;
+    [[nodiscard]] virtual const std::uint8_t* pixels() const noexcept = 0;
+    [[nodiscard]] virtual std::uint32_t width() const noexcept = 0;
+    [[nodiscard]] virtual std::uint32_t height() const noexcept = 0;
+    [[nodiscard]] virtual ChartRasterQuads quads() const noexcept = 0;
+    // Source-specific accessibility value text; empty falls back to the per-series summary.
+    [[nodiscard]] virtual std::string describe(std::span<const ChartSeriesRing>) const {
+        return {};
+    }
+    virtual bool set_spec(const ChartSpec&, std::vector<ChartDiagnostic>*) {
+        return false;
+    }
+    // Chart animation (options charts only; every other source is static).
+    virtual bool advance(double) {
+        return false;
+    }
+    [[nodiscard]] virtual bool animating() const noexcept {
+        return false;
+    }
+    virtual void set_reduced_motion(bool) {}
+    // Hover emphasis (pie, bar, scatter and bubble charts); a miss or an unsupported kind is false.
+    virtual bool set_hover_point(path::PointF) {
+        return false;
+    }
+    virtual bool clear_hover() {
+        return false;
+    }
+    [[nodiscard]] virtual float opacity() const noexcept {
+        return 1.0f;
+    }
+    [[nodiscard]] virtual const OptionsChartRaster* options_raster() const noexcept {
+        return nullptr;
+    }
+    // The interaction overlay of an options chart (chart_overlay.hpp); true when it changed.
+    virtual bool set_overlay(const ChartOverlayModel&) {
+        return false;
+    }
+};
+
+} // namespace tessera::ui::chart

@@ -1,0 +1,17 @@
+ComboBox
+(a) CSS: packages/tessera-ui/combobox.css AND packages/tessera-ui/select.css (the popup and rows are tsel-popup / tsel-opt). Files: ComboBox.tsx, SelectOption.tsx.
+    Needs the window's OverlayService (built-in requirement).
+(b) Gallery page "ComboBox":
+  import { ComboBox } from "tessera-ui/ComboBox";
+  <ComboBox label="City" options={["Hanoi", "Hue", "Da Nang", "Hoi An"]} disabledOptions={[4]} placeholder="Type or pick" />
+  <ComboBox label="Prefilled" options={["One", "Two"]} defaultText="One" />
+  <ComboBox label="Locked" options={["A"]} disabled />
+(c) Headless expectations (combobox_headless):
+  - label text, a textbox named by label, a button named "<label> options" (aria-expanded false).
+  - typing edits the text and opens nothing; ArrowDown in the input (or a click on the toggle) opens one overlay entry with role=listbox named by label.
+  - focus enters the listbox; Down/Up rove, "Da Nang"/"Hanoi" typeahead works; "Hoi An" (disabled) is skipped.
+  - choosing "Hue" writes "Hue" into the input, aria-selected=true on it, onChange(2) once, popup closes, focus returns.
+  - typing after a choice clears aria-selected. Escape / outside press closes. Disabled never opens.
+  - NOT expected (blocker): the list does not narrow while typing (needs a string predicate, spec section 9).
+(d) Covered by tests/unit/library_menu_select_tests.cpp (see _registration/Menu.txt (d)).
+(e) docs/README.md: see _registration/Menu.txt (e).

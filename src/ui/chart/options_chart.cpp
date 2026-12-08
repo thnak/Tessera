@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 
 #include "tessera/ui/chart/chart_layout_probe.hpp"
+#include "tessera/ui/chart/chart_overlay.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 #include "tessera/ui/chart/options_chart_animation.hpp"
 
@@ -101,10 +102,13 @@ bool OptionsChartRaster::set_hover_point(path::PointF point) {
     std::optional<std::size_t> key;
     if (config_.spec.type == ChartType::Bar) {
         if (const auto hit = probe_bar(scene_.bars, point)) {
-            key = options_chart_key(hit->series, hit->category);
+            key = options_chart_key(options_chart_series_id(config_.spec, hit->series),
+                                    hit->category);
         }
     } else if (const auto hit = probe_scatter(scene_.marks, point)) {
-        key = options_chart_key(scene_.mark_series[hit->index], scene_.marks[hit->index].index);
+        key =
+            options_chart_key(options_chart_series_id(config_.spec, scene_.mark_series[hit->index]),
+                              scene_.marks[hit->index].index);
     }
     if (!key.has_value()) {
         return clear_hover();
@@ -145,6 +149,34 @@ void OptionsChartRaster::draw_text() {
     }
 }
 
+bool OptionsChartRaster::set_overlay(const ChartOverlayModel& model) {
+    if (same_chart_overlay(overlay_, model)) {
+        return false;
+    }
+    overlay_ = model;
+    invalid_ = true;
+    return true;
+}
+
+// Over everything else: the crosshair, markers, brush, tooltip and the reset button.
+void OptionsChartRaster::draw_overlay() {
+    const ChartOverlayDraw draw = build_chart_overlay(config_.spec, scene_, overlay_, config_.text,
+                                                      config_.width, config_.height);
+    if (draw.empty()) {
+        return;
+    }
+    const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
+                                    config_.width, config_.height, config_.width * 4U};
+    if (!draw.shapes.empty()) {
+        text_failed_ = text_failed_ || !rasterizer_->rasterize(draw.shapes, target).has_value();
+    }
+    if (config_.text.backend != nullptr && !draw.runs.empty()) {
+        draw_chart_text(*config_.text.backend, draw.runs,
+                        std::span<std::uint8_t>(pixels_.data(), pixels_.size()), config_.width,
+                        config_.height);
+    }
+}
+
 ChartRasterUpdate OptionsChartRaster::update() {
     ChartRasterUpdate result;
     if (!invalid_ && rendered_) {
@@ -159,7 +191,12 @@ ChartRasterUpdate OptionsChartRaster::update() {
         ChartAnimationOptions options = config_.spec.options.animations;
         options.reduced_motion = options.reduced_motion || host_reduced_motion_;
         tween_.set_options(std::move(options));
-        const std::vector<ChartTweenRecord> records = options_chart_records(scene_);
+        std::vector<ChartTweenRecord> records = options_chart_records(scene_);
+        for (ChartTweenRecord& r : records) { // keyed by series identity, not by slot
+            r.key = options_chart_key(
+                options_chart_series_id(config_.spec, r.key / kOptionsChartKeyStride),
+                r.key % kOptionsChartKeyStride);
+        }
         const ChartTweenBaseline baseline = options_chart_baseline(scene_);
         if (!scene_ready_ || type_changed) {
             tween_.start(records, ChartInitialDraw::Grow, baseline);
@@ -196,6 +233,11 @@ ChartRasterUpdate OptionsChartRaster::update() {
     }
     if (!result.failed && config_.text.backend != nullptr) {
         draw_text();
+        result.failed = text_failed_;
+    }
+    if (!result.failed) {
+        text_failed_ = false;
+        draw_overlay();
         result.failed = text_failed_;
     }
     rendered_ = !result.failed;

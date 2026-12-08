@@ -61,7 +61,16 @@ std::optional<Resources> load_resources() {
                              "stepper.css",
                              "timeline.css",
                              "table.css",
-                             "tree.css"}) {
+                             "tree.css",
+                             "dialog.css",
+                             "popover.css",
+                             "tooltip.css",
+                             "menu.css",
+                             "select.css",
+                             "combobox.css",
+                             "toast.css",
+                             "calendar.css",
+                             "datepicker.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

@@ -19,6 +19,8 @@
 #include "tessera/ui/chart/chart_events.hpp"
 #include "tessera/ui/chart/chart_keynav.hpp"
 #include "tessera/ui/chart/chart_legend.hpp"
+#include "tessera/ui/chart/chart_overlay_model.hpp"
+#include "tessera/ui/chart/chart_text_layout.hpp"
 #include "tessera/ui/chart/chart_tooltip.hpp"
 #include "tessera/ui/chart/chart_viewport.hpp"
 #include "tessera/ui/chart/chart_window.hpp"
@@ -67,6 +69,14 @@ public:
     // every raster update.
     void set_drawn(const ChartSpec* drawn, const OptionsChartScene* scene);
 
+    // The text engine and scale the raster draws with: the reset button's box depends on it. Null
+    // backend (the default): no button, so no hit either.
+    void set_text_context(const ChartTextContext& text) noexcept {
+        text_ = text;
+    }
+    // The crosshair, markers, tooltip, brush and reset-button state for the raster's overlay
+    // (chart_overlay.hpp), in raster pixels over the drawn scene. Cheap; the raster dedupes it.
+    [[nodiscard]] ChartOverlayModel overlay_model() const;
     // Host preferences. Reduced motion snaps the zoom tween.
     void set_reduced_motion(bool reduced);
     bool advance(double dt_ms);
@@ -156,6 +166,10 @@ private:
     void fire_zoomed();
     bool toggle_selected(const ChartFocus& full);
     bool refresh_tooltip();
+    // Legend hover and the reset button's hot state under the pointer; true when either changed.
+    bool update_ui_hover(rendering::path::PointF pointer);
+    [[nodiscard]] bool over_ui(rendering::path::PointF pointer) const;
+    [[nodiscard]] bool over_reset(rendering::path::PointF pointer) const;
     bool brush_key(ChartKey key, Modifier modifiers);
 
     ChartSpec base_;
@@ -174,6 +188,8 @@ private:
     std::optional<rendering::path::PointF> pointer_;
     const ChartSpec* drawn_spec_ = nullptr;
     const OptionsChartScene* scene_ = nullptr;
+    ChartTextContext text_;
+    bool reset_hot_ = false;
     ChartDragMode drag_mode_ = ChartDragMode::Pan;
     bool reduced_motion_ = false;
     bool dirty_ = false;

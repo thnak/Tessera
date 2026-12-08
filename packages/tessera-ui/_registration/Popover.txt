@@ -1,0 +1,20 @@
+Popover
+(a) CSS: packages/tessera-ui/popover.css (files: Popover.tsx)
+(b) Gallery page "Popover":
+  import { Popover } from "tessera-ui/Popover";
+  <Popover label="Filters" triggerLabel="Filters" showArrow>      {/* uncontrolled, closed at start */}
+    <Text>Status: any</Text><Text>Owner: me</Text>
+  </Popover>
+  Controlled (page component): const [pop, setPop] = useState<bool>(false);
+  <Popover label="Share" triggerLabel="Share" controlled open={pop} onToggle={() => setPop(!pop)}>
+    <Text>Link copied</Text>
+  </Popover>
+(c) Headless expectations (OverlayService required):
+  - closed: trigger is a button named triggerLabel with aria-expanded=false; no overlay entry.
+  - click trigger -> aria-expanded=true, an overlay-layer entry with a dialog named by label, focus inside it.
+  - click trigger again -> closes (a press on the anchor dismisses nothing in the host, so it toggles).
+  - Escape or a press outside: host dismisses, onToggle runs once, uncontrolled state returns to closed.
+  - controlled: open drives the entry; a trigger click only calls onToggle; Escape calls onToggle.
+  - showArrow adds the tpop-arrow node as the first child of the panel.
+(d) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.
+(e) Docs: add docs/specs/components/Popover.md to docs/README.md (check_docs reports it as an orphan until then).

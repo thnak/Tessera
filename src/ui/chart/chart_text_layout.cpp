@@ -30,6 +30,9 @@ constexpr float kMinPlot = 16.0f;  // smallest plot side that keeps the text, in
 struct LegendEntry {
     std::string name;
     float width = 0.0f; // swatch, gap and name
+    rendering::path::Rgba8 color;
+    bool hidden = false;
+    bool has_color = false; // false: the palette colour of the entry's index
 };
 
 struct LegendPlan {
@@ -57,10 +60,19 @@ LegendPlan plan_legend(const ChartSpec& spec, const ChartTextBackend& be, float 
     p.swatch_gap = kSwatchGap * s;
     p.entry_gap = kEntryGap * s;
     p.row_gap = (horizontal ? kRowGap : kSwatchGap) * s;
-    for (std::size_t i = 0; i < spec.series.size(); ++i) {
+    const std::vector<ChartLegendEntry>& given = lo.entries;
+    const std::size_t count = given.empty() ? spec.series.size() : given.size();
+    for (std::size_t i = 0; i < count; ++i) {
         LegendEntry e;
-        e.name =
-            spec.series[i].name.empty() ? std::format("Series {}", i + 1) : spec.series[i].name;
+        if (given.empty()) {
+            e.name =
+                spec.series[i].name.empty() ? std::format("Series {}", i + 1) : spec.series[i].name;
+        } else {
+            e.name = given[i].name;
+            e.color = given[i].color;
+            e.hidden = given[i].hidden;
+            e.has_color = true;
+        }
         e.width = p.marker + p.swatch_gap + be.width(e.name, p.px);
         p.entries.push_back(std::move(e));
     }
@@ -94,13 +106,25 @@ void emit_legend(ChartTextLayout& out, const LegendPlan& p, const ChartTextPalet
     for (const std::vector<std::size_t>& row : p.rows) {
         float x = centered ? x0 + (block_width - row_width(p, row)) * 0.5f : x0;
         for (const std::size_t i : row) {
-            const rendering::path::Rgba8 color = pal.series[i % pal.series.size()];
+            const LegendEntry& e = p.entries[i];
+            rendering::path::Rgba8 color =
+                e.has_color ? e.color : pal.series[i % pal.series.size()];
+            if (e.hidden) {
+                color.a = static_cast<std::uint8_t>(color.a / 3); // a ghost swatch: off, not gone
+            }
             out.swatches.push_back(
                 {{x, y + (p.row_height - p.marker) * 0.5f, p.marker, p.marker}, color});
-            out.runs.push_back(
-                chart_text_run(p.entries[i].name, p.px, x + p.marker + p.swatch_gap,
-                               y + (p.row_height - p.metrics.line) * 0.5f + p.metrics.ascent,
-                               ChartTextAnchor::Start, pal.text));
+            const float text_x = x + p.marker + p.swatch_gap;
+            const float baseline = y + (p.row_height - p.metrics.line) * 0.5f + p.metrics.ascent;
+            out.runs.push_back(chart_text_run(e.name, p.px, text_x, baseline,
+                                              ChartTextAnchor::Start,
+                                              e.hidden ? pal.muted : pal.text));
+            if (e.hidden) {
+                const float thickness = std::max(1.0f, std::round(p.px / 12.0f));
+                out.strikes.push_back({text_x, baseline - p.metrics.ascent * 0.35f,
+                                       e.width - p.marker - p.swatch_gap, thickness});
+            }
+            out.legend_hits.push_back({{x, y, e.width, p.row_height}, i});
             x += p.entries[i].width + p.entry_gap;
         }
         y += p.row_height + p.row_gap;

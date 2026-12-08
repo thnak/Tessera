@@ -85,13 +85,17 @@ ChartSpec apply_legend(const ChartSpec& spec, const ChartLegendState& state, flo
                        std::vector<std::size_t>* kept) {
     ChartSpec out = spec;
     out.series.clear();
+    out.options.legend.entries.clear();
+    for (const ChartLegendItem& item : legend_items(spec, state)) {
+        out.options.legend.entries.push_back({item.name, item.color, item.hidden});
+    }
     const auto highlighted = state.highlighted();
     const bool hides = state.visible_count() != state.size() && state.size() == spec.series.size();
     if (kept != nullptr) {
         kept->clear();
     }
     if (!hides && !highlighted) {
-        out = spec;
+        out.series = spec.series;
         if (kept != nullptr) {
             for (std::size_t i = 0; i < spec.series.size(); ++i) {
                 kept->push_back(i);
@@ -107,6 +111,9 @@ ChartSpec apply_legend(const ChartSpec& spec, const ChartLegendState& state, flo
             continue;
         }
         out.series.push_back(spec.series[i]);
+        if (hides) {
+            out.series.back().key = i;
+        }
         rendering::path::Rgba8 c = palette_color(pal, i);
         if (highlighted && *highlighted != i) {
             c.a = static_cast<std::uint8_t>(std::lround(static_cast<float>(c.a) * k));

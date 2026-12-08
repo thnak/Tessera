@@ -1,0 +1,30 @@
+Menu + MenuItem + MenuGroup + MenuSeparator
+(a) CSS: packages/tessera-ui/menu.css (files: Menu.tsx, MenuItem.tsx, MenuGroup.tsx, MenuSeparator.tsx)
+    Needs the window's OverlayService (the built-in requirement lowering adds; the composition root provides OverlayHost).
+(b) Gallery page "Menu":
+  import { Menu } from "tessera-ui/Menu"; import { MenuItem } from "tessera-ui/MenuItem";
+  import { MenuGroup } from "tessera-ui/MenuGroup"; import { MenuSeparator } from "tessera-ui/MenuSeparator";
+  const [picked, setPicked] = useState<string>("none");
+  <Menu label="Actions" triggerLabel="Actions">
+    <MenuItem label="Open" shortcut="Ctrl+O" onSelect={() => setPicked("open")} />
+    <MenuItem label="Save" shortcut="Ctrl+S" onSelect={() => setPicked("save")} />
+    <MenuSeparator />
+    <MenuGroup label="Danger"><MenuItem label="Delete" disabled /><MenuItem label="Archive" onSelect={() => setPicked("archive")} /></MenuGroup>
+  </Menu>
+  <Menu label="Locked" disabled><MenuItem label="x" /></Menu>
+  <Text>{picked}</Text>
+(c) Headless expectations (menu_headless):
+  - trigger: role button named by label, aria-expanded=false; click -> true and one overlay entry holding a role=menu named by label.
+  - ArrowDown on the focused trigger opens; second click closes; Escape / outside press closes and focus returns to the trigger.
+  - Focus moves to the first enabled menuitem; Down/Up rove (Delete is skipped), Home/End jump, typing "a" focuses "Archive".
+  - Enter / Space / click on "Open" calls its onSelect once, then the menu closes (picked == "open").
+  - Disabled item: aria-disabled=true, onSelect not called, keyboard cannot reach it. KNOWN: a pointer click on it also closes the menu (spec section 9).
+  - MenuSeparator absent from the a11y tree. Disabled Menu never opens.
+(d) Unit test (new file, already written): tests/unit/library_menu_select_tests.cpp. Add to tests/unit/CMakeLists.txt:
+  add_executable(library_menu_select_tests library_menu_select_tests.cpp)
+  target_link_libraries(library_menu_select_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+  target_compile_definitions(library_menu_select_tests PRIVATE TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+  add_test(NAME library_menu_select COMMAND library_menu_select_tests)
+  (Verified on thnak-remote: lowers, validates, generates; passes.)
+(e) docs/README.md: add docs/specs/components/Menu.md, Select.md, ComboBox.md (check_docs.py reports exactly these three orphans).
+    Optional: mark docs/specs/components/DropdownMenu.md and Selector.md as superseded by Menu.md / Select.md.

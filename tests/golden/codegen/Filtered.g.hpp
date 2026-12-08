@@ -180,7 +180,7 @@ namespace dynamic {
       const auto consumed_dirty = dirty_;
       if (dirty_.intersects(kDirty_source_2)) {
         TESSERA_BINDING_RAN(this, "source:2");
-        list_2_src_ = tessera::ui::filter_list(prop_rows_, [this](const auto& row) { return tessera::ui::string_startsWith(row, prop_query_); });
+        list_2_src_ = tessera::ui::filter_list(prop_rows_, [&](const auto& row) { return tessera::ui::string_startsWith(row, prop_query_); });
         list_2_src_set_ = true;
       }
       apply_children_1();

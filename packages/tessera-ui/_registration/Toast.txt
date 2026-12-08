@@ -1,0 +1,34 @@
+Toast, ToastCard, ToastRegion, ToastRegionBottom
+(a) CSS: packages/tessera-ui/toast.css (files: ToastCard.tsx, Toast.tsx, ToastRegion.tsx, ToastRegionBottom.tsx). Add to the library sheet list next to banner.css.
+    Register components: Toast, ToastCard, ToastRegion, ToastRegionBottom (imports are "./Button", "./ToastCard").
+    Docs: docs/specs/components/Toast.md, Calendar.md, DatePicker.md go into the component-spec list of docs/README.md.
+    Tests: add tests/unit/library_calendar_toast_tests.cpp and calendar_math_tests.cpp to tests/unit/CMakeLists.txt:
+      add_executable(library_calendar_toast_tests library_calendar_toast_tests.cpp)
+      target_link_libraries(library_calendar_toast_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+      target_compile_definitions(library_calendar_toast_tests PRIVATE TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+      add_test(NAME library_calendar_toast COMMAND library_calendar_toast_tests)
+      (calendar_math: add "calendar_math" to the foreach over time_calendar time_iso8601 time_zone at the "Time model" block; it links tessera_time.)
+    Both pass on thnak-remote (Release, gcc). public-api baseline: the new components may need scripts/public-api-baseline.txt --update.
+(b) Gallery page "Toast":
+  import { Toast } from "tessera-ui/Toast"; import { ToastRegion } from "tessera-ui/ToastRegion"; import { ToastCard } from "tessera-ui/ToastCard";
+  const [saved, setSaved] = useState<bool>(false);
+  <Button label="Save" onPress={() => setSaved(true)}><Text>Save</Text></Button>
+  <Toast open={saved} title="Saved" description="Your changes are stored." variant="success" duration={4.0}
+         actionLabel="Undo" onAction={() => setSaved(false)} onDismiss={(r: int) => setSaved(false)} />
+  Sticky bottom toast: <Toast open={err} placement="bottom" title="Upload failed" variant="danger" duration={0.0} onDismiss={(r: int) => setErr(false)} />
+  Stack (page component): const [a, setA] = useState<bool>(true); const [b, setB] = useState<bool>(true);
+  <ToastRegion open={a || b}>
+    {a && <ToastCard title="Message sent" variant="success" onDismiss={(r: int) => setA(false)} />}
+    {b && <ToastCard title="Low battery" variant="warning" duration={8.0} onDismiss={(r: int) => setB(false)} />}
+  </ToastRegion>
+  Inline card (no overlay, for screenshots): <ToastCard title="Copied" variant="info" duration={0.0} onDismiss={(r: int) => setX(false)} />
+(c) Headless expectations (all unverified at runtime; written against the spec):
+  - Click Save -> an entry exists in the toast layer, content has role alert and aria-live polite (host), card is a group named "Saved"; focus did not move.
+  - Advance the manual clock 4.0 s -> onDismiss(1) ran once, the flag is false and the layer is gone (zero presents when idle). At 3.9 s still open.
+  - Hover the card, advance 10 s -> still open; leave the pointer, advance the remaining time -> dismissed. Focus a button inside, same.
+  - duration 0.0 -> never dismisses. Reduced motion on -> never auto-dismisses (FR9).
+  - Click the "Dismiss" button -> onDismiss(2). Click "Undo" -> onAction ran and the toast stays until the caller closes it.
+  - Region: two cards render in written order inside one group named "Notifications"; closing the first leaves the second in place.
+  - Danger: if the engine skips the no-op ttst-life keyframes, onAnimationEnd never fires (change keyframes to animate opacity 1 -> 0.99).
+Blockers/notes: onDismiss carries an int (1 timeout, 2 close, 3 host) because scalar callback props are int/float/bool only; no imperative show() service
+(no timer hook, Instance::tick has no caller; ADR-081 is declarative); codegen has no formatNumber or % yet (workarounds in source).

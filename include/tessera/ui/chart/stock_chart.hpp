@@ -15,8 +15,10 @@
 // X axis: Time places bars on a linear time view (chart_time_view.hpp, ticks in the calendar's
 // zone); Business places them on the compressed axis of a trading calendar (stock_calendar.hpp).
 //
-// Text (axis labels, the OHLC readout) is not drawn: the path seam has no text. The readout is
-// data, see stock_readout.hpp and StockChartRaster::readout_at.
+// Text: when StockChartConfig::text has a backend the raster reserves room for the price labels
+// and the time labels (a StockTextInset), then draws them over the image (stock_chart_text.hpp:
+// price, volume, RSI and MACD pane labels, time ticks, an indicator legend). The crosshair readout
+// is data (stock_readout.hpp, StockChartRaster::readout_at, stock_readout_lines).
 //
 // Streaming: append() applies one tick. A bar with the time of the last bar replaces it, a newer
 // one is added; the next update() redraws the image. Nothing animates per tick (the live candle is
@@ -27,6 +29,8 @@
 #include "tessera/rendering/path/path_rasterizer.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
 #include "tessera/ui/chart/chart_raster.hpp"
+#include "tessera/ui/chart/chart_text_layout.hpp"
+#include "tessera/ui/chart/chart_time_axis.hpp"
 #include "tessera/ui/chart/stock_calendar.hpp"
 #include "tessera/ui/chart/stock_candles.hpp"
 #include "tessera/ui/chart/stock_indicators.hpp"
@@ -137,17 +141,29 @@ struct StockChartScene {
     std::vector<StockVolumeBar> volumes;
     std::vector<StockIndicatorLines> indicators;
     std::optional<StockLastPrice> last_price;
+    ChartTimeUnit time_unit = ChartTimeUnit::Day; // the step of time_ticks, for their labels
+};
+
+// Extra margin, in raster pixels, between the raster edge and the panes: the room the labels take.
+struct StockTextInset {
+    float left = 0.0f;
+    float top = 0.0f;
+    float right = 0.0f;
+    float bottom = 0.0f;
 };
 
 // An empty scene (no shapes) for a spec with an Error, or a raster too small for the panes.
 [[nodiscard]] StockChartScene build_stock_chart_scene(const StockChartSpec& spec,
-                                                      std::uint32_t width, std::uint32_t height);
+                                                      std::uint32_t width, std::uint32_t height,
+                                                      const StockTextInset& inset = {});
 
 struct StockChartConfig {
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     StockChartSpec spec;
     path::Rgba8 background{0, 0, 0, 0};
+    // The text engine and device scale; a null backend draws no text and reserves no margin.
+    ChartTextContext text;
 };
 
 class StockChartRaster final {

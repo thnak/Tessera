@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "chart_surface_source.hpp"
 #include "tessera/ui/chart/chart_interaction.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
@@ -16,45 +17,6 @@
 namespace tessera::ui::chart {
 
 namespace rhi = tessera::rendering::rhi;
-
-class ChartSurface::Source {
-public:
-    virtual ~Source() = default;
-    [[nodiscard]] virtual ChartRasterUpdate update(std::span<const ChartSeriesRing> rings) = 0;
-    virtual void invalidate() noexcept = 0;
-    [[nodiscard]] virtual const std::uint8_t* pixels() const noexcept = 0;
-    [[nodiscard]] virtual std::uint32_t width() const noexcept = 0;
-    [[nodiscard]] virtual std::uint32_t height() const noexcept = 0;
-    [[nodiscard]] virtual ChartRasterQuads quads() const noexcept = 0;
-    // Source-specific accessibility value text; empty falls back to the per-series summary.
-    [[nodiscard]] virtual std::string describe(std::span<const ChartSeriesRing>) const {
-        return {};
-    }
-    virtual bool set_spec(const ChartSpec&, std::vector<ChartDiagnostic>*) {
-        return false;
-    }
-    // Chart animation (options charts only; every other source is static).
-    virtual bool advance(double) {
-        return false;
-    }
-    [[nodiscard]] virtual bool animating() const noexcept {
-        return false;
-    }
-    virtual void set_reduced_motion(bool) {}
-    // Hover emphasis (pie, bar, scatter and bubble charts); a miss or an unsupported kind is false.
-    virtual bool set_hover_point(path::PointF) {
-        return false;
-    }
-    virtual bool clear_hover() {
-        return false;
-    }
-    [[nodiscard]] virtual float opacity() const noexcept {
-        return 1.0f;
-    }
-    [[nodiscard]] virtual const OptionsChartRaster* options_raster() const noexcept {
-        return nullptr;
-    }
-};
 
 namespace {
 
@@ -246,6 +208,9 @@ public:
     const OptionsChartRaster* options_raster() const noexcept override {
         return &raster_;
     }
+    bool set_overlay(const ChartOverlayModel& model) override {
+        return raster_.set_overlay(model);
+    }
 
 private:
     OptionsChartRaster raster_;
@@ -320,6 +285,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_options(rhi::Device& device,
     std::unique_ptr<ChartSurface> surface(new ChartSurface(1, 0, std::move(label)));
     surface->source_ = std::make_unique<OptionsSource>(rasterizer, config);
     surface->interaction_ = std::make_unique<ChartInteraction>(config.spec);
+    surface->interaction_->set_text_context(config.text);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
     }
@@ -423,6 +389,9 @@ ChartSurfaceUpdate ChartSurface::update() noexcept {
         // Interaction changes (legend, zoom) reach the raster before it redraws.
         if (interaction_ != nullptr && interaction_->consume_dirty()) {
             (void)source_->set_spec(interaction_->effective_spec(), nullptr);
+        }
+        if (interaction_ != nullptr) {
+            (void)source_->set_overlay(interaction_->overlay_model());
         }
         raster = source_->update(rings_);
         if (const OptionsChartRaster* r = source_->options_raster()) {

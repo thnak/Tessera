@@ -1,0 +1,31 @@
+Calendar, CalendarRow, CalendarDay, DatePicker
+(a) CSS: packages/tessera-ui/calendar.css (files: Calendar.tsx, CalendarRow.tsx, CalendarDay.tsx) and packages/tessera-ui/datepicker.css (DatePicker.tsx).
+    Register components: Calendar, CalendarRow, CalendarDay, DatePicker (imports "./CalendarRow", "./CalendarDay", "./Calendar").
+    Tests/docs registration: see _registration/Toast.txt (library_calendar_toast and calendar_math cover both).
+    No new C++ source: the date math is pure TSX; tests/unit/calendar_math_tests.cpp proves it against tessera::time::DateOnly.
+(b) Gallery page "Calendar":
+  import { Calendar } from "tessera-ui/Calendar"; import { DatePicker } from "tessera-ui/DatePicker";
+  const [d, setD] = useState<int>(20261208);
+  <Calendar label="Pick a date" controlled value={d} today={20261208} min={20261201} max={20270131} onChange={(k: int) => setD(k)} />
+  <Calendar label="Sunday first" firstDay={0} defaultValue={20240229} />
+  <Calendar label="French" firstDay={1} weekdays={["di","lu","ma","me","je","ve","sa"]} monthNames={["janvier","fevrier","mars","avril","mai","juin","juillet","aout","septembre","octobre","novembre","decembre"]} today={20261208} />
+  <DatePicker label="Departure" today={20261208} min={20261208} defaultValue={0} onChange={(k: int) => setD(k)} />
+  <DatePicker label="Birthday" placeholder="Pick a day" firstDay={0} />
+  (Check that an array literal prop value on a component reference is accepted; if not, use the defaults and drop the French sample.)
+(c) Headless expectations (unverified at runtime):
+  - Calendar "Pick a date" with value 20261208, today 20261208: group named "Pick a date" with a grid; title status shows "December" and "2026".
+  - The Dec 2026 grid with firstDay 1: column headers Mo..Su; Dec 1 2026 is a Tuesday so the first row has one blank cell and Tue 1.
+    With firstDay 0 (Sunday) the header is Su..Sa and 2026-12-01 sits in the third column.
+  - Button "2026-12-08" has aria-current date and its gridcell aria-selected true; "2026-11-30" does not exist in this month.
+  - min 20261201 / max 20270131: previous-month button is aria-disabled in December 2026; "next" works until January 2027 then is disabled.
+    A day outside the range is aria-disabled and click does not call onChange.
+  - Click "2026-12-15": onChange(20261215) once; clicking it again does not call onChange again (onPick still fires).
+  - Controlled: after the caller ignores onChange the selection does not move.
+  - PageDown from a focused day shows January 2027; PageUp from January 2027 shows December 2026; December -> January rolls the year.
+  - Feb 2024 (defaultValue 20240229): 29 days; Feb 2100: 28 days; row 6 hidden (display none) when the month fits in five rows.
+  - Tab enters the grid on one day button, Shift+Tab leaves; ArrowRight/ArrowLeft move focus among enabled days (focusGroup both); Enter picks.
+  - DatePicker "Departure": button named "Departure" aria-expanded false, text "Select a date"; click -> aria-expanded true, a dialog named
+    "Departure" with the calendar appears, focus is inside it; pick a day -> popup gone, text "2026-12-15", onChange(20261215), focus back on the field.
+    Escape closes it without changing the date. A press outside closes it. Days before min are aria-disabled.
+Blockers/notes: no typed date input (the subset cannot split a string); no aria-haspopup prop on View (TESSERA_IR_UNKNOWN_PROP);
+nested list templates are unsupported by codegen (#1191), hence CalendarRow; indexing a list is rejected, so names are rotated with two slice().map loops.

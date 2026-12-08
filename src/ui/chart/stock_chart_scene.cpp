@@ -34,6 +34,7 @@ struct XAxis {
     double hi = 1.0;
     std::vector<double> tick_units;
     std::vector<Instant> tick_times;
+    ChartTimeUnit unit = ChartTimeUnit::Day;
 };
 
 double median_gap(const std::vector<double>& units, double fallback) {
@@ -67,6 +68,7 @@ std::optional<XAxis> make_x_axis(const StockChartSpec& spec) {
         const double g = median_gap(ax.bars, static_cast<double>(tessera::time::kMicrosPerHour));
         ax.lo = ax.bars.front() - 0.5 * g;
         ax.hi = ax.bars.back() + 0.5 * g;
+        ax.unit = ChartTimeUnit::Day; // session opens
         const StockBusinessTicks ticks = scale->ticks(o.time_tick_amount);
         for (const Instant t : ticks.ticks) {
             const auto unit = static_cast<double>(scale->offset_us(t));
@@ -91,6 +93,7 @@ std::optional<XAxis> make_x_axis(const StockChartSpec& spec) {
     const ChartTimeViewRepair view = chart_time_view_from_bounds(from, to);
     const ChartZonedTimeTicks ticks =
         chart_zoned_time_ticks(view.view, o.calendar.zone, o.time_tick_amount);
+    ax.unit = ticks.step.unit;
     for (const Instant t : ticks.ticks) {
         ax.tick_times.push_back(t);
         ax.tick_units.push_back(static_cast<double>(first.micros_until(t).value_or(0)));
@@ -186,9 +189,10 @@ struct Panes {
 };
 
 std::optional<Panes> make_panes(const StockChartOptions& o, bool rsi, bool macd, std::uint32_t w,
-                                std::uint32_t h) {
-    const Rect plot{kInset, kInset, static_cast<float>(w) - 2.0f * kInset,
-                    static_cast<float>(h) - 2.0f * kInset};
+                                std::uint32_t h, const StockTextInset& inset) {
+    const Rect plot{kInset + inset.left, kInset + inset.top,
+                    static_cast<float>(w) - 2.0f * kInset - inset.left - inset.right,
+                    static_cast<float>(h) - 2.0f * kInset - inset.top - inset.bottom};
     const float vol_h = o.show_volume ? plot.height * o.volume_height : 0.0f;
     const float rsi_h = rsi ? plot.height * kAuxRatio : 0.0f;
     const float macd_h = macd ? plot.height * kAuxRatio : 0.0f;
@@ -221,7 +225,7 @@ float x_pixel(const XAxis& ax, double unit, const Rect& plot) {
 } // namespace
 
 StockChartScene build_stock_chart_scene(const StockChartSpec& spec, std::uint32_t width,
-                                        std::uint32_t height) {
+                                        std::uint32_t height, const StockTextInset& inset) {
     StockChartScene scene;
     if (has_chart_errors(validate_stock_chart(spec))) {
         return scene;
@@ -233,7 +237,7 @@ StockChartScene build_stock_chart_scene(const StockChartSpec& spec, std::uint32_
     const bool has_macd = std::ranges::any_of(spec.indicators, [](const StockIndicatorSpec& s) {
         return s.kind == StockIndicatorKind::Macd;
     });
-    const auto panes = make_panes(o, has_rsi, has_macd, width, height);
+    const auto panes = make_panes(o, has_rsi, has_macd, width, height, inset);
     const auto axis = make_x_axis(spec);
     if (!panes || !axis) {
         return scene;
@@ -268,6 +272,7 @@ StockChartScene build_stock_chart_scene(const StockChartSpec& spec, std::uint32_
     scene.price = {domain.min, domain.max, plot.y, plot.bottom(), o.log_scale};
     scene.price_ticks = domain.ticks;
     scene.time_ticks = axis->tick_times;
+    scene.time_unit = axis->unit;
 
     for (const double u : axis->bars) {
         scene.centers.push_back(x_pixel(*axis, u, plot));

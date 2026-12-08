@@ -80,6 +80,32 @@ bool ChartSurfaceHost::click(const Node& node, float world_x, float world_y) {
     return changed;
 }
 
+bool ChartSurfaceHost::drag_begin(const Node& node, float world_x, float world_y) {
+    const Entry* entry = find(node);
+    const auto p = entry != nullptr ? to_raster(*entry, world_x, world_y) : std::nullopt;
+    return p && entry->surface->interaction()->drag_begin(*p);
+}
+
+bool ChartSurfaceHost::drag_move(const Node& node, float world_x, float world_y) {
+    const Entry* entry = find(node);
+    const auto p = entry != nullptr ? to_raster(*entry, world_x, world_y) : std::nullopt;
+    if (!p || !entry->surface->interaction()->drag_move(*p)) {
+        return false;
+    }
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
+bool ChartSurfaceHost::drag_end(const Node& node, float world_x, float world_y) {
+    const Entry* entry = find(node);
+    const auto p = entry != nullptr ? to_raster(*entry, world_x, world_y) : std::nullopt;
+    if (!p || !entry->surface->interaction()->drag_end(*p)) {
+        return false;
+    }
+    entry->node->mark_dirty(kRepaint);
+    return true;
+}
+
 ChartTooltipOverlay ChartSurfaceHost::tooltip_overlay(const Node& node) const {
     ChartTooltipOverlay out;
     const Entry* entry = find(node);

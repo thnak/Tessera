@@ -20,7 +20,8 @@ GanttRaster::GanttRaster(path::PathRasterizer& rasterizer, std::uint32_t width,
     }
 }
 
-GanttRasterUpdate GanttRaster::update(const GanttLayout& layout, const GanttStyle& style) {
+GanttRasterUpdate GanttRaster::update(const GanttLayout& layout, const GanttStyle& style,
+                                      const ChartTextOverlay& text) {
     GanttRasterUpdate result;
     if (!valid_) {
         result.failed = true;
@@ -32,7 +33,9 @@ GanttRasterUpdate GanttRaster::update(const GanttLayout& layout, const GanttStyl
                                      (static_cast<std::uint32_t>(style.background.b) << 8) |
                                      style.background.a;
     const std::uint64_t hash = gantt_shapes_hash(shapes);
-    if (has_drawn_ && hash == last_hash_ && background == last_background_) {
+    const std::uint64_t text_hash = text.backend != nullptr ? chart_text_runs_hash(text.runs) : 0;
+    if (has_drawn_ && hash == last_hash_ && background == last_background_ &&
+        text_hash == last_text_hash_) {
         return result;
     }
     for (std::size_t i = 0; i < pixels_.size(); i += 4) {
@@ -48,8 +51,12 @@ GanttRasterUpdate GanttRaster::update(const GanttLayout& layout, const GanttStyl
         result.failed = true;
         return result;
     }
+    if (text.backend != nullptr) {
+        draw_chart_text(*text.backend, text.runs, pixels_, width_, height_);
+    }
     has_drawn_ = true;
     last_hash_ = hash;
+    last_text_hash_ = text_hash;
     last_background_ = background;
     ++draws_;
     result.changed = true;
