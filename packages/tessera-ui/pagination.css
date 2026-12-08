@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Pagination look (ADR-064 item 3): a row of square buttons, the current page accent-filled,
+   the others outlined, theme tokens only. `tpg-on`/`tpg-off` carry the page state, `tpg-disabled`
+   replaces `tpg-enabled` (no rule). A row, so it mirrors in RTL (the arrow glyphs do not). */
+
+.tpg {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tpg-btn {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0px var(--space-2);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tpg-off {
+  background-color: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--on-surface);
+}
+
+.tpg-nav {
+  background-color: var(--surface-raised);
+  border-color: var(--border-strong);
+  color: var(--on-surface);
+}
+
+.tpg-on {
+  background-color: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tpg-off:hover,
+.tpg-nav:hover {
+  background-color: var(--surface-hover);
+}
+
+.tpg-off:active,
+.tpg-nav:active {
+  background-color: var(--surface-pressed);
+}
+
+.tpg-on:active {
+  background-color: var(--accent-pressed);
+  border-color: var(--accent-pressed);
+}
+
+.tpg-btn:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}
+
+.tpg-gap {
+  min-width: var(--control-height);
+  text-align: center;
+  color: var(--on-surface-muted);
+}
+
+.tpg-disabled {
+  opacity: 0.4;
+  cursor: default;
+}

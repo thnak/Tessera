@@ -80,6 +80,9 @@ bool emit_walk(CppWriter& writer, const ir::Component& component,
     for (const DynamicChild& child : group.children) {
         switch (child.kind) {
         case DynamicChildKind::Static:
+            if (child.detached) {
+                break; // an Overlay is mounted by the host, not attached here (ADR-081)
+            }
             if (child.slot) {
                 // The callee's own walk: the Slot holds the caller's live nodes, which the
                 // caller's walk counts (#1180).

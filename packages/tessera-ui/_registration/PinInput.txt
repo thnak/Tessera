@@ -1,0 +1,19 @@
+(a) CSS: packages/tessera-ui/pin-input.css (parts tpin, tpin-row, tpin-cell, tpin-input, tpin-error)
+
+(b) Gallery page snippet (TSX):
+<PinInput label="Verification code" />
+<PinInput label="PIN" length={4} mask={true} />
+<PinInput label="Five digits" length={5} onComplete={onDone} />
+<PinInput label="Wrong code" error="The code is not valid" />
+<PinInput label="Read only" readOnly={true} />
+<PinInput label="Disabled" disabled={true} />
+
+(c) Headless test expectations:
+- group named "Verification code" with six textbox cells named "Verification code digit 1" .. "digit 6"; length 4 draws four, 5 draws five
+- typing "1" in cell 1 sets its buffer and moves focus to cell 2; typing in cell 6 keeps focus
+- Backspace in an empty cell 3 clears cell 2 and focuses it; ArrowLeft/ArrowRight move focus
+- maxLength 1: a second character in a cell is rejected
+- onChange fires per edit; onComplete fires exactly when the last empty drawn cell is filled (not for length 4 on the 5th cell)
+- "PIN" cells are secure (no plaintext in snapshots)
+- "Wrong code": the error text is in the tree; cells carry class tpin-invalid on the group
+- "Disabled": aria-disabled on cells, not focusable; "Read only": focusable, no edit committed

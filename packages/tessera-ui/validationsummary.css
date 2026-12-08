@@ -1,0 +1,57 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The ValidationSummary look (ADR-064 tier 4): a danger-bordered block, the heading and a column of
+   message links. Theme tokens only. Part names `tvs`, `tvs-title`, `tvs-list`, `tvs-item`, `tvs-link`
+   and `tvs-message` are public API. */
+
+.tvs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--danger);
+  border-radius: var(--radius-md);
+  background-color: var(--surface-sunken);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tvs-title {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--danger);
+}
+
+.tvs-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tvs-item {
+  display: flex;
+  flex-direction: row;
+}
+
+.tvs-link {
+  display: flex;
+  flex-direction: row;
+  cursor: pointer;
+}
+
+.tvs-message {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.tvs-link:hover {
+  opacity: 0.8;
+}
+
+.tvs-link:focus-visible {
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}

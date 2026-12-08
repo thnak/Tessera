@@ -1,0 +1,71 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Descriptions look (ADR-064 Data display): rows of a muted term and a detail. `tdesc-inline` puts
+   the term in a fixed 160 px column beside the detail, `tdesc-stacked` puts it above (descendant
+   selectors, since an item cannot read its parent). `tdesc-bordered` frames the list and divides rows.
+   Theme tokens only. */
+
+.tdesc {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tdesc-plain {
+  border-width: 0px;
+}
+
+.tdesc-bordered {
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+}
+
+.tdesc-item {
+  display: flex;
+  width: 100%;
+  padding: var(--space-2) 0px;
+}
+
+.tdesc-bordered .tdesc-item {
+  padding: var(--space-2) var(--space-4);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+}
+
+.tdesc-inline .tdesc-item {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.tdesc-stacked .tdesc-item {
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.tdesc-term {
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tdesc-inline .tdesc-term {
+  width: 160px;
+  flex-shrink: 0;
+}
+
+.tdesc-detail {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-grow: 1;
+  color: var(--on-surface);
+}

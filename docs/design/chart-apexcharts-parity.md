@@ -1,0 +1,162 @@
+# ApexCharts feature parity
+
+Status: plan and tracker (2026-12-08). Owner requirement: Tessera charts offer the whole feature set
+of ApexCharts, through the options-object API of [`chart-options-api.md`](chart-options-api.md), drawn
+natively (no JS, no web view). This note lists every ApexCharts feature group, what the repository has
+today, and the work still open, so no group is forgotten. Status words: **done** (merged and tested),
+**unit** (a pure C++ unit exists, nothing draws it yet), **engine** (the engine already has the
+primitive, the chart layer must use it), **planned** (no code), **blocked** (an engine gap, issue named).
+Nothing below is called done unless a test exists for it.
+
+## 1. Chart types
+
+| ApexCharts type | Status | Notes |
+| --- | --- | --- |
+| line, area, sparkline | done | `ChartSurface` line/area rasters, `Sparkline`, `LineChart`, `AreaChart` |
+| pie, donut | done | `chart_pie.hpp`; on-chart labels are #1128 |
+| bar and column: grouped, stacked, 100% stacked, horizontal, negatives | done | `OptionsChartRaster` draws `layout_bars` through the path seam; tests `chart_options` (grouped_and_negative, stacked_and_full, horizontal), `chart_options_golden` (bar_light, bar_dark, bar_variants_light) |
+| scatter, bubble | done | `layout_scatter` drawn as circles; tests `chart_options` (scatter_and_bubble), `chart_options_golden` (scatter_light, scatter_dark, bubble_light) |
+| options record, validation diagnostics, TSX `Chart` surface | done | `chart_options.hpp` (`ChartSpec`, `validate_chart_options`); `Chart.tsx`; tests `chart_options` (validation, surface_flow), `gallery_chart_options_runtime` |
+| radialBar, gauge | planned | arcs through the path seam; `Gauge` TSX is a bar today |
+| polarArea, radar | planned | polar layout unit, then path drawing |
+| heatmap | planned | cell grid layout with a color scale (sequential, ranges) |
+| treemap | planned | squarified layout unit |
+| candlestick, boxPlot | planned | OHLC and quartile glyph layouts |
+| rangeBar, rangeArea, timeline (Gantt-like) | planned | extends `layout_bars` with a start value |
+| funnel, pyramid | planned | bar variants |
+| mixed (line + column + area), multi-axis | planned | several layouts on shared or separate scales |
+| synced charts, brush (range selector chart) | planned | shared selection state between two surfaces |
+
+## 2. Fill, stroke and pattern (rendering features)
+
+The question "can a bar take a pattern: dashed lines, stripes, a background image" is answered by what
+the engine has. ApexCharts `fill.type` is solid, gradient, image or pattern; `stroke` has width, curve,
+`dashArray`, `lineCap`.
+
+| Feature | Status | How |
+| --- | --- | --- |
+| Solid fill, per-point colors, series palettes, monochrome theme | planned | theme tokens (`tchart-s1..s4` today); palette of more than four colors is a token addition |
+| Gradient fill (linear, vertical, with stops and opacity) | engine | `background-image` linear/radial/conic gradients are applied; the path seam has no gradient (`path_model.hpp`), so path fills need either a gradient on the path layer or a masked gradient box |
+| Stroke width, `lineCap`, line join | engine | path stroke exists |
+| Dashed and dotted lines (`stroke.dashArray`), forecast dashes | engine | the GPU path scene takes up to 8 dash entries and an animatable phase (`gpu_path_scene.hpp`, `write_dash_offsets`); the chart layer passes `dashArray` through |
+| Curves: smooth, straight, stepline, monotone | planned | line raster has straight segments; spline and step generation is a pure unit |
+| Pattern fills: verticalLines, horizontalLines, slantedLines, squares, circles | planned | a `chart_pattern` unit generates hatch geometry clipped analytically to a bar rectangle or pie sector, drawn as paths; no `repeating-linear-gradient()` exists in the stylesheet engine, and adding it is the alternative (#1309) |
+| Image fill (`fill.image`) | blocked | `url()` in `background-image` is not supported (#1309) |
+| Drop shadow on series (`dropShadow`) | engine | `filter: drop-shadow()` and `box-shadow` are applied; per-path shadows need a layer per series |
+| Markers (size, shape, hover size, per-point) | planned | glyph shapes as paths |
+| Opacity and `fillOpacity`, gradient to transparent for area | planned | alpha in the gradient stops |
+| Rounded bars (`borderRadius`, `borderRadiusApplication`) | planned | rounded rectangle for the bar record |
+| Grid: row/column lines, alternating row stripes, padding, dashed grid | planned | the grid is five hairlines today (`ChartGrid`); tick-driven grid follows `chart_nice_ticks` |
+
+## 3. Animation (required; unit done, options-chart surface wiring done for bars and scatter)
+
+ApexCharts animates in three ways: the initial draw (bars grow, lines draw, pie sectors sweep), dynamic
+updates (tween from old to new data), and hover or selection emphasis. Options: `animations.enabled`,
+`speed`, `delay`, `animateGradually`, `dynamicAnimation`, `easing`. Today no chart code has any
+animation; the engine has the animation runtime, easing curves, a spring integrator, reduced-motion
+clamping and the runtime-loop wake bridge, and the GPU path scene already supports an animated dash
+phase (a line-draw effect without re-encoding geometry).
+
+Design (decided here; the unit is implemented in `chart_tween.hpp` and wired into the options chart surface for bars, scatter and bubble; line, area, pie and donut animation is still open):
+
+- A `ChartTween` unit in C++ interpolates the **data and the layout records** (bar height, point y,
+  sector angle, path length), not CSS properties. CSS cannot reach them: SVG property animation is #1322
+  and layout animation is #1320.
+- Time source: the fixed-step clock and `ManualClock`, so unit tests and goldens are deterministic;
+  never the wall clock.
+- Initial draw: bars grow from the baseline (per bar delay when `animateGradually`), lines draw with the
+  dash phase, sectors sweep.
+- Dynamic update: when `series` changes, tween old records to new by source index; added and removed
+  items fade or grow.
+- Hover emphasis: a short tween of opacity and size, driven by the probe units.
+- Reduced motion: show the end state at once. Idle chart: no tween running means no wake, zero presents.
+- Options: `animations: { enabled, speed, delay, gradually, dynamic }` in the options record.
+- Evidence: contact-sheet goldens `anim_bar_light` and `anim_scatter_light` (instants 0, 300, 600 ms and finished; `tests/golden/baseline/chart_options/`, test `chart_options_golden`).
+
+Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart_tween`):
+
+| Feature | Status | Test function |
+| --- | --- | --- |
+| Initial draw: bars and marks grow from the baseline | done | `initial_grow_from_baseline` |
+| `animations.gradually` per-item delay, `delay` | done | `gradually_per_item_delay` |
+| `animations.speed`, `easing` (reuses `animation::ease`) | done | `speed_option`, `easing_reused` |
+| Line draw by dash phase | done | `line_draw_dash_phase` |
+| Pie and donut sweep | done | `sweep_sectors` |
+| Update tween matched by source index; added and removed items | done | `update_tween_matched_by_key`, `update_added_and_removed`, `update_interrupts_midflight` |
+| `animations.dynamic: false` | done | `dynamic_off_snaps` |
+| Hover emphasis tween (kept across updates) | done | `hover_emphasis`, `hover_survives_update` |
+| Reduced motion and `enabled: false` | done | `reduced_motion_and_disabled` |
+| Deterministic, fixed-step invariant | done | `determinism_and_step_invariance` |
+| Idle chart: no work, no wake | done | `idle_does_nothing`, `bridge_requests_frames_only_while_active` |
+| Runtime-loop bridge (`tick_chart_tween`) | done | `bridge_requests_frames_only_while_active` |
+| `options.animations` record (enabled, speed, delay, gradually, dynamic, easing) with validation (`TESSERA_CHART_ANIMATION`: times 0..60000 ms, finite) | done | `chart_options_animation` (`validation`) |
+| Surface wiring: initial Grow of bars and scatter/bubble marks from the first `update()`; instants t=0, 25%, 50%, end | done | `chart_options_animation` (`bar_grow_instants`, `scatter_grow_instants`, `gradually_stagger`) |
+| Drawn scene comes from tweened records; final frame bit-identical to the non-animated scene | done | `chart_options_animation` (`records_equal_final_scene`, `bar_grow_instants`); `chart_options_golden` (final cell equals the static render) |
+| `set_spec` tweens old to new by source index; added and removed bars/marks; `dynamic: false` snaps | done | `chart_options_animation` (`set_spec_tween`) |
+| Reduced motion from the host (`ChartSurface::set_reduced_motion`) or the record; mid-flight flip | done | `chart_options_animation` (`reduced_motion_end_state`) |
+| `ChartSurface::advance(dt_ms)` / `animating()`; `ChartSurfaceHost::tick` advances attached surfaces; `tick_chart_surface` wakes the loop only while animating; a static chart schedules nothing | done | `chart_options_animation` (`idle_wakes_nothing`, `host_drives_the_tween`) |
+| Contact-sheet goldens of bar and scatter at fixed instants (light) | done | `chart_options_golden` (`anim_bar_light`, `anim_scatter_light`) |
+| Line draw, pie/donut sweep, area-fill tweens through the surface; hover emphasis wiring; TSX `animations` prop; spring easing option | planned | unit tests exist (`line_draw_dash_phase`, `sweep_sectors`, `hover_emphasis`); the options chart does not draw those types yet |
+
+## 4. Axes, labels and scales
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Nice numeric scale, tick amount, forced min/max | unit | `chart_nice_scale`, `chart_nice_ticks` |
+| Datetime axis | unit | `chart_time_ticks` (UTC); time zones and locales are planned (needs i18n date formats, #1084) |
+| Category axis | unit | `chart_category_band` |
+| Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants |
+| Axis titles, label rotation, label trimming, tick placement, crosshair on axis | planned | text layout through the existing text path |
+| Formatters (number, currency, date) | planned | depends on #1084 |
+| Data labels (position, offset, formatter, background) | unit | anchors exist; the option is in the record (`dataLabels.enabled`) but nothing is drawn: the path seam has no text |
+| Axis lines and gridlines at nice ticks (no tick labels yet) | done | gridlines at `chart_nice_ticks`, zero baseline; tests `chart_options_golden` (bar_light, scatter_light). Labels need text drawing and stay planned |
+
+## 5. Interaction
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Tooltip (shared, follow cursor, fixed position, custom content) | unit | `probe_*` hit tests; the tooltip surface is #1128 |
+| Hover and selection states (`states.hover/active`, `filter`) | planned | tween (section 3) plus probe |
+| Legend (position, markers, click to toggle, hover to highlight) | planned | host filters the series list; the TSX `ChartLegend` is static today |
+| Zoom, pan, selection zoom, toolbar (zoom in/out, reset, pan) | planned | uses the gesture system |
+| Brush chart and synced charts | planned | shared selection |
+| Events (`click`, `mouseMove`, `legendClick`, `dataPointSelection`, `zoomed`) | planned | callbacks with scalar payloads, subject to the callback payload rules |
+| Export (SVG, PNG, CSV) | planned | PNG from `capture_frame`; SVG and CSV are text writers |
+| Keyboard navigation of data points | planned | accessibility-tree children per point, a Tessera addition over ApexCharts |
+
+## 6. Annotations, titles and states
+
+| Feature | Status | Notes |
+| --- | --- | --- |
+| Annotations: y line, x line, range band, point, text, image | planned | value-to-pixel map on the same scale |
+| Title, subtitle, no-data message, loading state | planned | text and `EmptyState` |
+| Responsive breakpoints (`responsive`) | planned | maps to `@media` and container queries rather than a second options branch |
+| Theme (light, dark, palette, monochrome), RTL, locales | planned | theme tokens, `direction` inheritance |
+| Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing` |
+| Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200); tests `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
+| Accessibility: data table fallback, per-point focus children | planned | extends the chart node accessibility of #1086 |
+
+## 7. Order of work
+
+1. Options record schema, TSX `Chart`, drawing of bar and scatter through the path seam, goldens (landed;
+   see [`chart-options-api.md`](chart-options-api.md) section 5 for the honest form).
+2. `ChartTween` (section 3), because every later type should be born animated.
+3. Pattern and gradient fill units (section 2), `borderRadius`, markers, curves, dashed grid.
+4. Legend toggles, tooltip surface, annotations, axis variants and formatters.
+5. New types in this order: radialBar, heatmap, candlestick, radar, polarArea, treemap, rangeBar,
+   boxPlot, funnel, mixed and multi-axis.
+6. Zoom, pan, brush, sync, toolbar, export.
+
+Each step lands with tests, a goldens page and an update of this table; a row moves to **done** only
+with a test name beside it.
+
+## 8. Licensing and provenance
+
+ApexCharts is a design reference only, like Astryx in [ADR-064](../../decisions/ADR-064-astryx-style-component-system.md):
+no ApexCharts code, documentation text, examples, default palettes or assets are copied or linked, and
+no ApexCharts package is a dependency. Tessera implements the same kind of options object from the
+public feature list in its own code. Rules for contributors and agents: do not read the ApexCharts
+source to translate it; do not use the name "ApexCharts" in component, package or product names (it
+appears in design notes as a reference only); record any new reference in an ADR. Their license (a paid commercial license above a revenue
+threshold, restrictions on embedding and competing products) binds users of their code, not an
+independent implementation; confirm with counsel before a wide public release.

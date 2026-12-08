@@ -1,0 +1,20 @@
+(a) css: packages/tessera-ui/descriptions.css (shared by Descriptions.tsx and DescriptionItem.tsx)
+
+(b) gallery page "descriptions":
+<Descriptions label="Order details" bordered={true}>
+  <DescriptionItem term="Customer"><Text>Ada Lovelace</Text></DescriptionItem>
+  <DescriptionItem term="Status"><Badge label="Paid" tone="success" /></DescriptionItem>
+</Descriptions>
+<Descriptions label="Server" layout="stacked">
+  <DescriptionItem term="Region"><Text>eu-west-1</Text></DescriptionItem>
+  <DescriptionItem term="Uptime"><Text>41 days</Text></DescriptionItem>
+</Descriptions>
+<Descriptions label="Plain inline">
+  <DescriptionItem term="Plan"><Text>Pro</Text></DescriptionItem>
+</Descriptions>
+
+(c) headless expectations:
+- role list named "Order details" with 2 listitem children; "Server" 2; "Plain inline" 1
+- listitem text order: term then detail ("Customer", "Ada Lovelace")
+- bordered list has class tdesc-bordered; stacked has tdesc-stacked; default tdesc-inline
+- nothing focusable; every class has a rule (tdesc-plain has a rule)

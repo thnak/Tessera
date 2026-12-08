@@ -2984,6 +2984,17 @@ target_compile_definitions(lowering_pending_tests PRIVATE
 
 add_test(NAME lowering_pending COMMAND lowering_pending_tests)
 
+# ADR-081 (issues #1048, #1059): the declarative <Overlay> element, front end and validator.
+add_executable(lowering_overlay_tests
+    lowering_overlay_tests.cpp)
+
+target_link_libraries(lowering_overlay_tests PRIVATE tessera_lowering tessera_ir_ids)
+
+target_compile_definitions(lowering_overlay_tests PRIVATE
+    TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
+
+add_test(NAME lowering_overlay COMMAND lowering_overlay_tests)
+
 # Issue #656 slice 3: `useResource` and `useDeferredValue` from TSX (analysis, lowering, validator).
 add_executable(lowering_resource_tests
     lowering_resource_tests.cpp)
@@ -4213,6 +4224,31 @@ target_include_directories(chart_series_ring_tests PRIVATE
 tessera_allow_allocator_override(chart_series_ring_tests)
 
 add_test(NAME chart_series_ring COMMAND chart_series_ring_tests)
+
+# Options-object chart API foundations (docs/design/chart-options-api.md): nice/time axis scales,
+# bar layout, scatter/bubble layout and their probes. Pure geometry, one executable per area.
+foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout chart_layout_probe)
+    add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
+    target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
+endforeach()
+
+# ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
+# idle zero-wake guarantee and the runtime-loop bridge.
+add_executable(chart_tween_tests chart_tween_tests.cpp)
+target_link_libraries(chart_tween_tests PRIVATE tessera_chart_tween_loop)
+add_test(NAME chart_tween COMMAND chart_tween_tests)
+
+# Options record, validation, bar / scatter scene geometry and the options ChartSurface.
+add_executable(chart_options_tests chart_options_tests.cpp)
+target_link_libraries(chart_options_tests PRIVATE tessera_chart tessera_rhi_null)
+add_test(NAME chart_options COMMAND chart_options_tests)
+
+# Options chart animation: initial Grow, set_spec tween, reduced motion, idle zero-wake, host tick.
+add_executable(chart_options_animation_tests chart_options_animation_tests.cpp)
+target_link_libraries(chart_options_animation_tests PRIVATE
+    tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
+add_test(NAME chart_options_animation COMMAND chart_options_animation_tests)
 
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests

@@ -32,6 +32,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_node.hpp"
 #include "emit_node_groups.hpp"
+#include "emit_overlay.hpp"
 #include "emit_props.hpp"
 #include "emit_suspense.hpp"
 
@@ -61,6 +62,9 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
         return true;
     case NodeEmitContext::Outcome::Proceed:
         break;
+    }
+    if (node.kind == ir::NodeKind::Overlay) {
+        return emit_overlay_node(context);
     }
     if (!emit_node_creation(context) || !emit_element_kind(context)) {
         return false;
@@ -212,6 +216,9 @@ bool emit_node(CppWriter& writer, const ir::Node& node, NodeEmitState& state, st
                 writer.line(state.item_out + ".branch_" + std::to_string(child_ordinal) +
                             "_owned = std::move(" + child_variable + ");");
             }
+        } else if (child.kind == ir::NodeKind::Overlay) {
+            // ADR-081: the host mounts the content, so the parent attaches nothing for it.
+            writer.line("// " + child.id + " (an Overlay is mounted by the host while open)");
         } else if (child.kind == ir::NodeKind::Suspense) {
             // ADR-067 item 2: a static boundary attaches its own live subtree at this position, so
             // the parent must not attach anything for it.

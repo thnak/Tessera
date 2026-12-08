@@ -178,6 +178,21 @@
   bottom: var(--line-height-label);
 }
 
+/* Chart (options-object chart): a box an options ChartSurface paints into. */
+.tchartx {
+  position: relative;
+  width: 360px;
+  height: 220px;
+}
+
+.tchartx-surface {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+}
+
 /* PieChart and DonutChart (issue #1076): a square box a pie ChartSurface paints into. */
 .tpiechart,
 .tdonutchart {

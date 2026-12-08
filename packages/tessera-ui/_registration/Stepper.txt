@@ -1,0 +1,23 @@
+Stepper registration note
+(a) CSS: packages/tessera-ui/stepper.css (also Stepper.tsx, Step.tsx)
+(b) Gallery page "Stepper":
+  import { Stepper } from "tessera-ui/Stepper";
+  import { Step } from "tessera-ui/Step";
+  <Stepper label="Checkout progress">
+    <Step label="Cart" state="done" marker="1" description="3 items" />
+    <Step label="Payment" state="current" marker="2" />
+    <Step label="Shipping" state="error" marker="3" description="Address missing" />
+    <Step label="Review" marker="4" last={true} />
+  </Stepper>
+  <Stepper label="Setup steps" orientation="vertical">
+    <Step label="Account" state="done" marker="1" />
+    <Step label="Profile" state="current" marker="2" description="Add a name" />
+    <Step label="Done" marker="3" last={true} />
+  </Stepper>
+(c) Headless expectations:
+  - list named "Checkout progress" with 4 listitems
+  - listitems named "Cart, done", "Payment, current", "Shipping, error", "Review, upcoming"
+  - only "Payment, current" has aria-current="step"; others "false"
+  - vertical list named "Setup steps" with 3 listitems
+  - nothing focusable; no callbacks
+  - every class (tstp*, tstep*) has a rule in stepper.css; no colour literals

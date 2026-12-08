@@ -5,12 +5,21 @@
 # third-party rasterizer type, so the library needs only tessera_path. The retained box chart node
 # (chart_node.hpp) stays header-only.
 add_library(tessera_chart STATIC
+    chart_bar_layout.cpp
     chart_decimate.cpp
+    chart_layout_probe.cpp
+    chart_options.cpp
     chart_pie.cpp
     chart_probe.cpp
     chart_raster.cpp
+    chart_scale.cpp
+    chart_scatter_layout.cpp
     chart_surface.cpp
     line_chart.cpp
+    options_chart.cpp
+    options_chart_animation.cpp
+    options_chart_describe.cpp
+    options_chart_scene.cpp
     pie_chart.cpp
     sparkline.cpp)
 
@@ -19,13 +28,28 @@ target_include_directories(tessera_chart PUBLIC
 
 target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
-target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi)
+# tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
+target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween)
 
 # Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
 add_library(tessera_chart_host STATIC chart_surface_host.cpp)
 target_include_directories(tessera_chart_host PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_host PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_host PUBLIC tessera_chart tessera_scene)
+
+# Chart animation (docs/design/chart-apexcharts-parity.md section 3): a pure tween unit over layout
+# records, driven by an explicit elapsed time. Separate from tessera_chart so the raster library
+# keeps no style/animation dependency; the loop bridge is a second target like
+# tessera_animation_loop.
+add_library(tessera_chart_tween STATIC chart_tween.cpp)
+target_include_directories(tessera_chart_tween PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_tween PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_tween PUBLIC tessera_path tessera_rhi tessera_animation)
+
+add_library(tessera_chart_tween_loop STATIC chart_tween_bridge.cpp)
+target_include_directories(tessera_chart_tween_loop PUBLIC ${PROJECT_SOURCE_DIR}/include)
+target_compile_features(tessera_chart_tween_loop PUBLIC cxx_std_23)
+target_link_libraries(tessera_chart_tween_loop PUBLIC tessera_chart tessera_chart_tween tessera_runtime)
 
 if (TESSERA_BUILD_TESTS)
     # This directory is added before the top-level enable_testing(); without it none of the chart
@@ -127,6 +151,20 @@ if (TESSERA_BUILD_TESTS)
     set_tests_properties(chart_pie_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-pie-golden: skipped")
 
+    # Options-object chart pixels (bars, scatter, bubble): analytic colours, determinism, ThorVG
+    # goldens and the hosted Vulkan (lavapipe) equality. Regenerate: `chart_options_golden_tests
+    # --update-goldens` on the reference host.
+    add_executable(chart_options_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/chart_options_golden_tests.cpp)
+    target_include_directories(chart_options_golden_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_compile_definitions(chart_options_golden_tests PRIVATE
+        TESSERA_CHART_OPTIONS_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/chart_options")
+    target_link_libraries(chart_options_golden_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_gpu tessera_golden tessera_stb)
+    add_test(NAME chart_options_golden COMMAND chart_options_golden_tests)
+    set_tests_properties(chart_options_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "chart-options-golden: skipped")
+
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests
     # --update-goldens` on the reference host.
@@ -148,7 +186,8 @@ if (TESSERA_BUILD_TESTS)
     # halves were never compiled; the deferred call runs once the whole tree is configured.
     function(tessera_chart_link_vulkan_tests)
         if (TARGET tessera_rhi_vulkan)
-            foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests)
+            foreach (test chart_line_golden_tests chart_area_golden_tests hosted_dashboard_golden_tests
+                         chart_options_golden_tests)
                 target_link_libraries(${test} PRIVATE tessera_rhi_vulkan tessera_paint)
                 target_compile_definitions(${test} PRIVATE TESSERA_TEST_HAS_VULKAN)
             endforeach()

@@ -272,6 +272,10 @@ struct DynamicMetadata {
 // previous bytes.
 [[nodiscard]] bool uses_list_ops(const ir::Component& component);
 
+// Whether a handler holds `ref.focus()` / `ref.blur()`, also inside an `if` branch
+// (emit_focus.cpp): the generated base then declares `focus_manager_`.
+[[nodiscard]] bool component_uses_focus_actions(const ir::Component& component);
+
 // Emits the component header/source (emit_header.cpp / emit_component.cpp). `module` supplies the
 // referenced components for composition and the `children` slot.
 [[nodiscard]] bool emit_component_header(const ir::Component& component, const ir::IrModule& module,

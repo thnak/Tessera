@@ -56,8 +56,9 @@ struct ChartHostTick {
     std::size_t failed = 0;  // update() failures (retried next tick)
     std::size_t damaged = 0; // nodes marked paint+render dirty
     std::size_t a11y_synced = 0;
-    std::size_t restored = 0; // textures recreated after a device loss
-    std::uint64_t bytes = 0;  // texel bytes uploaded
+    std::size_t restored = 0;  // textures recreated after a device loss
+    std::size_t animating = 0; // surfaces still animating: the loop needs a frame next tick
+    std::uint64_t bytes = 0;   // texel bytes uploaded
 };
 
 class ChartSurfaceHost final : public paint::NodePaintHook {
@@ -81,6 +82,9 @@ public:
     [[nodiscard]] std::size_t size() const noexcept {
         return entries_.size();
     }
+    // True while any attached surface animates: request a frame for the next tick, and none when
+    // false, so a static chart wakes nothing.
+    [[nodiscard]] bool animating() const noexcept;
 
     // `device` is only needed to finish a pending restore; null never restores.
     ChartHostTick tick(double dt, rendering::rhi::Device* device = nullptr);

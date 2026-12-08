@@ -1,0 +1,20 @@
+(a) CSS: packages/tessera-ui/rating.css (parts trt, trt-star, trt-half, trt-glyph)
+
+(b) Gallery page snippet (TSX):
+<Rating label="Quality" defaultValue={3} />
+<Rating label="Half steps" half={true} defaultValue={2.5} />
+<Rating label="Three stars" max={3} defaultValue={2} />
+<Rating label="Read only" readOnly={true} defaultValue={4} />
+<Rating label="Disabled" disabled={true} defaultValue={2} />
+<Rating label="Controlled" controlled={true} value={score} onChange={(v: float) => setScore(v)} />
+
+(c) Headless test expectations:
+- each Rating is a focusable role slider named by label; aria-valuemin 0, aria-valuemax = max (5 default, 3 for "Three stars")
+- "Quality": aria-valuenow 3; focus + ArrowRight -> 4, ArrowLeft x5 -> 0 (clamped), End -> 5, Home -> 0
+- "Half steps": aria-valuenow 2.5; ArrowRight -> 3; ArrowLeft x2 -> 2
+- click the right half of star 4 -> 4 and onChange fired once with 4; click again -> onChange not fired
+- "Half steps": click left half of star 4 -> 3.5; "Quality" (no half) left half of star 4 -> 4
+- "Three stars": only 3 stars are drawn (6 half boxes)
+- "Read only": ArrowRight and star clicks change nothing, no onChange; still focusable
+- "Disabled": aria-disabled true, skipped for focus, no onChange
+- controlled: value stays at the caller's value until the caller sets it

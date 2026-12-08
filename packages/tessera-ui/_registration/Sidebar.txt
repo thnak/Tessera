@@ -1,0 +1,21 @@
+(a) CSS: packages/tessera-ui/sidebar.css (files: Sidebar.tsx, SidebarItem.tsx, SidebarGroup.tsx)
+
+(b) Gallery page "Sidebar" (state: section string, collapsed bool):
+<Sidebar label="Main" collapsed={collapsed}>
+  <SidebarItem label="Home" icon="lucide:house" selected={section === "home"} onSelect={() => setSection("home")} />
+  <SidebarItem label="Inbox" icon="lucide:inbox" selected={section === "inbox"} onSelect={() => setSection("inbox")} />
+  <SidebarGroup label="Admin">
+    <SidebarItem label="Settings" icon="lucide:settings" selected={section === "settings"} onSelect={() => setSection("settings")} />
+    <SidebarItem label="Billing" icon="lucide:credit-card" onSelect={() => setSection("billing")} disabled={true} />
+  </SidebarGroup>
+</Sidebar>
+plus a toggle that flips collapsed (render once expanded and once collapsed).
+(adjust icon names to the emitted icon set)
+
+(c) Headless expectations:
+- role navigation named "Main"
+- role button "Home" etc.; selected item aria-current="page", others "false"
+- role group named "Admin"
+- click/Enter/Space on an item calls onSelect; disabled "Billing" does not and reports aria-disabled
+- collapsed: items keep their names; labels are display:none (collapsed class tsb-collapsed)
+- Needs descendant selectors (.tsb-collapsed .tsbi-label) to work in the stylesheet engine

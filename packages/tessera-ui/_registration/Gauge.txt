@@ -1,0 +1,17 @@
+(a) css: packages/tessera-ui/gauge.css
+
+(b) gallery page "gauge":
+<Gauge label="CPU" value={35} valueText="35 %" optimum={20} low={50} high={80} />   // good? value region 0 vs optimum region 0 -> good
+<Gauge label="Disk" value={65} valueText="65 % (high)" low={50} high={80} optimum={20} />  // warn
+<Gauge label="Memory" value={92} valueText="92 % (critical)" low={50} high={80} optimum={20} />  // bad
+<Gauge label="Temperature" value={-5} min={-20} max={40} />  // negative range, default readout
+<Gauge label="Empty" value={0} />
+<Gauge label="Full" value={100} />
+
+(c) headless expectations:
+- role progressbar named "CPU: 35 %", valuenow 35, min 0, max 100; "Memory: 92 % (critical)"
+- "Temperature: -5": valuenow -5, valuemin -20, valuemax 40
+- zone class: CPU tgau-good, Disk tgau-warn, Memory tgau-bad
+- fill/rest flexGrow 35/65 for CPU
+- scale labels hidden from the a11y tree; nothing focusable
+- every class has a rule; no color literals

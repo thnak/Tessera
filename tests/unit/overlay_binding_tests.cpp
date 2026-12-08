@@ -122,6 +122,49 @@ void test_destruction_closes() {
     expect(f.host->overlays().size() == 0, "destroying the owner closes the entry");
 }
 
+// ADR-081: the owner built its own subtree into the content; the unmount hook lifts it out before
+// the host destroys the content root, on the prop edge, on a dismissal, and not after destruction.
+void test_unmount_hook_returns_the_content() {
+    Fixture f;
+    f.frame();
+    std::unique_ptr<Node> owned = std::make_unique<Node>(kContent);
+    Node* live = nullptr;
+    int unmounts = 0;
+    {
+        OverlayBinding binding(f.host->overlays(), {});
+        binding.set_content([&](Node& content) {
+            content.add_child(std::move(owned));
+            live = content.children().back().get();
+        });
+        binding.set_unmount([&](Node& content) {
+            ++unmounts;
+            owned = content.remove_child(*live);
+            live = nullptr;
+        });
+        binding.update(true);
+        f.frame();
+        expect(live != nullptr && !owned, "the content is in the host while open");
+        binding.update(false);
+        f.frame();
+        expect(unmounts == 1 && owned && live == nullptr, "the prop edge hands the content back");
+
+        binding.update(true);
+        f.frame();
+        expect(live != nullptr && !owned, "the same subtree mounts again");
+        f.host->overlays().handle_escape();
+        f.frame();
+        expect(unmounts == 2 && owned, "a dismissal hands the content back too");
+
+        binding.update(false);
+        binding.update(true);
+        f.frame();
+        expect(live != nullptr, "mounted for the last time");
+    }
+    f.frame();
+    expect(unmounts == 2, "after destruction the hook is not called");
+    expect(f.host->overlays().size() == 0, "the entry closed with its owner");
+}
+
 } // namespace
 
 int main() {
@@ -130,6 +173,7 @@ int main() {
     test_anchor_and_layer();
     test_dismissal_reaches_owner();
     test_destruction_closes();
+    test_unmount_hook_returns_the_content();
     if (failures != 0) {
         std::cerr << "overlay_binding: " << failures << " failure(s)\n";
         return 1;

@@ -33,6 +33,7 @@ set(_tessera_lowering_core_sources
     src/library_inclusion.cpp
     src/node_alias_attributes.cpp
     src/node_attributes.cpp
+    src/node_overlay.cpp
     src/node_image_sources.cpp
     src/node_children.cpp
     src/windowing.cpp

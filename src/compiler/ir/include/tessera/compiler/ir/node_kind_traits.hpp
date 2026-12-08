@@ -68,6 +68,7 @@ inline constexpr NodeKindTraits kNodeKindTraits[] = {
     {"VirtualGrid", false, false, false, true, false, true, false, true, false, false, false},
     {"ErrorBoundary", false, false, false, false, true, true, false, false, false, false, false},
     {"Suspense", false, false, false, false, true, true, false, false, false, false, false},
+    {"Overlay", false, false, false, false, false, false, false, false, false, false, false},
     {"CustomElement", true, false, false, false, false, true, true, false, false, false, false},
     {"Component", false, true, false, false, false, false, false, false, true, false, false},
     {"Slot", false, false, false, false, false, false, true, false, false, false, false},

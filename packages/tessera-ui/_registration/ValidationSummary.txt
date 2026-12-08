@@ -1,0 +1,18 @@
+ValidationSummary registration note
+
+(a) CSS file: packages/tessera-ui/validationsummary.css
+
+(b) Gallery page "ValidationSummary" (state: const [errs] = useState<string[]>(["Email is required", "Age must be a number"]);
+and a second useState<string[]>([]) for the empty case):
+<ValidationSummary label="2 problems" errors={errs} onSelect={(i) => setPicked(i)} />
+<ValidationSummary label="Notice" errors={errs} polite={true} onSelect={(i) => setPicked(i)} />
+<ValidationSummary label="No problems" errors={none} onSelect={(i) => setPicked(i)} />
+<Text>{picked}</Text>
+
+(c) Headless test expectations:
+- First summary: role "alert" named "2 problems", aria-live "assertive"; one "list" with 2 "listitem"s; two "link"s named "Email is required" and "Age must be a number".
+- Click (or Enter) on the 2nd link calls onSelect(1): the picked Text shows 1.
+- polite summary: aria-live "polite".
+- Empty summary: no "alert", no "list", no "link" in the tree.
+- Links are focusable (tabIndex 0); Space does not activate (link role).
+- If the compiler rejects length(errors) > 0, replace it with a count-free design (see the reply doubts).

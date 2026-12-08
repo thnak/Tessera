@@ -1,7 +1,8 @@
 # ADR-081: Overlays open from TSX through a declarative `<Overlay>` element anchored by a `ref`
 
-- Status: Proposed (2026-11-28). Owner-gated: adds an IR node and a primitive element (touches
-  ADR-036's closed IR and the "no portals" line of component-model-v1).
+- Status: Accepted (owner, 2026-12-08). The compiler slice is implemented: IR node, analyzer rules,
+  codegen over an ownership slot and the preview (see Follow-up). It added an IR node and a primitive
+  element (touches ADR-036's closed IR and the "no portals" line of component-model-v1).
 - Date: 2026-11-28
 - Related: [overlay-lowering.md](../docs/design/overlay-lowering.md),
   [overlays-and-layers-v1](../docs/specs/overlays-and-layers-v1.md),
@@ -15,7 +16,7 @@ call it. The open questions were (a) the compiler lowering of "an overlay open w
 mount" and (b) how a component names its anchor. Select, Dialog, Popover, Tooltip, Toast and Menu wait
 on both.
 
-## Decision (recommended)
+## Decision
 
 1. **Declarative, not imperative.** `<Overlay open={...} anchor={ref} layer side align gap focus
    onDismiss>children</Overlay>` is a framework primitive. Its children are the owning component's
@@ -45,5 +46,13 @@ on both.
 
 ## Follow-up
 
-Compiler slice (IR node, analyzer, codegen, preview), then `Popover`, `Dialog`, Select and `Menu` in
-`packages/tessera-ui`. Tracked in the narrowed #1059.
+Done: the compiler slice (IR node, analyzer, codegen, preview, `OverlayService`), see
+[overlay-lowering.md](../docs/design/overlay-lowering.md). Next: `Popover`, `Dialog`, Select and
+`Menu` in `packages/tessera-ui`. Tracked in the narrowed #1059.
+
+## Implementation notes
+
+- The element takes **one** child element (wrap siblings in a `View`), which keeps the content a single
+  owned subtree the host can take and give back; this is the `ErrorBoundary`/`Suspense` rule.
+- The host needed one additive hook, `OverlaySpec::unmount` (and `OverlayBinding::set_unmount`), run
+  on every close path before the content root is destroyed, so the owner takes its subtree back.

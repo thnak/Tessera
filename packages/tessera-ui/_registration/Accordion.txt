@@ -1,0 +1,22 @@
+Accordion + AccordionItem
+(a) CSS: packages/tessera-ui/accordion.css (files: Accordion.tsx, AccordionItem.tsx)
+(b) Gallery page "Accordion":
+  import { Accordion } from "tessera-ui/Accordion"; import { AccordionItem } from "tessera-ui/AccordionItem";
+  <Accordion label="FAQ">                       {/* bordered, multiple open */}
+    <AccordionItem title="Shipping" defaultOpen><Text>Ships in 2 days.</Text></AccordionItem>
+    <AccordionItem title="Returns"><Text>30 days.</Text></AccordionItem>
+    <AccordionItem title="Locked" disabled><Text>Hidden.</Text></AccordionItem>
+  </Accordion>
+  <Accordion label="Flush" variant="flush"><AccordionItem title="One"><Text>a</Text></AccordionItem></Accordion>
+  Single open (page component): const [idx, setIdx] = useState<int>(1);
+  <Accordion label="Single">
+    <AccordionItem title="A" controlled open={idx === 1} onToggle={() => setIdx(idx === 1 ? 0 : 1)}><Text>a</Text></AccordionItem>
+    <AccordionItem title="B" controlled open={idx === 2} onToggle={() => setIdx(idx === 2 ? 0 : 2)}><Text>b</Text></AccordionItem>
+  </Accordion>
+(c) Headless expectations:
+  - group named "FAQ"; per item a heading (level 3) containing a button named by title; a region named by title.
+  - Shipping button aria-expanded=true, Returns false; click Returns -> true, Shipping stays true.
+  - Locked: aria-disabled=true; click does not change aria-expanded, onToggle not called.
+  - Enter/Space on a focused trigger toggles it.
+  - Single recipe: opening B sets A aria-expanded=false.
+  - Closed region is display:none (absent from the a11y tree).

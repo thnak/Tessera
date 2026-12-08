@@ -81,6 +81,13 @@ Accessibility: `LineChart` is a `group` named by `label`; the surface box and `S
 value text lists every slice with its value and share);
 axis and grid are hidden. Size the raster to the box. Checked by `gallery_charts_runtime`.
 
+## 5a. Chart (options-object surface)
+
+`Chart { label, id }` is the frame of the options-object chart ([`chart-options-api.md`](../design/chart-options-api.md)
+section 5): a `group` named by `label` holding one empty surface `img` box (`tchartx`, `tchartx-surface`, 360 by
+220 px) that `ChartSurface::make_options` fills (bar, scatter, bubble). Type, series and options are a C++
+`ChartSpec`, not props. Checked by `gallery_chart_options_runtime`; pixels by `chart_options_golden`.
+
 ## 6. Not built
 
 - **`samples/stream_dashboard`** is a C++ scene, not a TSX app. `HostedStreamDashboard` (#1111, #1117) is

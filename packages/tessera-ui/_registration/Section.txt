@@ -1,0 +1,14 @@
+Section
+(a) CSS: packages/tessera-ui/section.css (file: Section.tsx; imports ./Button)
+(b) Gallery page "Section":
+  import { Section } from "tessera-ui/Section";
+  <Section title="Account"><Text>Body</Text></Section>
+  <Section title="Profile" description="Public details" variant="divided" level={3}
+           actionLabel="Edit" onAction={() => setEdits(edits + 1)}>
+    <Text>Name: Ada</Text>
+  </Section>
+(c) Headless expectations:
+  - region named "Account"; inside it a heading (aria-level 2) with text "Account".
+  - "Profile" heading aria-level 3; description text present; absent for "Account".
+  - button named "Edit" only when actionLabel set; click calls onAction once.
+  - no focusable element when neither action nor children are interactive.

@@ -8,6 +8,7 @@
 #include "emit_dynamic.hpp"
 #include "emit_events.hpp"
 #include "emit_observables.hpp"
+#include "emit_overlay.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
 #include "emit_types_header.hpp"
@@ -321,7 +322,8 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     };
     if (component.effects.empty()) {
         writer.line("");
-        if (static_instances.empty() && !item_instances && !uses_observables(component)) {
+        if (static_instances.empty() && !item_instances && !uses_observables(component) &&
+            plan.overlays.empty()) {
             writer.line("void " + component.name + "::mount() {}");
             writer.line("");
             writer.line("void " + component.name + "::update_effects() {}");
@@ -347,12 +349,16 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
         instance_calls("mount", false);
         mount_items();
         emit_observable_mount(writer, component, module);
+        if (!emit_overlay_mount(writer, component, bindings, plan, error)) {
+            return false;
+        }
         writer.close("");
         writer.line("");
         writer.open("void " + component.name + "::update_effects()");
         writer.close("");
         writer.line("");
         writer.open("void " + component.name + "::unmount()");
+        emit_overlay_unmount(writer, plan);
         emit_observable_unmount(writer, component);
         unmount_items();
         instance_calls("unmount", true);
@@ -387,6 +393,9 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     instance_calls("mount", false);
     mount_items();
     emit_observable_mount(writer, component, module);
+    if (!emit_overlay_mount(writer, component, bindings, plan, error)) {
+        return false;
+    }
     writer.close("");
     writer.line("");
 
@@ -438,6 +447,7 @@ bool emit_lifecycle(const ir::Component& component, const ir::IrModule& module,
     writer.line("");
 
     writer.open("void " + component.name + "::unmount()");
+    emit_overlay_unmount(writer, plan);
     emit_observable_unmount(writer, component);
     for (std::size_t i = component.effects.size(); i-- > 0;) {
         const ir::Effect& effect = component.effects[i];

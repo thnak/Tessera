@@ -273,7 +273,7 @@ the next set sees the result. Generated C++ and the evaluator's seeding of the `
 | `id` | string | yes | Debug key, unique within the component |
 | `uiId` | string | yes | uint64 decimal string; stable automation/trace identity |
 | `automationId` | string/null | no | Explicit uint64 override; must equal `uiId` |
-| `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `CustomElement`, `Component`, `Slot` |
+| `kind` | string | yes | `View`, `Text`, `Button`, `TextInput`, `TextArea`, `Image`, `Path`, `Scroll`, `Spacer`, `VirtualList`, `VirtualGrid`, `ErrorBoundary`, `Suspense`, `Overlay`, `CustomElement`, `Component`, `Slot` |
 | `component` | string | for `Component` | Id of the referenced component (section 3.4) |
 | `mount` | string | no | Only on a `Component` that carries `condition` ([ADR-087](../../decisions/ADR-087-dormant-subtrees-and-windowing.md) slice 6): absent builds the branch on its first show, `eager` builds it with its owner, `idle` builds it when the scene is quiet. Additive, `irVersion` stays `1` |
 | `element` | string | for `CustomElement` | Static element id from `ui/elements.json` |
@@ -363,6 +363,34 @@ A `Text` node may carry inline spans instead of one `text` Expression
   `Text`). A non-span child, a non-literal span text, a nested span, a disallowed field or a cap
   violation is `TESSERA_IR_SPAN`. Additive (a node already had `children`), so `irVersion` stays `1`
   (section 12); codegen emits each span as a child scene node plus the parent's paint payload.
+
+## 3.7 Overlay nodes (additive, ADR-081)
+
+An `Overlay` node is the declarative overlay element
+([`elements-other.md`](jsx-intrinsics-v1/elements-other.md) section 4.2). It owns no scene node where
+it is written: codegen builds its one child subtree into the component and the host mounts it in an
+overlay content root while `open` holds ([`overlay-lowering.md`](../design/overlay-lowering.md)).
+
+```json
+{ "kind": "Overlay", "id": "node::4", "uiId": "123456789012345678",
+  "props": { "open": { "kind": "ref", "id": "state::open" }, "anchor": "ref::trigger",
+             "layer": "overlay", "side": "bottom", "align": "start", "gap": 4, "focus": "content" },
+  "events": { "onDismiss": "handler::2" },
+  "children": [ { "kind": "View", "id": "node::5", "uiId": "223456789012345678" } ] }
+```
+
+- `props` is the closed set `open` (Expression, required), `anchor` (literal string: the `ref::` id of a
+  component ref that has a `target`), `layer`, `side`, `align`, `focus`, `id` (literal strings),
+  `gap`, `priority` (literal numbers) and `dismissOnEscape`, `dismissOnOutside`, `persistent`
+  (literal booleans). `events` may carry `onDismiss` only (no payload).
+- Exactly one child, with no `condition` or `loop`, and not a `Slot`. The node has no `style`, `text`,
+  `key`, `condition`, `loop`, `fallback` or `itemTemplate`; it is not the component root and not inside
+  a loop template. Any violation is `TESSERA_IR_OVERLAY`.
+- A component that has an `Overlay` lists the built-in service `svc::overlay_host`
+  (`tessera::appfw::OverlayService`, registry id `tessera.overlay`) in `services`.
+- Additive: a new node kind and no new field, so `irVersion` stays `1` (section 12) and a module
+  without an `Overlay` writes the same bytes as before (`tests/golden/ir/overlay.json` is the one
+  golden that has it).
 
 ## 3.1 Automation IDs
 

@@ -1,0 +1,68 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Rating look: up to five 24 px stars in a row. Each star is two 12 px hit boxes that clip a 24 px
+   wide glyph, the right one shifted left by 12 px, so the left and right half color independently
+   (a half star is the left half on, the right half off). Theme tokens only. */
+
+.trt {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height-compact);
+  margin-bottom: var(--space-2);
+  cursor: pointer;
+}
+
+.trt-star {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+}
+
+.trt-half {
+  display: flex;
+  flex-direction: row;
+  flex-shrink: 0;
+  width: 12px;
+  height: 24px;
+  overflow: hidden;
+}
+
+.trt-glyph {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  text-align: center;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  line-height: 24px;
+}
+
+.trt-glyph-r {
+  margin-left: -12px;
+}
+
+.trt-on {
+  color: var(--accent);
+}
+
+.trt-off {
+  color: var(--border-strong);
+}
+
+.trt-readonly,
+.trt-readonly .trt-half {
+  cursor: default;
+}
+
+.trt-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.trt:focus-visible {
+  border-radius: var(--radius-md);
+  box-shadow: 0px 0px 0px 2px var(--focus-ring);
+}

@@ -1,0 +1,33 @@
+Tree registration note
+
+(a) CSS: packages/tessera-ui/tree.css (selectors: .ttree, .ttree-node, .ttree-row, .ttree-row-on, .ttree-twisty, .ttree-label, .ttree-group, .ttree-disabled).
+Components to register: Tree.tsx, TreeItem.tsx, TreeLeaf.tsx.
+
+(b) Gallery page "tree":
+import { Tree } from "tessera-ui/Tree"; (and TreeItem, TreeLeaf)
+<Tree label="Project files">
+  <TreeItem label="src" defaultExpanded>
+    <TreeItem label="ui" defaultExpanded>
+      <TreeLeaf label="view.cpp" selected />
+      <TreeLeaf label="node.cpp" />
+    </TreeItem>
+    <TreeLeaf label="main.cpp" />
+  </TreeItem>
+  <TreeItem label="docs">
+    <TreeItem label="specs"><TreeLeaf label="ir.md" /></TreeItem>
+  </TreeItem>
+  <TreeItem label="build" disabled />   (needs children slot: put one TreeLeaf inside)
+  <TreeLeaf label="README.md" />
+</Tree>
+Depth of three: src > ui > view.cpp.
+
+(c) Headless test expectations:
+- role list named "Project files", focusGroup vertical (one Tab stop).
+- row buttons named by label: "src" aria-expanded=true, "docs" aria-expanded=false, leaves have no aria-expanded.
+- "view.cpp" aria-selected true.
+- children of closed "docs" ("specs", "ir.md") are not in the a11y tree; click "docs" -> aria-expanded true, "specs" appears; click again hides.
+- Enter/Space on a focused branch row toggles (button click synthesis).
+- ArrowDown from "src" lands on "ui", then "view.cpp"; closed branch rows are skipped.
+- disabled row: click does not toggle and does not call onSelect; roving skips it.
+- onSelect fires once per activation on enabled rows.
+- library_controls_style: tree.css selectors above, tokens only.

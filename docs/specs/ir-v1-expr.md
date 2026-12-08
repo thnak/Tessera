@@ -455,6 +455,8 @@ record cannot be an effect dependency.
 - The `Suspense` kind, the `transition` flag and the component `resources` list (sections 4.4, 5.2) are
   additive and optional on the same terms: a module without them writes the same bytes as before
   (`tests/golden/ir/resource.json` is the one golden that has them).
+- The `Overlay` kind (ir-v1.md section 3.7, ADR-081) is additive on the same terms: it adds a kind and
+  no field, so `irVersion` stays `1` and a module without one writes the same bytes as before.
 - Versions of all schemas are tabulated in [`versioning-v1.md`](versioning-v1.md).
 - Snapshots and `bindings.json` record the IR version.
 

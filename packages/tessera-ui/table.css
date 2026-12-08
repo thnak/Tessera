@@ -1,0 +1,93 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Table look (ADR-064 tier 3): a bordered column of flex rows divided by hairlines, equal-width
+   columns, a sunken header row, an optional alternate band and a selected row with an accent edge.
+   Theme tokens only. `-body`/`-plain`/`-off` are state names with no rule. */
+
+.ttbl {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttbl-caption {
+  display: flex;
+  flex-direction: row;
+  padding: var(--space-2) var(--control-padding-x);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  font-size: var(--font-size-title);
+  line-height: var(--line-height-title);
+  color: var(--on-surface);
+}
+
+.ttbl-row {
+  display: flex;
+  width: 100%;
+  flex-direction: row;
+  align-items: center;
+  min-height: var(--control-height);
+  border-bottom-width: var(--border-width);
+  border-bottom-style: solid;
+  border-bottom-color: var(--border);
+  border-inline-start-width: 3px;
+  border-inline-start-style: solid;
+  border-inline-start-color: var(--surface);
+}
+
+.ttbl-row-head {
+  background-color: var(--surface-sunken);
+  border-inline-start-color: var(--surface-sunken);
+  color: var(--on-surface-muted);
+}
+
+.ttbl-row-alt {
+  background-color: var(--surface-sunken);
+  border-inline-start-color: var(--surface-sunken);
+}
+
+.ttbl-row-on {
+  background-color: var(--surface-raised);
+  border-inline-start-color: var(--accent);
+}
+
+.ttbl-cell {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  flex-shrink: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+  padding: var(--space-2) var(--control-padding-x);
+  align-items: center;
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+}
+
+.ttbl-hcell {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: 700;
+}
+
+.ttbl-cell-start {
+  justify-content: flex-start;
+}
+
+.ttbl-cell-center {
+  justify-content: center;
+}
+
+.ttbl-cell-end {
+  justify-content: flex-end;
+}

@@ -45,17 +45,6 @@ bool is_list_cpp_type(std::string_view cpp) {
     return cpp.rfind("std::vector<", 0) == 0;
 }
 
-bool uses_focus_actions(const ir::Component& component) {
-    for (const ir::Handler& handler : component.handlers) {
-        for (const ir::Action& action : handler.actions) {
-            if (action.kind == ir::ActionKind::Focus || action.kind == ir::ActionKind::Blur) {
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 } // namespace
 
 bool emit_component_header(const ir::Component& component, const ir::IrModule& module,
@@ -158,7 +147,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     for (const std::string& header : pending_headers(component, plan)) {
         writer.line("#include \"" + header + "\"");
     }
-    if (uses_focus_actions(component)) {
+    if (component_uses_focus_actions(component)) {
         writer.line("#include \"tessera/ui/scene/focus.hpp\"");
     }
     // ADR-064 item 7: the behavior seam. A component with behaviors needs the instance, the
@@ -381,7 +370,7 @@ bool emit_component_header(const ir::Component& component, const ir::IrModule& m
     emit_dynamic_fields(writer, plan);
     emit_pending_fields(writer, component, plan);
     emit_form_declarations(writer, forms);
-    if (uses_focus_actions(component)) {
+    if (component_uses_focus_actions(component)) {
         writer.line(
             "// `ref.focus()` / `ref.blur()` (issue #226) act through the host's FocusManager.");
         writer.line("tessera::ui::FocusManager* focus_manager_ = nullptr;");

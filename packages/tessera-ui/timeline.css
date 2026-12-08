@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The Timeline look (V1 widget set): a column of events, each a marker dot on a vertical line beside
+   its time, title and body. `ttl-marker-<tone>` colours the dot; `ttl-more` has no rule. Theme
+   tokens only. */
+
+.ttl {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttl-item {
+  display: flex;
+  flex-direction: row;
+  gap: var(--space-3);
+}
+
+.ttl-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: stretch;
+  gap: var(--space-1);
+  width: var(--space-4);
+}
+
+.ttl-marker {
+  flex-shrink: 0;
+  width: 12px;
+  height: 12px;
+  margin-top: var(--space-1);
+  border-radius: var(--radius-lg);
+  background-color: var(--border-strong);
+}
+
+.ttl-marker-accent {
+  background-color: var(--accent);
+}
+
+.ttl-marker-success {
+  background-color: var(--success);
+}
+
+.ttl-marker-warning {
+  background-color: var(--warning);
+}
+
+.ttl-marker-danger {
+  background-color: var(--danger);
+}
+
+.ttl-line {
+  flex-grow: 1;
+  width: 2px;
+  min-height: var(--space-4);
+  background-color: var(--border);
+}
+
+.ttl-last .ttl-line {
+  display: none;
+}
+
+.ttl-content {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  gap: var(--space-1);
+  padding-bottom: var(--space-4);
+}
+
+.ttl-time {
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  color: var(--on-surface-muted);
+}
+
+.ttl-title {
+  font-weight: 600;
+}
+
+.ttl-body {
+  color: var(--on-surface-muted);
+}

@@ -12,6 +12,7 @@
 // dispatch cannot disagree about which names exist.
 #pragma once
 
+#include "ChartOptionsPage.hpp"
 #include "ChartsPage.hpp"
 #include "ControlsPage.hpp"
 #include "DashPage.hpp"
@@ -28,6 +29,7 @@
 #include "SwatchPage.hpp"
 #include "TablesPage.hpp"
 #include "TagsPage.hpp"
+#include "WaveAPage.hpp"
 #include "WidgetsPage.hpp"
 #include "tessera/ui/scene/node.hpp"
 #include "tessera/ui/scene/update_scheduler.hpp"
@@ -68,10 +70,10 @@ template<typename Page> struct Scene {
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 17> kPageNames{
-    "buttons", "safe-area",   "form",    "dash",   "swatch",   "icons",
-    "lists",   "controls",    "tables",  "tags",   "settings", "display",
-    "charts",  "foundations", "widgets", "inputs", "hotkeys"};
+inline constexpr std::array<std::string_view, 19> kPageNames{
+    "buttons",  "safe-area", "form",    "dash",     "swatch",       "icons",  "lists",
+    "controls", "tables",    "tags",    "settings", "display",      "charts", "foundations",
+    "widgets",  "inputs",    "hotkeys", "wavea",    "chart-options"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -117,6 +119,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<TagsPage>{});
     } else if (name == "settings") {
         visit(std::type_identity<SettingsPage>{});
+    } else if (name == "wavea") {
+        visit(std::type_identity<WaveAPage>{});
     } else if (name == "display") {
         visit(std::type_identity<DisplayPage>{});
     } else if (name == "charts") {
@@ -129,6 +133,8 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<InputsPage>{});
     } else if (name == "hotkeys") {
         visit(std::type_identity<HotkeysPage>{});
+    } else if (name == "chart-options") {
+        visit(std::type_identity<ChartOptionsPage>{});
     } else {
         return false;
     }

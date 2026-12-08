@@ -1777,7 +1777,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "T must equal the element type; callback and object refs are rejected",
       "type": "name of a useRef<T>",
@@ -1789,7 +1790,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "space-separated class names",
       "type": "string",
@@ -1801,7 +1803,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "keys are literal camelCase; values are literals or expressions",
       "type": "object literal",
@@ -1813,7 +1816,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "selector target and label target; an expression since ADR-066 item 1, so `id={useId()}` and `aria-labelledby={id}` can pair a label with its field",
       "type": "string",
@@ -1825,7 +1829,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "one of the role tokens; an explicit role replaces the implied role",
       "type": "enum literal",
@@ -1837,7 +1842,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the HTML tag an alias was written as; the `h1`-style aliases inject it and a type selector (`h1 { }`) matches it (issue #610)",
       "type": "string",
@@ -1849,7 +1855,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "accessible name; overrides a derived name",
       "type": "string",
@@ -1861,7 +1868,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the `id` of the node that names this one; the usual partner of `useId` (ADR-066 item 1)",
       "type": "string",
@@ -1873,7 +1881,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the `id` of the node that describes this one",
       "type": "string",
@@ -1885,7 +1894,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the `id` of the node this one controls",
       "type": "string",
@@ -1897,7 +1907,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "heading level 1-6; `h1`-`h6` inject it and the user-agent sheet sizes by it",
       "type": "string",
@@ -1909,7 +1920,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "first number of an ordered list; `ol start` is rewritten to it (a static integer)",
       "type": "string",
@@ -1922,7 +1934,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "an ordered list counts down; `ol reversed` is rewritten to it",
       "type": "bool",
@@ -1934,7 +1947,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the number of a list item; `li value` is rewritten to it (a static integer)",
       "type": "string",
@@ -1946,7 +1960,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "columns a table cell or `col` spans; `td`/`th` `colSpan` and `col` `span` are rewritten to it",
       "type": "string",
@@ -1958,7 +1973,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "rows a table cell spans (0 to the end of the group); `td`/`th` `rowSpan` is rewritten to it",
       "type": "string",
@@ -1970,7 +1986,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "where a link goes: an absolute route path or a URL; `a href` is rewritten to it (a static string of at most 2048 bytes)",
       "type": "string",
@@ -1982,7 +1999,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "marks the current item of a set (\"page\", \"step\", \"location\", \"date\", \"time\", \"true\"); \"false\" and empty are not current; a `NavLink` emits \"page\" while its route is active",
       "type": "string",
@@ -1994,7 +2012,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the `id` of the control a label belongs to; `label htmlFor` is rewritten to it (a string or an expression)",
       "type": "string",
@@ -2007,7 +2026,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "leaves the node and its subtree out of the accessibility tree",
       "type": "bool",
@@ -2020,7 +2040,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2032,7 +2053,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2044,7 +2066,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2056,7 +2079,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2068,7 +2092,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2080,7 +2105,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2092,7 +2118,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "type": "bool",
       "value": "expr"
@@ -2104,7 +2131,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "a toggle button's pressed state (ToggleButton, IconButton)",
       "type": "bool",
@@ -2117,7 +2145,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "the node's dialog content is modal; the overlay host sets it for a modal layer",
       "type": "bool",
@@ -2130,7 +2159,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "how a change in this region is announced (Toast is `polite`, Alert is `assertive`)",
       "type": "\"off\" | \"polite\" | \"assertive\"",
@@ -2142,7 +2172,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "checked/mixed state",
       "type": "\"true\" | \"false\" | \"mixed\"",
@@ -2154,7 +2185,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "slider current value",
       "type": "int",
@@ -2166,7 +2198,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "slider lower bound",
       "type": "int",
@@ -2178,7 +2211,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "slider upper bound",
       "type": "int",
@@ -2197,7 +2231,8 @@
       "notOn": [
         "Spacer",
         "ErrorBoundary",
-        "Suspense"
+        "Suspense",
+        "Overlay"
       ],
       "note": "space-separated part names that expose the element to its component host (`::part()`, stylesheet-v1 section 6.3)",
       "type": "string",
@@ -3961,6 +3996,114 @@
         }
       ],
       "tag": "Suspense"
+    },
+    {
+      "acceptsClassName": false,
+      "acceptsStyle": false,
+      "children": "one",
+      "constraints": [
+        {
+          "code": "TESSERA_JSX_CHILDREN_COUNT",
+          "kind": "custom",
+          "note": "exactly one element child; wrap siblings in a View"
+        }
+      ],
+      "events": [
+        {
+          "name": "onDismiss",
+          "note": "the host closed the overlay (Escape, back, outside press, blur); no payload"
+        }
+      ],
+      "irKind": "Overlay",
+      "note": "not painted where written; the child is mounted in the host overlay layer while open",
+      "props": [
+        {
+          "lowersTo": "props.open",
+          "name": "open",
+          "note": "the only input that opens or closes the overlay (controlled)",
+          "required": true,
+          "type": "bool",
+          "value": "expr"
+        },
+        {
+          "lowersTo": "props.anchor",
+          "name": "anchor",
+          "note": "a ref attached in the same component; absent: a window anchor",
+          "type": "name of a useRef<View>",
+          "value": "name"
+        },
+        {
+          "default": "\"overlay\"",
+          "lowersTo": "props.layer",
+          "name": "layer",
+          "type": "\"overlay\" | \"modal\" | \"tooltip\" | \"toast\"",
+          "value": "literal"
+        },
+        {
+          "default": "\"bottom\"",
+          "lowersTo": "props.side",
+          "name": "side",
+          "note": "with no anchor, the window edge the overlay sits against",
+          "type": "\"top\" | \"bottom\" | \"start\" | \"end\" | \"center\"",
+          "value": "literal"
+        },
+        {
+          "default": "\"center\"",
+          "lowersTo": "props.align",
+          "name": "align",
+          "type": "\"start\" | \"center\" | \"end\"",
+          "value": "literal"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.gap",
+          "name": "gap",
+          "note": "logical pixels, at least 0",
+          "type": "float",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.focus",
+          "name": "focus",
+          "note": "absent: the layer default",
+          "type": "\"content\" | \"none\"",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.dismissOnEscape",
+          "name": "dismissOnEscape",
+          "type": "bool",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.dismissOnOutside",
+          "name": "dismissOnOutside",
+          "type": "bool",
+          "value": "literal"
+        },
+        {
+          "default": "false",
+          "lowersTo": "props.persistent",
+          "name": "persistent",
+          "type": "bool",
+          "value": "literal"
+        },
+        {
+          "default": "0",
+          "lowersTo": "props.priority",
+          "name": "priority",
+          "type": "int",
+          "value": "literal"
+        },
+        {
+          "lowersTo": "props.id",
+          "name": "id",
+          "note": "content root id and aria-label",
+          "type": "string",
+          "value": "literal"
+        }
+      ],
+      "tag": "Overlay"
     },
     {
       "acceptsClassName": true,

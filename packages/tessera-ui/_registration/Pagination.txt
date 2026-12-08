@@ -1,0 +1,18 @@
+Pagination + PaginationPage
+(a) css: packages/tessera-ui/pagination.css (files: Pagination.tsx, PaginationPage.tsx)
+(b) gallery usage:
+  import { Pagination } from "tessera-ui";
+  const [page, setPage] = useState<int>(1);
+  <Pagination label="Results" page={page} pageCount={9} onChange={setPage} />
+  <Pagination label="Few pages" page={2} pageCount={3} onChange={setPage} />
+  <Pagination label="Locked" page={4} pageCount={9} disabled={true} onChange={setPage} />
+  <Text>Page {page}</Text>
+  (onChange={setPage} relies on the setter-reference form; if the compiler rejects it use onChange={(p: int) => setPage(p)})
+(c) headless expectations (pageCount 9):
+  - a group named "Results" with buttons: "Previous page", "Page 1", ... "Next page"
+  - page=1: "Previous page" aria-disabled=true, "Page 1" aria-current="page"; buttons Page 1,2,3,4, a gap (hidden), Page 9, Next; no Page 5..8
+  - page=5: buttons Page 1, 4, 5, 6, 9 (gaps hidden); "Page 5" aria-current="page", others aria-current "false"
+  - page=9: "Next page" aria-disabled=true; buttons Page 1, 6, 7, 8, 9
+  - clicking "Page 6" from page 5 calls onChange(6); clicking "Page 5" (current) does not call; Next from 5 gives 6, Previous gives 4
+  - disabled variant: every control aria-disabled=true and no click calls onChange
+  - pageCount=3: buttons Page 1, 2, 3 only, no gap; Enter/Space on a page button clicks it
