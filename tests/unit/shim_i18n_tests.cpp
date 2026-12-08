@@ -409,10 +409,10 @@ void test_rejected_i18n_forms() {
     };
     expect_code("a non-literal key", text("t(who)"), "TESSERA_SHIM_FORM");
     expect_code("a template key", text("t(`k.${who}`)"), "TESSERA_SHIM_FORM");
-    expect_code("a namespace-prefixed key", text("t(\"common:save\")"), "TESSERA_SHIM_FORM");
+    expect_code("a key with two namespace separators", text("t(\"a:b:c\")"), "TESSERA_SHIM_FORM");
     expect_code("an empty key", text("t(\"\")"), "TESSERA_SHIM_FORM");
     expect_code("no arguments", text("t()"), "TESSERA_SHIM_FORM");
-    expect_code("a default value string", text("t(\"k\", \"Default\", { n: 1 })"),
+    expect_code("two default value strings", text("t(\"k\", \"Default\", \"Other\")"),
                 "TESSERA_SHIM_FORM");
     expect_code("a values variable", text("t(\"k\", who)"), "TESSERA_SHIM_FORM");
     expect_code("a boolean value", text("t(\"k\", { on: true })"), "TESSERA_SHIM_FORM");
@@ -430,8 +430,8 @@ void test_rejected_i18n_forms() {
     expect_code("changeLanguage with options",
                 app(kImports, kHook, "<View onClick={() => changeLanguage(\"de\", who)} />"),
                 "TESSERA_SHIM_FORM");
-    expect_code("a namespace argument to useTranslation",
-                app(kImports, "  const { t } = useTranslation(\"common\");\n", "<View />"),
+    expect_code("a namespace argument that is not a literal",
+                app(kImports, "  const { t } = useTranslation(who);\n", "<View />"),
                 "TESSERA_SHIM_FORM");
     expect_code("an unknown member of i18n",
                 app(kImports, "  const { t, i18n } = useTranslation();\n",

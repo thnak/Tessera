@@ -28,6 +28,9 @@ add_library(tessera_jsx_frontend STATIC
     src/shim_store.cpp
     src/shim_store_rewrite.cpp
     src/shim_i18n.cpp
+    src/i18next_import.cpp
+    src/shim_i18n_key.cpp
+    src/shim_i18n_message.cpp
     src/shim_location.cpp
     src/shim_navlink.cpp
     src/shim_outlet_context.cpp

@@ -4791,6 +4791,24 @@ target_link_libraries(shim_i18n_tests PRIVATE
 
 add_test(NAME shim_i18n COMMAND shim_i18n_tests)
 
+# i18n namespaces, typed (literal union) keys and default values (ADR-106, issue #1530).
+add_executable(shim_i18n_ns_tests
+    shim_i18n_ns_tests.cpp)
+
+target_link_libraries(shim_i18n_ns_tests PRIVATE
+    tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
+
+add_test(NAME shim_i18n_ns COMMAND shim_i18n_ns_tests)
+
+# Catalog import from i18next JSON (ADR-106, issue #1530).
+add_executable(i18next_import_tests
+    i18next_import_tests.cpp)
+
+target_link_libraries(i18next_import_tests PRIVATE
+    tessera_lowering tessera_ir_eval tessera_codegen tessera_ir_ids)
+
+add_test(NAME i18next_import COMMAND i18next_import_tests)
+
 # `useObservable(svc.member)` from TSX (ADR-050 open question 6, docs/design/observable-render-read.md):
 # the rules, the lowering, the IR validation, the evaluator and the shape of the generated base.
 add_executable(observable_frontend_tests

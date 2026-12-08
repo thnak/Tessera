@@ -198,7 +198,7 @@ This page is the map and reading order for the framework.
   trust boundaries, compiler resource limits (two confirmed stack overflows), IO, and
   update/crash findings, plus what was not reviewed
 - [`specs/golden-tests-v1.md`](specs/golden-tests-v1.md) — golden case/report format and comparison rules
-- [`specs/services-manifest-v1.md`](specs/services-manifest-v1.md) — `ui/services.json`: the service interfaces TSX may name and the methods it may call (draft, #177); shim packages (ADR-058 class B): [`specs/router-shim-v1.md`](specs/router-shim-v1.md), [`specs/store-i18n-shims-v1.md`](specs/store-i18n-shims-v1.md)
+- [`specs/services-manifest-v1.md`](specs/services-manifest-v1.md) — `ui/services.json`: the service interfaces TSX may name and the methods it may call (draft, #177); shim packages (ADR-058 class B): [`specs/router-shim-v1.md`](specs/router-shim-v1.md), [`specs/store-i18n-shims-v1.md`](specs/store-i18n-shims-v1.md) (i18n namespaces, typed keys, defaults, i18next import: ADR-106)
 - [`specs/shader-manifest-v1.md`](specs/shader-manifest-v1.md) — shared Vulkan/WebGPU shader
   interface
 - [`specs/versioning-v1.md`](specs/versioning-v1.md) — SemVer (semantic versioning), schema/IR/manifest versions,
