@@ -1,7 +1,7 @@
 # Frame handles and sources: how pixels reach TSX without bytes
 
 Status: **proposal** (2026-12-08), part of the [compute and device dataflow](compute-dataflow.md) design and
-[ADR-100](../../decisions/ADR-100-compute-and-device-dataflow-services.md) (Proposed). Types, the `<Image>` extension and
+[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (Proposed). Types, the `<Image>` extension and
 the `<video>` source below do not exist yet; `Image`, `image_source.hpp`, `image_load.hpp`, the RHI partial-texel upload
 and buffer-to-texture copy do.
 

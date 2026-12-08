@@ -2,7 +2,7 @@
 
 Status: survey of the code and documents at commit a5005aa8 (2026-12-08). It decides nothing; the
 proposals it points at live in [compute-dataflow.md](compute-dataflow.md) and
-[ADR-100](../../decisions/ADR-100-compute-and-device-dataflow-services.md) (Proposed). Everything
+[ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md) (Proposed). Everything
 below that says implemented cites a file that exists in the tree; "design only" means a document
 describes it and no code does. Statements about third-party systems are marked **(unverified)**.
 

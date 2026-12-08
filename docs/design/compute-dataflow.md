@@ -1,6 +1,6 @@
 # Compute and device dataflow: cameras, audio, sensors and GPU compute in an app framework
 
-Status: **proposal** (2026-12-08), companion to [ADR-100](../../decisions/ADR-100-compute-and-device-dataflow-services.md)
+Status: **proposal** (2026-12-08), companion to [ADR-102](../../decisions/ADR-102-compute-and-device-dataflow-services.md)
 (Proposed) and to the [gap survey](appfw-gap-survey.md). Nothing in sections 3 to 9 is implemented unless
 the text says **exists** and names a file. The behaviour contract for camera and microphone already exists as
 a spec, [media-capture-v1.md](../specs/media-capture-v1.md); this note is the engineering design that sits
