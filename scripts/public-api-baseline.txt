@@ -3807,9 +3807,21 @@ function include/tessera/ui/dirty.hpp tessera::ui::operator_tilde
 header include/tessera/ui/dormancy.hpp
 class include/tessera/ui/dormancy.hpp tessera::ui::frame::Dormancy
 
+header include/tessera/ui/forms/field_array.hpp
+class include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArray
+struct include/tessera/ui/forms/field_array.hpp tessera::ui::forms::FieldArrayConfig
+enum include/tessera/ui/forms/field_array.hpp tessera::ui::forms::ArrayIssue
+alias include/tessera/ui/forms/field_array.hpp tessera::ui::forms::RowKey
+constant include/tessera/ui/forms/field_array.hpp tessera::ui::forms::kInvalidRowKey
+
 header include/tessera/ui/forms/form_model.hpp
 class include/tessera/ui/forms/form_model.hpp tessera::ui::forms::Form
 alias include/tessera/ui/forms/form_model.hpp tessera::ui::forms::AsyncValidateFn
+
+header include/tessera/ui/forms/form_session.hpp
+class include/tessera/ui/forms/form_session.hpp tessera::ui::forms::FormSession
+struct include/tessera/ui/forms/form_session.hpp tessera::ui::forms::ServerError
+struct include/tessera/ui/forms/form_session.hpp tessera::ui::forms::SubmitTicket
 
 header include/tessera/ui/forms/form_types.hpp
 class include/tessera/ui/forms/form_types.hpp tessera::runtime::CompletionQueue
@@ -3828,6 +3840,17 @@ enum include/tessera/ui/forms/form_types.hpp tessera::ui::forms::ValidationState
 alias include/tessera/ui/forms/form_types.hpp tessera::ui::forms::CustomSyncRule
 alias include/tessera/ui/forms/form_types.hpp tessera::ui::forms::FieldId
 constant include/tessera/ui/forms/form_types.hpp tessera::ui::forms::kInvalidFieldId
+
+header include/tessera/ui/forms/schema_import.hpp
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaArray
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaDiagnostic
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaEquality
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaField
+struct include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaImport
+enum include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::SchemaDiagnosticSeverity
+function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema
+function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::apply_schema_fields
+function include/tessera/ui/forms/schema_import.hpp tessera::ui::forms::import_zod_schema
 
 header include/tessera/ui/frame_interpolation.hpp
 class include/tessera/ui/frame_interpolation.hpp tessera::ui::frame::InterpolationPaintView

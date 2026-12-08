@@ -112,9 +112,10 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-103](ADR-103-record-typed-component-props.md) | Record-typed component props: an object literal, a nested record or an array of records on a component reference lowers against the callee's declared prop type (project-wide prop table, caller's names resolve the fields), validated closed and required, written once or compared with the generated `operator==` and per-leaf dirty bits; first consumer `Chart` `options`/`series`/`type` and `chart_spec_from_records`; additive IR, `irVersion` stays 1 |
 | [ADR-106](ADR-106-i18n-shim-namespaces-typed-keys-defaults.md) | The i18n shim gains namespaces (`ns:key` = dotted id, `useTranslation("ns")`), literal-union typed keys expanding to one message per literal, build-time default values, supported/rejected i18next options and an i18next JSON catalog import | Proposed |
 | [ADR-110](ADR-110-dom-browser-api-substitutes.md) | Typed substitutes for DOM/browser APIs: `TESSERA_JSX_SUBSET_DOM` names the replacement (`useWindowEvent`, `useShortcut`, `useElementSize`/`useIntersection`, `useStorage`, `useDocumentTitle`, `useClipboard`, ref ops), listeners are component-scoped, `useShortcut` is sugar for `useHotkeys`; slice 1 implemented, six substitutes staged | Proposed |
-=======
 | [ADR-111](ADR-111-handler-language-gaps.md) | Handler and state language gaps for real-app ports (#1533): block-body `useMemo` folded into one expression (landed), `number` fix-it hints by name (landed), `Set<T>`/array spread/handler loops get their own diagnostics; `forEach` action, `listConcat`, list `includes` and keyed collections specified, not built |
->>>>>>> 8f2b1eef (feat(jsx): fold block-body useMemo, name the likely int/float for number, own codes for array spread/Set/handler loops (#1533, ADR-111))
+=======
+| [ADR-107](ADR-107-forms-bridge-react-hook-form-zod.md) | Forms bridge: zod `z.object` subset imported as text onto the existing rule matrix (drops reported as diagnostics), `FieldArray` keyed rows, `FormSession` (dirty/submitting/reset(values)/server errors), explicit port-check rows for react-hook-form/zod | Accepted |
+>>>>>>> fbce8070 (feat(forms): react-hook-form / zod bridge model (ADR-107, #1532))
 | [ADR-089](ADR-089-structure-journal.md) | A structure journal replaces the process-wide structure epoch: a structural change patches the style tree, layout input and bridges for the parent that changed instead of rebuilding the scene; typed interned style values and fewer whole walks carried with it; gated on measured click latency at 3,000 rows (#735 follow-up) | Proposed |
 | [ADR-085](ADR-085-typed-style-values.md) | Typed style values and property ids: values are parsed once at prepare, in generated code or in a setter, carried typed (8-byte entries) through the blob, cascade and computed style, and read without parsing; gated on a zero-parse steady frame and byte-identical goldens | Proposed |
 | [ADR-086](ADR-086-symbols-not-strings.md) | Identifiers are symbols, not strings, in the production runtime: generated symbol tables, integer selector matching, typed aria flags, names stripped from production builds, and a string-op gate | Proposed |
@@ -208,9 +209,10 @@ ADR-101 raster map component ── ADR-018 dirty rendering, ADR-021 async runti
 ADR-103 record-typed component props ── ADR-051 records, ADR-066 dynamic fields, ADR-056 dirty bits, ADR-040 generated base, chart-options-api
 ADR-106 i18n shim namespaces/typed keys ── ADR-058 shim packages, i18n-v1, message-format
 ADR-110 DOM/browser substitutes ── ADR-041 layout observation, ADR-064 behavior hooks, ADR-065 custom hooks, ADR-090 no imperative APIs, jsx-subset-v1-jsx.md
-=======
 ADR-111 handler language gaps ── ADR-066 handler control flow and record spread, ADR-051 additive IR, ADR-100 string methods, subset spec 8-9
->>>>>>> 8f2b1eef (feat(jsx): fold block-body useMemo, name the likely int/float for number, own codes for array spread/Set/handler loops (#1533, ADR-111))
+=======
+ADR-107 forms bridge ── ADR-029 interaction completeness, ADR-058 port tiers, ADR-075 fetch shim, forms-and-validation-v1 section 10
+>>>>>>> fbce8070 (feat(forms): react-hook-form / zod bridge model (ADR-107, #1532))
 ADR-076 per-fragment gradients ── ADR-068 storage buffer, ADR-049 RHI versioning
 ADR-073 window presets (proposed) ── project-config-v1 window block, designer-studio-v1 skins and presets, responsive window-is-media-context, ADR-045 skins
 ADR-075 server data in TSX (proposed) ── ADR-058 class B shims, ADR-052 net stacks, async-data-v1 resources, ADR-067 useResource, ADR-050 services

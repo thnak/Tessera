@@ -3735,6 +3735,13 @@ target_link_libraries(forms_async_tests PRIVATE tessera_forms tessera_runtime)
 
 add_test(NAME forms_async COMMAND forms_async_tests)
 
+# useForm/zod bridge (ADR-107): schema import, field arrays, formState facade.
+foreach(forms_bridge_test forms_schema_import forms_field_array forms_session)
+    add_executable(${forms_bridge_test}_tests ${forms_bridge_test}_tests.cpp)
+    target_link_libraries(${forms_bridge_test}_tests PRIVATE tessera_forms)
+    add_test(NAME ${forms_bridge_test} COMMAND ${forms_bridge_test}_tests)
+endforeach()
+
 add_executable(input_pipeline_tests
     input_pipeline_tests.cpp)
 
