@@ -66,7 +66,7 @@ void SceneStyleTree::fill_view(Entry& entry, const Node& node, StyleNode* parent
 }
 
 void SceneStyleTree::build(const Node& node, StyleNode* parent) {
-    build_node(node, parent, kNoSlot);
+    build_node(node, parent, kNoSlot, 0);
 }
 
 std::size_t SceneStyleTree::add_slot(const Node& node, StyleNode* parent, std::size_t parent_slot) {
@@ -82,7 +82,11 @@ std::size_t SceneStyleTree::add_slot(const Node& node, StyleNode* parent, std::s
     return slot;
 }
 
-void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t parent_slot) {
+void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t parent_slot,
+                                std::size_t depth) {
+    if (depth > kMaxStyleTreeDepth) {
+        return; // refuse a tree deeper than the walk budget rather than overflow the stack
+    }
     const std::size_t slot = add_slot(node, parent, parent_slot);
     StyleNode* view = &entries_[slot].view;
     if (parent != nullptr) {
@@ -94,18 +98,21 @@ void SceneStyleTree::build_node(const Node& node, StyleNode* parent, std::size_t
     view->children().reserve(node.live_children().size());
     slots_.children(slot).reserve(node.live_children().size());
     for (const auto& child : node.live_children()) {
-        build_node(*child, view, slot);
+        build_node(*child, view, slot, depth + 1);
     }
 }
 
 std::size_t SceneStyleTree::append_subtree(const Node& node, StyleNode* parent,
-                                           std::size_t parent_slot) {
+                                           std::size_t parent_slot, std::size_t depth) {
     const std::size_t slot = add_slot(node, parent, parent_slot);
     StyleNode* view = &entries_[slot].view;
     view->children().reserve(node.live_children().size());
     slots_.children(slot).reserve(node.live_children().size());
     for (const auto& child : node.live_children()) {
-        const std::size_t child_slot = append_subtree(*child, view, slot);
+        if (depth >= kMaxStyleTreeDepth) {
+            break; // refuse subtrees past the walk budget
+        }
+        const std::size_t child_slot = append_subtree(*child, view, slot, depth + 1);
         view->children().push_back(&entries_[child_slot].view);
         slots_.children(slot).push_back(static_cast<std::uint32_t>(child_slot));
     }
@@ -139,14 +146,17 @@ void SceneStyleTree::retire_subtree(std::size_t slot) {
 }
 
 bool SceneStyleTree::reconcile(const Node& root) {
-    if (needs_rebuild() || !reconcile_below(root)) {
+    if (needs_rebuild() || !reconcile_below(root, 0)) {
         return false;
     }
     structure_epoch_ = scene_structure_epoch();
     return true;
 }
 
-bool SceneStyleTree::reconcile_below(const Node& node) {
+bool SceneStyleTree::reconcile_below(const Node& node, std::size_t depth) {
+    if (depth > kMaxStyleTreeDepth) {
+        return true; // stop descending rather than overflow on a pathologically deep tree
+    }
     if (!has_flag(node.subtree_dirty(), Dirty::Children)) {
         return true;
     }
@@ -154,7 +164,7 @@ bool SceneStyleTree::reconcile_below(const Node& node) {
         return false;
     }
     for (const auto& child : node.live_children()) {
-        if (!reconcile_below(*child)) {
+        if (!reconcile_below(*child, depth + 1)) {
             return false;
         }
     }
@@ -180,7 +190,7 @@ bool SceneStyleTree::reconcile_parent(const Node& node) {
                     // Moved here from another parent: its views point at the old parent, and the
                     // nearest component host may differ, so it re-reads like a restyled subtree.
                     slots_.set_parent(slot, parent);
-                    refresh(*child, parent_view);
+                    refresh(*child, parent_view, 1);
                 }
                 slots_.set_mark(slot, generation);
                 after.push_back(static_cast<std::uint32_t>(slot));
@@ -189,7 +199,7 @@ bool SceneStyleTree::reconcile_parent(const Node& node) {
             // The address was reused by a different node, or the slot was retired.
             retire_subtree(slot);
         }
-        slot = append_subtree(*child, parent_view, parent);
+        slot = append_subtree(*child, parent_view, parent, 1);
         slots_.set_mark(slot, generation);
         after.push_back(static_cast<std::uint32_t>(slot));
     }
@@ -216,7 +226,7 @@ void SceneStyleTree::restyle_subtree(const Node& node) {
     // everything below this one is recomputed and everything outside it kept its style.
     restyle_log_.record_root(node);
     const std::size_t parent = node.parent() == nullptr ? kNoSlot : slots_.find(node.parent());
-    refresh(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
+    refresh(node, parent == kNoSlot ? nullptr : &entries_[parent].view, 0);
 }
 
 void SceneStyleTree::restyle_marked(const std::vector<const Node*>& marked) {
@@ -257,13 +267,16 @@ void SceneStyleTree::restyle_node(const Node& node) {
     refresh_one(node, parent == kNoSlot ? nullptr : &entries_[parent].view);
 }
 
-void SceneStyleTree::refresh(const Node& node, StyleNode* parent) {
+void SceneStyleTree::refresh(const Node& node, StyleNode* parent, std::size_t depth) {
+    if (depth > kMaxStyleTreeDepth) {
+        return; // refuse past the walk budget rather than overflow
+    }
     Entry* entry = refresh_one(node, parent);
     if (entry == nullptr) {
         return;
     }
     for (const auto& child : node.live_children()) {
-        refresh(*child, &entry->view);
+        refresh(*child, &entry->view, depth + 1);
     }
 }
 
