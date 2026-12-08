@@ -68,7 +68,10 @@ bool parse_length(std::string_view text, float& value) {
         return false;
     }
     value = static_cast<float>(parsed);
-    return true;
+    // The double above can be finite while its float narrowing overflows to infinity (for example
+    // `1e300`): the renderer casts a drop-shadow offset to int32, which is UB for an infinity
+    // (issue #1512). Reject any value that is not finite after the narrowing.
+    return std::isfinite(value);
 }
 
 // The numeric part of `text` and what follows it. Rejects NaN, inf and trailing junk is left to
@@ -202,6 +205,11 @@ bool is_length_token(std::string_view token) {
            c == '.';
 }
 
+// CSS px. A drop-shadow offset is bounded so a hostile stylesheet cannot store a finite-but-huge
+// value that the renderer later narrows toward its int32 limits (it computes `ceil(reach)` and a
+// scissor from it; issue #1512). 4096 px is far past any shadow a layout can paint.
+constexpr float kMaxDropShadowOffset = 4096.0f;
+
 struct Call {
     std::string_view name;
     std::string_view argument;
@@ -270,9 +278,12 @@ bool parse_drop_shadow(std::string_view argument, FilterFunction& out) {
     if (length_count < 2 || (length_count == 3 && lengths[2] < 0.0f)) {
         return false;
     }
-    out.offset_x = lengths[0];
-    out.offset_y = lengths[1];
-    out.sigma = length_count == 3 ? lengths[2] : 0.0f;
+    out.offset_x = std::clamp(lengths[0], -kMaxDropShadowOffset, kMaxDropShadowOffset);
+    out.offset_y = std::clamp(lengths[1], -kMaxDropShadowOffset, kMaxDropShadowOffset);
+    // A blur (a standard deviation) bounded the same way: a finite-but-huge sigma reaches the
+    // renderer's kernel and region math, and must stay finite and sane (issue #1512).
+    const float sigma = length_count == 3 ? lengths[2] : 0.0f;
+    out.sigma = std::min(sigma, kMaxDropShadowOffset);
     return true;
 }
 

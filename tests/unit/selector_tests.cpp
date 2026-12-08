@@ -191,6 +191,29 @@ int main() {
         return 18;
     }
 
+    // A complex selector's compound count is bounded (issue #1510). Matching recurses once per
+    // compound, so a selector with thousands of descendant compounds overflowed the stack in the
+    // matcher. The cap is checked at parse time, so a rejected selector never reaches matching.
+    std::string many_compounds;
+    for (int i = 0; i < 10000; ++i) {
+        many_compounds += i == 0 ? ".a" : " .a";
+    }
+    // The assertion is that this RETURNS AT ALL with a rejection, not a crash.
+    parsed = parse_selector_list(many_compounds);
+    if (!expect(!parsed.ok, "a selector past the compound cap is refused, not a stack overflow")) {
+        return 19;
+    }
+    // A real selector well inside the cap still parses.
+    std::string short_selector;
+    for (int i = 0; i < 8; ++i) {
+        short_selector += i == 0 ? ".a" : " .a";
+    }
+    parsed = parse_selector_list(short_selector);
+    if (!expect(parsed.ok && parsed.list.selectors[0].compounds.size() == 8,
+                "a selector inside the compound cap still parses")) {
+        return 20;
+    }
+
     std::cout << "selector: ok\n";
     return 0;
 }

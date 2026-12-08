@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "selector_limits.hpp"
 #include "tessera/ui/style/selector.hpp"
 #include "tessera/ui/style/tokenizer.hpp"
 
@@ -222,6 +223,12 @@ private:
             // `::part()` may only appear in the subject compound: `.a::part(x) .b` has no meaning
             // once the part element sits inside the component's own subtree.
             if (has_part_pseudo(complex.compounds.back())) {
+                return false;
+            }
+            // Matching recurses once per compound (issue #1510). A selector past the cap is not a
+            // real selector the parser would accept, and letting it through would let matching
+            // recurse without end.
+            if (complex.compounds.size() >= kMaxSelectorCompounds) {
                 return false;
             }
 
