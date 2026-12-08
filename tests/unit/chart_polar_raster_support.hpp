@@ -17,8 +17,8 @@ namespace tessera::test::chart_polar_raster {
 
 using namespace tessera::ui::chart;
 using tessera::test::chart_anim::expect;
-using tessera::test::chart_anim::finish;
 using tessera::test::chart_anim::fingerprint;
+using tessera::test::chart_anim::finish;
 using tessera::test::chart_anim::linear_animations;
 using tessera::test::chart_anim::near;
 using tessera::test::chart_anim::RecordingRasterizer;
@@ -27,7 +27,7 @@ namespace rp = tessera::rendering::path;
 inline constexpr std::uint32_t kSize = 160;
 
 inline ChartSpec make(ChartType type, std::vector<std::vector<double>> series,
-               std::vector<std::string> categories = {}, bool animated = true) {
+                      std::vector<std::string> categories = {}, bool animated = true) {
     ChartSpec s;
     s.type = type;
     for (std::size_t i = 0; i < series.size(); ++i) {
@@ -72,7 +72,6 @@ inline std::vector<float> frame(PolarChartRaster& raster, RecordingRasterizer& r
 }
 
 inline constexpr ChartType kAll[] = {ChartType::RadialBar, ChartType::Gauge,  ChartType::PolarArea,
-                              ChartType::Radar,     ChartType::Funnel, ChartType::Pyramid};
-
+                                     ChartType::Radar,     ChartType::Funnel, ChartType::Pyramid};
 
 } // namespace tessera::test::chart_polar_raster

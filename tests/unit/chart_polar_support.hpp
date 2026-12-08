@@ -27,7 +27,7 @@ using tessera::rendering::rhi::Rect;
 inline constexpr double kPi = 3.14159265358979323846;
 
 inline ChartSpec make(ChartType type, std::vector<std::vector<double>> series,
-               std::vector<std::string> categories = {}) {
+                      std::vector<std::string> categories = {}) {
     ChartSpec s;
     s.type = type;
     for (std::size_t i = 0; i < series.size(); ++i) {
@@ -47,7 +47,7 @@ inline PolarLayoutParams params(float w = 200.0f, float h = 200.0f) {
 }
 
 inline bool has_code(const std::vector<ChartDiagnostic>& d, const char* code,
-              ChartDiagnosticSeverity severity = ChartDiagnosticSeverity::Error) {
+                     ChartDiagnosticSeverity severity = ChartDiagnosticSeverity::Error) {
     return std::ranges::any_of(
         d, [&](const ChartDiagnostic& x) { return x.code == code && x.severity == severity; });
 }
@@ -60,6 +60,5 @@ inline bool finite_marks(const PolarLayout& l) {
                std::isfinite(m.anchor.x) && std::isfinite(m.anchor.y);
     });
 }
-
 
 } // namespace tessera::test::chart_polar

@@ -16,7 +16,8 @@ namespace tessera::test::chart_polar_golden {
 namespace chart = tessera::ui::chart;
 
 inline chart::ChartSpec mk(chart::ChartType type, std::vector<std::vector<double>> series,
-                    std::vector<std::string> categories, std::vector<std::string> names = {}) {
+                           std::vector<std::string> categories,
+                           std::vector<std::string> names = {}) {
     chart::ChartSpec s;
     s.type = type;
     for (std::size_t i = 0; i < series.size(); ++i) {

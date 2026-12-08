@@ -133,7 +133,8 @@ void layout_gauge(PolarLayout& l, const ChartSpec& spec, const PolarLayoutParams
     const double raw = spec.series.front().data.front();
     const double value = std::isfinite(raw) ? raw : l.domain_min;
     const float thickness = o.polar.gauge_thickness;
-    const detail::PolarUnitBox box = detail::polar_arc_box(l.start_angle, l.end_angle, 1.0f - thickness);
+    const detail::PolarUnitBox box =
+        detail::polar_arc_box(l.start_angle, l.end_angle, 1.0f - thickness);
     const float bw = std::max(box.x1 - box.x0, 1e-3f);
     const float bh = std::max(box.y1 - box.y0, 1e-3f);
     // The range labels live under the arc ends: pad_y is kept free at the bottom.

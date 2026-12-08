@@ -63,7 +63,6 @@ struct PolarUnitBox {
     return b;
 }
 
-
 // Funnel and pyramid, in chart_polar_stack.cpp.
 void layout_polar_stack(PolarLayout& layout, const ChartSpec& spec,
                         const PolarLayoutParams& params);
