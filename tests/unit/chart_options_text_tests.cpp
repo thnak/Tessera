@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <cstdio>
 #include <expected>
+#include <limits>
 #include <string>
 
 namespace {
@@ -269,7 +270,7 @@ void validation() {
     expect(has_code(validate_chart_options(f), "TESSERA_CHART_FONT_SIZE"),
            "a font size below 6 is an error");
     f = s;
-    f.options.xaxis.labels.font_size = std::nan("");
+    f.options.xaxis.labels.font_size = std::numeric_limits<float>::quiet_NaN();
     expect(has_code(validate_chart_options(f), "TESSERA_CHART_FONT_SIZE"),
            "a NaN font size is an error");
     f = s;
