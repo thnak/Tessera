@@ -1,6 +1,7 @@
 # Chart time model
 
-Status: design (2026-12-08), requested by the owner. Charts with a time axis must not repeat two failures
+Status: design (2026-12-08), requested by the owner. Implemented as pure C++ units, not yet wired into
+`ChartSpec`: see section 7. Charts with a time axis must not repeat two failures
 seen in other chart libraries: a numeric epoch plus a UTC flag that loses whether a value is an absolute
 instant or a wall-clock time, and a chart that turns blank when zoomed far in or out. This note defines the
 types, the axis time zone, the precision rules and the evidence. It extends [`chart-options-api.md`](chart-options-api.md)
@@ -67,3 +68,24 @@ Unit tests with no wall clock: round trips of the types and ISO parsing, orderin
 across a fixed-offset change and (with the zone provider) a DST change, civil gap and overlap policies,
 zoom across 12 orders of magnitude (1 microsecond to 10,000 years) asserting a non-empty scene and strictly
 increasing ticks, origin-relative equality with an exact integer reference, and a golden of an extreme zoom.
+
+## 7. Implementation status
+
+Landed (pure, deterministic, no wall clock; tests under `tests/unit`):
+
+| Piece | Where | Test |
+| --- | --- | --- |
+| Calendar, `Instant`, `DateOnly`, `LocalDateTime`, `DateTimeOffset` | `include/tessera/time/`, `src/time/` (library `tessera_time`; no existing time location, and the module has no chart dependency) | `time_calendar` |
+| Strict ISO 8601 parse and format with error code and byte position | `time/iso8601.hpp` | `time_iso8601` |
+| `TimeZone` (Utc, fixed offset), gap and overlap policy, `ZoneProvider` seam | `time/time_zone.hpp`, `time/zone_provider.hpp` | `time_zone` (fake DST provider) |
+| Named and local zones: `ZoneDatabase` seam, **not implemented** (`ZoneUnavailable`) | `time/zone_database.hpp` | `time_zone` |
+| `ChartTimeView`: integer mapping, exact pixels, clamping, repair (`TESSERA_CHART_TIME_SPAN`) | `ui/chart/chart_time_view.hpp` | `chart_time_view` |
+| Zone-aware ticks, microseconds to decades (`chart_zoned_time_ticks`) | `ui/chart/chart_time_axis.hpp` | `chart_time_axis` (zoom sweep) |
+| Diagnostics `TESSERA_CHART_TIME_*` (zone, span, order, local without zone, epoch unit, parse) | `ui/chart/chart_time_diagnostics.hpp`, `chart_time_input.hpp` | `chart_time_input` |
+
+Notes: calendar values are limited to years -280000 to 280000 (the int64 microsecond range reaches about
+plus or minus 292,000 years, so an `Instant` near either end has no civil form); views live inside years
+-279999 to 279999. A zone provider only reports the UTC offset at an instant; civil-to-instant assumes at
+most one transition in any two-day window. `chart_time_ticks` (UTC epoch seconds) is unchanged for existing
+callers. Still open: wiring into `ChartSpec` / the options object, the OS and ICU zone providers, label
+formats, the business-time scale and the extreme-zoom golden.

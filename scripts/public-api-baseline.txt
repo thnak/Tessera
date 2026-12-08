@@ -2158,6 +2158,73 @@ struct include/tessera/testing/test_app.hpp tessera::testing::SettleConfig
 struct include/tessera/testing/test_app.hpp tessera::testing::SettleResult
 enum include/tessera/testing/test_app.hpp tessera::testing::SettleOutcome
 
+header include/tessera/time/civil.hpp
+struct include/tessera/time/civil.hpp tessera::time::CivilYmd
+function include/tessera/time/civil.hpp tessera::time::checked_add
+function include/tessera/time/civil.hpp tessera::time::checked_mul_positive
+function include/tessera/time/civil.hpp tessera::time::checked_sub
+function include/tessera/time/civil.hpp tessera::time::civil_from_days
+function include/tessera/time/civil.hpp tessera::time::days_from_civil
+function include/tessera/time/civil.hpp tessera::time::days_in_month
+function include/tessera/time/civil.hpp tessera::time::floor_div
+function include/tessera/time/civil.hpp tessera::time::floor_mod
+function include/tessera/time/civil.hpp tessera::time::is_leap_year
+function include/tessera/time/civil.hpp tessera::time::is_valid_civil_date
+constant include/tessera/time/civil.hpp tessera::time::kMaxYear
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerDay
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerHour
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerMinute
+constant include/tessera/time/civil.hpp tessera::time::kMicrosPerSecond
+constant include/tessera/time/civil.hpp tessera::time::kMinYear
+
+header include/tessera/time/date_only.hpp
+class include/tessera/time/date_only.hpp tessera::time::DateOnly
+
+header include/tessera/time/date_time_offset.hpp
+class include/tessera/time/date_time_offset.hpp tessera::time::DateTimeOffset
+constant include/tessera/time/date_time_offset.hpp tessera::time::kMaxOffsetMinutes
+
+header include/tessera/time/instant.hpp
+class include/tessera/time/instant.hpp tessera::time::Instant
+enum include/tessera/time/instant.hpp tessera::time::EpochUnit
+
+header include/tessera/time/iso8601.hpp
+alias include/tessera/time/iso8601.hpp tessera::time::TimeValue
+function include/tessera/time/iso8601.hpp tessera::time::format_date
+function include/tessera/time/iso8601.hpp tessera::time::format_date_time_offset
+function include/tessera/time/iso8601.hpp tessera::time::format_instant
+function include/tessera/time/iso8601.hpp tessera::time::format_local_date_time
+function include/tessera/time/iso8601.hpp tessera::time::format_utc_offset
+function include/tessera/time/iso8601.hpp tessera::time::parse_date
+function include/tessera/time/iso8601.hpp tessera::time::parse_date_time_offset
+function include/tessera/time/iso8601.hpp tessera::time::parse_instant
+function include/tessera/time/iso8601.hpp tessera::time::parse_local_date_time
+function include/tessera/time/iso8601.hpp tessera::time::parse_time_value
+function include/tessera/time/iso8601.hpp tessera::time::parse_utc_offset
+
+header include/tessera/time/local_date_time.hpp
+class include/tessera/time/local_date_time.hpp tessera::time::LocalDateTime
+
+header include/tessera/time/time_error.hpp
+struct include/tessera/time/time_error.hpp tessera::time::TimeError
+enum include/tessera/time/time_error.hpp tessera::time::TimeErrorCode
+function include/tessera/time/time_error.hpp tessera::time::time_error_name
+
+header include/tessera/time/time_zone.hpp
+class include/tessera/time/time_zone.hpp tessera::time::TimeZone
+struct include/tessera/time/time_zone.hpp tessera::time::CivilPolicy
+struct include/tessera/time/time_zone.hpp tessera::time::ResolvedInstant
+enum include/tessera/time/time_zone.hpp tessera::time::CivilChoice
+enum include/tessera/time/time_zone.hpp tessera::time::CivilKind
+
+header include/tessera/time/zone_database.hpp
+class include/tessera/time/zone_database.hpp tessera::time::UnavailableZoneDatabase
+class include/tessera/time/zone_database.hpp tessera::time::ZoneDatabase
+function include/tessera/time/zone_database.hpp tessera::time::parse_time_zone
+
+header include/tessera/time/zone_provider.hpp
+class include/tessera/time/zone_provider.hpp tessera::time::ZoneProvider
+
 header include/tessera/ui/accessibility/a11y_table.hpp
 enum include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::HeaderAxis
 function include/tessera/ui/accessibility/a11y_table.hpp tessera::ui::a11y::containing_table
@@ -3004,6 +3071,42 @@ header include/tessera/ui/chart/chart_surface_scene.hpp
 class include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::ChartAccessibilityBinding
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::paint_chart_surface
 function include/tessera/ui/chart/chart_surface_scene.hpp tessera::ui::chart::restore_chart_surfaces
+
+header include/tessera/ui/chart/chart_time_axis.hpp
+struct include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartTimeStep
+struct include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartZonedTimeTicks
+enum include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::ChartTimeUnit
+function include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::chart_time_target_ticks
+function include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::chart_time_unit_name
+function include/tessera/ui/chart/chart_time_axis.hpp tessera::ui::chart::chart_zoned_time_ticks
+
+header include/tessera/ui/chart/chart_time_diagnostics.hpp
+struct include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::ChartTimeDiagnostic
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeEpochUnit
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeLocalWithoutZone
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeOrder
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeParse
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeSpan
+constant include/tessera/ui/chart/chart_time_diagnostics.hpp tessera::ui::chart::kChartTimeZoneUnavailable
+
+header include/tessera/ui/chart/chart_time_input.hpp
+struct include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::ChartTimeZoneChoice
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_axis_zone
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_check_order
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_from_epoch
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_parse_value
+function include/tessera/ui/chart/chart_time_input.hpp tessera::ui::chart::chart_time_resolve_value
+
+header include/tessera/ui/chart/chart_time_view.hpp
+struct include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::ChartTimeView
+struct include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::ChartTimeViewRepair
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_clamp_view
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_mul_div_floor
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_view_from_bounds
+function include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::chart_time_view_from_micros
+constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeDefaultSpanUs
+constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeMaxSpanUs
+constant include/tessera/ui/chart/chart_time_view.hpp tessera::ui::chart::kChartTimeMinSpanUs
 
 header include/tessera/ui/chart/chart_tween.hpp
 class include/tessera/ui/chart/chart_tween.hpp tessera::ui::chart::ChartTween

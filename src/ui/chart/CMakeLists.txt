@@ -19,6 +19,9 @@ add_library(tessera_chart STATIC
     chart_scale.cpp
     chart_scatter_layout.cpp
     chart_shape.cpp
+    chart_time_axis.cpp
+    chart_time_input.cpp
+    chart_time_view.cpp
     chart_surface.cpp
     line_chart.cpp
     options_chart.cpp
@@ -36,7 +39,7 @@ target_include_directories(tessera_chart PUBLIC
 target_compile_features(tessera_chart PUBLIC cxx_std_23)
 
 # tessera_chart_tween: the options chart owns a ChartTween (defined below; CMake resolves it late).
-target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween)
+target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
 
 # Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
 add_library(tessera_chart_host STATIC chart_surface_host.cpp)

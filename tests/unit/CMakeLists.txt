@@ -4235,6 +4235,19 @@ foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout c
     add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
 endforeach()
 
+# Time model (docs/design/chart-time-model.md): calendar and value types, strict ISO 8601, zones
+# with gap and overlap policies, then the chart view, zone-aware ticks and data-input diagnostics.
+foreach (time_area IN ITEMS time_calendar time_iso8601 time_zone)
+    add_executable(${time_area}_tests ${time_area}_tests.cpp)
+    target_link_libraries(${time_area}_tests PRIVATE tessera_time)
+    add_test(NAME ${time_area} COMMAND ${time_area}_tests)
+endforeach()
+foreach (chart_time_area IN ITEMS chart_time_view chart_time_axis chart_time_input)
+    add_executable(${chart_time_area}_tests ${chart_time_area}_tests.cpp)
+    target_link_libraries(${chart_time_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_time_area} COMMAND ${chart_time_area}_tests)
+endforeach()
+
 # ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
 # idle zero-wake guarantee and the runtime-loop bridge.
 add_executable(chart_tween_tests chart_tween_tests.cpp)

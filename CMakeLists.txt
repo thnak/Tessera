@@ -237,6 +237,7 @@ add_subdirectory(src/rendering/null)
 add_subdirectory(src/rendering/path)
 add_subdirectory(src/rendering/image)
 add_subdirectory(src/rendering/software)
+add_subdirectory(src/time)
 add_subdirectory(src/diagnostics)
 # The in-tree D-Bus client: the wire codec, SASL and transport seam. Bottom-level on purpose, so
 # both the AT-SPI2 accessibility bridge (src/ui/accessibility) and the HAL's Linux appearance
