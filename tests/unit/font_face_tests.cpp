@@ -3,17 +3,25 @@
 #include "tessera/ui/text/font_face.hpp"
 
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <system_error>
 #include <utility>
 #include <vector>
+
+#if !defined(_WIN32)
+#include <sys/stat.h>
+#include <sys/types.h>
+#endif
 
 namespace {
 
 using tessera::ui::text::FontErrorCode;
 using tessera::ui::text::FontFace;
 using tessera::ui::text::FontFaceMetrics;
+using tessera::ui::text::kMaxFontBytes;
 
 bool expect(bool condition, const char* message) {
     if (!condition) {
@@ -27,6 +35,27 @@ std::vector<std::uint8_t> read_file(const char* path) {
     return std::vector<std::uint8_t>(std::istreambuf_iterator<char>(stream),
                                      std::istreambuf_iterator<char>());
 }
+
+// A scratch path under the temp directory, removed on scope exit. The test never depends on the
+// name, so a leftover from a crashed run is truncated before use.
+class TempFile {
+public:
+    explicit TempFile(const char* name)
+        : path_(std::filesystem::temp_directory_path() / name) {}
+    ~TempFile() {
+        std::error_code code;
+        std::filesystem::remove(path_, code);
+    }
+    TempFile(const TempFile&) = delete;
+    TempFile& operator=(const TempFile&) = delete;
+
+    [[nodiscard]] const std::filesystem::path& path() const noexcept {
+        return path_;
+    }
+
+private:
+    std::filesystem::path path_;
+};
 
 } // namespace
 
@@ -118,6 +147,57 @@ int main(int argc, char** argv) {
         !expect(default_face.design_metrics().units_per_em == 0, "default face metrics")) {
         return 12;
     }
+
+    // Regression (#1495): `load_from_file` used to slurp the whole file with no size bound. A
+    // regular file over the cap is now refused before any read (the file is sparse, so making it
+    // costs no disk), as is a non-regular file, which would otherwise block or never end.
+    const TempFile oversized("tessera-font-face-oversized.bin");
+    {
+        std::error_code code;
+        // `resize_file` needs an existing file; an empty one plus a sparse enlarge costs no disk.
+        {
+            std::ofstream create(oversized.path(), std::ios::binary | std::ios::trunc);
+        }
+        std::filesystem::resize_file(oversized.path(), kMaxFontBytes + 1U, code);
+        if (!expect(!code, "created an oversized scratch file")) {
+            return 13;
+        }
+    }
+    const auto too_large = FontFace::load_from_file(oversized.path().string());
+    if (!expect(!too_large, "a file over the cap is refused") ||
+        !expect(too_large.error().code == FontErrorCode::file_too_large,
+                "oversized file error code")) {
+        return 14;
+    }
+
+    // A directory is not a regular file: refused rather than read.
+    const TempFile not_regular("tessera-font-face-dir");
+    {
+        std::error_code code;
+        std::filesystem::create_directory(not_regular.path(), code);
+        if (code && code != std::errc::file_exists) {
+            std::cerr << "font_face: cannot create scratch directory: " << code.message() << "\n";
+            return 15;
+        }
+    }
+    const auto directory = FontFace::load_from_file(not_regular.path().string());
+    if (!expect(!directory, "a directory is refused") ||
+        !expect(directory.error().code == FontErrorCode::file_not_found, "directory error code")) {
+        return 16;
+    }
+
+#if !defined(_WIN32)
+    // A FIFO has no size and no end: opening it to read would block, so it must be refused by the
+    // regular-file check before the read starts.
+    const TempFile fifo("tessera-font-face-fifo");
+    if (mkfifo(fifo.path().c_str(), 0600) == 0) {
+        const auto pipe = FontFace::load_from_file(fifo.path().string());
+        if (!expect(!pipe, "a FIFO is refused") ||
+            !expect(pipe.error().code == FontErrorCode::file_not_found, "FIFO error code")) {
+            return 17;
+        }
+    }
+#endif
 
     std::cout << "font_face: ok\n";
     return 0;

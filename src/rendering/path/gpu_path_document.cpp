@@ -33,8 +33,15 @@ std::shared_ptr<const GpuPathDocument> make_gpu_document(std::span<const PathSha
     document->max_scale = std::max(max_scale, 1.0f);
     // 0.05 px of chord error in the device at the largest scale, in document units.
     const GpuPathScene scene = gpu_scene_from_shapes(shapes, 0.05f / document->max_scale);
-    // The size arguments only clamp the per-path device boxes, which a document does not keep.
-    document->encoded = encode_gpu_scene(scene, 0, 0, document->max_scale);
+    // The size arguments only clamp the per-path device boxes, which a document does not keep. The
+    // flattener's own output always matches its contour metadata, so a refusal here would be a bug,
+    // not bad input; keeping the document empty lets the cache caller fall back instead of serving
+    // a partially encoded scene.
+    auto encoded = encode_gpu_scene(scene, 0, 0, document->max_scale);
+    if (!encoded) {
+        return nullptr;
+    }
+    document->encoded = std::move(*encoded);
     document->encoded.paths.clear();
     document->encoded.paths.shrink_to_fit();
     return document;
@@ -72,6 +79,9 @@ GpuPathDocumentCache::acquire(const PathTextureKey& key, std::span<const PathSha
     }
     ++stats_.misses;
     auto document = make_gpu_document(shapes, bucket);
+    if (!document) {
+        return nullptr; // an encode refusal: the caller keeps the CPU route
+    }
     const std::uint64_t cost = document->byte_size();
     // Make room by dropping the least recently used documents. A document the rasterizer still
     // holds in a queued job stays alive through its shared pointer; only the cache forgets it.

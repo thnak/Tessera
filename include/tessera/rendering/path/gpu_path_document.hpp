@@ -36,7 +36,9 @@ struct GpuPathDocument {
 inline constexpr float kMaxDocumentScale = 32.0f;
 [[nodiscard]] float document_scale_bucket(float scale) noexcept;
 
-// Encodes `shapes` (document units) for rasters up to `max_scale`.
+// Encodes `shapes` (document units) for rasters up to `max_scale`. Null only when the encoder
+// refuses the flattened scene (a defect, never reachable from `gpu_scene_from_shapes` output); the
+// cache caller then keeps the CPU route instead of serving a partial encoding.
 [[nodiscard]] std::shared_ptr<const GpuPathDocument>
 make_gpu_document(std::span<const PathShape> shapes, float max_scale);
 

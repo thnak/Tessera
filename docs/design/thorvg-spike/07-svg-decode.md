@@ -66,8 +66,11 @@ icon): `<text>`/`<tspan>`/`<textPath>`, `<image>` and `foreignObject`, `<filter>
 primitive, `linearGradient`/`radialGradient`/`conicGradient`/`pattern`, `clipPath`/`mask`,
 `animate`/`animateTransform`/`animateMotion`/`set`, `use`/`switch`/`marker`/`script`, any
 `href`/`xlink:href` attribute, any `url(...)` IRI reference (paint servers, clip paths, filters),
-and `DOCTYPE`/external entities. As a post-load safety net the decoder also rejects gradient fills,
-`Paint::clip()`, masks, and any `Text`/`Picture` node that reaches the walker.
+and `DOCTYPE`/external entities. The `<style>` element is ignored, but its raw CSS body is scanned
+with the same reference rule, so a `url(#...)`, `@import` or `href` inside it is rejected too —
+the pre-scan walks tags, and a stylesheet body is not made of tags. As a post-load safety net the
+decoder also rejects gradient fills, `Paint::clip()`, masks, and any `Text`/`Picture` node that
+reaches the walker.
 
 **Ignore vs reject rule:** structures that cannot change what is drawn (metadata, comments,
 presentation attributes ThorVG does not implement, invisible subtrees) are ignored; anything that

@@ -8,10 +8,12 @@
 #include FT_TRUETYPE_TABLES_H
 
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
-#include <iterator>
+#include <limits>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -44,17 +46,46 @@ bool make_scalable(const detail::FontFaceState& state) {
     return true;
 }
 
+// A font over the cap, or a path that is not a regular file (FIFO, device, directory), is refused
+// before any bytes are read: reading a FIFO would block the caller forever and `/dev/zero` would
+// grow the buffer without bound. The size is taken from the file system, not by reading to EOF, so
+// the same rule bounds a file swapped underneath us. A face over `FT_Long` is refused too rather
+// than truncating on Windows, where `FT_Long` is 32-bit.
 std::expected<std::vector<std::uint8_t>, FontError> read_file(std::string_view path) {
-    std::ifstream stream(std::string(path), std::ios::binary);
+    const std::filesystem::path target{std::string(path)};
+    std::error_code code;
+    // `file_size` follows the path and reports a non-regular file as an error on some platforms;
+    // `is_regular_file` makes the refusal explicit and portable.
+    if (!std::filesystem::is_regular_file(target, code) || code) {
+        return std::unexpected(FontError{FontErrorCode::file_not_found,
+                                         "font is not a regular file: " + std::string(path)});
+    }
+    const std::uintmax_t size = std::filesystem::file_size(target, code);
+    if (code) {
+        return std::unexpected(FontError{FontErrorCode::file_not_found,
+                                         "cannot stat font file: " + std::string(path)});
+    }
+    if (size > static_cast<std::uintmax_t>(kMaxFontBytes)) {
+        return std::unexpected(FontError{FontErrorCode::file_too_large,
+                                         "font file exceeds the size cap: " + std::string(path)});
+    }
+    if (size > static_cast<std::uintmax_t>(std::numeric_limits<FT_Long>::max())) {
+        return std::unexpected(FontError{FontErrorCode::file_too_large,
+                                         "font file does not fit FT_Long: " + std::string(path)});
+    }
+    std::ifstream stream(target, std::ios::binary);
     if (!stream) {
         return std::unexpected(FontError{FontErrorCode::file_not_found,
                                          "cannot open font file: " + std::string(path)});
     }
-    std::vector<std::uint8_t> bytes{std::istreambuf_iterator<char>(stream),
-                                    std::istreambuf_iterator<char>()};
-    if (!stream.eof() && stream.fail()) {
-        return std::unexpected(FontError{FontErrorCode::file_not_found,
-                                         "cannot read font file: " + std::string(path)});
+    std::vector<std::uint8_t> bytes(static_cast<std::size_t>(size));
+    if (size != 0) {
+        // `read` fills exactly `size` bytes or sets failbit (a short read), so it covers the case.
+        stream.read(reinterpret_cast<char*>(bytes.data()), static_cast<std::streamsize>(size));
+        if (!stream) {
+            return std::unexpected(FontError{FontErrorCode::file_not_found,
+                                             "cannot read font file: " + std::string(path)});
+        }
     }
     return bytes;
 }
@@ -86,6 +117,12 @@ std::expected<FontFace, FontError> FontFace::load_owned(std::vector<std::uint8_t
                                                         std::uint32_t face_index) {
     if (bytes.empty()) {
         return std::unexpected(FontError{FontErrorCode::invalid_font, "font data is empty"});
+    }
+    // `load_from_file` bounds the size, but `load_from_memory` does not: never let a length that
+    // does not fit `FT_Long` reach the cast, where it would truncate (32-bit `FT_Long` on Windows).
+    if (bytes.size() > static_cast<std::size_t>(std::numeric_limits<FT_Long>::max())) {
+        return std::unexpected(
+            FontError{FontErrorCode::file_too_large, "font data does not fit FT_Long"});
     }
 
     auto state = std::make_shared<detail::FontFaceState>();

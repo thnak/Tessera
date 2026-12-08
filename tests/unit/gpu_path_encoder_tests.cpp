@@ -35,6 +35,15 @@ float as_float(std::uint32_t word) {
     return value;
 }
 
+// Encoding a well-formed scene must succeed; a refusal is a test failure, and the returned value
+// keeps the call sites from repeating the check.
+[[nodiscard]] path::EncodedGpuScene encode_ok(const path::GpuPathScene& scene, std::uint32_t width,
+                                              std::uint32_t height) {
+    auto encoded = path::encode_gpu_scene(scene, width, height);
+    expect(encoded.has_value(), "a well-formed scene encodes");
+    return encoded ? std::move(*encoded) : path::EncodedGpuScene{};
+}
+
 path::Path rect(float x0, float y0, float x1, float y1) {
     path::Path result;
     result.segments.push_back({path::SegmentKind::move_to, {x0, y0}, {}, {}});
@@ -125,7 +134,7 @@ void test_encode_fill_and_records() {
     fill.rgba = 0x11223344U;
     fill.rule = path::GpuFillRule::even_odd;
     scene.shapes.push_back(fill);
-    path::EncodedGpuScene encoded = path::encode_gpu_scene(scene, 100, 40);
+    path::EncodedGpuScene encoded = encode_ok(scene, 100, 40);
     expect(encoded.fill_count == 4 && encoded.segs.size() == 4 * path::kGpuSegWords &&
                encoded.stroke_count == 0 && encoded.path_count == 1,
            "four fill edges, one path");
@@ -150,7 +159,7 @@ void test_encode_fill_and_records() {
 void test_encode_strokes() {
     path::GpuPathScene scene;
     scene.shapes.push_back(line_stroke({0, 0, 40, 0, 40, 0, 40, 30}, 2.0f));
-    path::EncodedGpuScene encoded = path::encode_gpu_scene(scene, 100, 100);
+    path::EncodedGpuScene encoded = encode_ok(scene, 100, 100);
     expect(encoded.stroke_count == 2 && encoded.strokes.size() == 2 * path::kGpuStrokeWords &&
                encoded.fill_count == 0,
            "two stroke records for two segments");
@@ -176,7 +185,7 @@ void test_encode_dashes() {
     dashed.dash_offset = 3.0f;
     scene.shapes.push_back(dashed);
     scene.shapes.push_back(line_stroke({0, 20, 100, 20}, 1.0f)); // solid
-    path::EncodedGpuScene encoded = path::encode_gpu_scene(scene, 200, 50);
+    path::EncodedGpuScene encoded = encode_ok(scene, 200, 50);
     // 100 / 15 -> 7 chunks no longer than one period; the solid line is one record.
     expect(encoded.stroke_count == 8, "a dashed segment is cut into period-long chunks");
     expect(encoded.dashes.size() == 2 * path::kGpuDashWords && encoded.dashes[0] == 2U &&
@@ -198,7 +207,7 @@ void test_plan() {
     path::GpuPathShape fill;
     fill.contours = {0, 0, 10, 0, 10, 0, 10, 10, 10, 10, 0, 0};
     scene.shapes.push_back(fill);
-    const path::EncodedGpuScene encoded = path::encode_gpu_scene(scene, 100, 40);
+    const path::EncodedGpuScene encoded = encode_ok(scene, 100, 40);
     const auto tight = path::plan_path_raster(encoded, 100, 40);
     expect(tight && tight->push.out_stride == 100 && tight->output_words == 4000,
            "stride 0 means tightly packed");
@@ -235,7 +244,7 @@ void test_zero_length_strokes() {
         shape.open = true;
         shape.cap = cap;
         scene.shapes.push_back(std::move(shape));
-        return path::encode_gpu_scene(scene, 64, 64);
+        return encode_ok(scene, 64, 64);
     };
     // A,B,B,C: the zero-length B->B segment is dropped, leaving two records that join at B.
     const auto mid = stroke({10, 10, 30, 30, 30, 30, 30, 30, 30, 30, 50, 10}, path::GpuCap::butt);
@@ -249,6 +258,50 @@ void test_zero_length_strokes() {
            "and with a square cap");
     expect(stroke({20, 20, 20, 20}, path::GpuCap::butt).stroke_count == 0,
            "a butt cap draws nothing for it");
+}
+
+// Regression (#1497): the encoder walks `contour_sizes` ranges into `contours`, so a producer whose
+// sizes sum past the segment pool must be refused, not read out of bounds.
+void test_malformed_contours_refused() {
+    path::GpuPathScene scene;
+    path::GpuPathShape shape;
+    shape.half_width = 2.0f;
+    shape.contours = {0, 0, 10, 0, 10, 0, 10, 10}; // two segments
+    shape.contour_sizes = {2};
+    shape.contour_open = {true};
+    scene.shapes.push_back(shape);
+    const auto valid = path::encode_gpu_scene(scene, 32, 32);
+    expect(valid.has_value() && valid->stroke_count > 0, "matching contour metadata encodes");
+
+    // Two segments claimed where the pool holds one: `at` reaches segment 1 and the range reads
+    // past the end.
+    path::GpuPathShape oversized = shape;
+    oversized.contours = {0, 0, 10, 0}; // one segment
+    oversized.contour_sizes = {2};
+    scene.shapes[0] = std::move(oversized);
+    const auto past_end = path::encode_gpu_scene(scene, 32, 32);
+    expect(!past_end && past_end.error() == path::GpuPathEncodeError::invalid_shape,
+           "contour sizes summing past the pool are refused");
+
+    // A trailing contour entry with no matching `contour_open` entry is indexed by the same loop.
+    path::GpuPathShape open_mismatch = shape;
+    open_mismatch.contours = {0, 0, 10, 0, 10, 0, 10, 10};
+    open_mismatch.contour_sizes = {1, 1};
+    open_mismatch.contour_open = {true};
+    scene.shapes[0] = std::move(open_mismatch);
+    const auto mismatched = path::encode_gpu_scene(scene, 32, 32);
+    expect(!mismatched && mismatched.error() == path::GpuPathEncodeError::invalid_shape,
+           "contour_open of a different length is refused");
+
+    // A fill shape never walks contour metadata, so the same mismatch does not refuse it.
+    path::GpuPathShape fill = shape;
+    fill.half_width = 0.0f;
+    fill.contours = {0, 0, 10, 0};
+    fill.contour_sizes = {99};
+    fill.contour_open.clear();
+    scene.shapes[0] = std::move(fill);
+    expect(path::encode_gpu_scene(scene, 32, 32).has_value(),
+           "a fill shape does not use contour metadata");
 }
 
 void test_document() {
@@ -324,6 +377,7 @@ int main() {
     test_encode_dashes();
     test_plan();
     test_zero_length_strokes();
+    test_malformed_contours_refused();
     test_document();
     if (!g_ok) {
         return 1;

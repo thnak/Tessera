@@ -63,7 +63,11 @@ constexpr std::uint32_t kHeight = 40;
 // kWidth x kHeight texture, draws that 1:1 on black and returns the target's RGBA bytes.
 [[nodiscard]] std::vector<std::uint8_t> rasterize(rhi::Device& device,
                                                   const path::GpuPathScene& scene) {
-    const path::EncodedGpuScene encoded = path::encode_gpu_scene(scene, kWidth, kHeight);
+    auto maybe_encoded = path::encode_gpu_scene(scene, kWidth, kHeight);
+    if (!maybe_encoded) {
+        throw std::runtime_error("encode_gpu_scene refused the scene");
+    }
+    const path::EncodedGpuScene& encoded = *maybe_encoded;
     const std::size_t pitch =
         rhi::aligned_texture_copy_pitch(kWidth, rhi::TextureFormat::R8G8B8A8Unorm);
     const auto layout =
