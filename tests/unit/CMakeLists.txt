@@ -4171,6 +4171,14 @@ tessera_allow_allocator_override(chart_series_ring_tests)
 
 add_test(NAME chart_series_ring COMMAND chart_series_ring_tests)
 
+# Options-object chart API foundations (docs/design/chart-options-api.md): nice/time axis scales,
+# bar layout, scatter/bubble layout and their probes. Pure geometry, one executable per area.
+foreach (chart_area IN ITEMS chart_scale chart_bar_layout chart_scatter_layout chart_layout_probe)
+    add_executable(${chart_area}_tests ${chart_area}_tests.cpp)
+    target_link_libraries(${chart_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_area} COMMAND ${chart_area}_tests)
+endforeach()
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)
