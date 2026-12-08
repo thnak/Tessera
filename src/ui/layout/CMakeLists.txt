@@ -67,6 +67,16 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(grid_extras_layout_tests PRIVATE tessera_layout)
     add_test(NAME grid_extras_layout COMMAND grid_extras_layout_tests)
 
+    # Hostile-CSS limits (issues #1479, #1480): an over-track span must terminate, and a span large
+    # enough to overflow the occupancy grid must be clamped. It runs the engine directly, so it
+    # needs the module's internal header like the retained-tree tests below.
+    add_executable(grid_limits_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/grid_limits_tests.cpp)
+    target_include_directories(grid_limits_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/ui/layout)
+    target_link_libraries(grid_limits_tests PRIVATE tessera_layout)
+    add_test(NAME grid_limits COMMAND grid_limits_tests)
+
     # HTML table layout (issue #543): the hand-computed corpus and the signature coverage of spans.
     add_executable(table_layout_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/table_layout_tests.cpp)

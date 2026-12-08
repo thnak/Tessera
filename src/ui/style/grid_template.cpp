@@ -141,7 +141,7 @@ struct LineSide {
 bool parse_integer(std::string_view token, int& out) {
     float number = 0.0f;
     if (token.empty() || !parse_float(token, number) || number != std::floor(number) ||
-        std::abs(number) > 100000.0f) {
+        std::abs(number) > static_cast<float>(kMaxLineValue)) {
         return false;
     }
     out = static_cast<int>(number);

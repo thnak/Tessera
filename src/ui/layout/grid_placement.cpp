@@ -9,11 +9,17 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <utility>
 #include <vector>
 
 namespace tessera::ui::layout::detail {
 namespace {
+
+// The implicit grid is capped at the same track count a template may declare (1000,
+// docs/specs/grid-v1.md section 3.3). Placement clamps every span to this before touching the
+// occupancy grid, so a hostile `span 100000` costs at most a 1000x1000 grid, never 10^10 bytes.
+constexpr int kMaxImplicitTracks = 1000;
 
 // Sparse occupancy grid over the implicit grid. 1-based rows/columns keep the placement code
 // aligned with CSS line numbers.
@@ -40,7 +46,9 @@ public:
     }
 
     void mark(int row, int column, int row_span, int column_span) {
-        ensure(row + row_span - 1, column + column_span - 1);
+        if (!ensure(row + row_span - 1, column + column_span - 1)) {
+            return; // refused an unbounded allocation; nothing is marked rather than writing OOB
+        }
         for (int r = row; r < row + row_span; ++r) {
             for (int c = column; c < column + column_span; ++c) {
                 cells_[static_cast<std::size_t>(r - 1) * static_cast<std::size_t>(columns_) +
@@ -50,17 +58,25 @@ public:
     }
 
 private:
-    void ensure(int rows, int columns) {
+    // Grows the grid to cover `rows` x `columns`. Both callers clamp to `kMaxImplicitTracks` first,
+    // so no `rows * columns` product can overflow `size_t`; the checked multiply is the last line
+    // of defence against a future caller that forgets. Returns false when the product would
+    // overflow, leaving the grid at its current extent (the caller then marks nothing).
+    [[nodiscard]] bool ensure(int rows, int columns) {
         if (rows <= rows_ && columns <= columns_) {
-            return;
+            return true;
         }
         const int next_rows = std::max(rows, rows_);
         const int next_columns = std::max(columns, columns_);
-        std::vector<std::uint8_t> next(
-            static_cast<std::size_t>(next_rows) * static_cast<std::size_t>(next_columns), 0);
+        const std::size_t row_count = static_cast<std::size_t>(next_rows);
+        const std::size_t column_count = static_cast<std::size_t>(next_columns);
+        if (row_count != 0 && column_count > std::numeric_limits<std::size_t>::max() / row_count) {
+            return false;
+        }
+        std::vector<std::uint8_t> next(row_count * column_count, 0);
         for (int row = 0; row < rows_; ++row) {
             for (int column = 0; column < columns_; ++column) {
-                next[static_cast<std::size_t>(row) * static_cast<std::size_t>(next_columns) +
+                next[static_cast<std::size_t>(row) * column_count +
                      static_cast<std::size_t>(column)] =
                     cells_[static_cast<std::size_t>(row) * static_cast<std::size_t>(columns_) +
                            static_cast<std::size_t>(column)];
@@ -69,6 +85,7 @@ private:
         cells_ = std::move(next);
         rows_ = next_rows;
         columns_ = next_columns;
+        return true;
     }
 
     std::vector<std::uint8_t> cells_;
@@ -126,7 +143,29 @@ void GridEngine::place_items() {
 
     Occupancy occupied;
 
-    // 1. Items placed on both axes.
+    // The cap on any one row/column extent, so a hostile line number (`grid-column: 100000`) cannot
+    // index the pre-placement loops below past the documented implicit-grid bound.
+    const auto clamp_line = [](int& line, int span) {
+        if (line < 1) {
+            line = 1;
+        }
+        line = std::min(line, std::max(1, kMaxImplicitTracks - span + 1));
+    };
+    for (Item& item : items_) {
+        // A span longer than the whole implicit grid is clamped before it can be marked or
+        // searched: CSS caps an auto-placed item's span at the explicit grid, and the cap here
+        // keeps the occupancy grid bounded for a pinned item too.
+        item.column_span = std::min(item.column_span, kMaxImplicitTracks);
+        item.row_span = std::min(item.row_span, kMaxImplicitTracks);
+        if (!item.column_auto) {
+            clamp_line(item.column_start, item.column_span);
+        }
+        if (!item.row_auto) {
+            clamp_line(item.row_start, item.row_span);
+        }
+    }
+
+    // 1. Items pinned on both axes, marked before any cursor placement so the cursor sees them.
     for (Item& item : items_) {
         if (!item.column_auto && !item.row_auto) {
             occupied.mark(item.row_start, item.column_start, item.row_span, item.column_span);
@@ -138,9 +177,14 @@ void GridEngine::place_items() {
     // free position on the other axis before any cursor placement. An item definite only on the
     // flow's own axis is not pre-placed: it is placed in document order by the cursor pass below,
     // so `grid-column: 1 / 3` on a later item no longer jumps ahead of the items before it.
+    // A locked item searches only within the capped grid: past `last_start` every position would
+    // reach past the cap, so it takes the last in-grid position and overflows there. That bounds
+    // the search and the grid's extent for a hostile span.
     const auto place_locked_to_row = [&occupied](Item& item) {
+        const int last_start = std::max(1, kMaxImplicitTracks - item.column_span + 1);
         int column = 1;
-        while (!occupied.is_free(item.row_start, column, item.row_span, item.column_span)) {
+        while (column < last_start &&
+               !occupied.is_free(item.row_start, column, item.row_span, item.column_span)) {
             ++column;
         }
         item.column_start = column;
@@ -148,8 +192,10 @@ void GridEngine::place_items() {
         occupied.mark(item.row_start, item.column_start, item.row_span, item.column_span);
     };
     const auto place_locked_to_column = [&occupied](Item& item) {
+        const int last_start = std::max(1, kMaxImplicitTracks - item.row_span + 1);
         int row = 1;
-        while (!occupied.is_free(row, item.column_start, item.row_span, item.column_span)) {
+        while (row < last_start &&
+               !occupied.is_free(row, item.column_start, item.row_span, item.column_span)) {
             ++row;
         }
         item.row_start = row;
@@ -164,7 +210,10 @@ void GridEngine::place_items() {
         }
     }
 
-    // 4. Implicit grid size known before the cursor pass.
+    // 3. Implicit grid size known before the cursor pass. The definite lines were clamped above, so
+    // the implicit grid never exceeds `kMaxImplicitTracks` on either axis (docs/specs/grid-v1.md
+    // section 3.3); a hostile `grid-column: 1 / span 100000` therefore spans at most the whole
+    // grid.
     int column_count = std::max(explicit_columns, 1);
     int row_count = std::max(explicit_rows, 1);
     for (const Item& item : items_) {
@@ -175,8 +224,22 @@ void GridEngine::place_items() {
             row_count = std::max(row_count, item.row_start + item.row_span - 1);
         }
     }
+    column_count = std::min(column_count, kMaxImplicitTracks);
+    row_count = std::min(row_count, kMaxImplicitTracks);
 
-    // 5. Auto-placement cursor. Sparse packing: the cursor never moves backwards. Dense packing
+    // Every auto-placed item's span is capped at the track count it packs against (CSS Grid 1, 8.5:
+    // an auto-placed item does not extend the grid). Doing it here, before the cursor pass, means
+    // the loop below never sees a span it cannot satisfy.
+    for (Item& item : items_) {
+        if (item.column_auto && item.column_span > column_count) {
+            item.column_span = column_count;
+        }
+        if (item.row_auto && item.row_span > row_count) {
+            item.row_span = row_count;
+        }
+    }
+
+    // 4. Auto-placement cursor. Sparse packing: the cursor never moves backwards. Dense packing
     // (CSS Grid 1, 8.5 step 4) restarts it at the first cell before every item, so an item takes
     // the first hole it fits in, which can move it ahead of items before it in document order.
     int cursor_row = 1;
@@ -212,7 +275,14 @@ void GridEngine::place_items() {
             }
             item.row_start = cursor_row;
         } else if (column_flow_) {
+            // The exit condition does not trust `row_count` to be satisfiable: an item whose span
+            // still exceeds it is pinned to the first free row of the current column rather than
+            // wrapping forever. (The clamp above normally makes this unreachable.)
             while (true) {
+                if (item.row_span > row_count) {
+                    cursor_row = std::min(cursor_row, row_count);
+                    break;
+                }
                 if (cursor_row + item.row_span - 1 > row_count) {
                     ++cursor_column;
                     cursor_row = 1;
@@ -227,7 +297,13 @@ void GridEngine::place_items() {
             item.column_start = cursor_column;
             cursor_row += item.row_span;
         } else {
+            // Same guarantee on the row-flow axis: an unsatisfiable span breaks out, clamped to the
+            // current row's first column.
             while (true) {
+                if (item.column_span > column_count) {
+                    cursor_column = 1;
+                    break;
+                }
                 if (cursor_column + item.column_span - 1 > column_count) {
                     ++cursor_row;
                     cursor_column = 1;
@@ -247,13 +323,17 @@ void GridEngine::place_items() {
         occupied.mark(item.row_start, item.column_start, item.row_span, item.column_span);
     }
 
-    // 6. Final implicit grid size.
+    // 5. Final implicit grid size, capped like the pre-pass. Every start was clamped above, so this
+    // only caps the explicit count itself; the track-sizing arrays stay bounded
+    // (docs/specs/grid-v1.md section 3.3).
     columns_.count = std::max(explicit_columns, 1);
     rows_.count = std::max(explicit_rows, 1);
     for (const Item& item : items_) {
         columns_.count = std::max(columns_.count, item.column_start + item.column_span - 1);
         rows_.count = std::max(rows_.count, item.row_start + item.row_span - 1);
     }
+    columns_.count = std::min(columns_.count, kMaxImplicitTracks);
+    rows_.count = std::min(rows_.count, kMaxImplicitTracks);
 }
 
 } // namespace tessera::ui::layout::detail
