@@ -6,7 +6,7 @@ natively (no JS, no web view). This note lists every ApexCharts feature group, w
 today, and the work still open, so no group is forgotten. Status words: **done** (merged and tested),
 **unit** (a pure C++ unit exists, nothing draws it yet), **engine** (the engine already has the
 primitive, the chart layer must use it), **planned** (no code), **blocked** (an engine gap, issue named).
-Nothing below is called done unless a test exists for it.
+Nothing below is called done unless a test exists for it. For counts at the level of single option keys (C++ and TSX), the source of truth is the CSV matrix described in [`chart-api-coverage.md`](chart-api-coverage.md); where this tracker and the CSV disagree about a count, the CSV wins.
 
 ## 1. Chart types
 

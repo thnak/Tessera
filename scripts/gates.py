@@ -23,6 +23,7 @@ Gate order:
  14. memory-budget   hot-type sizes and allocation counts match the recorded budget (issue #13)
  15. preview-budget   the preview download/latency budget file is well-formed (numbers: Pages lane)
  16. release-manifest  channels, ledger and the projected update manifests (issue #193)
+ 16b. chart-api-coverage  the chart API coverage matrix is valid (runs before release-manifest)
  17. package         only with --archive PATH: validates the distributable archive
  18. fixtures        only with --fixtures: the gate self-tests (unittest discovery)
  19. wgsl            only with --wgsl: authored WGSL passes the pinned naga (needs naga-cli)
@@ -128,6 +129,12 @@ BASE_GATES: List[Gate] = [
         ("--check", "--no-build"),
         "the preview download and latency budgets are well-formed (numbers are measured by the "
         "Pages lane; issue #170, #395)",
+    ),
+    Gate(
+        "chart-api-coverage",
+        "chart_api_coverage.py",
+        (),
+        "the chart API coverage matrix (tools/chart-api-coverage.csv) is valid; low coverage is not an error",
     ),
     Gate(
         "release-manifest",
