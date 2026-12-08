@@ -7,6 +7,15 @@
    Cells outside the month are empty and keep the columns aligned. Logical (inline-start/end) spacing
    only, so it mirrors in RTL. No motion. Theme tokens only. */
 
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+RangeMonth,
+RangeRow,
+RangeDay {
+  display: contents;
+}
+
 .trc {
   display: flex;
   flex-direction: column;
@@ -95,7 +104,7 @@
 .trc-weekday {
   display: flex;
   flex-grow: 1;
-  flex-basis: 0px;
+  flex-basis: var(--control-height);
   align-items: center;
   justify-content: center;
   min-width: var(--control-height);
@@ -108,7 +117,7 @@
 .trc-cell {
   display: flex;
   flex-grow: 1;
-  flex-basis: 0px;
+  flex-basis: var(--control-height);
   align-items: center;
   justify-content: center;
   min-width: var(--control-height);

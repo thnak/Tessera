@@ -53,7 +53,7 @@ bool has_prop(const ir::Component& component, const std::string& name, const std
 int main() {
     Project project;
     for (const char* file :
-         {"CalendarDay.tsx", "CalendarRow.tsx", "Calendar.tsx", "RangeDay.tsx", "RangeRow.tsx", "RangeMonth.tsx", "RangeCalendar.tsx", "DateRangePicker.tsx", "TimeCell.tsx", "TimeColumn.tsx", "TimePanel.tsx", "TimePicker.tsx", "DateTimePicker.tsx", "Button.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
+         {"CalendarDay.tsx", "CalendarRow.tsx", "CalendarMonth.tsx", "MonthGrid.tsx", "YearGrid.tsx", "CalendarPresets.tsx", "CalendarPresetItem.tsx", "Calendar.tsx", "RangeDay.tsx", "RangeRow.tsx", "RangeMonth.tsx", "RangeCalendar.tsx", "DateRangePicker.tsx", "TimeCell.tsx", "TimeColumn.tsx", "TimePanel.tsx", "TimePicker.tsx", "DateTimePicker.tsx", "Button.tsx", "Icon.tsx", "icons/IconGlyph.tsx"}) {
         add_library(project, file);
     }
     auto result = project.lower("daterange_time");

@@ -105,7 +105,7 @@ export function DateRangePicker({
           {curS > 0 &&
             curE > 0 ? `${sy}-${sm < 10 ? "0" : ""}${sm}-${sd < 10 ? "0" : ""}${sd}${separator}${ey}-${em < 10 ? "0" : ""}${em}-${ed < 10 ? "0" : ""}${ed}` : placeholder}
         </Text>
-        <Text aria-hidden={true} className="tdr-glyph">▾</Text>
+        <Text aria-hidden={true} className="tdr-glyph">v</Text>
       </View>
       <Overlay
         open={open}

@@ -4,6 +4,14 @@
    buttons and a four-by-three grid of month buttons. The selected month fills with the accent,
    the current month gets an accent ring, a disabled month is dimmed. Theme tokens only. */
 
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+MonthPickerRow,
+MonthPickerCell {
+  display: contents;
+}
+
 .tmp {
   display: flex;
   flex-direction: column;
@@ -72,8 +80,9 @@
   flex-basis: 0px;
   align-items: center;
   justify-content: center;
-  min-width: var(--control-height);
+  min-width: calc(var(--control-height) * 2.5);
   height: var(--control-height);
+  white-space: nowrap;
   padding: var(--space-1);
 }
 

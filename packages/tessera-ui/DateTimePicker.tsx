@@ -124,7 +124,7 @@ export function DateTimePicker({
       >
         <Text className="tdt-value">{curD > 0 || hasT ? `${ds} ${ts}` : placeholder}</Text>
         <Text className="tdt-zone">{zone}</Text>
-        <Text aria-hidden={true} className="tdt-glyph">▾</Text>
+        <Text aria-hidden={true} className="tdt-glyph">v</Text>
       </View>
       <Overlay
         open={open}

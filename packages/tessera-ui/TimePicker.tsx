@@ -89,7 +89,7 @@ export function TimePicker({
           <Text className="ttp-value">
             {has ? `${!twelveHour && shown < 10 ? "0" : ""}${shown}:${mi < 10 ? "0" : ""}${mi}${seconds ? ":" : ""}${seconds && s < 10 ? "0" : ""}${seconds ? s : ""}${twelveHour ? " " : ""}${twelveHour ? (h >= 12 ? pmLabel : amLabel) : ""}` : placeholder}
           </Text>
-          <Text aria-hidden={true} className="ttp-glyph">▾</Text>
+          <Text aria-hidden={true} className="ttp-glyph">v</Text>
         </View>
       )}
       {embedded && (

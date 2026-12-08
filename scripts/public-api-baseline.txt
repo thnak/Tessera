@@ -6558,8 +6558,8 @@ prop packages/tessera-ui/TimePicker.tsx TimePicker.controlled
 prop packages/tessera-ui/TimePicker.tsx TimePicker.defaultValue
 prop packages/tessera-ui/TimePicker.tsx TimePicker.disabled
 prop packages/tessera-ui/TimePicker.tsx TimePicker.doneLabel
+prop packages/tessera-ui/TimePicker.tsx TimePicker.embedded
 prop packages/tessera-ui/TimePicker.tsx TimePicker.hourLabel
-prop packages/tessera-ui/TimePicker.tsx TimePicker.inline
 prop packages/tessera-ui/TimePicker.tsx TimePicker.label
 prop packages/tessera-ui/TimePicker.tsx TimePicker.max
 prop packages/tessera-ui/TimePicker.tsx TimePicker.min

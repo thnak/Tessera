@@ -131,7 +131,7 @@ export function BannerCalendar({
             {monthNames.slice(viewM - 1, viewM).map((name) => (
               <Text key={name} className="tcal-month">{name}</Text>
             ))}
-            <Text className="tcal-year">{viewY}</Text>
+            <Text className="tcal-year tcal-year-after">{viewY}</Text>
           </View>
           <View
             role="button"

@@ -6,6 +6,16 @@
    disabled = dimmed, as in Calendar. Dot kinds 1 to 4 use the accent, success, warning and danger tokens;
    a dot is never the only carrier (the day button's name has the count). Theme tokens only. */
 
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+AgendaRow,
+AgendaDay,
+AgendaDot,
+AgendaItem {
+  display: contents;
+}
+
 .tag {
   display: flex;
   flex-direction: column;
