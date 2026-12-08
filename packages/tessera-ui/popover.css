@@ -73,3 +73,28 @@
   border-color: var(--border);
   transform: rotate(45deg);
 }
+
+/* The arrow sits on the edge that faces the trigger: `.tpop-arrow` is the bottom-side placement (top
+   edge); the rotation points the square's corner away from the panel. */
+.tpop-arrow-top {
+  top: auto;
+  bottom: -6px;
+  transform: rotate(225deg);
+}
+
+.tpop-arrow-start {
+  top: var(--space-3);
+  left: auto;
+  right: -6px;
+  transform: rotate(135deg);
+}
+
+.tpop-arrow-end {
+  top: var(--space-3);
+  left: -6px;
+  transform: rotate(315deg);
+}
+
+.tpop-arrow-center {
+  display: none;
+}

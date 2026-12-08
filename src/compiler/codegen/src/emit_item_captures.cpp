@@ -137,7 +137,13 @@ void emit_item_capture_adapters(CppWriter& writer, std::string_view component_na
         }
         // The event side of the call is the adapter's own (a typed payload converter, or the plain
         // event), exactly the component-scoped adapter's `call` would use.
+        if (adapter.stops) {
+            writer.line(stop_clear("component"));
+        }
         writer.line("component->" + adapter.method + "(" + leading + adapter.event_argument + ");");
+        if (adapter.stops) {
+            writer.line(stop_readback("component"));
+        }
         writer.close("");
     }
 }

@@ -189,7 +189,9 @@ inline constexpr PropRow kSuspenseProps[] = {
      "intrinsic or component element; not conditional, loop, fragment or text"},
 };
 
-// ADR-081: the declarative overlay element. Closed tokens are checked by lowering; the engine side
+// ADR-081: the declarative overlay element. Closed tokens are checked by lowering when written as
+// literals; `side`, `align`, `gap` and the three dismissal flags also take an expression
+// (ADR-098), read when the entry opens. The engine side
 // is `ui::OverlayBinding` (docs/design/overlay-lowering.md).
 inline constexpr EventRow kOverlayEvents[] = {
     {"onDismiss", "",
@@ -226,7 +228,7 @@ inline constexpr PropRow kOverlayProps[] = {
      ""},
     {"side",
      "\"top\" | \"bottom\" | \"start\" | \"end\" | \"center\"",
-     ValueKind::Literal,
+     ValueKind::Expression,
      false,
      "\"bottom\"",
      "props.side",
@@ -235,7 +237,7 @@ inline constexpr PropRow kOverlayProps[] = {
      "with no anchor, the window edge the overlay sits against"},
     {"align",
      "\"start\" | \"center\" | \"end\"",
-     ValueKind::Literal,
+     ValueKind::Expression,
      false,
      "\"center\"",
      "props.align",
@@ -244,7 +246,7 @@ inline constexpr PropRow kOverlayProps[] = {
      ""},
     {"gap",
      "float",
-     ValueKind::Literal,
+     ValueKind::Expression,
      false,
      "0",
      "props.gap",
@@ -260,17 +262,25 @@ inline constexpr PropRow kOverlayProps[] = {
      {},
      {},
      "absent: the layer default"},
-    {"dismissOnEscape", "bool", ValueKind::Literal, false, "", "props.dismissOnEscape", {}, {}, ""},
+    {"dismissOnEscape",
+     "bool",
+     ValueKind::Expression,
+     false,
+     "",
+     "props.dismissOnEscape",
+     {},
+     {},
+     ""},
     {"dismissOnOutside",
      "bool",
-     ValueKind::Literal,
+     ValueKind::Expression,
      false,
      "",
      "props.dismissOnOutside",
      {},
      {},
      ""},
-    {"persistent", "bool", ValueKind::Literal, false, "false", "props.persistent", {}, {}, ""},
+    {"persistent", "bool", ValueKind::Expression, false, "false", "props.persistent", {}, {}, ""},
     {"priority", "int", ValueKind::Literal, false, "0", "props.priority", {}, {}, ""},
     {"id",
      "string",

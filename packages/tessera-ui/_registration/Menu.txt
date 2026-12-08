@@ -18,7 +18,8 @@ Menu + MenuItem + MenuGroup + MenuSeparator
   - ArrowDown on the focused trigger opens; second click closes; Escape / outside press closes and focus returns to the trigger.
   - Focus moves to the first enabled menuitem; Down/Up rove (Delete is skipped), Home/End jump, typing "a" focuses "Archive".
   - Enter / Space / click on "Open" calls its onSelect once, then the menu closes (picked == "open").
-  - Disabled item: aria-disabled=true, onSelect not called, keyboard cannot reach it. KNOWN: a pointer click on it also closes the menu (spec section 9).
+  - Disabled item: aria-disabled=true, onSelect not called, keyboard cannot reach it, and a pointer click on it leaves the menu open (the item stops the click, ADR-098).
+  - <MenuItem label="Share" submenu> with child items: click / Enter / ArrowRight opens a second menu entry to the end side of the item, the parent stays open; ArrowLeft / Escape closes only the submenu and focus returns to the item; choosing a submenu entry closes the submenu but not the parent (spec section 9).
   - MenuSeparator absent from the a11y tree. Disabled Menu never opens.
 (d) Unit test (new file, already written): tests/unit/library_menu_select_tests.cpp. Add to tests/unit/CMakeLists.txt:
   add_executable(library_menu_select_tests library_menu_select_tests.cpp)

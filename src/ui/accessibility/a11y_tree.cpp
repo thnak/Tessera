@@ -127,6 +127,12 @@ State states_for(Role /*role*/, bool focusable, bool focused, bool disabled, con
     if (!current.empty() && !detail::equal_ci(current, "false")) {
         states = states | State::Current;
     }
+    // `aria-haspopup` (`true`, `menu`, `listbox`, `tree`, `grid`, `dialog`) says the control opens
+    // a popup; empty and `false` do not.
+    const std::string_view popup = detail::trim(aria_value(node, "aria-haspopup"));
+    if (!popup.empty() && !detail::equal_ci(popup, "false")) {
+        states = states | State::HasPopup;
+    }
     // `aria-invalid` is `true`, `grammar` or `spelling` in an error state and `false` otherwise
     // (WAI-ARIA 1.2 section 6.6.2); a missing value is not invalid.
     const std::string_view invalid = detail::trim(aria_value(node, "aria-invalid"));

@@ -17,7 +17,21 @@ namespace tessera::compiler::lowering::internal {
 // pass.
 bool check_overlay_literal(NodeState& state, const ElementInfo& element, std::string_view name,
                            const ir::Expr& value, jsx::Span span) {
-    if (element.row->tag != "Overlay" || value.kind != ir::ExprKind::Literal) {
+    if (element.row->tag != "Overlay") {
+        return true;
+    }
+    // `gap={-1}` lowers to a unary minus over a literal (the prop is an expression since ADR-098),
+    // so a negative number written out is still caught here rather than clamped at run time.
+    if (name == "gap" && value.kind == ir::ExprKind::Unary && value.op == "-" &&
+        value.operands.size() == 1 && value.operands[0] &&
+        value.operands[0]->kind == ir::ExprKind::Literal &&
+        (std::holds_alternative<std::int64_t>(value.operands[0]->literal) ||
+         std::holds_alternative<double>(value.operands[0]->literal))) {
+        fail_node(state, "TESSERA_IR_UNSUPPORTED", "`gap` of `<Overlay>` is a number of at least 0",
+                  span);
+        return false;
+    }
+    if (value.kind != ir::ExprKind::Literal) {
         return true;
     }
     const auto token_in = [&](std::initializer_list<std::string_view> tokens) {

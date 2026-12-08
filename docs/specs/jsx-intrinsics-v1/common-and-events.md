@@ -28,6 +28,7 @@ that of subset spec 10.2 and [`component-model-v1.md`](../component-model-v1.md)
 | `aria-current` | string | E | `""` | `props["aria-current"]` | same | The current item of a set (`"page"`, `"step"`, `"location"`, `"date"`, `"time"`, `"true"`); `"false"` and empty are not current. The accessibility tree sets `State::Current` ([`accessibility-v1.md`](../accessibility-v1.md) section 2); a `NavLink` emits `"page"` or `"false"` unless the author wrote one |
 | `aria-level` | string | E | `""` | `props["aria-level"]` | same | Heading level `"1"`-`"6"`; `h1`-`h6` inject it and the user-agent sheet sizes by it ([`ua-audit.md`](../../reference/ua-audit.md)) |
 | `aria-disabled`, `aria-selected`, `aria-expanded`, `aria-busy`, `aria-invalid`, `aria-readonly`, `aria-required` | bool | E | `false` | `props["aria-..."]` | same | The state of the same name in [`accessibility-v1.md`](../accessibility-v1.md) section 2 |
+| `aria-haspopup` | `"false"`, `"true"`, `"menu"`, `"listbox"`, `"tree"`, `"grid"`, `"dialog"` | E | `"false"` | `props["aria-haspopup"]` | same | The control opens a popup of that kind; the accessibility tree sets `State::HasPopup` for anything but `"false"`/empty ([`accessibility-v1.md`](../accessibility-v1.md) section 2). ADR-098 |
 | `aria-checked` | `"true"`, `"false"`, `"mixed"` | E | - | `props["aria-checked"]` | same | `checked/mixed` state |
 | `aria-pressed`, `aria-modal` | bool | E | `false` | `props["aria-..."]` | same | A toggle button's pressed state; a modal dialog's content (the overlay host sets `aria-modal` for a modal layer) |
 | `aria-live` | `"off"`, `"polite"`, `"assertive"` | E | `"off"` | `props["aria-live"]` | same | How a change in this region is announced (a Toast is `polite`, an Alert `assertive`; [`accessibility-v1.md`](../accessibility-v1.md)) |
@@ -119,8 +120,10 @@ redaction rules of [`text-editing-v1.md`](../text-editing-v1.md) section 10 appl
    see [`react-compat.md`](react-compat.md) section 3).
 5. **Native handler** (9.3): the first parameter, if present, is annotated with the payload record name
    imported from `"tessera"`: `(e: TextChangeEvent): void`. A different annotation (`string`) is
-   `TESSERA_JSX_TYPE_MISMATCH`. `stopPropagation` and `preventDefault` exist only in the developer C++
-   member of the class; the TS record has no methods and the preview body cannot call them [Q3].
+   `TESSERA_JSX_TYPE_MISMATCH`. `preventDefault` exists only in the developer C++ member of the
+   class; the TS record has no methods and the preview body cannot call it [Q3]. An inline handler may
+   call `e.stopPropagation()` on its first parameter (ADR-098): the generated adapter ends the scene dispatch
+   after the handler returns.
 6. Event delivery is on the UI thread at tick boundaries and never blocks
    ([`component-model-v1.md`](../component-model-v1.md) section 4).
 7. A `disabled` element does not deliver pointer, key, focus or change events; the handler stays in IR.

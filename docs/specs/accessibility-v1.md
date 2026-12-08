@@ -321,6 +321,7 @@ States:
 | selected | `aria-selected="true"` |
 | checked | `PseudoState::Checked` or `aria-checked` true/`mixed` (mixed is exposed as checked; no tri-state yet) |
 | expanded, current | `aria-expanded="true"`; `aria-current` set and not `"false"` (`State::Current`; no bridge maps it yet) |
+| has popup | `aria-haspopup` set and not `"false"` (`State::HasPopup`; no bridge maps it yet). A trigger of a Menu, Select or ComboBox writes it so assistive technology knows it opens a popup |
 | invalid | `aria-invalid` is `true`/`grammar`/`spelling` (`State::Invalid`); AT-SPI `STATE_INVALID`, Android `setContentInvalid` (no UIA property) |
 
 Actions (mask only; no invocation):

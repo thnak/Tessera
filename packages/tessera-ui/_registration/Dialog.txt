@@ -16,6 +16,7 @@ Dialog
     a heading level 2, a button named "Close", buttons "Cancel" and "Delete" in that order; base nodes are inert.
   - Focus moves inside on open; Tab stays inside; on close focus returns to the opener.
   - Escape: host dismisses, onClose runs once; the caller sets open=false and the entry closes. A press outside does not dismiss.
+  - dismissOnEscape={false} and dismissOnOutside={true}: Escape does nothing; a press outside runs onClose (flags are read when the dialog opens, ADR-098).
   - Click Close, Cancel, Delete: onClose, onSecondary, onPrimary run once each.
   - closeLabel="" hides the close button; primaryLabel and secondaryLabel both "" removes the footer.
   - class tdlg-sm / tdlg-md / tdlg-lg follows size.

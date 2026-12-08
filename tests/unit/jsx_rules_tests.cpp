@@ -46,7 +46,7 @@ void test_array_methods() {
     // ADR-066 item 3 removed `filter` and `slice` from the rejected set: both are pure and total,
     // so they lower to the `listFilter` and `listSlice` IR kinds. The rest stay rejected.
     for (const char* method :
-         {"reduce", "forEach", "sort", "find", "push", "join", "includes", "flatMap", "at"}) {
+         {"reduce", "forEach", "sort", "find", "push", "join", "indexOf", "flatMap", "at"}) {
         const auto result = parse_expression(std::string("rows.") + method + "(x)");
         check_eq(codes(result), "TESSERA_JSX_SUBSET_ARRAY_METHOD;", method);
     }
@@ -54,6 +54,7 @@ void test_array_methods() {
         const auto result = parse_expression(std::string("rows.") + method + "(x)");
         check_eq(codes(result), "", method);
     }
+    check_eq(codes_of_expr("s.includes(x)"), "", "`includes` is the string form (ADR-098)");
     check_eq(codes_of_expr("a.set(1)"), "", "`.set` is not an array method");
     check_eq(codes_of_expr("a.toString()"), "", "`.toString` is not rejected");
     check_eq(codes_of_expr("a.mapper(f)"), "", "only the exact name `map` is checked");

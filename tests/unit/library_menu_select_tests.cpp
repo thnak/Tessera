@@ -12,6 +12,7 @@
 #include "tessera/compiler/ids/assign_identity.hpp"
 #include "tessera/compiler/ir/validate.hpp"
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <regex>
@@ -40,6 +41,26 @@ void add_file(Project& project, const std::string& relative) {
     std::string text = read(kDir + "/" + relative);
     check(!text.empty(), relative + " is readable");
     project.add(parse_file("packages/tessera-ui/" + relative, std::move(text)));
+}
+
+// ADR-098: whether any handler holds a stopPropagation action, also inside an if branch.
+bool actions_stop(const std::vector<ir::Action>& actions) {
+    for (const ir::Action& action : actions) {
+        if (action.kind == ir::ActionKind::StopPropagation || actions_stop(action.then_actions) ||
+            actions_stop(action.else_actions)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool has_stop(const std::vector<ir::Handler>& handlers) {
+    for (const ir::Handler& handler : handlers) {
+        if (actions_stop(handler.actions)) {
+            return true;
+        }
+    }
+    return false;
 }
 
 const ir::Node* find_kind(const ir::Node& node, ir::NodeKind kind) {
@@ -142,6 +163,10 @@ export function MenuPage() {
         <MenuGroup label="Danger">
           <MenuItem label="Delete" disabled />
         </MenuGroup>
+        <MenuItem label="Share" submenu>
+          <MenuItem label="Email" onSelect={() => setPicked("email")} />
+          <MenuItem label="Link" />
+        </MenuItem>
       </Menu>
       <Text>{picked}</Text>
     </View>
@@ -179,6 +204,36 @@ export function MenuPage() {
         }
         check_classes("Menu.tsx", "menu.css", "tmenu", {"tmenu-closed", "tmenu-enabled"});
         check_classes("MenuItem.tsx", "menu.css", "tmenu", {"tmenu-item-enabled"});
+        // ADR-098: the submenu is one Overlay inside the item; a disabled or submenu click stops
+        // propagation so the parent popup's close never runs; the popup placement follows `align`.
+        if (module) {
+            const ir::Component* item = component(*module, "MenuItem");
+            if (item != nullptr) {
+                const ir::Node* sub = find_kind(item->root, ir::NodeKind::Overlay);
+                check(sub != nullptr && literal_prop(*sub, "side") == "end" &&
+                          literal_prop(*sub, "align") == "start" &&
+                          literal_prop(*sub, "layer") == "overlay",
+                      "a submenu opens to the end side of its item");
+                check(sub != nullptr && sub->children.size() == 1 &&
+                          literal_prop(sub->children.front(), "role") == "menu",
+                      "the submenu popup is a menu");
+                check(item->handlers.size() >= 2 && has_stop(item->handlers),
+                      "an item click stops propagation for a disabled or submenu item");
+                check(literal_prop(item->root, "aria-haspopup").empty() &&
+                          item->root.props.count("aria-haspopup") == 1,
+                      "aria-haspopup is an expression on the item");
+            }
+            const ir::Component* menu = component(*module, "Menu");
+            const ir::Node* overlay =
+                menu != nullptr ? find_kind(menu->root, ir::NodeKind::Overlay) : nullptr;
+            check(overlay != nullptr && literal_prop(*overlay, "align").empty() &&
+                      overlay->props.count("align") == 1,
+                  "the Menu's align is a prop, not a literal");
+            check(menu != nullptr && find_kind(menu->root, ir::NodeKind::View) != nullptr &&
+                      literal_prop(*find_kind(menu->root, ir::NodeKind::View), "aria-haspopup")
+                          .empty(),
+                  "the Menu trigger carries aria-haspopup");
+        }
         check_classes("MenuGroup.tsx", "menu.css", "tmenu", {});
         check_classes("MenuSeparator.tsx", "menu.css", "tmenu", {});
     }
@@ -217,7 +272,7 @@ export function SelectPage() {
         }
         check_classes("Select.tsx", "select.css", "tsel", {"tsel-closed", "tsel-enabled"});
         check_classes("SelectOption.tsx", "select.css", "tsel",
-                      {"tsel-opt-enabled", "tsel-opt-off"});
+                      {"tsel-opt-enabled", "tsel-opt-off", "tsel-opt-shown"});
     }
     // ComboBox: text input + chevron button + the same listbox rows.
     {
@@ -246,7 +301,70 @@ export function ComboPage() {
                       "the field is a text input");
             }
         }
+        // ADR-098: the typing filter is a string predicate on each row's `hidden`, and the
+        // chevron says it opens a listbox.
+        if (module) {
+            std::string json = ir::write_ir_json(*module);
+            json.erase(std::remove(json.begin(), json.end(), ' '), json.end());
+            check(json.find("\"callee\":\"includes\"") != std::string::npos &&
+                      json.find("\"callee\":\"toLowerCase\"") != std::string::npos,
+                  "each row's hidden is an includes over lowercased text");
+        }
         check_classes("ComboBox.tsx", "combobox.css", "tcbx", {"tcbx-closed", "tcbx-enabled"});
+    }
+    // Dialog, Popover and Tooltip (ADR-098): the dismissal flags and the placement are props, so
+    // the Overlay carries expressions where it carried literals, and the module still generates.
+    {
+        Project project;
+        for (const char* file : {"Dialog.tsx", "Popover.tsx", "Tooltip.tsx", "Button.tsx",
+                                 "Icon.tsx", "icons/IconGlyph.tsx"}) {
+            add_file(project, file);
+        }
+        project.add(parse_file("packages/tessera-ui/OverlayPage.tsx", R"(
+import { Dialog } from "./Dialog";
+import { Popover } from "./Popover";
+import { Tooltip } from "./Tooltip";
+import { useState } from "tessera";
+export function OverlayPage() {
+  const [open, setOpen] = useState<bool>(true);
+  return (
+    <View>
+      <Dialog open={open} title="Delete?" dismissOnEscape={false} onClose={() => setOpen(false)}>
+        <Text>Gone for good.</Text>
+      </Dialog>
+      <Popover label="Details" triggerLabel="More" side="end" align="center" gap={10}>
+        <Text>Panel</Text>
+      </Popover>
+      <Tooltip text="Hint" side="bottom"><Text>Hover</Text></Tooltip>
+    </View>
+  );
+}
+)"));
+        const auto module = pipeline(project, "overlays");
+        if (module) {
+            const auto expression_props = [&](const char* name,
+                                              std::initializer_list<const char*> props) {
+                const ir::Component* c = component(*module, name);
+                const ir::Node* overlay =
+                    c != nullptr ? find_kind(c->root, ir::NodeKind::Overlay) : nullptr;
+                check(overlay != nullptr, std::string(name) + " has its Overlay");
+                for (const char* prop : props) {
+                    check(overlay != nullptr && overlay->props.count(prop) == 1 &&
+                              literal_prop(*overlay, prop).empty() &&
+                              overlay->props.at(prop)->kind != ir::ExprKind::Literal,
+                          std::string(name) + ": " + prop + " is an expression");
+                }
+            };
+            expression_props("Dialog", {"dismissOnEscape", "dismissOnOutside"});
+            expression_props("Popover", {"side", "align", "gap"});
+            expression_props("Tooltip", {"side"});
+            const ir::Component* dialog = component(*module, "Dialog");
+            const ir::Node* overlay =
+                dialog != nullptr ? find_kind(dialog->root, ir::NodeKind::Overlay) : nullptr;
+            check(overlay != nullptr && literal_prop(*overlay, "layer") == "modal",
+                  "a Dialog stays on the modal layer");
+        }
+        check_classes("Popover.tsx", "popover.css", "tpop", {"tpop-closed"});
     }
     return jsx_test::finish("library menu select");
 }

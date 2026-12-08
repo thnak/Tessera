@@ -58,6 +58,7 @@ export function Select({
         tabIndex={0}
         aria-label={label}
         aria-expanded={open ? "true" : "false"}
+        aria-haspopup="listbox"
         aria-disabled={disabled}
         className="tsel-trigger"
         onClick={() => !disabled && setOpen(!open)}

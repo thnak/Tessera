@@ -101,7 +101,9 @@ bool apply_prop_value(NodeState& state, const ElementInfo& element, const schema
     if (!lowered) {
         return false;
     }
-    if (prop.value == schema::ValueKind::Literal &&
+    // An Overlay's `side`/`align`/`gap`/dismissal flags are expressions since ADR-098; a literal
+    // one still gets the closed-token check, and any other element passes.
+    if ((prop.value == schema::ValueKind::Literal || element.row->tag == "Overlay") &&
         !check_overlay_literal(state, element, prop.name, *lowered, span)) {
         return false;
     }

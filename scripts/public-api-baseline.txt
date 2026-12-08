@@ -3735,6 +3735,8 @@ constant include/tessera/ui/overlay/overlay.hpp tessera::ui::kOverlayLayerCount
 
 header include/tessera/ui/overlay/overlay_binding.hpp
 class include/tessera/ui/overlay/overlay_binding.hpp tessera::ui::OverlayBinding
+function include/tessera/ui/overlay/overlay_binding.hpp tessera::ui::overlay_align_from_token
+function include/tessera/ui/overlay/overlay_binding.hpp tessera::ui::overlay_side_from_token
 
 header include/tessera/ui/overlay/placement.hpp
 struct include/tessera/ui/overlay/placement.hpp tessera::ui::OverlayAnchor
@@ -4147,6 +4149,8 @@ function include/tessera/ui/scene/list_ops.hpp tessera::ui::length_of
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::parse_number_or
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_bounds
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::slice_list
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_endsWith
+function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_includes
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_slice
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_startsWith
 function include/tessera/ui/scene/list_ops.hpp tessera::ui::string_toFixed
@@ -5489,6 +5493,8 @@ component packages/tessera-ui/Dialog.tsx Dialog
 prop packages/tessera-ui/Dialog.tsx Dialog.children
 prop packages/tessera-ui/Dialog.tsx Dialog.closeLabel
 prop packages/tessera-ui/Dialog.tsx Dialog.description
+prop packages/tessera-ui/Dialog.tsx Dialog.dismissOnEscape
+prop packages/tessera-ui/Dialog.tsx Dialog.dismissOnOutside
 prop packages/tessera-ui/Dialog.tsx Dialog.onClose
 prop packages/tessera-ui/Dialog.tsx Dialog.onPrimary
 prop packages/tessera-ui/Dialog.tsx Dialog.onSecondary
@@ -5610,6 +5616,7 @@ prop packages/tessera-ui/ListItem.tsx ListItem.children
 prop packages/tessera-ui/ListItem.tsx ListItem.selected
 
 component packages/tessera-ui/Menu.tsx Menu
+prop packages/tessera-ui/Menu.tsx Menu.align
 prop packages/tessera-ui/Menu.tsx Menu.children
 prop packages/tessera-ui/Menu.tsx Menu.disabled
 prop packages/tessera-ui/Menu.tsx Menu.label
@@ -5620,10 +5627,12 @@ prop packages/tessera-ui/MenuGroup.tsx MenuGroup.children
 prop packages/tessera-ui/MenuGroup.tsx MenuGroup.label
 
 component packages/tessera-ui/MenuItem.tsx MenuItem
+prop packages/tessera-ui/MenuItem.tsx MenuItem.children
 prop packages/tessera-ui/MenuItem.tsx MenuItem.disabled
 prop packages/tessera-ui/MenuItem.tsx MenuItem.label
 prop packages/tessera-ui/MenuItem.tsx MenuItem.onSelect
 prop packages/tessera-ui/MenuItem.tsx MenuItem.shortcut
+prop packages/tessera-ui/MenuItem.tsx MenuItem.submenu
 
 component packages/tessera-ui/MenuSeparator.tsx MenuSeparator
 
@@ -5696,12 +5705,15 @@ prop packages/tessera-ui/PinInput.tsx PinInput.readOnly
 part packages/tessera-ui/PinInput.tsx PinInput::field-status
 
 component packages/tessera-ui/Popover.tsx Popover
+prop packages/tessera-ui/Popover.tsx Popover.align
 prop packages/tessera-ui/Popover.tsx Popover.children
 prop packages/tessera-ui/Popover.tsx Popover.controlled
+prop packages/tessera-ui/Popover.tsx Popover.gap
 prop packages/tessera-ui/Popover.tsx Popover.label
 prop packages/tessera-ui/Popover.tsx Popover.onToggle
 prop packages/tessera-ui/Popover.tsx Popover.open
 prop packages/tessera-ui/Popover.tsx Popover.showArrow
+prop packages/tessera-ui/Popover.tsx Popover.side
 prop packages/tessera-ui/Popover.tsx Popover.triggerLabel
 
 component packages/tessera-ui/ProgressBar.tsx ProgressBar
@@ -5817,6 +5829,7 @@ prop packages/tessera-ui/Select.tsx Select.value
 
 component packages/tessera-ui/SelectOption.tsx SelectOption
 prop packages/tessera-ui/SelectOption.tsx SelectOption.disabled
+prop packages/tessera-ui/SelectOption.tsx SelectOption.hidden
 prop packages/tessera-ui/SelectOption.tsx SelectOption.label
 prop packages/tessera-ui/SelectOption.tsx SelectOption.onSelect
 prop packages/tessera-ui/SelectOption.tsx SelectOption.selected
@@ -6021,6 +6034,7 @@ component packages/tessera-ui/ToolbarSeparator.tsx ToolbarSeparator
 component packages/tessera-ui/Tooltip.tsx Tooltip
 prop packages/tessera-ui/Tooltip.tsx Tooltip.children
 prop packages/tessera-ui/Tooltip.tsx Tooltip.delay
+prop packages/tessera-ui/Tooltip.tsx Tooltip.side
 prop packages/tessera-ui/Tooltip.tsx Tooltip.text
 
 component packages/tessera-ui/Tree.tsx Tree

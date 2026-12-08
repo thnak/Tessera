@@ -289,16 +289,22 @@ std::expected<Value, EvalError> call_function(std::string_view name, std::span<c
         }
         return Value::of_string(cased(*text, name == "toUpperCase"));
     }
-    if (name == "startsWith") {
+    if (name == "startsWith" || name == "endsWith" || name == "includes") {
         if (args.size() != 2) {
             return arity(name, 2);
         }
         const std::string* text = args[0].as_string();
-        const std::string* prefix = args[1].as_string();
-        if (text == nullptr || prefix == nullptr) {
+        const std::string* part = args[1].as_string();
+        if (text == nullptr || part == nullptr) {
             return needs(name, "two strings");
         }
-        return Value::of_bool(text->starts_with(*prefix));
+        if (name == "startsWith") {
+            return Value::of_bool(text->starts_with(*part));
+        }
+        if (name == "endsWith") {
+            return Value::of_bool(text->ends_with(*part));
+        }
+        return Value::of_bool(text->find(*part) != std::string::npos);
     }
     if (name == "slice") {
         // The list form is `listSlice`; this is the string form, `s.slice(start[, end])`.

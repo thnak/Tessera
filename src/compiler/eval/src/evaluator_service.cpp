@@ -88,7 +88,9 @@ std::expected<void, EvalError> Evaluator::run_host_action(const ir::Action& acti
         return {};
     }
     if (action.kind != ir::ActionKind::CallService) {
-        return {}; // focus is host state, not a state/anim value: the evaluator has no scene
+        // Focus is host state, not a state/anim value, and `stopPropagation` ends a scene dispatch
+        // (ADR-098): the evaluator has no scene, so both are no-ops here.
+        return {};
     }
     // ADR-050 section 3.1 item 4: the arguments are evaluated in call order even without a sink, so
     // a malformed argument is the same error whether or not a host models the service.

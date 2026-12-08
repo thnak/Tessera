@@ -15,7 +15,7 @@ namespace {
 // The pure calls that `list_ops.hpp` defines. `slice` is both a list and a string form, so it is
 // listed once.
 constexpr std::string_view kListOps[] = {"trim", "toUpperCase", "toLowerCase", "startsWith",
-                                         "slice", "toFixed",
+                                         "endsWith", "includes", "slice", "toFixed",
                                          // Issue #1250: `length` emits
                                          // `tessera::ui::length_of` from the same header.
                                          "length",

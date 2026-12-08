@@ -13,8 +13,16 @@
 
 #include <functional>
 #include <memory>
+#include <string_view>
 
 namespace tessera::ui {
+
+// The closed tokens of an `<Overlay>` `side` and `align` (jsx-intrinsics-v1/elements-other.md
+// section 4.2). Generated code maps a token-valued expression through these; a token outside the
+// set (the compiler checks literals, but a runtime string can be anything) yields `fallback`, so a
+// bad value degrades to the documented default and never throws.
+[[nodiscard]] OverlaySide overlay_side_from_token(std::string_view token, OverlaySide fallback);
+[[nodiscard]] OverlayAlign overlay_align_from_token(std::string_view token, OverlayAlign fallback);
 
 class OverlayBinding {
 public:
@@ -33,6 +41,22 @@ public:
     // while open does not move the entry; close and reopen to re-anchor.
     void set_anchor(NodeId node) noexcept {
         anchor_ = node;
+    }
+    // Reactive options (ADR-098): a component whose `<Overlay>` writes `side`, `align`, `gap` or a
+    // dismissal flag as an expression calls these with the current value before each update(). Like
+    // the anchor, a value is read when the entry opens; a change while open does not move or
+    // reconfigure the live entry, so close and reopen to apply it.
+    void set_side(OverlaySide side);
+    void set_align(OverlayAlign align);
+    void set_gap(float gap);
+    void set_dismiss_on_escape(bool value) noexcept {
+        base_.dismiss_on_escape = value;
+    }
+    void set_dismiss_on_outside(bool value) noexcept {
+        base_.dismiss_on_outside = value;
+    }
+    void set_persistent(bool value) noexcept {
+        base_.persistent = value;
     }
     // Runs with the content root just before the host destroys it, on every close path. The owner
     // takes back what it built into the content here, so its nodes outlive the entry (ADR-081). It

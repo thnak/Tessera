@@ -41,7 +41,10 @@ enum class ActionKind : std::uint8_t {
     CallProp,
     If,
     Dispatch,
-    CallService
+    CallService,
+    // ADR-098: `e.stopPropagation()` in a scene-event handler. No target, no value; it ends the
+    // event's propagation once the handler returns, so a later `guard` or `if` still decides it.
+    StopPropagation
 };
 
 // The spring driver of `v.set(x, { spring })`: an alternative to `duration`/`easing`. The defaults

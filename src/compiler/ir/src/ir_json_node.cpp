@@ -210,6 +210,8 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             kind = "dispatch";
         } else if (action.kind == ActionKind::CallService) {
             kind = "callService";
+        } else if (action.kind == ActionKind::StopPropagation) {
+            kind = "stopPropagation";
         }
         json.set("kind", JsonValue::string(kind));
         // ADR-066 item 4: a `dispatch({ type: "x" })` names the reducer state and the `type`
@@ -217,6 +219,14 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
         if (action.kind == ActionKind::Dispatch) {
             json.set("target", JsonValue::string(action.target));
             json.set("action", JsonValue::string(action.action));
+            if (action.guard) {
+                json.set("guard", expr_to_json(action.guard.get()));
+            }
+            list.push(std::move(json));
+            continue;
+        }
+        // ADR-098: a stop-propagation action carries nothing but its optional guard.
+        if (action.kind == ActionKind::StopPropagation) {
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));
             }

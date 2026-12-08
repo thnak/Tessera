@@ -15,9 +15,9 @@ verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `open`, `title`, `description`, `size`, `closeLabel`, `primaryLabel`, `secondaryLabel`, `onClose`, `onPrimary`, `onSecondary`, Children body | section 3 |
+| Props | `open`, `title`, `description`, `size`, `dismissOnEscape`, `dismissOnOutside`, `closeLabel`, `primaryLabel`, `secondaryLabel`, `onClose`, `onPrimary`, `onSecondary`, Children body | section 3 |
 | Behavior | Controlled open in the modal layer; the host supplies scrim, inert base, focus trap and restore | FR1 to FR5 |
-| Dismissal | Escape and Back close; an outside press does not; explicit close and action buttons | FR4, FR5, ORD1 |
+| Dismissal | Escape and Back close and an outside press does not, unless `dismissOnEscape`/`dismissOnOutside` say otherwise; explicit close and action buttons | FR4, FR5, ORD1 |
 | Accessibility | Region named by `title`, heading, described by `description`, named close button | AR1 to AR5 |
 | Theming | `dialog.css`, theme tokens only | section 6 |
 | Compatibility | Part names and prop names are API; a size or part is never removed in a minor release | AV1 |
@@ -40,6 +40,8 @@ not a mandatory acknowledgement (AlertDialog), an inline message (Banner) or a n
 | `title` | string | required | Visible heading and accessible name | n/a |
 | `description` | string | empty | Supporting text; empty draws nothing | n/a |
 | `size` | `sm`, `md`, `lg` | `md` | Width tier (30%, 50%, 75% of the window) | Unknown class, no width |
+| `dismissOnEscape` | bool | true | Escape and Back dismiss the dialog (`onClose` runs). An alert dialog that only its buttons may close sets it false (ADR-098) | n/a |
+| `dismissOnOutside` | bool | false | A press outside the box dismisses it; the modal layer's default is not to | n/a |
 | `closeLabel` | string | `"Close"` | Name of the close button; empty hides it | n/a |
 | `primaryLabel`, `secondaryLabel` | string | empty | Footer buttons (secondary first, primary last); both empty removes the footer | n/a |
 | `onClose` | `() => void` | none | Escape, Back or the close button: the caller sets `open` false | n/a |
@@ -99,15 +101,16 @@ Composes `View`, `Text`, [Button](Button.md); hooks `useId`. Layer: the modal la
 
 | Rule | Test | Failure signal |
 |---|---|---|
+| Dismiss props (ADR-098) | `library_menu_select` (Dialog `dismissOnEscape`/`dismissOnOutside` are expressions on the modal Overlay), `lowering_overlay`, `overlay_binding` | flags stay fixed |
 | FR1 to FR6, AR1 to AR5 | Evidence gap: headless test pending registration; host half in `overlay_host`, `overlay_dismiss`, `overlay_binding`, `codegen_overlay_runtime` | Base takes a hit, focus escapes, Escape ignored |
 
 ## 9. Current state and JSX-subset limits
 
 Implemented; lowers and generates C++ through `tessera_codegen`, not run headless yet.
 
-- `dismissOnEscape`, `dismissOnOutside` and `persistent` are literal-only on `<Overlay>`, so a Dialog cannot
-  take them as props: the modal defaults are fixed. A non-dismissible dialog (AlertDialog) needs the compiler
-  to accept boolean expressions for these props.
+- `dismissOnEscape` and `dismissOnOutside` are props handed to `<Overlay>` as bool expressions (ADR-098), read
+  when the dialog opens: a change while it is open applies on the next open. A non-dismissible dialog
+  (AlertDialog) sets both false and offers its buttons. `persistent` is not a prop (a modal never closes on blur).
 - The footer is two action props, not a slot: a component has one Slot ([component-model-v1.md](../component-model-v1.md)
   named slots are reserved). Extra actions go in the body.
 - `<Overlay id>` is a literal, so the host's content root is labelled `dialog`, not by the title; the title
@@ -117,4 +120,5 @@ Implemented; lowers and generates C++ through `tessera_codegen`, not run headles
 ## 10. Decisions and open questions
 
 - DEC1: `onClose` rather than `onOpenChange(bool)`: the only report is "closed".
-- Open: expression-valued dismissal flags, named slots for the footer, and a width token set.
+- DEC2: the flags are props, not a second `AlertDialog` component, so one surface carries both.
+- Open: named slots for the footer, and a width token set.

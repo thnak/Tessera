@@ -15,10 +15,10 @@ verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `label`, `triggerLabel`, `open`, `controlled`, `showArrow`, `onToggle`, Children panel | section 3 |
+| Props | `label`, `triggerLabel`, `open`, `controlled`, `showArrow`, `side`, `align`, `gap`, `onToggle`, Children panel | section 3 |
 | Behavior | Owns a trigger; opens an anchored panel in the overlay layer; host tracks the anchor | FR1 to FR5 |
 | Dismissal | Escape and a press outside dismiss; a press on the trigger toggles | FR4 |
-| Accessibility | Trigger button with `aria-expanded`; panel is a `dialog` named by `label` | AR1 to AR3 |
+| Accessibility | Trigger button with `aria-expanded` and `aria-haspopup="dialog"`; panel is a `dialog` named by `label` | AR1 to AR3 |
 | Theming | `popover.css`, theme tokens only | section 6 |
 | Compatibility | Part and prop names are API | AV1 |
 
@@ -39,6 +39,9 @@ scrim, no trap) and not a menu (no roving selection).
 | `triggerLabel` | string | required | Text and accessible name of the trigger | n/a |
 | `open`, `controlled` | bool | false, false | Caller-owned state; `open` ignored unless `controlled` | n/a |
 | `showArrow` | bool | false | Pointer on the panel edge facing the trigger | n/a |
+| `side` | `top`, `bottom`, `start`, `end` | `bottom` | Which side of the trigger the panel opens on (an expression of `<Overlay>`, ADR-098); the host flips it when it does not fit | Unknown token keeps `bottom` |
+| `align` | `start`, `center`, `end` | `start` | Alignment along the trigger's edge | Unknown token keeps `center` |
+| `gap` | float | 6 | Logical pixels between trigger and panel; negative values clamp to 0 | n/a |
 | `onToggle` | `() => void` | none | Request to flip; also on host dismissal | n/a |
 | Children | the panel body | | Content | n/a |
 
@@ -89,20 +92,22 @@ Composes `View`, `Text`; hooks `useRef`, `useState`. Layer: overlay layer of `Ov
 
 | Rule | Test | Failure signal |
 |---|---|---|
+| Placement props (ADR-098) | `library_menu_select` (Popover `side`/`align`/`gap` are expressions, `popover.css` styles every arrow class), `overlay_binding` (side applies on reopen) | panel stuck below |
 | FR1 to FR6, AR1 to AR3 | Evidence gap: headless test pending registration; host half in `overlay_host`, `overlay_dismiss`, `codegen_overlay_runtime` | Panel not anchored, trigger press reopens |
 
 ## 9. Current state and JSX-subset limits
 
 Implemented; lowers and generates C++ through `tessera_codegen`, not run headless yet.
 
-- No `placement` prop: `side`, `align` and `gap` are literals on `<Overlay>`, and a second `<Overlay>` per
-  placement would need the single Children slot twice. The panel is below-start; the arrow is a fixed offset from the start edge.
+- Placement is three props, not one `placement` token: `side`, `align` and `gap` are expressions on `<Overlay>`
+  (ADR-098), read when the panel opens. The arrow follows the requested side (`tpop-arrow-<side>`), not a side the
+  host flipped to, and stays a fixed offset from the start edge.
 - The trigger is a string `triggerLabel`, not a slot or a ref prop (one Slot per component; ref as prop is
   unspecified). A custom trigger needs named slots or ref props.
-- `aria-haspopup` is not a `View` prop (`TESSERA_IR_UNKNOWN_PROP`), so the trigger reports only `aria-expanded`.
-- `dismissOnEscape` and `dismissOnOutside` are literal-only, so layer defaults apply.
+- The trigger reports `aria-haspopup="dialog"` and `aria-expanded` (ADR-098 added `aria-haspopup`).
+- `dismissOnEscape` and `dismissOnOutside` are expressible now but not Popover props: layer defaults apply.
 
 ## 10. Decisions and open questions
 
 - DEC1: `onToggle` (not `onOpenChange`) to match Accordion.
-- Open: `placement`, custom trigger, flip/shift behavior for the host when space runs out.
+- Open: custom trigger, an arrow that follows a flipped side.

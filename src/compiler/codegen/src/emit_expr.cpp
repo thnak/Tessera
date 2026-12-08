@@ -372,7 +372,8 @@ ExprEmission emit_expr(const ir::Expr& expr, const ir::Component& component,
         // ADR-066 item 3: the total string methods, emitted as the same helpers the evaluator uses
         // so the two agree byte for byte. Each takes its receiver as the first argument.
         if (expr.id == "trim" || expr.id == "toUpperCase" || expr.id == "toLowerCase" ||
-            expr.id == "startsWith" || expr.id == "slice" || expr.id == "toFixed") {
+            expr.id == "startsWith" || expr.id == "endsWith" || expr.id == "includes" ||
+            expr.id == "slice" || expr.id == "toFixed") {
             std::string args;
             for (std::size_t i = 0; i < expr.operands.size(); ++i) {
                 if (!expr.operands[i]) {

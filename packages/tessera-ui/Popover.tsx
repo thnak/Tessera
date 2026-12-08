@@ -13,10 +13,12 @@
 // `open` and only reports the request through `onToggle`, which also fires when uncontrolled and when
 // the host dismisses. `showArrow` draws a small pointer on the panel edge that faces the trigger.
 //
-// JSX-subset limits (the spec records each): `side`, `align` and `gap` of `<Overlay>` are literals,
-// so there is no `placement` prop and the panel sits below the trigger, start-aligned.
-// Parts: `tpop`, `tpop-trigger`, `tpop-open`/`tpop-closed`, `tpop-panel` and `tpop-arrow`, from
-// `popover.css`.
+// Placement (ADR-098): `side` (`top`, `bottom`, `start`, `end`; default `bottom`), `align` (`start`,
+// `center`, `end`; default `start`) and `gap` (default 6 logical px) are props handed to `<Overlay>`
+// as expressions, read when the panel opens. The host still flips a side that does not fit; the arrow
+// follows the requested side (`tpop-arrow-<side>`), not the flipped one.
+// Parts: `tpop`, `tpop-trigger`, `tpop-open`/`tpop-closed`, `tpop-panel` and `tpop-arrow` with a
+// side class, from `popover.css`.
 
 import { Children, useRef, useState } from "tessera";
 
@@ -26,6 +28,9 @@ export type PopoverProps = {
   open?: boolean;
   controlled?: boolean;
   showArrow?: boolean;
+  side?: string;
+  align?: string;
+  gap?: float;
   onToggle?: () => void;
   children: Children;
 };
@@ -36,6 +41,9 @@ export function Popover({
   open = false,
   controlled = false,
   showArrow = false,
+  side = "bottom",
+  align = "start",
+  gap = 6,
   onToggle,
   children,
 }: PopoverProps) {
@@ -50,6 +58,7 @@ export function Popover({
         tabIndex={0}
         aria-label={triggerLabel}
         aria-expanded={current ? "true" : "false"}
+        aria-haspopup="dialog"
         className="tpop-trigger"
         onClick={() => {
           onToggle && onToggle();
@@ -62,9 +71,9 @@ export function Popover({
         open={current}
         anchor={trigger}
         layer="overlay"
-        side="bottom"
-        align="start"
-        gap={6}
+        side={side}
+        align={align}
+        gap={gap}
         focus="content"
         id="popover"
         onDismiss={() => {
@@ -73,7 +82,7 @@ export function Popover({
         }}
       >
         <View role="dialog" aria-label={label} className="tpop-panel">
-          {showArrow && <View className="tpop-arrow" />}
+          {showArrow && <View className={`tpop-arrow tpop-arrow-${side}`} />}
           {children}
         </View>
       </Overlay>

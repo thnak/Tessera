@@ -177,6 +177,14 @@ void validate_actions(ValidationContext& context, const ComponentScope& scope,
             }
             continue;
         }
+        // ADR-098: `e.stopPropagation()` has no target and no value; its guard was checked above.
+        if (action.kind == ActionKind::StopPropagation) {
+            if (!action.target.empty() || action.value) {
+                context.report("TESSERA_IR_MALFORMED",
+                               "a `stopPropagation` action carries no target and no value", where);
+            }
+            continue;
+        }
         if (action.kind == ActionKind::Focus || action.kind == ActionKind::Blur) {
             if (!starts_with(action.target, "ref::") || scope.ids.count(action.target) == 0) {
                 context.report("TESSERA_IR_UNRESOLVED",

@@ -74,6 +74,7 @@ export function DatePicker({
         tabIndex={0}
         aria-label={label}
         aria-expanded={open ? "true" : "false"}
+        aria-haspopup="dialog"
         aria-disabled={disabled}
         className={`tdp-field ${disabled ? "tdp-disabled" : "tdp-enabled"} ${open ? "tdp-open" : "tdp-closed"} ${current > 0 ? "tdp-filled" : "tdp-empty"}`}
         onClick={() => !disabled && setOpen(!open)}

@@ -132,6 +132,11 @@
   border-inline-start-color: var(--accent);
 }
 
+/* A ComboBox row the typed text filters out (ADR-098): out of layout, focus and the a11y tree. */
+.tsel-opt.tsel-opt-hidden {
+  display: none;
+}
+
 .tsel-opt.tsel-opt-disabled {
   opacity: 0.4;
   cursor: default;

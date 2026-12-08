@@ -15,8 +15,8 @@ verified_by: [Evidence gap: lowers and generates C++ (tessera_codegen); headless
 
 | Aspect | Contract | Rules |
 |---|---|---|
-| Props | `text`, `delay`, Children trigger | section 3 |
-| Behavior | Hover shows a hint above the trigger in the tooltip layer | FR1 to FR4 |
+| Props | `text`, `delay`, `side`, Children trigger | section 3 |
+| Behavior | Hover shows a hint above the trigger (or on `side`) in the tooltip layer | FR1 to FR4 |
 | Delay | `fast`, `normal`, `slow`, applied as a stylesheet fade-in delay | FR3 |
 | Accessibility | Trigger `aria-describedby` the hint (`role="tooltip"`); no focus taken | AR1 to AR3 |
 | Theming | `tooltip.css`, theme tokens only | section 6 |
@@ -35,6 +35,7 @@ information, and it never takes focus.
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `text` | string | required | Hint text | n/a |
+| `side` | `top`, `bottom`, `start`, `end` | `top` | Which side of the trigger the hint shows on (an expression of `<Overlay>`, ADR-098) | Unknown token keeps `bottom` |
 | `delay` | `fast`, `normal`, `slow` | `normal` | Fade-in delay from `--motion-fast`, `--motion-normal`, `--motion-slow` | Unknown class, no delay |
 | Children | the trigger | | Wrapped in `ttip-trigger` | n/a |
 
@@ -91,9 +92,12 @@ Partial: lowers and generates C++ through `tessera_codegen`, not run headless ye
   a `focus-within` style on the wrapper.
 - The delay is a CSS animation delay, not a timer (no `useTimeout` in the TSX subset): the entry is mounted at once
   and transparent for the delay, so it is in the accessibility tree during it.
-- `side` is a literal: always above; no flip.
+- `side` is a prop (ADR-098), read when the hint opens; the host flips it when the side does not fit. It is
+  above by default.
+- Keyboard focus is still not a trigger (ADR-098 did not change focus delivery): `onFocus`/`onBlur` do not bubble from a
+  wrapped control. A bubbling focus event or a `focus-within` style is the follow-up.
 
 ## 10. Decisions and open questions
 
 - DEC1: wrap the trigger (Children) rather than take a ref prop, which is unspecified.
-- Open: a timer hook, bubbling focus events, side expression.
+- Open: a timer hook, bubbling focus events.

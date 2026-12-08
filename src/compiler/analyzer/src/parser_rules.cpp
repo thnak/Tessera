@@ -13,11 +13,12 @@ namespace {
 bool is_rejected_array_method(std::string_view name) {
     // ADR-066 item 3 removed `filter` and `slice` from this list: both are pure and total, so they
     // lower to the `listFilter` and `listSlice` IR kinds. The rest stay rejected, because each
-    // either mutates its receiver or has no total result type in v1.
+    // either mutates its receiver or has no total result type in v1. `includes` left it too: it is
+    // the total string form `s.includes(part)` (ADR-098), and the list form has no IR kind.
     static constexpr std::string_view kMethods[] = {
-        "reduce",    "reduceRight", "forEach",  "splice", "sort",    "reverse", "concat", "find",
-        "findIndex", "some",        "every",    "flat",   "flatMap", "push",    "pop",    "shift",
-        "unshift",   "indexOf",     "includes", "join",   "fill",    "at",
+        "reduce", "reduceRight", "forEach", "splice",  "sort", "reverse", "concat",
+        "find",   "findIndex",   "some",    "every",   "flat", "flatMap", "push",
+        "pop",    "shift",       "unshift", "indexOf", "join", "fill",    "at",
     };
     for (const auto method : kMethods) {
         if (name == method) {

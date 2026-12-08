@@ -14,7 +14,10 @@
 // starts with it. An activation closes the menu: a slot child cannot read its Menu (no context,
 // component-model-v1.md section 1), so the close is the popup's own `onClick` and Enter/Space
 // `onKeyDown`, which the activation reaches by bubbling after the item's `onSelect` has run.
-// Known limits (spec section 9): no submenu, a click on a disabled item also closes, `align` is fixed.
+// A disabled item and a submenu item stop their click (`e.stopPropagation()`, ADR-098), so it never
+// reaches the popup and the menu stays open. `align` (`start` default, `center`, `end`) is a prop
+// handed to `<Overlay>` as an expression. Known limits (spec section 9): choosing an entry of a
+// submenu closes the submenu only, and arrows wrap.
 //
 // Accessibility: the trigger is a `button` named by `label` with `aria-expanded`; the popup is a
 // `menu` named by `label`. Parts: `tmenu`, `tmenu-trigger`, `tmenu-trigger-label`, `tmenu-chevron`,
@@ -26,10 +29,17 @@ export type MenuProps = {
   label: string;
   triggerLabel?: string;
   disabled?: boolean;
+  align?: string;
   children: Children;
 };
 
-export function Menu({ label, triggerLabel = "", disabled = false, children }: MenuProps) {
+export function Menu({
+  label,
+  triggerLabel = "",
+  disabled = false,
+  align = "start",
+  children,
+}: MenuProps) {
   const [open, setOpen] = useState<bool>(false);
   const triggerRef = useRef<View>(null);
   return (
@@ -40,6 +50,7 @@ export function Menu({ label, triggerLabel = "", disabled = false, children }: M
         tabIndex={0}
         aria-label={label}
         aria-expanded={open ? "true" : "false"}
+        aria-haspopup="menu"
         aria-disabled={disabled}
         className="tmenu-trigger"
         onClick={() => !disabled && setOpen(!open)}
@@ -53,7 +64,7 @@ export function Menu({ label, triggerLabel = "", disabled = false, children }: M
         anchor={triggerRef}
         layer="overlay"
         side="bottom"
-        align="start"
+        align={align}
         gap={4}
         focus="content"
         id="menu"

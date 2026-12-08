@@ -12,6 +12,6 @@ ComboBox
   - focus enters the listbox; Down/Up rove, "Da Nang"/"Hanoi" typeahead works; "Hoi An" (disabled) is skipped.
   - choosing "Hue" writes "Hue" into the input, aria-selected=true on it, onChange(2) once, popup closes, focus returns.
   - typing after a choice clears aria-selected. Escape / outside press closes. Disabled never opens.
-  - NOT expected (blocker): the list does not narrow while typing (needs a string predicate, spec section 9).
+  - type "ha" in the input, then ArrowDown: only rows whose label contains "ha" (any case) are shown; a hidden row is not focusable and onChange still reports the position in options (ADR-098).
 (d) Covered by tests/unit/library_menu_select_tests.cpp (see _registration/Menu.txt (d)).
 (e) docs/README.md: see _registration/Menu.txt (e).

@@ -45,6 +45,10 @@ struct PayloadParams {
 [[nodiscard]] std::optional<PayloadParams> payload_params(const std::vector<ir::Param>& params);
 
 // `handler::1` -> `handler_1`: the generated member name of an IR record id.
+// The adapter statement that ends the scene dispatch when the handler just called asked for it
+// (ADR-098); `owner` is the pointer variable of the component.
+[[nodiscard]] std::string stop_readback(std::string_view owner);
+[[nodiscard]] std::string stop_clear(std::string_view owner);
 [[nodiscard]] std::string method_name(std::string_view id);
 
 // One captured loop name with its IR and C++ types (issue #1196, shared with the item-scoped scene
@@ -82,6 +86,9 @@ struct EventAdapter {
     // `event_argument` describe the call the item-scoped adapter makes, and `captures` is the
     // resolved capture list (the same records the handler method takes as leading parameters).
     bool item_capture = false;
+    // ADR-098: the handler holds `e.stopPropagation()`, so after the call the adapter ends the
+    // dispatch when the handler asked for it.
+    bool stops = false;
     unsigned item_ordinal = 0;
     unsigned capture_slot = 0;
     std::string handler_id;     // the IR handler id, the key into the capture table

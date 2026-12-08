@@ -422,6 +422,14 @@ target_link_libraries(click_synthesis_tests PRIVATE tessera_scene)
 
 add_test(NAME click_synthesis COMMAND click_synthesis_tests)
 
+# ADR-098: a binding's read-only event may still be asked to stop propagating.
+add_executable(event_stop_propagation_tests
+    event_stop_propagation_tests.cpp)
+
+target_link_libraries(event_stop_propagation_tests PRIVATE tessera_scene)
+
+add_test(NAME event_stop_propagation COMMAND event_stop_propagation_tests)
+
 add_executable(double_click_tests
     double_click_tests.cpp)
 
@@ -2988,12 +2996,20 @@ add_test(NAME lowering_pending COMMAND lowering_pending_tests)
 add_executable(lowering_overlay_tests
     lowering_overlay_tests.cpp)
 
-target_link_libraries(lowering_overlay_tests PRIVATE tessera_lowering tessera_ir_ids)
+target_link_libraries(lowering_overlay_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
 
 target_compile_definitions(lowering_overlay_tests PRIVATE
     TESSERA_IR_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/ir")
 
 add_test(NAME lowering_overlay COMMAND lowering_overlay_tests)
+
+# ADR-098: `e.stopPropagation()` from TSX: lowering, validator, codegen.
+add_executable(lowering_stop_propagation_tests
+    lowering_stop_propagation_tests.cpp)
+
+target_link_libraries(lowering_stop_propagation_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+
+add_test(NAME lowering_stop_propagation COMMAND lowering_stop_propagation_tests)
 
 # Issue #656 slice 3: `useResource` and `useDeferredValue` from TSX (analysis, lowering, validator).
 add_executable(lowering_resource_tests
@@ -3991,6 +4007,14 @@ add_executable(ir_eval_tests
 target_link_libraries(ir_eval_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval COMMAND ir_eval_tests)
+
+# ADR-098: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).
+add_executable(ir_eval_string_tests
+    ir_eval_string_tests.cpp)
+
+target_link_libraries(ir_eval_string_tests PRIVATE tessera_ir_eval)
+
+add_test(NAME ir_eval_string COMMAND ir_eval_string_tests)
 
 # ADR-051 slice 5: record values in the evaluator. Split out of ir_eval_tests.cpp when that file
 # crossed the 500-line hard limit.

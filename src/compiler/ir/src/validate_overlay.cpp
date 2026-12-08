@@ -59,7 +59,7 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
     if (open == node.props.end() || !open->second) {
         report("an Overlay needs the `open` prop");
     }
-    for (const char* literal : {"layer", "side", "align", "focus", "id", "anchor"}) {
+    for (const char* literal : {"layer", "focus", "id", "anchor"}) {
         const auto found = node.props.find(literal);
         std::string_view text;
         if (found != node.props.end() &&
@@ -67,22 +67,38 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
             report(std::string("`") + literal + "` is a literal string");
         }
     }
-    for (const char* literal : {"dismissOnEscape", "dismissOnOutside", "persistent"}) {
-        const auto found = node.props.find(literal);
-        if (found != node.props.end() &&
-            (!found->second || found->second->kind != ExprKind::Literal ||
-             !std::holds_alternative<bool>(found->second->literal))) {
-            report(std::string("`") + literal + "` is a literal bool");
+    // ADR-098: `side`, `align`, `gap` and the dismissal flags are expressions read when the entry
+    // opens. A literal is held to the closed set of its kind; anything else is an expression and
+    // is type-checked like any prop.
+    for (const char* name :
+         {"side", "align", "dismissOnEscape", "dismissOnOutside", "persistent", "gap"}) {
+        const auto found = node.props.find(name);
+        if (found == node.props.end()) {
+            continue;
+        }
+        if (!found->second) {
+            report(std::string("`") + name + "` has no value");
+            continue;
+        }
+        if (found->second->kind != ExprKind::Literal) {
+            continue;
+        }
+        const LiteralValue& value = found->second->literal;
+        const std::string_view key = name;
+        const bool flag =
+            key == "dismissOnEscape" || key == "dismissOnOutside" || key == "persistent";
+        if (flag ? !std::holds_alternative<bool>(value)
+                 : (key == "gap" ? (!std::holds_alternative<std::int64_t>(value) &&
+                                    !std::holds_alternative<double>(value))
+                                 : !std::holds_alternative<std::string>(value))) {
+            report(std::string("`") + name + "` is a literal of the wrong kind");
         }
     }
-    for (const char* literal : {"gap", "priority"}) {
-        const auto found = node.props.find(literal);
-        if (found != node.props.end() &&
-            (!found->second || found->second->kind != ExprKind::Literal ||
-             (!std::holds_alternative<std::int64_t>(found->second->literal) &&
-              !std::holds_alternative<double>(found->second->literal)))) {
-            report(std::string("`") + literal + "` is a literal number");
-        }
+    if (const auto found = node.props.find("priority");
+        found != node.props.end() &&
+        (!found->second || found->second->kind != ExprKind::Literal ||
+         !std::holds_alternative<std::int64_t>(found->second->literal))) {
+        report("`priority` is a literal integer");
     }
     if (const auto anchor = node.props.find("anchor");
         anchor != node.props.end() && anchor->second) {
