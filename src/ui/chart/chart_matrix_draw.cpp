@@ -189,8 +189,11 @@ void MatrixChartRaster::draw_tooltip() {
     box.paint.stroke = path::StrokeStyle{tip.border, 1.0f};
     const path::RasterTarget target{std::span<std::uint8_t>(pixels_.data(), pixels_.size()),
                                     config_.width, config_.height, config_.width * 4U};
-    (void)rasterizer_->rasterize(std::span<const path::PathShape>(pool_.data(), pool_used_),
-                                 target);
+    if (!rasterizer_->rasterize(std::span<const path::PathShape>(pool_.data(), pool_used_), target)
+             .has_value()) {
+        invalid_ = true; // the rasterizer refused: the next update() redraws everything
+        return;
+    }
     draw_chart_text(*config_.text.backend, tip.runs, pixels_, config_.width, config_.height);
 }
 
