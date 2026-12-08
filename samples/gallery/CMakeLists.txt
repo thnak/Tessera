@@ -52,6 +52,7 @@ set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptySta
     TextAreaField List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
     Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker)
+    RangeDay RangeRow RangeMonth RangeCalendar DateRangePicker TimeCell TimeColumn TimePanel TimePicker DateTimePicker MonthPicker MonthPickerRow MonthPickerCell YearPicker YearPickerRow YearPickerCell WeekStrip WeekStripDay HeatmapCalendar HeatmapColumn HeatmapCell BannerCalendar BannerSlide AgendaCalendar AgendaRow AgendaDay AgendaDot AgendaItem Countdown
 set(_gallery_widgets)
 set(_gallery_widget_outputs)
 set(_gallery_widget_srcs)
@@ -65,7 +66,8 @@ endforeach ()
 # /gallery under the same names).
 set(_gallery_widget_css tabs.css iconbutton.css link.css chip.css banner.css empty-state.css
     textfield.css list.css breadcrumb.css pagination.css stat.css descriptions.css gauge.css toolbar.css sidebar.css bottom-navigation.css rating.css range-slider.css pin-input.css accordion.css section.css fieldset.css validationsummary.css copybutton.css stepper.css timeline.css table.css tree.css
-    dialog.css popover.css tooltip.css menu.css select.css combobox.css toast.css calendar.css datepicker.css)
+    dialog.css popover.css tooltip.css menu.css select.css combobox.css toast.css calendar.css datepicker.css
+    rangecalendar.css daterangepicker.css timepicker.css datetimepicker.css monthpicker.css yearpicker.css weekstrip.css heatmap-calendar.css banner-calendar.css agenda-calendar.css countdown.css)
 set(_gallery_primitives ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Progress.tsx
     ${PROJECT_SOURCE_DIR}/packages/tessera-ui/primitives/Slider.tsx)
 set(_gallery_icon_glyph ${PROJECT_SOURCE_DIR}/packages/tessera-ui/icons/IconGlyph.tsx)
@@ -124,6 +126,8 @@ set(_gallery_outputs
     ${_gallery_gen}/DisplayPage.g.hpp ${_gallery_gen}/DisplayPage.hpp ${_gallery_gen}/DisplayPage.cpp
     ${_gallery_gen}/WaveAPage.g.hpp ${_gallery_gen}/WaveAPage.hpp ${_gallery_gen}/WaveAPage.cpp
     ${_gallery_gen}/WaveCPage.g.hpp ${_gallery_gen}/WaveCPage.hpp ${_gallery_gen}/WaveCPage.cpp
+    ${_gallery_gen}/WaveDPage.g.hpp ${_gallery_gen}/WaveDPage.hpp ${_gallery_gen}/WaveDPage.cpp
+    ${_gallery_gen}/WaveEPage.g.hpp ${_gallery_gen}/WaveEPage.hpp ${_gallery_gen}/WaveEPage.cpp
     ${_gallery_gen}/Badge.g.hpp ${_gallery_gen}/Badge.hpp ${_gallery_gen}/Badge.cpp
     ${_gallery_gen}/Divider.g.hpp ${_gallery_gen}/Divider.hpp ${_gallery_gen}/Divider.cpp
     ${_gallery_gen}/Card.g.hpp ${_gallery_gen}/Card.hpp ${_gallery_gen}/Card.cpp
@@ -180,7 +184,9 @@ add_custom_command(
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_display} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_gen}/src/DisplayPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${_gallery_gen}/src/WaveAPage.tsx
-    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${_gallery_gen}/src/WaveCPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${_gallery_gen}/src/WaveCPage.tsx ${_gallery_gen}/src/WaveDPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${_gallery_gen}/src/WaveDPage.tsx
+    COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${_gallery_gen}/src/WaveEPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${_gallery_charts} ${_gallery_gen}/src
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_gen}/src/ChartsPage.tsx
     COMMAND ${CMAKE_COMMAND} -E copy ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
@@ -217,7 +223,7 @@ add_custom_command(
             ${_gallery_gen}/src/ChartGrid.tsx ${_gallery_gen}/src/ChartLegend.tsx
             ${_gallery_gen}/src/LineChart.tsx ${_gallery_gen}/src/Sparkline.tsx
             ${_gallery_gen}/src/Chart.tsx ${_gallery_gen}/src/ChartOptionsPage.tsx
-    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
+    DEPENDS tessera_codegen_cli ${CMAKE_CURRENT_SOURCE_DIR}/ChartOptionsPage.tsx ${_gallery_widgets} ${CMAKE_CURRENT_SOURCE_DIR}/WaveAPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveCPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveDPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WaveEPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/WidgetsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/InputsPage.tsx ${_gallery_settings_page} ${_gallery_controls} ${CMAKE_CURRENT_SOURCE_DIR}/ControlsPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/TagsPage.tsx ${_gallery_tags} ${_gallery_display} ${CMAKE_CURRENT_SOURCE_DIR}/DisplayPage.tsx ${_gallery_charts} ${CMAKE_CURRENT_SOURCE_DIR}/ChartsPage.tsx ${_gallery_foundations} ${CMAKE_CURRENT_SOURCE_DIR}/FoundationsPage.tsx ${_gallery_primitives} ${_gallery_button} ${_gallery_safe_area}
             ${CMAKE_CURRENT_SOURCE_DIR}/Gallery.tsx ${CMAKE_CURRENT_SOURCE_DIR}/SafeAreaPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/FormPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/DashPage.tsx
             ${CMAKE_CURRENT_SOURCE_DIR}/SwatchPage.tsx ${CMAKE_CURRENT_SOURCE_DIR}/HotkeysPage.tsx
@@ -279,6 +285,17 @@ if (EMSCRIPTEN)
         toast.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/toast.css
         calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/calendar.css
         datepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/datepicker.css
+        rangecalendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/rangecalendar.css
+        daterangepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/daterangepicker.css
+        timepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/timepicker.css
+        datetimepicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/datetimepicker.css
+        monthpicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/monthpicker.css
+        yearpicker.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/yearpicker.css
+        weekstrip.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/weekstrip.css
+        heatmap-calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/heatmap-calendar.css
+        banner-calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/banner-calendar.css
+        agenda-calendar.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/agenda-calendar.css
+        countdown.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/countdown.css
         badge.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/badge.css
         status-dot.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/status-dot.css
         divider.css=${PROJECT_SOURCE_DIR}/packages/tessera-ui/divider.css
