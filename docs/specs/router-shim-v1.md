@@ -1,6 +1,6 @@
 # Router shim v1 (`react-router-dom` subset)
 
-Status: draft, implemented (issue #549, ADR-058 section 5 step 3; nested routes, `Outlet` and `useParams`, issue #1118). Rationale:
+Status: draft, implemented (`useBlocker`, `useSearchParams`, `Navigate`: issues #1528 and #1529, ADR-105; issue #549, ADR-058 section 5 step 3; nested routes, `Outlet` and `useParams`, issue #1118). Rationale:
 [`design/router-shim.md`](../design/router-shim.md). Terms: **shim** and **coverage table** as in the
 design note.
 
@@ -47,10 +47,10 @@ spec and that file are the same facts and the shim tests name every row.
 | `Link` | supported | `to` as a static string path; `className`/`id`/`aria-*` pass through | `a href`, so an internal path goes through `LinkRouter` ([`html-aliases.md`](jsx-intrinsics-v1/html-aliases.md) section 3.5) |
 | `NavLink` | supported | as `Link`, plus `end` (a flag or boolean literal), a string `className` and a one-expression `className={(state) => ...}` that reads only `state.isActive` | `a href` whose `className` is a conditional on the active expression over `useObservable(router.pathname)` (section 4.2) |
 | `BrowserRouter`, `HashRouter`, `MemoryRouter`, `RouterProvider`, `createBrowserRouter` | unsupported | delete; the app root provides the controller | none |
-| `useSearchParams` | unsupported | a typed route param (`navigation-v1.md` section 1) | none |
-| `Navigate` | unsupported | `navigate(path, { replace: true })` from an effect or handler | none |
+| `useSearchParams` | supported | `const [searchParams, setSearchParams] = useSearchParams();` (the setter optional); `searchParams.get("key")` with a literal key; `setSearchParams({ key: value })` with exactly one key (issue #1529, ADR-105) | hoisted `useObservable(router.query("key"))` per distinct key; `router.set_query("key", value)` (section 4.5) |
+| `Navigate` | supported | `<Navigate to="/p" />`, `replace` a flag or boolean literal, no other attribute; `to` a string expression | `<TesseraNavigatePush to>` or `<TesseraNavigateReplace to>`, a synthesized component whose mount effect navigates (section 4.6) |
 | `useLoaderData`, `useNavigation` | unsupported | `useResource`, `useTransition` (`pending-ui-v1.md`) | none |
-| `useBlocker` | unsupported | a guard on the controller (`navigation-v1.md` section 4) | none |
+| `useBlocker` | supported | `const blocker = useBlocker(dirty);`, the condition one name (state, prop or const); `blocker.state === "blocked"`, `blocker.proceed()`, `blocker.reset()` (issue #1528, ADR-105) | a guard effect `router.block(dirty)` with cleanup `block(false)`, `useObservable(router.block_state)`, `router.proceed()`, `router.reset_block()` (section 4.4) |
 | `Form`, `ScrollRestoration` | unsupported | the library `Form`; the restore snapshot | none |
 
 `Link`/`NavLink` with a computed `to`, `replace`, `state`, `relative`, `reloadDocument`, `preventScrollReset`, `viewTransition` or `caseSensitive` is `TESSERA_SHIM_FORM`, as is a `NavLink` function `style`, a `className` function that reads anything but `state.isActive`, and `end` on a `Link`: the hint names `onClick={() => navigate(...)}` for a computed path. A destructured parameter (`({ isActive }) =>`) is not parsed in an arrow yet (#1119): write `(state) => state.isActive ? ...`.
@@ -64,6 +64,8 @@ spec and that file are the same facts and the shim tests name every row.
 `navigate(n)` with another number, a location object (`{ pathname }`), a state/relative/viewTransition
 option, no argument and more than two arguments are `TESSERA_SHIM_FORM`. `useNavigate` with an
 argument, as a destructuring or inside a custom hook is `TESSERA_SHIM_FORM`.
+
+`useBlocker` with a function condition, a compound condition, no argument, a destructured result, the `blocker` object used as a value, `blocker.location`, and use inside a custom hook are `TESSERA_SHIM_FORM`. `useSearchParams` with a type argument, as an object destructuring, in a custom hook, `get` with a computed key, `has`/`getAll`/`toString`, a setter with an updater function or a multi-key object, and the setter used as a value are `TESSERA_SHIM_FORM`. `Navigate` without `to`, with `state`/`relative`/`reloadDocument`, or with a computed `replace` is `TESSERA_SHIM_FORM`.
 
 ## 4. Lowering
 
@@ -131,6 +133,42 @@ The state is read as `(state) => state.isActive` or destructured, `({ isActive }
 `({ isActive: on }) =>`; a destructured parameter is accepted only as an attribute value and only
 the NavLink shim consumes it (another member, or a non-NavLink element, is `TESSERA_SHIM_FORM`).
 
+
+### 4.4 `useBlocker`: a guard effect (issue #1528, ADR-105)
+
+```tsx
+const blocker = useBlocker(dirty);
+{blocker.state === "blocked" && <Dialog onYes={() => blocker.proceed()} onNo={() => blocker.reset()} />}
+```
+
+becomes `useEffect(() => { router.block(dirty); return () => { router.block(false); }; }, [dirty]);`, so the
+controller holds a navigation while the condition is true and releases it when it turns false or the screen
+unmounts. `blocker.state` reads the string observable `router.block_state` (`"blocked"` while a request is held,
+else `"unblocked"`; react-router's `"proceeding"` does not exist because the controller applies at once);
+`blocker.proceed()` replays the held request and `blocker.reset()` drops it. Held are `navigate(to)`,
+`navigate(to, { replace })` and `navigate(-1)`, a pop, and the system Back (consumed, so the host does not also
+exit). The close-the-window half is the lifecycle vote `NavUnloadGuard`, attached by the app owner (ADR-105
+decision 3). A held request is dropped when the guard is released.
+
+### 4.5 `useSearchParams`: keyed query observables (issue #1529, ADR-105)
+
+`searchParams.get("page")` becomes the hoisted constant `useObservable(router.query("page"))`, one per distinct
+literal key (the same keyed shape as `useParams`, section 4.3), so a read follows the active location at the frame
+boundary. An absent key reads as `""`, not `null`. `setSearchParams({ page: next })` becomes
+`router.set_query("page", next)`: it edits the active entry's query **in place**, so history does not grow, and it
+**merges** (keys not named are kept, an empty string removes a key) where react-router replaces the whole query.
+`useLocation().search` now carries the encoded query (`?page=2&q=a%20b`). Native keeps the query in memory on
+the entry; the web target's URL sync is the host's and is not part of this slice. Bounds: 32 keys, 2048 bytes
+per key or value (a longer one is refused, `last_error()` is `CapacityExceeded`).
+
+### 4.6 `<Navigate>`: navigate on mount (issue #1529, ADR-105)
+
+`<Navigate to="/login" replace />` becomes `<TesseraNavigateReplace to="/login" />` (no `replace`:
+`TesseraNavigatePush`), a component the shim adds to the module on first use, whose body is
+`useEffect(() => { router.replace(to); }, [to]);` over a box-less `View`. The effect runs when the element
+mounts, which is what react-router's element does, so `{!user && <Navigate to="/login" replace />}` redirects
+exactly when the condition first holds.
+
 ## 5. Runtime semantics
 
 | Method | Controller call | Notes |
@@ -140,6 +178,9 @@ the NavLink shim consumes it (another member, or a non-NavLink element, is `TESS
 | `back()` | `NavController::back` | modal/sheet first, then pop; at root is reported, not an error |
 | `param(key)` | none (read) | the keyed string observable of one route param, created on first use (at attach, never in a frame), stable for the service's life, republished with the location; empty when the active route lacks the key |
 | `pathname()`, `search()`, `hash()` | none (read) | scalar `Observable<std::string>` for `useLocation`, republished at the frame boundary from `NavController::route()`; the path is rebuilt from the route pattern and its params (percent-encoded), `NavRouterService` takes the window's scheduler |
+| `block(when)`, `proceed()`, `reset_block()` | `set_blocking`, `proceed`, `reset_block` | the blocker of ADR-105: a held push/replace/pop_to/back answers `Blocked` (`last_error()`), `proceed` with nothing held is `NothingHeld` |
+| `block_state()` | none (read) | string observable, `"blocked"` while a request is held (`RouteSnapshot::blocked`), republished at the frame boundary |
+| `set_query(key, value)`, `query(key)` | `set_query` | the entry's query edited in place and one keyed string observable per key (section 4.5); `search()` is the encoded query |
 | `last_error()` | none | the last refusal (`NotFound`, an invalid param, `CapacityExceeded`), cleared by the next accepted request |
 
 Requests commit at the frame boundary, like every controller request. Deep links and restore are
@@ -157,6 +198,7 @@ controller features; the service navigates on the stack they produce.
   `tests/unit/appfw_router_service_tests.cpp` the `pattern()` observable. It also covers `useLocation` (observable reads of the built-in service, rename, coexistence with `useNavigate`, each rejected form) and `Link`/`NavLink`: the `href` and Tab stop on the lowered node, an alias, and each rejected attribute.
 - `tests/unit/shim_router_nested_tests.cpp`: `useParams` (keyed reads, rename, each rejected form, a keyed accessor read without its key), nested/index/pathless routes and `Outlet`, each rejected nested form; `tests/unit/appfw_router_service_tests.cpp` also covers `param(key)`.
 - `tests/unit/codegen_router_shim_runtime_tests.cpp`: Routes, nested/index `Route`, `Outlet`, `NavLink`, `useLocation` and `useParams` compiled to C++ and driven over a real `NavRouterService` (`codegen_router_shim_emit` is the build-time front-end tool).
+- `tests/unit/appfw_navigation_guard_tests.cpp`: the blocker (held push, replace, pop_to and back, proceed, reset, latest wins, unguarded requests, release drops the held request, the `blocked` snapshot at the frame boundary), the service surface, the unload guard's terminate vote, and the query (parsed from a pushed path, `set_query` in place and bounded, duplicate policy); `tests/unit/shim_router_guards_tests.cpp`: `useBlocker`, `useSearchParams` and `Navigate` lowering and every rejected form; `codegen_router_shim_runtime_tests` also drives a Guard screen and a Redirect from TSX over a real controller.
 - `tests/unit/jsx_diagnostics_cases.hpp`: a fixture per `TESSERA_SHIM_*` code and the golden.
 
 ## 7. Versioning

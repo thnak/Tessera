@@ -78,8 +78,10 @@ cannot catch an id rename in an otherwise identical table: `decode_nav_snapshot`
 route id the table lost (counting it in `dropped`), and `replace_all` revalidates every entry, so a
 hand-built stack is checked by the same code a navigation is. The rest still restores.
 
+**The blocker is the first guard** (ADR-105, issues #1528 and #1529): a flag on the controller that holds a push, replace, pop_to or back until `proceed()` or `reset_block()`, published as `RouteSnapshot::blocked`; `NavUnloadGuard` turns it into an `AppLifecycleObserver` terminate vote; and the entry carries its raw query, edited in place by `set_query`. The router shim lowers `useBlocker`, `useSearchParams` and `<Navigate>` onto them.
+
 **What this slice deliberately does not do**, and what each piece needs (the next slice, not a guess):
-**Guards and auth** (section 4): `RouteDef::auth` is carried and `DeepLinkResult::requires_auth`
+**Async guards and auth** (section 4; the blocker above is the synchronous unsaved-changes case only): `RouteDef::auth` is carried and `DeepLinkResult::requires_auth`
 reports it, but no `GuardPipeline` runs. Mounting a protected screen would violate section 10's "auth
 guards are enforced before mounting protected screens/data", and a pending queue would invent the
 policy [`deep-linking-v1.md`](../../specs/deep-linking-v1.md) section 10 leaves open. **Route loaders and

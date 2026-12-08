@@ -59,6 +59,23 @@ std::string param_of(const NavEntry* entry, std::string_view key) {
     return value == nullptr ? std::string() : *value;
 }
 
+std::string query_of(const NavEntry* entry, std::string_view key) {
+    const std::string* value = entry == nullptr ? nullptr : find_param(entry->query, key);
+    return value == nullptr ? std::string() : *value;
+}
+
+// `?a=b&c=d` in entry order, or empty: react-router's `location.search`.
+std::string search_of(const NavEntry& entry) {
+    std::string search;
+    for (const auto& [key, value] : entry.query) {
+        search += search.empty() ? '?' : '&';
+        append_encoded(search, key);
+        search += '=';
+        append_encoded(search, value);
+    }
+    return search;
+}
+
 std::string initial_pattern(const NavController& controller) {
     const NavEntry* entry = controller.active();
     const RouteDef* route = entry == nullptr ? nullptr : controller.table().find(entry->route_id);
@@ -76,14 +93,18 @@ std::string initial_path(const NavController& controller) {
 NavRouterService::NavRouterService(NavController& controller, ui::UpdateScheduler& scheduler)
     : controller_(&controller),
       pathname_(scheduler, initial_path(controller)),
-      search_(scheduler, std::string()),
+      search_(scheduler,
+              controller.active() == nullptr ? std::string() : search_of(*controller.active())),
       hash_(scheduler, std::string()),
       pattern_(scheduler, initial_pattern(controller)),
+      block_state_(scheduler, "unblocked"),
       scheduler_(&scheduler),
       route_subscription_(controller.route().subscribe(&NavRouterService::on_route, this)) {}
 
 void NavRouterService::on_route(void* context, const RouteSnapshot& snapshot) {
-    static_cast<NavRouterService*>(context)->publish(snapshot.entry);
+    auto* self = static_cast<NavRouterService*>(context);
+    self->publish(snapshot.entry);
+    self->block_state_.set(snapshot.blocked ? "blocked" : "unblocked");
 }
 
 void NavRouterService::publish(const NavEntry& entry) {
@@ -94,6 +115,42 @@ void NavRouterService::publish(const NavEntry& entry) {
     for (auto& [key, observable] : params_) {
         observable->set(param_of(&entry, key));
     }
+    search_.set(search_of(entry));
+    for (auto& [key, observable] : queries_) {
+        observable->set(query_of(&entry, key));
+    }
+}
+
+Observable<std::string>& NavRouterService::query(std::string_view key) {
+    auto found = queries_.find(key);
+    if (found == queries_.end()) {
+        found =
+            queries_
+                .emplace(std::string(key), std::make_unique<Observable<std::string>>(
+                                               *scheduler_, query_of(controller_->active(), key)))
+                .first;
+    }
+    return *found->second;
+}
+
+void NavRouterService::note(const std::expected<void, NavigationError>& result) noexcept {
+    last_error_ = result ? NavigationErrorCode::None : result.error().code;
+}
+
+void NavRouterService::block(bool when) {
+    controller_->set_blocking(when);
+}
+
+void NavRouterService::proceed() {
+    note(controller_->proceed());
+}
+
+void NavRouterService::reset_block() {
+    controller_->reset_block();
+}
+
+void NavRouterService::set_query(std::string_view key, std::string_view value) {
+    note(controller_->set_query(key, value));
 }
 
 Observable<std::string>& NavRouterService::param(std::string_view key) {
@@ -120,9 +177,10 @@ void NavRouterService::replace(std::string_view path) {
 
 void NavRouterService::back() {
     // `back()` never fails: at-root and empty are reported outcomes, and the host applies its exit
-    // policy, so there is nothing to record.
-    (void)controller_->back();
-    last_error_ = NavigationErrorCode::None;
+    // policy. Only a held back (ADR-105) is recorded.
+    const BackResult result = controller_->back();
+    last_error_ = result.outcome == BackOutcome::Blocked ? NavigationErrorCode::Blocked
+                                                         : NavigationErrorCode::None;
 }
 
 } // namespace tessera::appfw

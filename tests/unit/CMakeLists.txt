@@ -4765,6 +4765,14 @@ target_link_libraries(shim_router_nested_tests PRIVATE tessera_lowering tessera_
 
 add_test(NAME shim_router_nested COMMAND shim_router_nested_tests)
 
+# `useBlocker`, `useSearchParams` and `<Navigate>` of the react-router shim (ADR-105, issues #1528, #1529).
+add_executable(shim_router_guards_tests
+    shim_router_guards_tests.cpp)
+
+target_link_libraries(shim_router_guards_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_router_guards COMMAND shim_router_guards_tests)
+
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests
     shim_store_tests.cpp)

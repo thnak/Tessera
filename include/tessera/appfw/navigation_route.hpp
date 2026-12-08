@@ -73,6 +73,9 @@ enum class NavigationErrorCode : std::uint8_t {
     UnknownEntry,     // `pop_to` targeted an entry that is not in the stack
     EmptyStack,       // `reset`/`replace_all` with nothing to commit
     DuplicateIgnored, // the per-route duplicate policy (section 2) made the request a no-op
+    // --- guards (section 4, ADR-105) ---
+    Blocked,     // a blocker holds the request; `proceed()` applies it, `reset_block()` drops it
+    NothingHeld, // `proceed()` with no held request
     // --- deep links and restore (sections 5 and 8) ---
     UnsupportedScheme,
     UnsupportedHost,
@@ -131,6 +134,10 @@ navigation_error_code_name(NavigationErrorCode code) noexcept {
         return "empty stack";
     case NavigationErrorCode::DuplicateIgnored:
         return "duplicate ignored";
+    case NavigationErrorCode::Blocked:
+        return "blocked";
+    case NavigationErrorCode::NothingHeld:
+        return "nothing held";
     case NavigationErrorCode::UnsupportedScheme:
         return "unsupported scheme";
     case NavigationErrorCode::UnsupportedHost:

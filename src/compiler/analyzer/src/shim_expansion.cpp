@@ -16,12 +16,15 @@
 // only, never while rendering), lowering emits the usual `callService` action and code generation
 // the typed accessor, so the shim adds no IR kind and no run-time cost.
 
+#include "shim_blocker.hpp"
 #include "shim_i18n.hpp"
 #include "shim_location.hpp"
+#include "shim_navigate.hpp"
 #include "shim_navlink.hpp"
 #include "shim_outlet_context.hpp"
 #include "shim_outlet_hook.hpp"
 #include "shim_routes.hpp"
+#include "shim_search_params.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
 #include "shim_unify.hpp"
@@ -64,6 +67,9 @@ private:
         shim::rewrite_i18n(module_, sink_, i18n_, catalog_, used_);
         shim::rewrite_location(module_, sink_, location_local_);
         shim::rewrite_params(module_, sink_, params_local_);
+        shim::rewrite_blocker(module_, sink_, blocker_local_);
+        shim::rewrite_search_params(module_, sink_, search_params_local_);
+        shim::rewrite_navigate_elements(module_, sink_, navigate_element_local_);
         std::set<std::string> outlet_types;
         shim::rewrite_outlets(module_, sink_, outlet_local_, outlet_types);
         shim::rewrite_outlet_hook(module_, sink_, outlet_hook_local_);
@@ -150,6 +156,12 @@ private:
                     outlet_context_local_ = std::string(name.local());
                 } else if (row->name == "useParams") {
                     params_local_ = std::string(name.local());
+                } else if (row->name == "useBlocker") {
+                    blocker_local_ = std::string(name.local());
+                } else if (row->name == "useSearchParams") {
+                    search_params_local_ = std::string(name.local());
+                } else if (row->name == "Navigate") {
+                    navigate_element_local_ = std::string(name.local());
                 } else if (row->name == "Link" || row->name == "NavLink") {
                     link_locals_[std::string(name.local())] = std::string(row->name);
                 }
@@ -438,6 +450,9 @@ private:
     std::string navigate_local_;
     std::string location_local_;
     std::string params_local_;
+    std::string blocker_local_;
+    std::string search_params_local_;
+    std::string navigate_element_local_;
     std::string outlet_local_;
     std::string outlet_context_local_;
     std::string outlet_hook_local_;

@@ -139,7 +139,8 @@ add_library(tessera_appfw_navigation STATIC
     navigation_restore_store.cpp
     navigation_route.cpp
     navigation_router_service.cpp
-    navigation_stack.cpp)
+    navigation_stack.cpp
+    navigation_guard.cpp)
 
 target_include_directories(tessera_appfw_navigation PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -590,6 +591,16 @@ if (TESSERA_BUILD_TESTS)
     target_link_libraries(appfw_router_service_tests PRIVATE
         tessera_appfw_navigation tessera_scene tessera_runtime)
     add_test(NAME appfw_router_service COMMAND appfw_router_service_tests)
+
+    # The blocker, the query and the unload guard (ADR-105, issues #1528 and #1529): over the real
+    # controller and service, deterministic like the suites above.
+    add_executable(appfw_navigation_guard_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/appfw_navigation_guard_tests.cpp)
+    target_include_directories(appfw_navigation_guard_tests PRIVATE
+        ${PROJECT_SOURCE_DIR}/tests/unit)
+    target_link_libraries(appfw_navigation_guard_tests PRIVATE
+        tessera_appfw_navigation tessera_scene tessera_runtime)
+    add_test(NAME appfw_navigation_guard COMMAND appfw_navigation_guard_tests)
 
     # Networking (issue #197, docs/specs/networking-v1.md): the contract suite of section 5, one TU
     # per acceptance group so a failure names the group. Deterministic end to end - `ManualClock` for

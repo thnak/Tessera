@@ -11,7 +11,8 @@
 namespace tessera::appfw {
 namespace {
 
-RouteSnapshot snapshot_of(const std::vector<NavEntry>& entries, std::uint64_t epoch) {
+RouteSnapshot snapshot_of(const std::vector<NavEntry>& entries, std::uint64_t epoch,
+                          bool blocked = false) {
     RouteSnapshot snapshot;
     if (!entries.empty()) {
         snapshot.entry = entries.back();
@@ -19,6 +20,7 @@ RouteSnapshot snapshot_of(const std::vector<NavEntry>& entries, std::uint64_t ep
     snapshot.depth = entries.size();
     snapshot.epoch = epoch;
     snapshot.at_root = entries.size() <= 1;
+    snapshot.blocked = blocked;
     return snapshot;
 }
 
@@ -56,6 +58,7 @@ std::expected<NavEntry, NavigationError> NavController::entry_for_path(std::stri
     entry.entry_id = next_entry_id();
     entry.route_id = match->route_id;
     entry.params = std::move(match->params);
+    entry.query = std::move(match->query);
     entry.presentation = route->presentation;
     return entry;
 }
@@ -80,7 +83,8 @@ std::expected<NavEntry, NavigationError> NavController::entry_for_route(std::str
 
 bool NavController::is_duplicate(const NavEntry& candidate) const {
     const NavEntry* top = active();
-    return top != nullptr && top->route_id == candidate.route_id && top->params == candidate.params;
+    return top != nullptr && top->route_id == candidate.route_id &&
+           top->params == candidate.params && top->query == candidate.query;
 }
 
 std::expected<PushOutcome, NavigationError> NavController::record(NavEntry entry,
@@ -88,10 +92,18 @@ std::expected<PushOutcome, NavigationError> NavController::record(NavEntry entry
     const RouteDef* route = table_->find(entry.route_id);
     const DuplicatePolicy policy = route == nullptr ? DuplicatePolicy::Ignore : route->duplicates;
     // Section 2: "push same route with same params -> focus/no-op or replace, explicit per route."
-    if (is_duplicate(entry)) {
-        if (policy == DuplicatePolicy::Ignore) {
-            return PushOutcome::DuplicateIgnored;
-        }
+    const bool duplicate = is_duplicate(entry);
+    if (duplicate && policy == DuplicatePolicy::Ignore) {
+        return PushOutcome::DuplicateIgnored;
+    }
+    if (must_hold()) {
+        Held request;
+        request.entry = std::move(entry);
+        request.replace = replace_top;
+        hold(std::move(request));
+        return std::unexpected(NavigationError{NavigationErrorCode::Blocked, {}, 0});
+    }
+    if (duplicate) {
         entries_.back() = std::move(entry);
         touch();
         return PushOutcome::Committed;
@@ -169,6 +181,14 @@ BackResult NavController::back() {
     }
     // Section 10.1 item 2 before item 3: the topmost modal/sheet entry is dismissed first, and the
     // host needs to know so it can restore focus.
+    if (must_hold()) {
+        Held request;
+        request.kind = Held::Kind::Back;
+        hold(std::move(request));
+        result.outcome = BackOutcome::Blocked;
+        result.active_entry = entries_.back().entry_id;
+        return result;
+    }
     const bool modal = presentation_is_dismissible(entries_.back().presentation);
     entries_.pop_back();
     touch();
@@ -184,6 +204,13 @@ std::expected<void, NavigationError> NavController::pop_to(std::uint64_t entry_i
         }
         if (index + 1 == entries_.size()) {
             return {}; // already active: a successful no-op, not an error
+        }
+        if (must_hold()) {
+            Held request;
+            request.kind = Held::Kind::PopTo;
+            request.target = entry_id;
+            hold(std::move(request));
+            return std::unexpected(NavigationError{NavigationErrorCode::Blocked, {}, 0});
         }
         entries_.resize(index + 1);
         touch();
@@ -280,7 +307,7 @@ bool NavController::commit() {
     ++epoch_;
     // Two requests that ended on the same route (a push then a pop within one tick) publish one
     // value and wake nobody: AF4 compares, so the frame sees the route it already had.
-    return route_.set(snapshot_of(entries_, epoch_));
+    return route_.set(snapshot_of(entries_, epoch_, held_.has_value()));
 }
 
 bool nav_back_handler(void* controller) {

@@ -304,6 +304,9 @@ function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_consume
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::back_outcome_name
 function include/tessera/appfw/navigation_stack.hpp tessera::appfw::nav_back_handler
 
+header include/tessera/appfw/navigation_unload_guard.hpp
+class include/tessera/appfw/navigation_unload_guard.hpp tessera::appfw::NavUnloadGuard
+
 header include/tessera/appfw/net_client.hpp
 class include/tessera/appfw/net_client.hpp tessera::appfw::NetClient
 class include/tessera/appfw/net_client.hpp tessera::appfw::detail::NetClientImpl
