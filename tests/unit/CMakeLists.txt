@@ -4266,6 +4266,13 @@ add_test(NAME chart_interaction COMMAND chart_interaction_tests)
 add_executable(tree_chart_tests tree_chart_tests.cpp)
 target_link_libraries(tree_chart_tests PRIVATE tessera_chart_tree)
 add_test(NAME tree_chart COMMAND tree_chart_tests)
+# StockChart (docs/design/chart-companion-types.md section 2): glyph layout, indicators against
+# hand-computed series, the business-time scale, then the record, scene and streaming raster.
+foreach (stock_area IN ITEMS stock_candles stock_indicators stock_calendar stock_chart)
+    add_executable(${stock_area}_tests ${stock_area}_tests.cpp)
+    target_link_libraries(${stock_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${stock_area} COMMAND ${stock_area}_tests)
+endforeach()
 
 # ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
 # idle zero-wake guarantee and the runtime-loop bridge.

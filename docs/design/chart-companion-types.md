@@ -11,14 +11,14 @@ layout, tidy tree layout, critical path, technical indicators) are textbook meth
 their published descriptions.
 
 Status words are the same as in the parity note (**done**, **unit**, **engine**, **planned**,
-**blocked**). TreeChart's foundation is built (section 3); the rest is not.
+**blocked**). Sections 2 (Stock) and 3 (Tree) have their foundations built; the rest is not.
 
 ## 1. Shared prerequisites
 
 | Need | Status | Notes |
 | --- | --- | --- |
 | Text inside charts (labels, axis text, node text) | blocked | the path seam has no text; options charts draw no labels today. Use the text engine (`src/ui/text`) for retained text boxes laid over the raster, or scene nodes for node content (Tree, Gantt rows) |
-| Datetime scale and ticks | unit | `chart_time_ticks` (UTC); the time types, zones and precision rules are in [`chart-time-model.md`](chart-time-model.md); locale formats wait for #1084 |
+| Datetime scale and ticks | unit | `chart_time_ticks` (UTC) and `chart_zoned_time_ticks`; the time types, zones and precision rules are in [`chart-time-model.md`](chart-time-model.md); locale formats wait for #1084 |
 | Zoom, pan, brush, synced charts | planned | parity note section 5; Stock and Gantt both need them |
 | Tooltip surface, legend toggles, annotations | planned | parity note sections 5 and 6 |
 | Animation | unit | `ChartTween`; flows, bars and nodes reuse it |
@@ -26,20 +26,41 @@ Status words are the same as in the parity note (**done**, **unit**, **engine**,
 
 ## 2. StockChart
 
-Candlestick and OHLC with a volume pane, line/area overlays, technical indicators, a navigator (brush) and
-a crosshair. It is the smallest step from the core set, so it ships first.
+Candlestick and OHLC with a volume pane, indicators and a business-time axis. It is the smallest step from
+the core set, so it ships first. It is its own raster, `StockChartRaster` (`stock_chart.hpp`), not a
+`ChartType` of the options chart, because its data (OHLCV bars on a time axis) and its panes differ; the
+record follows the options conventions (plain data, `validate_stock_chart` with `TESSERA_CHART_STOCK_*`
+codes, a pure `build_stock_chart_scene`, a retained RGBA8 image from the path seam). No text is drawn.
 
-- **Types:** candlestick, OHLC, line, area, volume histogram; up/down colors with a non-color cue (hollow
-  versus filled body) for accessibility.
-- **Layout units (pure C++):** `layout_candles` (body, wicks, width from the datetime band), `layout_volume`.
-- **Indicators (pure C++, deterministic, tested against hand-computed series):** SMA, EMA, Bollinger bands,
-  RSI, MACD, VWAP; an indicator is a derived series, not a new chart type.
-- **Axes:** datetime axis with market gaps (skip non-trading intervals), log scale, right-hand price axis,
-  last-price marker line.
-- **Interaction:** crosshair with OHLC readout, wheel zoom, drag pan, brush navigator, synced panes.
-- **Streaming:** append ticks through `ChartSeriesRing`; the last candle updates in place, no per-tick animation.
-- **Animation:** initial candle grow from the open, update tween for the live candle only.
-- **Prerequisite rows in the parity note:** candlestick, boxPlot, datetime axis, brush, zoom.
+| Piece | Status | Where, and the test beside it |
+| --- | --- | --- |
+| Glyph layout: candlestick body and wicks, OHLC stem and ticks, width from the time band, hollow-up cue, min body for a doji | done | `layout_candles`, `stock_band_width` (`stock_candles.hpp`); `stock_candles` (`test_candlestick_layout`, `test_hollow_cue_and_ohlc`, `test_invalid_and_clamp`) |
+| Volume histogram | done | `layout_volume`; `stock_candles` (`test_volume_layout`) |
+| Indicators: SMA, EMA, Bollinger, RSI (Wilder), MACD, VWAP; formulas in the header, hand-computed series | done | `stock_indicators.hpp`; `stock_indicators` (`test_sma` .. `test_vwap`) |
+| Business-time axis: sessions per weekday, holiday list, calendar zone, offset and inverse, ticks | done | `StockBusinessScale` (`stock_calendar.hpp`); `stock_calendar` (`test_compressed_axis`, `test_inverse`, `test_holidays_and_errors`, `test_zone`, `test_ticks`) |
+| Log price axis, right-hand price pane, last-price marker line | done (log, last price); axis on the right is planned | `StockPriceMap`, `stock_last_price`; `stock_candles` (`test_log_map_and_band`, `test_last_price`), `stock_chart` (`test_log_axis`, `test_cues_and_marker`) |
+| Crosshair OHLC readout record (data only) | done | `stock_readout_at`, `StockChartRaster::readout_at`; `stock_candles` (`test_readout`), `stock_chart` (`test_raster_and_streaming`) |
+| Drawing: candles or OHLC, volume pane, overlay lines and Bollinger band, RSI and MACD panes, grid, light and dark | done | `build_stock_chart_scene`, `StockChartRaster`; `stock_chart` (`test_panes_and_scene`, `test_business_axis`), `stock_chart_golden` (`stock_candles_light`, `stock_panes_light`, `stock_log_dark`) |
+| Validation diagnostics `TESSERA_CHART_STOCK_*` | done | `validate_stock_chart`; `stock_chart` (`test_validation`) |
+| Streaming: the last candle updates in place, new bars append, `max_bars` bounds memory, no per-tick animation | done | `stock_append`, `StockChartRaster::append`; `stock_candles` (`test_append`), `stock_chart` (`test_raster_and_streaming`, `test_max_bars_and_set_spec`), `stock_chart_golden` (streamed equals final) |
+| Line and area close-price types, volume colours by theme options | planned | |
+| Axis labels, price and time text, OHLC text readout | blocked | text in charts (section 1) |
+| Wheel zoom, drag pan, brush navigator, synced panes | planned | parity note section 5 |
+| Initial candle grow, tween of the live candle, incremental indicator update | planned | the live candle is drawn in its new state; every tick recomputes indicators in O(n times period) |
+| `ChartSurface` factory, TSX element, accessibility text | planned | `describe_stock_chart` does not exist yet |
+
+How the pieces fit. The caller's bars are strictly increasing in time and valid (finite, low at or below
+open and close, high at or above them). The x axis is either **Time** (a linear `ChartTimeView` with
+zone-aware ticks from `chart_zoned_time_ticks`, so a weekend is a wide gap) or **Business** (offsets from
+`StockBusinessScale`, so a weekend takes no width). Either way the glyph width is the median gap between
+neighbouring centres in pixels, so a gap never widens a candle. Panes stack price, volume, RSI, MACD
+(RSI and MACD only when such an indicator is present); overlays (SMA, EMA, Bollinger, VWAP) extend the price
+domain. Up candles are outlines and down candles filled (`hollow_up`, default on) so direction does not rely on
+colour; OHLC glyphs use the open tick on the left and the close tick on the right.
+
+Limits: a business range of more than 20,000 local days is refused (`TESSERA_CHART_STOCK_CALENDAR`);
+sessions may not cross midnight (split a night session at 24:00); log ticks are evenly spaced in log space
+(at powers of the nice step, not at 1, 2, 5 prices); named zones need a zone provider (time model, section 2).
 
 ## 3. TreeChart
 

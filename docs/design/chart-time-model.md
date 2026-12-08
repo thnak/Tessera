@@ -60,7 +60,8 @@ series is accepted only when the axis names a time zone, otherwise a diagnostic.
 ## 5. Business-time axes
 
 A trading calendar (sessions, holidays) is a separate scale that maps instants to a compressed axis; it is
-built on the same Instant and zone rules and used by the stock chart. It is not a mode of the linear scale.
+built on the same Instant and zone rules and used by the stock chart (`StockBusinessScale`, see
+[`chart-companion-types.md`](chart-companion-types.md) section 2). It is not a mode of the linear scale.
 
 ## 6. Evidence
 
@@ -82,10 +83,11 @@ Landed (pure, deterministic, no wall clock; tests under `tests/unit`):
 | `ChartTimeView`: integer mapping, exact pixels, clamping, repair (`TESSERA_CHART_TIME_SPAN`) | `ui/chart/chart_time_view.hpp` | `chart_time_view` |
 | Zone-aware ticks, microseconds to decades (`chart_zoned_time_ticks`) | `ui/chart/chart_time_axis.hpp` | `chart_time_axis` (zoom sweep) |
 | Diagnostics `TESSERA_CHART_TIME_*` (zone, span, order, local without zone, epoch unit, parse) | `ui/chart/chart_time_diagnostics.hpp`, `chart_time_input.hpp` | `chart_time_input` |
+| Business-time scale: sessions per weekday, holidays, zone, inverse, ticks | `ui/chart/stock_calendar.hpp` | `stock_calendar` |
 
 Notes: calendar values are limited to years -280000 to 280000 (the int64 microsecond range reaches about
 plus or minus 292,000 years, so an `Instant` near either end has no civil form); views live inside years
 -279999 to 279999. A zone provider only reports the UTC offset at an instant; civil-to-instant assumes at
 most one transition in any two-day window. `chart_time_ticks` (UTC epoch seconds) is unchanged for existing
 callers. Still open: wiring into `ChartSpec` / the options object, the OS and ICU zone providers, label
-formats, the business-time scale and the extreme-zoom golden.
+formats and the extreme-zoom golden.

@@ -51,7 +51,15 @@ add_library(tessera_chart STATIC
     options_chart_style.cpp
     options_chart_text.cpp
     pie_chart.cpp
-    sparkline.cpp)
+    sparkline.cpp
+    stock_calendar.cpp
+    stock_candles.cpp
+    stock_chart.cpp
+    stock_chart_scene.cpp
+    stock_chart_shapes.cpp
+    stock_chart_spec.cpp
+    stock_indicators.cpp
+    stock_readout.cpp)
 
 target_include_directories(tessera_chart PUBLIC
     ${PROJECT_SOURCE_DIR}/include)
@@ -262,6 +270,17 @@ if (TESSERA_BUILD_TESTS)
     add_test(NAME chart_text_golden COMMAND chart_text_golden_tests)
     set_tests_properties(chart_text_golden PROPERTIES
         SKIP_REGULAR_EXPRESSION "chart-text-golden: skipped")
+    # StockChart pixels (candles, OHLC, volume, indicator panes, log and business-time axes):
+    # analytic checks, determinism, the streamed-equals-final check and ThorVG goldens.
+    # Regenerate: `stock_chart_golden_tests --update-goldens` on the reference host.
+    add_executable(stock_chart_golden_tests
+        ${PROJECT_SOURCE_DIR}/tests/gpu/stock_chart_golden_tests.cpp)
+    target_compile_definitions(stock_chart_golden_tests PRIVATE
+        TESSERA_STOCK_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/stock_chart")
+    target_link_libraries(stock_chart_golden_tests PRIVATE tessera_chart tessera_golden tessera_stb)
+    add_test(NAME stock_chart_golden COMMAND stock_chart_golden_tests)
+    set_tests_properties(stock_chart_golden PROPERTIES
+        SKIP_REGULAR_EXPRESSION "stock-chart-golden: skipped")
 
     # The ChartSurface-hosted streaming dashboard (#1111, #1117): lavapipe goldens in
     # tests/golden/baseline/stream_dashboard_hosted/. Regenerate: `hosted_dashboard_golden_tests

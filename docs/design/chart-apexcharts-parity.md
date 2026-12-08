@@ -22,7 +22,8 @@ Nothing below is called done unless a test exists for it.
 | polarArea, radar | planned | polar layout unit, then path drawing |
 | heatmap | planned | cell grid layout with a color scale (sequential, ranges) |
 | treemap | planned | squarified layout unit |
-| candlestick, boxPlot | planned | OHLC and quartile glyph layouts |
+| candlestick (and OHLC) | done (own raster) | `StockChartRaster` ([`chart-companion-types.md`](chart-companion-types.md) section 2): `layout_candles` records, hollow-up cue, volume pane, indicators, last-price marker; no text and not yet a `ChartSurface` factory or TSX element; tests `stock_candles` (`test_candlestick_layout`, `test_hollow_cue_and_ohlc`), `stock_chart` (`test_cues_and_marker`), `stock_chart_golden` (`stock_candles_light`, `stock_log_dark`) |
+| boxPlot | planned | quartile glyph layout |
 | rangeBar, rangeArea, timeline (Gantt-like) | planned | extends `layout_bars` with a start value |
 | funnel, pyramid | planned | bar variants |
 | mixed (line + column + area), multi-axis | planned | several layouts on shared or separate scales |
@@ -136,9 +137,9 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | Feature | Status | Notes |
 | --- | --- | --- |
 | Nice numeric scale, tick amount, forced min/max | unit | `chart_nice_scale`, `chart_nice_ticks` |
-| Datetime axis | unit | `chart_time_ticks` (UTC); time zones and locales are planned (needs i18n date formats, #1084) |
+| Datetime axis | unit | `chart_time_ticks` (UTC); zone-aware ticks in `chart_zoned_time_ticks`; the business-time axis (sessions, holidays, zone, inverse, ticks) is `StockBusinessScale`, test `stock_calendar`; locales are planned (needs i18n date formats, #1084) |
 | Category axis | unit | `chart_category_band` |
-| Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants |
+| Logarithmic axis, reversed axis, opposite axis, multiple y axes | planned | scale variants; a log price axis exists for the stock chart only (`StockPriceMap`, tests `stock_candles` `test_log_map_and_band`, `stock_chart` `test_log_axis`) |
 | Tick labels on both axes (numeric ticks from `chart_nice_ticks`, category labels, horizontal bar swap) | done | glyph runs composited into the chart image ([`chart-text.md`](chart-text.md)); tests `chart_options_text` (`plot_and_ticks`, `axes_by_type`), `chart_text` (`margins_and_ticks`), `chart_text_golden` (`labels_light`, `labels_dark`) |
 | Axis titles (x and y, the y title rotated) | done | tests `chart_text` (`axis_titles`), `chart_options_text` (`titles_legend_describe`), `chart_text_golden` (`labels_light`) |
 | Label rotation, trimming (`max_length`, band ellipsis), hide overlapping by a uniform stride | done | tests `chart_text` (`rotation_trim_skip`), `chart_text_draw` (`quarter_turns`, `free_rotation`), `chart_text_golden` (`axis_labels_light`) |
@@ -174,7 +175,7 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 | No-data message, loading state | planned | text and `EmptyState` |
 | Responsive breakpoints (`responsive`) | planned | maps to `@media` and container queries rather than a second options branch |
 | Theme (light, dark, palette, monochrome), RTL, locales | planned | theme tokens, `direction` inheritance |
-| Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing` |
+| Dynamic update API (`updateSeries`, `updateOptions`, `appendData`) | planned | the options record is the state; streaming stays on `ChartSeriesRing`; the stock chart has its own tick append, `StockChartRaster::append` (tests `stock_candles` `test_append`, `stock_chart` `test_raster_and_streaming`, `stock_chart_golden` streamed-equals-final) |
 | Accessibility: named `img` with per-point text | done | `describe_options_chart` (every series and point, capped at 200; with text it also leads with the title and subtitle and ends with the axis titles); tests `chart_options_text` (`titles_legend_describe`) and `chart_options` (surface_flow, describe_limits), `gallery_chart_options_runtime` |
 | Accessibility: data table fallback, per-point focus children | planned | extends the chart node accessibility of #1086 |
 
