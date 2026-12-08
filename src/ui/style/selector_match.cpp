@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "selector_limits.hpp"
 #include "tessera/detail/text_util.hpp"
 #include "tessera/ui/style/selector_match.hpp"
 
@@ -457,7 +458,11 @@ bool matches(const CompoundSelector& selector, const StyleNode& node) {
 }
 
 bool matches(const ComplexSelector& selector, const StyleNode& node) {
-    if (selector.compounds.empty() ||
+    // A selector past the compound cap is refused here too, not only in the parser: a stylesheet
+    // blob reader or a hand-built `ComplexSelector` can bypass `parse_selector_list`, and
+    // `match_at` recurses once per compound (issue #1510). Checks the combinators' size as well, so
+    // a malformed selector whose lists disagree cannot index past its compounds.
+    if (selector.compounds.empty() || selector.compounds.size() > kMaxSelectorCompounds ||
         selector.combinators.size() + 1 != selector.compounds.size()) {
         return false;
     }
@@ -467,6 +472,7 @@ bool matches(const ComplexSelector& selector, const StyleNode& node) {
 bool matches_pseudo_element(const ComplexSelector& selector, std::string_view element,
                             const StyleNode& node) {
     if (element.empty() || selector.compounds.empty() ||
+        selector.compounds.size() > kMaxSelectorCompounds ||
         selector.combinators.size() + 1 != selector.compounds.size()) {
         return false;
     }

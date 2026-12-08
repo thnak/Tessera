@@ -31,6 +31,8 @@
 #include "TagsPage.hpp"
 #include "WaveAPage.hpp"
 #include "WaveCPage.hpp"
+#include "WaveDPage.hpp"
+#include "WaveEPage.hpp"
 #include "WidgetsPage.hpp"
 #include "tessera/appfw/overlay_service.hpp"
 #include "tessera/appfw/service_context.hpp"
@@ -54,7 +56,9 @@ constexpr tessera::ui::NodeId kRootId = 900;
 // Whether a page has overlay components (Dialog, Popover, Menu, ...): their generated bases resolve
 // `appfw::OverlayService` at mount, so the page mounts only once the window's OverlayHost exists
 // (`Scene::mount_overlays`). Every other page mounts in the scene's constructor as before.
-template<typename Page> inline constexpr bool kNeedsOverlays = std::is_same_v<Page, WaveCPage>;
+template<typename Page>
+inline constexpr bool kNeedsOverlays =
+    std::is_same_v<Page, WaveCPage> || std::is_same_v<Page, WaveDPage>;
 
 // One generated page in a scene root. `Page` is `gallery::Gallery`, `gallery::SafeAreaPage`, and so
 // on. It exists so `run_capture` and `run_window` stay templates over "a page in a root" rather
@@ -140,10 +144,11 @@ private:
 // below is instantiated at the call site. `gallery_page_table_tests` walks both and fails if a name
 // here has no branch there, or the reverse - which is the drift a second list would otherwise
 // invite.
-inline constexpr std::array<std::string_view, 20> kPageNames{
-    "buttons",  "safe-area", "form",    "dash",     "swatch",        "icons",  "lists",
-    "controls", "tables",    "tags",    "settings", "display",       "charts", "foundations",
-    "widgets",  "inputs",    "hotkeys", "wavea",    "chart-options", "wavec"};
+inline constexpr std::array<std::string_view, 22> kPageNames{
+    "buttons",       "safe-area",   "form",    "dash",   "swatch",   "icons",
+    "lists",         "controls",    "tables",  "tags",   "settings", "display",
+    "charts",        "foundations", "widgets", "inputs", "hotkeys",  "wavea",
+    "chart-options", "wavec",       "waved",   "wavee"};
 
 // Whether `name` is a page. `--page`'s validation is this and nothing else, so an unknown page and
 // a known one are answered by the same list.
@@ -193,6 +198,10 @@ template<typename Visitor> [[nodiscard]] bool visit_page(std::string_view name, 
         visit(std::type_identity<WaveAPage>{});
     } else if (name == "wavec") {
         visit(std::type_identity<WaveCPage>{});
+    } else if (name == "waved") {
+        visit(std::type_identity<WaveDPage>{});
+    } else if (name == "wavee") {
+        visit(std::type_identity<WaveEPage>{});
     } else if (name == "display") {
         visit(std::type_identity<DisplayPage>{});
     } else if (name == "charts") {

@@ -1,0 +1,168 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The TimePicker and TimePanel look (docs/specs/components/TimePicker.md): the field and popup like
+   the DatePicker's, and the columns: each a small label over a scrolling list of options (the chosen
+   option fills with the accent, a disabled one is dimmed, focus shows a ring). The list height is
+   capped so a 60-minute column scrolls. Logical spacing only (RTL mirrors the column order). No
+   motion. Theme tokens only. */
+
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+TimeCell {
+  display: contents;
+}
+
+.ttp {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.ttp-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 128px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.ttp-field:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.ttp-open {
+  border-color: var(--accent);
+}
+
+.ttp-empty .ttp-value {
+  color: var(--on-surface-muted);
+}
+
+.ttp-glyph {
+  margin-inline-start: var(--space-2);
+  color: var(--on-surface-muted);
+}
+
+.ttp-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.ttp-pop {
+  display: flex;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.ttp-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  margin: var(--space-2) var(--space-3) var(--space-3) var(--space-3);
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x);
+  border-radius: var(--radius-md);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.ttp-done:hover {
+  background-color: var(--accent-hover);
+}
+
+.ttp-done:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.ttm {
+  display: flex;
+  flex-direction: row;
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.ttm-col {
+  display: flex;
+  flex-direction: column;
+  margin-inline-end: var(--space-2);
+}
+
+.ttm-col:last-child {
+  margin-inline-end: 0px;
+}
+
+.ttm-col-label {
+  align-self: center;
+  margin-bottom: var(--space-1);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.ttm-list {
+  display: flex;
+  flex-direction: column;
+  max-height: 224px;
+  overflow-y: auto;
+}
+
+.ttm-opt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 56px;
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.ttm-opt:hover {
+  background-color: var(--surface-hover);
+}
+
+.ttm-opt:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.ttm-opt-on,
+.ttm-opt-on:hover {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.ttm-opt-disabled,
+.ttm-opt-disabled:hover {
+  background-color: transparent;
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.ttm-opt-label {
+  white-space: nowrap;
+}

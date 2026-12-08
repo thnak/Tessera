@@ -70,7 +70,18 @@ std::optional<Resources> load_resources() {
                              "combobox.css",
                              "toast.css",
                              "calendar.css",
-                             "datepicker.css"}) {
+                             "datepicker.css",
+                             "rangecalendar.css",
+                             "daterangepicker.css",
+                             "timepicker.css",
+                             "datetimepicker.css",
+                             "monthpicker.css",
+                             "yearpicker.css",
+                             "weekstrip.css",
+                             "heatmap-calendar.css",
+                             "banner-calendar.css",
+                             "agenda-calendar.css",
+                             "countdown.css"}) {
         const auto sheet =
             read_file((std::string(TESSERA_GALLERY_WIDGETS_DIR) + "/" + name).c_str());
         if (!sheet) {

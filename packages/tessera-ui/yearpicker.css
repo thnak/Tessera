@@ -1,0 +1,134 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The YearPicker look (docs/specs/components/YearPicker.md): a header with the decade range and two
+   nav buttons and a four-by-three grid of year buttons. The selected year fills with the accent, the
+   current year gets an accent ring, a year outside the decade is muted, a disabled year is dimmed.
+   Theme tokens only. */
+
+/* A component host box sizes to its content, so a part component would shrink its row or cell to a
+   label's width instead of taking the flex slot its root is written for: contents makes the part's
+   root the flex item (the same rule as CalendarRow). */
+YearPickerRow,
+YearPickerCell {
+  display: contents;
+}
+
+.typ {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: var(--space-3);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.typ-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+}
+
+.typ-title {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  justify-content: center;
+  font-weight: var(--font-weight-semibold);
+}
+
+.typ-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.typ-nav:hover {
+  background-color: var(--surface-hover);
+}
+
+.typ-nav:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.typ-nav-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.typ-grid {
+  display: flex;
+  flex-direction: column;
+  min-width: 224px;
+}
+
+.typ-row {
+  display: flex;
+  flex-direction: row;
+}
+
+.typ-cell {
+  display: flex;
+  flex-grow: 1;
+  flex-basis: 0px;
+  align-items: center;
+  justify-content: center;
+  min-width: var(--control-height);
+  height: var(--control-height);
+  padding: var(--space-1);
+}
+
+.typ-year {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.typ-year:hover {
+  background-color: var(--surface-hover);
+}
+
+.typ-year:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.typ-year-today {
+  border-color: var(--accent);
+}
+
+.typ-year-selected {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.typ-year-selected:hover {
+  background-color: var(--accent-hover);
+}
+
+.typ-year-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.typ-year-out {
+  color: var(--on-surface-muted);
+}
+
+.typ-year-selected.typ-year-out {
+  color: var(--on-accent);
+}

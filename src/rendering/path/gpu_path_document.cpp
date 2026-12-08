@@ -83,6 +83,13 @@ GpuPathDocumentCache::acquire(const PathTextureKey& key, std::span<const PathSha
         return nullptr; // an encode refusal: the caller keeps the CPU route
     }
     const std::uint64_t cost = document->byte_size();
+    // A document larger than the whole budget can never be cached. Inserting it would evict every
+    // other document and still leave the cache over `max_bytes_`, so reject it the way
+    // PathTextureCache rejects an oversized raster (`entry_too_large`): the caller keeps the CPU
+    // route and the existing documents stay put.
+    if (cost > max_bytes_) {
+        return nullptr;
+    }
     // Make room by dropping the least recently used documents. A document the rasterizer still
     // holds in a queued job stays alive through its shared pointer; only the cache forgets it.
     while (!entries_.empty() && stats_.bytes + cost > max_bytes_) {

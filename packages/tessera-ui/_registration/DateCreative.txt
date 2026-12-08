@@ -1,0 +1,70 @@
+BannerCalendar, BannerSlide, AgendaCalendar, AgendaRow, AgendaDay, AgendaDot, AgendaItem, Countdown
+(a) CSS and components (all new files; no shared registry file edited):
+    CSS (add to the library sheet list next to calendar.css; calendar.css MUST stay in it, the three new sheets reuse its tcal-* header parts):
+      packages/tessera-ui/banner-calendar.css   (BannerCalendar.tsx, BannerSlide.tsx)
+      packages/tessera-ui/agenda-calendar.css   (AgendaCalendar.tsx, AgendaRow.tsx, AgendaDay.tsx, AgendaDot.tsx, AgendaItem.tsx)
+      packages/tessera-ui/countdown.css         (Countdown.tsx)
+    Register components: BannerCalendar, BannerSlide, AgendaCalendar, AgendaRow, AgendaDay, AgendaDot, AgendaItem, Countdown.
+      Imports: BannerCalendar imports "./CalendarRow" (existing); AgendaCalendar imports "./AgendaItem", "./AgendaRow"; AgendaRow "./AgendaDay"; AgendaDay "./AgendaDot".
+    Docs (docs/README.md component-spec list): docs/specs/components/BannerCalendar.md, AgendaCalendar.md, Countdown.md.
+    Tests: tests/unit/library_date_creative_tests.cpp and countdown_math_tests.cpp are ALREADY registered at the end of tests/unit/CMakeLists.txt
+      (block "Creative date components"); ctest names library_date_creative, countdown_math. Both pass on thnak-remote (Release, gcc).
+    public-api baseline: the new components may need scripts/public-api-baseline.txt --update.
+    Gallery assets: samples/gallery/assets/banners/banner-01.png .. banner-12.png (192x64 PNG, 0.7-1.2 KB each, original procedural art,
+      deterministic, made by samples/gallery/assets/banners/generate_banners.py; no third-party images). An Image accepts PNG/JPEG/WebP only
+      (not SVG) and a literal src inside a directory listed in assets.images: add "samples/gallery/assets" (or the project-relative
+      "assets/banners" the gallery build uses) to the gallery project's assets.images and make the Image src paths below match.
+(b) Gallery page "Date creative":
+  import { BannerCalendar } from "tessera-ui/BannerCalendar"; import { BannerSlide } from "tessera-ui/BannerSlide";
+  import { AgendaCalendar } from "tessera-ui/AgendaCalendar"; import { Countdown } from "tessera-ui/Countdown";
+  const [ym, setYm] = useState<int>(202612);
+  <BannerCalendar label="Seasons" viewDate={20261201} today={20261208} onMonthChange={(k: int) => setYm(k)}
+    bannerCaptions={["Deep winter","Late snow","First blossom","Spring green","May light","Midsummer","High summer","Golden hours","Harvest","Amber leaves","First frost","Snowfall"]}>
+      <BannerSlide month={1} view={ym}><Image src="assets/banners/banner-01.png" alt="" /></BannerSlide>
+      <BannerSlide month={2} view={ym}><Image src="assets/banners/banner-02.png" alt="" /></BannerSlide>
+      <BannerSlide month={3} view={ym}><Image src="assets/banners/banner-03.png" alt="" /></BannerSlide>
+      <BannerSlide month={4} view={ym}><Image src="assets/banners/banner-04.png" alt="" /></BannerSlide>
+      <BannerSlide month={5} view={ym}><Image src="assets/banners/banner-05.png" alt="" /></BannerSlide>
+      <BannerSlide month={6} view={ym}><Image src="assets/banners/banner-06.png" alt="" /></BannerSlide>
+      <BannerSlide month={7} view={ym}><Image src="assets/banners/banner-07.png" alt="" /></BannerSlide>
+      <BannerSlide month={8} view={ym}><Image src="assets/banners/banner-08.png" alt="" /></BannerSlide>
+      <BannerSlide month={9} view={ym}><Image src="assets/banners/banner-09.png" alt="" /></BannerSlide>
+      <BannerSlide month={10} view={ym}><Image src="assets/banners/banner-10.png" alt="" /></BannerSlide>
+      <BannerSlide month={11} view={ym}><Image src="assets/banners/banner-11.png" alt="" /></BannerSlide>
+      <BannerSlide month={12} view={ym}><Image src="assets/banners/banner-12.png" alt="" /></BannerSlide>
+  </BannerCalendar>
+  const [sel, setSel] = useState<int>(20261208);
+  <AgendaCalendar label="Team calendar" controlled value={sel} today={20261208} viewDate={20261201} onChange={(k: int) => setSel(k)}
+    eventDays={[20261208, 20261208, 20261215, 20261224]} eventKinds={[1, 3, 2, 4]} maxDots={3}
+    agendaDays={[20261208, 20261208, 20261215, 20261224]} agendaLabels={["Design review","Release cut","Retro","Holiday freeze"]} agendaKinds={[1, 3, 2, 4]} />
+  const [sec, setSec] = useState<int>(0);   // the owner advances these from the framework clock
+  <Countdown label="Launch" target={20261231} targetTime={1800} now={20261208} nowTime={1030} nowSecond={sec} />
+  <Countdown label="Minutes only" target={20261208} targetTime={1100} now={20261208} nowTime={1030} showSeconds={false} />
+  <Countdown label="Done" target={20261208} targetTime={1000} now={20261208} nowTime={1030} doneLabel="Launched" />
+  (A deterministic gallery page can hold the time still; a live demo needs the C++ side to push nowTime/nowSecond from tessera::time::Instant.)
+(c) Headless expectations (all unverified at runtime; written against the specs; compile/lowering/codegen is verified by library_date_creative):
+  BannerCalendar:
+  - group "Seasons" with a grid; title status "December" "2026"; caption "Snowfall" present; only the BannerSlide month=12 is displayed (others display none).
+  - Click Next (Next month): onMonthChange(202701) once; title "January 2027"; caption "Deep winter"; slide 1 displayed. PageUp from a day returns to December.
+  - Initial render does not call onMonthChange. min/max behave as in Calendar.txt (nav aria-disabled at the bound).
+  - Under reduced motion the stage has no animation (stylesheet media block); the stage class alternates tbc-stage-a/b by month parity.
+  - Day buttons are named "2026-12-08" etc. with aria-current on today (CalendarDay).
+  AgendaCalendar:
+  - Button "2026-12-08, 2 events" exists; "2026-12-15, 1 events" (the count word is the eventsLabel prop; no plural rules); "2026-12-09" has no suffix and no dots.
+  - Day 12-08 has two dots (kind 1 accent, kind 3 warning); a fifth event on one day shows only maxDots dots (name still counts all).
+  - Selected 20261208: region "Agenda" list has "Design review" and "Release cut" in that order; status text is empty. Pick 2026-12-09: list items hidden, status "No events".
+  - With value 0: status "Select a day to see its events". Pick 2026-12-24: list shows only "Holiday freeze"; onChange(20261224) once.
+  - Keyboard as Calendar (Tab once into the grid, arrows rove, PageUp/PageDown change month; Enter/Space pick).
+  Countdown:
+  - "Launch" (now 2026-12-08 10:30:00, target 2026-12-31 18:00): cells 23 / 07 / 30 / 00 (days, hours, minutes, seconds); status text has "23 days 7 hours 30 minutes" and no seconds (announce="minute").
+  - Change nowSecond only: cell seconds changes, the status text node does not change (no new announcement). Change nowTime by a minute: the status text changes.
+  - announce="second" adds seconds to the status; announce="off" gives aria-live "off".
+  - "Done": cells 00, done bar and status text "Launched" (doneLabel), tcd-done class. target 0 or now 0: cells "--", status empty.
+  - showSeconds false: the seconds cell is display none.
+Blockers/notes:
+  - bannerSrc is NOT a prop: an Image src must be a compile-time literal (jsx-subset-v1-jsx.md 11.1; dynamic sources are TESSERA_CODEGEN_UNSUPPORTED until #1300), so the
+    pictures are BannerSlide children written by the owner and onMonthChange(yyyymm) tells the owner which to show (BannerCalendar.md section 9).
+  - Countdown cannot tick itself: no timer hook in the TSX subset (ADR-090: setTimeout/setInterval have no lowering); the owner supplies now/nowTime/nowSecond.
+  - A .map cannot follow && in a template and the children slot cannot be gated with && (lowering errors found while validating); the components avoid both.
+  - AgendaCalendar/BannerCalendar duplicate Calendar's header and keyboard markup because Calendar.tsx is being changed by another agent and there is no shared hook; if Calendar's header/keyboard
+    changes, mirror it (request for the Calendar owner: keep CalendarRow/CalendarDay props stable; BannerCalendar passes row, lead, dim, year, month, value, today, min, max, disabled, onSelect).

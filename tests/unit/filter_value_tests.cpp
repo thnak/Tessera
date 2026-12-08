@@ -69,6 +69,47 @@ bool drop_shadow_forms() {
     return ok;
 }
 
+bool drop_shadow_bounds() {
+    // Issue #1512: `parse_length` narrowed a double to float after checking only the double, so a
+    // value like `1e300` became `+inf` in float while `ok()` still returned true. The renderer
+    // then cast that to int32 (`std::ceil(margin)`), which is UB. The narrowed value must be
+    // finite the moment it is stored.
+    bool ok = true;
+    const FilterParseResult huge = parse_filter("drop-shadow(1e300px 0 red)");
+    if (huge.ok()) {
+        // If a finite clamped value is accepted instead of a rejection, every stored length must
+        // be finite and inside the sane offset bound.
+        const FilterFunction& f = huge.filter.functions[0];
+        ok = expect(std::isfinite(f.offset_x) && std::isfinite(f.offset_y) &&
+                        std::fabs(f.offset_x) <= 4096.0f && std::fabs(f.offset_y) <= 4096.0f,
+                    "a huge drop-shadow offset is rejected or clamped finite") &&
+             ok;
+    } else {
+        ok = expect(!huge.error.empty(), "a huge drop-shadow offset is rejected") && ok;
+    }
+    // A normal declaration is unchanged, and an offset past the bound (but finite) is clamped.
+    const FilterParseResult normal = parse_filter("drop-shadow(4px 2px red)");
+    ok = expect(normal.ok() && normal.filter.functions[0].offset_x == 4.0f &&
+                    normal.filter.functions[0].offset_y == 2.0f,
+                "a normal drop-shadow still parses") &&
+         ok;
+    const FilterParseResult far = parse_filter("drop-shadow(100000px -50000px 3px red)");
+    ok = expect(far.ok() && std::isfinite(far.filter.functions[0].offset_x) &&
+                    std::isfinite(far.filter.functions[0].offset_y) &&
+                    std::fabs(far.filter.functions[0].offset_x) <= 4096.0f &&
+                    std::fabs(far.filter.functions[0].offset_y) <= 4096.0f &&
+                    near(far.filter.functions[0].sigma, 3.0f),
+                "a finite but oversized offset is clamped to the bound") &&
+         ok;
+    // A blur used to fold sigma in float, so a huge blur length could also reach the renderer;
+    // the narrowed length is finite and the bound holds there too.
+    const FilterParseResult huge_blur = parse_filter("blur(1e300px)");
+    ok = expect(!huge_blur.ok() || std::isfinite(huge_blur.filter.functions[0].sigma),
+                "a huge blur sigma is rejected or finite") &&
+         ok;
+    return ok;
+}
+
 bool lists_and_noops() {
     bool ok = true;
     const FilterParseResult chain = parse_filter("blur(1px) drop-shadow(1px 1px red) blur(2px)");
@@ -145,8 +186,8 @@ bool registry_and_supports() {
 } // namespace
 
 int main() {
-    const bool ok = blur_forms() && drop_shadow_forms() && lists_and_noops() && rejects() &&
-                    registry_and_supports();
+    const bool ok = blur_forms() && drop_shadow_forms() && drop_shadow_bounds() &&
+                    lists_and_noops() && rejects() && registry_and_supports();
     if (!ok) {
         return 1;
     }

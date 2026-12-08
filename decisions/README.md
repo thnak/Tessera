@@ -112,6 +112,7 @@ V1 is the first release. A feature is in V1 unless the ADR or spec that owns it 
 | [ADR-086](ADR-086-symbols-not-strings.md) | Identifiers are symbols, not strings, in the production runtime: generated symbol tables, integer selector matching, typed aria flags, names stripped from production builds, and a string-op gate | Proposed |
 | [ADR-087](ADR-087-dormant-subtrees-and-windowing.md) | Dormant subtrees (`content-visibility`) and automatically windowed `.map` lists: the number of nodes the passes visit stops following the number that exist; kept-alive branches keep their caches so a page switch is not a rebuild; gated on 3,000-row probes at or below 8 ms with pixel-identical output | Proposed |
 | [ADR-088](ADR-088-build-time-style-resolution.md) | Style resolved at build time for statically known structure: the generator classifies each rule against each template element and bakes typed style ids, pseudo-state and environment variants into the binary; the dynamic engine stays as the fallback and the design-time engine | Proposed |
+| [ADR-102](ADR-102-compute-and-device-dataflow-services.md) | Device and compute apps are C++ services with bounded dataflow (service-owned threads, SPSC rings with declared drop policy, cross-thread observable publisher); frames reach the UI as handles (surface fast path, `<Image>` handle string, `<video>` source id), never as TSX values; vendor-neutral RHI interop, user-chosen compute libraries; TSX compute limited to proposed single-expression functions | Proposed |
 
 ## Dependency overview
 
@@ -186,6 +187,7 @@ ADR-096 Yoga maintained fork ── ADR-005 Yoga adapter, ADR-095, ADR-087, depe
 ADR-097 compiler analysis and pass pipeline (proposed) ── ADR-056 update masks, ADR-051 records, ADR-080, ADR-085, ADR-086, ADR-087, ADR-088, ADR-095, compiler.md
 ADR-099 glTF 3D viewer and RHI 3D extension (proposed) ── ADR-049 RHI versioning, ADR-050 native render surfaces, ADR-028 custom elements, ADR-009 goldens, ADR-087 dormancy, viewer3d design
 ADR-098 image load events (proposed) ── ADR-092 structured image sources, ADR-040 generated base, ADR-056 schedule_update, image_load.hpp, #1358
+ADR-102 compute and device dataflow (proposed) ── ADR-050 services and surfaces, ADR-028, ADR-049 RHI extension, ADR-082 add-ons, ADR-024, ADR-021, media-capture-v1, compute-dataflow, frame-handles
 ADR-091 in-app drag and drop ── ADR-090, ADR-018, ADR-019, ADR-087, platform-shell-v1, scroll-and-gestures-v1, interaction-defaults-v1
 ADR-100 wave C compiler gaps ── ADR-066 string methods, ADR-081 overlay element, ir-v1-expr.md, scene-graph.md, react-compat.md Q3
 ADR-094 fluent C++ view builder ── ADR-040 generated base, ADR-050 layers, ADR-056 update masks, ADR-088 build-time style

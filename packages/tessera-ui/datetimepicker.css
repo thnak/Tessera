@@ -1,0 +1,148 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The DateTimePicker look (docs/specs/components/DateTimePicker.md): the field like the DatePicker's
+   (value text, zone label, caret) and one raised popup: a presets row on top, the Calendar beside the
+   time columns (they wrap under each other when the popup is narrow), and a footer with the zone note
+   and Done. Theme tokens only. */
+
+.tdt {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+}
+
+.tdt-field {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  min-width: 220px;
+  min-height: var(--control-height);
+  padding: 0px var(--control-padding-x);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border-strong);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  cursor: pointer;
+}
+
+.tdt-field:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tdt-open {
+  border-color: var(--accent);
+}
+
+.tdt-empty .tdt-value {
+  color: var(--on-surface-muted);
+}
+
+.tdt-glyph {
+  margin-inline-start: var(--space-2);
+  color: var(--on-surface-muted);
+}
+
+.tdt-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tdt-pop {
+  display: flex;
+  flex-direction: column;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tdt-done {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-end;
+  margin: var(--space-2) var(--space-3) var(--space-3) var(--space-3);
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x);
+  border-radius: var(--radius-md);
+  background-color: var(--accent);
+  color: var(--on-accent);
+  cursor: pointer;
+}
+
+.tdt-done:hover {
+  background-color: var(--accent-hover);
+}
+
+.tdt-done:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tdt-zone {
+  margin-inline-start: var(--space-2);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}
+
+.tdt-presets {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: var(--space-3) var(--space-3) 0px var(--space-3);
+}
+
+.tdt-preset {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-inline-end: var(--space-2);
+  min-height: var(--control-height-compact);
+  padding: 0px var(--control-padding-x-compact);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-md);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  cursor: pointer;
+}
+
+.tdt-preset:hover {
+  background-color: var(--surface-hover);
+}
+
+.tdt-preset:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tdt-body {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.tdt-foot {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.tdt-zone-note {
+  margin-inline-start: var(--space-3);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+}

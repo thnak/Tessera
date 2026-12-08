@@ -1,0 +1,92 @@
+/* SPDX-License-Identifier: MIT */
+
+/* The BannerCalendar look (docs/specs/components/BannerCalendar.md): a rounded card with a banner stage
+   on top (the owner's Image fills it, the caption sits over its lower edge) and the calendar body below.
+   The header, weekday row and day cells are calendar.css's parts. A month change swaps the stage between
+   .tbc-stage-a and .tbc-stage-b, two classes with two animation names, so the animation restarts every
+   month; reduced motion turns both off. Theme tokens only; the slide is vertical so it is direction-neutral (RTL-safe), padding uses logical properties. */
+
+.tbc {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: var(--border);
+  border-radius: var(--radius-lg);
+  background-color: var(--surface-raised);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tbc-stage {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: calc(var(--control-height) * 3);
+  overflow: hidden;
+  background-color: var(--surface-sunken);
+}
+
+.tbc-stage-a {
+  animation: tbc-in-a var(--motion-slow) var(--motion-easing-decelerate);
+}
+
+.tbc-stage-b {
+  animation: tbc-in-b var(--motion-slow) var(--motion-easing-decelerate);
+}
+
+.tbc-slide {
+  flex-direction: column;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: center;
+}
+
+.tbc-caption {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  background-color: var(--surface);
+  color: var(--on-surface);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
+  font-weight: var(--font-weight-semibold);
+}
+
+.tbc-body {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-3);
+}
+
+@keyframes tbc-in-a {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+@keyframes tbc-in-b {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tbc-stage-a,
+  .tbc-stage-b {
+    animation: none;
+  }
+}

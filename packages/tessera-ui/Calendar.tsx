@@ -1,29 +1,40 @@
 // SPDX-License-Identifier: MIT
 
-// `Calendar`, the month grid of the Instrument library (ADR-064, docs/specs/components/Calendar.md).
+// `Calendar`, the date grid of the Instrument library (ADR-064, docs/specs/components/Calendar.md).
 // A date is an `int` key `yyyymmdd` (20261208), `0` meaning none: the subset has no date type and no
-// string slicing, an `int` compares and orders like the date, and the C++ side converts it with
-// `tessera::time::DateOnly::make(key / 10000, key / 100 % 100, key % 100)` (the arithmetic here (no `%`: the code generator has no remainder yet, so it is floor and
-// multiply) is proved against `DateOnly` by `calendar_math`). `today` is passed in by the app (there is no clock in a
-// component) and only marks the cell.
+// string slicing into dates, an `int` compares and orders like the date, and the C++ side converts it
+// with `tessera::time::DateOnly::make(key / 10000, key / 100 % 100, key % 100)` (the arithmetic
+// has no `%`: the code generator has no remainder yet, so it is floor and multiply, proved against
+// `DateOnly` by `calendar_math` and `date_core_math`). `today` is passed in by the app (there is no
+// clock in a component) and only marks the cell.
 //
-// The first weekday is `firstDay`, 0 (Sunday) to 6 (Saturday), default 1 (Monday, ISO 8601); the
-// weekday and month names are props (`weekdays`, `monthNames`, English short names by default, each
-// unique) so the component holds no locale. The shown month starts at `viewDate`, else the value,
-// else `today`, else 1970-01. Header buttons move a month; they stop at the month of `min`/`max`
-// (`0` = unbounded) and days outside the range are disabled. Always six week rows; a row with no day
-// of the month is hidden (`display: none`).
+// The shown month is one int, `idx = year * 12 + month - 1`, so every move is one clamped addition.
+// It starts at `viewDate`, else the value, else `today`, else 1970-01. Three views: the day grid
+// (`months` 1 or 2 panes side by side, `CalendarMonth`), the month grid (`MonthGrid`) and the year
+// grid (`YearGrid`). Pressing the title cycles day, month, year, day; picking a year opens that year's
+// month grid and picking a month opens that month's day grid. The header buttons move a month, a year
+// (month view) or twelve years (year view) and stop at the `min`/`max` bound (`0` = unbounded).
 //
 // State: uncontrolled from `defaultValue`, or `controlled` with `value`; the pick goes out through
-// `onChange(key)` only when it changes (also when uncontrolled); `onPick(key)` fires on every pick, even of
-// the current day (a popup closes on it). `disabled` blocks picking and keeps
-// the month buttons. Keyboard: the grid is a `focusGroup="both"` (one Tab stop, arrows rove and wrap
-// inside the month, Home/End jump to the ends), Enter and Space pick the focused day (the button's
-// keyboard click), PageUp/PageDown change the month from anywhere in the grid. Parts: `tcal`,
-// `tcal-head`, `tcal-nav`, `tcal-title`, `tcal-grid`, `tcal-row`, `tcal-weekday`, plus CalendarRow's and CalendarDay's.
+// `onChange(key)` only when it changes; `onPick(key)` fires on every pick, even of the current day (a
+// popup closes on it). `disabled` blocks picking and keeps the navigation. Extras: `showWeekNumbers`
+// (ISO week column), `markedDays` (a dot and `markedLabel` in the day's name), `disabledDays`
+// (individually blocked days). The range contract for a range picker that wraps this component
+// (`rangeStart`, `rangeEnd`, `hoverDay`, `onDayHover`, the `tcal-in-range`/`tcal-range-start`/
+// `tcal-range-end` classes) is the first section of Calendar.md. Keyboard: each grid is a
+// `focusGroup="both"` (one Tab stop, arrows rove, Home/End jump), Enter and Space pick, and PageUp/PageDown
+// move a month (a year in the month view, twelve years in the year view) from the focused day or
+// month or year cell (a key binding fires on the focused node only, so each cell handles it and calls
+// `onPage`). Shift+PageUp/PageDown for a year in the day view is not written: a generated handler
+// cannot read the key modifiers yet (Calendar.md section 9), so the title cycles to the year views.
+// Parts: `tcal`, `tcal-head`, `tcal-nav`,
+// `tcal-title`, `tcal-panes`, plus CalendarMonth's, MonthGrid's, YearGrid's, CalendarRow's and
+// CalendarDay's.
 
 import { useState } from "tessera";
-import { CalendarRow } from "./CalendarRow";
+import { CalendarMonth } from "./CalendarMonth";
+import { MonthGrid } from "./MonthGrid";
+import { YearGrid } from "./YearGrid";
 
 export type CalendarProps = {
   label: string;
@@ -35,13 +46,30 @@ export type CalendarProps = {
   min?: int;
   max?: int;
   firstDay?: int;
+  months?: int;
+  showWeekNumbers?: boolean;
+  markedDays?: int[];
+  disabledDays?: int[];
+  rangeStart?: int;
+  rangeEnd?: int;
+  hoverDay?: int;
   weekdays?: string[];
   monthNames?: string[];
+  weekLabel?: string;
+  markedLabel?: string;
   prevLabel?: string;
   nextLabel?: string;
+  prevYearLabel?: string;
+  nextYearLabel?: string;
+  prevYearsLabel?: string;
+  nextYearsLabel?: string;
+  chooseMonthLabel?: string;
+  chooseYearLabel?: string;
+  chooseDayLabel?: string;
   disabled?: boolean;
   onChange?: (value: int) => void;
   onPick?: (value: int) => void;
+  onDayHover?: (value: int) => void;
 };
 
 export function Calendar({
@@ -54,6 +82,13 @@ export function Calendar({
   min = 0,
   max = 0,
   firstDay = 1,
+  months = 1,
+  showWeekNumbers = false,
+  markedDays = [],
+  disabledDays = [],
+  rangeStart = 0,
+  rangeEnd = 0,
+  hoverDay = 0,
   weekdays = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"],
   monthNames = [
     "January",
@@ -69,115 +104,207 @@ export function Calendar({
     "November",
     "December",
   ],
+  weekLabel = "Wk",
+  markedLabel = "marked",
   prevLabel = "Previous month",
   nextLabel = "Next month",
+  prevYearLabel = "Previous year",
+  nextYearLabel = "Next year",
+  prevYearsLabel = "Previous years",
+  nextYearsLabel = "Next years",
+  chooseMonthLabel = "Choose month",
+  chooseYearLabel = "Choose year",
+  chooseDayLabel = "Back to days",
   disabled = false,
   onChange,
   onPick,
+  onDayHover,
 }: CalendarProps) {
   const seed = viewDate > 0 ? viewDate : value > 0 ? value : defaultValue > 0 ? defaultValue : today > 0 ? today : 19700101;
-  // One state for the shown month (year * 12 + month - 1): a handler that set a year and a month
-  // separately would read the second one after the first had already re-rendered.
-  const [monthIndex, setMonthIndex] = useState<int>(
-    toInt(floor(seed / 10000)) * 12 + toInt(
-      floor((seed - 10000 * toInt(floor(seed / 10000))) / 100)
-    ) - 1
-  );
+  const sy = toInt(floor(seed / 10000));
+  const sm = toInt(floor((seed - 10000 * sy) / 100));
+  const [idx, setIdx] = useState<int>(sy * 12 + sm - 1);
+  const [view, setView] = useState<int>(0);
   const [own, setOwn] = useState<int>(defaultValue);
-  const [rows, setRows] = useState<int[]>([0, 1, 2, 3, 4, 5]);
   const current = controlled ? value : own;
-  const viewY = toInt(floor(monthIndex / 12));
-  const viewM = monthIndex - 12 * viewY + 1;
-  const first = clamp(firstDay, 0, 6);
-  const y4 = viewY - 4 * toInt(floor(viewY / 4));
-  const y100 = viewY - 100 * toInt(floor(viewY / 100));
-  const y400 = viewY - 400 * toInt(floor(viewY / 400));
-  const leap = (y4 === 0 && y100 !== 0) || y400 === 0;
-  const dim = viewM === 2 ? (leap ? 29 : 28) : viewM === 4 ||
-    viewM === 6 ||
-    viewM === 9 ||
-    viewM === 11 ? 30 : 31;
-  const zm = viewM < 3 ? viewM + 12 : viewM;
-  const zy = viewM < 3 ? viewY - 1 : viewY;
-  const zj = toInt(floor(zy / 100));
-  const zk = zy - 100 * zj;
-  const zs = 1 + toInt(floor(13 * (zm + 1) / 5)) + zk + toInt(floor(zk / 4)) + toInt(
-    floor(zj / 4)
-  ) + 5 * zj;
-  const zh = zs - 7 * toInt(floor(zs / 7));
-  const dow = zh + 6 - 7 * toInt(floor((zh + 6) / 7));
-  const lead = dow - first + 7 - 7 * toInt(floor((dow - first + 7) / 7));
-  const ym = viewY * 100 + viewM;
-  const prevOff = min > 0 && ym <= toInt(floor(min / 100));
-  const nextOff = max > 0 && ym >= toInt(floor(max / 100));
+  const viewY = toInt(floor(idx / 12));
+  const viewM = idx - 12 * viewY + 1;
+  const nextIdx = idx + 1;
+  const nextY = toInt(floor(nextIdx / 12));
+  const nextM = nextIdx - 12 * nextY + 1;
+  const pageOff = viewY - 12 * toInt(floor(viewY / 12));
+  const ys = viewY - pageOff;
+  const minY = toInt(floor(min / 10000));
+  const maxY = toInt(floor(max / 10000));
+  const minIdx = min > 0 ? minY * 12 + toInt(floor((min - 10000 * minY) / 100)) - 1 : -100000000;
+  const maxIdx = max > 0 ? maxY * 12 + toInt(floor((max - 10000 * maxY) / 100)) - 1 : 100000000;
+  const span = months > 1 && view === 0 ? 1 : 0;
+  const hi = maxIdx - span;
+  const unit = view === 0 ? 1 : view === 1 ? 12 : 144;
+  const prevOff = min > 0 && (view === 0 ? idx <= minIdx : view === 1 ? viewY <= minY : ys <= minY);
+  const nextOff = max > 0 &&
+    (view === 0 ? idx >= hi : view === 1 ? viewY >= maxY : ys + 11 >= maxY);
+  const dayView = view === 0;
   return (
     <View role="group" aria-label={label} className="tcal">
       <View className="tcal-head">
         <View
           role="button"
           tabIndex={0}
-          aria-label={prevLabel}
+          aria-label={view === 0 ? prevLabel : view === 1 ? prevYearLabel : prevYearsLabel}
           aria-disabled={prevOff}
           className={`tcal-nav ${prevOff ? "tcal-nav-disabled" : "tcal-nav-enabled"}`}
-          onClick={() => !prevOff && setMonthIndex(monthIndex - 1)}
+          onClick={() => !prevOff && setIdx(clamp(idx - unit, minIdx, hi))}
         >
-          <Text aria-hidden={true}>‹</Text>
-        </View>
-        <View role="status" aria-live="polite" className="tcal-title">
-          {monthNames.slice(viewM - 1, viewM).map((name) => (
-            <Text key={name} className="tcal-month">{name}</Text>
-          ))}
-          <Text className="tcal-year">{viewY}</Text>
+          <Text aria-hidden={true} className="tcal-glyph">‹</Text>
         </View>
         <View
           role="button"
           tabIndex={0}
-          aria-label={nextLabel}
+          aria-live="polite"
+          className="tcal-title"
+          onClick={() => setView(view === 2 ? 0 : view + 1)}
+        >
+          {monthNames.slice(viewM - 1, viewM).map((name) => (
+            <Text key={name} className="tcal-month" style={{ display: dayView ? "flex" : "none" }}>
+              {name}
+            </Text>
+          ))}
+          <Text
+            className={`tcal-year ${dayView ? "tcal-year-after" : "tcal-year-alone"}`}
+            style={{ display: view === 2 ? "none" : "flex" }}
+          >
+            {viewY}
+          </Text>
+          <Text
+            className="tcal-year tcal-year-alone"
+            style={{ display: view === 2 ? "flex" : "none" }}
+          >
+            {`${ys}-${ys + 11}`}
+          </Text>
+          <Text className="tcal-hint">
+            {view === 0 ? chooseMonthLabel : view === 1 ? chooseYearLabel : chooseDayLabel}
+          </Text>
+        </View>
+        <View
+          role="button"
+          tabIndex={0}
+          aria-live="polite"
+          className="tcal-title tcal-title-next"
+          style={{ display: months > 1 && dayView ? "flex" : "none" }}
+          onClick={() => setView(1)}
+        >
+          {monthNames.slice(nextM - 1, nextM).map((name) => (
+            <Text key={name} className="tcal-month">{name}</Text>
+          ))}
+          <Text className="tcal-year tcal-year-after">{nextY}</Text>
+          <Text className="tcal-hint">{chooseMonthLabel}</Text>
+        </View>
+        <View
+          role="button"
+          tabIndex={0}
+          aria-label={view === 0 ? nextLabel : view === 1 ? nextYearLabel : nextYearsLabel}
           aria-disabled={nextOff}
           className={`tcal-nav ${nextOff ? "tcal-nav-disabled" : "tcal-nav-enabled"}`}
-          onClick={() => !nextOff && setMonthIndex(monthIndex + 1)}
+          onClick={() => !nextOff && setIdx(clamp(idx + unit, minIdx, hi))}
         >
-          <Text aria-hidden={true}>›</Text>
+          <Text aria-hidden={true} className="tcal-glyph">›</Text>
         </View>
       </View>
-      <View role="grid" aria-label={label} focusGroup="both" windowing="off" className="tcal-grid">
-        <View role="row" className="tcal-row tcal-weekdays">
-          {weekdays.slice(first, 7).map((d) => (
-            <View key={d} role="columnheader" aria-label={d} className="tcal-weekday">
-              <Text>{d}</Text>
-            </View>
-          ))}
-          {weekdays.slice(0, first).map((d) => (
-            <View key={d} role="columnheader" aria-label={d} className="tcal-weekday">
-              <Text>{d}</Text>
-            </View>
-          ))}
-        </View>
-        {rows.map((row) => (
-          <CalendarRow
-            key={row}
-            row={row}
-            lead={lead}
-            dim={dim}
+      {dayView && (
+        <View className="tcal-panes">
+          <CalendarMonth
+            label={label}
             year={viewY}
             month={viewM}
+            firstDay={firstDay}
+            weekdays={weekdays}
+            weekLabel={weekLabel}
+            showWeekNumbers={showWeekNumbers}
             value={current}
             today={today}
             min={min}
             max={max}
             disabled={disabled}
-            onPage={(step: int) => {
-              step < 0 && !prevOff && setMonthIndex(monthIndex - 1);
-              step > 0 && !nextOff && setMonthIndex(monthIndex + 1);
-            }}
+            rangeStart={rangeStart}
+            rangeEnd={rangeEnd}
+            hoverDay={hoverDay}
+            markedDays={markedDays}
+            disabledDays={disabledDays}
+            markedLabel={markedLabel}
+            second={false}
             onSelect={(k: int) => {
               !disabled && k !== current && onChange(k);
               !disabled && setOwn(k);
               !disabled && onPick(k);
             }}
+            onHover={(k: int) => onDayHover(k)}
+            onPage={(step: int) => setIdx(clamp(idx + step * unit, minIdx, hi))}
           />
-        ))}
-      </View>
+          {months > 1 && (
+            <CalendarMonth
+              label={label}
+              year={nextY}
+              month={nextM}
+              firstDay={firstDay}
+              weekdays={weekdays}
+              weekLabel={weekLabel}
+              showWeekNumbers={showWeekNumbers}
+              value={current}
+              today={today}
+              min={min}
+              max={max}
+              disabled={disabled}
+              rangeStart={rangeStart}
+              rangeEnd={rangeEnd}
+              hoverDay={hoverDay}
+              markedDays={markedDays}
+              disabledDays={disabledDays}
+              markedLabel={markedLabel}
+              second={true}
+              onSelect={(k: int) => {
+                !disabled && k !== current && onChange(k);
+                !disabled && setOwn(k);
+                !disabled && onPick(k);
+              }}
+              onHover={(k: int) => onDayHover(k)}
+              onPage={(step: int) => setIdx(clamp(idx + step * unit, minIdx, hi))}
+            />
+          )}
+        </View>
+      )}
+      {view === 1 && (
+        <MonthGrid
+          label={label}
+          year={viewY}
+          value={current}
+          today={today}
+          min={min}
+          max={max}
+          monthNames={monthNames}
+          onPage={(step: int) => setIdx(clamp(idx + step * unit, minIdx, hi))}
+          onSelect={(m: int) => {
+            setIdx(viewY * 12 + m - 1);
+            setView(0);
+          }}
+        />
+      )}
+      {view === 2 && (
+        <YearGrid
+          label={label}
+          first={ys}
+          offsets={[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]}
+          value={current}
+          today={today}
+          min={min}
+          max={max}
+          onPage={(step: int) => setIdx(clamp(idx + step * unit, minIdx, hi))}
+          onSelect={(y: int) => {
+            setIdx(clamp(y * 12 + viewM - 1, minIdx, hi));
+            setView(1);
+          }}
+        />
+      )}
     </View>
   );
 }

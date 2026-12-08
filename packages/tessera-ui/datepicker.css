@@ -1,8 +1,11 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The DatePicker look (docs/specs/components/DatePicker.md): a bordered field row (value text, caret
-   glyph) like the text field's input, and a raised popup around the Calendar (calendar.css). The
-   popup is placed by the overlay host. Theme tokens only. */
+/* The DatePicker look (docs/specs/components/DatePicker.md): a bordered field row like the text
+   field's input, holding either the trigger button (value text, caret glyph) or a text input, then
+   the optional Clear and open-calendar buttons; an error line under it; and a raised popup that
+   holds an optional preset list at the inline-start side, the Calendar (calendar.css) and an
+   optional preset row below it. The popup is placed by the overlay host. Rows with inline-start/end
+   margins only, so it mirrors in RTL. No motion. Theme tokens only. */
 
 .tdp {
   display: flex;
@@ -10,11 +13,10 @@
   flex-shrink: 0;
 }
 
-.tdp-field {
+.tdp-row {
   display: flex;
   flex-direction: row;
   align-items: center;
-  justify-content: space-between;
   box-sizing: border-box;
   min-width: 168px;
   min-height: var(--control-height);
@@ -28,15 +30,41 @@
   font-family: var(--font-sans);
   font-size: var(--font-size-body);
   line-height: var(--line-height-body);
+}
+
+.tdp-trigger {
+  display: flex;
+  flex-direction: row;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: space-between;
+  align-self: stretch;
   cursor: pointer;
 }
 
-.tdp-field:focus-visible {
+.tdp-trigger:focus-visible,
+.tdp-clear:focus-visible,
+.tdp-open-btn:focus-visible {
   box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tdp-input {
+  border-width: 0px;
+  background-color: transparent;
+  flex-grow: 1;
+  flex-basis: 0px;
+  min-width: 0px;
+  color: var(--on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
 }
 
 .tdp-open {
   border-color: var(--accent);
+}
+
+.tdp-invalid {
+  border-color: var(--danger);
 }
 
 .tdp-empty .tdp-value {
@@ -48,9 +76,36 @@
   color: var(--on-surface-muted);
 }
 
+.tdp-clear,
+.tdp-open-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  min-width: var(--control-height);
+  height: var(--control-height);
+  margin-inline-start: var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--on-surface-muted);
+  cursor: pointer;
+}
+
+.tdp-clear:hover,
+.tdp-open-btn:hover {
+  background-color: var(--surface-hover);
+}
+
 .tdp-disabled {
   opacity: var(--opacity-disabled);
   cursor: default;
+}
+
+.tdp-error {
+  margin-top: var(--space-1);
+  color: var(--danger);
+  font-family: var(--font-sans);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
 }
 
 .tdp-pop {
@@ -62,4 +117,14 @@
   border-radius: var(--radius-lg);
   background-color: var(--surface-raised);
   box-shadow: 0px var(--shadow-floating-y) var(--shadow-floating-blur) var(--shadow-floating-color);
+}
+
+.tdp-body {
+  display: flex;
+  flex-direction: row;
+}
+
+.tdp-main {
+  display: flex;
+  flex-direction: column;
 }

@@ -4961,3 +4961,48 @@ add_test(NAME chart_export COMMAND chart_export_tests)
 add_executable(lowering_record_prop_tests lowering_record_prop_tests.cpp)
 target_link_libraries(lowering_record_prop_tests PRIVATE tessera_lowering tessera_ir tessera_ir_ids)
 add_test(NAME lowering_record_prop COMMAND lowering_record_prop_tests)
+# Date range, time and date-time library components (wave C step 2): the compile-time proof and the
+# integer arithmetic proof against tessera::time::DateOnly.
+add_executable(library_daterange_time_tests library_daterange_time_tests.cpp)
+target_link_libraries(library_daterange_time_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_daterange_time_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_daterange_time COMMAND library_daterange_time_tests)
+add_executable(range_time_math_tests range_time_math_tests.cpp)
+target_link_libraries(range_time_math_tests PRIVATE tessera_time)
+add_test(NAME range_time_math COMMAND range_time_math_tests)
+# Date views (wave C, step 3): MonthPicker, YearPicker, WeekStrip, HeatmapCalendar. The math test proves the
+# TSX integer date arithmetic against tessera::time; the library test lowers, validates and generates C++.
+add_executable(date_views_math_tests date_views_math_tests.cpp)
+target_link_libraries(date_views_math_tests PRIVATE tessera_time)
+add_test(NAME date_views_math COMMAND date_views_math_tests)
+
+add_executable(library_date_views_tests library_date_views_tests.cpp)
+target_link_libraries(library_date_views_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_date_views_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_date_views COMMAND library_date_views_tests)
+# Creative date components (wave C step 4): BannerCalendar, AgendaCalendar and Countdown lower, validate and
+# generate C++ with the calendar rows they compose; countdown_math proves Countdown's TSX integer date
+# arithmetic against tessera::time::DateOnly.
+add_executable(library_date_creative_tests library_date_creative_tests.cpp)
+target_link_libraries(library_date_creative_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_date_creative_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_date_creative COMMAND library_date_creative_tests)
+
+add_executable(countdown_math_tests countdown_math_tests.cpp)
+target_link_libraries(countdown_math_tests PRIVATE tessera_time)
+add_test(NAME countdown_math COMMAND countdown_math_tests)
+
+# Date core (wave C step 1): Calendar views/week numbers/range contract, presets and the typed
+# DatePicker lower with their page; the date arithmetic is proved against tessera::time.
+add_executable(library_date_core_tests library_date_core_tests.cpp)
+target_link_libraries(library_date_core_tests PRIVATE tessera_lowering tessera_codegen tessera_ir_ids)
+target_compile_definitions(library_date_core_tests PRIVATE
+    TESSERA_LIBRARY_DIR="${PROJECT_SOURCE_DIR}/packages/tessera-ui")
+add_test(NAME library_date_core COMMAND library_date_core_tests)
+
+add_executable(date_core_math_tests date_core_math_tests.cpp)
+target_link_libraries(date_core_math_tests PRIVATE tessera_time)
+add_test(NAME date_core_math COMMAND date_core_math_tests)

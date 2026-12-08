@@ -82,7 +82,10 @@ is `SvgError::malformed`; a well-formed document with no drawable shapes is a va
 - Input size, shape count, tree depth, total segments and document extent are bounded by
   `SvgLimits`; exceeding them returns `input_too_large`/`limit_exceeded` instead of exhausting
   memory or recursion. The pre-scan is linear in the input and rejects unsupported tags before the
-  loader runs.
+  loader runs. It also enforces `max_depth` on open-element nesting before ThorVG sees the bytes:
+  ThorVG's loader and accessor recurse once per level with no budget of their own, so a document
+  nested deep enough would overflow the stack during load, before the decode walk could apply the
+  limit.
 - Geometry is a pure function of the bytes and the pinned ThorVG version: two loads of the same
   bytes produce identical floats (no re-rounding), and rasterization at 1x and 2x is
   byte-deterministic. Checked evidence:
