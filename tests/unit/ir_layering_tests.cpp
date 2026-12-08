@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: MIT
 
 // Layering rule of docs/design/jsx-ir-lowering.md section 6: the IR and codegen never include
-// parser (or any other project) headers. The CMake side of the rule, no linked project library,
-// is a configure-time error in src/compiler/ir/CMakeLists.txt.
+// parser (or any other project) headers. The one deliberate exception is
+// `tessera/compiler/spelling.hpp`, the dependency-free header the manifest reader, the IR
+// validator and codegen all share so a project-derived string is judged and emitted by one
+// implementation (docs/design/security.md section 2); it pulls in nothing but the standard
+// library. The CMake side of the rule, no linked project library, is a configure-time error in
+// src/compiler/ir/CMakeLists.txt.
 
 #include "ir_test_util.hpp"
 
@@ -53,6 +57,7 @@ void check_directory(const fs::path& root, const std::string& name, bool expect_
             for (const auto& include : project_includes(entry.path())) {
                 const bool allowed = include.rfind("tessera/compiler/ir/", 0) == 0 ||
                                      include.rfind(own_prefix, 0) == 0 ||
+                                     include == "tessera/compiler/spelling.hpp" ||
                                      include.find('/') == std::string::npos;
                 check(allowed, name + ": " + entry.path().filename().string() +
                                    " includes a header outside the IR/codegen layers: " + include);
