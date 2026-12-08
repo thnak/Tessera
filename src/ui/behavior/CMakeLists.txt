@@ -4,6 +4,8 @@ add_library(tessera_behavior STATIC
     announce.cpp
     clipboard_copy.cpp
     deferred_value.cpp
+    document_title.cpp
+    element_size.cpp
     focus_trap.cpp
     hotkeys.cpp
     instance.cpp
@@ -61,6 +63,16 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/clipboard_copy_tests.cpp)
     target_link_libraries(clipboard_copy_tests PRIVATE tessera_behavior tessera_hal_clipboard)
     add_test(NAME clipboard_copy COMMAND clipboard_copy_tests)
+
+    add_executable(document_title_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/document_title_tests.cpp)
+    target_link_libraries(document_title_tests PRIVATE tessera_behavior)
+    add_test(NAME document_title COMMAND document_title_tests)
+
+    add_executable(element_size_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/element_size_tests.cpp)
+    target_link_libraries(element_size_tests PRIVATE tessera_behavior tessera_layout)
+    add_test(NAME element_size COMMAND element_size_tests)
 
     add_executable(overflow_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/overflow_tests.cpp)

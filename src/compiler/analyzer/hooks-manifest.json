@@ -166,6 +166,30 @@
       "lowering": { "kind": "behavior", "behavior": "overflow" }
     },
     {
+      "name": "useElementSize",
+      "params": [{ "name": "target", "kind": "ref", "element": "any" }],
+      "returns": {
+        "fields": [
+          { "name": "width", "ts": "number", "ir": "number", "default": 0 },
+          { "name": "height", "ts": "number", "ir": "number", "default": 0 }
+        ]
+      },
+      "lowering": { "kind": "behavior", "behavior": "element_size" }
+    },
+    {
+      "name": "useDocumentTitle",
+      "params": [
+        {
+          "name": "options",
+          "kind": "options",
+          "ts": "DocumentTitleOptions",
+          "ir": "record",
+          "fields": [{ "name": "title", "ts": "string", "ir": "string" }]
+        }
+      ],
+      "lowering": { "kind": "behavior", "behavior": "document_title" }
+    },
+    {
       "name": "useInteractiveRole",
       "params": [
         { "name": "target", "kind": "ref", "element": "any" },

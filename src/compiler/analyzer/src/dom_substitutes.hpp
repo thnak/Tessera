@@ -6,7 +6,8 @@
 //   * `reject_dom_access` reports a read of a browser global (`document`, `window`,
 //     `localStorage`, ...) or a DOM method (`querySelector`, `addEventListener`, ...) as
 //     `TESSERA_JSX_SUBSET_DOM`, with a hint that names the typed replacement;
-//   * `rewrite_shortcuts` turns `useShortcut(keys, fn)` into the `useHotkeys` behavior hook call.
+//   * `rewrite_shortcuts` turns `useShortcut(keys, fn)` into the `useHotkeys` behavior hook call,
+//     and `useDocumentTitle(title)` into the options-object form of the manifest entry.
 //
 // Neither adds an IR kind: a rewritten module is ordinary subset code.
 #pragma once
