@@ -63,11 +63,17 @@ public:
         const ChartSurfaceAccessibility a11y = surface.accessibility();
         label_ = a11y.label;
         value_ = a11y.value;
+        live_ = a11y.live;
         // The role is a literal (static storage), unlike the strings above.
         node.set_role("img");
         bool ok = true;
         if (!label_.empty()) {
             ok = node.set_aria("aria-label", label_) && ok;
+        }
+        if (!live_.empty()) {
+            // A focused data point is announced through the live region.
+            ok = node.set_aria("aria-live", "polite") && ok;
+            ok = node.set_aria("aria-valuetext", live_) && ok;
         }
         return node.set_aria("aria-description", value_) && ok;
     }
@@ -75,6 +81,7 @@ public:
 private:
     std::string label_;
     std::string value_;
+    std::string live_;
 };
 
 // Device-loss wiring: after Device::recover() (or a replacement device) the owner calls this with

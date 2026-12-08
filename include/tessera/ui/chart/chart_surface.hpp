@@ -28,11 +28,16 @@
 
 namespace tessera::ui::chart {
 
+class ChartInteraction;
+
 // What an assistive technology reads: a chart is an image with a name and a text alternative.
 struct ChartSurfaceAccessibility {
     std::string role = "img";
     std::string label; // set by the owner (the component's `aria-label`)
     std::string value; // generated from the series: latest value, range and sample count
+    // Live-region text: the label of the keyboard-focused data point (chart_keynav.hpp), empty
+    // without focus. The binding maps it to aria-live and aria-valuetext.
+    std::string live;
 };
 
 struct ChartSurfaceUpdate {
@@ -112,6 +117,19 @@ public:
     // animations off too, then instantly.
     bool set_hover_point(float x, float y);
     bool clear_hover();
+    // Interaction controller of an options surface (legend, zoom, brush, tooltip, keyboard, events;
+    // docs/design/chart-interaction.md); null for every other kind. update() pushes its effective
+    // spec to the raster, advance() runs its zoom tween, and set_hover_point / clear_hover feed its
+    // tooltip. The developer's spec lives in it: set_spec() replaces its base.
+    [[nodiscard]] ChartInteraction* interaction() noexcept {
+        return interaction_.get();
+    }
+    [[nodiscard]] const ChartInteraction* interaction() const noexcept {
+        return interaction_.get();
+    }
+    // The scene the raster drew last (options surfaces; null otherwise): plot rectangle, bars,
+    // marks, line points in raster pixels.
+    [[nodiscard]] const OptionsChartScene* options_scene() const noexcept;
     // Opacity of the picture: below 1 while an area chart fades in during its initial draw.
     [[nodiscard]] float opacity() const noexcept;
 
@@ -180,6 +198,7 @@ private:
     double value_clock_ = 0.0;
     std::string label_;
     std::unique_ptr<Source> source_;
+    std::unique_ptr<ChartInteraction> interaction_;
     std::unique_ptr<rendering::rhi::Texture> texture_;
     Stats stats_;
 };

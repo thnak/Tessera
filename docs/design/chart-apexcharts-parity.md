@@ -148,14 +148,15 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 
 | Feature | Status | Notes |
 | --- | --- | --- |
-| Tooltip (shared, follow cursor, fixed position, custom content) | unit | `probe_*` hit tests; the tooltip surface is #1128 |
+| Tooltip (shared, follow cursor, fixed position, custom content) | unit | content records, crosshair lines and overlay anchor (`chart_tooltip.hpp`, `ChartSurfaceHost::tooltip_overlay`); the tests are `chart_tooltip` (`bar_tooltips`, `line_tooltips`, `scatter_tooltips`) and `chart_interaction` (`host_wiring`); drawing the tooltip surface (text) is #1128 |
 | Hover and selection states (`states.hover/active`, `filter`) | planned | tween (section 3) plus probe |
-| Legend (position, markers, click to toggle, hover to highlight) | planned | host filters the series list; the TSX `ChartLegend` is static today |
-| Zoom, pan, selection zoom, toolbar (zoom in/out, reset, pan) | planned | uses the gesture system |
-| Brush chart and synced charts | planned | shared selection |
-| Events (`click`, `mouseMove`, `legendClick`, `dataPointSelection`, `zoomed`) | planned | callbacks with scalar payloads, subject to the callback payload rules |
+| Legend (position, markers, click to toggle, hover to highlight) | unit | toggle model, series filtering before layout, colours pinned, hover dim, items as data (`chart_legend.hpp`); tests `chart_tooltip` (`legend_model`), `chart_interaction` (`legend_flow`, `surface_wiring`); drawing the legend and its position are planned |
+| Zoom, pan, selection zoom (wheel, drag, pinch, reset, min/max clamps, tween, reduced motion) | done | `ChartViewport`, `apply_chart_window`, `ChartInteraction`; tests `chart_viewport` (`zoom_keeps_the_anchor`, `clamps`, `pan_follows_the_drag`, `pinch_from_the_start_window`, `tween_instants`, `reduced_motion_and_disabled`, `windowing`), `chart_interaction` (`zoom_flow`, `zoom_animation`, `pan_and_brush`, `gestures`). The toolbar buttons are planned |
+| Brush selection model (handles, body, new window, keyboard) | done | `ChartBrush`; tests `chart_viewport` (`brush_model`, `brush_keyboard`), `chart_interaction` (`pan_and_brush`, `keyboard_flow`). Drawing the brush, a brush chart and synced charts are planned |
+| Events (`click`, `mouseMove`, `legendClick`, `dataPointSelection`, `zoomed`, `selection`) | done (C++) | scalar-payload records and handlers (`chart_events.hpp`); tests `chart_interaction` (`events_and_selection`, `legend_flow`, `zoom_flow`, `keyboard_flow`). The TSX props are planned |
 | Export (SVG, PNG, CSV) | planned | PNG from `capture_frame`; SVG and CSV are text writers |
-| Keyboard navigation of data points | planned | accessibility-tree children per point, a Tessera addition over ApexCharts |
+| Keyboard navigation of data points | done (model) | `ChartKeyNav`, live text through `aria-live`, children data with bounds; tests `chart_tooltip` (`keyboard_navigation`, `keynav_children`), `chart_interaction` (`keyboard_flow`, `surface_wiring`). Child nodes in the accessibility tree are planned |
+| Interaction options (`zoom`, `selection`, `tooltip`, `legend`) and validation | done | `chart_options.hpp`; test `chart_tooltip` (`option_validation`); design: [`chart-interaction.md`](chart-interaction.md) |
 
 ## 6. Annotations, titles and states
 

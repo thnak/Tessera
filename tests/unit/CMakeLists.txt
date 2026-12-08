@@ -4248,6 +4248,18 @@ foreach (chart_time_area IN ITEMS chart_time_view chart_time_axis chart_time_inp
     add_test(NAME ${chart_time_area} COMMAND ${chart_time_area}_tests)
 endforeach()
 
+# Chart interaction foundation (docs/design/chart-interaction.md): viewport, brush, windowing,
+# tooltip, legend, keyboard navigation, and the controller wired through the surface and the host.
+foreach (chart_interact IN ITEMS chart_viewport chart_tooltip)
+    add_executable(${chart_interact}_tests ${chart_interact}_tests.cpp)
+    target_link_libraries(${chart_interact}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_interact} COMMAND ${chart_interact}_tests)
+endforeach()
+add_executable(chart_interaction_tests chart_interaction_tests.cpp)
+target_link_libraries(chart_interaction_tests PRIVATE
+    tessera_chart tessera_chart_host tessera_rhi_null tessera_accessibility)
+add_test(NAME chart_interaction COMMAND chart_interaction_tests)
+
 # ChartTween (docs/design/chart-apexcharts-parity.md section 3): fixed-instant tween tests, the
 # idle zero-wake guarantee and the runtime-loop bridge.
 add_executable(chart_tween_tests chart_tween_tests.cpp)

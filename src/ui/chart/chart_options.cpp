@@ -189,6 +189,32 @@ void check_styles(const ChartSpec& spec, Sink& sink) {
     }
 }
 
+// options.zoom, options.selection and the tooltip placement (chart_viewport.hpp, chart_brush.hpp,
+// chart_tooltip.hpp).
+void check_interaction(const ChartSpec& spec, Sink& sink) {
+    const ChartOptions& o = spec.options;
+    const bool polar = spec.type == ChartType::Pie || spec.type == ChartType::Donut;
+    if (!(std::isfinite(o.zoom.min_span) && o.zoom.min_span > 0.0 && o.zoom.min_span <= 1.0)) {
+        sink.error("TESSERA_CHART_ZOOM", "options.chart.zoom.min_span",
+                   "zoom min_span is a fraction of the domain in (0, 1]");
+    }
+    if (polar && (o.zoom.enabled || o.selection.enabled)) {
+        sink.warning("TESSERA_CHART_ZOOM_IGNORED", "options.chart.zoom",
+                     "zoom and selection do not apply to a pie or donut chart");
+    }
+    const auto& sel = o.selection;
+    const bool lo_bad = sel.x_min && !std::isfinite(*sel.x_min);
+    const bool hi_bad = sel.x_max && !std::isfinite(*sel.x_max);
+    if (lo_bad || hi_bad || (sel.x_min && sel.x_max && !(*sel.x_min < *sel.x_max))) {
+        sink.error("TESSERA_CHART_SELECTION", "options.chart.selection",
+                   "selection x_min and x_max are finite and x_min is below x_max");
+    }
+    if (o.tooltip.fixed &&
+        !(std::isfinite(o.tooltip.fixed_x) && std::isfinite(o.tooltip.fixed_y))) {
+        sink.error("TESSERA_CHART_TOOLTIP", "options.tooltip.fixed", "fixed position is finite");
+    }
+}
+
 } // namespace
 
 std::string_view chart_type_name(ChartType type) noexcept {
@@ -231,6 +257,7 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
     }
     check_animations(o.animations, sink);
     check_styles(spec, sink);
+    check_interaction(spec, sink);
     return std::move(sink.out);
 }
 

@@ -112,17 +112,51 @@ struct ChartMarkerOptions {
     float size = 0.0f;
 };
 
+// legend.onItemClick: what a click on a legend item does. Toggle hides or shows the series (the
+// ApexCharts default); None leaves the series alone (the legendClick event still fires).
+enum class ChartLegendItemClick : std::uint8_t { Toggle, None };
+
 struct ChartLegendOptions {
     bool show = true;
+    ChartLegendItemClick on_item_click = ChartLegendItemClick::Toggle;
+    // legend.onItemHover.highlightDataSeries: hovering an item dims the other series.
+    bool highlight_on_hover = true;
 };
 
 struct ChartDataLabelsOptions {
     bool enabled = false;
 };
 
+// tooltip: `shared` lists every series at the pointed x, otherwise the one nearest the pointer;
+// `follow_cursor` places the tooltip at the pointer instead of at the data anchor; `fixed` pins it
+// at (fixed_x, fixed_y), plot pixels (it wins over follow_cursor). See chart_tooltip.hpp.
 struct ChartTooltipOptions {
     bool enabled = true;
     bool shared = false;
+    bool follow_cursor = false;
+    bool fixed = false;
+    float fixed_x = 0.0f;
+    float fixed_y = 0.0f;
+};
+
+// options.chart.zoom: `type` is the zoomed axis (x, y or xy); `auto_scale` refits the y window to
+// the data inside the x window; `min_span` is the narrowest window as a fraction of the full
+// domain (so zoom never magnifies past it). See chart_viewport.hpp.
+enum class ChartZoomType : std::uint8_t { X, Y, XY };
+
+struct ChartZoomOptions {
+    bool enabled = false;
+    ChartZoomType type = ChartZoomType::X;
+    bool auto_scale = false;
+    double min_span = 0.02;
+};
+
+// options.chart.selection: a brush window over the x domain (category index range for a category
+// chart). `x_min` and `x_max` set the initial window; both unset starts with the whole domain.
+struct ChartSelectionOptions {
+    bool enabled = false;
+    std::optional<double> x_min;
+    std::optional<double> x_max;
 };
 
 struct ChartGridOptions {
@@ -158,6 +192,8 @@ struct ChartOptions {
     ChartLegendOptions legend;
     ChartDataLabelsOptions data_labels;
     ChartTooltipOptions tooltip;
+    ChartZoomOptions zoom;
+    ChartSelectionOptions selection;
     ChartGridOptions grid;
     ChartFillOptions fill;
     ChartStrokeOptions stroke;
@@ -219,6 +255,10 @@ struct ChartDiagnostic {
 //                                    of all zeros, or grid.stroke_dash_array likewise (warning)
 //   TESSERA_CHART_MARKER             markers.size outside 0..64 or not finite
 //   TESSERA_CHART_BAR_RADIUS         border_radius outside 0..200 or not finite
+//   TESSERA_CHART_ZOOM               zoom.min_span outside (0, 1] or not finite
+//   TESSERA_CHART_ZOOM_IGNORED       zoom or selection on a pie or donut chart (warning)
+//   TESSERA_CHART_SELECTION          selection bounds not finite, or x_min not below x_max
+//   TESSERA_CHART_TOOLTIP            tooltip.fixed with a non-finite position
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

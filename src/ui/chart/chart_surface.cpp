@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/chart/chart_interaction.hpp"
 #include "tessera/ui/chart/chart_raster_upload.hpp"
 #include "tessera/ui/chart/chart_surface.hpp"
 
@@ -49,6 +50,9 @@ public:
     }
     [[nodiscard]] virtual float opacity() const noexcept {
         return 1.0f;
+    }
+    [[nodiscard]] virtual const OptionsChartRaster* options_raster() const noexcept {
+        return nullptr;
     }
 };
 
@@ -239,6 +243,9 @@ public:
     bool clear_hover() override {
         return raster_.clear_hover();
     }
+    const OptionsChartRaster* options_raster() const noexcept override {
+        return &raster_;
+    }
 
 private:
     OptionsChartRaster raster_;
@@ -312,6 +319,7 @@ std::unique_ptr<ChartSurface> ChartSurface::make_options(rhi::Device& device,
                                                          std::string label) {
     std::unique_ptr<ChartSurface> surface(new ChartSurface(1, 0, std::move(label)));
     surface->source_ = std::make_unique<OptionsSource>(rasterizer, config);
+    surface->interaction_ = std::make_unique<ChartInteraction>(config.spec);
     if (!surface->create_texture(device)) {
         throw std::runtime_error("ChartSurface: the device refused the chart texture");
     }
@@ -319,27 +327,50 @@ std::unique_ptr<ChartSurface> ChartSurface::make_options(rhi::Device& device,
 }
 
 bool ChartSurface::set_spec(const ChartSpec& spec, std::vector<ChartDiagnostic>* diagnostics) {
-    return source_->set_spec(spec, diagnostics);
+    if (interaction_ == nullptr) {
+        return source_->set_spec(spec, diagnostics);
+    }
+    // The raster draws the interaction's effective spec; the developer's spec is its base.
+    std::vector<ChartDiagnostic> found = validate_chart_options(spec);
+    const bool ok = !has_chart_errors(found);
+    if (diagnostics != nullptr) {
+        *diagnostics = std::move(found);
+    }
+    if (ok) {
+        interaction_->set_base_spec(spec);
+    }
+    return ok;
 }
 
 bool ChartSurface::advance(double dt_ms) {
-    return source_->advance(dt_ms);
+    const bool zoomed = interaction_ != nullptr && interaction_->advance(dt_ms);
+    return source_->advance(dt_ms) || zoomed;
 }
 
 bool ChartSurface::animating() const noexcept {
-    return source_->animating();
+    return source_->animating() || (interaction_ != nullptr && interaction_->animating());
 }
 
 void ChartSurface::set_reduced_motion(bool reduced) {
     source_->set_reduced_motion(reduced);
+    if (interaction_ != nullptr) {
+        interaction_->set_reduced_motion(reduced);
+    }
 }
 
 bool ChartSurface::set_hover_point(float x, float y) {
-    return source_->set_hover_point({x, y});
+    const bool tip = interaction_ != nullptr && interaction_->pointer_move({x, y});
+    return source_->set_hover_point({x, y}) || tip;
 }
 
 bool ChartSurface::clear_hover() {
-    return source_->clear_hover();
+    const bool tip = interaction_ != nullptr && interaction_->pointer_leave();
+    return source_->clear_hover() || tip;
+}
+
+const OptionsChartScene* ChartSurface::options_scene() const noexcept {
+    const OptionsChartRaster* r = source_->options_raster();
+    return r != nullptr ? &r->scene() : nullptr;
 }
 
 float ChartSurface::opacity() const noexcept {
@@ -389,7 +420,14 @@ ChartSurfaceUpdate ChartSurface::update() noexcept {
     }
     ChartRasterUpdate raster;
     try {
+        // Interaction changes (legend, zoom) reach the raster before it redraws.
+        if (interaction_ != nullptr && interaction_->consume_dirty()) {
+            (void)source_->set_spec(interaction_->effective_spec(), nullptr);
+        }
         raster = source_->update(rings_);
+        if (const OptionsChartRaster* r = source_->options_raster()) {
+            interaction_->set_drawn(&r->spec(), &r->scene());
+        }
         result.changed = raster.changed;
         result.failed = raster.failed;
         if (!raster.failed && raster.changed) {
@@ -429,6 +467,7 @@ ChartSurfaceAccessibility ChartSurface::accessibility() const {
     ChartSurfaceAccessibility a;
     a.label = label_;
     a.value = source_->describe(rings_);
+    a.live = interaction_ != nullptr ? interaction_->live_text() : std::string{};
     if (!a.value.empty()) {
         return a;
     }

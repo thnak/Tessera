@@ -7,9 +7,14 @@
 add_library(tessera_chart STATIC
     chart_bar_layout.cpp
     chart_curve.cpp
+    chart_brush.cpp
     chart_decimate.cpp
     chart_gradient.cpp
+    chart_interaction.cpp
+    chart_interaction_zoom.cpp
+    chart_keynav.cpp
     chart_layout_probe.cpp
+    chart_legend.cpp
     chart_options.cpp
     chart_pattern.cpp
     chart_pattern_region.cpp
@@ -23,6 +28,9 @@ add_library(tessera_chart STATIC
     chart_time_input.cpp
     chart_time_view.cpp
     chart_surface.cpp
+    chart_tooltip.cpp
+    chart_viewport.cpp
+    chart_window.cpp
     line_chart.cpp
     options_chart.cpp
     options_chart_animation.cpp
@@ -42,7 +50,7 @@ target_compile_features(tessera_chart PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart PUBLIC tessera_path tessera_rhi tessera_chart_tween tessera_time)
 
 # Frame-loop host (#1097). A separate target so tessera_chart keeps no scene dependency.
-add_library(tessera_chart_host STATIC chart_surface_host.cpp)
+add_library(tessera_chart_host STATIC chart_surface_host.cpp chart_surface_host_input.cpp)
 target_include_directories(tessera_chart_host PUBLIC ${PROJECT_SOURCE_DIR}/include)
 target_compile_features(tessera_chart_host PUBLIC cxx_std_23)
 target_link_libraries(tessera_chart_host PUBLIC tessera_chart tessera_scene)
