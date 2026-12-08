@@ -142,6 +142,13 @@ struct NetClientConfig {
     // adds nothing at all, and a caller that sets its own is never second-guessed.
     bool send_default_user_agent = true;
     std::string user_agent;
+    // Section 3 item 5's response-header bound (issue #1481): the most fields, and the most header
+    // bytes, one response may buffer before the transfer ends as `too_large`. These are the
+    // client-wide defaults; a request may lower them (`NetRequest::max_response_headers` and
+    // `max_response_header_bytes`), which is what the FakeNet contract suite uses. 0 disables a
+    // cap; the effective cap for a request is the stricter of the two.
+    std::size_t max_response_headers = kDefaultMaxResponseHeaders;
+    std::size_t max_response_header_bytes = kDefaultMaxResponseHeaderBytes;
     // How many failures the diagnostics ring keeps. 0 disables the ring but keeps the counters.
     std::size_t diagnostic_capacity = 16;
 };
@@ -182,8 +189,9 @@ public:
 
     // The coroutine-free form, for a caller that is not itself a coroutine (a frame tick, an event
     // handler). Returns the ticket when the request was accepted, or the error when it was refused
-    // before anything started (`bad_url`, cleartext, unsupported back end, at the in-flight bound)
-    // - in which case `on_done` is never invoked.
+    // before anything started (`bad_url`, `invalid_request` for a header that cannot be written
+    // safely, cleartext, unsupported back end, at the in-flight bound) - in which case `on_done` is
+    // never invoked.
     //
     // `on_done` runs exactly once, on the thread that drains the completion queue. It may be empty,
     // and it must not call `submit` re-entrantly from a resolution it caused: a redirect is handled

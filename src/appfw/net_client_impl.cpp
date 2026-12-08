@@ -16,6 +16,23 @@
 
 namespace tessera::appfw::detail {
 
+namespace {
+
+// The stricter of a request's cap and the client's cap; `0` means "disabled", so it never wins
+// against a real bound. Section 3 item 5: the effective response-header bound is the caller's or
+// the app's, whichever is tighter (issue #1481).
+constexpr std::size_t stricter_cap(std::size_t request_cap, std::size_t config_cap) noexcept {
+    if (request_cap == 0) {
+        return config_cap;
+    }
+    if (config_cap == 0) {
+        return request_cap;
+    }
+    return request_cap < config_cap ? request_cap : config_cap;
+}
+
+} // namespace
+
 NetClientImpl::NetClientImpl(NetClientConfig config, NetTransport& transport,
                              runtime::IoTaskExecutor& executor,
                              runtime::CompletionQueue& completions, runtime::TimerQueue& timers,
@@ -159,6 +176,19 @@ std::expected<NetTicket, NetError> NetClientImpl::submit(NetRequest request,
         return std::unexpected(
             NetError{NetErrorKind::Unsupported, "cleartext http is not enabled", 0});
     }
+    // Section 3 item 7 (issue #1478): a header that cannot be written as `name: value\r\n` is
+    // refused here, before a record exists and before any back end sees it. A name outside RFC
+    // 9110's token set, or a value carrying CR/LF/NUL/a control byte, is a header-injection attempt
+    // by definition; naming the failure `invalid_request` is what lets a caller tell it apart from
+    // a transport problem. Every back end re-checks, but this is the boundary that matters.
+    for (const auto& [name, value] : request.headers) {
+        if (!valid_header_name(name) || !valid_header_value(value)) {
+            ++diagnostics_.refused;
+            record_diagnostic(NetErrorKind::InvalidRequest, "a header cannot be written safely");
+            return std::unexpected(NetError{NetErrorKind::InvalidRequest,
+                                            "a request header is not a valid HTTP field", 0});
+        }
+    }
     if (in_flight() >= config_.max_in_flight) {
         ++diagnostics_.refused;
         record_diagnostic(NetErrorKind::Other, "at the in-flight bound");
@@ -177,6 +207,12 @@ std::expected<NetTicket, NetError> NetClientImpl::submit(NetRequest request,
     record->ticket = ticket;
     record->request = std::move(request);
     record->request.url = url_string(*url);
+    // Section 3 item 5 (issue #1481): the record carries the effective header caps, so the back end
+    // that buffers the response and the module that counts it agree on one number.
+    record->request.max_response_headers =
+        stricter_cap(record->request.max_response_headers, config_.max_response_headers);
+    record->request.max_response_header_bytes =
+        stricter_cap(record->request.max_response_header_bytes, config_.max_response_header_bytes);
     record->caller_token = std::move(token);
     record->callback = std::move(callback);
     // Section 3 item 7: the fixed `Tessera/<version>` and nothing else. A caller's own `User-Agent`

@@ -164,6 +164,8 @@ void the_kind_to_outcome_mapping_is_total() {
            "too_many_redirects maps");
     expect(appfw::outcome_of(NetErrorKind::BadUrl) == NetOutcome::Request, "bad_url maps");
     expect(appfw::outcome_of(NetErrorKind::Unsupported) == NetOutcome::Request, "unsupported maps");
+    expect(appfw::outcome_of(NetErrorKind::InvalidRequest) == NetOutcome::Request,
+           "invalid_request maps to Request (issue #1478)");
     expect(appfw::outcome_of(NetErrorKind::Other) == NetOutcome::Request, "other maps");
 }
 

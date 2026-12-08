@@ -104,6 +104,16 @@ NetResult FakeNet::resolve_result(const Pending& entry, const NetRequest& reques
     if (entry.token.cancelled()) {
         return std::unexpected(NetError{NetErrorKind::Cancelled, "the request was cancelled", 0});
     }
+    // Section 3 item 7 (issue #1478): the seam's contract 8 says every back end refuses a header it
+    // cannot write safely. The fake writes nothing, but it is the reference behaviour the real
+    // back ends are compared against, and a transport can be driven directly - so it refuses here
+    // too, and the contract suite can prove the rule without libcurl or WinHTTP in the build.
+    for (const auto& [name, value] : request.headers) {
+        if (!valid_header_name(name) || !valid_header_value(value)) {
+            return std::unexpected(NetError{NetErrorKind::InvalidRequest,
+                                            "a request header is not a valid HTTP field", 0});
+        }
+    }
     if (!entry.scripted.has_value()) {
         return entry.scripted;
     }
@@ -115,6 +125,14 @@ NetResult FakeNet::resolve_result(const Pending& entry, const NetRequest& reques
         ++too_large_refusals_;
         return std::unexpected(
             NetError{NetErrorKind::TooLarge, "the response body exceeds max_response_bytes", 0});
+    }
+    // Section 3 item 5 (issue #1481): the header block has the same bound as the body, so the fake
+    // refuses to hand back a header list past the cap exactly as a real back end stops reading.
+    if (!headers_within_limits(response.headers, request.max_response_headers,
+                               request.max_response_header_bytes)) {
+        ++too_large_refusals_;
+        return std::unexpected(
+            NetError{NetErrorKind::TooLarge, "the response headers exceed the cap", 0});
     }
     if (response.final_url.empty()) {
         response.final_url = request.url;
