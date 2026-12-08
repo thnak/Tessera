@@ -38,6 +38,23 @@ target_link_libraries(manifest_errors_tests PRIVATE tessera_schema)
 
 add_test(NAME manifest_errors COMMAND manifest_errors_tests)
 
+# Duplicate-key detection is linear in the object width (security review finding S13, issue
+# #1488). `json.hpp` is internal to the schema module, so the test reaches its private source dir.
+add_executable(manifest_json_scan_tests
+    manifest_json_scan_tests.cpp)
+
+target_link_libraries(manifest_json_scan_tests PRIVATE tessera_schema)
+
+target_include_directories(manifest_json_scan_tests PRIVATE
+    ${PROJECT_SOURCE_DIR}/src/schema/src)
+
+add_test(NAME manifest_json_scan COMMAND manifest_json_scan_tests)
+
+# A quadratic duplicate scan takes ~100 s on this 50000-member fixture, so the fixed parser
+# finishing in well under a second is the signal; the timeout turns a regression into a fast,
+# clear ctest failure instead of a slow pass.
+set_tests_properties(manifest_json_scan PROPERTIES TIMEOUT 30)
+
 # The build-step contract: the repository manifest loads, a broken copy fails with the typed
 # error, and the batched2d entry matches Vertex2D and the authored GLSL (section 5/9).
 add_executable(manifest_build_step_tests

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstdint>
 #include <system_error>
+#include <unordered_set>
 #include <utility>
 
 namespace tessera::schema::internal {
@@ -147,6 +148,13 @@ private:
         }
         ++index_; // '{'
         JsonValue::Object members;
+        // Duplicate detection is a side set, not a scan of `members` (security review finding
+        // S13): `Object` is a vector that preserves document order, so scanning it made a wide
+        // object quadratic, and a 1 MiB manifest of distinct short keys was a CPU denial of
+        // service. The set owns decoded keys rather than input views: `parse_string` unescapes
+        // into a fresh string (a raw view would treat `a` as distinct from `a`), and that
+        // string is then moved into `members`, so a view into it would dangle.
+        std::unordered_set<std::string> seen_keys;
         skip_whitespace();
         if (consume('}')) {
             return JsonValue::make_object(std::move(members));
@@ -164,10 +172,8 @@ private:
             if (!key) {
                 return std::unexpected(key.error());
             }
-            for (const auto& member : members) {
-                if (member.first == *key) {
-                    return fail(JsonErrorCode::DuplicateKey, key_offset);
-                }
+            if (!seen_keys.insert(*key).second) {
+                return fail(JsonErrorCode::DuplicateKey, key_offset);
             }
             skip_whitespace();
             if (!consume(':')) {
