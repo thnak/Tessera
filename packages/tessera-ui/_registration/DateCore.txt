@@ -1,0 +1,44 @@
+Calendar, CalendarMonth, CalendarRow, CalendarDay, MonthGrid, YearGrid, CalendarPresets, CalendarPresetItem, DatePicker  (wave C date core, step 1)
+Supersedes _registration/Calendar.txt (which now only points here).
+(a) CSS: packages/tessera-ui/calendar.css (Calendar, CalendarMonth, CalendarRow, CalendarDay, MonthGrid, YearGrid, CalendarPresets, CalendarPresetItem)
+        and packages/tessera-ui/datepicker.css (DatePicker). Both are already in the gallery sheet list; no new CSS file.
+    Register components (samples/gallery/CMakeLists.txt component list next to Calendar CalendarRow CalendarDay DatePicker, plus the
+    resources.cpp / embedded list if it names tsx files): CalendarMonth, MonthGrid, YearGrid, CalendarPresets, CalendarPresetItem.
+    Imports used: Calendar -> "./CalendarMonth" "./MonthGrid" "./YearGrid"; CalendarMonth -> "./CalendarRow"; CalendarRow -> "./CalendarDay";
+    DatePicker -> "./Calendar" "./CalendarPresets"; CalendarPresets -> "./CalendarPresetItem".
+    Docs: docs/specs/components/Calendar.md and DatePicker.md already exist in docs/README.md; no new doc file (Calendar.md grew: "Range contract" first).
+    Tests (already added to tests/unit/CMakeLists.txt in the "Date core (wave C step 1)" block at the end): library_date_core, date_core_math.
+    public-api baseline: new components -> scripts/public-api-baseline.txt --update (props of Calendar and DatePicker grew; all new props have defaults).
+    Compatibility: every existing Calendar/DatePicker prop and default is unchanged; DatePicker without `typeable` is still one button named `label`
+    (now inside a bordered row, the popup anchors to the row). Calendar grid names are unchanged ("<label>"); only the second pane of months=2 is "<label> yyyy-mm".
+(b) Gallery page "Calendar" (add to the existing snippets):
+  import { Calendar } from "tessera-ui/Calendar"; import { DatePicker } from "tessera-ui/DatePicker";
+  const [d, setD] = useState<int>(20261208);
+  <Calendar label="Week numbers" showWeekNumbers today={20261208} markedDays={[20261203, 20261215, 20261224]} disabledDays={[20261210]} />
+  <Calendar label="Two months" months={2} today={20261208} />
+  <Calendar label="Range preview" months={2} rangeStart={20261205} rangeEnd={20261212} today={20261208} />
+  <DatePicker label="Typed" typeable clearable today={20261208} min={20261201} max={20271231} defaultValue={20261208} />
+  <DatePicker label="With presets" clearable today={20261208} presetsPlacement="both"
+              presetLabels={["Today", "Tomorrow", "In a week"]} presetDays={[20261208, 20261209, 20261215]} onChange={(k: int) => setD(k)} />
+  (Presets keys come from the app's clock; see DatePicker.md section 3 for the C++ helper.)
+(c) Headless expectations (unverified at runtime):
+  - Calendar: a button in the head named "Choose month" text (title) shows "December 2026"; click it -> a group "<label> 2026" (the month grid) with twelve month buttons,
+    December aria-pressed (when value is in December) and "2026" ring; click "March" -> the March 2026 day grid (title "March 2026").
+    Click the title twice more -> a year page "2016-2027" group of twelve buttons; click 2024 -> the month grid of 2024; click again to day grid.
+    Prev/next in the month view are named "Previous year"/"Next year" and move 2026 -> 2025; in the year view "Previous years" moves a page by twelve.
+  - min 20261201 / max 20270131: in the month view the 2026 prev button is aria-disabled when 2026 is the min year; months before December are aria-disabled.
+  - PageDown from a focused day: January 2027; in the month view PageDown shows the next year; year view: next page. (Shift+PageDown is NOT implemented, see Calendar.md section 9.)
+  - showWeekNumbers: a columnheader "Wk" and rowheaders "Wk 49" (the row of Mon 2026-11-30 .. Sun 2026-12-06 is ISO week 49), "Wk 50", ... for firstDay 1.
+    2021-01 first row is "Wk 53"; 2024-12 last row (Dec 30) "Wk 1".
+  - markedDays: button "2026-12-03, marked" has a child tcal-dot; unmarked days have none. disabledDays: "2026-12-10" is aria-disabled and does not call onChange.
+  - months=2: two grids named "<label>" and "<label> 2027-01"; the head shows two titles; next moves both by one month; max stops it when the second pane is the max month.
+  - Range preview (rangeStart 20261205, rangeEnd 20261212): cells 5..12 carry tcal-in-range, 5 has tcal-range-start, 12 has tcal-range-end, aria-selected true on them;
+    rangeEnd 0 with hoverDay 20261210: the band is 5..10 and aria-selected is false; onDayHover(20261210) fires when day 10 is hovered or focused; onDayHover(0) when the pointer leaves the grid.
+  - DatePicker typeable: textbox named "Typed" with value "20261208"; type "20270229" + Enter -> role alert invalidMessage ("Enter a date as yyyymmdd", 29 February 2027 does not exist);
+    type "20280229" Enter -> onChange(20280229) (max bound permitting); "20300101" with max 20271231 -> alert rangeMessage and no onChange; clear text + Enter -> onChange(0).
+    Clear button "Clear date" appears while set, click -> field empty, onChange(0). Open button "Open calendar" has aria-expanded; ArrowDown in the textbox opens the popup.
+  - Presets "both": the dialog holds a group "Presets" at the inline-start side (list) and one below the calendar (row); clicking "In a week" -> onChange(20261215), popup closes, field shows 2026-12-15.
+    A preset before min is aria-disabled.
+Blockers/notes: typed input is yyyymmdd because codegen has no string slice (only list slice; string_slice in list_ops.hpp is not wired: request to d-compiler-gaps); Shift+PageUp/PageDown not available (generated handlers cannot read key modifiers: request to d-compiler-gaps); array includes() still has no form (membership uses list.filter + length); TextInput allows one event slot besides onChange (blur), the Enter/ArrowDown handler is on the row.
+Rebased on wave D (f972ed0e): onPage on each day/month/year cell (key bindings fire on the focused node only); onChange is called before setOwn; aria-haspopup="dialog"; glyph "v";
+the gallery component list gained CalendarMonth MonthGrid YearGrid CalendarPresets CalendarPresetItem (samples/gallery/CMakeLists.txt, done in this commit).

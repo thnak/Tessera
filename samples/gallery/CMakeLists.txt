@@ -51,7 +51,7 @@ set(_gallery_tags
 set(_gallery_widget_names Tabs Tab TabPanel IconButton Link Chip Banner EmptyState TextField
     TextAreaField List ListItem
     Accordion AccordionItem Section Breadcrumb BreadcrumbItem Pagination PaginationPage Stepper Step Timeline TimelineItem Stat Descriptions DescriptionItem Gauge Table TableRow TableCell TableHeadCell Tree TreeItem TreeLeaf Toolbar ToolbarGroup ToolbarSeparator Sidebar SidebarItem SidebarGroup BottomNavigation BottomNavigationItem Rating RangeSlider PinInput FieldSet ValidationSummary CopyButton
-    Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarRow CalendarDay DatePicker)
+    Dialog Popover Tooltip Menu MenuItem MenuGroup MenuSeparator Select SelectOption ComboBox Toast ToastCard ToastRegion ToastRegionBottom Calendar CalendarMonth CalendarRow CalendarDay MonthGrid YearGrid CalendarPresets CalendarPresetItem DatePicker)
 set(_gallery_widgets)
 set(_gallery_widget_outputs)
 set(_gallery_widget_srcs)

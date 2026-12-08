@@ -1,9 +1,24 @@
 /* SPDX-License-Identifier: MIT */
 
-/* The Calendar look (docs/specs/components/Calendar.md): a header with the month and two nav
-   buttons, a weekday row and up to six week rows of equal-width cells. The selected day fills with
-   the accent, today gets an accent ring, a disabled day is dimmed. Cells outside the month are empty
-   and keep the columns aligned. Theme tokens only. */
+/* The Calendar look (docs/specs/components/Calendar.md): a header with the title (month and year, a
+   button that cycles the day, month and year views) and two nav buttons, one or two month panes of a
+   weekday row and up to six week rows of equal-width cells (an optional week-number column first),
+   and the month and year pickers (a wrapped grid of three columns). The selected day fills with the
+   accent, today gets an accent ring, a disabled day is dimmed, a marked day has a dot, a range is a
+   subtle band with accent ends. Cells outside the month are empty and keep the columns aligned.
+   Everything is a row or column with inline-start/end margins, so it mirrors in RTL; the nav
+   arrows flip by `--tessera-dir-sign`. There is no motion, so reduced motion needs no rule. Component
+   host boxes size to content, hence the `display: contents` type selectors below. Theme tokens only. */
+
+CalendarMonth,
+CalendarRow,
+CalendarDay,
+CalendarPresets,
+CalendarPresetItem,
+MonthGrid,
+YearGrid {
+  display: contents;
+}
 
 .tcal {
   display: flex;
@@ -28,12 +43,40 @@
   display: flex;
   flex-direction: row;
   flex-grow: 1;
+  align-items: center;
   justify-content: center;
+  min-height: var(--control-height);
+  border-radius: var(--radius-md);
   font-weight: var(--font-weight-semibold);
+  cursor: pointer;
 }
 
-.tcal-year {
+.tcal-year-after {
   margin-inline-start: var(--space-1);
+}
+
+.tcal-title:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcal-title:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tcal-title-next {
+  margin-inline-start: var(--space-2);
+}
+
+.tcal-hint {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  color: transparent;
+}
+
+.tcal-glyph {
+  transform: scaleX(var(--tessera-dir-sign,1));
 }
 
 .tcal-nav {
@@ -59,17 +102,37 @@
   cursor: default;
 }
 
-/* A component host box sizes to its content, so a flex-grow on the cell would never reach the row:
-   the host is the flex item. The author type selector matches the host by component name, and
-   contents makes the row and the cell the flex container and item. */
-CalendarRow,
-CalendarDay {
-  display: contents;
+.tcal-panes {
+  display: flex;
+  flex-direction: row;
+}
+
+.tcal-pane {
+  display: flex;
+  flex-direction: column;
+  flex-grow: 1;
+  flex-basis: 0px;
+}
+
+.tcal-pane-next {
+  margin-inline-start: var(--space-3);
 }
 
 .tcal-grid {
   display: flex;
   flex-direction: column;
+}
+
+.tcal-weeknum {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--on-surface-muted);
+  font-size: var(--font-size-label);
+  line-height: var(--line-height-label);
 }
 
 .tcal-row {
@@ -102,6 +165,7 @@ CalendarDay {
 
 .tcal-day {
   display: flex;
+  position: relative;
   align-items: center;
   justify-content: center;
   width: 100%;
@@ -135,6 +199,136 @@ CalendarDay {
 }
 
 .tcal-day-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tcal-dot {
+  position: absolute;
+  bottom: var(--space-1);
+  width: 4px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--accent);
+}
+
+.tcal-day-selected .tcal-dot,
+.tcal-day-end .tcal-dot {
+  background-color: var(--on-accent);
+}
+
+.tcal-in-range {
+  background-color: var(--accent-subtle);
+  color: var(--on-accent-subtle);
+}
+
+.tcal-day-end {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tcal-day-end:hover {
+  background-color: var(--accent-hover);
+}
+
+.tcal-picker {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.tcal-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-grow: 1;
+  flex-basis: 33%;
+  box-sizing: border-box;
+  height: var(--control-height);
+  margin: var(--space-1);
+  border-width: var(--border-width);
+  border-style: solid;
+  border-color: transparent;
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tcal-pick:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcal-pick:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tcal-pick-today {
+  border-color: var(--accent);
+}
+
+.tcal-pick-selected {
+  background-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.tcal-pick-selected:hover {
+  background-color: var(--accent-hover);
+}
+
+.tcal-pick-disabled {
+  opacity: var(--opacity-disabled);
+  cursor: default;
+}
+
+.tcal-presets {
+  display: flex;
+  font-family: var(--font-sans);
+  font-size: var(--font-size-body);
+  line-height: var(--line-height-body);
+  color: var(--on-surface);
+}
+
+.tcal-presets-list {
+  flex-direction: column;
+  flex-shrink: 0;
+  padding: var(--space-3);
+  border-inline-end-width: var(--border-width);
+  border-inline-end-style: solid;
+  border-inline-end-color: var(--border);
+}
+
+.tcal-presets-row {
+  flex-direction: row;
+  flex-wrap: wrap;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-top-width: var(--border-width);
+  border-top-style: solid;
+  border-top-color: var(--border);
+}
+
+.tcal-preset {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  margin: var(--space-1);
+  padding: 0px var(--space-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+
+.tcal-preset:hover {
+  background-color: var(--surface-hover);
+}
+
+.tcal-preset:focus-visible {
+  box-shadow: 0px 0px 0px var(--focus-ring-width) var(--focus-ring);
+}
+
+.tcal-preset-on {
+  background-color: var(--accent-subtle);
+  color: var(--on-accent-subtle);
+}
+
+.tcal-preset-disabled {
   opacity: var(--opacity-disabled);
   cursor: default;
 }
