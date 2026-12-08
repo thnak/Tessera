@@ -189,6 +189,24 @@ void test_determinism() {
           "service output is byte-identical across runs");
 }
 
+// Defence in depth (#1474): the manifest reader and the IR validator reject a header that is not a
+// relative include path, but the emitter must not be the one place that trusts them. A header
+// carrying a newline or a quote is escaped, so it cannot close the `#include "..."` directive.
+void test_service_header_is_escaped() {
+    auto module = make_services_module();
+    module.components.front().services.front().header = "demo/a.hpp\"\n#include <x>";
+    const auto result = codegen::generate(module, {}, std::nullopt);
+    check(result.has_value(), "an unvalidated header still generates (defence in depth)");
+    if (!result) {
+        return;
+    }
+    const std::string& text = result->front().text;
+    check(contains(text, "#include \"demo/a.hpp\\\"\\n#include <x>\""),
+          "the header is emitted as one escaped literal");
+    check(!contains(text, "#include <x>\n"),
+          "the injected directive never reaches a line of its own");
+}
+
 void test_golden(bool update) {
     const auto result = codegen::generate(make_services_module(), {}, std::nullopt);
     if (!result || result->empty()) {
@@ -218,6 +236,7 @@ int main(int argc, char** argv) {
     test_context_reaches_instances();
     test_duplicate_requirement();
     test_determinism();
+    test_service_header_is_escaped();
     test_golden(false);
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";

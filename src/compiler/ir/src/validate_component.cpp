@@ -2,6 +2,7 @@
 
 // Component-level checks (docs/specs/ir-v1.md sections 2, 2.1 and 3.1).
 
+#include "tessera/compiler/spelling.hpp"
 #include "validate_internal.hpp"
 
 #include <algorithm>
@@ -167,9 +168,21 @@ void ComponentChecker::check_declarations() {
         if (service.type.empty()) {
             context.report("TESSERA_IR_MALFORMED", "service `" + service.id + "` has no type",
                            service.source);
+        } else if (!spelling::is_cpp_type_spelling(service.type)) {
+            // IR also arrives from `ir_json` and tests, not only from the manifest reader, so the
+            // spelling is re-checked here before codegen copies it into generated C++ (#1474).
+            context.report("TESSERA_IR_MALFORMED",
+                           "service `" + service.id + "` type `" + service.type +
+                               "` is not a C++ qualified type spelling",
+                           service.source);
         }
         if (service.header.empty()) {
             context.report("TESSERA_IR_MALFORMED", "service `" + service.id + "` has no header",
+                           service.source);
+        } else if (!spelling::is_include_path(service.header)) {
+            context.report("TESSERA_IR_MALFORMED",
+                           "service `" + service.id + "` header `" + service.header +
+                               "` is not a relative include path",
                            service.source);
         }
     }

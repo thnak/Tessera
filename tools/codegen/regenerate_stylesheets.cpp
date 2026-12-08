@@ -71,6 +71,15 @@ bool collect_stylesheets(std::span<const std::unique_ptr<detail::SourceFile>> so
                     ? identity.root / fs::path(path)
                     : (importer_on_disk(options, source.path).parent_path() / fs::path(item.source))
                           .lexically_normal();
+            // A stylesheet path is untrusted project input: a symlink along it must not take the
+            // build outside the project root (#1475).
+            if (project_paths && !inside_project_root(identity, on_disk)) {
+                report(outcome, true,
+                       path + ":1:1: TESSERA_SEC_PATH_ESCAPE: the stylesheet `" + path +
+                           "` resolves outside the project root");
+                outcome.exit_code = 1;
+                return false;
+            }
             std::optional<std::string> text = read_file(on_disk);
             if (!text) {
                 // A missing file stays the lowering's error at the import's span

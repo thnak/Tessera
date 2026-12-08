@@ -122,6 +122,29 @@ void test_declarations() {
                 {"svc::nav", "nav", "demo::Navigator", "demo/services.hpp", list(m).source});
         },
         "");
+    // IR also arrives from `ir_json` and tests, not only the manifest reader, so the validator
+    // re-checks the C++ spelling codegen copies into a header (#1474).
+    expect(
+        "service type that would inject a declaration",
+        [](auto& m) {
+            list(m).services.push_back(
+                {"svc::nav", "nav", "demo::Nav\"; int x; //", "demo/services.hpp", list(m).source});
+        },
+        kMalformed);
+    expect(
+        "service header that would close the include directive",
+        [](auto& m) {
+            list(m).services.push_back({"svc::nav", "nav", "demo::Navigator",
+                                        "demo/a.hpp\"\n#include <x>", list(m).source});
+        },
+        kMalformed);
+    expect(
+        "service header with a `..` segment",
+        [](auto& m) {
+            list(m).services.push_back(
+                {"svc::nav", "nav", "demo::Navigator", "../../etc/passwd", list(m).source});
+        },
+        kMalformed);
     expect(
         "effect on a missing dependency",
         [](auto& m) { list(m).effects[0].deps.push_back("state::gone"); }, kUnresolved);

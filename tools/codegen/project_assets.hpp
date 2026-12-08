@@ -37,4 +37,14 @@ namespace tessera::compiler::codegen::cli::internal {
 [[nodiscard]] bool read_theme_pins(const tessera::harness::JsonValue& config,
                                    ProjectIdentity& identity, std::string& why);
 
+// Reads the optional `ui.limits` object (the front end limits, each greater than 0 and at most its
+// ceiling) and the optional `ui.cost` object (the cost-warning limits). Both are bounded because a
+// project config is untrusted input: an unbounded `maxNestingDepth` would let the parser recurse
+// past the stack (#1504). Split from `project_identity.cpp` so that unit stays within the size
+// budget.
+[[nodiscard]] bool read_ui_limits(const tessera::harness::JsonValue& config,
+                                  ProjectIdentity& identity, std::string& why);
+[[nodiscard]] bool read_ui_cost(const tessera::harness::JsonValue& config,
+                                ProjectIdentity& identity, std::string& why);
+
 } // namespace tessera::compiler::codegen::cli::internal

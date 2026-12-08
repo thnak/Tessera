@@ -75,7 +75,11 @@ int main() {
         for (const std::string& include : quoted_includes(entry.path())) {
             const bool own = starts_with(include, "tessera/compiler/codegen/");
             const bool ir = starts_with(include, "tessera/compiler/ir/");
-            check(own || ir || include.find('/') == std::string::npos,
+            // `tessera/compiler/spelling.hpp` is the dependency-free header codegen shares with the
+            // manifest reader and the IR validator so a project-derived string is judged and
+            // emitted by one implementation (docs/design/security.md section 2); it is allowed.
+            const bool shared_spelling = include == "tessera/compiler/spelling.hpp";
+            check(own || ir || shared_spelling || include.find('/') == std::string::npos,
                   "codegen includes only the IR or its own headers: " + include + " in " +
                       entry.path().string());
             saw_ir = saw_ir || ir;

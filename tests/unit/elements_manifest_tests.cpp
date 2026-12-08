@@ -89,6 +89,54 @@ int main() {
               "TESSERA_ELEMENT_MANIFEST_DUPLICATE",
           "duplicate element id");
 
+    // Issue #1477: `id`, `cppClass` and `source` are untrusted project text that reaches
+    // `elements.d.ts` and generated C++. Each is held to its grammar; a value that could leave a
+    // comment, a key or a C++ declaration is a syntax error.
+    check(code_of(wrap(R"({"id":"Gauge\n// injected","cppClass":"app::Gauge",)"
+                       R"("source":"s.cpp"})")) == "TESSERA_ELEMENT_MANIFEST_SYNTAX",
+          "an id with a newline is rejected");
+    check(code_of(wrap(R"({"id":"a b","cppClass":"app::Gauge","source":"s.cpp"})")) ==
+              "TESSERA_ELEMENT_MANIFEST_SYNTAX",
+          "an id with a space is not an identifier");
+    // A dotted id namespaces an add-on's element and is accepted.
+    check(code_of(wrap(R"({"id":"acme.Gauge","cppClass":"app::Gauge","source":"s.cpp"})")) == "",
+          "a dotted element id is accepted");
+    check(
+        code_of(wrap(R"({"id":"Gauge","cppClass":"app::Gauge\"; int x; //","source":"s.cpp"})")) ==
+            "TESSERA_ELEMENT_MANIFEST_SYNTAX",
+        "a cppClass that injects a declaration is rejected");
+    check(code_of(wrap(R"({"id":"Gauge","cppClass":"app::Gauge","source":"../../etc/passwd"})")) ==
+              "TESSERA_ELEMENT_MANIFEST_SYNTAX",
+          "a source with `..` is rejected");
+    check(code_of(wrap(R"({"id":"Gauge","cppClass":"app::Gauge","source":"/etc/passwd"})")) ==
+              "TESSERA_ELEMENT_MANIFEST_SYNTAX",
+          "an absolute source is rejected");
+    check(code_of(
+              wrap(R"({"id":"Gauge","cppClass":"app::Gauge","source":"a.cpp\"\n#include <x>"})")) ==
+              "TESSERA_ELEMENT_MANIFEST_SYNTAX",
+          "a source that closes a string literal is rejected");
+    // A valid qualified class and a nested source path still parse.
+    check(code_of(wrap(
+              R"({"id":"Gauge","cppClass":"::app::elements::Gauge","source":"ui/e/Gauge.cpp"})")) ==
+              "",
+          "a qualified class and a nested source path are accepted");
+    // The typings escape an id that reached them another way (hand-built entries) so the comment
+    // cannot end and the following text cannot be read as declarations.
+    {
+        const std::string entry =
+            R"({"elementsVersion":1,"elements":[{"id":"Gauge","cppClass":"app::Gauge",)"
+            R"("source":"s.cpp"}]})";
+        auto parsed = cli::parse_elements_manifest(entry);
+        if (parsed && parsed->size() == 1) {
+            (*parsed)[0].id = "x\nlet injected = 1;";
+            const std::string ts = cli::write_elements_typings(*parsed);
+            check(ts.find("// x\\nlet injected = 1;\n") != std::string::npos,
+                  "a hand-built id is escaped onto one comment line");
+        } else {
+            check(false, "the typings fixture parses");
+        }
+    }
+
     if (failures != 0) {
         std::cerr << "elements_manifest: " << failures << " failure(s)\n";
         return 1;

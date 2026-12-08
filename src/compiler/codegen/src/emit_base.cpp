@@ -18,6 +18,7 @@
 #include "emit_events.hpp"
 #include "emit_locator_ids.hpp"
 #include "emit_props.hpp"
+#include "tessera/compiler/spelling.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -130,15 +131,10 @@ std::string with_inline(const std::string& line) {
     return line.substr(0, at) + "inline " + line.substr(at);
 }
 
+// The `static_assert` message quotes a project-relative source path, which on Linux may hold a
+// carriage return or a newline; the shared escaper keeps the literal on one line (#1502).
 std::string escape_message(std::string_view text) {
-    std::string out;
-    for (const char c : text) {
-        if (c == '"' || c == '\\') {
-            out += '\\';
-        }
-        out += c;
-    }
-    return out;
+    return spelling::escape_cpp_string(text);
 }
 
 std::string function_name(const std::string& line) {

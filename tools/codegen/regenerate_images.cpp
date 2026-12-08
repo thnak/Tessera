@@ -3,6 +3,7 @@
 // The project's embedded image bundle (`<module>_images.hpp`). See regenerate_images.hpp.
 
 #include "regenerate_images.hpp"
+#include "tessera/compiler/spelling.hpp"
 #include "tessera/rendering/image/image_loader.hpp"
 
 #include <algorithm>
@@ -37,6 +38,38 @@ std::string asset_name_of(const fs::path& root, const fs::path& file) {
     }
     std::string name = relative.generic_string();
     return name;
+}
+
+// A name the generated `AssetEntry` table can hold and an `Image src` can spell: relative, POSIX,
+// with no `.`/`..`/empty segment and no control or quote byte.
+bool valid_asset_name(std::string_view name) {
+    if (name.empty() || name.front() == '/') {
+        return false;
+    }
+    if (name.size() > 1 && name[1] == ':') { // Windows drive letter
+        return false;
+    }
+    if (name.find_first_of("\"\\'#;\r\n\t") != std::string_view::npos) {
+        return false;
+    }
+    for (const char character : name) {
+        if (static_cast<unsigned char>(character) < 0x20) {
+            return false;
+        }
+    }
+    std::size_t start = 0;
+    while (true) {
+        const std::size_t slash = name.find('/', start);
+        const std::string_view segment = name.substr(
+            start, slash == std::string_view::npos ? std::string_view::npos : slash - start);
+        if (segment.empty() || segment == "." || segment == "..") {
+            return false;
+        }
+        if (slash == std::string_view::npos) {
+            return true;
+        }
+        start = slash + 1;
+    }
 }
 
 std::string mime_of(image::ImageFormat format) {
@@ -137,9 +170,32 @@ bool collect_root(const ProjectIdentity& identity, const std::string& root_path,
                            "exist");
         return false;
     }
+    // The root itself may be, or contain, a symbolic link that leaves the project (#1475): the
+    // walk below never follows one, and a root that resolves outside is refused here.
+    if (!inside_project_root(identity, root)) {
+        report(outcome, true,
+               root_path + ": TESSERA_SEC_PATH_ESCAPE: `assets.images` root resolves outside the "
+                           "project root");
+        return false;
+    }
     std::vector<fs::path> files;
     if (fs::is_directory(root, error)) {
-        for (const fs::directory_entry& entry : fs::recursive_directory_iterator(root, error)) {
+        fs::recursive_directory_iterator it(root, error);
+        for (; !error && it != fs::recursive_directory_iterator(); it.increment(error)) {
+            const fs::directory_entry& entry = *it;
+            // A symbolic link is resolved and judged, then never followed: inside the root it is
+            // listed and skipped, outside it is a refusal (the MCP project-walk rule).
+            if (entry.is_symlink(error)) {
+                it.disable_recursion_pending();
+                if (!inside_project_root(identity, entry.path())) {
+                    report(outcome, true,
+                           entry.path().generic_string() +
+                               ": TESSERA_SEC_PATH_ESCAPE: a symbolic link leaves the project "
+                               "root");
+                    return false;
+                }
+                continue;
+            }
             if (entry.is_regular_file(error) && has_image_extension(entry.path())) {
                 files.push_back(entry.path());
             }
@@ -164,6 +220,16 @@ bool collect_root(const ProjectIdentity& identity, const std::string& root_path,
         }
         ImageAsset asset;
         asset.name = asset_name_of(identity.root, file);
+        // The name is written into the generated `AssetEntry` table and looked up by `Image`
+        // nodes, so it is a project-relative POSIX path: no `..`, no absolute form, no control
+        // bytes (#1475, #1477). `fs::relative` of a file under a root cannot normally produce
+        // either, so this is the check that keeps that true if the collection changes.
+        if (!valid_asset_name(asset.name)) {
+            report(outcome, true,
+                   file.generic_string() + ": TESSERA_JSX_IMAGE_SRC: asset name `" + asset.name +
+                       "` is not a project-relative path without `..` or control bytes");
+            return false;
+        }
         asset.mime = mime_of(format);
         asset.bytes = *bytes;
         if (!by_name.emplace(asset.name, std::move(asset)).second) {
@@ -251,8 +317,11 @@ std::string emit_project_images_header(std::string_view module_name,
     std::uint32_t offset = 0;
     for (const ImageAsset& asset : images) {
         const auto size = static_cast<std::uint32_t>(asset.bytes.size());
-        writer.line("{\"" + asset.name + "\", " + std::to_string(offset) + ", " +
-                    std::to_string(size) + ", \"" + asset.mime + "\"},");
+        // The name and the MIME type are project- and content-derived text, so both go through the
+        // shared C++ literal escaper rather than a bare concatenation (#1477).
+        writer.line("{" + spelling::cpp_string_literal(asset.name) + ", " + std::to_string(offset) +
+                    ", " + std::to_string(size) + ", " + spelling::cpp_string_literal(asset.mime) +
+                    "},");
         offset += size;
     }
     writer.indent = "  ";

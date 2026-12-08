@@ -106,7 +106,13 @@ bool merge_stylesheets(const ProjectIdentity& identity, std::span<const LoadedAd
     for (const LoadedAddOn& add_on : add_ons) {
         for (const std::string& relative : add_on.manifest.contributes.stylesheets) {
             const std::string path = join(add_on.root, relative);
-            const std::optional<std::string> text = read_file(identity.root / fs::path(path));
+            const std::optional<fs::path> file = resolve_inside_root(identity, fs::path(path));
+            if (!file) {
+                return fail_add_on(outcome, "TESSERA_SEC_PATH_ESCAPE",
+                                   "the stylesheet `" + path +
+                                       "` resolves outside the project root");
+            }
+            const std::optional<std::string> text = read_file(*file);
             if (!text) {
                 return fail_add_on(outcome, "TESSERA_CSS_READ",
                                    "cannot read the stylesheet `" + path + "`");
@@ -180,9 +186,22 @@ bool merge_assets(const ProjectIdentity& identity, const LoadedAddOn& add_on, Ou
             }
             continue;
         }
+        // A directory contribution is walked without following a symbolic link, and a link that
+        // leaves the project root is a refusal (#1475): an asset bundle must not embed
+        // `/etc` through one.
         std::vector<std::string> names;
-        for (fs::recursive_directory_iterator it(package_dir / fs::path(trimmed), error), end;
-             !error && it != end; it.increment(error)) {
+        fs::recursive_directory_iterator it(package_dir / fs::path(trimmed), error);
+        for (; !error && it != fs::recursive_directory_iterator(); it.increment(error)) {
+            if (it->is_symlink(error)) {
+                it.disable_recursion_pending();
+                if (!inside_project_root(identity, it->path())) {
+                    return fail_add_on(outcome, "TESSERA_SEC_PATH_ESCAPE",
+                                       "asset path `" + it->path().generic_string() + "` of " +
+                                           provider_text(add_on.package) +
+                                           " is a symbolic link that leaves the project root");
+                }
+                continue;
+            }
             if (it->is_regular_file()) {
                 names.push_back(fs::relative(it->path(), package_dir).generic_string());
             }

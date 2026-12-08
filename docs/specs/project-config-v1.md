@@ -71,16 +71,16 @@ Unknown fields are **errors** (strict schema). Paths are relative to the project
 | `exclude` | string[] | no | `["**/*.test.*", "**/node_modules/**"]` | Glob patterns |
 | `hooks.allowed` | string[] | yes | — | Subset of `useState`, `useEffect`, `useRef`, `useAnimatedValue` (the V1 core hooks, see [`component-model-v1.md`](component-model-v1.md)) and the library hooks `useTheme`, `useThemeState`, `useBreakpoint` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 7.1) |
 | `hooks.strict` | boolean | no | `true` | Severity of `TESSERA_REACT_HOOK_NOT_ALLOWED` for a known hook missing from `hooks.allowed`: error when `true`, warning when `false`. A hook name that is neither a core hook nor in the manifest is always an error (`TESSERA_REACT_UNKNOWN_HOOK`); a project-declared `use...` function is a custom hook and is expanded ([`custom-hooks-v1.md`](custom-hooks-v1.md)) |
-| `limits.maxFileBytes` | integer | no | `1048576` | Front-end limit: largest source file, in bytes; greater than 0 ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 15) |
-| `limits.maxTokens` | integer | no | `200000` | Front-end limit: tokens per file; greater than 0 |
-| `limits.maxNestingDepth` | integer | no | `128` | Front-end limit: nesting of parentheses, JSX elements and expressions; greater than 0 |
-| `limits.maxDiagnostics` | integer | no | `100` | Front-end limit: diagnostics reported per file; greater than 0 |
-| `limits.maxComponents` | integer | no | `64` | Front-end limit: components per file; greater than 0 |
+| `limits.maxFileBytes` | integer | no | `1048576` | Front-end limit: largest source file, in bytes; greater than 0, at most `16777216` ([`jsx-subset-v1.md`](jsx-subset-v1.md) section 15) |
+| `limits.maxTokens` | integer | no | `200000` | Front-end limit: tokens per file; greater than 0, at most `4194304` |
+| `limits.maxNestingDepth` | integer | no | `128` | Front-end limit: nesting of parentheses, JSX elements and expressions; greater than 0, at most `4096` (the parser recurses per level, so an unbounded value would let a project overflow the stack) |
+| `limits.maxDiagnostics` | integer | no | `100` | Front-end limit: diagnostics reported per file; greater than 0, at most `10000` |
+| `limits.maxComponents` | integer | no | `64` | Front-end limit: components per file; greater than 0, at most `1024` |
 | `styles` | string[] | no | `[]` | CSS files, relative to `tessera.json`, safe `.css` paths, at most 16, 256 KiB each and 1 MiB in all. Applied in order after the built-in default sheet, so author rules win ties. The headless harness loads them for an `--app` run (errors `StyleInvalid`, `StyleUnreadable`, `StyleTooLarge`, exit 2) |
 | `bindings.annotation` | string | no | `// Note: bind::` | Marker prefix for bindings (stable ids naming a required member of the developer class, [ADR-040](../../decisions/ADR-040-generated-base-and-developer-class.md)) |
 | `bindings.manifest` | string | no | `generated/bindings.json` | Must stay inside `codegen.outDir` |
 
-`tessera_codegen` reads the five `limits.*` keys and, under `ui.cost`, `largeRecordBytes` (default `256`) and `largeRecordFields` (default `24`): the limits of `TESSERA_IR_LARGE_RECORD` and `TESSERA_IR_LARGE_PROP_BY_VALUE` ([`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.2), estimated bytes and flattened fields of a record, where 0 turns that check off. An unknown key, a non-integer or a value of 0 or less (a negative value for `ui.cost`) fails the run (exit 1), and `maxFileBytes` may exceed 1 MiB. In-memory paths keep the defaults.
+`tessera_codegen` reads the five `limits.*` keys and, under `ui.cost`, `largeRecordBytes` (default `256`) and `largeRecordFields` (default `24`): the limits of `TESSERA_IR_LARGE_RECORD` and `TESSERA_IR_LARGE_PROP_BY_VALUE` ([`compiler-diagnostics-v1.md`](compiler-diagnostics-v1.md) section 3.2), estimated bytes and flattened fields of a record, where 0 turns that check off. An unknown key, a non-integer, a value of 0 or less (a negative value for `ui.cost`) or a value above the key's ceiling in the table above fails the run (exit 1). The ceiling is part of the trust boundary ([`../design/security.md`](../design/security.md) section 2): `maxNestingDepth` in particular bounds the parser's recursion, so a project cannot ask the compiler to overflow its stack. `maxFileBytes` may exceed its 1 MiB default, up to its ceiling. In-memory paths keep the defaults.
 
 ## `packages`
 
@@ -110,7 +110,7 @@ is compiled; the manifest, the check and its diagnostics are in
 |---|---|---|---|
 | `outDir` | string | `generated` | Must not overlap `ui.sourceDirs` |
 | `includeDir` | string | `generated/include` | Public generated headers |
-| `namespace` | string | `<app.namespace>::gen` | Generated C++ namespace |
+| `namespace` | string | `<app.namespace>::gen` | Generated C++ namespace; `ident(::ident)*` only (it is written verbatim as `namespace <name> {`, so anything else is rejected) |
 | `language` | string | `c++23` | `c++23` only in V1 |
 | `format` | string | `clang-format` | `clang-format` or `none` (debug only) |
 | `deterministic` | boolean | `true` | Must be `true` outside debug |

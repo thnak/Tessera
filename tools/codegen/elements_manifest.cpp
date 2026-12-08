@@ -3,6 +3,7 @@
 // `elements.json` reading and `elements.d.ts` (ADR-082 slice 3); see elements_manifest.hpp.
 
 #include "elements_manifest.hpp"
+#include "tessera/compiler/spelling.hpp"
 #include "tessera/harness/json_parse.hpp"
 
 #include <algorithm>
@@ -104,7 +105,31 @@ std::expected<ElementEntry, ElementsError> read_element(const json::JsonValue& n
         }
         *target = std::move(*text);
     }
+    // All three reach generated text: `id` becomes `elements.d.ts` (`ElementProps` keys and a
+    // comment), `cppClass` a C++ type and `source` a project path. They are untrusted project input
+    // (docs/design/security.md section 4.1), so each is checked against its grammar here (#1477).
+    // A dotted identifier namespaces an add-on's elements (`acme.Gauge`); every other byte that
+    // could end the comment or the key is rejected.
+    if (!spelling::is_dotted_identifier(entry.id)) {
+        return std::unexpected(
+            fail("TESSERA_ELEMENT_MANIFEST_SYNTAX",
+                 where + ": element `id` must be a dotted identifier, not `" + entry.id + "`"));
+    }
     const std::string named = where + " (`" + entry.id + "`)";
+    if (!spelling::is_cpp_type_spelling(entry.cpp_class)) {
+        return std::unexpected(fail("TESSERA_ELEMENT_MANIFEST_SYNTAX",
+                                    named +
+                                        ": `cppClass` must be a qualified C++ class spelling, "
+                                        "not `" +
+                                        entry.cpp_class + "`"));
+    }
+    if (!spelling::is_include_path(entry.source)) {
+        return std::unexpected(fail("TESSERA_ELEMENT_MANIFEST_SYNTAX",
+                                    named +
+                                        ": `source` must be a project-relative path with no "
+                                        "`..`, `\"` or newline, not `" +
+                                        entry.source + "`"));
+    }
     if (const json::JsonValue* props = node.find("props"); props != nullptr) {
         if (!props->is_array()) {
             return std::unexpected(
@@ -195,6 +220,25 @@ std::string quoted(std::string_view text) {
     return out + "\"";
 }
 
+// `text` on one line of a `//` comment: a newline or a carriage return would end the comment and
+// let the rest of the value be parsed as declarations (#1477).
+std::string escaped_line(std::string_view text) {
+    std::string out;
+    out.reserve(text.size());
+    for (const char c : text) {
+        if (c == '\n') {
+            out += "\\n";
+        } else if (c == '\r') {
+            out += "\\r";
+        } else if (static_cast<unsigned char>(c) < 0x20) {
+            out += '?';
+        } else {
+            out += c;
+        }
+    }
+    return out;
+}
+
 } // namespace
 
 std::expected<std::vector<ElementEntry>, ElementsError>
@@ -241,7 +285,9 @@ std::string write_elements_typings(const std::vector<ElementEntry>& elements) {
     std::size_t index = 0;
     for (const ElementEntry& element : elements) {
         const std::string name = "Element" + std::to_string(index++) + "Props";
-        out += "\n// " + element.id + "\nexport interface " + name + " {\n";
+        // The parser already restricts `id` to an identifier; escaping it here means a value that
+        // reached this point another way still cannot leave the comment or the key (#1477).
+        out += "\n// " + escaped_line(element.id) + "\nexport interface " + name + " {\n";
         for (const ElementProp& prop : element.props) {
             out +=
                 "  " + prop.name + (prop.required ? "" : "?") + ": " + ts_type(prop.type) + ";\n";

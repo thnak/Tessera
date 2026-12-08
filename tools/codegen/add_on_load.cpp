@@ -74,8 +74,15 @@ bool load_add_on_manifests(const ProjectIdentity& identity, Outcome& outcome,
                            std::vector<LoadedAddOn>& out) {
     for (const PackageRootSpec& package : identity.packages) {
         const std::string path = manifest_path(package.root);
-        const std::optional<std::string> text =
-            read_file(identity.root / std::filesystem::path(path));
+        // A package manifest is part of the project tree: a symlink that leaves the root is
+        // refused rather than followed (#1475).
+        const std::optional<std::filesystem::path> file =
+            resolve_inside_root(identity, std::filesystem::path(path));
+        if (!file) {
+            return fail(outcome, "TESSERA_SEC_PATH_ESCAPE",
+                        "`" + path + "` resolves outside the project root");
+        }
+        const std::optional<std::string> text = read_file(*file);
         if (!text) {
             continue;
         }

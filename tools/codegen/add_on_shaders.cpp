@@ -51,9 +51,9 @@ bool glsl_extension(std::string_view path) {
 
 // Normalizes the entry's source list in place; `vulkan` sources must be GLSL files `glslc`
 // recognises by suffix. Returns false after reporting.
-bool check_sources(const fs::path& dir_on_disk, const LoadedAddOn& add_on,
-                   const schema::ShaderEntry& entry, std::vector<std::string>& sources, bool glsl,
-                   Outcome& outcome) {
+bool check_sources(const ProjectIdentity& identity, const fs::path& dir_on_disk,
+                   const LoadedAddOn& add_on, const schema::ShaderEntry& entry,
+                   std::vector<std::string>& sources, bool glsl, Outcome& outcome) {
     for (std::string& source : sources) {
         const auto normalized = normalize_package_path(source, false);
         if (!normalized || normalized->ends_with('/')) {
@@ -64,6 +64,13 @@ bool check_sources(const fs::path& dir_on_disk, const LoadedAddOn& add_on,
         }
         source = *normalized;
         std::error_code error;
+        // A source spelling that resolves through a symbolic link out of the project is refused
+        // before anything reads it (#1475).
+        if (!inside_project_root(identity, dir_on_disk / fs::path(source))) {
+            return fail_add_on(outcome, "TESSERA_SEC_PATH_ESCAPE",
+                               "shader `" + entry.name + "` of package `" + add_on.package +
+                                   "`: source `" + source + "` resolves outside the project root");
+        }
         if (!fs::is_regular_file(dir_on_disk / fs::path(source), error)) {
             return fail_add_on(outcome, "TESSERA_PACKAGE_CONTRIBUTION_MISSING",
                                "shader `" + entry.name + "` of package `" + add_on.package +
@@ -133,8 +140,10 @@ bool merge_add_on_shaders(const ProjectIdentity& identity, const LoadedAddOn& ad
                                    "` collides with the shader of the same id of package `" +
                                    clash->package + "`");
         }
-        if (!check_sources(dir_on_disk, add_on, entry, entry.vulkan_sources, true, outcome) ||
-            !check_sources(dir_on_disk, add_on, entry, entry.webgpu_sources, false, outcome)) {
+        if (!check_sources(identity, dir_on_disk, add_on, entry, entry.vulkan_sources, true,
+                           outcome) ||
+            !check_sources(identity, dir_on_disk, add_on, entry, entry.webgpu_sources, false,
+                           outcome)) {
             return false;
         }
         out.shaders.push_back(AddOnShader{add_on.package, dir, std::move(entry)});

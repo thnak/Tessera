@@ -121,6 +121,21 @@ void report(Outcome& outcome, bool is_error, std::string text, DiagnosticRecord 
 
 std::optional<std::string> read_file(const std::filesystem::path& path);
 
+// The file on disk, inside the project root, that a project-relative path names, or null when it
+// escapes the root. `target` is resolved with `fs::weakly_canonical` and refused unless it is under
+// the canonical project root, so a symbolic link (file or directory) that leaves the tree is never
+// followed. The same rule as the MCP project walk (`tools/mcp/src/project_files.cpp`): project
+// files are untrusted input, and the codegen tools must not read outside `--root` (#1475). A file
+// that does not exist is not an error here; the caller's own "cannot read" path reports that and
+// this helper judges only the location.
+[[nodiscard]] std::optional<std::filesystem::path>
+resolve_inside_root(const ProjectIdentity& identity, const std::filesystem::path& relative);
+
+// True when `target` (already on disk, or a project-relative spelling) resolves to a location
+// inside the canonical project root.
+[[nodiscard]] bool inside_project_root(const ProjectIdentity& identity,
+                                       const std::filesystem::path& target);
+
 // `--salt`, else `app.namespace` of the `tessera.json` at `--root` or found by walking up from the
 // first input; a config that is found but has no usable namespace is an error, not a silent skip.
 std::optional<ProjectIdentity> resolve_identity(const Options& options, Outcome& outcome);

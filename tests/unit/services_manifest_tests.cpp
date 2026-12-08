@@ -187,6 +187,62 @@ void observables() {
           "keyed must be a boolean");
 }
 
+// `cpp.type`/`cpp.header` are emitted verbatim into the generated base (docs/design/security.md
+// section 2, #1474): a value that closes the string literal and starts a declaration must be
+// rejected at the reader, naming the service and the field.
+void cpp_spelling_is_validated() {
+    const auto service_with = [](std::string_view cpp) {
+        return with_service(std::string(R"({"id":"a.b","name":"Nav","cpp":)") + std::string(cpp) +
+                            R"(,"methods":[]})");
+    };
+    const auto pointer = [](std::string_view text) {
+        const auto parsed = svc::parse_services_manifest(text);
+        return parsed ? std::string() : parsed.error().pointer;
+    };
+
+    // Valid spellings stay accepted: qualified, template, const and pointer/reference forms.
+    for (const std::string_view type :
+         {R"("demo::Navigator")", R"("const demo::T&")", R"("ns::Store<int>")",
+          R"("::tessera::appfw::HttpService")", R"("demo::Map<std::string, demo::Value>")"}) {
+        check(code_of(service_with(R"({"type":)" + std::string(type) + R"(,"header":"a.hpp"})")) ==
+                  "",
+              std::string("a practical C++ type spelling is accepted: ") + std::string(type));
+    }
+
+    // A quote that closes the literal and injects a declaration is a syntax error at cpp/type.
+    const std::string injection =
+        service_with(R"({"type":"demo::Nav\"; int x = 0; //","header":"a.hpp"})");
+    check(code_of(injection) == "TESSERA_SVC_MANIFEST_SYNTAX",
+          "a cpp.type that injects a declaration is rejected");
+    check(pointer(injection) == "/services/0/cpp/type", "the cpp.type rejection names the field");
+    check(code_of(service_with(R"({"type":"a::B\n#include <x>","header":"a.hpp"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "a newline and a preprocessor directive in cpp.type are rejected");
+    check(code_of(service_with(R"({"type":"a::B;","header":"a.hpp"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "a semicolon in cpp.type is rejected");
+    check(code_of(service_with(R"({"type":"demo::Nav","header":"a.hpp\"\n#include <x>"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "a cpp.header that closes the include directive is rejected");
+    check(pointer(service_with(R"({"type":"demo::Nav","header":"a\"b.hpp"})")) ==
+              "/services/0/cpp/header",
+          "the cpp.header rejection names the field");
+    check(code_of(service_with(R"({"type":"demo::Nav","header":"../a.hpp"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "a cpp.header with a `..` segment is rejected");
+    check(code_of(service_with(R"({"type":"demo::Nav","header":"/usr/a.hpp"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "an absolute cpp.header is rejected");
+    check(code_of(service_with(R"({"type":"demo::Nav","header":"a\\b.hpp"})")) ==
+              "TESSERA_SVC_MANIFEST_SYNTAX",
+          "a backslash in cpp.header is rejected");
+    // The diagnostic names the service, so a project with several knows which entry is wrong.
+    const auto rejected = svc::parse_services_manifest(injection);
+    check(!rejected && rejected.error().message.find("Nav") != std::string::npos &&
+              rejected.error().message.find("cpp.type") != std::string::npos,
+          "the rejection names the service and the field");
+}
+
 } // namespace
 
 int main() {
@@ -194,6 +250,7 @@ int main() {
     a_valid_file_round_trips();
     each_diagnostic_has_its_code();
     types_and_duplicates();
+    cpp_spelling_is_validated();
     if (failures != 0) {
         std::cerr << failures << " check(s) failed\n";
         return 1;

@@ -16,6 +16,7 @@
 #include "regenerate_developer.hpp"
 #include "regenerate_emit.hpp"
 #include "regenerate_images.hpp"
+#include "regenerate_inputs.hpp"
 #include "regenerate_locales.hpp"
 #include "regenerate_optimize.hpp"
 #include "regenerate_source_file.hpp"
@@ -39,12 +40,10 @@
 #include <fstream>
 #include <memory>
 #include <optional>
-#include <set>
 #include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
-#include <utility>
 #include <variant>
 #include <vector>
 
@@ -104,13 +103,6 @@ bool generate_files(const ir::IrModule& module, std::span<const StylesheetEmbed>
 } // namespace
 
 namespace {
-
-// The file on disk an input names: relative to `base_dir` when the caller gave one, else as the
-// command line spelled it (relative to the working directory, or absolute).
-fs::path disk_input(const Options& options, const std::string& input) {
-    return options.base_dir.empty() ? fs::path(input)
-                                    : fs::path(options.base_dir) / fs::path(input);
-}
 
 // The body of run(), split out so the `--diagnostics-json` document is written on every exit path
 // (success, a diagnostic, a setup failure) without repeating the write at each return.
@@ -177,64 +169,10 @@ Outcome run_impl(const Options& options) {
     // Project-relative names are required with a salt (they feed the ids) and with package roots
     // (bare specifiers match against them); either way the form is POSIX and checkout-independent.
     const bool project_paths = !identity->salt.empty() || !identity->packages.empty();
-    std::vector<std::unique_ptr<SourceFile>> sources;
-    std::vector<std::pair<std::string, fs::path>> pending; // (project path, file on disk)
-    std::set<std::string> seen;
-    for (const std::string& input : options.inputs) {
-        std::string path = input;
-        if (project_paths) {
-            const fs::path& root = identity->root;
-            std::error_code relative_error;
-            const fs::path relative =
-                fs::relative(fs::absolute(disk_input(options, input)), root, relative_error);
-            if (relative_error || relative.empty() || *relative.begin() == "..") {
-                report(outcome, true,
-                       "tessera_codegen: `" + input + "` is outside the project root `" +
-                           root.generic_string() + "`");
-                outcome.exit_code = 2;
-                return outcome;
-            }
-            path = relative.generic_string();
-        }
-        if (seen.insert(path).second) {
-            pending.emplace_back(std::move(path), disk_input(options, input));
-        }
-    }
-    while (!pending.empty()) {
-        std::pair<std::string, fs::path> next = std::move(pending.front());
-        pending.erase(pending.begin());
-        std::optional<std::string> text = read_file(next.second);
-        if (!text) {
-            report(outcome, true,
-                   "tessera_codegen: cannot read `" + next.second.generic_string() + "`");
-            outcome.exit_code = 2;
-            return outcome;
-        }
-        sources.push_back(std::make_unique<SourceFile>(std::move(next.first), std::move(*text),
-                                                       identity->limits, front_end, services_ptr,
-                                                       true));
-        // Import closure (issue #70): follow each loaded file's imports; lowering reports misses.
-        const SourceFile& source = *sources.back();
-        if (!project_paths || !source.parses()) {
-            continue;
-        }
-        for (const jsx::ModuleItem& item : source.parsed.root->items) {
-            if (item.kind != jsx::ItemKind::Import || item.side_effect) {
-                continue;
-            }
-            const std::optional<std::string> target =
-                import_target(source.path, item.source, *identity);
-            if (!target || !seen.insert(*target).second) {
-                continue;
-            }
-            const fs::path target_disk = identity->root / fs::path(*target);
-            std::error_code file_error;
-            if (!fs::is_regular_file(target_disk, file_error)) {
-                seen.erase(*target);
-                continue;
-            }
-            pending.emplace_back(*target, target_disk);
-        }
+    std::vector<std::unique_ptr<SourceFile>> sources =
+        internal::load_source_files(options, *identity, front_end, services_ptr, outcome);
+    if (sources.empty() && outcome.exit_code != 0) {
+        return outcome;
     }
     detail::finish_sources(sources, *identity, front_end, services_ptr);
     for (const auto& source : sources) {
