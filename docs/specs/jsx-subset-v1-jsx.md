@@ -273,8 +273,16 @@ useEffect(() => { setInterval(tick, 1000); }, []); // `tick` is a declared inlin
 - **Clock.** Deadlines are on the injected clock and the loop's timer queue, through the `TimerHost` service the
   component requires (`tessera.timers`, added implicitly): no wall-clock read, a static UI idles until the next
   deadline, a `Suspended` app holds the timers. An interval below 50 ms runs at 50 ms (ADR-090: not a frame driver).
-- **Not yet** (ADR-104 follow-up): `useTimeout`, `useInterval`, `useDebouncedValue`; the occlusion pause and its
-  `keepAlive` opt-out. `await` in an effect is designed (ADR-104 decision 2) and still `TESSERA_JSX_SUBSET_ASYNC`.
+- **Sugar.** `useTimeout(fn, ms);` and `useInterval(fn, ms);` as component-body statements, and
+  `const d = useDebouncedValue<T>(v, ms);`, are rewritten by the shim pass to the effects above (no new IR):
+  `useEffect(() => { setTimeout(fn, ms); }, [ms])`; the debounce is `const [d, set] = useState<T>(v)` plus
+  `useEffect(() => { setTimeout(() => set(v), ms); }, [v, ms])`, so every change of `v` or `ms` cancels the pending
+  copy and starts it again. `fn` is an arrow or a declared handler name (a callback that reads state is a declared
+  handler, so the effect needs no extra dependency); `ms` is a number literal or a name; `v` is a name and
+  `useDebouncedValue` requires its type argument, as `useState` does. Any other shape (a bound result for the two
+  statement hooks, a compound argument, a missing delay) is `TESSERA_SHIM_FORM`. A project hook of the same name
+  keeps its meaning. Bare names, no import: there is no package to import them from.
+- **Not yet** (ADR-104 follow-up): the occlusion pause and its `keepAlive` opt-out. `await` in an effect is designed (ADR-104 decision 2) and still `TESSERA_JSX_SUBSET_ASYNC`.
 
 ## 13. Diagnostics
 

@@ -4838,6 +4838,14 @@ target_link_libraries(shim_router_guards_tests PRIVATE tessera_lowering tessera_
 
 add_test(NAME shim_router_guards COMMAND shim_router_guards_tests)
 
+# `useTimeout`, `useInterval` and `useDebouncedValue` sugar over the timer effects (ADR-104, issue #1526).
+add_executable(shim_timer_sugar_tests
+    shim_timer_sugar_tests.cpp)
+
+target_link_libraries(shim_timer_sugar_tests PRIVATE tessera_lowering tessera_ir_eval)
+
+add_test(NAME shim_timer_sugar COMMAND shim_timer_sugar_tests)
+
 # The zustand `create` shim, front-end half (issue #1045, docs/design/store-i18n-shims.md).
 add_executable(shim_store_tests
     shim_store_tests.cpp)

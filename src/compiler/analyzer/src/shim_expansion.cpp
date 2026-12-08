@@ -27,6 +27,7 @@
 #include "shim_search_params.hpp"
 #include "shim_store.hpp"
 #include "shim_table.hpp"
+#include "shim_timers.hpp"
 #include "shim_unify.hpp"
 #include "svg_rewrite.hpp"
 #include "tessera/compiler/jsx/shim_expansion.hpp"
@@ -68,6 +69,7 @@ private:
         shim::rewrite_location(module_, sink_, location_local_);
         shim::rewrite_params(module_, sink_, params_local_);
         shim::rewrite_blocker(module_, sink_, blocker_local_);
+        shim::rewrite_timer_hooks(module_, sink_);
         shim::rewrite_search_params(module_, sink_, search_params_local_);
         shim::rewrite_navigate_elements(module_, sink_, navigate_element_local_);
         std::set<std::string> outlet_types;

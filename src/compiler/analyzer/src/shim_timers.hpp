@@ -1,0 +1,25 @@
+// SPDX-License-Identifier: MIT
+
+// The timer sugar of the shim pass (ADR-104 section 6, issue #1526): `useTimeout`, `useInterval`
+// and `useDebouncedValue` are not new IR, they are the timer forms of an effect.
+//
+//   useTimeout(fn, ms);              ->  useEffect(() => { setTimeout(fn, ms); }, [ms]);
+//   useInterval(fn, ms);             ->  useEffect(() => { setInterval(fn, ms); }, [ms]);
+//   const d = useDebouncedValue<T>(v, ms);
+//     ->  const [d, tesseraDebounce_d] = useState<T>(v);
+//         useEffect(() => { setTimeout(() => tesseraDebounce_d(v), ms); }, [v, ms]);
+//
+// The effect owns the timer, so a change of `ms` (or `v`) cancels the pending one and starts it
+// again, which is the debounce, and unmount cancels it. `fn` is an arrow of setter, dispatch and
+// service calls or the name of a declared handler; `ms` is a number literal or a name; `v` is a
+// name.
+#pragma once
+
+#include "tessera/compiler/jsx/diagnostic.hpp"
+#include "tessera/compiler/jsx/module_ast.hpp"
+
+namespace tessera::compiler::jsx::shim {
+
+void rewrite_timer_hooks(Module& module, DiagnosticSink& sink);
+
+} // namespace tessera::compiler::jsx::shim
