@@ -2773,6 +2773,7 @@ class include/tessera/ui/behavior/behavior.hpp tessera::hal::Clipboard
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::InputRouter
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::accessibility::AnnouncementQueue
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::Behavior
+class include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::WindowTitleSink
 class include/tessera/ui/behavior/behavior.hpp tessera::ui::layout::LayoutReadModel
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgValue
 struct include/tessera/ui/behavior/behavior.hpp tessera::ui::behavior::ArgsView
@@ -2789,6 +2790,13 @@ class include/tessera/ui/behavior/clipboard_copy.hpp tessera::ui::behavior::Clip
 
 header include/tessera/ui/behavior/deferred_value.hpp
 class include/tessera/ui/behavior/deferred_value.hpp tessera::ui::behavior::DeferredValue
+
+header include/tessera/ui/behavior/document_title.hpp
+class include/tessera/ui/behavior/document_title.hpp tessera::ui::behavior::DocumentTitle
+
+header include/tessera/ui/behavior/element_size.hpp
+class include/tessera/ui/behavior/element_size.hpp tessera::ui::behavior::ElementSize
+class include/tessera/ui/behavior/element_size.hpp tessera::ui::layout::LayoutReadModel
 
 header include/tessera/ui/behavior/focus_trap.hpp
 class include/tessera/ui/behavior/focus_trap.hpp tessera::ui::behavior::FocusTrap
@@ -2824,6 +2832,9 @@ class include/tessera/ui/behavior/scroll_lock.hpp tessera::ui::behavior::ScrollL
 
 header include/tessera/ui/behavior/transition.hpp
 class include/tessera/ui/behavior/transition.hpp tessera::ui::behavior::Transition
+
+header include/tessera/ui/behavior/window_title.hpp
+class include/tessera/ui/behavior/window_title.hpp tessera::ui::behavior::WindowTitleSink
 
 header include/tessera/ui/boundary/boundary.hpp
 class include/tessera/ui/boundary/boundary.hpp tessera::ui::boundary::BoundaryTable
