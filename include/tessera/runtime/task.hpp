@@ -342,9 +342,9 @@ public:
         explicit promise_type(TaskContext context, Rest&... rest)
             : detail::TaskPromiseBase(std::move(context), rest...) {}
 
-        // A member coroutine (`Task<void> Owner::run(TaskContext context, ...)`, which the generated
-        // async effects are): the compiler offers the promise `*this` first, so the owner is accepted
-        // and ignored and the context that follows is what the task is created with.
+        // A member coroutine (`Task<void> Owner::run(TaskContext context, ...)`, which the
+        // generated async effects are): the compiler offers the promise `*this` first, so the owner
+        // is accepted and ignored and the context that follows is what the task is created with.
         template<typename Owner, typename... Rest>
             requires(!std::is_same_v<std::remove_cvref_t<Owner>, TaskContext>)
         explicit promise_type(Owner&, TaskContext context, Rest&... rest)
@@ -422,9 +422,9 @@ public:
         explicit promise_type(TaskContext context, Rest&... rest)
             : detail::TaskPromiseBase(std::move(context), rest...) {}
 
-        // A member coroutine (`Task<void> Owner::run(TaskContext context, ...)`, which the generated
-        // async effects are): the compiler offers the promise `*this` first, so the owner is accepted
-        // and ignored and the context that follows is what the task is created with.
+        // A member coroutine (`Task<void> Owner::run(TaskContext context, ...)`, which the
+        // generated async effects are): the compiler offers the promise `*this` first, so the owner
+        // is accepted and ignored and the context that follows is what the task is created with.
         template<typename Owner, typename... Rest>
             requires(!std::is_same_v<std::remove_cvref_t<Owner>, TaskContext>)
         explicit promise_type(Owner&, TaskContext context, Rest&... rest)

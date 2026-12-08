@@ -182,6 +182,7 @@ void test_a_full_scope_refuses_and_nothing_runs_detached() {
     int b_stage = 0;
     check(rig.start(a, a_stage), "the first run fits");
     check(!rig.start(b, b_stage), "the second is refused: the scope is bounded");
+    rig.pump();
     rig.advance(0.5);
     rig.advance(0.5);
     check(a_stage == 3, "the admitted run completes");
