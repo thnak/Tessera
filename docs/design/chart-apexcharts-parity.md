@@ -142,3 +142,15 @@ Status by feature (all tests in `tests/unit/chart_tween_tests.cpp`, ctest `chart
 
 Each step lands with tests, a goldens page and an update of this table; a row moves to **done** only
 with a test name beside it.
+
+## 8. Licensing and provenance
+
+ApexCharts is a design reference only, like Astryx in [ADR-064](../../decisions/ADR-064-astryx-style-component-system.md):
+no ApexCharts code, documentation text, examples, default palettes or assets are copied or linked, and
+no ApexCharts package is a dependency. Tessera implements the same kind of options object from the
+public feature list in its own code. Rules for contributors and agents: do not read the ApexCharts
+source to translate it; do not use the name "ApexCharts" in component, package or product names (it
+appears in design notes as a reference only); record any new reference in
+[`dependencies.md`](../specs/dependencies.md). Their license (a paid commercial license above a revenue
+threshold, restrictions on embedding and competing products) binds users of their code, not an
+independent implementation; confirm with counsel before a wide public release.

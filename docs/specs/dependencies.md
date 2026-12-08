@@ -598,3 +598,8 @@ LGPL:
 4. Add a CI license check (`reuse lint`, ScanCode, or FOSSA) and an SBOM (SPDX/CycloneDX).
 5. Keep `third_party/README.md` and this file in sync with the actual dependency graph.
 6. Vendor code only with its license text; never strip copyright headers.
+
+### Design references (no code dependency)
+
+- **Astryx** (MIT, <https://github.com/meta/astryx>): component catalogue and anatomy, [ADR-064](../../decisions/ADR-064-astryx-style-component-system.md).
+- **ApexCharts** (commercial/community license, not linked): feature list only, [chart-apexcharts-parity.md](../design/chart-apexcharts-parity.md) section 8. No code, text or assets are copied.
