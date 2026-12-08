@@ -39,8 +39,8 @@
 #include "emit_observables.hpp"
 #include "emit_resources.hpp"
 #include "emit_services.hpp"
-#include "tessera/compiler/spelling.hpp"
 #include "emit_timers.hpp"
+#include "tessera/compiler/spelling.hpp"
 
 #include <algorithm>
 #include <set>

@@ -1,13 +1,15 @@
-corpus: 52 file(s)
-front end accepted: 41 (78.8%), 11 rejected
-front end accepted with a component declaration: 41 (78.8%)
-pipeline accepted: 33 (63.5%)
+corpus: 57 file(s)
+front end accepted: 42 (73.7%), 15 rejected
+front end accepted with a component declaration: 42 (73.7%)
+pipeline accepted: 34 (59.6%)
 warnings: 2
 
 front-end rejections (code, occurrences, files):
   TESSERA_JSX_PARSE_UNEXPECTED_TOKEN 5 5
   TESSERA_JSX_SUBSET_DOM 2 2
+  TESSERA_JSX_TYPE_NUMBER 2 1
   TESSERA_JSX_PARSE_MISSING_SEMICOLON 1 1
+  TESSERA_JSX_SUBSET_CLASS 1 1
   TESSERA_JSX_SUBSET_MUTATION 1 1
   TESSERA_JSX_SUBSET_SPREAD 1 1
   TESSERA_JSX_SUBSET_STATEMENT 1 1
@@ -93,6 +95,8 @@ files:
   accepted react/hooks/use-reducer.tsx components=1 pipeline=ok
   accepted react/hooks/use-ref-focus.tsx components=1 pipeline=ok
   accepted react/hooks/use-state-typed.tsx components=1 pipeline=ok
+  rejected react/rejected/array-spread.tsx components=1: TESSERA_JSX_SUBSET_SPREAD pipeline=TESSERA_JSX_SUBSET_SPREAD
+  rejected react/rejected/bare-number.tsx components=1: TESSERA_JSX_TYPE_NUMBER TESSERA_JSX_TYPE_NUMBER pipeline=TESSERA_JSX_TYPE_NUMBER
   rejected react/rejected/browser-api.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM
   accepted react/rejected/custom-hook.tsx components=1 pipeline=ok
   rejected react/rejected/dangerous-html.tsx components=1: TESSERA_JSX_SUBSET_DOM pipeline=TESSERA_JSX_SUBSET_DOM

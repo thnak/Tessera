@@ -61,7 +61,7 @@ std::string counter_source(std::string_view hook) {
 
 constexpr std::string_view kExpectedLine =
     "ui/Counter.tsx:2:38: error TESSERA_JSX_TYPE_NUMBER: bare `number` is not a Tessera type "
-    "(hint: write `int` or `float`)\n";
+    "(hint: `count` is likely a whole number: write `int`)\n";
 
 std::string read_file(const fs::path& path) {
     std::ifstream in(path, std::ios::binary);
