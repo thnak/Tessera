@@ -7,6 +7,7 @@
 
 add_library(tessera_appfw_core STATIC
     application.cpp
+    async_effect_host.cpp
     application_lifecycle_sink.cpp
     background.cpp
     background_job_fake.cpp
@@ -541,6 +542,12 @@ if (TESSERA_BUILD_TESTS)
         ${PROJECT_SOURCE_DIR}/tests/unit/timer_host_tests.cpp)
     target_link_libraries(appfw_timer_host_tests PRIVATE tessera_appfw_core)
     add_test(NAME appfw_timer_host COMMAND appfw_timer_host_tests)
+    # ADR-104 decision 2 (issue #1524): `AsyncEffectHost`, the effect runs of `useAsyncEffect` as
+    # tasks under a lent `TaskScope`.
+    add_executable(appfw_async_effect_host_tests
+        ${PROJECT_SOURCE_DIR}/tests/unit/async_effect_host_tests.cpp)
+    target_link_libraries(appfw_async_effect_host_tests PRIVATE tessera_appfw_core)
+    add_test(NAME appfw_async_effect_host COMMAND appfw_async_effect_host_tests)
     # Issue #453: the in-process background policy (checkpoint, timer pause, scope cancel).
     add_executable(appfw_background_tests
         ${PROJECT_SOURCE_DIR}/tests/unit/appfw_background_tests.cpp)

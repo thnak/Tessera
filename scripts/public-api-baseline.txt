@@ -123,6 +123,10 @@ struct include/tessera/appfw/application.hpp tessera::appfw::LifecycleDispatchRe
 enum include/tessera/appfw/application.hpp tessera::appfw::TerminationOutcome
 function include/tessera/appfw/application.hpp tessera::appfw::termination_outcome_name
 
+header include/tessera/appfw/async_effect_host.hpp
+class include/tessera/appfw/async_effect_host.hpp tessera::appfw::AsyncEffectHost
+struct include/tessera/appfw/async_effect_host.hpp tessera::appfw::AsyncEffectSlot
+
 header include/tessera/appfw/background.hpp
 class include/tessera/appfw/background.hpp tessera::appfw::BackgroundCoordinator
 struct include/tessera/appfw/background.hpp tessera::appfw::BackgroundRegistration
