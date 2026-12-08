@@ -130,8 +130,13 @@ The closest honest form of `<Chart type options series />` that the current subs
   path. So the spec lives in the developer-owned C++ class (ADR-040): it builds a `ChartSpec`, calls
   `ChartSurface::make_options(device, rasterizer, {w, h, spec}, label)`, registers it with
   `ChartSurfaceHost::attach_by_id(root, id, surface)` and swaps data with `surface.set_spec(next)`.
-  Widening the subset to a record-typed JSX prop is the step that makes the TSX shape literally the
-  design above; the record is already shaped for it.
+  **Update (ADR-103):** a JSX prop may now carry a record, so `Chart` declares optional `type`, `options` and `series`
+  props (`ChartOptionsRec`, `ChartSeriesRec[]` in `Chart.tsx`) and the shape above is literal TSX. The generated base holds
+  the aggregates and `chart_spec_from_records` ([`chart_record.hpp`](../../include/tessera/ui/chart/chart_record.hpp))
+  maps them to a `ChartSpec` (omitted members keep the C++ defaults, a bad name or colour is a
+  `TESSERA_CHART_RECORD_VALUE` diagnostic). The developer class still creates the surface and attaches it; the
+  TSX record covers the groups of section 1 (axes, bar, legend, data labels, tooltip, grid, stroke, markers, fill,
+  theme, animations, title, colours), and a group the record lacks stays a C++ option.
 - **Drawing.** [`OptionsChartRaster`](../../include/tessera/ui/chart/options_chart.hpp) turns the spec
   into plot geometry (`build_options_chart_scene`, pure: nice scales, `layout_bars`, `layout_scatter`) and
   fills it through the path seam into a retained RGBA8 image (rect and circle subpaths, one shape per
@@ -161,4 +166,5 @@ The full feature list against ApexCharts, with the animation and fill/pattern de
 - Annotation and legend-toggle units; the date formatter for tick labels (the hook exists, see
   [`chart-text.md`](chart-text.md)).
 - Line, area, pie and donut through the options record (they keep their own factories today).
-- An object literal as a JSX prop (see section 5).
+- Record members for the groups added after the first slice (annotations, zoom, selection, text formats); the
+  record grows by appending members to `ChartOptionsRec` and one line each to the converter.

@@ -10,11 +10,16 @@
 #pragma once
 
 #include "tessera/rendering/path/path_model.hpp"
+#include "tessera/ui/chart/chart_annotations.hpp"
 #include "tessera/ui/chart/chart_curve.hpp"
+#include "tessera/ui/chart/chart_empty_state.hpp"
 #include "tessera/ui/chart/chart_gradient.hpp"
 #include "tessera/ui/chart/chart_pattern.hpp"
+#include "tessera/ui/chart/chart_polar_options.hpp"
+#include "tessera/ui/chart/chart_responsive.hpp"
 #include "tessera/ui/chart/chart_scatter_layout.hpp"
 #include "tessera/ui/chart/chart_shape.hpp"
+#include "tessera/ui/chart/chart_states.hpp"
 #include "tessera/ui/chart/chart_text_options.hpp"
 #include "tessera/ui/chart/chart_tween.hpp"
 
@@ -27,7 +32,22 @@
 
 namespace tessera::ui::chart {
 
-enum class ChartType : std::uint8_t { Bar, Line, Area, Scatter, Bubble, Pie, Donut };
+enum class ChartType : std::uint8_t {
+    Bar,
+    Line,
+    Area,
+    Scatter,
+    Bubble,
+    Pie,
+    Donut,
+    // The polar group (chart_polar.hpp): drawn by PolarChartRaster, read from `options.polar`.
+    RadialBar,
+    Gauge,
+    PolarArea,
+    Radar,
+    Funnel,
+    Pyramid
+};
 
 // One series. A category chart (bar, line, area, pie, donut) reads `data` (the y value per
 // category, a non-finite value is a gap); a scatter or bubble chart reads `points` (x, y and an
@@ -229,6 +249,7 @@ struct ChartOptions {
     ChartStrokeOptions stroke;
     ChartMarkerOptions markers;
     ChartThemeOptions theme;
+    ChartPolarOptions polar; // radialBar, gauge, polarArea, radar, funnel, pyramid
     ChartTitleOptions title;
     ChartTitleOptions subtitle = {"", ChartTextAlign::Left, 12.0f};
     // Series colors (ApexCharts `colors`); empty uses the palette of the theme mode, and a series
@@ -238,6 +259,13 @@ struct ChartOptions {
     // tween on set_spec. The host's reduced-motion preference is ChartSurface::set_reduced_motion;
     // 'animations.reduced_motion' set here wins too.
     ChartAnimationOptions animations = chart_animations_off();
+    // options.states (hover and active filters, dim others), options.annotations, the no-data and
+    // loading states, and the responsive rules; see their headers.
+    ChartStatesOptions states;
+    ChartAnnotations annotations;
+    ChartNoDataOptions no_data;
+    ChartLoadingOptions loading;
+    std::vector<ChartResponsiveRule> responsive;
 };
 
 // `<Chart type options series />` as one value.
@@ -298,6 +326,21 @@ struct ChartDiagnostic {
 //   TESSERA_CHART_LEGEND             legend.marker_size outside 2..32 or not finite
 //   TESSERA_CHART_DATA_LABELS        data_labels.offset outside 0..64 or not finite
 //   TESSERA_CHART_TEXT_IGNORED       a text option the chart type cannot use (warning)
+//   TESSERA_CHART_STATES             a states filter value or dim_others outside 0..1 or not finite
+//   TESSERA_CHART_ANNOTATION         a non-finite position, a band or line with a bad width or
+//                                    opacity, an image whose pixels do not match its size, or an
+//                                    annotation text with a non-finite position
+//   TESSERA_CHART_ANNOTATION_COUNT   more than kMaxChartAnnotationsPerKind of one kind (warning:
+//                                    the rest are not drawn)
+//   TESSERA_CHART_EMPTY_STATE        a no_data or loading font size outside 6..72, or a loading
+//                                    period outside 200..10000 ms
+//   TESSERA_CHART_RESPONSIVE         a rule with a non-finite or negative max_width, or an
+//                                    override outside its range (font_scale 0.5..2, tick amounts
+//                                    2..20, marker size 0..64, stroke width 0..32, column width
+//                                    1..100)
+//   TESSERA_CHART_ANIMATION          also: spring_damping outside 0.1..1 or not finite
+//   TESSERA_CHART_NO_SERIES and TESSERA_CHART_SERIES_DATA are warnings instead of errors while
+//   options.no_data.enabled or options.loading.enabled is set (the chart draws that state).
 [[nodiscard]] std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec);
 
 [[nodiscard]] bool has_chart_errors(const std::vector<ChartDiagnostic>& diagnostics) noexcept;

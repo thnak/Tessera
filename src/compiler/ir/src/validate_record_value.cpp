@@ -95,10 +95,11 @@ bool supported_field_value(const Expr& value) {
     case ExprKind::Record:
         return true;
     case ExprKind::Array:
-        // "an array of literals of the element type": an array of records is not that form, so it
-        // is the unsupported-form rule rather than a value/type mismatch.
+        // An array of literals of the element type, or (ADR-103, `list<Record>` members such as
+        // `Image sources`) an array of record values of that element record. Anything else is the
+        // unsupported-form rule rather than a value/type mismatch.
         for (const ExprPtr& item : value.operands) {
-            if (!item || item->kind != ExprKind::Literal) {
+            if (!item || (item->kind != ExprKind::Literal && item->kind != ExprKind::Record)) {
                 return false;
             }
         }
@@ -242,6 +243,19 @@ void validate_record_expr(ValidationContext& context, const ComponentScope& scop
             validate_record_expr(context, scope, locals, *field.value, &member->type, where);
             continue;
         }
+        if (field.value->kind == ExprKind::Array) {
+            // An array of literals of the element type, or of record values of the element
+            // record (ADR-103). The element check keeps a `list<Slide>` from holding a `Size`.
+            if (!value_matches(context, *field.value, member->type)) {
+                context.report("TESSERA_IR_RECORD_VALUE",
+                               "field `" + field.name + "` of record `" + expr.type +
+                                   "` must be `" + member->type + "`",
+                               where);
+                continue;
+            }
+            validate_expr(context, scope, locals, field.value.get(), where, true);
+            continue;
+        }
         if (!literal_type(*field.value).has_value()) {
             // ADR-066 item 4: a pure expression of the member type. Its references resolve against
             // the component scope and the handler's locals, which is what lets a reducer case read
@@ -306,6 +320,55 @@ void validate_record_position(ValidationContext& context, const ComponentScope& 
     }
     // Not a record position: a record value here is not one of the three places section 4.3 allows.
     validate_expr(context, scope, {}, expr, where);
+}
+
+bool validate_record_prop_value(ValidationContext& context, const ComponentScope& scope,
+                                const LocalNames& locals, const Expr& expr,
+                                const std::string& declared_type, const SourceSpan& where) {
+    const std::string_view inner = innermost_type(declared_type);
+    if (find_declared_type(context, inner) == nullptr) {
+        return false;
+    }
+    const std::string inner_type(inner);
+    if (unwrap(declared_type, "list<").has_value()) {
+        if (expr.kind != ExprKind::Array) {
+            validate_expr(context, scope, locals, &expr, where);
+            return true;
+        }
+        for (const ExprPtr& item : expr.operands) {
+            if (item && item->kind == ExprKind::Record) {
+                validate_record_expr(context, scope, locals, *item, &inner_type, where);
+            } else {
+                context.report("TESSERA_IR_RECORD_VALUE",
+                               "every element of a `" + declared_type + "` prop is a `" +
+                                   inner_type + "` record value",
+                               where);
+            }
+        }
+        return true;
+    }
+    if (expr.kind == ExprKind::Record) {
+        validate_record_expr(context, scope, locals, expr, &declared_type, where);
+        return true;
+    }
+    validate_expr(context, scope, locals, &expr, where);
+    return true;
+}
+
+bool validate_component_record_prop(ValidationContext& context, const ComponentScope& scope,
+                                    const LocalNames& locals, const Node& node,
+                                    const std::string& name, const Expr& value) {
+    const auto target = context.components.find(node.component);
+    if (target == context.components.end()) {
+        return false;
+    }
+    for (const auto& prop : target->second->props) {
+        if (prop.name == name) {
+            return validate_record_prop_value(context, scope, locals, value, prop.type,
+                                              node.source);
+        }
+    }
+    return false;
 }
 
 void validate_reference_member(ValidationContext& context, const ComponentScope& scope,

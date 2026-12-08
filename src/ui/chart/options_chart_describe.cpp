@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 
+#include "tessera/ui/chart/chart_annotation_layout.hpp"
 #include "tessera/ui/chart/options_chart.hpp"
 
 #include <cmath>
@@ -25,8 +26,11 @@ std::string describe_options_chart(const ChartSpec& spec) {
         text = o.subtitle.text + ". ";
     }
     text += std::format("{} chart", chart_type_name(spec.type));
-    if (spec.series.empty()) {
-        return text + ", no data";
+    if (o.loading.enabled) {
+        return text + ", " + o.loading.text;
+    }
+    if (spec.series.empty() || (o.no_data.enabled && !chart_has_data(spec))) {
+        return text + ", " + (o.no_data.enabled ? o.no_data.text : std::string("no data"));
     }
     text += std::format(", {} series.", spec.series.size());
     std::size_t listed = 0;
@@ -68,7 +72,7 @@ std::string describe_options_chart(const ChartSpec& spec) {
     if (!o.yaxis.title.text.empty()) {
         text += std::format(" Y axis: {}.", o.yaxis.title.text);
     }
-    return text;
+    return text + describe_chart_annotations(spec);
 }
 
 } // namespace tessera::ui::chart

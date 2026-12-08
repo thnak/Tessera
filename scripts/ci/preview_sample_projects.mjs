@@ -145,6 +145,14 @@ for (const entry of entries) {
           mkdirSync(dirname(join(dir, path)), { recursive: true });
           writeFileSync(join(dir, path), text);
         }
+        // The library's option records (Chart `options`) are wide on purpose, and a sample copies the
+        // library files into its project, so the cost warnings of docs/specs/compiler-diagnostics-v1.md
+        // section 3.2 (TESSERA_IR_LARGE_RECORD, TESSERA_IR_LARGE_PROP_BY_VALUE) are raised through the
+        // documented `ui.cost` limits of the assembled tessera.json, not left to fail every sample that
+        // imports Chart. The limits still catch a record several times wider than Chart's.
+        const config = JSON.parse(files.get("tessera.json") ?? "{}");
+        config.ui = { ...config.ui, cost: { largeRecordBytes: 2048, largeRecordFields: 96 } };
+        writeFileSync(join(dir, "tessera.json"), `${JSON.stringify(config, null, 2)}\n`);
         // Relative POSIX paths from the project root: the CLI hashes ids from the path it is given, and a
         // Windows absolute path would not match `--root`.
         const inputs = [...files.keys()].filter((path) => path.endsWith(".tsx"));

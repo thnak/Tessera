@@ -457,6 +457,10 @@ void NodeWalker::walk(const Node& node, const LocalNames& outer, int loop_depth,
         validate_expr(context, scope, locals, node.key.get(), node.source);
     }
     for (const auto& [name, value] : node.props) {
+        if (value != nullptr && node_kind_traits(node.kind).has_component &&
+            validate_component_record_prop(context, scope, locals, node, name, *value)) {
+            continue;
+        }
         require_expr(context, scope, locals, value.get(), node.source, "prop `" + name + "`",
                      node.kind == NodeKind::Image && name == "sources");
     }

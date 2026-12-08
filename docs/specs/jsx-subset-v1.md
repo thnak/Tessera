@@ -455,13 +455,14 @@ A list-loop source (section 10.5) is a list reference **or** a `filter`/`slice` 
 
 An object literal is accepted only as: the `style` attribute value (section 10.3), the `props`
 attribute of `CustomElement` ([`custom-elements-v1.md`](custom-elements-v1.md)), the `initial`
-attribute of library `Form` components, a `useState` initial of a declared record type, and a prop
-default whose type is a declared record (ADR-051). Keys are identifiers or string literals: no
-computed keys, no shorthand with a function value, no spread.
+attribute of library `Form` components, a `useState` initial or prop default of a declared record type
+(ADR-051), and a record-typed prop of a component reference (ADR-103). Keys are identifiers or
+string literals: no computed keys, no shorthand with a function value, no spread of a non-record.
 
-A record's field values are literals, nested record literals, or arrays of literals of the member's
-element type; a computed value is `TESSERA_IR_UNSUPPORTED`. A non-member/repeated key or a missing
-non-optional member is `TESSERA_IR_RECORD_VALUE`; the declaration supplies field order.
+A record's field values are literals (`-5` is one), nested records, arrays of literals or records of
+the member's element type, or a pure expression of the member type; a nested array is
+`TESSERA_IR_UNSUPPORTED`. A non-member/repeated key or a missing required member is
+`TESSERA_IR_RECORD_VALUE`; the declaration supplies field order.
 
 ## 9. Handlers
 

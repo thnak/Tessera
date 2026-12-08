@@ -2,6 +2,7 @@
 
 #include "tessera/rendering/path/gpu_path_scene.hpp"
 #include "tessera/ui/chart/chart_options.hpp"
+#include "tessera/ui/chart/chart_polar.hpp"
 
 #include <algorithm>
 #include <array>
@@ -12,7 +13,7 @@
 namespace tessera::ui::chart {
 namespace {
 
-constexpr std::array<std::pair<ChartType, std::string_view>, 7> kTypeNames{{
+constexpr std::array<std::pair<ChartType, std::string_view>, 13> kTypeNames{{
     {ChartType::Bar, "bar"},
     {ChartType::Line, "line"},
     {ChartType::Area, "area"},
@@ -20,6 +21,12 @@ constexpr std::array<std::pair<ChartType, std::string_view>, 7> kTypeNames{{
     {ChartType::Bubble, "bubble"},
     {ChartType::Pie, "pie"},
     {ChartType::Donut, "donut"},
+    {ChartType::RadialBar, "radialBar"},
+    {ChartType::Gauge, "gauge"},
+    {ChartType::PolarArea, "polarArea"},
+    {ChartType::Radar, "radar"},
+    {ChartType::Funnel, "funnel"},
+    {ChartType::Pyramid, "pyramid"},
 }};
 
 bool reads_points(ChartType type) noexcept {
@@ -166,8 +173,8 @@ void check_styles(const ChartSpec& spec, Sink& sink) {
     }
     const bool bar = spec.type == ChartType::Bar;
     const bool area = spec.type == ChartType::Area;
-    if ((f.type == ChartFillType::Pattern && !bar) ||
-        (f.type == ChartFillType::Gradient && !bar && !area)) {
+    if (!is_polar_type(spec.type) && ((f.type == ChartFillType::Pattern && !bar) ||
+                                      (f.type == ChartFillType::Gradient && !bar && !area))) {
         sink.warning("TESSERA_CHART_FILL_IGNORED", "options.fill.type",
                      std::format("a {} chart does not draw this fill type; it is drawn solid",
                                  chart_type_name(spec.type)));
@@ -193,14 +200,15 @@ void check_styles(const ChartSpec& spec, Sink& sink) {
 // chart_tooltip.hpp).
 void check_interaction(const ChartSpec& spec, Sink& sink) {
     const ChartOptions& o = spec.options;
-    const bool polar = spec.type == ChartType::Pie || spec.type == ChartType::Donut;
+    const bool polar =
+        spec.type == ChartType::Pie || spec.type == ChartType::Donut || is_polar_type(spec.type);
     if (!(std::isfinite(o.zoom.min_span) && o.zoom.min_span > 0.0 && o.zoom.min_span <= 1.0)) {
         sink.error("TESSERA_CHART_ZOOM", "options.chart.zoom.min_span",
                    "zoom min_span is a fraction of the domain in (0, 1]");
     }
     if (polar && (o.zoom.enabled || o.selection.enabled)) {
         sink.warning("TESSERA_CHART_ZOOM_IGNORED", "options.chart.zoom",
-                     "zoom and selection do not apply to a pie or donut chart");
+                     "zoom and selection do not apply to a pie, donut or polar chart");
     }
     const auto& sel = o.selection;
     const bool lo_bad = sel.x_min && !std::isfinite(*sel.x_min);
@@ -298,6 +306,11 @@ std::optional<ChartType> chart_type_from_name(std::string_view name) noexcept {
     return std::nullopt;
 }
 
+namespace detail {
+// chart_options_extra.cpp: states, annotations, empty states, responsive rules, spring.
+void check_extra_options(const ChartSpec& spec, std::vector<ChartDiagnostic>& out);
+} // namespace detail
+
 std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
     Sink sink;
     check_series(spec, sink);
@@ -322,6 +335,8 @@ std::vector<ChartDiagnostic> validate_chart_options(const ChartSpec& spec) {
     check_styles(spec, sink);
     check_interaction(spec, sink);
     check_text(spec, sink);
+    validate_polar_options(spec, sink.out);
+    detail::check_extra_options(spec, sink.out);
     return std::move(sink.out);
 }
 

@@ -57,6 +57,9 @@ bool is_literal_field_value(const jsx::Expr& expr) {
     case jsx::ExprKind::Null:
     case jsx::ExprKind::Object: // a nested record; its own members are checked where it is lowered
         return true;
+    case jsx::ExprKind::Unary: // `-5`: one negative number literal (ADR-103)
+        return expr.text == "-" && expr.operands.size() == 1 && expr.operands[0] &&
+               expr.operands[0]->kind == jsx::ExprKind::Number;
     case jsx::ExprKind::Array:
         for (const jsx::ExprPtr& element : expr.operands) {
             if (!element || element->kind == jsx::ExprKind::Array ||

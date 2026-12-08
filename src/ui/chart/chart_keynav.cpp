@@ -209,6 +209,12 @@ rendering::rhi::Rect chart_point_bounds(const ChartSpec& spec, const OptionsChar
         break;
     case ChartType::Pie:
     case ChartType::Donut:
+    case ChartType::RadialBar: // the polar group has its own raster, hit model and keyboard
+    case ChartType::Gauge:     // (polar_chart.hpp)
+    case ChartType::PolarArea:
+    case ChartType::Radar:
+    case ChartType::Funnel:
+    case ChartType::Pyramid:
         break;
     }
     return {};

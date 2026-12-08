@@ -4333,6 +4333,16 @@ foreach (chart_anim_area IN ITEMS chart_line_anim chart_pie_anim chart_hover)
     add_test(NAME ${chart_anim_area} COMMAND ${chart_anim_area}_tests)
 endforeach()
 
+# Polar charts (radialBar, gauge, polarArea, radar, funnel, pyramid; docs/design/chart-polar.md):
+# pure layout, drawing and validation units, then the raster (animation, hover, keyboard, legend).
+foreach (chart_polar_area IN ITEMS chart_polar chart_polar_draw chart_polar_text chart_polar_anim
+                                  chart_polar_ui)
+    add_executable(${chart_polar_area}_tests ${chart_polar_area}_tests.cpp)
+    target_link_libraries(${chart_polar_area}_tests PRIVATE
+        tessera_chart tessera_chart_host tessera_chart_tween_loop tessera_rhi_null tessera_accessibility)
+    add_test(NAME ${chart_polar_area} COMMAND ${chart_polar_area}_tests)
+endforeach()
+
 # Issue #239: a `{children}` Slot in a salted project gets a uiId and no automation id.
 add_executable(ir_ids_slot_tests
     ir_ids_slot_tests.cpp)
@@ -4927,6 +4937,32 @@ add_test(NAME map_golden COMMAND map_golden_tests)
 add_executable(viewer3d_camera_tests viewer3d_camera_tests.cpp)
 target_include_directories(viewer3d_camera_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
 add_test(NAME viewer3d_camera COMMAND viewer3d_camera_tests)
+
+# Matrix chart group (docs/design/chart-matrix-types.md): heatmap, treemap, box plot, range bar, range
+# area and timeline layout units, the scene (text, RTL, keyboard links, a11y) and the raster (reveal,
+# update tween, hover, drill-down) over a recording rasterizer.
+foreach (chart_matrix_area IN ITEMS chart_heatmap chart_treemap chart_boxplot chart_range_bar
+                                    chart_range_area chart_matrix chart_matrix_raster)
+    add_executable(${chart_matrix_area}_tests ${chart_matrix_area}_tests.cpp)
+    target_link_libraries(${chart_matrix_area}_tests PRIVATE tessera_chart tessera_chart_tween_loop)
+    add_test(NAME ${chart_matrix_area} COMMAND ${chart_matrix_area}_tests)
+endforeach ()
+# Hover and selection states, annotations, spring easing and the animated line, the update API with
+# the empty states and responsive rules, and export (parity doc sections 3, 5 and 6). Each test
+# executable has one area; the golden is tests/gpu/chart_states_golden_tests.cpp.
+foreach (chart_dyn_area IN ITEMS chart_states chart_spring_line chart_update chart_annotations)
+    add_executable(${chart_dyn_area}_tests ${chart_dyn_area}_tests.cpp)
+    target_link_libraries(${chart_dyn_area}_tests PRIVATE tessera_chart)
+    add_test(NAME ${chart_dyn_area} COMMAND ${chart_dyn_area}_tests)
+endforeach ()
+add_executable(chart_export_tests chart_export_tests.cpp)
+target_link_libraries(chart_export_tests PRIVATE tessera_chart tessera_chart_export_png tessera_rhi_null)
+add_test(NAME chart_export COMMAND chart_export_tests)
+# ADR-103: an object literal (or an array of them) as a prop of a component reference, lowered
+# against the callee's record-typed prop and validated by the IR validator.
+add_executable(lowering_record_prop_tests lowering_record_prop_tests.cpp)
+target_link_libraries(lowering_record_prop_tests PRIVATE tessera_lowering tessera_ir tessera_ir_ids)
+add_test(NAME lowering_record_prop COMMAND lowering_record_prop_tests)
 # Date range, time and date-time library components (wave C step 2): the compile-time proof and the
 # integer arithmetic proof against tessera::time::DateOnly.
 add_executable(library_daterange_time_tests library_daterange_time_tests.cpp)
