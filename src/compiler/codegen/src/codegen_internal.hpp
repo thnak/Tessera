@@ -276,7 +276,7 @@ struct DynamicMetadata {
 // (emit_focus.cpp): the generated base then declares `focus_manager_`.
 [[nodiscard]] bool component_uses_focus_actions(const ir::Component& component);
 
-// ADR-098 (emit_focus.cpp): whether a handler holds `e.stopPropagation()`, also inside an `if`
+// ADR-100 (emit_focus.cpp): whether a handler holds `e.stopPropagation()`, also inside an `if`
 // branch; the owner then declares `stop_propagation_requested_` and each scene-event adapter that
 // calls such a handler reads it back to end the dispatch.
 [[nodiscard]] bool handler_stops_propagation(const ir::Handler& handler);

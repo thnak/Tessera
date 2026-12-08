@@ -8,7 +8,7 @@
 //
 // Accessibility: a focusable `option` named by `label` (what typeahead matches) with `aria-selected`
 // and `aria-disabled`; a disabled option is skipped by the arrow keys. `hidden` (ComboBox's
-// filter, ADR-098) adds `tsel-opt-hidden`, which is `display: none`. The engine turns Enter and Space
+// filter, ADR-100) adds `tsel-opt-hidden`, which is `display: none`. The engine turns Enter and Space
 // on a focused `option` into a click (`ClickSynthesizer::keyboard_activatable`), so the row has one
 // handler, `onClick`, for the pointer and the keyboard.
 

@@ -10,7 +10,7 @@
 // rove, Home and End jump), returns to where it was on close, and Escape, an outside press and a
 // blur dismiss it.
 //
-// Filtering (ADR-098): while the text was typed by hand (`chosen` is 0) a row whose label does not
+// Filtering (ADR-100): while the text was typed by hand (`chosen` is 0) a row whose label does not
 // contain the text, compared case-insensitively with `includes`, gets `tsel-opt-hidden`
 // (`display: none`), which takes it out of layout, focus and the accessibility tree. Rows are
 // hidden rather than filtered out of the list so the position reported by `onChange` and the

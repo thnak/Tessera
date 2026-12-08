@@ -43,7 +43,7 @@ void add_file(Project& project, const std::string& relative) {
     project.add(parse_file("packages/tessera-ui/" + relative, std::move(text)));
 }
 
-// ADR-098: whether any handler holds a stopPropagation action, also inside an if branch.
+// ADR-100: whether any handler holds a stopPropagation action, also inside an if branch.
 bool actions_stop(const std::vector<ir::Action>& actions) {
     for (const ir::Action& action : actions) {
         if (action.kind == ir::ActionKind::StopPropagation || actions_stop(action.then_actions) ||
@@ -204,7 +204,7 @@ export function MenuPage() {
         }
         check_classes("Menu.tsx", "menu.css", "tmenu", {"tmenu-closed", "tmenu-enabled"});
         check_classes("MenuItem.tsx", "menu.css", "tmenu", {"tmenu-item-enabled"});
-        // ADR-098: the submenu is one Overlay inside the item; a disabled or submenu click stops
+        // ADR-100: the submenu is one Overlay inside the item; a disabled or submenu click stops
         // propagation so the parent popup's close never runs; the popup placement follows `align`.
         if (module) {
             const ir::Component* item = component(*module, "MenuItem");
@@ -301,7 +301,7 @@ export function ComboPage() {
                       "the field is a text input");
             }
         }
-        // ADR-098: the typing filter is a string predicate on each row's `hidden`, and the
+        // ADR-100: the typing filter is a string predicate on each row's `hidden`, and the
         // chevron says it opens a listbox.
         if (module) {
             std::string json = ir::write_ir_json(*module);
@@ -312,7 +312,7 @@ export function ComboPage() {
         }
         check_classes("ComboBox.tsx", "combobox.css", "tcbx", {"tcbx-closed", "tcbx-enabled"});
     }
-    // Dialog, Popover and Tooltip (ADR-098): the dismissal flags and the placement are props, so
+    // Dialog, Popover and Tooltip (ADR-100): the dismissal flags and the placement are props, so
     // the Overlay carries expressions where it carried literals, and the module still generates.
     {
         Project project;

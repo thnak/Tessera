@@ -69,7 +69,7 @@ std::optional<ir::Action> lower_call_action(HookState& state, const jsx::Expr& s
             return service;
         }
     }
-    // ADR-098: `e.stopPropagation()` where `e` is the handler's first parameter.
+    // ADR-100: `e.stopPropagation()` where `e` is the handler's first parameter.
     if (callee.kind == jsx::ExprKind::Member && callee.text == "stopPropagation" &&
         callee.operands.size() == 1 && callee.operands[0] &&
         callee.operands[0]->kind == jsx::ExprKind::Identifier && !arrow.params.empty() &&

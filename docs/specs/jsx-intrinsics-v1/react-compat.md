@@ -76,7 +76,7 @@ Synthetic event objects versus typed records: Tessera passes a typed record, nev
 methods. `e.preventDefault()` is therefore not callable in TSX; it exists in the developer C++ of native
 handlers only (Q3). `e.stopPropagation()` is the one method form that is: an inline scene-event handler may
 call it on its own event parameter, alone, under `&&` or inside an `if`, and it lowers to the IR action
-`stopPropagation` (ADR-098). The practical effect on ports: `<form onSubmit={e =>
+`stopPropagation` (ADR-100). The practical effect on ports: `<form onSubmit={e =>
 { e.preventDefault(); ... }}>` has no `e.preventDefault()` form (`<form onSubmit={() => ...}>` lowers onto the library `Form`, `html-aliases.md` section 3.8; the handler takes no event); the common
 `onKeyDown` check `if (e.key === "Enter")` is also not expressible because handlers have no `if` (subset
 9.2). The accepted workaround is `onSubmit` of `TextInput`, the `form` handler without a parameter, or a native handler.
@@ -281,7 +281,7 @@ field is done, section 3.5), `text-editing-v1.md` (Q4 read-only behavior, Q5 tri
 |---|---|---|---|---|
 | 1 | Decided: C | `onChange` payload of text fields | A plain `string`; B React event only; C record with `value` and `target.value`, setter reference gets `value` | C (section 2) |
 | 2 | Decided: use the proposal | Per-event payload field lists | Use the proposal of `common-and-events.md` section 2; or wait for a per-event table in `input.md` | Use the proposal now, move it to `input.md` when that spec lists fields |
-| 3 | Decided: `stopPropagation` inline, `preventDefault` native-only | `preventDefault`/`stopPropagation` in TSX | Native handlers only; or a call form allowed in inline handlers | `e.stopPropagation()` is an inline form since ADR-098 (the library Menu needed it); `preventDefault` stays native-only until a port needs it |
+| 3 | Decided: `stopPropagation` inline, `preventDefault` native-only | `preventDefault`/`stopPropagation` in TSX | Native handlers only; or a call form allowed in inline handlers | `e.stopPropagation()` is an inline form since ADR-100 (the library Menu needed it); `preventDefault` stays native-only until a port needs it |
 | 4 | Decided: warning | `value` without `onChange` | Error; warning (like React); allow silently with the controlled-field behavior of `text-editing-v1.md` | Warning; and state in `text-editing-v1.md` that such a field behaves as read-only |
 | 5 | Decided: Ctrl/Cmd+Enter | Trigger of `TextArea` `onSubmit` | Not present on `TextArea`; Ctrl/Cmd+Enter; Enter | Ctrl/Cmd+Enter (Enter is a line break) |
 | 6 | Decided: none in V1 | Members of a ref and which elements take `ref` | None in V1, refs only for developer C++; or a fixed method set (`focus`, `scrollTo`) callable in inline handlers | None in V1; the handler grammar has no method calls anyway |

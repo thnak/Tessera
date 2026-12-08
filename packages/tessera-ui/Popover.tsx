@@ -13,7 +13,7 @@
 // `open` and only reports the request through `onToggle`, which also fires when uncontrolled and when
 // the host dismisses. `showArrow` draws a small pointer on the panel edge that faces the trigger.
 //
-// Placement (ADR-098): `side` (`top`, `bottom`, `start`, `end`; default `bottom`), `align` (`start`,
+// Placement (ADR-100): `side` (`top`, `bottom`, `start`, `end`; default `bottom`), `align` (`start`,
 // `center`, `end`; default `start`) and `gap` (default 6 logical px) are props handed to `<Overlay>`
 // as expressions, read when the panel opens. The host still flips a side that does not fit; the arrow
 // follows the requested side (`tpop-arrow-<side>`), not the flipped one.

@@ -7,11 +7,11 @@
 // so the item needs no close callback. Parts: `tmenu-item`, `tmenu-item-label`,
 // `tmenu-item-shortcut`, `tmenu-item-chevron` and `tmenu-submenu`, from `menu.css`.
 //
-// A disabled item stops its click and Enter/Space (`e.stopPropagation()`, ADR-098) so they never
+// A disabled item stops its click and Enter/Space (`e.stopPropagation()`, ADR-100) so they never
 // reach the popup: the menu stays open, as it does for the keyboard, where a disabled item cannot
 // hold focus.
 //
-// Submenu (ADR-098): with `submenu` the item opens a nested menu holding its children (`MenuItem`s,
+// Submenu (ADR-100): with `submenu` the item opens a nested menu holding its children (`MenuItem`s,
 // `MenuGroup`s, `MenuSeparator`s) to its end side, aligned to its start. A click, Enter, Space or
 // ArrowRight opens it and stops there, so the parent menu stays open; ArrowLeft, Escape or a press
 // outside closes it and focus returns to the item. `onSelect` is not called by a submenu item: its

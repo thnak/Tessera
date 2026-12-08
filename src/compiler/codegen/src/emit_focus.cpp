@@ -20,7 +20,7 @@ bool has_focus_action(const std::vector<ir::Action>& actions) {
     return false;
 }
 
-// ADR-098: `e.stopPropagation()`, also inside an `if` branch.
+// ADR-100: `e.stopPropagation()`, also inside an `if` branch.
 bool has_stop_action(const std::vector<ir::Action>& actions) {
     for (const ir::Action& action : actions) {
         if (action.kind == ir::ActionKind::StopPropagation ||
@@ -50,7 +50,7 @@ void emit_stop_propagation_field(CppWriter& writer, const ir::Component& compone
     if (!component_uses_stop_actions(component)) {
         return;
     }
-    writer.line("// `e.stopPropagation()` (ADR-098): a handler sets this; the event adapter that");
+    writer.line("// `e.stopPropagation()` (ADR-100): a handler sets this; the event adapter that");
     writer.line("// called it reads it back and ends the scene dispatch.");
     writer.line("bool stop_propagation_requested_ = false;");
 }

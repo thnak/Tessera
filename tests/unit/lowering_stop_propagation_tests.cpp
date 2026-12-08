@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// ADR-098: `e.stopPropagation()` in an inline handler lowers to the additive IR action
+// ADR-100: `e.stopPropagation()` in an inline handler lowers to the additive IR action
 // `stopPropagation`, validates, runs as a no-op in the evaluator, and generates a handler that
 // records the request plus an adapter that ends the scene dispatch. A guarded or `if`-nested call
 // keeps its condition, and a call on anything but the event parameter is rejected.

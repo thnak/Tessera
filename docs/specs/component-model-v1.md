@@ -112,7 +112,7 @@ Rules:
 - Handlers may call state setters, request focus, or start animations; they must not block or
   mutate the scene graph directly.
 - `stopPropagation`/`preventDefault` map to the scene/input dispatcher; `handled` is advisory. An inline TSX
-  handler may call `e.stopPropagation()` (the `stopPropagation` IR action, ADR-098); `preventDefault` is native-only.
+  handler may call `e.stopPropagation()` (the `stopPropagation` IR action, ADR-100); `preventDefault` is native-only.
 
 ## 5. Lifecycle
 

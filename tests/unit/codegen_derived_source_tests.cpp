@@ -118,7 +118,7 @@ void test_derived_source_shapes() {
                   "the nested derivation emits the inner slice inside the outer filter");
         }
     }
-    // ADR-098: `rows.filter(row => row.toLowerCase().includes(query.toLowerCase()))`, the typing
+    // ADR-100: `rows.filter(row => row.toLowerCase().includes(query.toLowerCase()))`, the typing
     // filter of a ComboBox, and `endsWith`.
     for (const char* predicate_name : {"includes", "endsWith"}) {
         ir::IrModule module = make_filtered_module();

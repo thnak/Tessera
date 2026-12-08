@@ -17,7 +17,7 @@ namespace {
 constexpr std::string_view kBinaryOps[] = {
     "+", "-", "*", "/", "%", "==", "!=", "<", "<=", ">", ">=", "&&", "||"};
 constexpr std::string_view kUnaryOps[] = {"!", "-", "+"};
-// ir-v1.md section 4.2. The string methods (ADR-066 item 3, plus `endsWith`/`includes` of ADR-098)
+// ir-v1.md section 4.2. The string methods (ADR-066 item 3, plus `endsWith`/`includes` of ADR-100)
 // each take their receiver as the first argument, so a method call and a function call are one
 // shape.
 constexpr std::string_view kFunctions[] = {

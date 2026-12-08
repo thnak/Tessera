@@ -478,7 +478,7 @@ The name of a state setter: `onChange={setEmail}`. The setter receives the event
 ### 9.2 Inline setter handler
 
 An arrow function whose body is a sequence of calls to setters, animated-value `.set(...)` and ref
-`r.focus()` / `r.blur()` (no arguments, `r` from `useRef`; issue #226) and `e.stopPropagation()` (`e` the handler's first parameter; ADR-098), with pure argument
+`r.focus()` / `r.blur()` (no arguments, `r` from `useRef`; issue #226) and `e.stopPropagation()` (`e` the handler's first parameter; ADR-100), with pure argument
 expressions, separated by `;`:
 
 ```tsx

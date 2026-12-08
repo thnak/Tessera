@@ -173,7 +173,7 @@ bool emit_one_action(const ir::Action& action, const ir::Component& component,
     if (action.kind == ir::ActionKind::CallProp) {
         return emit_call_prop(action, component, params, body, error);
     }
-    // ADR-098: the handler records the request; the event adapter that called it ends the
+    // ADR-100: the handler records the request; the event adapter that called it ends the
     // dispatch once it returns (emit_events.cpp), because a typed payload parameter no longer
     // carries the scene event.
     if (action.kind == ir::ActionKind::StopPropagation) {

@@ -116,7 +116,7 @@ corpus did not exercise. As written it is accepted 34.9% at the front end and 4.
 | `??`, `?.` | rejected (`TESSERA_JSX_SUBSET_OPERATOR`, measured) | add | S | They map onto `optional<T>`: `a ?? b` and `a?.b` as IR expressions with a type rule |
 | String and number methods (`trim`, `toFixed`, `parseInt`) | rejected (`TESSERA_IR_UNSUPPORTED`, measured: the front end accepts the call) | add a small allowlist | M | Total functions only (`trim`, `toUpperCase`, `toLowerCase`, `startsWith`, `slice`, `toFixed`, `parseIntOr`, `parseFloatOr`). A lowering row, not a parser row |
 | Object spread `{...state, x}` | rejected (`TESSERA_JSX_SUBSET_LITERAL`, measured) | add for records | M | Record update with known fields; needed by `useReducer` |
-| `.includes`, `.reduce`, `Math.max`/`Math.min`, `src={url}` | `.includes` on a string and `.endsWith` accepted (ADR-098); `.reduce` rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`, `TESSERA_IR_UNSUPPORTED`, measured, corpus 2: 4 files) | later | M | Total functions of the string and number allowlist (section 4); `reduce` is a loop with an accumulator and stays native; an array `.includes` has no IR form |
+| `.includes`, `.reduce`, `Math.max`/`Math.min`, `src={url}` | `.includes` on a string and `.endsWith` accepted (ADR-100); `.reduce` rejected (`TESSERA_JSX_SUBSET_ARRAY_METHOD`, `TESSERA_IR_UNSUPPORTED`, measured, corpus 2: 4 files) | later | M | Total functions of the string and number allowlist (section 4); `reduce` is a loop with an accumulator and stays native; an array `.includes` has no IR form |
 | `style={{...}}` literal | accepted | keep | | A computed or spread style: no (keys must be static) |
 | `dangerouslySetInnerHTML`, `title`, `data-*` | rejected | no | | No V1 meaning |
 

@@ -26,7 +26,7 @@ constexpr std::string_view kFunctions[] = {"min", "max", "clamp", "abs", "floor"
 // ADR-066 item 3: the total string methods. Each is total (never throws) and locale-independent, so
 // it is a pure function of its receiver and arguments like the numeric ones. `slice` is shared with
 // the list form: the receiver's type decides which IR kind it lowers to.
-// `includes` and `endsWith` (ADR-098) join `startsWith` as the total string predicates.
+// `includes` and `endsWith` (ADR-100) join `startsWith` as the total string predicates.
 constexpr std::string_view kStringMethods[] = {
     "trim", "toUpperCase", "toLowerCase", "startsWith", "endsWith", "includes", "slice", "toFixed"};
 

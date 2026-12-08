@@ -153,7 +153,7 @@ it is an IR record of its own, referenced from `events`:
   An `if` with no `guard`, or one that carries a `target` or a `value`, is `TESSERA_IR_MALFORMED`.
   The evaluator and the generated C++ run the same branch, which is the differential property the
   ADR asks for.
-- `stopPropagation` (additive, ADR-098) is `e.stopPropagation()` in a scene-event handler, where `e` is
+- `stopPropagation` (additive, ADR-100) is `e.stopPropagation()` in a scene-event handler, where `e` is
   the handler's first parameter. It carries no `target` and no `value` (`TESSERA_IR_MALFORMED` if it
   does) and may carry a `guard`; under an `if` it is the same action in a branch list. It ends the
   event's propagation (capture, target and bubble) once the handler returns, after every other action
@@ -388,7 +388,7 @@ overlay content root while `open` holds ([`overlay-lowering.md`](../design/overl
 
 - `props` is the closed set `open` (Expression, required), `anchor` (literal string: the `ref::` id of a
   component ref that has a `target`), `layer`, `focus`, `id` (literal strings),
-  `priority` (a literal integer) and, since ADR-098, `side`, `align`, `gap`, `dismissOnEscape`,
+  `priority` (a literal integer) and, since ADR-100, `side`, `align`, `gap`, `dismissOnEscape`,
   `dismissOnOutside` and `persistent`, each of which is either a literal of its kind (a closed token, a
   number of at least 0, a boolean) or any pure Expression, read when the entry opens. `events` may carry
   `onDismiss` only (no payload).

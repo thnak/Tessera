@@ -42,7 +42,7 @@ public:
     void set_anchor(NodeId node) noexcept {
         anchor_ = node;
     }
-    // Reactive options (ADR-098): a component whose `<Overlay>` writes `side`, `align`, `gap` or a
+    // Reactive options (ADR-100): a component whose `<Overlay>` writes `side`, `align`, `gap` or a
     // dismissal flag as an expression calls these with the current value before each update(). Like
     // the anchor, a value is read when the entry opens; a change while open does not move or
     // reconfigure the live entry, so close and reopen to apply it.

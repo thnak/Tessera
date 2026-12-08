@@ -75,7 +75,7 @@ bool is_setter_call(const Context& ctx, const Expr& expr) {
         const Symbol* symbol = ctx.out.find(callee.operands[0]->text);
         return symbol != nullptr && symbol->kind == SymbolKind::AnimatedValue;
     }
-    // ADR-098: `e.stopPropagation()` on the handler's event parameter. A parameter is not an
+    // ADR-100: `e.stopPropagation()` on the handler's event parameter. A parameter is not an
     // analysed symbol, so the receiver must simply not be one; lowering checks it is the arrow's
     // own first parameter.
     if (callee.kind == ExprKind::Member && callee.text == "stopPropagation" &&

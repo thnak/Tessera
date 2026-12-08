@@ -225,7 +225,7 @@ JsonValue actions_to_json(const std::vector<Action>& actions) {
             list.push(std::move(json));
             continue;
         }
-        // ADR-098: a stop-propagation action carries nothing but its optional guard.
+        // ADR-100: a stop-propagation action carries nothing but its optional guard.
         if (action.kind == ActionKind::StopPropagation) {
             if (action.guard) {
                 json.set("guard", expr_to_json(action.guard.get()));

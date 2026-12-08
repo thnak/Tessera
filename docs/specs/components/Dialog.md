@@ -40,7 +40,7 @@ not a mandatory acknowledgement (AlertDialog), an inline message (Banner) or a n
 | `title` | string | required | Visible heading and accessible name | n/a |
 | `description` | string | empty | Supporting text; empty draws nothing | n/a |
 | `size` | `sm`, `md`, `lg` | `md` | Width tier (30%, 50%, 75% of the window) | Unknown class, no width |
-| `dismissOnEscape` | bool | true | Escape and Back dismiss the dialog (`onClose` runs). An alert dialog that only its buttons may close sets it false (ADR-098) | n/a |
+| `dismissOnEscape` | bool | true | Escape and Back dismiss the dialog (`onClose` runs). An alert dialog that only its buttons may close sets it false (ADR-100) | n/a |
 | `dismissOnOutside` | bool | false | A press outside the box dismisses it; the modal layer's default is not to | n/a |
 | `closeLabel` | string | `"Close"` | Name of the close button; empty hides it | n/a |
 | `primaryLabel`, `secondaryLabel` | string | empty | Footer buttons (secondary first, primary last); both empty removes the footer | n/a |
@@ -101,14 +101,14 @@ Composes `View`, `Text`, [Button](Button.md); hooks `useId`. Layer: the modal la
 
 | Rule | Test | Failure signal |
 |---|---|---|
-| Dismiss props (ADR-098) | `library_menu_select` (Dialog `dismissOnEscape`/`dismissOnOutside` are expressions on the modal Overlay), `lowering_overlay`, `overlay_binding` | flags stay fixed |
+| Dismiss props (ADR-100) | `library_menu_select` (Dialog `dismissOnEscape`/`dismissOnOutside` are expressions on the modal Overlay), `lowering_overlay`, `overlay_binding` | flags stay fixed |
 | FR1 to FR6, AR1 to AR5 | Evidence gap: headless test pending registration; host half in `overlay_host`, `overlay_dismiss`, `overlay_binding`, `codegen_overlay_runtime` | Base takes a hit, focus escapes, Escape ignored |
 
 ## 9. Current state and JSX-subset limits
 
 Implemented, and run headless (see the runtime run at the end of this section).
 
-- `dismissOnEscape` and `dismissOnOutside` are props handed to `<Overlay>` as bool expressions (ADR-098), read
+- `dismissOnEscape` and `dismissOnOutside` are props handed to `<Overlay>` as bool expressions (ADR-100), read
   when the dialog opens: a change while it is open applies on the next open. A non-dismissible dialog
   (AlertDialog) sets both false and offers its buttons. `persistent` is not a prop (a modal never closes on blur).
 - The footer is two action props, not a slot: a component has one Slot ([component-model-v1.md](../component-model-v1.md)

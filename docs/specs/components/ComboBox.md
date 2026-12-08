@@ -83,7 +83,7 @@ Composes `TextInput`, `SelectOption`, `Overlay`; hooks `useState`, `useRef`; req
 
 ## 9. Current state
 
-Partial, and run headless (see the runtime run at the end of this section).  Filtering is implemented (ADR-098): `includes` is a string method of the expression language
+Partial, and run headless (see the runtime run at the end of this section).  Filtering is implemented (ADR-100): `includes` is a string method of the expression language
 ([ir-v1-expr.md](../ir-v1-expr.md) section 4.2), and each `SelectOption` gets `hidden` when no option is chosen
 and its lowercased label does not contain the lowercased text. Rows are hidden, not removed from the list, because
 `.map` bodies cannot index arrays and the position `onChange` reports (and `disabledOptions` uses) must stay the
@@ -98,5 +98,5 @@ positions only (string payloads need #1091), the popup width is a minimum, arrow
 ## 10. Decisions and open questions
 
 - DEC1: ArrowDown or the toggle opens, typing does not, because a popup that opens while typing would
-  take focus from the input (`focus="content"` is a literal, ADR-098 did not change `focus`).
+  take focus from the input (`focus="content"` is a literal, ADR-100 did not change `focus`).
 - Open: opening on typing with `focus="none"`; a `combobox` role; `aria-activedescendant`.

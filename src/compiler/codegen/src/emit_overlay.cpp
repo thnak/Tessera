@@ -312,7 +312,7 @@ bool emit_overlay_update(CppWriter& writer, const ir::Component& component, cons
             const std::string ref = "this->" + member_name(anchor);
             writer.line(binding + "->set_anchor(" + ref + " != nullptr ? " + ref + "->id() : 0);");
         }
-        // ADR-098: an expression-valued option is handed to the binding before the `open` edge, so
+        // ADR-100: an expression-valued option is handed to the binding before the `open` edge, so
         // the entry that opens this frame reads the current value. A literal was written into the
         // base spec at mount and emits nothing here.
         struct Reactive {

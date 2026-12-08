@@ -89,7 +89,7 @@ std::expected<void, EvalError> Evaluator::run_host_action(const ir::Action& acti
     }
     if (action.kind != ir::ActionKind::CallService) {
         // Focus is host state, not a state/anim value, and `stopPropagation` ends a scene dispatch
-        // (ADR-098): the evaluator has no scene, so both are no-ops here.
+        // (ADR-100): the evaluator has no scene, so both are no-ops here.
         return {};
     }
     // ADR-050 section 3.1 item 4: the arguments are evaluated in call order even without a sink, so

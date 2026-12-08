@@ -16,7 +16,7 @@
 // reaches by bubbling after the item's `onSelect` has run. Enter and Space on a focused item arrive
 // as that same click (the engine activates a `menuitem` from the keyboard); a key handler on the
 // popup would never run, because a generated key binding fires on the focused node only.
-// A disabled item and a submenu item stop their click (`e.stopPropagation()`, ADR-098), so it never
+// A disabled item and a submenu item stop their click (`e.stopPropagation()`, ADR-100), so it never
 // reaches the popup and the menu stays open. `align` (`start` default, `center`, `end`) is a prop
 // handed to `<Overlay>` as an expression. Known limits (spec section 9): choosing an entry of a
 // submenu closes the submenu only, and arrows wrap.

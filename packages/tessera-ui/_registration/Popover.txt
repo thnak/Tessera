@@ -14,7 +14,7 @@ Popover
   - click trigger -> aria-expanded=true, an overlay-layer entry with a dialog named by label, focus inside it.
   - click trigger again -> closes (a press on the anchor dismisses nothing in the host, so it toggles).
   - Escape or a press outside: host dismisses, onToggle runs once, uncontrolled state returns to closed.
-  - side="end" align="center" gap={10}: the panel opens to the end side of the trigger; the arrow is on its start edge (read when the panel opens, ADR-098).
+  - side="end" align="center" gap={10}: the panel opens to the end side of the trigger; the arrow is on its start edge (read when the panel opens, ADR-100).
   - controlled: open drives the entry; a trigger click only calls onToggle; Escape calls onToggle.
   - showArrow adds the tpop-arrow node as the first child of the panel.
 (d) Verified so far: lowers and generates C++ through tessera_codegen (Linux, Release); no runtime test run.

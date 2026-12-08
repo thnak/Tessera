@@ -5231,6 +5231,26 @@ header include/tessera/ui/text/weighted_shaper.hpp
 class include/tessera/ui/text/weighted_shaper.hpp tessera::ui::text::WeightedShaper
 function include/tessera/ui/text/weighted_shaper.hpp tessera::ui::text::match_font_weight
 
+header include/tessera/ui/viewer3d/camera.hpp
+struct include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::Mat4
+struct include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::OrbitCamera
+struct include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::Ray
+struct include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::Vec3
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::cross
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::dot
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::intersect_aabb
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::intersect_triangle
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::length
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::look_at
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::normalize
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::operator_minus
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::operator_plus
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::operator_star
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::perspective
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::transform_point
+function include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::y_down
+constant include/tessera/ui/viewer3d/camera.hpp tessera::ui::viewer3d::kPi
+
 header include/tessera/ui/virtual/collection_semantics.hpp
 class include/tessera/ui/virtual/collection_semantics.hpp tessera::ui::virtualization::CollectionSemantics
 struct include/tessera/ui/virtual/collection_semantics.hpp tessera::ui::virtualization::Announcement

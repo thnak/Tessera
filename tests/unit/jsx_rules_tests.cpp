@@ -54,7 +54,7 @@ void test_array_methods() {
         const auto result = parse_expression(std::string("rows.") + method + "(x)");
         check_eq(codes(result), "", method);
     }
-    check_eq(codes_of_expr("s.includes(x)"), "", "`includes` is the string form (ADR-098)");
+    check_eq(codes_of_expr("s.includes(x)"), "", "`includes` is the string form (ADR-100)");
     check_eq(codes_of_expr("a.set(1)"), "", "`.set` is not an array method");
     check_eq(codes_of_expr("a.toString()"), "", "`.toString` is not rejected");
     check_eq(codes_of_expr("a.mapper(f)"), "", "only the exact name `map` is checked");

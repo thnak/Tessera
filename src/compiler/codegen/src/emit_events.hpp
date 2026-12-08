@@ -46,7 +46,7 @@ struct PayloadParams {
 
 // `handler::1` -> `handler_1`: the generated member name of an IR record id.
 // The adapter statement that ends the scene dispatch when the handler just called asked for it
-// (ADR-098); `owner` is the pointer variable of the component.
+// (ADR-100); `owner` is the pointer variable of the component.
 [[nodiscard]] std::string stop_readback(std::string_view owner);
 [[nodiscard]] std::string stop_clear(std::string_view owner);
 [[nodiscard]] std::string method_name(std::string_view id);
@@ -86,7 +86,7 @@ struct EventAdapter {
     // `event_argument` describe the call the item-scoped adapter makes, and `captures` is the
     // resolved capture list (the same records the handler method takes as leading parameters).
     bool item_capture = false;
-    // ADR-098: the handler holds `e.stopPropagation()`, so after the call the adapter ends the
+    // ADR-100: the handler holds `e.stopPropagation()`, so after the call the adapter ends the
     // dispatch when the handler asked for it.
     bool stops = false;
     unsigned item_ordinal = 0;

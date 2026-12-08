@@ -165,7 +165,7 @@ void test_unmount_hook_returns_the_content() {
     expect(f.host->overlays().size() == 0, "the entry closed with its owner");
 }
 
-// ADR-098: the reactive options are read at the open edge, and a bad token keeps the fallback.
+// ADR-100: the reactive options are read at the open edge, and a bad token keeps the fallback.
 void test_reactive_options() {
     using tessera::ui::OverlayAlign;
     using tessera::ui::OverlaySide;

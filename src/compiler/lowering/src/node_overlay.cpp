@@ -20,7 +20,7 @@ bool check_overlay_literal(NodeState& state, const ElementInfo& element, std::st
     if (element.row->tag != "Overlay") {
         return true;
     }
-    // `gap={-1}` lowers to a unary minus over a literal (the prop is an expression since ADR-098),
+    // `gap={-1}` lowers to a unary minus over a literal (the prop is an expression since ADR-100),
     // so a negative number written out is still caught here rather than clamped at run time.
     if (name == "gap" && value.kind == ir::ExprKind::Unary && value.op == "-" &&
         value.operands.size() == 1 && value.operands[0] &&

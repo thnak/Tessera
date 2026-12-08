@@ -40,7 +40,7 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 |---|---|---|---|---|
 | Menu `label` | string | required | Name of the trigger and the popup | n/a |
 | `triggerLabel` | string | `""` (uses `label`) | Visible trigger text | n/a |
-| `align` | `start`, `center`, `end` | `start` | Which edge of the trigger the popup lines up with (an expression of `<Overlay>`, ADR-098) | Unknown token keeps `center` |
+| `align` | `start`, `center`, `end` | `start` | Which edge of the trigger the popup lines up with (an expression of `<Overlay>`, ADR-100) | Unknown token keeps `center` |
 | `disabled` | bool | false | The trigger does not open; stays focusable | n/a |
 | Children | MenuItem, MenuGroup, MenuSeparator | required | The popup content | n/a |
 | MenuItem `label` | string | required | Row text, accessible name, typeahead key | n/a |
@@ -63,7 +63,7 @@ A list of actions behind one trigger: profile menus, row actions, "more" buttons
 | FR6 | A disabled item MUST NOT call `onSelect` and MUST be skipped by the arrows. | Disabled contract |
 | FR7 | A disabled Menu MUST NOT open (`open && !disabled`) and MUST report `aria-disabled`. | Disabled contract |
 | FR8 | A MenuSeparator MUST be `presentation`, hidden from the a11y tree and unfocusable. | Not a stop |
-| FR10 | A click on a disabled item, and a click, Enter or Space on a submenu item, MUST stop propagating (`e.stopPropagation()`, ADR-098) so the popup's close never runs and the menu stays open. | Exact disabled clicks and submenus |
+| FR10 | A click on a disabled item, and a click, Enter or Space on a submenu item, MUST stop propagating (`e.stopPropagation()`, ADR-100) so the popup's close never runs and the menu stays open. | Exact disabled clicks and submenus |
 | FR11 | A submenu MUST open to the end side of its item (a second `<Overlay>` anchored to the item) on a click, Enter, Space or ArrowRight; ArrowLeft, Escape or an outside press MUST close it and return focus to the item; choosing one of its entries MUST close the submenu. | Nested menu pattern |
 | FR9 | Every popup rule MUST sit on the node's own class, never under `.tmenu`. | The popup is mounted outside the Menu's subtree |
 
@@ -129,7 +129,7 @@ Implemented and run headless (see the runtime run at the end of this section). R
 - **Keyboard close is unverified headless.** Bindings of ancestors run for `Click`, not for key events
   (scene-graph.md section 6), so the popup's Enter/Space close and the item's `stopPropagation` on those keys are
   exact only if the key reaches the popup; the headless test pending registration decides.
-- Done by ADR-098: a disabled item's click no longer closes the menu; `align` is a prop; the trigger carries
+- Done by ADR-100: a disabled item's click no longer closes the menu; `align` is a prop; the trigger carries
   `aria-haspopup="menu"`; a submenu exists.
 
 **Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded`, one overlay entry holding a `menu` named by the label, the separator hidden from the tree, the disabled item `aria-disabled`; focus enters on Open; Down, Up, Home, End and typeahead move among enabled items (Delete is skipped); Enter selects and closes; a click selects and closes; ArrowDown on the focused trigger opens; Escape closes and focus returns to the trigger; an outside press closes. Findings that changed code: a generated key binding fires on the focused node only (it does not bubble), so the popup's own `onKeyDown` never saw Enter or Space from an item and the menu stayed open after a keyboard selection. Engine fix: `ClickSynthesizer` now activates a focused `menuitem` or `option` from Enter and Space (the WAI-ARIA patterns), so an item has one `onClick` for pointer and keyboard and the click bubbles to the popup, which closes. `MenuItem` lost its `onKeyDown` and the popup its key handler (a key handler on both would select twice).

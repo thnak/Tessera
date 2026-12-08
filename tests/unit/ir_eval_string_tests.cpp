@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 //
 // The IR evaluator's total string predicates (docs/specs/ir-v1-expr.md section 4.2): `startsWith`
-// (ADR-066 item 3) and `includes`/`endsWith` (ADR-098), the pieces of a typing filter. Generated
+// (ADR-066 item 3) and `includes`/`endsWith` (ADR-100), the pieces of a typing filter. Generated
 // C++
 // (`tessera::ui::string_*`, list_ops.hpp) must agree with these values. Split out of
 // ir_eval_tests.cpp, which sits at the source-size limit.

@@ -329,7 +329,7 @@ This page is the map and reading order for the framework.
   (issue #197)
 - [`design/shell-module.md`](design/shell-module.md) — the `shell` module: the policy/back-end
   split, capability negotiation, the path rule, capability handles, and the Win32 back end (#450)- [`design/native-render-surfaces.md`](design/native-render-surfaces.md) — typed refs to native
-  render surfaces drawn through the RHI: lifecycle, threading, dirty/idle rules (ADR-050 section 7)
+  render surfaces drawn through the RHI: lifecycle, threading, dirty/idle rules (ADR-050 section 7); also [`design/viewer3d.md`](design/viewer3d.md), the glTF 3D viewer proposal (ADR-099: loader choice, additive RHI 1.27, composition, goldens, budgets, a11y, phased plan)
 - [`design/service-resolve-benchmark.md`](design/service-resolve-benchmark.md) — measured cost of
   resolving app services (per call, per mount, cache effects, virtual vs static dispatch)
 - [`design/observable.md`](design/observable.md) — `Observable<T>`: coalescing over

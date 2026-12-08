@@ -39,7 +39,7 @@ scrim, no trap) and not a menu (no roving selection).
 | `triggerLabel` | string | required | Text and accessible name of the trigger | n/a |
 | `open`, `controlled` | bool | false, false | Caller-owned state; `open` ignored unless `controlled` | n/a |
 | `showArrow` | bool | false | Pointer on the panel edge facing the trigger | n/a |
-| `side` | `top`, `bottom`, `start`, `end` | `bottom` | Which side of the trigger the panel opens on (an expression of `<Overlay>`, ADR-098); the host flips it when it does not fit | Unknown token keeps `bottom` |
+| `side` | `top`, `bottom`, `start`, `end` | `bottom` | Which side of the trigger the panel opens on (an expression of `<Overlay>`, ADR-100); the host flips it when it does not fit | Unknown token keeps `bottom` |
 | `align` | `start`, `center`, `end` | `start` | Alignment along the trigger's edge | Unknown token keeps `center` |
 | `gap` | float | 6 | Logical pixels between trigger and panel; negative values clamp to 0 | n/a |
 | `onToggle` | `() => void` | none | Request to flip; also on host dismissal | n/a |
@@ -92,7 +92,7 @@ Composes `View`, `Text`; hooks `useRef`, `useState`. Layer: overlay layer of `Ov
 
 | Rule | Test | Failure signal |
 |---|---|---|
-| Placement props (ADR-098) | `library_menu_select` (Popover `side`/`align`/`gap` are expressions, `popover.css` styles every arrow class), `overlay_binding` (side applies on reopen) | panel stuck below |
+| Placement props (ADR-100) | `library_menu_select` (Popover `side`/`align`/`gap` are expressions, `popover.css` styles every arrow class), `overlay_binding` (side applies on reopen) | panel stuck below |
 | FR1 to FR6, AR1 to AR3 | Evidence gap: headless test pending registration; host half in `overlay_host`, `overlay_dismiss`, `codegen_overlay_runtime` | Panel not anchored, trigger press reopens |
 
 ## 9. Current state and JSX-subset limits
@@ -100,11 +100,11 @@ Composes `View`, `Text`; hooks `useRef`, `useState`. Layer: overlay layer of `Ov
 Implemented, and run headless (see the runtime run at the end of this section).
 
 - Placement is three props, not one `placement` token: `side`, `align` and `gap` are expressions on `<Overlay>`
-  (ADR-098), read when the panel opens. The arrow follows the requested side (`tpop-arrow-<side>`), not a side the
+  (ADR-100), read when the panel opens. The arrow follows the requested side (`tpop-arrow-<side>`), not a side the
   host flipped to, and stays a fixed offset from the start edge.
 - The trigger is a string `triggerLabel`, not a slot or a ref prop (one Slot per component; ref as prop is
   unspecified). A custom trigger needs named slots or ref props.
-- The trigger reports `aria-haspopup="dialog"` and `aria-expanded` (ADR-098 added `aria-haspopup`).
+- The trigger reports `aria-haspopup="dialog"` and `aria-expanded` (ADR-100 added `aria-haspopup`).
 - `dismissOnEscape` and `dismissOnOutside` are expressible now but not Popover props: layer defaults apply.
 
 **Runtime run (`wavec_runtime_tests`).** Verified: trigger `aria-expanded` false to true, one overlay-layer entry holding a `dialog` named by the label with `tpop-arrow` first, a second trigger click closes, Escape and an outside press close, focus returns to a keyboard-focused trigger. Component fix: the panel is now `tabIndex={-1}`; a panel of plain text had nothing focusable, so the host took no focus in and had nothing to restore. Controlled mode is not on the gallery page and is not covered.

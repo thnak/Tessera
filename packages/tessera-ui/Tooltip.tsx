@@ -12,11 +12,11 @@
 // `--motion-slow` (an animation delay), staying transparent until then; reduced motion shows it
 // at once. Escape dismisses it (the host's dismissal calls `onDismiss`).
 //
-// `side` (`top` default, `bottom`, `start`, `end`; ADR-098) is a prop handed to `<Overlay>` as an
+// `side` (`top` default, `bottom`, `start`, `end`; ADR-100) is a prop handed to `<Overlay>` as an
 // expression, read when the hint opens.
 // JSX-subset limit (the spec records it): `onFocus`/`onBlur` are delivered to a focusable node only
 // and do not bubble from a descendant, so keyboard focus on a wrapped control does not show the hint
-// (hover only); ADR-098 did not change focus delivery.
+// (hover only); ADR-100 did not change focus delivery.
 // Parts: `ttip-root`, `ttip-trigger`, `ttip` and `ttip-<delay>`, from `tooltip.css`.
 
 import { Children, useId, useRef, useState } from "tessera";

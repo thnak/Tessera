@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 //
-// ADR-098: a generated binding receives a read-only event, and the one thing it may ask of it is to
+// ADR-100: a generated binding receives a read-only event, and the one thing it may ask of it is to
 // end the propagation (`e.stopPropagation()`). The request must survive the node-space copy a
 // pointer event's binding gets, stop the bubble to ancestors' bindings, and leave a binding that
 // does not ask untouched.

@@ -106,7 +106,7 @@ enum class State : std::uint32_t {
                        // never the message's — a themed message is styled by its part, not this)
     HasPopup =
         1U
-        << 8, // aria-haspopup set to anything but "false" (ADR-098); no platform bridge maps it yet
+        << 8, // aria-haspopup set to anything but "false" (ADR-100); no platform bridge maps it yet
 };
 
 constexpr State operator|(State lhs, State rhs) {

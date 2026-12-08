@@ -24,7 +24,7 @@ struct Event {
     EventPhase phase = EventPhase::Target;
     bool handled = false;
     // `mutable` because a generated handler asks to stop propagation through the read-only event
-    // a binding receives (ADR-098); nothing else about that event is writable.
+    // a binding receives (ADR-100); nothing else about that event is writable.
     mutable bool stopped = false;
     std::uint32_t key = 0;
     Modifier modifiers = Modifier::None;
@@ -77,7 +77,7 @@ struct Event {
     std::uint32_t text_view_size = 0;
 
     // Const so generated handler code, which only sees `const Event&`, can end the dispatch after
-    // the current node's bindings (`e.stopPropagation()`, ADR-098).
+    // the current node's bindings (`e.stopPropagation()`, ADR-100).
     void stop_propagation() const noexcept {
         stopped = true;
     }

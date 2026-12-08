@@ -158,7 +158,7 @@ listeners run first at the Target phase, then `run_event_bindings` invokes every
 for `event.type` in registration order, then bubbling continues. A binding receives a read-only
 `const Event&`, so it cannot consume the event or change `handled`/`prevent_default`; the one request it may
 make is `stop_propagation()` (a const call on a `mutable` flag; the node-space copy of a pointer event hands
-it back, ADR-098), which a generated `e.stopPropagation()` makes after its handler returns; the route log
+it back, ADR-100), which a generated `e.stopPropagation()` makes after its handler returns; the route log
 is identical when no binding is installed. `Click` is the one event whose bindings also run on every
 ancestor while it bubbles (see [`click-synthesis.md`](click-synthesis.md)). The hover boundary events
 (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) run the bindings of the node they are

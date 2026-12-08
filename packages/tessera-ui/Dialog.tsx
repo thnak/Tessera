@@ -12,7 +12,7 @@
 // empty string hides it) and the action buttons call `onClose`, `onSecondary` and `onPrimary`.
 // `size` is `sm`, `md` or `lg` (a width tier).
 //
-// Dismissal (ADR-098): `dismissOnEscape` (default true) and `dismissOnOutside` (default false, the
+// Dismissal (ADR-100): `dismissOnEscape` (default true) and `dismissOnOutside` (default false, the
 // modal layer's own default) are props handed to `<Overlay>` as expressions, so an alert dialog that
 // only its buttons may close sets both false. The footer is two action props, not a slot, because a
 // component has one Slot.

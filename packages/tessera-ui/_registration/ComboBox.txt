@@ -12,7 +12,7 @@ ComboBox
   - focus enters the listbox; Down/Up rove, "Da Nang"/"Hanoi" typeahead works; "Hoi An" (disabled) is skipped.
   - choosing "Hue" writes "Hue" into the input, aria-selected=true on it, onChange(2) once, popup closes, focus returns.
   - typing after a choice clears aria-selected. Escape / outside press closes. Disabled never opens.
-  - type "ha" in the input, then ArrowDown: only rows whose label contains "ha" (any case) are shown; a hidden row is not focusable and onChange still reports the position in options (ADR-098).
+  - type "ha" in the input, then ArrowDown: only rows whose label contains "ha" (any case) are shown; a hidden row is not focusable and onChange still reports the position in options (ADR-100).
 (d) Covered by tests/unit/library_menu_select_tests.cpp (see _registration/Menu.txt (d)).
 (e) docs/README.md: see _registration/Menu.txt (e).
 (g) Runtime run 2026-12-08: samples/gallery/wavec_runtime_tests.cpp (ctest gallery_wavec_runtime) implements the section (c) expectations over the page "wavec"; the results and the fixes are in the component spec section 9.

@@ -67,7 +67,7 @@ void validate_overlay_node(ValidationContext& context, const ComponentScope& sco
             report(std::string("`") + literal + "` is a literal string");
         }
     }
-    // ADR-098: `side`, `align`, `gap` and the dismissal flags are expressions read when the entry
+    // ADR-100: `side`, `align`, `gap` and the dismissal flags are expressions read when the entry
     // opens. A literal is held to the closed set of its kind; anything else is an expression and
     // is type-checked like any prop.
     for (const char* name :

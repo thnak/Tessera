@@ -191,7 +191,7 @@ inline constexpr PropRow kSuspenseProps[] = {
 
 // ADR-081: the declarative overlay element. Closed tokens are checked by lowering when written as
 // literals; `side`, `align`, `gap` and the three dismissal flags also take an expression
-// (ADR-098), read when the entry opens. The engine side
+// (ADR-100), read when the entry opens. The engine side
 // is `ui::OverlayBinding` (docs/design/overlay-lowering.md).
 inline constexpr EventRow kOverlayEvents[] = {
     {"onDismiss", "",

@@ -422,7 +422,7 @@ target_link_libraries(click_synthesis_tests PRIVATE tessera_scene)
 
 add_test(NAME click_synthesis COMMAND click_synthesis_tests)
 
-# ADR-098: a binding's read-only event may still be asked to stop propagating.
+# ADR-100: a binding's read-only event may still be asked to stop propagating.
 add_executable(event_stop_propagation_tests
     event_stop_propagation_tests.cpp)
 
@@ -3003,7 +3003,7 @@ target_compile_definitions(lowering_overlay_tests PRIVATE
 
 add_test(NAME lowering_overlay COMMAND lowering_overlay_tests)
 
-# ADR-098: `e.stopPropagation()` from TSX: lowering, validator, codegen.
+# ADR-100: `e.stopPropagation()` from TSX: lowering, validator, codegen.
 add_executable(lowering_stop_propagation_tests
     lowering_stop_propagation_tests.cpp)
 
@@ -4008,7 +4008,7 @@ target_link_libraries(ir_eval_tests PRIVATE tessera_ir_eval)
 
 add_test(NAME ir_eval COMMAND ir_eval_tests)
 
-# ADR-098: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).
+# ADR-100: the string predicates of the evaluator. Split out of ir_eval_tests.cpp (source-size limit).
 add_executable(ir_eval_string_tests
     ir_eval_string_tests.cpp)
 
@@ -4907,7 +4907,7 @@ foreach (library_area IN ITEMS library_menu_select library_calendar_toast librar
     add_test(NAME ${library_area} COMMAND ${library_area}_tests)
 endforeach ()
 
-# Raster map engine (ADR-098, docs/design/map-component.md): tile math and source seam, viewport,
+# Raster map engine (ADR-100, docs/design/map-component.md): tile math and source seam, viewport,
 # bounded cache, async loader on a manual executor, MapView input/animation/idle/a11y, and a
 # bit-exact CPU golden from procedural tiles (no network, no GPU). Regenerate the golden with
 # `map_golden_tests --update-goldens` on the reference host.
@@ -4921,3 +4921,7 @@ target_compile_definitions(map_golden_tests PRIVATE
     TESSERA_MAP_GOLDEN_DIR="${PROJECT_SOURCE_DIR}/tests/golden/baseline/map")
 target_link_libraries(map_golden_tests PRIVATE tessera_map tessera_golden tessera_stb)
 add_test(NAME map_golden COMMAND map_golden_tests)
+# 3D viewer orbit camera math (ADR-099, docs/design/viewer3d.md slice 0): header-only, no GPU.
+add_executable(viewer3d_camera_tests viewer3d_camera_tests.cpp)
+target_include_directories(viewer3d_camera_tests PRIVATE ${PROJECT_SOURCE_DIR}/include)
+add_test(NAME viewer3d_camera COMMAND viewer3d_camera_tests)

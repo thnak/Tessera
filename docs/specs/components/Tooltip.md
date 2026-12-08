@@ -35,7 +35,7 @@ information, and it never takes focus.
 | Concept | Closed values or type | Default | Meaning | Invalid value |
 |---|---|---|---|---|
 | `text` | string | required | Hint text | n/a |
-| `side` | `top`, `bottom`, `start`, `end` | `top` | Which side of the trigger the hint shows on (an expression of `<Overlay>`, ADR-098) | Unknown token keeps `bottom` |
+| `side` | `top`, `bottom`, `start`, `end` | `top` | Which side of the trigger the hint shows on (an expression of `<Overlay>`, ADR-100) | Unknown token keeps `bottom` |
 | `delay` | `fast`, `normal`, `slow` | `normal` | Fade-in delay from `--motion-fast`, `--motion-normal`, `--motion-slow` | Unknown class, no delay |
 | Children | the trigger | | Wrapped in `ttip-trigger` | n/a |
 
@@ -92,9 +92,9 @@ Partial (hover only), and run headless (see the runtime run at the end of this s
   a `focus-within` style on the wrapper.
 - The delay is a CSS animation delay, not a timer (no `useTimeout` in the TSX subset): the entry is mounted at once
   and transparent for the delay, so it is in the accessibility tree during it.
-- `side` is a prop (ADR-098), read when the hint opens; the host flips it when the side does not fit. It is
+- `side` is a prop (ADR-100), read when the hint opens; the host flips it when the side does not fit. It is
   above by default.
-- Keyboard focus is still not a trigger (ADR-098 did not change focus delivery): `onFocus`/`onBlur` do not bubble from a
+- Keyboard focus is still not a trigger (ADR-100 did not change focus delivery): `onFocus`/`onBlur` do not bubble from a
   wrapped control. A bubbling focus event or a `focus-within` style is the follow-up.
 
 **Runtime run (`wavec_runtime_tests`).** Verified: at rest no tooltip entry and the wrapper's `aria-describedby` names the hint id; pointer enter opens one tooltip-layer entry whose `ttip-normal` node carries that id and the text; leave and Escape close it; the layer never holds focus. Engine fix that this needed: hover boundary events (`PointerEnter`, `PointerLeave`, `PointerOver`, `PointerOut`) ran only a node's own listeners, never its generated bindings, so no `onPointerEnter` or `onPointerLeave` handler ever ran; `hover_dispatch.cpp` now runs the bindings of the target node (Target only, like every non-click event). The `fast` and `slow` delay classes are not on the page and are not covered.

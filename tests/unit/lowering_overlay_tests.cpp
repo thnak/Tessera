@@ -231,7 +231,7 @@ void test_rejections() {
            "", "onDismiss takes a setter arrow");
 }
 
-// ADR-098: `side`, `align`, `gap` and the dismissal flags are expressions, so a Popover can take
+// ADR-100: `side`, `align`, `gap` and the dismissal flags are expressions, so a Popover can take
 // its placement and a Dialog its dismiss flags as props. A literal still gets the closed-token
 // check.
 constexpr std::string_view kReactive =
